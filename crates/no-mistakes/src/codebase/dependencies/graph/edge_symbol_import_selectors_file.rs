@@ -6,7 +6,7 @@ fn collect_symbol_import_selectors_file(
     imports: bool,
 ) -> (Vec<Edge>, SelectorImportSites) {
     let mut edges = Vec::new();
-    let mut sites = fx_map();
+    let mut sites = SelectorImportSites::default();
     let imported_symbols = imported_symbol_map(
         inputs.path,
         inputs.symbols,
@@ -131,20 +131,7 @@ fn collect_symbol_import_selectors_file(
             ));
         }
     }
-    for export in &inputs.symbols.exports {
-        if let ExportKind::ReExport { source, .. } = &export.kind {
-            if selector_target(&inputs, source).is_none() {
-                selector_unknown(
-                    &inputs,
-                    source,
-                    export.line as usize,
-                    "unresolved re-export selector",
-                    &mut edges,
-                    &mut sites,
-                );
-            }
-        }
-    }
+    collect_reexport_selector_sites(&inputs, &mut edges, &mut sites);
     collect_type_import_selectors(&inputs, file_facts, exported, &mut edges, &mut sites);
     let mock_sites = typed_mock_import_sites(file_facts);
     let proven_sites = proven_dynamic_selectors(&inputs, file_facts);

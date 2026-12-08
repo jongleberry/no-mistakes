@@ -6,7 +6,18 @@ pub(crate) struct SelectorImportSite {
     pub(crate) reason: &'static str,
 }
 
-type SelectorImportSites = FxHashMap<(PathBuf, NodeId), Vec<SelectorImportSite>>;
+#[derive(Default)]
+struct SelectorImportSites {
+    unknown_sites: FxHashMap<(PathBuf, NodeId), Vec<SelectorImportSite>>,
+    star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
+}
+
+impl SelectorImportSites {
+    fn extend(&mut self, other: Self) {
+        self.unknown_sites.extend(other.unknown_sites);
+        self.star_reexport_relays.extend(other.star_reexport_relays);
+    }
+}
 
 impl DepGraph {
     pub(crate) fn unknown_selector_sites(
@@ -15,9 +26,14 @@ impl DepGraph {
         target: &NodeId,
     ) -> &[SelectorImportSite] {
         self.selector_import_sites
+            .unknown_sites
             .get(&(importer.to_path_buf(), target.clone()))
             .map(Vec::as_slice)
             .unwrap_or_default()
+    }
+
+    pub(crate) fn star_reexport_relays(&self) -> &FxHashSet<(FileNode, FileNode)> {
+        &self.selector_import_sites.star_reexport_relays
     }
 }
 
@@ -28,9 +44,38 @@ fn push_selector_site(
     sites: &mut SelectorImportSites,
 ) {
     sites
+        .unknown_sites
         .entry((inputs.path.to_path_buf(), target))
         .or_default()
         .push(site);
+}
+
+fn collect_reexport_selector_sites(
+    inputs: &ExportEdgeInputs<'_>,
+    edges: &mut Vec<Edge>,
+    sites: &mut SelectorImportSites,
+) {
+    for export in &inputs.symbols.exports {
+        if let ExportKind::ReExport { source, imported } = &export.kind {
+            if let Some(target) = selector_target(inputs, source) {
+                if imported == "*" && export.name == "*" && is_indexable(&target) {
+                    sites.star_reexport_relays.insert((
+                        FileNode::new(inputs.interner.intern_path(inputs.path)),
+                        FileNode::new(inputs.interner.intern_path(&target)),
+                    ));
+                }
+            } else {
+                selector_unknown(
+                    inputs,
+                    source,
+                    export.line as usize,
+                    "unresolved re-export selector",
+                    edges,
+                    sites,
+                );
+            }
+        }
+    }
 }
 
 fn relay_selector_site_index(

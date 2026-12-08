@@ -1,5 +1,7 @@
 pub mod cache;
 pub mod cache_opts;
+pub mod helper_url;
+pub(crate) mod helper_url_normalize;
 pub mod helpers;
 pub mod import_shape;
 pub mod imports;

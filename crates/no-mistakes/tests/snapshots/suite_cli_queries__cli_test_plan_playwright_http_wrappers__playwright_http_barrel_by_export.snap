@@ -1,0 +1,331 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_http_wrappers.rs
+expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
+---
+{
+  "orders": {
+    "changed_files": [
+      "backend/orders.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/orders-direct.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/orders.ts",
+            "path": [
+              "backend/orders.ts",
+              "web/http/orders.ts",
+              "web/http/index.ts#ordersApi",
+              "e2e/orders-direct.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/orders-direct\\.spec\\.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "test_file": "e2e/orders.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/orders.ts",
+            "path": [
+              "backend/orders.ts",
+              "web/http/orders.ts",
+              "web/http/index.ts#ordersApi",
+              "web/app/orders/page.tsx",
+              "e2e/orders.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/orders\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/orders.spec.ts"
+        ],
+        "remaining": 3,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [
+          "e2e/orders-direct.spec.ts"
+        ],
+        "remaining": 2,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/orders.ts` to backend `backend/orders.ts`.",
+        "file": "web/http/orders.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/orders-direct.spec.ts",
+          "e2e/orders.spec.ts"
+        ]
+      }
+    ]
+  },
+  "users": {
+    "changed_files": [
+      "backend/users.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/users.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/users.ts",
+            "path": [
+              "backend/users.ts",
+              "web/http/users.ts",
+              "web/http/index.ts#usersApi",
+              "web/app/users/page.tsx",
+              "e2e/users.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/users\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/users.spec.ts"
+        ],
+        "remaining": 3,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 3,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/users.ts` to backend `backend/users.ts`.",
+        "file": "web/http/users.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/users.spec.ts"
+        ]
+      }
+    ]
+  },
+  "billing": {
+    "changed_files": [
+      "backend/billing.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/billing.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/billing.ts",
+            "path": [
+              "backend/billing.ts",
+              "web/http/billing.ts",
+              "web/http/index.ts#billingApi",
+              "web/app/billing/page.tsx",
+              "e2e/billing.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/billing\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/billing.spec.ts"
+        ],
+        "remaining": 3,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 3,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/billing.ts` to backend `backend/billing.ts`.",
+        "file": "web/http/billing.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/billing.spec.ts"
+        ]
+      }
+    ]
+  },
+  "orphan": {
+    "changed_files": [
+      "backend/orphan.ts"
+    ],
+    "selected_tests": [],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [],
+        "remaining": 4,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 4,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "playwright-backend-unreachable",
+        "message": "Backend change `backend/orphan.ts` has no path to a discovered Playwright spec. Check the server routes, HTTP client helpers, and page navigation configuration.",
+        "file": "backend/orphan.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null
+  }
+}

@@ -108,6 +108,7 @@ pub(super) fn framework_graph_plan(framework: TestFramework) -> GraphBuildPlan {
     let playwright = framework == TestFramework::Playwright;
     plan.playwright_routes = playwright;
     plan.playwright_selectors = playwright;
+    plan.symbol_import_selectors = playwright;
     plan
 }
 

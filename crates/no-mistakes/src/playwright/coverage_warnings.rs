@@ -56,12 +56,7 @@ pub(crate) fn for_plan(
     let skipped_helpers = graph.skipped_http_helpers();
     if !backend_changes.is_empty() || !skipped_helpers.is_empty() {
         let specs: Vec<_> = discovered.tests.iter().map(NodeId::file).collect();
-        let deps = graph.deps_of(&specs, None, None);
-        let mut reachable: HashSet<_> = specs
-            .iter()
-            .chain(deps.iter().map(|entry| &entry.node))
-            .filter_map(NodeId::as_file)
-            .collect();
+        let mut reachable = graph.barrel_aware_reachable_files(&specs);
         for path in backend_changes {
             if !reachable.contains(path.as_path()) {
                 let file = relative_path(root, path);
@@ -74,7 +69,7 @@ pub(crate) fn for_plan(
             }
         }
         if !skipped_helpers.is_empty() {
-            reachable.extend(changed_files.iter().map(PathBuf::as_path));
+            reachable.extend(changed_files.iter().cloned());
             for (path, calls) in skipped_helpers {
                 if reachable.contains(path.as_path()) {
                     let file = relative_path(root, path);

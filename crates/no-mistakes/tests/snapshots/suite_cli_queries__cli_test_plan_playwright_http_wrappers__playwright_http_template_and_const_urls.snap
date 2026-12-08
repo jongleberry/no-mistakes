@@ -1,0 +1,239 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_http_wrappers.rs
+expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
+---
+{
+  "orders": {
+    "changed_files": [
+      "backend/orders.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/orders.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/orders.ts",
+            "path": [
+              "backend/orders.ts",
+              "web/http/orders.ts",
+              "web/app/orders/page.tsx",
+              "e2e/orders.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/orders\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/orders.spec.ts"
+        ],
+        "remaining": 3,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 3,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "playwright-http-helper-skipped",
+        "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
+        "file": "web/http/dynamic.ts",
+        "line": 4
+      },
+      {
+        "type": "playwright-http-helper-skipped",
+        "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
+        "file": "web/http/dynamic.ts",
+        "line": 5
+      },
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/orders.ts` to backend `backend/orders.ts`.",
+        "file": "web/http/orders.ts"
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/orders.spec.ts"
+        ]
+      }
+    ]
+  },
+  "catalog": {
+    "changed_files": [
+      "backend/catalog.ts"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "e2e/catalog.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "backend/catalog.ts",
+            "path": [
+              "backend/catalog.ts",
+              "web/http/catalog.ts",
+              "web/app/catalog/page.tsx",
+              "e2e/catalog.spec.ts"
+            ],
+            "via": [
+              "http",
+              "dependency",
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "e2e/catalog\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [
+          "e2e/catalog.spec.ts"
+        ],
+        "remaining": 3,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 3,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "http-call",
+        "message": "HTTP call in `web/http/catalog.ts` to backend `backend/catalog.ts`.",
+        "file": "web/http/catalog.ts"
+      },
+      {
+        "type": "playwright-http-helper-skipped",
+        "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
+        "file": "web/http/dynamic.ts",
+        "line": 4
+      },
+      {
+        "type": "playwright-http-helper-skipped",
+        "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
+        "file": "web/http/dynamic.ts",
+        "line": 5
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null,
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts"
+        ],
+        "test_files": [
+          "e2e/catalog.spec.ts"
+        ]
+      }
+    ]
+  },
+  "unlinked": {
+    "changed_files": [
+      "backend/unlinked.ts"
+    ],
+    "selected_tests": [],
+    "groups": [
+      {
+        "type": "coverage",
+        "selected": [],
+        "remaining": 4,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 4,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "playwright-backend-unreachable",
+        "message": "Backend change `backend/unlinked.ts` has no path to a discovered Playwright spec. Check the server routes, HTTP client helpers, and page navigation configuration.",
+        "file": "backend/unlinked.ts"
+      },
+      {
+        "type": "playwright-http-helper-skipped",
+        "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
+        "file": "web/http/dynamic.ts",
+        "line": 4
+      },
+      {
+        "type": "playwright-http-helper-skipped",
+        "message": "Cannot link the configured HTTP helper call to a backend route because the URL is dynamic. Pass a static, root-relative URL at the configured argument position.",
+        "file": "web/http/dynamic.ts",
+        "line": 5
+      }
+    ],
+    "fallback_triggered": false,
+    "fallback_reason": null
+  }
+}

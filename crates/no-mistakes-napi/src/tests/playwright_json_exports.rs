@@ -92,11 +92,14 @@ fn playwright_plan_json_reports_skipped_http_helpers() {
     })))
     .unwrap();
     let plan: serde_json::Value = serde_json::from_str(&output).unwrap();
-    assert_eq!(plan["groups"][0]["selected"], json!(["e2e/static.spec.ts"]));
+    assert_eq!(
+        plan["groups"][0]["selected"],
+        json!(["e2e/dynamic.spec.ts", "e2e/static.spec.ts"])
+    );
     assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
         warning["type"] == "playwright-http-helper-skipped"
             && warning["file"] == "web/http/dynamic.ts"
-            && warning["line"] == 4
+            && warning["line"] == 5
     }));
 }
 

@@ -1,6 +1,8 @@
+use crate::fetch::helper_url::ConstUrlExpr;
 use crate::fetch::types::{CacheKind, FetchOccurrence, SkippedHttpHelperCall};
 use oxc_span::Span;
 use oxc_syntax::reference::ReferenceId;
+use oxc_syntax::symbol::SymbolId;
 use std::collections::HashSet;
 
 pub struct FetchVisitor<'a> {
@@ -23,6 +25,8 @@ pub struct FetchVisitor<'a> {
     pub helpers_only: bool,
     pub skipped_helpers: Vec<SkippedHttpHelperCall>,
     pub(crate) helper_references: rustc_hash::FxHashMap<ReferenceId, Vec<(String, usize)>>,
+    pub(crate) const_url_bindings: rustc_hash::FxHashMap<SymbolId, ConstUrlExpr>,
+    pub(crate) const_url_references: rustc_hash::FxHashMap<ReferenceId, SymbolId>,
 }
 
 #[derive(Default)]
@@ -56,6 +60,8 @@ impl<'a> FetchVisitor<'a> {
             helpers_only: false,
             skipped_helpers: Vec::new(),
             helper_references: rustc_hash::FxHashMap::default(),
+            const_url_bindings: rustc_hash::FxHashMap::default(),
+            const_url_references: rustc_hash::FxHashMap::default(),
         }
     }
 

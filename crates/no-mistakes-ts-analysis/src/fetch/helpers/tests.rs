@@ -38,7 +38,13 @@ fn configured_imports_use_static_urls_and_respect_bindings() {
             .collect();
         assert_eq!(
             paths,
-            ["/api/users", "/api/save", "/api/default", "/api/native"]
+            [
+                "/api/users",
+                "/api/save",
+                "/api/default",
+                "/api/*",
+                "/api/native"
+            ]
         );
         assert_eq!(visitor.fetches[0].cache_kind, CacheKind::ReactCache);
         assert_eq!(visitor.fetches[1].method, "POST");
@@ -53,7 +59,10 @@ fn configured_imports_use_static_urls_and_respect_bindings() {
             .iter()
             .map(|fetch| fetch.path.as_str())
             .collect();
-        assert_eq!(helper_paths, ["/api/users", "/api/save", "/api/default"]);
+        assert_eq!(
+            helper_paths,
+            ["/api/users", "/api/save", "/api/default", "/api/*"]
+        );
     })
     .unwrap();
 }

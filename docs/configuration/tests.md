@@ -540,13 +540,20 @@ import. `method` is the JavaScript member name. Both `serverApi.get(...)` and
 and defaults to 0.
 
 These declarations apply across Next.js apps. The dependency graph matches
-static, root-relative URLs against the method and path of routes from
-[configured server projects](projects.md). A helper call is skipped when the URL
-is a variable or interpolated template, the argument is missing or has another
-unsupported form, a spread precedes the configured argument position, or the
-URL is absolute, protocol-relative, or otherwise lacks a root-relative path.
-Playwright plans report these calls by file, line, and reason when a discovered
-spec reaches the call's file or that file changed.
+static, root-relative URLs — including template literals with a static
+root-relative path prefix (such as `` `/v1/orders/${id}` `` matching
+`/v1/orders/:id`) and same-file `const`-bound URLs — against the method and
+path of routes from [configured server projects](projects.md). A helper call is
+skipped when the URL is a non-`const` variable, a template literal with no
+static path prefix (such as `` `${baseUrl}/v1/orders` `` or `` `/${id}` ``),
+missing or another unsupported form, preceded by a spread argument, or
+absolute, protocol-relative, or otherwise not root-relative. Playwright plans
+report these calls by file, line, and reason when a discovered spec reaches the
+call's file or that file changed.
+
+Barrel modules that re-export API clients are traced by the export each page or
+spec actually imports, so changing one backend route selects only specs that
+use the client calling that route.
 
 Matching ignores query strings and fragments on request URLs. A `:name?`
 in a server route accepts zero or one path segment. A final

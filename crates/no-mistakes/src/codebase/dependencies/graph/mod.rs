@@ -19,7 +19,10 @@ use crate::codebase::package_analysis::load_indexed_from_files;
 use crate::edge_index::{CanonicalEdge, EdgeIndex};
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 
+mod barrel_bfs;
+mod barrel_index;
 mod rust_test_facts;
+pub use barrel_index::{is_barrel_import_edge, BarrelReexportIndex};
 
 include!("types.rs");
 include!("build_plan.rs");

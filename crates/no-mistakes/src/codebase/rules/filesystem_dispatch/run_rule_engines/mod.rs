@@ -4,6 +4,7 @@ use super::*;
 mod deferred;
 mod postgres;
 mod sourced;
+mod sourced_actions;
 
 pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     let RunRuleRequest {

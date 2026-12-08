@@ -40,6 +40,7 @@ pub(super) struct SweepTargets<'a> {
     pub(super) qualified: &'a mut Vec<String>,
     pub(super) unqualified: &'a mut Vec<String>,
     pub(super) schema_qualified: &'a mut Vec<(String, String)>,
+    pub(super) opaque: &'a mut Vec<String>,
 }
 
 impl SweepTargets<'_> {
@@ -50,6 +51,28 @@ impl SweepTargets<'_> {
             Some(CollectedCol::SchemaQualified(s, c)) => self.schema_qualified.push((s, c)),
             None => {}
         }
+    }
+
+    /// Record `expr` as a column when it is one; otherwise record every column of `rel` it
+    /// wraps (a function, cast, or arithmetic) as opaque so the rule can abstain.
+    pub(super) fn push_operand(
+        &mut self,
+        expr: &Expr,
+        rel: &RelationRef,
+        allow_bare: bool,
+        recovered_placeholder_positions: &[(u32, u32)],
+    ) {
+        let col = classify_column(expr, rel, allow_bare, recovered_placeholder_positions);
+        if col.is_none() {
+            super::opaque::collect_opaque_columns(
+                expr,
+                rel,
+                allow_bare,
+                recovered_placeholder_positions,
+                self.opaque,
+            );
+        }
+        self.push(col);
     }
 }
 
@@ -131,7 +154,10 @@ pub(super) fn collect_order_columns(
                     recovered_placeholder_positions,
                 ),
             },
-            other => classify_column(other, rel, allow_bare, recovered_placeholder_positions),
+            other => {
+                targets.push_operand(other, rel, allow_bare, recovered_placeholder_positions);
+                continue;
+            }
         };
         targets.push(collected);
     }

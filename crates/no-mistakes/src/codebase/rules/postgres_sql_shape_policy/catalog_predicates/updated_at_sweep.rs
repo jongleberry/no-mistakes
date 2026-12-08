@@ -45,7 +45,8 @@ impl Checks<'_> {
                 .iter()
                 .map(String::as_str)
                 .filter(|col| {
-                    sweep.range_columns.iter().any(|c| c == col)
+                    sweep.opaque_columns.iter().any(|c| c == col)
+                        || sweep.range_columns.iter().any(|c| c == col)
                         || sweep.order_columns.iter().any(|c| c == col)
                         || sweep.unqualified_columns.iter().any(|c| c == col)
                         || sweep
@@ -91,7 +92,12 @@ impl Checks<'_> {
                 let direct = sweep.range_columns.iter().any(|c| c == column)
                     || sweep.order_columns.iter().any(|c| c == column)
                     || sweep.unqualified_columns.iter().any(|c| c == column);
-                if !direct {
+                let schema_qualified = sweep
+                    .schema_qualified_columns
+                    .iter()
+                    .any(|(_, c)| c == column);
+                let opaque_only = !direct && !schema_qualified;
+                if !direct && !opaque_only {
                     let schemas: Vec<&str> = sweep
                         .schema_qualified_columns
                         .iter()
@@ -135,6 +141,17 @@ impl Checks<'_> {
                         SqlVerdictStatus::Abstain,
                         format!(
                             "Could not analyze BEFORE UPDATE trigger `{trigger_name}` on {} (function missing from the schema catalog, not PL/pgSQL, body not parseable, or it writes NEW in a form this check cannot read), so it is unknown whether it maintains `{column}`.",
+                            table.name
+                        ),
+                    ),
+                    TriggerColumnWrite::Maintained(trigger_name) if opaque_only => self.advise(
+                        file,
+                        source,
+                        &locations,
+                        UPDATED_AT_SWEEP,
+                        SqlVerdictStatus::Abstain,
+                        format!(
+                            "Could not read how this sweep on {} uses `{column}` (wrapped in a function, cast, or arithmetic), and trigger `{trigger_name}` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`{column} > $1`) so the check can judge it.",
                             table.name
                         ),
                     ),

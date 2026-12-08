@@ -67,5 +67,8 @@ pub struct SqlRangeSweepFact {
     pub order_columns: Vec<String>,
     pub unqualified_columns: Vec<String>,
     pub schema_qualified_columns: Vec<(String, String)>,
+    /// Columns referenced inside a range or ORDER BY operand that is not a plain column
+    /// (wrapped in a function, cast, or arithmetic), so the sweep key cannot be read.
+    pub opaque_columns: Vec<String>,
     pub has_column_aliases: bool,
 }

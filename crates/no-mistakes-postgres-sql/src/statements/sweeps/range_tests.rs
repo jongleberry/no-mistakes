@@ -165,3 +165,35 @@ fn preserves_table_identity_alias_schema_and_join_unqualified_columns() {
     assert_eq!(positional_alias.range_sweeps.len(), 1);
     assert!(positional_alias.range_sweeps[0].has_column_aliases);
 }
+
+#[test]
+fn records_columns_wrapped_in_non_column_operands_as_opaque() {
+    let opaque = |sql: &str| {
+        extract_sql_statement_facts(sql).range_sweeps[0]
+            .opaque_columns
+            .clone()
+    };
+    let expected = vec!["updated_at".to_string()];
+    assert_eq!(
+        opaque("SELECT id FROM orders WHERE coalesce(updated_at, created_at) > $1 LIMIT $2;"),
+        vec!["created_at".to_string(), "updated_at".to_string()]
+    );
+    assert_eq!(
+        opaque("SELECT id FROM orders WHERE updated_at::date >= $1 LIMIT $2;"),
+        expected
+    );
+    assert_eq!(
+        opaque("SELECT id FROM orders WHERE updated_at + interval '1 day' < $1 LIMIT $2;"),
+        expected
+    );
+    assert_eq!(
+        opaque("SELECT id FROM orders WHERE status = 'a' ORDER BY lower(updated_at) LIMIT $1;"),
+        expected
+    );
+    assert!(opaque("SELECT id FROM orders WHERE updated_at > $1 LIMIT $2;").is_empty());
+    assert!(extract_sql_statement_facts(
+        "SELECT o.id FROM orders o WHERE coalesce(x.updated_at, now()) > $1 LIMIT $2;"
+    )
+    .range_sweeps
+    .is_empty());
+}

@@ -43,3 +43,15 @@ SELECT id FROM orders WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
 
 -- Abstain advisory: unresolved relation in catalog
 SELECT id FROM unknown_table WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;
+
+-- Abstain advisory: updated_at wrapped in coalesce() on a trigger-maintained table
+SELECT id FROM orders WHERE coalesce(updated_at, now()) > $1 LIMIT $2;
+
+-- Abstain advisory: updated_at wrapped in a cast on a trigger-maintained table
+SELECT id FROM events WHERE updated_at::date >= $1 LIMIT $2;
+
+-- Abstain advisory: updated_at wrapped in a function inside ORDER BY
+SELECT id FROM orders WHERE status = 'open' ORDER BY greatest(updated_at, now()) LIMIT $1;
+
+-- Clean: wrapped updated_at on a table with no maintaining trigger
+SELECT id FROM audit_logs WHERE coalesce(updated_at, now()) > $1 LIMIT $2;

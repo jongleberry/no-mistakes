@@ -1,9 +1,10 @@
 mod columns;
+mod opaque;
 
 use super::page::select_and_order;
 use crate::idents::{object_name_identity, object_name_key, unwrap_expr};
 use crate::statements::SqlRangeSweepFact;
-use columns::{classify_column, collect_order_columns, RelationRef, SweepTargets};
+use columns::{collect_order_columns, RelationRef, SweepTargets};
 use sqlparser::ast::{BinaryOperator, Expr, Query, Spanned, TableFactor, UnaryOperator};
 
 /// Collect range-compared WHERE columns and ORDER BY columns for each base table in a
@@ -41,11 +42,13 @@ pub(super) fn collect_query(
         let mut order_columns = Vec::new();
         let mut unqualified_columns = Vec::new();
         let mut schema_qualified_columns = Vec::new();
+        let mut opaque_columns = Vec::new();
         if let Some(selection) = &select.selection {
             let mut targets = SweepTargets {
                 qualified: &mut range_columns,
                 unqualified: &mut unqualified_columns,
                 schema_qualified: &mut schema_qualified_columns,
+                opaque: &mut opaque_columns,
             };
             walk_selection(
                 selection,
@@ -60,6 +63,7 @@ pub(super) fn collect_query(
                 qualified: &mut order_columns,
                 unqualified: &mut unqualified_columns,
                 schema_qualified: &mut schema_qualified_columns,
+                opaque: &mut opaque_columns,
             };
             collect_order_columns(
                 order,
@@ -74,6 +78,7 @@ pub(super) fn collect_query(
             &mut range_columns,
             &mut order_columns,
             &mut unqualified_columns,
+            &mut opaque_columns,
         ] {
             list.sort();
             list.dedup();
@@ -84,6 +89,7 @@ pub(super) fn collect_query(
             && order_columns.is_empty()
             && unqualified_columns.is_empty()
             && schema_qualified_columns.is_empty()
+            && opaque_columns.is_empty()
         {
             continue;
         }
@@ -96,6 +102,7 @@ pub(super) fn collect_query(
             order_columns,
             unqualified_columns,
             schema_qualified_columns,
+            opaque_columns,
             has_column_aliases: alias.as_ref().is_some_and(|a| !a.columns.is_empty()),
         });
     }
@@ -182,11 +189,6 @@ fn collect_operand_columns(
                 );
             }
         }
-        other => targets.push(classify_column(
-            other,
-            rel,
-            allow_bare,
-            recovered_placeholder_positions,
-        )),
+        other => targets.push_operand(other, rel, allow_bare, recovered_placeholder_positions),
     }
 }

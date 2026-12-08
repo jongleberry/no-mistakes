@@ -37,6 +37,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM unknown_table WHERE updated_at > $1 ORDER BY updated_at LIMIT $2;",
           "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 48,
+          "message": "sweeps/jobs.sql:48: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not read how this sweep on orders uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `orders_touch_updated_at` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM orders WHERE coalesce(updated_at, now()) > $1 LIMIT $2;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 51,
+          "message": "sweeps/jobs.sql:51: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not read how this sweep on events uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `events_moddatetime` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM events WHERE updated_at::date >= $1 LIMIT $2;",
+          "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 54,
+          "message": "sweeps/jobs.sql:54: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not read how this sweep on orders uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `orders_touch_updated_at` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM orders WHERE status = 'open' ORDER BY greatest(updated_at, now()) LIMIT $1;",
+          "target": "updated-at-sweep"
         }
       ],
       "codebase": [],

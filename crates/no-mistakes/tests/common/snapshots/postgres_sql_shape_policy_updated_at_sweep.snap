@@ -61,6 +61,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT id FROM orders WHERE status = 'open' ORDER BY greatest(updated_at, now()) LIMIT $1;",
           "target": "updated-at-sweep"
+        },
+        {
+          "file": "sweeps/jobs.sql",
+          "line": 60,
+          "message": "sweeps/jobs.sql:60: postgres-sql-shape-policy application #0 has unresolved SQL for updated-at-sweep: Could not read how this sweep on events uses `updated_at` (wrapped in a function, cast, or arithmetic), and trigger `events_moddatetime` maintains it, so it is unknown whether the sweep keys on it. Compare the bare column (`updated_at > $1`) so the check can judge it.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id, updated_at::date AS day FROM events WHERE status = 'open' ORDER BY day LIMIT $1;",
+          "target": "updated-at-sweep"
         }
       ],
       "codebase": [],

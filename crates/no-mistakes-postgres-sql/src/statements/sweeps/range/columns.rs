@@ -126,39 +126,23 @@ pub(super) fn collect_order_columns(
     let OrderByKind::Expressions(expressions) = &order.kind else {
         return;
     };
-    let aliases: BTreeMap<String, Option<CollectedCol>> = select
+    let aliases: BTreeMap<String, &Expr> = select
         .projection
         .iter()
         .filter_map(|item| match item {
-            SelectItem::ExprWithAlias { expr, alias } => Some((
-                ident_key(alias),
-                classify_column(expr, rel, allow_bare, recovered_placeholder_positions),
-            )),
-            SelectItem::UnnamedExpr(expr) => implicit_output_label(expr).map(|label| {
-                (
-                    label,
-                    classify_column(expr, rel, allow_bare, recovered_placeholder_positions),
-                )
-            }),
+            SelectItem::ExprWithAlias { expr, alias } => Some((ident_key(alias), expr)),
+            SelectItem::UnnamedExpr(expr) => implicit_output_label(expr).map(|label| (label, expr)),
             _ => None,
         })
         .collect();
     for expression in expressions {
-        let collected = match &expression.expr {
-            Expr::Identifier(ident) => match aliases.get(&ident_key(ident)) {
-                Some(underlying) => underlying.clone(),
-                None => classify_column(
-                    &expression.expr,
-                    rel,
-                    allow_bare,
-                    recovered_placeholder_positions,
-                ),
-            },
-            other => {
-                targets.push_operand(other, rel, allow_bare, recovered_placeholder_positions);
-                continue;
-            }
+        let expr = match &expression.expr {
+            Expr::Identifier(ident) => aliases
+                .get(&ident_key(ident))
+                .copied()
+                .unwrap_or(&expression.expr),
+            other => other,
         };
-        targets.push(collected);
+        targets.push_operand(expr, rel, allow_bare, recovered_placeholder_positions);
     }
 }

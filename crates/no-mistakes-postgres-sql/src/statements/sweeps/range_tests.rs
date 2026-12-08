@@ -190,6 +190,10 @@ fn records_columns_wrapped_in_non_column_operands_as_opaque() {
         opaque("SELECT id FROM orders WHERE status = 'a' ORDER BY lower(updated_at) LIMIT $1;"),
         expected
     );
+    assert_eq!(
+        opaque("SELECT lower(updated_at) AS u FROM orders WHERE status = 'a' ORDER BY u LIMIT $1;"),
+        expected
+    );
     assert!(opaque("SELECT id FROM orders WHERE updated_at > $1 LIMIT $2;").is_empty());
     assert!(extract_sql_statement_facts(
         "SELECT o.id FROM orders o WHERE coalesce(x.updated_at, now()) > $1 LIMIT $2;"

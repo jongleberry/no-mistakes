@@ -55,3 +55,6 @@ SELECT id FROM orders WHERE status = 'open' ORDER BY greatest(updated_at, now())
 
 -- Clean: wrapped updated_at on a table with no maintaining trigger
 SELECT id FROM audit_logs WHERE coalesce(updated_at, now()) > $1 LIMIT $2;
+
+-- Abstain advisory: ORDER BY an alias of a wrapped updated_at
+SELECT id, updated_at::date AS day FROM events WHERE status = 'open' ORDER BY day LIMIT $1;

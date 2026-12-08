@@ -91,12 +91,8 @@ fn word_eq(token: Option<&Token>, kw: &str) -> bool {
     )
 }
 
-pub(super) fn plpgsql_assigns_new_column(body: &str, column: &str) -> bool {
-    plpgsql_writes_new_column(body, column) == Some(true)
-}
-
 /// `None` when the body cannot be tokenized.
-fn plpgsql_writes_new_column(body: &str, column: &str) -> Option<bool> {
+pub(super) fn plpgsql_writes_new_column(body: &str, column: &str) -> Option<bool> {
     let dialect = PostgreSqlDialect {};
     let raw = Tokenizer::new(&dialect, body).tokenize().ok()?;
     let tokens: Vec<_> = raw

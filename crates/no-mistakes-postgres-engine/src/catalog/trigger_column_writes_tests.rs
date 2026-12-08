@@ -1,4 +1,8 @@
-use super::trigger_column_writes::plpgsql_assigns_new_column;
+use super::trigger_column_writes::plpgsql_writes_new_column;
+
+fn plpgsql_assigns_new_column(body: &str, column: &str) -> bool {
+    plpgsql_writes_new_column(body, column) == Some(true)
+}
 use super::SchemaCatalog;
 
 fn catalog_with_triggers(triggers_json: &str, functions_json: &str) -> SchemaCatalog {

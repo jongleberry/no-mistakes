@@ -130,6 +130,16 @@ pub struct OpaqueSchemaStatement {
     pub categories: Vec<SchemaCoverageCategory>,
 }
 
+impl OpaqueSchemaStatement {
+    pub fn in_schema_scope(&self, output_schema: Option<&str>) -> bool {
+        output_schema.is_none_or(|selected| {
+            self.target
+                .as_ref()
+                .is_none_or(|(schema, _)| schema == selected)
+        })
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SchemaRelationKind {

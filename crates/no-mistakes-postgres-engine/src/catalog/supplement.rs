@@ -20,6 +20,8 @@ mod skip;
 mod table;
 mod triggers;
 
+pub use queries::replay_gaps_in_scope;
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct CatalogConflict {
     pub object: String,

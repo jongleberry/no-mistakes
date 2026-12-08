@@ -76,14 +76,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unknown_table": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "unknown-table.sql",
+          "line": 2,
+          "message": "unknown-table.sql:2: PostgreSQL schema statement could not be analyzed for postgres-column-naming (statement target depends on an unknown search_path). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-column-naming: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE unseen_table (\"notSnakeCase\" text);",
+          "target": "unanalyzable"
+        }
+      ],
       "warnings": [
         "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
       ]

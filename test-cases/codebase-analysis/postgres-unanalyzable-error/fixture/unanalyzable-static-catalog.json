@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 },
+        "displayName": { "dataType": "text", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  }
+}

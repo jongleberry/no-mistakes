@@ -1,6 +1,6 @@
 use super::*;
 use no_mistakes_postgres_engine::catalog::supplement::{
-    load_saved_projection, SavedCatalogProjection,
+    load_saved_projection, replay_gaps_in_scope, SavedCatalogProjection,
 };
 use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
 
@@ -74,12 +74,12 @@ pub(super) fn project(
             source: Arc::new(
                 no_mistakes_postgres_engine::catalog::supplement::static_projection(state, schema)?,
             ),
-            unresolved_schema_gaps: state.opaque_statements.clone(),
+            unresolved_schema_gaps: replay_gaps_in_scope(state, schema),
             fallback: None,
             alternate: None,
             evidence: Evidence {
-                columns_complete: static_category_complete(state, Category::Columns),
-                partitions_complete: static_category_complete(state, Category::Partitions),
+                columns_complete: static_category_complete(state, schema, Category::Columns),
+                partitions_complete: static_category_complete(state, schema, Category::Partitions),
                 supplemental_keys_complete: false,
                 database_indexes_complete: false,
             },
@@ -140,12 +140,14 @@ pub(super) fn project(
         Ok::<_, anyhow::Error>((Arc::new(catalog), evidence(CatalogTreatment::Database)))
     })
     .transpose()?;
-    let unresolved_schema_gaps = state
-        .opaque_statements
-        .iter()
-        .filter(|statement| !supplement.resolves_statement(statement))
-        .cloned()
-        .collect();
+    let unresolved_schema_gaps = if treatment == CatalogConflictTreatment::Database {
+        Vec::new()
+    } else {
+        replay_gaps_in_scope(state, supplement.replay_schema())
+            .into_iter()
+            .filter(|statement| !supplement.resolves_statement(statement))
+            .collect()
+    };
     Ok(Some(Projection {
         source: Arc::new(supplement.project(primary)?),
         unresolved_schema_gaps,
@@ -155,14 +157,18 @@ pub(super) fn project(
     }))
 }
 
-fn static_category_complete(state: &SchemaState, category: Category) -> bool {
+fn static_category_complete(state: &SchemaState, schema: Option<&str>, category: Category) -> bool {
     state
         .relations
-        .values()
-        .all(|relation| relation.coverage.category(category).is_proven())
+        .iter()
+        .filter(|((relation_schema, _), _)| {
+            schema.is_none_or(|selected| relation_schema == selected)
+        })
+        .all(|(_, relation)| relation.coverage.category(category).is_proven())
         && state
             .opaque_statements
             .iter()
+            .filter(|statement| statement.in_schema_scope(schema))
             .all(|statement| !statement.categories.contains(&category))
 }
 

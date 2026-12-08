@@ -55,7 +55,8 @@ pub(super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
 
 fn stricter(left: Unanalyzable, right: Unanalyzable) -> Unanalyzable {
     match (left, right) {
-        (Unanalyzable::Report, _) | (_, Unanalyzable::Report) => Unanalyzable::Report,
+        (Unanalyzable::Report | Unanalyzable::Error, _)
+        | (_, Unanalyzable::Report | Unanalyzable::Error) => Unanalyzable::Report,
         (Unanalyzable::Advise, _) | (_, Unanalyzable::Advise) => Unanalyzable::Advise,
         _ => Unanalyzable::Ignore,
     }

@@ -47,6 +47,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "table:accounts"
         },
         {
+          "file": "lagging-03-opaque.sql",
+          "line": 1,
+          "message": "lagging-03-opaque.sql:1: PostgreSQL schema statement could not be analyzed for postgres-required-comments (CREATE TABLE AS SELECT columns are not statically enumerated). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-required-comments: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.opaque_notes AS SELECT id FROM public.accounts;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "lagging-03-opaque.sql",
+          "line": 1,
+          "message": "lagging-03-opaque.sql:1: PostgreSQL schema statement could not be analyzed for postgres-table-shape (CREATE TABLE AS SELECT columns are not statically enumerated). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.opaque_notes AS SELECT id FROM public.accounts;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "lagging-catalog.json",
           "line": 1,
           "message": "lagging-catalog.json: table:accounts: (shape require-pk) table has no primary key",

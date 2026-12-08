@@ -31,6 +31,7 @@ pub(crate) struct Options {
 #[serde(rename_all = "camelCase")]
 pub(crate) enum UnanalyzableSql {
     #[default]
+    #[serde(alias = "error")]
     Report,
     Ignore,
     Advise,

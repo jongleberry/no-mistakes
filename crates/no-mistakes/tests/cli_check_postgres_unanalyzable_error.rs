@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/fixture")
+        .join("../../test-cases/codebase-analysis/postgres-unanalyzable-error/fixture")
 }
 
 #[test]
@@ -33,6 +33,36 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
             "suppressed",
             root.clone(),
             root.join("unanalyzable-static-suppressed.yml"),
+        ),
+        (
+            "unknown_report",
+            root.clone(),
+            root.join("unanalyzable-static-unknown-report.yml"),
+        ),
+        (
+            "unknown_error",
+            root.clone(),
+            root.join("unanalyzable-static-unknown-error.yml"),
+        ),
+        (
+            "out_of_scope_error",
+            root.clone(),
+            root.join("unanalyzable-static-out-of-scope-error.yml"),
+        ),
+        (
+            "supplement_out_of_scope_error",
+            root.clone(),
+            root.join("unanalyzable-static-supplement-out-of-scope-error.yml"),
+        ),
+        (
+            "custom_message",
+            root.clone(),
+            root.join("unanalyzable-static-custom-message.yml"),
+        ),
+        (
+            "both_error",
+            root.clone(),
+            root.join("unanalyzable-static-both-error.yml"),
         ),
     ];
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
@@ -77,4 +107,74 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
         .unwrap()
         .iter()
         .all(|finding| finding["target"] != "unanalyzable"));
+
+    let unknown_report_rules = reports["unknown_report"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(unknown_report_rules.iter().any(|finding| {
+        finding["target"] == "unanalyzable"
+            && finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("DROP SEQUENCE CASCADE")
+    }));
+    assert!(unknown_report_rules
+        .iter()
+        .any(|finding| finding["target"] == "column:public.known_bad.badName"));
+    let unknown_error = &reports["unknown_error"];
+    assert!(unknown_error["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert!(unknown_error["report"]["incomplete"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|failure| failure["message"]
+            .as_str()
+            .unwrap()
+            .contains("DROP SEQUENCE CASCADE")));
+
+    let out_of_scope = &reports["out_of_scope_error"];
+    assert!(out_of_scope["report"].get("incomplete").is_none());
+    assert!(out_of_scope["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["target"] == "column:accounts.displayName"));
+    let supplement_out_of_scope = &reports["supplement_out_of_scope_error"];
+    assert!(supplement_out_of_scope["report"]
+        .get("incomplete")
+        .is_none());
+    assert!(supplement_out_of_scope["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["target"] == "column:accounts.displayName"));
+
+    assert!(reports["custom_message"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["target"] == "unanalyzable"
+            && finding["message"] == "Custom schema gap message."));
+
+    let both = &reports["both_error"];
+    assert!(both["report"]["incomplete"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|failure| failure["message"]
+            .as_str()
+            .unwrap()
+            .contains("withholds static schema evidence")));
+    assert!(both["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("[database] ")
+            && finding["target"] == "column:accounts.displayName"));
 }

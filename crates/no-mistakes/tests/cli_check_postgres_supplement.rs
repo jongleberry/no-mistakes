@@ -218,7 +218,12 @@ fn postgres_supplement_static_rules_respect_category_specific_evidence() {
             && finding["target"] == "constraint:job_keys.job_keys_pkey"
             && finding["file"] == "lifecycle-stale.json"
     }));
-    assert_eq!(reports["unknown_table"]["exitCode"], 0);
+    assert_eq!(reports["unknown_table"]["exitCode"], 1);
+    assert!(reports["unknown_table"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| finding["target"] == "unanalyzable"));
     assert!(reports["unknown_table"]["report"]["warnings"][0]
         .as_str()
         .unwrap()

@@ -82,7 +82,7 @@ impl SupplementCoverage {
         sql_schema: Option<&str>,
     ) {
         for statement in &state.opaque_statements {
-            if !coverage::opaque_in_scope(statement, sql_schema) {
+            if !statement.in_schema_scope(sql_schema) {
                 continue;
             }
             if !supplement.resolves_statement(statement) {

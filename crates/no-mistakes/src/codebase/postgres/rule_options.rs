@@ -10,11 +10,13 @@ pub enum UnanalyzableSqlMode {
 pub fn unanalyzable_sql_mode(rule: &str, value: &str) -> Result<UnanalyzableSqlMode> {
     match value.trim() {
         "" => Ok(UnanalyzableSqlMode::Fail),
-        other if other.eq_ignore_ascii_case("fail") => Ok(UnanalyzableSqlMode::Fail),
+        other if other.eq_ignore_ascii_case("fail") || other.eq_ignore_ascii_case("error") => {
+            Ok(UnanalyzableSqlMode::Fail)
+        }
         other if other.eq_ignore_ascii_case("ignore") => Ok(UnanalyzableSqlMode::Ignore),
         other if other.eq_ignore_ascii_case("advise") => Ok(UnanalyzableSqlMode::Advise),
         other => anyhow::bail!(
-            "{rule}: unanalyzableSql must be `fail`, `ignore`, or `advise`, got `{other}`"
+            "{rule}: unanalyzableSql must be `fail`, `error`, `ignore`, or `advise`, got `{other}`"
         ),
     }
 }

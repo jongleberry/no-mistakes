@@ -196,3 +196,5 @@ mod regressions_check;
 mod regressions_observed;
 #[path = "projection_tests/regressions_skip.rs"]
 mod regressions_skip;
+#[path = "projection_tests/replay_gaps.rs"]
+mod replay_gaps;

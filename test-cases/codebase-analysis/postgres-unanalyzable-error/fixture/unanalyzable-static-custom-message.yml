@@ -1,0 +1,12 @@
+reportUnusedDisableDirectives: ignore
+postgresCatalog:
+  sqlInclude: [unanalyzable-static-schema.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    message: Custom schema gap message.
+    options:
+      unanalyzable: report
+      forbiddenColumnNames:
+        - pattern: "[A-Z]"
+          hint: Use snake case.

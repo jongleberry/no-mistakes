@@ -29,7 +29,9 @@ pub(crate) fn check_with_graph(
     for application in config.rule_applications(RULE_ID) {
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let target_policy = match policy {
-            crate::config::v2::Unanalyzable::Report => crate::config::v2::Unanalyzable::Advise,
+            crate::config::v2::Unanalyzable::Report | crate::config::v2::Unanalyzable::Error => {
+                crate::config::v2::Unanalyzable::Advise
+            }
             other => other,
         };
         let options: Options = application.try_rule_options()?;

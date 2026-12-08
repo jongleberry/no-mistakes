@@ -32,6 +32,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "both_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: unanalyzable-static-schema.sql:8: PostgreSQL schema statement could not be analyzed for postgres-column-naming (unmodeled ALTER TABLE operation); unanalyzable: error withholds static schema evidence instead of checking a partial catalog"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unanalyzable-static-catalog.json",
+          "line": 9,
+          "message": "[database] unanalyzable-static-catalog.json: column:accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"displayName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:accounts.displayName"
+        }
+      ],
+      "warnings": [
+        "Error: unanalyzable-static-schema.sql:8: PostgreSQL schema statement could not be analyzed for postgres-column-naming (unmodeled ALTER TABLE operation); unanalyzable: error withholds static schema evidence instead of checking a partial catalog",
+        "PostgreSQL catalog conflict table:public.opaque_notes (relationKind), unanalyzable-static-schema.sql:5: migration value \"table\", catalog value null"
+      ]
+    }
+  },
+  "custom_message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:public.accounts.displayName: Custom schema gap message.",
+          "rule": "postgres-column-naming",
+          "target": "column:public.accounts.displayName"
+        },
+        {
+          "file": "unanalyzable-static-schema.sql",
+          "line": 8,
+          "message": "Custom schema gap message.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "ALTER TABLE public.opaque_notes DISABLE RULE noop;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
+  },
   "error": {
     "exitCode": 1,
     "report": {
@@ -74,6 +134,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "out_of_scope_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "target": "column:accounts.displayName"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {
@@ -104,6 +184,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "supplement_out_of_scope_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unanalyzable-static-catalog.json",
+          "line": 9,
+          "message": "unanalyzable-static-catalog.json: column:accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"displayName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:accounts.displayName"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "suppressed": {
     "exitCode": 1,
     "report": {
@@ -119,6 +220,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "<postgres-schema>: column:public.accounts.displayName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
           "target": "column:public.accounts.displayName"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+      ]
+    }
+  },
+  "unknown_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: unanalyzable-static-unknown-coverage.sql:6: PostgreSQL schema statement could not be analyzed for postgres-column-naming (DROP SEQUENCE CASCADE may remove dependent expressions); unanalyzable: error withholds static schema evidence instead of checking a partial catalog"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: unanalyzable-static-unknown-coverage.sql:6: PostgreSQL schema statement could not be analyzed for postgres-column-naming (DROP SEQUENCE CASCADE may remove dependent expressions); unanalyzable: error withholds static schema evidence instead of checking a partial catalog"
+      ]
+    }
+  },
+  "unknown_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: column:public.known_bad.badName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "target": "column:public.known_bad.badName"
+        },
+        {
+          "file": "unanalyzable-static-unknown-coverage.sql",
+          "line": 6,
+          "message": "unanalyzable-static-unknown-coverage.sql:6: PostgreSQL schema statement could not be analyzed for postgres-column-naming (DROP SEQUENCE CASCADE may remove dependent expressions). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-column-naming: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-column-naming",
+          "sourceLine": "DROP SEQUENCE public.account_ids CASCADE;",
+          "target": "unanalyzable"
         }
       ],
       "warnings": [

@@ -31,37 +31,37 @@ pub(super) fn apply_projection(
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
+    let fail_closed = !schema_gaps.is_empty() && schema_gap.unanalyzable == Unanalyzable::Error;
     if !schema_gaps.is_empty() && schema_gap.unanalyzable != Unanalyzable::Ignore {
-        if schema_gap.unanalyzable == Unanalyzable::Error {
+        if fail_closed {
             for gap in &schema_gaps {
                 reports.errors.insert(format!(
                     "Error: {}:{}: PostgreSQL schema statement could not be analyzed for {} ({}); unanalyzable: error withholds static schema evidence instead of checking a partial catalog",
                     gap.file, gap.line, rule.rule, gap.reason
                 ));
             }
-            effective_rule.enabled = false;
-            alternate_rule.enabled = false;
-            return;
-        }
-        for gap in &schema_gaps {
-            schema_gap.findings.push(RuleFinding {
-                causes: Vec::new(),
-                rule: rule.rule.clone(),
-                file: gap.file.clone(),
-                line: gap.line.max(1),
-                message: format!(
-                    "{}:{}: PostgreSQL schema statement could not be analyzed for {} ({}). For an intentional statement, use `-- no-mistakes-disable-next-line {}: reason`, or set options.unanalyzable to ignore",
-                    gap.file, gap.line, rule.rule, gap.reason, rule.rule
-                ),
-                import: None,
-                target: Some("unanalyzable".into()),
-                uncovered_lines: Vec::new(),
-            });
+        } else {
+            for gap in &schema_gaps {
+                schema_gap.findings.push(RuleFinding {
+                    causes: Vec::new(),
+                    rule: rule.rule.clone(),
+                    file: gap.file.clone(),
+                    line: gap.line.max(1),
+                    message: rule.message.clone().unwrap_or_else(|| {
+                        format!(
+                            "{}:{}: PostgreSQL schema statement could not be analyzed for {} ({}). For an intentional statement, use `-- no-mistakes-disable-next-line {}: reason`, or set options.unanalyzable to ignore",
+                            gap.file, gap.line, rule.rule, gap.reason, rule.rule
+                        )
+                    }),
+                    import: None,
+                    target: Some("unanalyzable".into()),
+                    uncovered_lines: Vec::new(),
+                });
+            }
         }
     }
-    let primary_key = selected.filter(|key| projections.can_bind(key, rule));
-    let fallback_key = primary_key
-        .is_none()
+    let primary_key = selected.filter(|key| !fail_closed && projections.can_bind(key, rule));
+    let fallback_key = (primary_key.is_none() && !fail_closed)
         .then(|| selected.and_then(|key| projections.can_bind_fallback(key, rule)))
         .flatten();
     let alternate_key = selected.filter(|key| projections.can_bind_alternate(key, rule));
@@ -75,6 +75,8 @@ pub(super) fn apply_projection(
             "{} checked catalogued PostgreSQL objects and skipped uncatalogued migration objects; regenerate the schema catalog or supply --connection-env",
             rule.rule
         ));
+    } else if fail_closed {
+        effective_rule.enabled = false;
     } else {
         match (spec.prepare_offline)(effective_rule, rule) {
             OfflineOutcome::Continue { warning } => {

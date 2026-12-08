@@ -1,0 +1,39 @@
+use super::super::{replay_gaps_in_scope, static_projection};
+use no_mistakes_postgres_sql::{extract_migration_facts, SchemaCoverageCategory, SchemaState};
+
+fn state(sql: &str) -> SchemaState {
+    let facts = extract_migration_facts(sql);
+    SchemaState::from_named_files(&[("01.sql", &facts)])
+}
+
+#[test]
+fn replay_gaps_include_relation_coverage_without_an_opaque_statement() {
+    let state = state(
+        "CREATE SEQUENCE public.account_ids; CREATE TABLE public.accounts (id integer DEFAULT nextval('public.account_ids')); DROP SEQUENCE public.account_ids CASCADE;",
+    );
+    assert!(state.opaque_statements.is_empty());
+
+    let gaps = replay_gaps_in_scope(&state, Some("public"));
+    assert!(gaps.iter().any(|gap| {
+        gap.reason.contains("DROP SEQUENCE CASCADE")
+            && gap.target.as_ref() == Some(&("public".into(), "accounts".into()))
+            && gap.categories == [SchemaCoverageCategory::Columns]
+    }));
+}
+
+#[test]
+fn replay_gaps_and_static_coverage_keep_out_of_scope_targets() {
+    let state = state(
+        "CREATE TABLE public.accounts (id integer); CREATE TABLE audit.notes (id integer); ALTER TABLE audit.notes DISABLE RULE noop;",
+    );
+
+    assert!(replay_gaps_in_scope(&state, Some("public")).is_empty());
+    assert!(!replay_gaps_in_scope(&state, Some("audit")).is_empty());
+    assert!(!replay_gaps_in_scope(&state, None).is_empty());
+    assert_eq!(
+        static_projection(&state, Some("public"))
+            .unwrap()
+            .coverage(),
+        crate::CatalogCoverage::Complete
+    );
+}

@@ -85,7 +85,7 @@ fn merge_schema_gap_findings(
         .map(|(index, finding)| (finding, sources.get(index).cloned().flatten()))
         .collect();
     paired.sort_by(|left, right| left.0.cmp(&right.0));
-    paired.dedup_by(|right, left| left.0 == right.0);
+    paired.dedup_by(|right, left| left.0 == right.0 && left.1 == right.1);
     let (findings, sources) = paired.into_iter().unzip();
     rules.findings = findings;
     rules.suppression_sources = sources;

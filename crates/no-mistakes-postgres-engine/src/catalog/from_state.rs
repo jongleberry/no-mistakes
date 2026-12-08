@@ -35,7 +35,12 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
     let mut views = BTreeMap::new();
     let (functions, routines_proven) = auxiliary::functions(state, schema);
     let (enums, enums_proven) = auxiliary::enums(state, schema);
-    let mut all_proven = state.opaque_statements.is_empty() && routines_proven && enums_proven;
+    let mut all_proven = routines_proven
+        && enums_proven
+        && state
+            .opaque_statements
+            .iter()
+            .all(|statement| !statement.in_schema_scope(schema));
     for ((rel_schema, rel_name), rel) in &state.relations {
         if rel.temporary
             || rel_schema == "pg_temp"

@@ -2,18 +2,8 @@ use crate::catalog::from_state::{format_relation_key, snapshot_from_state};
 use crate::catalog::names::split_name;
 use crate::catalog::snapshot::{Snapshot, SnapshotIndex};
 use crate::catalog::CatalogCoverage;
-use no_mistakes_postgres_sql::{
-    OpaqueSchemaStatement, SchemaCoverageCategory as Category, SchemaRelation, SchemaState,
-};
+use no_mistakes_postgres_sql::{SchemaCoverageCategory as Category, SchemaRelation, SchemaState};
 use std::collections::BTreeSet;
-
-pub(super) fn opaque_in_scope(
-    statement: &OpaqueSchemaStatement,
-    output_schema: Option<&str>,
-) -> bool {
-    output_schema
-        .is_none_or(|selected| statement.target.as_ref().is_none_or(|(s, _)| s == selected))
-}
 
 pub(super) fn level(categories: &BTreeSet<Category>) -> CatalogCoverage {
     if categories.len() == Category::ALL.len() {
@@ -107,7 +97,7 @@ pub(super) fn database(
             }
             None => !(database_projection.schema.is_none() && scope.is_some()),
         };
-        if opaque_in_scope(statement, database_projection.schema.as_deref()) && !covered {
+        if statement.in_schema_scope(database_projection.schema.as_deref()) && !covered {
             for category in &statement.categories {
                 complete.remove(category);
             }

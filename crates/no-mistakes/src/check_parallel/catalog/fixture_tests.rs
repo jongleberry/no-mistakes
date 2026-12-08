@@ -85,3 +85,46 @@ fn catalog_alternate_propagates_the_first_projection_failure() {
     );
     assert_eq!(primary.err().unwrap().to_string(), database.error);
 }
+
+#[test]
+fn schema_gap_merge_keeps_duplicate_findings_with_distinct_suppression_sources() {
+    let finding = RuleFinding {
+        rule: "postgres-column-naming".into(),
+        file: "01.sql".into(),
+        line: 2,
+        message: "same finding".into(),
+        import: None,
+        target: None,
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    };
+    let mut task = CheckTask {
+        findings: vec![finding.clone(), finding.clone()],
+        react_suppression_targets: Vec::new(),
+        pre_suppressed: Vec::new(),
+        suppression_sources: vec![Some("one".into()), Some("two".into())],
+        advisories: Vec::new(),
+        analysis_warnings: Vec::new(),
+        warning: None,
+        duration: Duration::ZERO,
+    };
+    let gap = RuleFinding {
+        file: "02.sql".into(),
+        message: "schema gap".into(),
+        ..finding
+    };
+
+    merge_schema_gap_findings(&mut task, vec![gap]);
+
+    assert_eq!(
+        task.findings
+            .iter()
+            .filter(|finding| finding.message == "same finding")
+            .count(),
+        2
+    );
+    assert!(task
+        .findings
+        .iter()
+        .any(|finding| finding.message == "schema gap"));
+}

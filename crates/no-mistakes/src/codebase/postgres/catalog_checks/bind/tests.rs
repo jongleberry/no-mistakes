@@ -274,3 +274,83 @@ fn apply_projection_handles_sql_shape_policy_lock_without_rewrites_and_catalog_r
         .iter()
         .any(|warning| warning.contains("Skipped postgres-table-shape:")));
 }
+
+#[test]
+fn relevant_gap_matches_only_the_catalog_categories_a_rule_requires() {
+    use crate::codebase::rules::catalog_rule::CatalogCoverageRequirement;
+    use no_mistakes_postgres_engine::{OpaqueSchemaStatement, SchemaCoverageCategory as Category};
+
+    let gap = |categories: Vec<Category>| OpaqueSchemaStatement {
+        file: "01.sql".into(),
+        line: 1,
+        reason: "unknown".into(),
+        target: None,
+        categories,
+    };
+    let rule = |options: &str| {
+        serde_yaml::from_str::<RuleDef>(&format!(
+            "rule: postgres-column-naming\noptions:\n{options}"
+        ))
+        .unwrap()
+    };
+    let columns = gap(vec![Category::Columns]);
+    let constraints = gap(vec![Category::Constraints]);
+    let indexes = gap(vec![Category::Indexes]);
+    let partitions = gap(vec![Category::Partitions]);
+
+    assert!(super::relevant_gap(
+        CatalogCoverageRequirement::Complete,
+        &rule(""),
+        &partitions
+    ));
+    assert!(super::relevant_gap(
+        CatalogCoverageRequirement::Ordering,
+        &rule(""),
+        &constraints
+    ));
+    assert!(super::relevant_gap(
+        CatalogCoverageRequirement::CompleteColumnsAndPartitions,
+        &rule(""),
+        &partitions
+    ));
+    assert!(!super::relevant_gap(
+        CatalogCoverageRequirement::CompleteColumnsAndPartitions,
+        &rule(""),
+        &indexes
+    ));
+    assert!(super::relevant_gap(
+        CatalogCoverageRequirement::SupplementalKeys,
+        &rule(""),
+        &constraints
+    ));
+    assert!(!super::relevant_gap(
+        CatalogCoverageRequirement::SupplementalKeys,
+        &rule(""),
+        &partitions
+    ));
+    assert!(super::relevant_gap(
+        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys,
+        &rule(""),
+        &columns
+    ));
+    assert!(!super::relevant_gap(
+        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys,
+        &rule(""),
+        &constraints
+    ));
+    assert!(super::relevant_gap(
+        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys,
+        &rule("  foreignKeys:\n    pattern: id\n"),
+        &constraints
+    ));
+    assert!(super::relevant_gap(
+        CatalogCoverageRequirement::UsableIndexes,
+        &rule(""),
+        &indexes
+    ));
+    assert!(!super::relevant_gap(
+        CatalogCoverageRequirement::UsableIndexes,
+        &rule(""),
+        &columns
+    ));
+}

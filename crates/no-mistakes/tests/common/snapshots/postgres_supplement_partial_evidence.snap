@@ -36,6 +36,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "01_accounts.sql:5: PostgreSQL schema statement could not be analyzed for postgres-column-naming (LIKE source schema is missing or has unknown coverage). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-column-naming: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE account_archive (LIKE missing_accounts INCLUDING ALL);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "01_accounts.sql:5: PostgreSQL schema statement could not be analyzed for postgres-sql-shape-policy (LIKE source schema is missing or has unknown coverage). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-shape-policy: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "CREATE TABLE account_archive (LIKE missing_accounts INCLUDING ALL);",
+          "target": "unanalyzable"
+        },
+        {
           "file": "incomplete-columns.json",
           "line": 1,
           "message": "incomplete-columns.json: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",

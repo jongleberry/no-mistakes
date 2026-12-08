@@ -50,27 +50,21 @@ pub(in crate::parse) fn separate_trailing_sign_operators(sql: &str) -> Cow<'_, s
     Cow::Owned(projected)
 }
 
-fn trailing_sign_splits(run: &str) -> Vec<usize> {
+fn trailing_sign_splits(run: &str) -> std::ops::Range<usize> {
     let bytes = run.as_bytes();
-    let mut splits = Vec::new();
-    let mut start = 0;
-    while start < bytes.len() {
-        let mut end = bytes.len();
-        while end - start > 1 && matches!(bytes[end - 1], b'+' | b'-') {
-            if bytes[start..end - 1]
-                .iter()
-                .any(|byte| is_qualifying_op_byte(*byte))
-            {
-                break;
-            }
-            end -= 1;
-        }
-        if end < bytes.len() {
-            splits.push(end);
-        }
-        start = end;
+    if bytes.len() <= 1
+        || !matches!(bytes[bytes.len() - 1], b'+' | b'-')
+        || bytes[..bytes.len() - 1]
+            .iter()
+            .any(|byte| is_qualifying_op_byte(*byte))
+    {
+        return 0..0;
     }
-    splits
+    let mut first_split = bytes.len() - 1;
+    while first_split > 1 && matches!(bytes[first_split - 1], b'+' | b'-') {
+        first_split -= 1;
+    }
+    first_split..bytes.len()
 }
 
 fn is_pg_operator_char(character: char) -> bool {

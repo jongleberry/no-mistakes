@@ -13,7 +13,8 @@ pub(super) fn skip_opaque(sql: &str, index: usize) -> Option<usize> {
     match bytes.get(index)? {
         b'-' if bytes.get(index + 1) == Some(&b'-') => Some(skip_line_comment(sql, index)),
         b'/' if bytes.get(index + 1) == Some(&b'*') => Some(skip_block_comment(sql, index)),
-        b'\'' => Some(skip_quoted(sql, index, b'\'', is_escape_string(sql, index))),
+        b'\'' if is_escape_string(sql, index) => Some(skip_escape_string(sql, index)),
+        b'\'' => Some(skip_quoted(sql, index, b'\'', false)),
         b'"' => Some(skip_quoted(sql, index, b'"', false)),
         // `foo$tag$` is an identifier, not a dollar-quote opener.
         b'$' if word_boundary_before(sql, index) => skip_dollar(sql, index),
@@ -59,6 +60,30 @@ fn is_escape_string(sql: &str, quote_at: usize) -> bool {
         && word_boundary_before(sql, quote_at - 1)
 }
 
+/// PostgreSQL continues `E'...'` escape mode into quoted segments after a newline.
+fn skip_escape_string(sql: &str, start: usize) -> usize {
+    let mut end = skip_quoted(sql, start, b'\'', true);
+    let bytes = sql.as_bytes();
+    loop {
+        let mut at = end;
+        let mut saw_newline = false;
+        while at < bytes.len() {
+            if bytes[at..].starts_with(b"--") {
+                at = skip_line_comment(sql, at);
+            } else if bytes[at].is_ascii_whitespace() {
+                saw_newline |= matches!(bytes[at], b'\n' | b'\r');
+                at += 1;
+            } else {
+                break;
+            }
+        }
+        if !saw_newline || bytes.get(at) != Some(&b'\'') {
+            return end;
+        }
+        end = skip_quoted(sql, at, b'\'', true);
+    }
+}
+
 fn skip_quoted(sql: &str, mut index: usize, quote: u8, backslash_escapes: bool) -> usize {
     let bytes = sql.as_bytes();
     index += 1;
@@ -76,7 +101,7 @@ fn skip_quoted(sql: &str, mut index: usize, quote: u8, backslash_escapes: bool) 
         }
         index += 1;
     }
-    index
+    bytes.len()
 }
 
 fn skip_dollar(sql: &str, start: usize) -> Option<usize> {

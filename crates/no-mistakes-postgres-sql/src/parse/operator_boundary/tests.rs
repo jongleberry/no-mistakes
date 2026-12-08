@@ -252,6 +252,20 @@ fn splits_trailing_sign_operators_without_altering_native_fingerprints() {
         separate_trailing_sign_operators("'score>=-1' /* >=- */"),
         "'score>=-1' /* >=- */"
     );
+    let continued_escape = "E'a'\n'b\\' >=- \\'c'";
+    assert_eq!(
+        separate_trailing_sign_operators(continued_escape),
+        continued_escape
+    );
+    let continued_escape_comment = "E'a' -- note\n'b\\' >=- \\'c'\nAND score>=-1";
+    assert_eq!(
+        separate_trailing_sign_operators(continued_escape_comment),
+        "E'a' -- note\n'b\\' >=- \\'c'\nAND score>= -1"
+    );
+    let long_run = format!("x={}+1", "+-".repeat(2000));
+    let split_long_run = separate_trailing_sign_operators(&long_run);
+    assert!(split_long_run.starts_with("x= + - + -"));
+    assert!(split_long_run.ends_with(" - +1"));
     assert_eq!(
         Prepared::new("SELECT * FROM orders WHERE score>=-1;").sql(),
         "SELECT * FROM orders WHERE score>=-1;"

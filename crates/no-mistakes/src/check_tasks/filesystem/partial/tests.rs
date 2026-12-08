@@ -102,7 +102,9 @@ fn partial_dispatch_retains_runner_policy_containment_for_reusable_workflow_perm
     ));
     assert!(partial.iter().any(
         |finding| finding.file == ".github/workflows/caller-local.yml"
-            && finding.message.contains("local workflow could not be read")
+            && finding
+                .message
+                .contains("local workflow resolves outside the checkout")
     ));
     assert!(partial
         .iter()

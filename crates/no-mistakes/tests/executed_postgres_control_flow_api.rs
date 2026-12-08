@@ -34,7 +34,7 @@ fn extract_with_options(name: &str, options: &EmbeddedSqlOptions) -> Vec<Execute
 // Consumers must inspect every parsed alternative, including nested statements;
 // SELECT/WITH prefix tests would wrongly accept the modifying CTE in this fixture.
 fn read_statement_shape(rows: &[&ExecutedPostgresSql]) -> bool {
-    use no_mistakes_postgres_sql::erased_visit::VisitErased;
+    use no_mistakes::codebase::postgres::VisitErased;
     use sqlparser::ast::{Query, Select, Statement, Visitor};
     use std::ops::ControlFlow;
     struct Reads;

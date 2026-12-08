@@ -1443,7 +1443,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "clap",
@@ -1527,7 +1527,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-coverage"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "insta",
  "serde",
@@ -1536,7 +1536,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-invocation"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "clap",
@@ -1555,7 +1555,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-lockfile"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "base64",
@@ -1575,7 +1575,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-metrics"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "cpd-core",
  "insta",
@@ -1593,7 +1593,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-napi"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "clap",
@@ -1617,7 +1617,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-engine"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1642,7 +1642,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-rules"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "no-mistakes-postgres-engine",
@@ -1659,7 +1659,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-sql"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "no-mistakes-invocation",
@@ -1675,7 +1675,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rule-kernel"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "clap",
@@ -1694,7 +1694,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-actions"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "globset",
@@ -1712,7 +1712,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-quality"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "insta",
@@ -1727,7 +1727,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-queues"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "globset",
@@ -1750,7 +1750,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-analysis"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -1775,7 +1775,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-facts"
-version = "0.109.133"
+version = "0.109.134"
 dependencies = [
  "anyhow",
  "ignore",

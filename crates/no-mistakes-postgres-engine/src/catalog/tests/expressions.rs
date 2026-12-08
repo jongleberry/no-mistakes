@@ -192,3 +192,20 @@ fn pinned_leading_key_columns_drop_only_a_prefix() {
         &["Order Id".to_owned()],
     ));
 }
+
+#[test]
+fn normalize_expression_preserves_token_boundaries() {
+    assert_ne!(
+        normalize_expression("x IS NULL"),
+        normalize_expression("xisnull")
+    );
+    assert_ne!(
+        normalize_expression("NEW.a IS NULL"),
+        normalize_expression("NEW.aisnull")
+    );
+    assert_ne!(normalize_expression("a - -1"), normalize_expression("a--1"));
+    assert_eq!(
+        normalize_expression("x   IS   NULL"),
+        normalize_expression("x IS NULL")
+    );
+}

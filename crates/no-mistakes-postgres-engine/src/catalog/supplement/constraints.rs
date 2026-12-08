@@ -164,3 +164,6 @@ fn foreign_key_matches(left: &SnapshotForeignKey, right: &SnapshotForeignKey) ->
         && left.validated == right.validated
         && left.deferrable == right.deferrable
 }
+
+#[cfg(test)]
+mod tests;

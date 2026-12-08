@@ -1,0 +1,14 @@
+postgresCatalog:
+  conflictTreatment: sql
+  sqlInclude:
+    - expr-check.sql
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: expr-check.json
+      shapes:
+        - name: items_bigint_pk
+          tablePattern: '^items$'
+          primaryKeyTypes:
+            - bigint

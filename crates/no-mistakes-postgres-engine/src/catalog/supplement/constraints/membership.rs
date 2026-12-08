@@ -1,18 +1,18 @@
 use crate::catalog::{normalize_expression, parse_postgres_expression};
-use no_mistakes_postgres_sql::idents::ident_key;
 use sqlparser::ast::{
-    ArrayElemTypeDef, BinaryOperator, CastKind, DataType, Expr, FunctionArg, FunctionArgExpr,
-    FunctionArgumentList, FunctionArguments, Ident, InTarget,
+    BinaryOperator, Expr, FunctionArg, FunctionArgExpr, FunctionArgumentList, FunctionArguments,
+    InTarget,
 };
 
 mod casts;
 mod functions;
+mod quantified;
 use casts::{
-    in_list_literal, is_matching_string_expr, is_text_type, literal_expr, matching_string_column,
-    strip_unqualified_string_literal_cast, text_cast_literal, unnest, unwrap_varchar_cast,
-    varchar_cast_literal,
+    in_list_literal, is_matching_string_expr, literal_expr, matching_string_column,
+    strip_unqualified_string_literal_cast, unnest, unwrap_varchar_cast,
 };
 use functions::{is_builtin_text_function, wrap_if_binary};
+use quantified::parse_quantified;
 
 pub(super) fn matches<'a>(
     left: &str,
@@ -138,56 +138,22 @@ fn canonicalize_membership<'a>(
         } => parse_quantified(left, right, true, column_type)?,
         _ => return None,
     };
+    if values.len() == 1 {
+        let value = values.into_iter().next().expect("single value");
+        return Some(Expr::BinaryOp {
+            left: Box::new(Expr::Identifier(col_ident)),
+            op: if negated {
+                BinaryOperator::NotEq
+            } else {
+                BinaryOperator::Eq
+            },
+            right: Box::new(literal_expr(value)),
+        });
+    }
     Some(Expr::In {
         expr: Box::new(Expr::Identifier(col_ident)),
         target: InTarget::List(values.into_iter().map(literal_expr).collect()),
         negated,
         global: false,
     })
-}
-
-fn parse_quantified<'a>(
-    left: &Expr,
-    right: &Expr,
-    negated: bool,
-    column_type: &impl Fn(&str) -> Option<&'a str>,
-) -> Option<(Ident, Vec<String>, bool)> {
-    if let Expr::Identifier(col) = unnest(left) {
-        let ty = column_type(&ident_key(col))?;
-        if is_text_type(ty) {
-            let Expr::Array(array) = unnest(right) else {
-                return None;
-            };
-            let values = array
-                .elem
-                .iter()
-                .map(text_cast_literal)
-                .collect::<Option<_>>()?;
-            return Some((col.clone(), values, negated));
-        }
-    }
-    if let Some(Expr::Identifier(col)) = unwrap_varchar_cast(left, column_type) {
-        let Expr::Cast {
-            kind: CastKind::Cast | CastKind::DoubleColon,
-            expr: array_expr,
-            data_type: DataType::Array(ArrayElemTypeDef::SquareBracket(elem, None)),
-            format: None,
-        } = unnest(right)
-        else {
-            return None;
-        };
-        if !matches!(elem.as_ref(), DataType::Text) {
-            return None;
-        }
-        let Expr::Array(array) = unnest(array_expr) else {
-            return None;
-        };
-        let values = array
-            .elem
-            .iter()
-            .map(varchar_cast_literal)
-            .collect::<Option<_>>()?;
-        return Some((col, values, negated));
-    }
-    None
 }

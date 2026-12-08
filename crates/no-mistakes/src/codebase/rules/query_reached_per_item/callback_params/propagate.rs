@@ -34,19 +34,18 @@ impl PerItemParamIndex {
                                 .is_some_and(|node| excluded.binary_search(node).is_ok())
                         }))
             })
-            .map(|site| {
-                (
-                    site.file.clone(),
-                    site.offset,
-                    site.source_callee.clone(),
-                )
-            })
+            .map(|site| (site.file.clone(), site.offset, site.source_callee.clone()))
             .collect();
         let mut params: BTreeMap<(PathBuf, CallableId), BTreeSet<usize>> = BTreeMap::new();
         let mut param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId> = BTreeMap::new();
         for site in &self.direct_params {
             let key = (site.file.clone(), site.offset, site.callee.clone());
-            if exempt(effect, &site.callee) || excluded_sites.contains(&key) {
+            if exempt(effect, &site.callee)
+                || excluded_sites.contains(&key)
+                || site.iter_site.as_ref().is_some_and(|(off, callee)| {
+                    excluded_sites.contains(&(site.file.clone(), *off, callee.clone()))
+                })
+            {
                 continue;
             }
             if !caller_executes_within(

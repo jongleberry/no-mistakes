@@ -22,7 +22,9 @@ pub struct LineCommentScanState {
     pub track_quotes: bool,
     pub hash_comments_anywhere: bool,
     pub html_comments_anywhere: bool,
+    pub xml_markup: bool,
     pub raw_html_tag: Option<&'static str>,
+    pub pending_raw_tag: Option<(&'static str, bool, bool)>,
 }
 
 pub fn line_comment_start(
@@ -76,13 +78,11 @@ pub fn line_comment_start(
 fn unquoted_url_ends_before(ch: char) -> bool {
     ch.is_whitespace() || matches!(ch, ';' | '&' | '|' | '(' | ')')
 }
-
 fn block_comment_can_start(line: &str, idx: usize) -> bool {
     line[idx + 2..].contains("*/")
         || line[..idx].trim().is_empty()
         || code_before_block_comment_can_start(line, idx)
 }
-
 fn code_before_block_comment_can_start(line: &str, idx: usize) -> bool {
     let before = line[..idx].trim_end();
     before.contains('=')
@@ -105,7 +105,6 @@ pub fn comment_prefix_can_start(line: &str, idx: usize) -> bool {
         .next_back()
         .is_none_or(|ch| ch.is_whitespace() || matches!(ch, ';' | '&' | '|' | '(' | ')'))
 }
-
 pub fn dash_comment_can_start(line: &str, idx: usize) -> bool {
     line[idx + 2..]
         .chars()

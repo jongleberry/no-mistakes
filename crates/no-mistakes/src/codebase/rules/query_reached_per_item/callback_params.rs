@@ -19,6 +19,7 @@ pub(super) struct DirectParamSite {
     pub file: PathBuf,
     pub offset: u32,
     pub caller_id: Option<CallableId>,
+    pub iter_site: Option<(u32, String)>,
     pub owner: CallableId,
     pub param_idx: usize,
     pub callee: String,
@@ -150,17 +151,6 @@ pub(super) fn exact_local_callable(
         .map(|(_, _, cb_id)| *cb_id)
 }
 
-pub(super) fn named_iter_callbacks(ts: &TsFileFacts) -> crate::fx::FxHashSet<CallableId> {
-    ts.per_item_calls
-        .iter()
-        .filter(|pos| pos.is_callback)
-        .filter_map(|pos| {
-            let fc = ts.function_calls.iter().find(|call| {
-                call.offset == pos.offset && call.is_callback && call.callee == pos.callee
-            })?;
-            let scope = fc.callee_binding_scope?;
-            let cb_id = exact_local_callable(ts, &pos.callee, scope)?;
-            (!ts.value_flow.generator_callables.contains(&cb_id)).then_some(cb_id)
-        })
-        .collect()
-}
+#[cfg(test)]
+#[path = "callback_params_tests.rs"]
+mod tests;

@@ -1,19 +1,6 @@
 use super::source_comments::check_comment_line;
-use super::{check_with_files, RULE_ID};
 use crate::codebase::ts_source::host_comments_for_path;
-use crate::config::v2::{
-    schema::{RuleDef, RuleScope},
-    NoMistakesConfig,
-};
-use std::path::{Path, PathBuf};
-
-fn fixture_root(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/rules/ast-grep-ignore-freshness/fixture")
-            .join(name),
-    )
-}
+use std::path::Path;
 
 #[test]
 fn host_comment_extractor_covers_ts_markdown_and_rust() {
@@ -122,6 +109,27 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
         vec![(1, " ast-grep-ignore: real-after ".to_string())]
     );
     assert_eq!(
+        host_comments_for_path(
+            "<textarea\n  rows=\"3\">\n<!-- ast-grep-ignore: inside-multiline -->\n</textarea\n>\n<!-- ast-grep-ignore: after-multiline -->\n",
+            Path::new("view.html")
+        ),
+        vec![(6, " ast-grep-ignore: after-multiline ".to_string())]
+    );
+    assert_eq!(
+        host_comments_for_path(
+            "<svg><title><!-- ast-grep-ignore: svg-title-stale --></title></svg>\n",
+            Path::new("icon.svg")
+        ),
+        vec![(1, " ast-grep-ignore: svg-title-stale ".to_string())]
+    );
+    assert_eq!(
+        host_comments_for_path(
+            "<root><title><!-- ast-grep-ignore: xml-title-stale --></title></root>\n",
+            Path::new("doc.xml")
+        ),
+        vec![(1, " ast-grep-ignore: xml-title-stale ".to_string())]
+    );
+    assert_eq!(
         find_targets(
             "src/app.ts",
             &[
@@ -141,56 +149,5 @@ fn host_comment_extractor_covers_ts_markdown_and_rust() {
             (2, " ast-grep-ignore: real-rs".to_string()),
             (3, " ast-grep-ignore: rs-block ".to_string()),
         ]
-    );
-}
-
-#[test]
-fn broken_yaml_suppresses_unknown_source_comment_findings_and_invalid_globs_error() {
-    let root = fixture_root("tracked");
-    let invalid_glob_config = NoMistakesConfig {
-        rules: vec![RuleDef {
-            rule: RULE_ID.to_string(),
-            scope: Some(RuleScope::Repository),
-            options: crate::codebase::postgres::tests::fixture_rule_options(
-                "files: [sgconfig.yml]\nsourceInclude: ['[']\n",
-            ),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    let all_files = [
-        root.join("sgconfig.yml"),
-        root.join("rules/bad.yml"),
-        root.join("src/items.ts"),
-    ];
-    let err = check_with_files(&root, &invalid_glob_config, &all_files).unwrap_err();
-    assert!(err.to_string().contains("sourceInclude"), "{err}");
-
-    let broken_yaml_config = NoMistakesConfig {
-        rules: vec![RuleDef {
-            rule: RULE_ID.to_string(),
-            scope: Some(RuleScope::Repository),
-            options: crate::codebase::postgres::tests::fixture_rule_options(
-                "files: [sgconfig.yml]\nsourceInclude: ['src/**']\n",
-            ),
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    let files_with_broken = [
-        root.join("sgconfig.yml"),
-        root.join("rules/repeated-doc.yml"),
-        root.join("src/items.ts"),
-    ];
-    let findings = check_with_files(&root, &broken_yaml_config, &files_with_broken).unwrap();
-    assert!(
-        findings.iter().any(|f| f.file == "rules/repeated-doc.yml"),
-        "{findings:#?}"
-    );
-    assert!(
-        !findings
-            .iter()
-            .any(|f| f.file.starts_with("src/") && f.message.contains("unknown rule")),
-        "{findings:#?}"
     );
 }

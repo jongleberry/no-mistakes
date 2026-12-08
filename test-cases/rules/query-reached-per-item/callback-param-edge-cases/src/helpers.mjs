@@ -108,3 +108,29 @@ export function saveCustomMapHandler(cb) {
   const step = (row) => cb(row);
   return customHandlers.map(step);
 }
+
+export function batchReassignedStep(rows, cb) {
+  function step(row) {
+    return cb(row);
+  }
+  // oxlint-disable-next-line no-func-assign
+  step = Math.abs;
+  return rows.map(step);
+}
+
+export function batchReassignedLetStep(rows, cb) {
+  let step = (row) => cb(row);
+  step = Math.abs;
+  return rows.map(step);
+}
+
+export function batchUncalledIterPlusDirect(rows, cb) {
+  function step(row) {
+    return cb(row);
+  }
+  function uncalled() {
+    return rows.map(step);
+  }
+  void uncalled;
+  return step(1);
+}

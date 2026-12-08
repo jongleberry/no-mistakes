@@ -1,7 +1,12 @@
+use super::super::{check_with_files, RULE_ID};
 use super::load;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
+use crate::config::v2::{
+    schema::{RuleDef, RuleScope},
+    NoMistakesConfig,
+};
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 #[test]
@@ -49,4 +54,57 @@ fn root_sgconfig_preserves_empty_project_when_referenced_rule_fails_to_parse() {
         "{:?}",
         loaded.broken_projects
     );
+}
+
+#[test]
+fn broken_yaml_suppresses_unknown_source_comment_findings_and_invalid_globs_error() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/ast-grep-ignore-freshness/fixture/tracked"),
+    );
+    let invalid_glob_config = NoMistakesConfig {
+        rules: vec![RuleDef {
+            rule: RULE_ID.to_string(),
+            scope: Some(RuleScope::Repository),
+            options: crate::codebase::postgres::tests::fixture_rule_options(
+                "files: [sgconfig.yml]\nsourceInclude: ['[']\n",
+            ),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let all_files = [
+        root.join("sgconfig.yml"),
+        root.join("rules/bad.yml"),
+        root.join("src/items.ts"),
+    ];
+    let err = check_with_files(&root, &invalid_glob_config, &all_files).unwrap_err();
+    assert!(err.to_string().contains("sourceInclude"), "{err}");
+
+    let broken_yaml_config = NoMistakesConfig {
+        rules: vec![RuleDef {
+            rule: RULE_ID.to_string(),
+            scope: Some(RuleScope::Repository),
+            options: crate::codebase::postgres::tests::fixture_rule_options(
+                "files: [sgconfig.yml]\nsourceInclude: ['src/**']\n",
+            ),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    for rule_file in ["rules/repeated-doc.yml", "rules/bad.yml"] {
+        let files = [
+            root.join("sgconfig.yml"),
+            root.join(rule_file),
+            root.join("src/items.ts"),
+        ];
+        let findings = check_with_files(&root, &broken_yaml_config, &files).unwrap();
+        assert!(findings.iter().any(|f| f.file == rule_file), "{findings:#?}");
+        assert!(
+            !findings
+                .iter()
+                .any(|f| f.file.starts_with("src/") && f.message.contains("unknown rule")),
+            "{findings:#?}"
+        );
+    }
 }

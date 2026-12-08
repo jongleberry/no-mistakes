@@ -1,6 +1,9 @@
 import { api, mutableApi, repo, safeNoop, writeAudit, writeRow } from "./sink.mjs";
 import {
+  batchReassignedLetStep,
+  batchReassignedStep,
   batchShadowed,
+  batchUncalledIterPlusDirect,
   batchViaLocalHelper,
   batchViaNamedIteratorStep,
   callWithShadow,
@@ -122,4 +125,16 @@ export function runViaExemptedLocalAudit(rows) {
 
 export function runImportedObjectMethod(rows) {
   return forEachWithDefault(rows, repo.save);
+}
+
+export function runReassignedStep(rows) {
+  return batchReassignedStep(rows, writeRow);
+}
+
+export function runReassignedLetStep(rows) {
+  return batchReassignedLetStep(rows, writeRow);
+}
+
+export function runUncalledIterPlusDirect(rows) {
+  return batchUncalledIterPlusDirect(rows, writeRow);
 }

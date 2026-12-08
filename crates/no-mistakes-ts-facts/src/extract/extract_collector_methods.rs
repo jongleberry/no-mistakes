@@ -52,7 +52,10 @@ fn record_callable_argument_transitions(
     arguments: &[Argument<'_>],
 ) {
     for argument in arguments {
-        let Some(expression) = argument.as_expression() else {
+        let Some(expression) = argument
+            .as_expression()
+            .map(crate::syntax_helpers::unwrap_ts_wrappers)
+        else {
             continue;
         };
         let Some(callee) = simple_callee_name(expression) else {

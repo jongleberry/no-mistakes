@@ -84,10 +84,14 @@ fn scan_lines(source: &str, extension: &str, track_quotes: bool) -> Vec<(usize, 
     let html_comments_anywhere = ["html", "htm", "xml", "svg", "vue", "svelte", "astro"]
         .iter()
         .any(|ext| extension.eq_ignore_ascii_case(ext));
+    let xml_markup = ["xml", "svg"]
+        .iter()
+        .any(|ext| extension.eq_ignore_ascii_case(ext));
     let mut state = LineCommentScanState {
         track_quotes,
         hash_comments_anywhere,
         html_comments_anywhere,
+        xml_markup,
         ..Default::default()
     };
     let mut out = Vec::new();

@@ -67,6 +67,8 @@ fn reads_of_new_stay_proven_non_writers() {
     for body in [
         "BEGIN PERFORM to_jsonb(NEW); PERFORM coalesce(1, NEW.updated_at); RETURN NEW; END;",
         "BEGIN SELECT now() INTO NEW.other; RETURN NEW; END;",
+        "BEGIN INSERT INTO new.updated_at (id) VALUES (1); RETURN NEW; END;",
+        "BEGIN PERFORM 1 FROM orders o WHERE o.id = 1 ORDER BY o.id, NEW.updated_at; RETURN NEW; END;",
     ] {
         assert_eq!(write(&with_body(body)), TriggerColumnWrite::None, "{body}");
     }

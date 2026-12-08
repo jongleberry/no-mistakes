@@ -135,7 +135,6 @@ pub(super) fn emit_inherited_workflow_env(
     ctx: &EmitCtx<'_>,
     workflow_env: &WorkflowEnv,
     job: &serde_yaml::Mapping,
-    workflow_allow: Option<&BTreeSet<String>>,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     if job.contains_key(Value::String("uses".to_owned())) {
@@ -155,17 +154,7 @@ pub(super) fn emit_inherited_workflow_env(
         {
             continue;
         }
-        let Some(wf_allow) = workflow_allow else {
-            emit_walk_output(ctx, env_out, diagnostics);
-            continue;
-        };
-        for item in &env_out.refs {
-            if let Some(name) = &item.name {
-                if wf_allow.contains(&name.to_ascii_lowercase()) {
-                    emit_if_disallowed(ctx, item.line, name, diagnostics);
-                }
-            }
-        }
+        emit_walk_output(ctx, env_out, diagnostics);
     }
 }
 

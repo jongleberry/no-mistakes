@@ -90,12 +90,13 @@ jobs:
     assert_eq!(
         pairs,
         [
-            ("workflow", 3),
+            ("build", 3),
             ("build", 6),
             ("build", 9),
             ("build", 14),
             ("build", 15),
             ("build", 18),
+            ("deploy", 3),
             ("deploy", 23),
         ]
     );
@@ -350,6 +351,16 @@ jobs:
 
 #[test]
 fn inherited_workflow_env_follows_job_policies_and_tightened_overrides() {
+    let compile = |entries: &[(&str, &[&str])]| {
+        compile_options(&Options {
+            allowed: entries
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), v.iter().map(|s| (*s).to_owned()).collect()))
+                .collect(),
+            built_in_exemptions: None,
+        })
+        .unwrap()
+    };
     let pairs_of = |cfg: &super::CompiledOptions, wf: &str| -> Vec<(String, usize)> {
         check_source(
             ".github/workflows/ci.yml",
@@ -363,21 +374,11 @@ fn inherited_workflow_env_follows_job_policies_and_tightened_overrides() {
         .map(|f| (f.target.unwrap_or_default(), f.line))
         .collect()
     };
-    let job_only = compile_options(&Options {
-        allowed: BTreeMap::from([
-            (
-                ".github/workflows/ci.yml#build".to_owned(),
-                vec!["OK".to_owned()],
-            ),
-            (".github/workflows/ci.yml#call".to_owned(), vec![]),
-            (
-                ".github/workflows/ci.yml#overridden".to_owned(),
-                vec!["OK".to_owned()],
-            ),
-        ]),
-        built_in_exemptions: None,
-    })
-    .unwrap();
+    let job_only = compile(&[
+        (".github/workflows/ci.yml#build", &["OK"]),
+        (".github/workflows/ci.yml#call", &[]),
+        (".github/workflows/ci.yml#overridden", &["OK"]),
+    ]);
     let wf_job_only = "\
 on: push
 env:
@@ -406,18 +407,11 @@ jobs:
         vec![("build".to_owned(), 4)]
     );
 
-    let tightened = compile_options(&Options {
-        allowed: BTreeMap::from([
-            (
-                ".github/workflows/ci.yml".to_owned(),
-                vec!["WF_OK".to_owned()],
-            ),
-            (".github/workflows/ci.yml#build".to_owned(), vec![]),
-            (".github/workflows/ci.yml#overridden".to_owned(), vec![]),
-        ]),
-        built_in_exemptions: None,
-    })
-    .unwrap();
+    let tightened = compile(&[
+        (".github/workflows/ci.yml", &["WF_OK"]),
+        (".github/workflows/ci.yml#build", &[]),
+        (".github/workflows/ci.yml#overridden", &[]),
+    ]);
     let wf_tightened = "\
 on: push
 env:
@@ -432,11 +426,23 @@ jobs:
     assert_eq!(
         pairs_of(&tightened, wf_tightened),
         vec![
-            ("workflow".to_owned(), 4),
-            ("workflow".to_owned(), 6),
-            ("build".to_owned(), 3)
+            ("build".to_owned(), 3),
+            ("build".to_owned(), 4),
+            ("build".to_owned(), 6),
+            ("overridden".to_owned(), 4),
+            ("overridden".to_owned(), 6),
         ]
     );
+
+    let widened = compile(&[
+        (".github/workflows/ci.yml", &[]),
+        (".github/workflows/ci.yml#build", &["DEPLOY"]),
+    ]);
+    assert!(pairs_of(
+        &widened,
+        "on: push\nenv:\n  T: ${{ secrets.DEPLOY }}\njobs:\n  build: { runs-on: ubuntu-latest }\n"
+    )
+    .is_empty());
 }
 
 #[test]

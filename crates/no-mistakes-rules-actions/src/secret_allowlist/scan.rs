@@ -108,7 +108,7 @@ pub fn check_source(
                 exemptions: &options.exemptions,
                 policy,
             };
-            emit_inherited_workflow_env(&env_ctx, env_out, job, wf_allow, &mut diagnostics);
+            emit_inherited_workflow_env(&env_ctx, env_out, job, &mut diagnostics);
         }
         let job_node = jobs_node.and_then(|id| document.field(id, job_id));
         let ctx = JobScanCtx {
@@ -140,7 +140,7 @@ fn check_workflow_root(
             );
             continue;
         };
-        if matches!(name, "on" | "jobs") {
+        if matches!(name, "on" | "jobs" | "env") {
             continue;
         }
         if name == "<<" {

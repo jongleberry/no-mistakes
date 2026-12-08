@@ -26,7 +26,9 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
     }
     let deleted = dependent_view_keys(state, roots);
     for key in &deleted {
-        state.relations.remove(key);
+        if let Some(rel) = state.relations.remove(key) {
+            state.index_owners.remove_owner(key, rel.indexes.keys());
+        }
     }
     super::super::super::dependencies::invalidate_dropped_relation_expressions(
         state,

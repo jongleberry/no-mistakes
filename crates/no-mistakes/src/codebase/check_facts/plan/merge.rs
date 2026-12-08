@@ -108,6 +108,7 @@ impl CheckFactPlan {
         self.source |= other.source;
         self.raw_source |= other.raw_source;
         self.postgres_schema |= other.postgres_schema;
+        self.postgres_schema_events |= other.postgres_schema_events;
         self.postgres_query_complexity |= other.postgres_query_complexity;
         self.postgres_sql_failure_lines |= other.postgres_sql_failure_lines;
         self.postgres_catalog_usage |= other.postgres_catalog_usage;

@@ -18,7 +18,9 @@ mod insert;
 mod insert_source;
 mod json_writes;
 mod keyed_lookups;
-pub(crate) use keyed_lookups::{join::join_constraint, reachable_ctes, using_columns};
+pub(crate) use keyed_lookups::{
+    catalog_nonaggregate_name, join::join_constraint, reachable_ctes, using_columns,
+};
 mod limit;
 pub(crate) use limit::is_zero_limited;
 mod lines;

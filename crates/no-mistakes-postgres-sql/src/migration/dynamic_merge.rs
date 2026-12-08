@@ -5,7 +5,12 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) mod conditional;
 
 /// Merge the already discovered routine body SQL and static EXECUTE SQL.
-pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts, trigger: TriggerSource<'_>) {
+pub(super) fn append(
+    sql: &str,
+    facts: &mut SqlSchemaFileFacts,
+    trigger: TriggerSource<'_>,
+    collect_schema_events: bool,
+) {
     let bodies = dynamic::schema_bodies(sql);
     // Each routine contributes many chunks. Clear owned wrappers in one pass,
     // rather than scanning every existing marker once per chunk.
@@ -37,7 +42,7 @@ pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts, trigger: Trigger
         let owned = (!source.query_payload)
             .then(|| call_owners.get(&source.source_order).copied())
             .flatten();
-        append_one(facts, source, true, owned, trigger);
+        append_one(facts, source, true, owned, trigger, collect_schema_events);
     }
     // Peeled DO bodies already contribute direct SQL. Project their missing cursor/FOR queries and trigger expressions.
     for mut source in dynamic::peeled_schema_bodies(sql)
@@ -62,7 +67,7 @@ pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts, trigger: Trigger
                 position < start || position >= end
             });
         }
-        append_one(facts, source, true, None, trigger);
+        append_one(facts, source, true, None, trigger, collect_schema_events);
     }
     for mut source in dynamic::extract(sql) {
         source.trigger_function |= trigger.enabled && !source.stored_routine;
@@ -74,7 +79,7 @@ pub(super) fn append(sql: &str, facts: &mut SqlSchemaFileFacts, trigger: Trigger
                 clear_execute_wrapper(ddl, &source);
             }
         }
-        append_one(facts, source, false, None, trigger);
+        append_one(facts, source, false, None, trigger, collect_schema_events);
     }
 }
 
@@ -99,6 +104,7 @@ fn append_one(
     body: bool,
     owned_calls: Option<dynamic::CallRange>,
     parent: TriggerSource<'_>,
+    collect_schema_events: bool,
 ) {
     let line_at = |offset| parent.line_at(source.source_origin(offset));
     let scoped = TriggerSource {
@@ -110,6 +116,7 @@ fn append_one(
         body,
         scoped,
         source.starts_in_declarations,
+        collect_schema_events,
     );
     if let (Some(range), Some(body_start)) = (owned_calls, source.body_start) {
         nested.function_calls.retain(|call| {

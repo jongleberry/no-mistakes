@@ -19,3 +19,4 @@ CREATE TABLE overridden_expr (calc int GENERATED ALWAYS AS (id + 3) STORED)
 
 CREATE TABLE canonical_type (id integer);
 CREATE TABLE compatible_spelling (id pg_catalog.int4) INHERITS (canonical_type);
+CREATE TABLE custom_spelling (id public.custom_int) INHERITS (canonical_type);

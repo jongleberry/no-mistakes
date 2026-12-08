@@ -3,6 +3,7 @@ mod ctes;
 pub(crate) use ctes::reachable_ctes;
 mod limits;
 pub(super) mod outputs;
+pub(crate) use outputs::catalog_nonaggregate_name;
 
 use super::conditions::cannot_match;
 use super::select_exprs::walk_select;

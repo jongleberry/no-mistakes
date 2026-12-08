@@ -2,19 +2,54 @@ use super::super::alter::{inherited_additions, partition};
 use super::{apply_constraints, build_column, resolve};
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaColumnDef, SqlSchemaConstraintDef};
 use crate::schema_state::{
-    SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind, SchemaState,
+    OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind,
+    SchemaState,
 };
+
+pub(in crate::schema_state::replay) struct AlterTarget<'a> {
+    pub(in crate::schema_state::replay) table: &'a SqlQualifiedName,
+    pub(in crate::schema_state::replay) if_exists: bool,
+    pub(in crate::schema_state::replay) only: bool,
+}
 
 pub(in crate::schema_state::replay) fn add_column(
     state: &mut SchemaState,
-    table: &SqlQualifiedName,
-    only: bool,
+    target: AlterTarget<'_>,
     if_not_exists: bool,
     column: &SqlSchemaColumnDef,
     constraints: &[SqlSchemaConstraintDef],
     provenance: &SchemaProvenance,
 ) -> bool {
+    let AlterTarget {
+        table,
+        if_exists: table_if_exists,
+        only,
+    } = target;
     let Some(key) = resolve::relation_key(state, table) else {
+        if !table_if_exists || !state.opaque_statements.is_empty() {
+            let schema = resolve::creation_schema(state, table.schema.as_deref());
+            let mut categories = vec![SchemaCoverageCategory::Columns];
+            if !constraints.is_empty() {
+                categories.push(SchemaCoverageCategory::Constraints);
+            }
+            if constraints.iter().any(|c| {
+                matches!(
+                    c,
+                    SqlSchemaConstraintDef::PrimaryKey { .. }
+                        | SqlSchemaConstraintDef::Unique { .. }
+                )
+            }) {
+                categories.push(SchemaCoverageCategory::Indexes);
+            }
+            state.opaque_statements.push(OpaqueSchemaStatement {
+                file: provenance.file.clone(),
+                line: provenance.line,
+                reason: "ALTER TABLE ADD COLUMN target table is not defined in replayed migrations"
+                    .to_string(),
+                target: Some((schema, table.name.clone())),
+                categories,
+            });
+        }
         return false;
     };
     let (built, seq) = build_column(state, &key.0, &key.1, column, provenance);
@@ -62,12 +97,36 @@ pub(in crate::schema_state::replay) fn add_column(
 
 pub(in crate::schema_state::replay) fn add_constraint(
     state: &mut SchemaState,
-    table: &SqlQualifiedName,
-    only: bool,
+    target: AlterTarget<'_>,
     constraint: &SqlSchemaConstraintDef,
     provenance: &SchemaProvenance,
 ) {
+    let AlterTarget {
+        table,
+        if_exists: table_if_exists,
+        only,
+    } = target;
     let Some(key) = resolve::relation_key(state, table) else {
+        if !table_if_exists || !state.opaque_statements.is_empty() {
+            let schema = resolve::creation_schema(state, table.schema.as_deref());
+            let categories = match constraint {
+                SqlSchemaConstraintDef::PrimaryKey { .. }
+                | SqlSchemaConstraintDef::Unique { .. } => vec![
+                    SchemaCoverageCategory::Constraints,
+                    SchemaCoverageCategory::Indexes,
+                ],
+                _ => vec![SchemaCoverageCategory::Constraints],
+            };
+            state.opaque_statements.push(OpaqueSchemaStatement {
+                file: provenance.file.clone(),
+                line: provenance.line,
+                reason:
+                    "ALTER TABLE ADD CONSTRAINT target table is not defined in replayed migrations"
+                        .to_string(),
+                target: Some((schema, table.name.clone())),
+                categories,
+            });
+        }
         return;
     };
     let merging_check = matches!(constraint, SqlSchemaConstraintDef::Check { name: Some(name), .. }

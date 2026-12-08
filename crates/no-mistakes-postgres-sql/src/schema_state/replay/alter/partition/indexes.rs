@@ -127,6 +127,7 @@ fn copy_index(
     index.partition_of = attach_partition.then_some(link);
     super::super::expressions::render_index(&mut index, child);
     target.indexes.insert(new_name.clone(), index);
+    state.index_owners.insert(child, &new_name);
     CopyIndex::Created(new_name)
 }
 

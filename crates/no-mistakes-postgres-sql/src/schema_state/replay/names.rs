@@ -38,10 +38,7 @@ pub(super) fn allocate_index_name(
                 .is_some_and(|rel| !rel.view.as_ref().is_some_and(|view| view.possibly_removed));
             taken_by_active_relation
                 || state.sequences.contains_key(&key)
-                || state
-                    .relations
-                    .iter()
-                    .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(candidate))
+                || state.index_owners.contains(schema, candidate)
         });
         if with_removed != without_removed {
             return None;

@@ -10,6 +10,7 @@ pub(in crate::schema_state::replay) use inheritance_order::{
 
 mod unsupported_ddl;
 use unsupported_ddl::unanalyzable_categories;
+pub(in crate::schema_state::replay) use unsupported_ddl::unanalyzable_may_create_relation;
 
 pub(super) fn apply_unanalyzable(
     state: &mut SchemaState,
@@ -151,22 +152,17 @@ pub(super) fn descendant_closure(
     root: (String, String),
     include_inheritance: bool,
 ) -> Vec<(String, String)> {
-    let mut result = vec![root];
-    let mut cursor = 0;
-    while cursor < result.len() {
-        let parent = result[cursor].clone();
-        cursor += 1;
-        let children: Vec<_> = state
-            .relations
-            .iter()
-            .filter(|(rel_key, rel)| {
-                !result.contains(rel_key)
-                    && (rel.partition_of.as_ref() == Some(&parent)
-                        || (include_inheritance && rel.inherited_from.contains(&parent)))
-            })
-            .map(|(rel_key, _)| rel_key.clone())
-            .collect();
-        result.extend(children);
+    let children = inheritance_order::children_by_parent(state, include_inheritance);
+    let mut visited = std::collections::BTreeSet::from([&root]);
+    let mut queue = std::collections::VecDeque::from([&root]);
+    let mut result = vec![root.clone()];
+    while let Some(parent) = queue.pop_front() {
+        for &child in children.get(parent).into_iter().flatten() {
+            if visited.insert(child) {
+                queue.push_back(child);
+                result.push(child.clone());
+            }
+        }
     }
     result
 }
@@ -175,8 +171,5 @@ pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -
     let key = (schema.to_string(), name.to_string());
     state.relations.contains_key(&key)
         || state.sequences.contains_key(&key)
-        || state
-            .relations
-            .iter()
-            .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(name))
+        || state.index_owners.contains(schema, name)
 }

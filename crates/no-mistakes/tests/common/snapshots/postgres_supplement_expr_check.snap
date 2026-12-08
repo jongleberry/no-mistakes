@@ -12,7 +12,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "PostgreSQL catalog conflict constraint:public.items.items_x_check (definition), expr-check.sql:1: migration value [redacted], catalog value [redacted]"
+        "PostgreSQL catalog conflict constraint:public.items.items_x_check (definition), expr-check.sql:7: migration value [redacted], catalog value [redacted]"
       ]
     }
   }

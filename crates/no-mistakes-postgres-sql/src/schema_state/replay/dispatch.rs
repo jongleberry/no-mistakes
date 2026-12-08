@@ -1,7 +1,7 @@
 use super::super::events::SqlSchemaEventKind as Kind;
 use super::super::model::SchemaProvenance;
 use super::super::SchemaState;
-use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
+use super::{alter, columns, indexes_sequences, resolve};
 
 pub(super) fn apply_object_event(
     state: &mut SchemaState,
@@ -45,11 +45,6 @@ pub(super) fn apply_object_event(
         } => {
             columns::add_identity(state, table, column, *identity);
         }
-        Kind::DropTable {
-            table,
-            if_exists,
-            cascade,
-        } => apply_table::drop_table(state, table, *if_exists, *cascade, provenance),
         Kind::CreateIndex(i) => indexes_sequences::create_index(state, i, provenance),
         Kind::RenameIndex(index) => alter::rename_index(state, index, provenance),
         Kind::AttachIndex(index) => alter::partition::attach_index(state, index, provenance),
@@ -74,8 +69,21 @@ pub(super) fn apply_object_event(
         Kind::AlterSequenceOwner { .. } | Kind::DropSequence { .. } => {
             indexes_sequences::ownership::apply(state, kind, provenance)
         }
-        Kind::CommentTable { .. } | Kind::CommentColumn { .. } => {
-            scope::apply_comment(state, kind, provenance.clone());
+        Kind::CommentTable { table, comment } => {
+            if let Some(rel) = resolve::existing_mut(state, table) {
+                rel.comment = comment.clone();
+                rel.comment_provenance = comment.as_ref().map(|_| provenance.clone());
+            }
+        }
+        Kind::CommentColumn {
+            table,
+            column,
+            comment,
+        } => {
+            if let Some(col) = resolve::column_mut(state, table, column) {
+                col.comment = comment.clone();
+                col.comment_provenance = comment.as_ref().map(|_| provenance.clone());
+            }
         }
         Kind::Opaque {
             target,
@@ -83,7 +91,7 @@ pub(super) fn apply_object_event(
             reason,
             table_presence,
         } => {
-            apply_table::invalidate_opaque_presence(state, table_presence, false);
+            super::apply_table::invalidate_opaque_presence(state, table_presence, false);
             if matches!(
                 table_presence,
                 crate::schema_state::OpaqueTablePresence::TempTable(_)

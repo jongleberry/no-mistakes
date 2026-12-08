@@ -65,3 +65,6 @@ mod cli_postgres_held_client_imported_calls;
 
 #[path = "cli_postgres_snapshot_inheritance_siblings.rs"]
 mod cli_postgres_snapshot_inheritance_siblings;
+
+#[path = "cli_check_postgres_review_5688.rs"]
+mod cli_check_postgres_review_5688;

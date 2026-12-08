@@ -90,6 +90,9 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
     } else if !state.relations.contains_key(&new_key) {
         if let Some(mut relation) = state.relations.remove(&key) {
             relation.schema.clone_from(schema);
+            state
+                .index_owners
+                .rename_owner(&key, &new_key, relation.indexes.keys());
             state.relations.insert(new_key.clone(), relation);
             super::columns::rename_relation_dependency(state, &key, &new_key, at);
         }

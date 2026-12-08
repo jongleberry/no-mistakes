@@ -1,0 +1,29 @@
+postgresCatalog:
+  conflictTreatment: sql
+  sqlInclude:
+    - schema.sql
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      shapes:
+        - name: accounts_int_pk
+          tablePattern: '^accounts$'
+          primaryKeyTypes:
+            - integer
+  - rule: postgres-column-check-constraints
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      columns:
+        - pattern: "*_count"
+          types: [smallint, integer, bigint]
+          require: non-negative
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: []
+      sqlInclude:
+        - queries.sql

@@ -1,23 +1,49 @@
+mod reachable;
 use super::ident_parts;
 use super::parse_search_path_list;
 use crate::idents::visit_child_exprs;
 use crate::schema_state::events::SqlSchemaEventKind;
 use sqlparser::ast::{
-    Expr, FunctionArg, FunctionArgExpr, FunctionArguments, GroupByExpr, Query, SelectItem, SetExpr,
-    Value,
+    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, GroupByExpr, Query,
+    SelectItem, SetExpr, Value,
 };
 
 pub(super) fn extract_set_config_search_path(query: &Query) -> Option<SqlSchemaEventKind> {
-    let SetExpr::Select(select) = query.body.as_ref() else {
+    let mut total_calls = 0usize;
+    let mut all_local_true = true;
+    let mut any_nested = false;
+    let mut first_local = None;
+    reachable::visit_reachable_expressions(query, |expr| {
+        if let Expr::Function(function) = expr {
+            if let Some(args) = search_path_set_config_args(function) {
+                total_calls += 1;
+                any_nested |= args.iter().any(arg_has_call_or_subquery);
+                let arg_local = args.get(2).and_then(bool_arg);
+                if total_calls == 1 {
+                    first_local = arg_local;
+                }
+                all_local_true &= arg_local == Some(true);
+            }
+        }
+    });
+    if total_calls == 0 {
         return None;
+    }
+    let local = if any_nested {
+        None
+    } else if total_calls > 1 {
+        all_local_true.then_some(true)
+    } else {
+        first_local
     };
-    let calls: Vec<_> = select
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        return Some(SqlSchemaEventKind::UnknownSearchPath { local });
+    };
+    let root_calls: Vec<_> = select
         .projection
         .iter()
         .filter_map(set_config_args)
         .collect();
-    let args = calls.first().copied()?;
-    let multiple = calls.len() > 1;
     let empty_group_by = matches!(
         &select.group_by,
         GroupByExpr::Expressions(exprs, mods) if exprs.is_empty() && mods.is_empty()
@@ -25,31 +51,30 @@ pub(super) fn extract_set_config_search_path(query: &Query) -> Option<SqlSchemaE
     let unconditional = query.with.is_none()
         && query.limit_clause.is_none()
         && query.fetch.is_none()
+        && select.into.is_none()
         && select.from.is_empty()
         && select.selection.is_none()
         && select.having.is_none()
         && select.qualify.is_none()
         && select.distinct.is_none()
         && empty_group_by;
-    if matches!(select.selection.as_ref(), Some(Expr::Value(value)) if value.value == Value::Boolean(false))
+    if query.with.is_none()
+        && query.order_by.is_none()
+        && query.limit_clause.is_none()
+        && query.fetch.is_none()
         && select.from.is_empty()
+        && select.having.is_none()
+        && select.qualify.is_none()
+        && empty_group_by
+        && matches!(select.selection.as_ref(), Some(Expr::Value(value)) if value.value == Value::Boolean(false))
+        && !reachable::projection_may_aggregate(select)
     {
         return None;
     }
-    let has_nested = calls
-        .iter()
-        .any(|call| call.iter().any(arg_has_call_or_subquery));
-    let local = if has_nested {
-        None
-    } else if multiple {
-        calls
-            .iter()
-            .all(|call| call.get(2).and_then(bool_arg) == Some(true))
-            .then_some(true)
-    } else {
-        args.get(2).and_then(bool_arg)
+    let [args] = root_calls.as_slice() else {
+        return Some(SqlSchemaEventKind::UnknownSearchPath { local });
     };
-    if !unconditional || multiple || args.first().and_then(string_arg).is_none() {
+    if !unconditional || total_calls != 1 || args.first().and_then(string_arg).is_none() {
         return Some(SqlSchemaEventKind::UnknownSearchPath { local });
     }
     let (Some(value), Some(local)) = (
@@ -78,6 +103,10 @@ fn set_config_args(item: &SelectItem) -> Option<&[FunctionArg]> {
     let Expr::Function(function) = inner else {
         return None;
     };
+    search_path_set_config_args(function)
+}
+
+fn search_path_set_config_args(function: &Function) -> Option<&[FunctionArg]> {
     let fn_parts = ident_parts(&function.name);
     let is_set_config = match fn_parts.as_slice() {
         [name] => name == "set_config",

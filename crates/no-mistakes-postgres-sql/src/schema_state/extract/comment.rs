@@ -54,11 +54,31 @@ pub(super) fn record_comment(
     }
 }
 
+pub(super) fn record_select_into(
+    query: &sqlparser::ast::Query,
+    line: usize,
+    source_order: &[usize],
+    out: &mut Vec<SqlSchemaEvent>,
+) {
+    if let sqlparser::ast::SetExpr::Select(select) = query.body.as_ref() {
+        if let Some(event) = select
+            .into
+            .as_ref()
+            .and_then(super::table::extract_select_into)
+        {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order: source_order.to_vec(),
+                kind: SqlSchemaEventKind::CreateTable(event),
+            });
+        }
+    }
+}
+
 pub(super) fn record_unmodeled_ddl(
     statement: &Statement,
     line: usize,
     source_order: Vec<usize>,
-    procedural_body: bool,
     out: &mut Vec<SqlSchemaEvent>,
 ) {
     let (target, category, reason) = match statement {
@@ -112,22 +132,6 @@ pub(super) fn record_unmodeled_ddl(
                 OpaqueTablePresence::None,
                 out,
             );
-            return;
-        }
-        Statement::Query(query) if !procedural_body => {
-            if let sqlparser::ast::SetExpr::Select(select) = query.body.as_ref() {
-                if let Some(event) = select
-                    .into
-                    .as_ref()
-                    .and_then(super::table::extract_select_into)
-                {
-                    out.push(SqlSchemaEvent {
-                        line,
-                        source_order,
-                        kind: SqlSchemaEventKind::CreateTable(event),
-                    });
-                }
-            }
             return;
         }
         _ => return,

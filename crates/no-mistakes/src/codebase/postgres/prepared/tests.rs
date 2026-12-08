@@ -131,6 +131,7 @@ fn missing_embedded_projections_and_independent_sql_demands_are_recorded() {
         &sources,
         &CheckFactPlan {
             postgres_schema: true,
+            postgres_schema_events: true,
             postgres_sql_include: vec!["**/*.sql".into()],
             ..Default::default()
         },
@@ -182,6 +183,7 @@ fn prepared_schema_decodes_invalid_utf8_and_keeps_keys_and_indexes() {
         &sources,
         &CheckFactPlan {
             postgres_schema: true,
+            postgres_schema_events: true,
             postgres_sql_include: vec!["**/*.sql".into()],
             ..Default::default()
         },
@@ -389,6 +391,7 @@ fn prepared_migrations_preserve_statement_local_compatibility_ddl() {
         &sources,
         &CheckFactPlan {
             postgres_schema: true,
+            postgres_schema_events: true,
             postgres_sql_include: vec!["**/*.sql".into()],
             ..Default::default()
         },
@@ -404,4 +407,65 @@ fn prepared_migrations_preserve_statement_local_compatibility_ddl() {
             no_mistakes_postgres_sql::SqlSchemaEventKind::AttachIndex(_)
         )
     }));
+}
+
+#[test]
+fn prepared_schema_builds_replay_events_only_when_requested() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let path = root.join(
+        "fixtures/postgres/schema-state/review-5688-followups/qualified-builtin-types-and-opclasses.sql",
+    );
+    let files = [path.clone()];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+
+    let fk_only_config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
+        "rules:\n  - rule: postgres-fk-index\n    scope: repository\n    options:\n      sqlInclude: ['**/*.sql']\n",
+    )
+    .unwrap();
+    let mut fk_plan = CheckFactPlan::default();
+    crate::codebase::postgres::profiles::configure_prepared_postgres_plan(
+        &root,
+        &fk_only_config,
+        &mut fk_plan,
+    )
+    .unwrap();
+    assert!(fk_plan.postgres_schema);
+    assert!(!fk_plan.postgres_schema_events);
+    let fk_facts = prepare(&root, &files, &sources, &fk_plan, &CheckFactMap::default());
+    let fk_schema = fk_facts.schema(&path).unwrap();
+    assert!(fk_schema.schema_events.is_empty());
+    assert!(!fk_schema.tables.is_empty());
+    assert!(!fk_schema.indexes.is_empty());
+
+    let catalog_config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
+        "postgresCatalog:\n  sqlInclude: ['**/*.sql']\nrules:\n  - rule: postgres-table-shape\n    scope: repository\n",
+    )
+    .unwrap();
+    let mut catalog_plan = CheckFactPlan::default();
+    crate::codebase::postgres::profiles::configure_prepared_postgres_plan(
+        &root,
+        &catalog_config,
+        &mut catalog_plan,
+    )
+    .unwrap();
+    crate::codebase::postgres::catalog_checks::configure_catalog_supplement_plan(
+        &catalog_config,
+        &mut catalog_plan,
+        false,
+    )
+    .unwrap();
+    assert!(catalog_plan.postgres_schema);
+    assert!(catalog_plan.postgres_schema_events);
+    let catalog_facts = prepare(
+        &root,
+        &files,
+        &sources,
+        &catalog_plan,
+        &CheckFactMap::default(),
+    );
+    assert!(!catalog_facts
+        .schema(&path)
+        .unwrap()
+        .schema_events
+        .is_empty());
 }

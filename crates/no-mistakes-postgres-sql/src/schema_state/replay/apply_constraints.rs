@@ -61,6 +61,7 @@ pub(super) fn apply_to_key(
                     },
                     &prov,
                 );
+                state.index_owners.insert(key, &cname);
                 Some(cname)
             }
         }
@@ -105,6 +106,7 @@ pub(super) fn apply_to_key(
                     },
                     &prov,
                 );
+                state.index_owners.insert(key, &cname);
                 Some(cname)
             }
         }

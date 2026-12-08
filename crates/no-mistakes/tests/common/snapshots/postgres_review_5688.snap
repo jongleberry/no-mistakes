@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "review_5688": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 10,
+          "message": "schema.json: column:accounts.retry_count: accounts.retry_count lacks a validated CHECK proving retry_count >= 0; add and validate CHECK (\"retry_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "\"retry_count\": { \"dataType\": \"integer\", \"nullable\": false, \"ordinalPosition\": 2 }",
+          "target": "column:accounts.retry_count"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

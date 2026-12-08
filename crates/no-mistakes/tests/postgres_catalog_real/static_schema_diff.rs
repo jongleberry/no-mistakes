@@ -14,7 +14,7 @@ fn schema_state_fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-state")
 }
 
-fn compare_catalogs(label: &str, live: &SchemaCatalog, static_cat: &SchemaCatalog) {
+fn compare_catalogs(label: &str, schema: &str, live: &SchemaCatalog, static_cat: &SchemaCatalog) {
     let live_names: Vec<&str> = live.tables().map(|t| t.name.as_str()).collect();
     let static_names: Vec<&str> = static_cat.tables().map(|t| t.name.as_str()).collect();
     assert_eq!(static_names, live_names, "{label}: table list mismatch");
@@ -22,11 +22,11 @@ fn compare_catalogs(label: &str, live: &SchemaCatalog, static_cat: &SchemaCatalo
         let static_table = static_cat
             .table(&live_table.name)
             .unwrap_or_else(|| panic!("{label}: missing static table {}", live_table.name));
-        compare_tables(label, live_table, static_table);
+        compare_tables(label, schema, live_table, static_table);
     }
 }
 
-fn compare_tables(label: &str, live: &CatalogTable, static_t: &CatalogTable) {
+fn compare_tables(label: &str, schema: &str, live: &CatalogTable, static_t: &CatalogTable) {
     let ctx = format!("{label}.{}", live.name);
     assert_eq!(
         static_t.relation_kind, live.relation_kind,
@@ -78,10 +78,14 @@ fn compare_tables(label: &str, live: &CatalogTable, static_t: &CatalogTable) {
             "{col_ctx}: generated"
         );
         assert_eq!(static_col.comment, live_col.comment, "{col_ctx}: comment");
-        assert_eq!(
-            static_col.default_expression.is_some(),
-            live_col.default_expression.is_some(),
-            "{col_ctx}: default presence (static={:?}, live={:?})",
+        assert!(
+            default_expressions_match(
+                schema,
+                &live_col.data_type,
+                static_col.default_expression.as_deref(),
+                live_col.default_expression.as_deref(),
+            ),
+            "{col_ctx}: default mismatch (static={:?}, live={:?})",
             static_col.default_expression,
             live_col.default_expression
         );
@@ -152,6 +156,12 @@ fn compare_indexes(
         );
         for (live_k, static_k) in live_idx.keys.iter().zip(&static_idx.keys) {
             assert_eq!(static_k.column, live_k.column, "{idx_ctx}: key column");
+            if live_k.column.is_some() {
+                assert_eq!(
+                    static_k.ordering_supported, live_k.ordering_supported,
+                    "{idx_ctx}: key ordering_supported"
+                );
+            }
             assert!(
                 expression_matches(&static_k.expression, &live_k.expression, false),
                 "{idx_ctx}: key expr mismatch: static=`{}` live=`{}`",
@@ -185,7 +195,7 @@ fn run_differential(label: &str, fixture_subdir: &str, rel_files: &[&str], schem
     let pairs: Vec<(&str, &_)> = parsed.iter().map(|(p, f)| (p.as_str(), f)).collect();
     let state = SchemaState::from_named_files(&pairs);
     let static_catalog = project_catalog(label, &state, schema);
-    compare_catalogs(label, &live_catalog, &static_catalog);
+    compare_catalogs(label, schema, &live_catalog, &static_catalog);
 }
 
 fn generate_catalog(database: &Database, schema: &str) -> SchemaCatalog {
@@ -246,4 +256,140 @@ fn differential_pg_dump_schema_only_matches_real_postgres_catalog() {
         &["schema.sql"],
         "app_diff",
     );
+}
+
+#[test]
+fn differential_qualified_builtin_types_and_default_opclasses_match_real_postgres() {
+    run_differential(
+        "diff_5688_types_opclasses",
+        "review-5688-followups",
+        &["qualified-builtin-types-and-opclasses.sql"],
+        "app_diff_5688",
+    );
+}
+
+fn default_expressions_match(
+    default_schema: &str,
+    data_type: &str,
+    static_expr: Option<&str>,
+    live_expr: Option<&str>,
+) -> bool {
+    let (Some(left), Some(right)) = (static_expr, live_expr) else {
+        return static_expr.is_none() && live_expr.is_none();
+    };
+    if let (Some(left_seq), Some(right_seq)) = (
+        nextval_sequence(left, default_schema),
+        nextval_sequence(right, default_schema),
+    ) {
+        return left_seq == right_seq;
+    }
+    expression_matches(left, right, false)
+        || expression_matches(
+            &strip_redundant_default_cast(left, data_type),
+            &strip_redundant_default_cast(right, data_type),
+            false,
+        )
+}
+
+fn nextval_sequence(expr: &str, default_schema: &str) -> Option<(String, String)> {
+    let trimmed = expr.trim();
+    let rest = trimmed
+        .strip_prefix("nextval(")
+        .or_else(|| trimmed.strip_prefix("pg_catalog.nextval("))?
+        .strip_suffix(')')?
+        .trim();
+    let literal = rest
+        .rsplit_once("::")
+        .filter(|(_, cast)| cast.trim().eq_ignore_ascii_case("regclass"))
+        .map_or(rest, |(value, _)| value)
+        .trim();
+    let inner = literal.strip_prefix('\'')?.strip_suffix('\'')?;
+    let unescaped = inner.replace("''", "'");
+    let parts = split_qualified_regclass(&unescaped);
+    match parts.as_slice() {
+        [name] => Some((default_schema.to_string(), name.clone())),
+        [schema, name] => Some((schema.clone(), name.clone())),
+        _ => None,
+    }
+}
+
+fn split_qualified_regclass(text: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut quoted = false;
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if quoted {
+            if ch == '"' {
+                if chars.peek() == Some(&'"') {
+                    chars.next();
+                    current.push('"');
+                } else {
+                    quoted = false;
+                }
+            } else {
+                current.push(ch);
+            }
+        } else if ch == '"' {
+            quoted = true;
+        } else if ch == '.' {
+            parts.push(std::mem::take(&mut current));
+        } else {
+            current.push(ch.to_ascii_lowercase());
+        }
+    }
+    if !current.is_empty() {
+        parts.push(current);
+    }
+    parts
+}
+
+fn strip_redundant_default_cast(expr: &str, data_type: &str) -> String {
+    let trimmed = expr.trim();
+    let Some((value, cast)) = trimmed.rsplit_once("::") else {
+        return trimmed.to_string();
+    };
+    let cast_norm = cast.trim().to_ascii_lowercase();
+    let base_type = data_type
+        .split_once('(')
+        .map_or(data_type, |(head, _)| head)
+        .trim()
+        .to_ascii_lowercase();
+    let matches_type = cast_norm == base_type
+        || cast_norm.ends_with(&format!(".{base_type}"))
+        || (cast_norm == "bpchar" && base_type == "character")
+        || (cast_norm == "varchar" && base_type == "character varying");
+    if matches_type {
+        value.trim().to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+#[test]
+fn default_comparator_rejects_mismatched_values_and_sequences() {
+    assert!(default_expressions_match(
+        "app_diff",
+        "boolean",
+        Some("true"),
+        Some("true"),
+    ));
+    assert!(!default_expressions_match(
+        "app_diff",
+        "boolean",
+        Some("true"),
+        Some("false"),
+    ));
+    assert!(default_expressions_match(
+        "app_diff",
+        "integer",
+        Some("nextval('accounts_id_seq'::regclass)"),
+        Some("nextval('app_diff.accounts_id_seq'::regclass)"),
+    ));
+    assert!(!default_expressions_match(
+        "app_diff",
+        "integer",
+        Some("nextval('accounts_id_seq'::regclass)"),
+        Some("nextval('app_diff.orders_id_seq'::regclass)"),
+    ));
 }

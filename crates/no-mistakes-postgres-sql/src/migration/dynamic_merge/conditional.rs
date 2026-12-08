@@ -1,9 +1,8 @@
+mod scope;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEvent,
     SqlSchemaEventKind as Kind,
 };
-
-mod scope;
 use scope::{conditional_scope, conditional_table_change, make_named_mutation_conditional};
 
 pub(in crate::migration) fn record_schema_events(
@@ -114,6 +113,7 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             kind => {
                 if let Kind::Auxiliary(auxiliary) = kind {
                     if let Auxiliary::RenameView { conditional, .. }
+                    | Auxiliary::SetViewSchema { conditional, .. }
                     | Auxiliary::DropView { conditional, .. }
                     | Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut()
                     {

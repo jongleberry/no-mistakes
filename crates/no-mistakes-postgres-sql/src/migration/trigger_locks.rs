@@ -23,6 +23,7 @@ pub(crate) fn body_facts(
     procedural: bool,
     trigger: TriggerSource<'_>,
     declarations: bool,
+    collect_schema_events: bool,
 ) -> crate::types::SqlSchemaFileFacts {
     let located = if procedural {
         crate::parse::parse_postgres_body_with_function_sources(sql)
@@ -58,8 +59,12 @@ pub(crate) fn body_facts(
             locks.lines.extend(value_lines(sql, declarations, trigger));
         }
     }
-    let mut facts =
-        super::recovery::extract_located_migration_facts(sql, located, procedural, trigger);
+    let opts = super::ExtractOptions {
+        procedural_body: procedural,
+        trigger,
+        collect_schema_events,
+    };
+    let mut facts = super::recovery::extract_located_migration_facts(sql, located, opts);
     facts.trigger_row_lock_lines.extend(locks.lines);
     facts
 }

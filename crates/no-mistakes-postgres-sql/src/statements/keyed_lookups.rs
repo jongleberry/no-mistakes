@@ -9,7 +9,7 @@ pub(super) mod join;
 mod nested;
 mod normalize;
 mod query;
-pub(crate) use query::reachable_ctes;
+pub(crate) use query::{catalog_nonaggregate_name, reachable_ctes};
 mod scope;
 mod select_exprs;
 mod subquery;

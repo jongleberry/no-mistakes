@@ -1,6 +1,23 @@
 use super::SchemaCoverageCategory;
 use crate::types::SqlUnanalyzableStatement;
 
+pub(in crate::schema_state::replay) fn unanalyzable_may_create_relation(
+    stmt: &SqlUnanalyzableStatement,
+) -> bool {
+    let Some(categories) = unanalyzable_categories(stmt) else {
+        return false;
+    };
+    if !categories.contains(&SchemaCoverageCategory::Columns) {
+        return false;
+    }
+    !(stmt.valid_unsupported
+        && stmt
+            .head
+            .split_whitespace()
+            .next()
+            .is_some_and(|word| word.eq_ignore_ascii_case("DROP")))
+}
+
 pub(super) fn unanalyzable_categories(
     stmt: &SqlUnanalyzableStatement,
 ) -> Option<Vec<SchemaCoverageCategory>> {

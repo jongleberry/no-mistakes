@@ -108,7 +108,7 @@ pub(in crate::statements::keyed_lookups) fn known_scalar(function: &Function) ->
         .is_some_and(catalog_nonaggregate_name)
 }
 
-pub(in crate::statements::keyed_lookups) fn catalog_nonaggregate_name(name: &str) -> bool {
+pub(crate) fn catalog_nonaggregate_name(name: &str) -> bool {
     super::super::builtins::catalog_scalar_name(name)
         || crate::statements::SCALAR_BUILTINS.contains(&name)
         || crate::statements::SET_RETURNING_BUILTINS.contains(&name)

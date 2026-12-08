@@ -114,6 +114,8 @@ pub(super) fn collect(
             }).or_else(|| explain_absent.then(|| Ok(Arc::default())));
             let locs = (!statement_locations.is_empty()).then_some(statement_locations.as_slice());
             let schema = schema_selected.then(|| {
+                let collect_schema_events = plan.postgres_schema_events
+                    || ratchet_file.as_ref().is_some_and(|file| file.check_copied_columns);
                 parsed
                     .as_ref()
                     .map(|(statements, functions, failures, _, prepared, statement_sources, _)| {
@@ -121,12 +123,7 @@ pub(super) fn collect(
                         functions.extend_from_slice(&prepared.functions());
                         let tokens = statement_sources::for_schema(prepared.tokens(), statement_sources, locs);
                         let mut value = crate::codebase::postgres::migration::extract_from_parsed_with_failures(
-                            source.as_ref().unwrap(),
-                            statements,
-                            &functions,
-                            failures,
-                            &tokens,
-                            locs,
+                            source.as_ref().unwrap(), statements, &functions, failures, &tokens, locs, collect_schema_events,
                         );
                         if plan.postgres_sql_failure_lines {
                             value.unanalyzable_sql_lines =

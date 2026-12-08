@@ -56,7 +56,7 @@ fn differential_ddl_events_match_real_postgres_at_each_migration() {
         let state = SchemaState::from_named_files(&pairs[..=index]);
         let live = generate_catalog(&database, SCHEMA);
         let static_catalog = project_catalog(path, &state, SCHEMA);
-        compare_catalogs(path, &live, &static_catalog);
+        compare_catalogs(path, SCHEMA, &live, &static_catalog);
         compare_quota_default(path, &state, &database);
         compare_functions(path, &live, &static_catalog);
         compare_views(path, &live, &static_catalog);

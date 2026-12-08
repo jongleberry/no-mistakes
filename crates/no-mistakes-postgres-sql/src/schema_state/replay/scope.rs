@@ -18,6 +18,7 @@ pub(super) fn qualified_alter_target(kind: &Kind) -> Option<&SqlQualifiedName> {
 
 pub(super) fn opaque_alter(
     state: &mut crate::schema_state::SchemaState,
+    ctx: &mut super::columns::ReplayContext,
     kind: &Kind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) {
@@ -40,8 +41,17 @@ pub(super) fn opaque_alter(
     if let Some(new_name) = rename_target {
         super::apply_table::handle_opaque_rename(state, table, key.as_ref(), *if_exists, new_name);
     }
-    if *if_exists && key.is_none() {
+    if *if_exists && key.is_none() && !ctx.may_exist(table) {
         return;
+    }
+    if let Some(new_name) = rename_target {
+        if let Some((src_schema, _)) = &key {
+            ctx.note_possible_relation_key((src_schema.clone(), new_name.clone()));
+        } else if let Some(schema) = &table.schema {
+            ctx.note_possible_relation_key((schema.clone(), new_name.clone()));
+        } else {
+            ctx.note_ambiguous_name(new_name.clone());
+        }
     }
     apply_opaque(state, Some(table), categories, reason, provenance);
     if let Some(target) = key.clone().filter(|_| !only) {
@@ -86,6 +96,7 @@ pub(super) fn opaque_alter(
 pub(super) struct PendingForeignKeys<'a> {
     items: Vec<(
         &'a SqlQualifiedName,
+        bool,
         &'a SqlSchemaConstraintDef,
         bool,
         usize,
@@ -100,20 +111,24 @@ impl<'a> PendingForeignKeys<'a> {
         event: &'a Kind,
         provenance: &crate::schema_state::SchemaProvenance,
     ) {
-        use super::apply_table::{add_column, add_constraint};
-        let (table, constraints, only) = match event {
+        use super::apply_table::{add_column, add_constraint, AlterTarget};
+        let (table, table_if_exists, constraints, only) = match event {
             Kind::AddColumn {
                 table,
+                table_if_exists,
                 only,
                 if_not_exists,
                 column,
                 constraints,
-                ..
             } => {
+                let target = AlterTarget {
+                    table,
+                    if_exists: *table_if_exists,
+                    only: *only,
+                };
                 if !add_column(
                     state,
-                    table,
-                    *only,
+                    target,
                     *if_not_exists,
                     column,
                     constraints,
@@ -121,21 +136,32 @@ impl<'a> PendingForeignKeys<'a> {
                 ) {
                     return;
                 }
-                (table, constraints.as_slice(), *only)
+                (table, *table_if_exists, constraints.as_slice(), *only)
             }
             Kind::AddConstraint {
                 table,
+                table_if_exists,
                 constraint,
                 only,
-                ..
-            } => (table, std::slice::from_ref(constraint), *only),
+            } => (
+                table,
+                *table_if_exists,
+                std::slice::from_ref(constraint),
+                *only,
+            ),
             _ => unreachable!("only ALTER additions are deferred"),
         };
         for constraint in constraints {
             if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-                self.items.push((table, constraint, only, provenance.line));
+                self.items
+                    .push((table, table_if_exists, constraint, only, provenance.line));
             } else {
-                add_constraint(state, table, only, constraint, provenance);
+                let target = AlterTarget {
+                    table,
+                    if_exists: table_if_exists,
+                    only,
+                };
+                add_constraint(state, target, constraint, provenance);
             }
         }
     }
@@ -150,39 +176,17 @@ impl<'a> PendingForeignKeys<'a> {
     }
 
     pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState, file: &str) {
-        for (table, constraint, only, line) in self.items.drain(..) {
+        for (table, table_if_exists, constraint, only, line) in self.items.drain(..) {
             let provenance = crate::schema_state::SchemaProvenance::new(file, line);
-            super::apply_table::add_constraint(state, table, only, constraint, &provenance);
+            let target = super::apply_table::AlterTarget {
+                table,
+                if_exists: table_if_exists,
+                only,
+            };
+            super::apply_table::add_constraint(state, target, constraint, &provenance);
         }
         for (table, name, only) in self.validations.drain(..) {
             super::apply_constraints::validate(state, table, name, only);
         }
-    }
-}
-
-pub(super) fn apply_comment(
-    state: &mut crate::schema_state::SchemaState,
-    kind: &Kind,
-    provenance: crate::schema_state::SchemaProvenance,
-) {
-    use super::resolve;
-    match kind {
-        Kind::CommentTable { table, comment } => {
-            if let Some(rel) = resolve::existing_mut(state, table) {
-                rel.comment = comment.clone();
-                rel.comment_provenance = comment.as_ref().map(|_| provenance);
-            }
-        }
-        Kind::CommentColumn {
-            table,
-            column,
-            comment,
-        } => {
-            if let Some(col) = resolve::column_mut(state, table, column) {
-                col.comment = comment.clone();
-                col.comment_provenance = comment.as_ref().map(|_| provenance);
-            }
-        }
-        _ => unreachable!("comment events only"),
     }
 }

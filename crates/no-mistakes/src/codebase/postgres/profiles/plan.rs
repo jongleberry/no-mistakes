@@ -156,6 +156,9 @@ pub fn configure_prepared_postgres_plan(
     plan.postgres_schema |= schema_rules
         .iter()
         .any(|id| !config.rule_applications(id).is_empty());
+    plan.postgres_schema_events |= !config
+        .rule_applications("postgres-generated-column-predicates")
+        .is_empty();
     plan.postgres_sql_include
         .extend(sql_patterns(config, &schema_rules)?);
     plan.postgres_sql_include

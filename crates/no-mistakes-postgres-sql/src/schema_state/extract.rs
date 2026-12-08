@@ -26,6 +26,19 @@ pub(crate) fn record_statement(
     procedural_body: bool,
     out: &mut Vec<SqlSchemaEvent>,
 ) {
+    if let Statement::Query(query) = statement {
+        if !procedural_body {
+            comment::record_select_into(query, line, &source_order, out);
+        }
+        if let Some(kind) = search_path::extract(statement) {
+            out.push(SqlSchemaEvent {
+                line,
+                source_order,
+                kind,
+            });
+        }
+        return;
+    }
     if let Some(kind) = search_path::extract(statement) {
         out.push(SqlSchemaEvent {
             line,
@@ -99,47 +112,32 @@ pub(crate) fn record_statement(
         Statement::AlterTable(alter) => {
             alter::extract_alter_table(alter, tokens, line, &source_order, out)
         }
-        Statement::Drop {
-            object_type: ObjectType::Table,
-            names,
-            if_exists,
-            cascade,
-            ..
-        } => comment::push_drops(names, line, &source_order, out, |table| {
-            SqlSchemaEventKind::DropTable {
-                table,
-                if_exists: *if_exists,
-                cascade: *cascade,
-            }
-        }),
         Statement::CreateIndex(index) => {
             table::record_create_index(index, tokens, line, source_order, out)
         }
         Statement::Drop {
-            object_type: ObjectType::Index,
+            object_type:
+                object_type @ (ObjectType::Table | ObjectType::Index | ObjectType::Sequence),
             names,
             if_exists,
             cascade,
             ..
-        } => comment::push_drops(names, line, &source_order, out, |name| {
-            SqlSchemaEventKind::DropIndex {
+        } => comment::push_drops(names, line, &source_order, out, |name| match object_type {
+            ObjectType::Table => SqlSchemaEventKind::DropTable {
+                table: name,
+                if_exists: *if_exists,
+                cascade: *cascade,
+            },
+            ObjectType::Index => SqlSchemaEventKind::DropIndex {
                 name,
                 if_exists: *if_exists,
                 cascade: *cascade,
-            }
-        }),
-        Statement::Drop {
-            object_type: ObjectType::Sequence,
-            names,
-            if_exists,
-            cascade,
-            ..
-        } => comment::push_drops(names, line, &source_order, out, |name| {
-            SqlSchemaEventKind::DropSequence {
+            },
+            _ => SqlSchemaEventKind::DropSequence {
                 name,
                 if_exists: *if_exists,
                 cascade: *cascade,
-            }
+            },
         }),
         Statement::CreateSequence {
             temporary,
@@ -186,6 +184,6 @@ pub(crate) fn record_statement(
         | Statement::Execute { .. } => {
             comment::push_schema_opaque(statement, line, source_order, out)
         }
-        other => comment::record_unmodeled_ddl(other, line, source_order, procedural_body, out),
+        other => comment::record_unmodeled_ddl(other, line, source_order, out),
     }
 }

@@ -1,10 +1,13 @@
+use super::provenance::fk_constraint_line;
 use super::{ident_key, qualified_name, SqlSchemaConstraintDef};
-use sqlparser::ast::{ForeignKeyConstraint, Spanned};
+use sqlparser::ast::ForeignKeyConstraint;
+use sqlparser::tokenizer::TokenWithSpan;
 
 pub(super) fn extract_fk(
     opt_name: Option<String>,
     inline_col: Option<&str>,
     fk: &ForeignKeyConstraint,
+    tokens: &[TokenWithSpan],
     validated: bool,
     line: usize,
 ) -> Option<SqlSchemaConstraintDef> {
@@ -14,14 +17,7 @@ pub(super) fn extract_fk(
     } else {
         fk.columns.iter().map(ident_key).collect()
     };
-    let fk_line = {
-        let l = fk.span().start.line as usize;
-        if l == 0 {
-            line
-        } else {
-            l
-        }
-    };
+    let fk_line = fk_constraint_line(tokens, fk, inline_col.is_some(), line);
     Some(SqlSchemaConstraintDef::ForeignKey {
         name: opt_name.or_else(|| fk.name.as_ref().map(ident_key)),
         columns,

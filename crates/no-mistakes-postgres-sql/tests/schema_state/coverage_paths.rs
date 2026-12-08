@@ -475,5 +475,7 @@ fn enum_label_renames_preserve_order_and_track_path_uncertainty() {
     assert!(!enum_type("enum_labels", "unresolved_labels").has_proven_values());
 }
 
+#[path = "review_5688.rs"]
+mod review_5688;
 #[path = "coverage_paths/uncertain_auxiliary.rs"]
 mod uncertain_auxiliary;

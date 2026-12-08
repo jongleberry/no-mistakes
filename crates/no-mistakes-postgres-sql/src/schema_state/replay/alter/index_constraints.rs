@@ -162,6 +162,8 @@ pub(super) fn rename_on_relation(
     index.name.clone_from(&new);
     expressions::render_index(&mut index, owner);
     local.indexes.insert(new.clone(), index);
+    state.index_owners.remove(owner, old);
+    state.index_owners.insert(owner, &new);
     for relation in state.relations.values_mut() {
         for index in relation.indexes.values_mut() {
             if let Some((schema, table, index_name)) = &mut index.partition_of {

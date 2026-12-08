@@ -2,6 +2,7 @@
 use crate::idents::{ident_key, pg_quote_ident};
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo, TimezoneInfo};
 
+mod builtin;
 mod function;
 pub(super) use function::format_function_type;
 mod lookup;
@@ -22,7 +23,12 @@ pub(super) fn format_pg_type(data_type: &DataType) -> String {
         while let Some(nested) = array_element(inner) {
             inner = nested;
         }
-        return format!("{}[]", format_pg_type(inner));
+        let inner = format_pg_type(inner);
+        return if inner.ends_with("[]") {
+            inner
+        } else {
+            format!("{inner}[]")
+        };
     }
     match data_type {
         DataType::SmallInt(_) | DataType::Int2(_) => "smallint".to_string(),
@@ -101,11 +107,15 @@ fn format_custom(
     modifiers: &[sqlparser::ast::TypeModifier],
 ) -> String {
     let parts: Vec<_> = name.0.iter().filter_map(|part| part.as_ident()).collect();
-    let mods = modifiers
-        .iter()
-        .map(ToString::to_string)
-        .collect::<Vec<_>>()
-        .join(",");
+    let mod_parts: Vec<_> = modifiers.iter().map(ToString::to_string).collect();
+    if let [schema, ident] = parts.as_slice() {
+        if ident_key(schema) == "pg_catalog" {
+            if let Some(builtin) = builtin::format_pg_catalog_builtin(ident, &mod_parts) {
+                return builtin;
+            }
+        }
+    }
+    let mods = mod_parts.join(",");
     let base = match parts.as_slice() {
         [ident] => format_type_alias(ident, !mods.is_empty()),
         _ => parts

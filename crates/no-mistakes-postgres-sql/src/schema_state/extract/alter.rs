@@ -48,7 +48,7 @@ pub(super) fn extract_alter_table(
                 if_not_exists,
                 ..
             } => {
-                let (mut column, constraints) = extract_column(column_def, line);
+                let (mut column, constraints) = extract_column(column_def, tokens, line);
                 column.not_null_no_inherit = noninheritable.contains(&column_def.name.span.start);
                 SqlSchemaEventKind::AddColumn {
                     table: table.clone(),
@@ -62,7 +62,7 @@ pub(super) fn extract_alter_table(
             AlterTableOperation::AddConstraint {
                 constraint,
                 not_valid,
-            } => match extract_table_constraint(constraint, !*not_valid, line) {
+            } => match extract_table_constraint(constraint, tokens, !*not_valid, line) {
                 Some(constraint) => SqlSchemaEventKind::AddConstraint {
                     table: table.clone(),
                     table_if_exists: alter.if_exists,

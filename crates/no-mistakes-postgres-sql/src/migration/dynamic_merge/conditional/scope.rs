@@ -1,6 +1,6 @@
 use crate::schema_state::{
-    OpaqueTablePresence, SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary,
-    SqlSchemaEventKind as Kind,
+    OpaqueTablePresence, SchemaCoverageCategory as Cat, SqlQualifiedName,
+    SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEventKind as Kind,
 };
 
 pub(super) fn make_named_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
@@ -40,11 +40,7 @@ pub(super) fn make_named_mutation_conditional(event: &Auxiliary) -> Option<Auxil
 
 pub(super) fn conditional_scope(
     kind: &Kind,
-) -> (
-    Option<&crate::schema_state::SqlQualifiedName>,
-    Vec<Cat>,
-    OpaqueTablePresence,
-) {
+) -> (Option<&SqlQualifiedName>, Vec<Cat>, OpaqueTablePresence) {
     match kind {
         Kind::CreateTable(create) => {
             if create.temporary || create.table.schema.as_deref() == Some("pg_temp") {
@@ -84,17 +80,24 @@ pub(super) fn conditional_scope(
         | Kind::DropSequence { .. }
         | Kind::CreateSequence { .. }
         | Kind::AlterSequenceOwner { .. } => (None, Cat::ALL.to_vec(), OpaqueTablePresence::None),
-        Kind::CreateIndex(index) => (
-            Some(&index.table),
-            vec![Cat::Indexes],
-            OpaqueTablePresence::None,
-        ),
+        Kind::CreateIndex(index) => {
+            let presence = index
+                .name
+                .as_ref()
+                .map_or(OpaqueTablePresence::All, |name| {
+                    OpaqueTablePresence::CreatedTable(SqlQualifiedName {
+                        schema: index.table.schema.clone(),
+                        name: name.name.clone(),
+                    })
+                });
+            (Some(&index.table), vec![Cat::Indexes], presence)
+        }
         _ => (None, Cat::ALL.to_vec(), OpaqueTablePresence::All),
     }
 }
 
 pub(super) fn conditional_table_change(
-    table: &crate::schema_state::SqlQualifiedName,
+    table: &SqlQualifiedName,
     if_exists: bool,
     only: bool,
 ) -> Kind {

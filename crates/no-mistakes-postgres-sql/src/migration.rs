@@ -18,33 +18,15 @@ mod table_events;
 mod trigger_locks;
 #[doc(hidden)]
 pub use recovery::recovery_failures;
+use recovery::ExtractOptions;
 pub(crate) use trigger_locks::{body_facts as extract_migration_body_facts, TriggerSource};
 pub fn extract_migration_facts(sql: &str) -> SqlSchemaFileFacts {
     let parsed = super::parse::parse_postgres_sql_with_function_sources(sql);
-    recovery::extract_located_migration_facts(sql, parsed, false, TriggerSource::default())
+    recovery::extract_located_migration_facts(sql, parsed, ExtractOptions::with_schema_events())
 }
 
 #[doc(hidden)]
-pub fn extract_from_parsed_with_failures(
-    sql: &str,
-    statements: &[Statement],
-    functions: &[super::SqlFunctionCallFact],
-    failures: &[super::types::SqlUnanalyzableStatement],
-    tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
-    statement_locations: Option<&[sqlparser::tokenizer::Location]>,
-) -> SqlSchemaFileFacts {
-    let mut facts = extract_parsed_migration_facts(
-        sql,
-        statements,
-        failures,
-        tokens,
-        statement_locations,
-        false,
-        TriggerSource::default(),
-    );
-    facts.function_calls.extend_from_slice(functions);
-    facts
-}
+pub use recovery::extract_from_parsed_with_failures;
 
 pub(crate) use statements::policy_facts_with_locations;
 #[doc(hidden)]
@@ -56,9 +38,13 @@ fn extract_parsed_migration_facts(
     failures: &[super::types::SqlUnanalyzableStatement],
     tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
     statement_locations: Option<&[sqlparser::tokenizer::Location]>,
-    procedural_body: bool,
-    trigger: TriggerSource<'_>,
+    opts: ExtractOptions<'_>,
 ) -> SqlSchemaFileFacts {
+    let ExtractOptions {
+        procedural_body,
+        trigger,
+        collect_schema_events,
+    } = opts;
     let mut facts = SqlSchemaFileFacts {
         unanalyzable_statements: failures
             .iter()
@@ -120,15 +106,17 @@ fn extract_parsed_migration_facts(
             &mut facts.table_events,
             &creation_namespace,
         );
-        dynamic_merge::conditional::record_schema_events(
-            statement,
-            tokens,
-            (line, position.column.max(1) as usize),
-            ordinal,
-            procedural_body,
-            &table_positions,
-            &mut facts.schema_events,
-        );
+        if collect_schema_events {
+            dynamic_merge::conditional::record_schema_events(
+                statement,
+                tokens,
+                (line, position.column.max(1) as usize),
+                ordinal,
+                procedural_body,
+                &table_positions,
+                &mut facts.schema_events,
+            );
+        }
         match statement {
             Statement::CreateIndex(index) => {
                 facts
@@ -175,17 +163,21 @@ fn extract_parsed_migration_facts(
     if !procedural_body {
         barriers.finish(&mut facts.definition_events);
     }
-    dynamic_merge::append(sql, &mut facts, trigger);
+    dynamic_merge::append(sql, &mut facts, trigger, collect_schema_events);
     facts.trigger_row_lock_lines.sort_unstable();
     facts.trigger_row_lock_lines.dedup();
     if let Some(ddl) = &mut facts.ddl_projection {
         ddl.unanalyzable_statements.sort_by_key(|item| item.line);
         table_positions.apply_transaction_projection(&mut ddl.table_events);
-        table_positions.apply_schema_event_projection(&mut ddl.schema_events);
+        if collect_schema_events {
+            table_positions.apply_schema_event_projection(&mut ddl.schema_events);
+        }
     }
     facts.unanalyzable_statements.sort_by_key(|item| item.line);
     table_positions.apply_transaction_projection(&mut facts.table_events);
-    table_positions.apply_schema_event_projection(&mut facts.schema_events);
+    if collect_schema_events {
+        table_positions.apply_schema_event_projection(&mut facts.schema_events);
+    }
     facts
 }
 

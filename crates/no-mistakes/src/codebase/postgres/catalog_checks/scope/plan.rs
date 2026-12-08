@@ -31,6 +31,7 @@ pub fn configure_catalog_supplement_plan(
             }
         }
         plan.postgres_schema |= !patterns.is_empty();
+        plan.postgres_schema_events |= !patterns.is_empty();
         plan.postgres_sql_include.extend(patterns);
     }
     plan.postgres_schema_catalog_paths

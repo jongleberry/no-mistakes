@@ -1,8 +1,11 @@
 mod index_names;
+mod opclass;
 pub(super) mod ownership;
 use super::resolve;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
-use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind};
+use crate::schema_state::model::{
+    OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind,
+};
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
 pub(super) use index_names::{index_owner, opaque_index};
@@ -14,6 +17,14 @@ pub(super) fn create_index(
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, &index.table) else {
+        let schema = resolve::creation_schema(state, index.table.schema.as_deref());
+        state.opaque_statements.push(OpaqueSchemaStatement {
+            file: provenance.file.clone(),
+            line: provenance.line,
+            reason: "CREATE INDEX target table is not defined in replayed migrations".to_string(),
+            target: Some((schema, index.table.name.clone())),
+            categories: vec![SchemaCoverageCategory::Indexes],
+        });
         return;
     };
     if index.name.is_none()
@@ -51,18 +62,29 @@ pub(super) fn create_index(
     }
     let creation_order = state.allocate_index_order();
     let rel = state.relations.get_mut(&key).expect("resolved index owner");
+    let btree = index.access_method.eq_ignore_ascii_case("btree");
+    let columns_proven = rel.coverage.columns.is_proven();
     let keys = index
         .keys
         .iter()
-        .map(|key| SchemaIndexKey {
-            column: key.column.clone(),
-            expression: key.expression.clone(),
-            opclass: key.opclass.clone(),
-            descending: key.descending,
-            nulls_first: key.nulls_first,
-            ordering_supported: key.column.is_some()
-                && key.opclass.is_none()
-                && index.access_method.eq_ignore_ascii_case("btree"),
+        .map(|key| {
+            let opclass_supported = match (&key.opclass, &key.column) {
+                (None, Some(_)) => true,
+                (Some(op), Some(col_name)) if columns_proven => rel
+                    .columns
+                    .iter()
+                    .find(|c| &c.name == col_name)
+                    .is_some_and(|col| opclass::is_default_btree_opclass(col, op)),
+                _ => false,
+            };
+            SchemaIndexKey {
+                column: key.column.clone(),
+                expression: key.expression.clone(),
+                opclass: key.opclass.clone(),
+                descending: key.descending,
+                nulls_first: key.nulls_first,
+                ordering_supported: btree && opclass_supported,
+            }
         })
         .collect();
     let propagate = rel.kind == SchemaRelationKind::PartitionedTable && !index.only;
@@ -87,6 +109,7 @@ pub(super) fn create_index(
             provenance: provenance.clone(),
         },
     );
+    state.index_owners.insert(&key, &name);
     if propagate {
         super::alter::partition::propagate_index(state, &key, &name, provenance);
     }
@@ -111,6 +134,7 @@ pub(super) fn drop_index(
             .expect("resolved index owner")
             .indexes
             .remove(&name.name);
+        state.index_owners.remove(owner, &name.name);
         let partition_keys = super::alter::drop_partition_indexes(state, owner, &name.name);
         if cascade {
             for (partition, columns) in partition_keys {

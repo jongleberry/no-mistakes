@@ -97,6 +97,7 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
         }
     }
     for (table, name) in dependencies.indexes {
+        state.index_owners.remove(&table, &name);
         alter::drop_partition_indexes(state, &table, &name);
     }
     for (table, column) in dependencies.columns {

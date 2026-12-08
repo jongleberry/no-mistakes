@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 mod additions;
 mod copies;
 mod drop;
-pub(super) use additions::{add_column, add_constraint};
+pub(super) use additions::{add_column, add_constraint, AlterTarget};
 pub(super) use drop::{
     drop_resolved_key, drop_table, handle_opaque_rename, invalidate_dropped_name,
     invalidate_opaque_presence, is_proven_absent, mark_unmodeled_temp_rename, record_rename,
@@ -19,7 +19,7 @@ pub(super) use drop::{
 
 pub(super) fn create_table(
     state: &mut SchemaState,
-    ctx: &ReplayContext,
+    ctx: &mut ReplayContext,
     tx: &mut super::columns::TxState,
     create: &SqlSchemaCreateTable,
     provenance: &SchemaProvenance,
@@ -43,6 +43,7 @@ pub(super) fn create_table(
     {
         return;
     }
+    ctx.note_table_created(&key);
     let partition_of = create
         .partition_of
         .as_ref()
@@ -93,7 +94,9 @@ pub(super) fn create_table(
         provenance: provenance.clone(),
     };
     let like_indexes = copies::populate(state, create, &mut relation);
-    state.relations.insert(key.clone(), relation);
+    if let Some(prev) = state.relations.insert(key.clone(), relation) {
+        state.index_owners.remove_owner(&key, prev.indexes.keys());
+    }
     for constraint in &create.constraints {
         if !matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
             apply_constraints::apply_to_key(state, &key, constraint, provenance);

@@ -11,13 +11,7 @@ pub(in crate::schema_state::replay) fn index_owner(
             |schema| vec![schema.clone()],
         )
         .iter()
-        .find_map(|schema| {
-            state
-                .relations
-                .iter()
-                .find(|((s, _), relation)| s == schema && relation.indexes.contains_key(&name.name))
-                .map(|(key, _)| key.clone())
-        })
+        .find_map(|schema| state.index_owners.owner(schema, &name.name).cloned())
 }
 
 pub(in crate::schema_state::replay) fn opaque_index(

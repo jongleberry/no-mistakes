@@ -40,6 +40,7 @@ pub(super) fn drop(
         }
         return;
     };
+    state.index_owners.remove(&key, name);
     let partition_keys = drop_partition_indexes(state, &key, name);
     if cascade {
         drop_referencing_foreign_keys(state, &key, &columns, provenance);

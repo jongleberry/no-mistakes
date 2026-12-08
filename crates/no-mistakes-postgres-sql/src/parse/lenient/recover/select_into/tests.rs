@@ -74,6 +74,7 @@ fn nested_target_commas_and_from_keep_complete_body_queries_and_source_facts() {
         true,
         crate::migration::TriggerSource::default(),
         false,
+        true,
     );
     assert!(facts.unanalyzable_statements.is_empty(), "{facts:#?}");
     for (index, line) in sql.lines().enumerate() {

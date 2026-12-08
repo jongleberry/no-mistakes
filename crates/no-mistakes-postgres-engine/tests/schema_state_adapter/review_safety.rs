@@ -291,3 +291,29 @@ fn uncertain_enums_mark_selected_catalog_partial() {
     let all = SchemaCatalog::from_schema_state(&state, None).unwrap();
     assert_eq!(all.coverage(), CatalogCoverage::Partial);
 }
+
+#[test]
+fn unresolved_targets_make_catalog_partial_and_explicit_default_opclasses_keep_uniqueness() {
+    use no_mistakes_postgres_engine::CatalogCoverage;
+
+    let unresolved = load_state("review-5688-followups", &["unresolved-targets.sql"]);
+    let unresolved_catalog = SchemaCatalog::from_schema_state(&unresolved, Some("public")).unwrap();
+    assert_eq!(unresolved_catalog.coverage(), CatalogCoverage::Partial);
+
+    let noop = load_state("review-5688-followups", &["conditional-alter-noop.sql"]);
+    let noop_catalog = SchemaCatalog::from_schema_state(&noop, Some("public")).unwrap();
+    assert_eq!(noop_catalog.coverage(), CatalogCoverage::Complete);
+
+    let state = load_state(
+        "review-5688-followups",
+        &["qualified-builtin-types-and-opclasses.sql"],
+    );
+    let catalog = SchemaCatalog::from_schema_state(&state, Some("app_diff_5688")).unwrap();
+    assert_eq!(catalog.coverage(), CatalogCoverage::Complete);
+    let table = catalog.table("qualified_types").unwrap();
+    let by_name = |name: &str| table.indexes.iter().find(|i| i.name == name).unwrap();
+    assert!(by_name("qualified_types_id_default_opclass_idx").keys[0].ordering_supported);
+    assert!(by_name("qualified_types_code_default_opclass_idx").keys[0].ordering_supported);
+    assert!(!by_name("qualified_types_label_pattern_opclass_idx").keys[0].ordering_supported);
+    assert!(!by_name("qualified_types_code_varchar_opclass_idx").keys[0].ordering_supported);
+}

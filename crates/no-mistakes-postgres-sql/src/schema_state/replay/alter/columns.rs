@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod indexes;
 mod rename;
+use indexes::intersects;
 pub(super) use indexes::referenced_key_columns;
 pub(super) use rename::rename;
 
@@ -54,6 +55,7 @@ pub(super) fn drop_column(
     let mut dropped = BTreeMap::new();
     let mut unproven = BTreeSet::new();
     let mut dropped_keys = Vec::new();
+    let mut dropped_indexes = Vec::new();
     let targets = super::resolve::inheritance_order(state, root);
     for key in targets {
         let relation = state
@@ -122,8 +124,9 @@ pub(super) fn drop_column(
         relation
             .foreign_keys
             .retain(|_, fk| !intersects(&fk.columns, &removed));
-        let keys = indexes::drop_for_columns(&mut relation.indexes, &removed, cascade);
+        let (keys, names) = indexes::drop_for_columns(&mut relation.indexes, &removed, cascade);
         dropped_keys.extend(keys.into_iter().map(|columns| (key.clone(), columns)));
+        dropped_indexes.extend(names.into_iter().map(|name| (key.clone(), name)));
         relation
             .unique_constraints
             .retain(|name, _| relation.indexes.contains_key(name));
@@ -142,6 +145,9 @@ pub(super) fn drop_column(
             })
         });
         dropped.insert(key, removed);
+    }
+    for (owner, name) in dropped_indexes {
+        state.index_owners.remove(&owner, &name);
     }
     remove_column_dependents(state, &dropped, &unproven, column, cascade, provenance);
     for (relation, columns) in dropped_keys {
@@ -191,8 +197,4 @@ fn remove_column_dependents(
                 .is_some_and(|removed| intersects(&fk.referenced_columns, removed))
         });
     }
-}
-
-fn intersects(columns: &[String], removed: &BTreeSet<String>) -> bool {
-    columns.iter().any(|column| removed.contains(column))
 }

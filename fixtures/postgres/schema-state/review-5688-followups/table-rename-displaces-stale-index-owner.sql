@@ -1,0 +1,14 @@
+CREATE SCHEMA app;
+CREATE TABLE app.b (id integer);
+CREATE INDEX i ON app.b (id);
+CREATE TABLE app.d (id integer);
+CREATE INDEX shared ON app.d (id);
+ALTER SCHEMA app RENAME TO archived;
+CREATE SCHEMA app;
+CREATE TABLE app.a (id integer);
+ALTER TABLE app.a RENAME TO b;
+CREATE INDEX IF NOT EXISTS i ON app.b (id);
+ALTER INDEX app.i RENAME TO j;
+CREATE TABLE app.c (id integer);
+CREATE INDEX shared ON app.c (id);
+ALTER TABLE app.c RENAME TO d;

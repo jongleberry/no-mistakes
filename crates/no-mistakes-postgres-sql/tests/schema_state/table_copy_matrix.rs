@@ -162,7 +162,7 @@ fn ast_only_extraction_honors_native_like_default_options() {
     let file = "06_ast_only_copies.sql";
     let sql = std::fs::read_to_string(fixture_dir("ddl-table-copy-matrix").join(file)).unwrap();
     let statements = Parser::parse_sql(&PostgreSqlDialect {}, &sql).unwrap();
-    let facts = extract_from_parsed_with_failures(&sql, &statements, &[], &[], &[], None);
+    let facts = extract_from_parsed_with_failures(&sql, &statements, &[], &[], &[], None, true);
     let state = SchemaState::from_named_files(&[(file, &facts)]);
     for (name, line, default) in [
         ("with_defaults", 3, Some("'kept'")),

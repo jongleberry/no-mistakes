@@ -1,0 +1,52 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "retry_count": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "accounts_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+          "definition": "CREATE UNIQUE INDEX accounts_pkey ON public.accounts USING btree (id)"
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "sku": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+      },
+      "indexes": {
+        "items_id_default_opclass_idx": {
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+          "definition": "CREATE UNIQUE INDEX items_id_default_opclass_idx ON public.items USING btree (id)"
+        }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    }
+  }
+}

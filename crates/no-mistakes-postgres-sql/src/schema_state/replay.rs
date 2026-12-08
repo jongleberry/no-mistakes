@@ -27,8 +27,11 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
         state.search_path = steps::default_search_path();
         replay_file(&mut state, &mut ctx, file, facts.ddl_facts());
         steps::discard_temporary(&mut state);
+        ctx.discard_temporary();
     }
     alter::partition::finish_index_coverage(&mut state);
+    #[cfg(debug_assertions)]
+    debug_assert!(state.index_owners.matches(&state.relations));
     state
 }
 
@@ -64,7 +67,12 @@ fn replay_file(
         }
         match step {
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
-            Step::Unanalyzable(stmt) => resolve::apply_unanalyzable(state, file, stmt),
+            Step::Unanalyzable(stmt) => {
+                resolve::apply_unanalyzable(state, file, stmt);
+                if resolve::unanalyzable_may_create_relation(stmt) {
+                    ctx.note_opaque_create();
+                }
+            }
         }
     }
     pending.flush(state, file);
@@ -88,7 +96,7 @@ fn apply_event<'a>(
             return;
         }
         ctx.record_ambiguous_create(&event.kind);
-        invalidate_unknown_path_presence(state, &event.kind);
+        steps::invalidate_unknown_path_presence(state, &event.kind);
         if let Kind::Auxiliary(event) = &event.kind {
             auxiliary::invalidate_skipped_mutation(state, event, &provenance);
         }
@@ -102,13 +110,17 @@ fn apply_event<'a>(
         return;
     }
     match &event.kind {
-        Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),
+        Kind::Auxiliary(event) => {
+            ctx.note_conditional_auxiliary(state, event);
+            auxiliary::apply(state, event, &provenance);
+        }
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
-        Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
+        Kind::OpaqueAlter { .. } => scope::opaque_alter(state, ctx, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(state, ctx),
         Kind::DiscardSession => {
             tx.set_search_path(state, &[], true, false, steps::default_search_path);
             steps::discard_temporary(state);
+            ctx.discard_temporary();
         }
         Kind::CommitTransaction { chain } => tx.commit(state, ctx, *chain),
         Kind::RollbackTransaction { chain } => tx.rollback(state, ctx, *chain),
@@ -124,47 +136,24 @@ fn apply_event<'a>(
         Kind::ValidateConstraint { table, name, only } => {
             pending.defer_validation(table, name, *only)
         }
-        _ => dispatch::apply_object_event(state, &event.kind, &provenance),
-    }
-}
-
-fn invalidate_unknown_path_presence(
-    state: &mut SchemaState,
-    kind: &super::events::SqlSchemaEventKind,
-) {
-    use super::events::{SqlSchemaEventKind as Kind, SqlSchemaTableMutation};
-    match kind {
-        Kind::CreateTable(create) if !create.temporary => {
-            if create.table.schema.is_none() {
-                state.unmodeled_temp_names.insert(create.table.name.clone());
+        Kind::DropTable {
+            table,
+            if_exists,
+            cascade,
+        } => {
+            let dropped = apply_table::drop_table(state, table, *if_exists, *cascade, &provenance);
+            if table.schema.is_some() {
+                for key in dropped {
+                    ctx.note_table_absent(key);
+                }
             }
-            apply_table::invalidate_dropped_name(
-                state,
-                create.table.schema.as_deref(),
-                &create.table.name,
-            );
-        }
-        Kind::AlterTable {
-            table,
-            if_exists,
-            mutation: SqlSchemaTableMutation::RenameTable { new },
-            ..
-        }
-        | Kind::OpaqueAlter {
-            table,
-            if_exists,
-            rename_target: Some(new),
-            ..
-        } if !(*if_exists
-            && table.schema.is_some()
-            && apply_table::is_proven_absent(state, table)) =>
-        {
-            apply_table::mark_unmodeled_temp_rename(state, table, None);
-            apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
         }
         Kind::Opaque { table_presence, .. } => {
-            apply_table::invalidate_opaque_presence(state, table_presence, true);
+            if *table_presence != super::events::OpaqueTablePresence::None {
+                ctx.note_opaque_create();
+            }
+            dispatch::apply_object_event(state, &event.kind, &provenance);
         }
-        _ => {}
+        _ => dispatch::apply_object_event(state, &event.kind, &provenance),
     }
 }

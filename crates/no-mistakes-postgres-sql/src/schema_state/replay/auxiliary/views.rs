@@ -97,8 +97,8 @@ pub(in crate::schema_state::replay) fn create(
         coverage.triggers.clone_from(&old.coverage.triggers);
     }
     coverage.mark_unknown(Cat::Columns, "view output types require query analysis", at);
-    state.relations.insert(
-        key,
+    if let Some(prev) = state.relations.insert(
+        key.clone(),
         SchemaRelation {
             schema,
             name: create.name.name.clone(),
@@ -143,7 +143,9 @@ pub(in crate::schema_state::replay) fn create(
             row_security_enabled: false,
             row_security_forced: false,
         },
-    );
+    ) {
+        state.index_owners.remove_owner(&key, prev.indexes.keys());
+    }
 }
 
 pub(in crate::schema_state::replay) fn drop(
@@ -157,7 +159,8 @@ pub(in crate::schema_state::replay) fn drop(
     let kind = view_kind(materialized);
     let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
     if let Some(key) = key {
-        state.relations.remove(&key);
+        let rel = state.relations.remove(&key).expect("resolved view");
+        state.index_owners.remove_owner(&key, rel.indexes.keys());
         if cascade {
             cascade_relation_dependents(state, &[key], at);
         }

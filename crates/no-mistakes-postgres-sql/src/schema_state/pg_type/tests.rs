@@ -155,3 +155,37 @@ fn format_pg_type_and_is_serial_type_cover_core_pg_type_helpers() {
     assert_eq!(array_element(&array), Some(&DataType::Text));
     assert_eq!(format_pg_type(&array), "text[]");
 }
+
+#[test]
+fn format_pg_type_normalizes_pg_catalog_builtins_with_and_without_modifiers() {
+    for (sql, expected) in [
+        ("CREATE TABLE t (c pg_catalog.char)", r#""char""#),
+        ("CREATE TABLE t (c pg_catalog.bit)", r#""bit""#),
+        ("CREATE TABLE t (c pg_catalog.varbit)", "bit varying"),
+        ("CREATE TABLE t (c pg_catalog.numeric)", "numeric"),
+        (
+            "CREATE TABLE t (c pg_catalog.timestamp(3))",
+            "timestamp(3) without time zone",
+        ),
+        (
+            "CREATE TABLE t (c pg_catalog.timestamptz)",
+            "timestamp with time zone",
+        ),
+        (
+            "CREATE TABLE t (c pg_catalog.time)",
+            "time without time zone",
+        ),
+        (
+            "CREATE TABLE t (c pg_catalog.timetz(2))",
+            "time(2) with time zone",
+        ),
+        ("CREATE TABLE t (c pg_catalog.varchar)", "character varying"),
+        ("CREATE TABLE t (c pg_catalog._int4[])", "integer[]"),
+        (
+            "CREATE TABLE t (c pg_catalog.not_a_builtin)",
+            "pg_catalog.not_a_builtin",
+        ),
+    ] {
+        assert_eq!(format_pg_type(&parsed_column_type(sql)), expected, "{sql}");
+    }
+}

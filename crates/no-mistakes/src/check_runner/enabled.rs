@@ -102,6 +102,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         postgres_explain_write_rollback_paths: Default::default(),
         postgres_catalog_usage: false,
         postgres_schema: false,
+        postgres_schema_events: false,
         postgres_query_complexity: false,
         postgres_sql_failure_lines: false,
         embedded_sql: enabled.embedded_sql,

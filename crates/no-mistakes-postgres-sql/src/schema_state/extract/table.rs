@@ -17,13 +17,13 @@ pub(super) fn extract_create_table(
     let mut columns = Vec::with_capacity(table.columns.len());
     let mut constraints = Vec::new();
     for col in &table.columns {
-        let (col_def, col_constraints) = extract_column(col, line);
+        let (col_def, col_constraints) = extract_column(col, tokens, line);
         columns.push(col_def);
         constraints.extend(col_constraints);
     }
     let mut unsupported_constraints = false;
     for constraint in &table.constraints {
-        if let Some(def) = extract_table_constraint(constraint, true, line) {
+        if let Some(def) = extract_table_constraint(constraint, tokens, true, line) {
             constraints.push(def);
         } else {
             unsupported_constraints = true;

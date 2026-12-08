@@ -33,7 +33,10 @@ fn identical_stored_expressions_merge_across_parents() {
 #[test]
 fn inherited_column_conflicts_withhold_only_columns() {
     let state = replay(&["01_stored_expressions.sql"]);
-    for (table, line) in [("overridden_expr", 17), ("compatible_spelling", 21)] {
+    let compatible = state.relation("public", "compatible_spelling").unwrap();
+    assert!(compatible.coverage.all_proven());
+    assert_eq!(compatible.columns[0].data_type, "integer");
+    for (table, line) in [("overridden_expr", 17), ("custom_spelling", 22)] {
         let relation = state.relation("public", table).unwrap();
         assert!(
             matches!(

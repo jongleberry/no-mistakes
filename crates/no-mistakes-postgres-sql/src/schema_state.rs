@@ -9,10 +9,12 @@ mod events;
 pub(crate) mod extract;
 mod model;
 mod objects;
+mod occupied_indexes;
 mod oid_literals;
 mod pg_type;
 mod regclass;
 mod replay;
+mod serde_entries;
 
 pub use auxiliary::*;
 pub use events::auxiliary::*;
@@ -38,15 +40,21 @@ pub struct SchemaState {
     /// Final search path after replay.
     pub search_path: Vec<String>,
     /// Live persistent relations keyed by `(schema, name)`.
+    #[serde(with = "serde_entries")]
     pub relations: BTreeMap<(String, String), SchemaRelation>,
     /// Persistent tables proven removed, with their last drop location.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        with = "serde_entries"
+    )]
     pub dropped_tables: BTreeMap<(String, String), SchemaProvenance>,
     /// Live persistent sequences keyed by `(schema, name)`.
+    #[serde(with = "serde_entries")]
     pub sequences: BTreeMap<(String, String), SchemaSequence>,
-    #[serde(default)]
+    #[serde(default, with = "serde_entries")]
     pub functions: BTreeMap<SchemaFunctionKey, SchemaFunction>,
-    #[serde(default)]
+    #[serde(default, with = "serde_entries")]
     pub enums: BTreeMap<(String, String), SchemaEnum>,
     /// Opaque statements encountered during replay, in replay order.
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
@@ -57,6 +65,8 @@ pub struct SchemaState {
     pub(crate) has_unmodeled_temp_tables: bool,
     #[serde(skip)]
     pub(crate) unmodeled_temp_names: BTreeSet<String>,
+    #[serde(skip)]
+    pub(crate) index_owners: occupied_indexes::OccupiedIndexMap,
 }
 
 impl SchemaState {

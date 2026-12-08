@@ -10,7 +10,7 @@ pub(in crate::schema_state::replay) fn drop_table(
     if_exists: bool,
     cascade: bool,
     provenance: &SchemaProvenance,
-) {
+) -> Vec<(String, String)> {
     let Some(key) = resolve::relation_key(state, table) else {
         let dropped_schema = match table.schema.as_deref() {
             Some("pg_temp") => None,
@@ -22,6 +22,10 @@ pub(in crate::schema_state::replay) fn drop_table(
                 .dropped_tables
                 .insert((schema.to_string(), table.name.clone()), provenance.clone());
         }
+        let absent = match table.schema.as_deref() {
+            Some(schema) => vec![(schema.to_string(), table.name.clone())],
+            None => vec![(resolve::creation_schema(state, None), table.name.clone())],
+        };
         if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
             resolve::apply_opaque(
                 state,
@@ -32,9 +36,9 @@ pub(in crate::schema_state::replay) fn drop_table(
             );
             auxiliary::invalidate_view_candidates(state, table, provenance);
         }
-        return;
+        return absent;
     };
-    drop_resolved_key(state, key, cascade, provenance);
+    drop_resolved_key(state, key, cascade, provenance)
 }
 
 pub(in crate::schema_state::replay) fn drop_resolved_key(
@@ -42,7 +46,7 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
     key: (String, String),
     cascade: bool,
     provenance: &SchemaProvenance,
-) {
+) -> Vec<(String, String)> {
     if let Some(parent) = state.relations[&key].partition_of.clone() {
         alter::partition::retain_incomplete_parent_coverage(state, &parent, provenance);
     }
@@ -98,6 +102,7 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
             });
         }
     }
+    descendants.dropped
 }
 
 fn remove_dropped_tables(
@@ -106,7 +111,8 @@ fn remove_dropped_tables(
     provenance: &SchemaProvenance,
 ) -> Vec<(String, String)> {
     for rel_key in &dropped {
-        state.relations.remove(rel_key);
+        let rel = state.relations.remove(rel_key).expect("dropped relation");
+        state.index_owners.remove_owner(rel_key, rel.indexes.keys());
         if rel_key.0 != "pg_temp" {
             state
                 .dropped_tables

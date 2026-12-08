@@ -46,14 +46,8 @@ export async function prepareStorybookFixture(directory, options) {
     if (options.stableSetup)
         await writeFile(stable, fixtureTemplate("storybook-timeout-fixture-template-4.txt"));
     const require = createRequire(import.meta.url);
-    const storybookRequire = createRequire(require.resolve('storybook/test'));
-    // Public declared CJS dependencies of storybook/test need their own optimizer entries
-    // when the registering parent stays transformed through the policy facade.
-    const domRequire = createRequire(storybookRequire.resolve('@testing-library/dom'));
-    const optimizerAliases = Object.fromEntries([
-        ...['@testing-library/dom', '@testing-library/jest-dom', '@testing-library/user-event'].map((name) => [name, storybookRequire.resolve(name)]),
-        ...['aria-query', 'dom-accessibility-api'].map((name) => [name, domRequire.resolve(name)]),
-    ]);
+    // storybook/test bundles its testing libraries since Storybook 11, so no optimizer aliases are needed.
+    const optimizerAliases = {};
     const optimizeIncludes = Object.keys(optimizerAliases);
     return {
         optimizeIncludes,

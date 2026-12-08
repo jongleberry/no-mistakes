@@ -106,9 +106,7 @@ fn copy_like(
         (like.indexes && missing(Cat::Indexes), Cat::Indexes),
     ] {
         if unknown {
-            destination
-                .coverage
-                .mark_unknown(category, reason, &provenance);
+            destination.mark_unknown(category, reason, &provenance);
         }
     }
     let source = source?;

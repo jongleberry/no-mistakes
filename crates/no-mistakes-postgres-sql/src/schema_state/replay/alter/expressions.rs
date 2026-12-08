@@ -1,7 +1,7 @@
 use super::RelationKey;
 use crate::erased_visit::VisitErased;
 use crate::erased_visit_mut::VisitMutErased;
-use crate::idents::{ident_key, pg_quote_ident};
+use crate::idents::{ident_key, pg_quote_ident, unwrap_expr};
 use crate::schema_state::SchemaIndex;
 use sqlparser::ast::{Expr, Ident, ObjectName, Visitor, VisitorMut};
 use std::ops::ControlFlow;
@@ -50,6 +50,13 @@ fn column_ident(expression: &Expr) -> Option<&Ident> {
     }
 }
 
+fn key_expression(expression: &Expr) -> String {
+    match unwrap_expr(expression) {
+        Expr::Collate { expr, .. } => expr.to_string(),
+        _ => expression.to_string(),
+    }
+}
+
 pub(super) fn rename_index_column(
     index: &mut SchemaIndex,
     owner: &RelationKey,
@@ -70,7 +77,7 @@ pub(super) fn rename_index_column(
     if let Some(ast) = index.ast.as_mut() {
         for (column, key) in ast.columns.iter_mut().zip(&mut index.keys) {
             rename(&mut column.column.expr, old, new);
-            key.expression = column.column.expr.to_string();
+            key.expression = key_expression(&column.column.expr);
         }
         for name in &mut ast.include {
             if ident_key(name) == old {
@@ -91,7 +98,7 @@ pub(super) fn render_index(index: &mut SchemaIndex, owner: &RelationKey) {
             let mut local = LocalIndexColumns(ident_key(old_owner));
             for (column, key) in ast.columns.iter_mut().zip(&mut index.keys) {
                 let _ = column.column.expr.visit_mut_erased(&mut local);
-                key.expression = column.column.expr.to_string();
+                key.expression = key_expression(&column.column.expr);
             }
             if let Some(predicate) = &mut ast.predicate {
                 let _ = predicate.visit_mut_erased(&mut local);

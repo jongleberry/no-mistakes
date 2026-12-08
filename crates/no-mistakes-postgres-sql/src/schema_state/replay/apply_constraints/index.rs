@@ -25,6 +25,7 @@ pub(super) fn insert_constraint_index(
             column: Some(col.clone()),
             expression: crate::idents::pg_quote_ident(col),
             opclass: None,
+            collation: None,
             descending: false,
             nulls_first: false,
             ordering_supported: true,
@@ -72,6 +73,7 @@ pub(super) fn insert_constraint_index(
             definition: ast.to_string(),
             ast: Some(ast),
             partition_of: None,
+            proven: true,
             provenance: provenance.clone(),
         },
     );

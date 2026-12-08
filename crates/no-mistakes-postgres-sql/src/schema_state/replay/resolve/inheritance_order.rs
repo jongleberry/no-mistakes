@@ -94,3 +94,28 @@ pub(in crate::schema_state::replay) fn drop_descendant_closure(
     }
     Descendants { dropped, uncertain }
 }
+
+pub(in crate::schema_state::replay) fn descendant_closure(
+    state: &SchemaState,
+    root: RelationKey,
+    include_inheritance: bool,
+) -> Vec<RelationKey> {
+    let mut result = vec![root];
+    let mut cursor = 0;
+    while cursor < result.len() {
+        let parent = result[cursor].clone();
+        cursor += 1;
+        let children: Vec<_> = state
+            .relations
+            .iter()
+            .filter(|(rel_key, rel)| {
+                !result.contains(rel_key)
+                    && (rel.partition_of.as_ref() == Some(&parent)
+                        || (include_inheritance && rel.inherited_from.contains(&parent)))
+            })
+            .map(|(rel_key, _)| rel_key.clone())
+            .collect();
+        result.extend(children);
+    }
+    result
+}

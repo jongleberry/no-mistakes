@@ -53,12 +53,13 @@ impl Inherited {
         } else {
             &[Cat::Columns, Cat::Constraints, Cat::Partitions]
         };
+        let provenance = destination.provenance.clone();
         for &category in categories {
             if parent.is_none_or(|parent| !parent.coverage.category(category).is_proven()) {
-                destination.coverage.mark_unknown(
+                destination.mark_unknown(
                     category,
                     "parent schema is missing or has unknown coverage",
-                    &destination.provenance,
+                    &provenance,
                 );
             }
         }

@@ -117,11 +117,7 @@ fn inherit_partition_facts(
     }
     for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
         if !parent_coverage.category(category).is_proven() {
-            relation.coverage.mark_unknown(
-                category,
-                "attached parent facts are unproven",
-                provenance,
-            );
+            relation.mark_unknown(category, "attached parent facts are unproven", provenance);
         }
     }
 }

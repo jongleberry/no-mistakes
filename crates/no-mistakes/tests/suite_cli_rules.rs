@@ -488,6 +488,8 @@ mod cli_check_postgres_supplement_drops;
 mod cli_check_postgres_supplement_exprs;
 #[path = "cli_check_postgres_supplement_fallbacks.rs"]
 mod cli_check_postgres_supplement_fallbacks;
+#[path = "cli_check_postgres_supplement_indexes.rs"]
+mod cli_check_postgres_supplement_indexes;
 #[path = "cli_check_postgres_supplement_scoping.rs"]
 mod cli_check_postgres_supplement_scoping;
 #[path = "cli_check_postgres_supplement_skip_pk.rs"]

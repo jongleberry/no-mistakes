@@ -1,0 +1,192 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "cents": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "dollars": {
+          "dataType": "numeric",
+          "nullable": true,
+          "ordinalPosition": 3,
+          "generated": "stored",
+          "generatedExpression": "((cents)::numeric / 100.0)"
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "events_id_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX events_id_idx ON public.events USING btree (id)",
+          "keys": [
+            {
+              "column": "id",
+              "opclass": "pg_catalog.int8_ops",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": null,
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "events_expr_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX events_expr_idx ON public.events USING btree (((cents + 1)))",
+          "keys": [
+            {
+              "column": null,
+              "opclass": "pg_catalog.int4_ops",
+              "expression": "(cents + 1)",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": null,
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    },
+    "docs": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "code": {
+          "dataType": "text",
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "docs_code_opclass_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX docs_code_opclass_idx ON public.docs USING btree (code text_pattern_ops)",
+          "keys": [
+            {
+              "column": "code",
+              "opclass": "pg_catalog.text_pattern_ops",
+              "expression": "code",
+              "orderingSupported": false
+            }
+          ],
+          "predicate": null,
+          "valid": true,
+          "ready": true,
+          "live": true
+        },
+        "docs_code_collate_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX docs_code_collate_idx ON public.docs USING btree (code COLLATE \"C\")",
+          "keys": [
+            {
+              "column": "code",
+              "opclass": "pg_catalog.text_ops",
+              "collation": "pg_catalog.\"C\"",
+              "expression": "code",
+              "orderingSupported": false
+            }
+          ],
+          "predicate": null,
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    },
+    "metrics": {
+      "relationKind": "partitioned table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "metrics_id_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX metrics_id_idx ON public.metrics USING btree (id)",
+          "keys": [
+            {
+              "column": "id",
+              "opclass": "pg_catalog.int8_ops",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": null,
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    },
+    "metrics_p1": {
+      "relationKind": "table",
+      "partitionOf": "metrics",
+      "partitionBounds": "FOR VALUES FROM (1) TO (100)",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {
+        "metrics_p1_id_idx": {
+          "accessMethod": "btree",
+          "definition": "CREATE INDEX metrics_p1_id_idx ON public.metrics_p1 USING btree (id)",
+          "attachedPartition": true,
+          "keys": [
+            {
+              "column": "id",
+              "opclass": "pg_catalog.int8_ops",
+              "expression": "id",
+              "orderingSupported": true
+            }
+          ],
+          "predicate": null,
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  }
+}

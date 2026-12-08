@@ -51,9 +51,7 @@ pub(super) fn opaque_alter(
                 .get_mut(&child)
                 .expect("existing descendant");
             for category in categories {
-                relation
-                    .coverage
-                    .mark_unknown(*category, reason, provenance);
+                relation.mark_unknown(*category, reason, provenance);
             }
         }
     }

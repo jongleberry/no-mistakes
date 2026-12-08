@@ -1,6 +1,7 @@
 use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{
-    RelationCoverage, SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
+    RelationCoverage, SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind,
+    SchemaProvenance, SchemaRelationKind,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -38,6 +39,22 @@ pub struct SchemaRelation {
     pub row_security_forced: bool,
     pub coverage: RelationCoverage,
     pub provenance: SchemaProvenance,
+}
+
+impl SchemaRelation {
+    pub(crate) fn mark_unknown(
+        &mut self,
+        category: SchemaCoverageCategory,
+        reason: &str,
+        provenance: &SchemaProvenance,
+    ) {
+        if category == SchemaCoverageCategory::Indexes {
+            for index in self.indexes.values_mut() {
+                index.proven = false;
+            }
+        }
+        self.coverage.mark_unknown(category, reason, provenance);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -141,41 +158,8 @@ impl SchemaCheckConstraint {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaIndex {
-    #[doc(hidden)]
-    #[serde(default)]
-    pub creation_order: usize,
-    pub name: String,
-    pub access_method: String,
-    pub unique: bool,
-    pub primary: bool,
-    pub constraint_backed: bool,
-    pub immediate: bool,
-    pub keys: Vec<SchemaIndexKey>,
-    pub include_columns: Vec<String>,
-    pub predicate: Option<String>,
-    pub definition: String,
-    #[serde(default)]
-    pub comment: Option<String>,
-    #[serde(default)]
-    pub comment_provenance: Option<SchemaProvenance>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ast: Option<Box<sqlparser::ast::CreateIndex>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub partition_of: Option<(String, String, String)>,
-    pub provenance: SchemaProvenance,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaIndexKey {
-    pub column: Option<String>,
-    pub expression: String,
-    pub opclass: Option<String>,
-    pub descending: bool,
-    pub nulls_first: bool,
-    pub ordering_supported: bool,
-}
+mod index;
+pub use index::{SchemaIndex, SchemaIndexKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaSequence {
@@ -189,6 +173,6 @@ pub struct SchemaSequence {
     pub provenance: SchemaProvenance,
 }
 
-fn locally_defined() -> bool {
+pub(super) fn locally_defined() -> bool {
     true
 }

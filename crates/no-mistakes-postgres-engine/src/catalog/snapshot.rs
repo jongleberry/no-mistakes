@@ -129,6 +129,10 @@ pub(super) struct SnapshotIndex {
 pub(super) struct SnapshotIndexKey {
     pub(super) ordering_supported: Option<bool>,
     pub(super) column: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) opclass: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) collation: Option<String>,
     pub(super) expression: String,
     pub(super) descending: bool,
     pub(super) nulls_first: bool,

@@ -167,7 +167,6 @@ fn proven_rls_preserves_sql_state_and_reports_row_security_conflict() {
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
     assert!(catalog.relation_row_security("accounts").unwrap().enabled);
 }
-
 #[test]
 fn separate_and_merged_check_operators_report_constraint_drift() {
     let sql = "CREATE TABLE flags_tbl (id bigint PRIMARY KEY, flags integer, mask integer, CONSTRAINT flags_check CHECK ((flags # -mask) > 0));";

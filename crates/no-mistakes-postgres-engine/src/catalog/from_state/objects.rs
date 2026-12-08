@@ -39,6 +39,8 @@ pub(in crate::catalog) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
             .map(|key| SnapshotIndexKey {
                 ordering_supported: Some(key.ordering_supported),
                 column: key.column.clone(),
+                opclass: key.opclass.clone(),
+                collation: key.collation.clone(),
                 expression: key
                     .column
                     .as_deref()

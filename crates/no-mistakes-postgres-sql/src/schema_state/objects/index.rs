@@ -1,0 +1,41 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaIndex {
+    #[doc(hidden)]
+    #[serde(default)]
+    pub creation_order: usize,
+    pub name: String,
+    pub access_method: String,
+    pub unique: bool,
+    pub primary: bool,
+    pub constraint_backed: bool,
+    pub immediate: bool,
+    pub keys: Vec<SchemaIndexKey>,
+    pub include_columns: Vec<String>,
+    pub predicate: Option<String>,
+    pub definition: String,
+    #[serde(default)]
+    pub comment: Option<String>,
+    #[serde(default)]
+    pub comment_provenance: Option<super::SchemaProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ast: Option<Box<sqlparser::ast::CreateIndex>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partition_of: Option<(String, String, String)>,
+    #[serde(default = "super::locally_defined")]
+    pub proven: bool,
+    pub provenance: super::SchemaProvenance,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaIndexKey {
+    pub column: Option<String>,
+    pub expression: String,
+    pub opclass: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collation: Option<String>,
+    pub descending: bool,
+    pub nulls_first: bool,
+    pub ordering_supported: bool,
+}

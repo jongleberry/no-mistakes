@@ -39,7 +39,7 @@ pub(super) fn attachment_candidate(
                 .keys
                 .iter()
                 .chain(&index.keys)
-                .any(|key| key.opclass.is_some()) =>
+                .any(|key| key.opclass.is_some() || key.collation.is_some()) =>
         {
             Candidate::Unknown
         }

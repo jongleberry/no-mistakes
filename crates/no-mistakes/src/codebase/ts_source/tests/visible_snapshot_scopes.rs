@@ -150,3 +150,53 @@ fn prepared_scope_does_not_switch_views_when_git_metadata_changes() {
     assert!(Arc::ptr_eq(&git_view, &prepared.source_store_for(&alpha)));
     assert!(!Arc::ptr_eq(&first, &git_view));
 }
+
+#[test]
+fn with_request_paths_reuses_source_store_and_skips_inventory_classify() {
+    let fixture = boundary_fixture();
+    let root = fixture.path().canonicalize().unwrap();
+    let repo = root.join("repo");
+    git_init(&repo);
+    crate::test_support::git_commit_all(&repo, "init");
+
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let snapshot = VisiblePathSnapshot::new_observed(&repo, Some(observer.clone()));
+    let alpha = repo.join("packages/alpha/src/a.ts");
+    let outside = root.join("request/root.ts");
+    assert!(
+        snapshot.classification_for(&repo, &outside).is_none(),
+        "fixture path outside the repo must be absent from the parent inventory"
+    );
+    let subset = crate::diagnostics::with_observer(Some(observer.clone()), || {
+        snapshot.with_request_paths(&repo, std::slice::from_ref(&alpha))
+    });
+
+    assert!(Arc::ptr_eq(
+        &snapshot.source_store_for(&repo),
+        &subset.source_store_for(&repo)
+    ));
+    assert_eq!(
+        subset.paths_for(&repo).as_slice(),
+        std::slice::from_ref(&alpha)
+    );
+    assert_eq!(
+        subset.classification_for(&repo, &alpha),
+        snapshot.classification_for(&repo, &alpha)
+    );
+    assert!(
+        !observer
+            .snapshot()
+            .timings
+            .iter()
+            .any(|timing| timing.label == "discovery.inventory_classify"),
+        "reusing an existing snapshot must not re-stat paths: {:#?}",
+        observer.snapshot().timings
+    );
+
+    // An explicit path absent from the parent inventory still gets classified.
+    let outside_subset = snapshot.with_request_paths(&repo, &[alpha, outside.clone()]);
+    assert!(outside_subset
+        .classifier_for(&repo)
+        .classification_for(&outside)
+        .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file));
+}

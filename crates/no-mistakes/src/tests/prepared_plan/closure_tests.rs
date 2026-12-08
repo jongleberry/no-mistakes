@@ -1,0 +1,98 @@
+// no-mistakes-disable-file test-correspondence: unit tests for prepared_plan closure snapshot reuse under src/tests/
+use super::*;
+
+#[test]
+fn playwright_scoped_plan_reuses_snapshot_and_source_store_without_reclassifying() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/runner-isolation"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "init");
+
+    let args = framework_args(&root, TestFramework::Playwright);
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let plan = no_mistakes::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
+        crate::tests::plan::generate_plan(&args).unwrap()
+    });
+
+    let snapshot = observer.snapshot();
+    assert!(
+        !snapshot
+            .timings
+            .iter()
+            .any(|timing| timing.label == "discovery.inventory_classify"),
+        "tests_plan.facts must not run discovery.inventory_classify on prepared paths: {:#?}",
+        snapshot.timings
+    );
+    assert_eq!(
+        plan.selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect::<Vec<_>>(),
+        ["e2e/unit.spec.mts"]
+    );
+    assert!(
+        plan.selected_tests
+            .iter()
+            .all(|test| !test.reasons.is_empty()),
+        "selected Playwright tests must keep graph provenance"
+    );
+    let reads = snapshot.work.get("source.reads").copied().unwrap_or(0);
+    let requests = snapshot.work.get("source.requests").copied().unwrap_or(0);
+    assert!(
+        reads > 0 && reads <= requests,
+        "expected observed source reads from the shared SourceStore (reads={reads}, requests={requests})"
+    );
+    let per_file_reads = observer.source_read_snapshot();
+    assert!(
+        !per_file_reads.is_empty(),
+        "expected per-file read counts from the shared SourceStore"
+    );
+    for (path, count) in &per_file_reads {
+        assert!(
+            *count <= 1,
+            "{} was read {count} times from the shared SourceStore",
+            path.display()
+        );
+    }
+}
+
+#[test]
+fn repository_plan_reuses_snapshot_and_preserves_resolve_check_output_parity() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/performance/resolve-check")
+        .canonicalize()
+        .unwrap();
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.framework = None;
+    args.changed_file = vec![root.join("web/app/routes/closure-0/page.tsx")];
+
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let plan = no_mistakes::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
+        crate::tests::plan::generate_plan(&args).unwrap()
+    });
+
+    let snapshot = observer.snapshot();
+    assert!(
+        !snapshot
+            .timings
+            .iter()
+            .any(|timing| timing.label == "discovery.inventory_classify"),
+        "repository tests_plan must not run discovery.inventory_classify: {:#?}",
+        snapshot.timings
+    );
+    assert_eq!(
+        snapshot.work.get("source.reads").copied().unwrap_or(0),
+        2121,
+        "each file in resolve-check should be physically read at most once: {:#?}",
+        snapshot.work
+    );
+    let json = serde_json::to_string(&plan).unwrap();
+    assert_eq!(
+        json,
+        r#"{"changed_files":["web/app/routes/closure-0/page.tsx"],"selected_tests":[],"warnings":[],"fallback_triggered":false,"fallback_reason":null,"inventory":{"scope":"repository","total_files":2121,"skipped_files":0,"sources":{"repository":2121,"projects":0,"runner_tests":0,"runner_setups":0,"framework_scope":0,"imports":0,"explicit_inputs":0}}}"#
+    );
+}

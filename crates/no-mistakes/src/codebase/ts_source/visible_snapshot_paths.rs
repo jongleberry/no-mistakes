@@ -10,7 +10,40 @@ struct ProjectedSnapshotPaths {
     git_index: Arc<Vec<PathBuf>>,
 }
 
+/// Pre-resolved classification lookup for one snapshot scope.
+/// Avoids repeating root normalization, scope-root mutex locks, and view
+/// clones when classifying many paths under the same root.
+pub(crate) struct SnapshotClassifier {
+    view: Arc<SnapshotPathView>,
+}
+
+impl SnapshotClassifier {
+    pub(crate) fn classification_for(&self, path: &Path) -> Option<FileClassification> {
+        self.view
+            .sources
+            .inventory()
+            .classification_for_path(path)
+            .or_else(|| {
+                self.view
+                    .extra_classifications
+                    .as_deref()
+                    .and_then(|extra| extra.classification_for_path(path))
+            })
+    }
+}
+
 impl VisiblePathSnapshot {
+    pub(crate) fn classifier_for(&self, root: &Path) -> SnapshotClassifier {
+        SnapshotClassifier {
+            view: self.path_view_for(root),
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn classification_for(&self, root: &Path, path: &Path) -> Option<FileClassification> {
+        self.classifier_for(root).classification_for(path)
+    }
+
     /// Complete prepared Git index file membership, including sparse or locally
     /// deleted entries. These path names do not imply readable source text.
     #[doc(hidden)]
@@ -29,7 +62,7 @@ impl VisiblePathSnapshot {
         // canonical universe; additional shared Git views stay project-scoped.
         if Arc::ptr_eq(view, &self.request_view) {
             return match kind {
-                SnapshotPathKind::Visible => view.sources.inventory().paths(),
+                SnapshotPathKind::Visible => view.visible_paths(),
                 SnapshotPathKind::Tracked => Arc::clone(&view.tracked_paths),
                 SnapshotPathKind::GitIndex => Arc::clone(&view.git_index_paths),
             };
@@ -56,7 +89,7 @@ impl VisiblePathSnapshot {
                 )
             };
             ProjectedSnapshotPaths {
-                visible: filter(&view.sources.inventory().paths()),
+                visible: filter(&view.visible_paths()),
                 tracked: filter(&view.tracked_paths),
                 git_index: filter(&view.git_index_paths),
             }
@@ -66,6 +99,15 @@ impl VisiblePathSnapshot {
             SnapshotPathKind::Tracked => Arc::clone(&paths.tracked),
             SnapshotPathKind::GitIndex => Arc::clone(&paths.git_index),
         }
+    }
+}
+
+impl SnapshotPathView {
+    fn visible_paths(&self) -> Arc<Vec<PathBuf>> {
+        self.visible_paths
+            .as_ref()
+            .map(Arc::clone)
+            .unwrap_or_else(|| self.sources.inventory().paths())
     }
 }
 

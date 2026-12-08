@@ -29,10 +29,8 @@ impl PlaywrightFactPlan {
         snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
     ) -> anyhow::Result<()> {
         crate::codebase::playwright_facts::integration::validate(&settings.route_coverage_sources)?;
-        let sources = snapshot.source_store_for(root);
-        let visible_files = sources
-            .inventory()
-            .paths()
+        let visible_files = snapshot
+            .paths_for(root)
             .iter()
             .cloned()
             .collect::<crate::fx::PathSet>();
@@ -42,13 +40,13 @@ impl PlaywrightFactPlan {
             .map(|path| crate::codebase::ts_resolver::normalize_path(path))
             .collect::<HashSet<_>>();
         Arc::make_mut(&mut self.config_files).extend(playwright_configs.iter().cloned());
+        let classifier = snapshot.classifier_for(root);
         let source_files = visible_files
             .iter()
             .filter(|path| {
                 crate::codebase::dependencies::extract::is_indexable(path)
-                    && sources
-                        .inventory()
-                        .classification_for_path(path)
+                    && classifier
+                        .classification_for(path)
                         .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
                     && !playwright_configs.contains(*path)
             })

@@ -12,6 +12,9 @@ pub(crate) enum GitIndexKind {
 /// Callers that already have Git index modes should use
 /// [`classify_git_listed_paths`] so tracked regular files skip these syscalls.
 pub(super) fn inventory_paths(paths: &[PathBuf]) -> (Vec<ClassifiedPath>, usize) {
+    if paths.is_empty() {
+        return (Vec::new(), 0);
+    }
     crate::perf_trace::trace("discovery.inventory_classify", || {
         let classified: Vec<ClassifiedPath> = paths
             .par_iter()

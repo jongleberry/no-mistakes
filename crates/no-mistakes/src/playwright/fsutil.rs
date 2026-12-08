@@ -12,9 +12,11 @@ pub(crate) fn walk_files_from_snapshot(
     root: &Path,
     snapshot: &VisiblePathSnapshot,
 ) -> Vec<PathBuf> {
-    let sources = snapshot.source_store_for(root);
-    let visible_paths = sources.inventory().paths();
-    let mut files = visible_matching_files(root, &visible_paths, sources.inventory());
+    let visible_paths = snapshot.paths_for(root);
+    let classifier = snapshot.classifier_for(root);
+    let mut files = visible_matching_files(root, &visible_paths, |path| {
+        classifier.classification_for(path)
+    });
     files.sort();
     files
 }
@@ -22,7 +24,7 @@ pub(crate) fn walk_files_from_snapshot(
 fn visible_matching_files(
     root: &Path,
     files: &[PathBuf],
-    inventory: &crate::codebase::ts_source::FileInventory,
+    classify: impl Fn(&Path) -> Option<crate::codebase::ts_source::FileClassification>,
 ) -> Vec<PathBuf> {
     let normalized_root = crate::codebase::ts_resolver::normalize_path(root);
     files
@@ -35,8 +37,7 @@ fn visible_matching_files(
         // Mirrors `WalkDir`'s default (non-follow-symlink) `file_type().is_file()`
         // check: a symlink to a file is not itself a file entry.
         .filter(|path| {
-            inventory
-                .classification_for_path(path)
+            classify(path)
                 .is_some_and(crate::codebase::ts_source::FileClassification::is_lexical_file)
         })
         .cloned()

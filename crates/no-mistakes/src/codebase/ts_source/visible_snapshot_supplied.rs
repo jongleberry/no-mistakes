@@ -29,6 +29,57 @@ impl VisiblePathSnapshot {
         snapshot
     }
 
+    /// Build a bounded view of this snapshot restricted to `request_paths`,
+    /// reusing this snapshot's prepared `SourceStore`, file classifications,
+    /// and diagnostics observer instead of re-statting paths or allocating a
+    /// fresh source store.
+    #[doc(hidden)]
+    pub fn with_request_paths(&self, request_root: &Path, request_paths: &[PathBuf]) -> Self {
+        let normalized_request_root = normalize_discovery_path(request_root);
+        let sources = self.source_store_for(&normalized_request_root);
+        let paths = normalized_index_paths(request_paths);
+        let missing = paths_missing_from_sorted(&paths, &sources.inventory().paths());
+        let extra_classifications =
+            (!missing.is_empty()).then(|| Arc::new(FileInventory::from_paths(&missing)));
+        let request_view = Arc::new(SnapshotPathView {
+            sources,
+            visible_paths: Some(Arc::clone(&paths)),
+            extra_classifications,
+            tracked_paths: Arc::clone(&paths),
+            git_index_paths: paths,
+            git_index_available: false,
+        });
+        Self {
+            request_root: normalized_request_root,
+            authoritative_tracked_paths: false,
+            request_view,
+            scoped_views: Mutex::new(HashMap::new()),
+            scope_roots: Mutex::new(HashMap::new()),
+            projected_paths: Mutex::new(HashMap::new()),
+            observer: self.observer.clone(),
+        }
+    }
+}
+
+fn paths_missing_from_sorted(candidates: &[PathBuf], existing: &[PathBuf]) -> Vec<PathBuf> {
+    let mut missing = Vec::new();
+    let mut existing_index = 0usize;
+    for candidate in candidates {
+        while existing_index < existing.len()
+            && cmp_os_str_paths(&existing[existing_index], candidate).is_lt()
+        {
+            existing_index += 1;
+        }
+        if existing
+            .get(existing_index)
+            .is_some_and(|present| present == candidate)
+        {
+            existing_index += 1;
+        } else {
+            missing.push(candidate.clone());
+        }
+    }
+    missing
 }
 
 fn snapshot_path_view_from_paths(
@@ -39,6 +90,8 @@ fn snapshot_path_view_from_paths(
     let tracked_paths = inventory.paths();
     Arc::new(SnapshotPathView {
         sources: Arc::new(SourceStore::new_observed(inventory, observer)),
+        visible_paths: None,
+        extra_classifications: None,
         tracked_paths,
         git_index_paths: normalized_index_paths(paths),
         git_index_available: false,

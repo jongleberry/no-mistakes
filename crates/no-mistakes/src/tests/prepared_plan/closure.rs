@@ -16,6 +16,12 @@ use crate::fx::{fx_map, FxHashMap, PathSet};
 use crate::tests::PlanInventory;
 use std::path::PathBuf;
 
+struct ScopedFacts {
+    graph_files: GraphFiles,
+    visible_paths: Option<VisiblePathSnapshot>,
+    facts: Box<dyn TsFactLookup>,
+}
+
 pub(crate) struct PreparedGraph {
     pub(super) graph: DepGraph,
     pub(super) graph_files: GraphFiles,
@@ -61,8 +67,9 @@ fn build_scoped_graph(
     );
     let discovery_playwright =
         if request.graph_plan.playwright_routes || request.graph_plan.playwright_selectors {
-            let discovery_visible =
-                VisiblePathSnapshot::from_paths(&request.root, &request.discovery_files);
+            let discovery_visible = request
+                .visible_paths
+                .with_request_paths(&request.root, &request.discovery_files);
             request
                 .prepared_graph_config
                 .playwright_fact_plan(&request.root, &request.tsconfig, &discovery_visible)
@@ -82,59 +89,66 @@ fn build_scoped_graph(
     let mut closure_count = 0usize;
     let mut frontier = initial_frontier(&final_files, &explicit_set, &request.excluded_configs);
 
-    let (final_graph_files, facts): (GraphFiles, Box<dyn TsFactLookup>) = crate::perf_trace::trace(
-        "tests_plan.facts",
-        || -> Result<(GraphFiles, Box<dyn TsFactLookup>), String> {
-            if let Some(discovery_playwright) = discovery_playwright {
-                collect_playwright_closure(
-                    request,
-                    fact_plan,
-                    fact_context,
-                    discovery_playwright,
-                    &discovery_lookup,
+    let ScopedFacts {
+        graph_files: final_graph_files,
+        visible_paths: final_visible,
+        facts,
+    } = crate::perf_trace::trace("tests_plan.facts", || -> Result<ScopedFacts, String> {
+        if let Some(discovery_playwright) = discovery_playwright {
+            let (graph_files, final_visible, facts) = collect_playwright_closure(
+                request,
+                fact_plan,
+                fact_context,
+                discovery_playwright,
+                &discovery_lookup,
+                &resolver,
+                &explicit_set,
+                &mut included_set,
+                &mut final_files,
+                &mut closure_count,
+                frontier,
+            )?;
+            Ok(ScopedFacts {
+                graph_files,
+                visible_paths: Some(final_visible),
+                facts,
+            })
+        } else {
+            let mut ts_facts = request.prepared_test_projects.graph_facts().clone();
+            while !frontier.is_empty() {
+                let to_parse: Vec<PathBuf> = frontier
+                    .iter()
+                    .filter(|path| !ts_facts.contains_key(path))
+                    .cloned()
+                    .collect();
+                if !to_parse.is_empty() {
+                    ts_facts.extend(collect_ts_facts_with_context_and_sources(
+                        &to_parse,
+                        fact_plan,
+                        &fact_context,
+                        &request.sources,
+                    ));
+                }
+                frontier = advance_frontier(
+                    &frontier,
+                    |path| ts_facts.get(path),
                     &resolver,
+                    request.prepared_graph_config.workspace(),
+                    &discovery_lookup,
                     &explicit_set,
+                    &request.excluded_configs,
                     &mut included_set,
                     &mut final_files,
                     &mut closure_count,
-                    frontier,
-                )
-            } else {
-                let mut ts_facts = request.prepared_test_projects.graph_facts().clone();
-                while !frontier.is_empty() {
-                    let to_parse: Vec<PathBuf> = frontier
-                        .iter()
-                        .filter(|path| !ts_facts.contains_key(path))
-                        .cloned()
-                        .collect();
-                    if !to_parse.is_empty() {
-                        ts_facts.extend(collect_ts_facts_with_context_and_sources(
-                            &to_parse,
-                            fact_plan,
-                            &fact_context,
-                            &request.sources,
-                        ));
-                    }
-                    frontier = advance_frontier(
-                        &frontier,
-                        |path| ts_facts.get(path),
-                        &resolver,
-                        request.prepared_graph_config.workspace(),
-                        &discovery_lookup,
-                        &explicit_set,
-                        &request.excluded_configs,
-                        &mut included_set,
-                        &mut final_files,
-                        &mut closure_count,
-                    );
-                }
-                Ok((
-                    build_final_graph_files(request, final_files),
-                    Box::new(ts_facts) as Box<dyn TsFactLookup>,
-                ))
+                );
             }
-        },
-    )?;
+            Ok(ScopedFacts {
+                graph_files: build_final_graph_files(request, final_files),
+                visible_paths: None,
+                facts: Box::new(ts_facts) as Box<dyn TsFactLookup>,
+            })
+        }
+    })?;
 
     let server_route_closures = collect_server_route_closures(
         request,
@@ -143,7 +157,12 @@ fn build_scoped_graph(
         &discovery_lookup,
         &explicit_set,
     );
-    let graph = build_dep_graph(request, &final_graph_files, facts.as_ref())?;
+    let final_visible = final_visible.unwrap_or_else(|| {
+        request
+            .visible_paths
+            .with_request_paths(&request.root, final_graph_files.all())
+    });
+    let graph = build_dep_graph(request, &final_graph_files, &final_visible, facts.as_ref())?;
     let mut inventory = request.seed_inventory.inventory.clone();
     inventory.sources.imports = closure_count;
     inventory.total_files = final_graph_files.all().len();

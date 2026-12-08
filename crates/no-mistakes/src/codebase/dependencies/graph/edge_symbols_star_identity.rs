@@ -29,6 +29,9 @@ fn agreed_star_reexport_candidates(
                 for other in iter {
                     first.direct_star_targets.extend(other.direct_star_targets);
                     first.via_barrels.extend(other.via_barrels);
+                    if other.target != first.target {
+                        first.via_barrels.push(other.target);
+                    }
                 }
                 kept.push(first);
             }

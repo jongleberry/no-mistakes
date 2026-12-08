@@ -476,13 +476,25 @@ fn star_reexport_dense_cycle_completes_and_preserves_intermediate_provenance() {
     let mut aliased = star("./leaf.mts".into(), 1);
     aliased.name = "fetchOrders".into();
     aliased.kind = ExportKind::ReExport { source: "./leaf.mts".into(), imported: "fetchOrders".into() };
-    facts.insert(alias, make_facts(vec![aliased]));
+    facts.insert(alias.clone(), make_facts(vec![aliased]));
     let entry_symbols = facts.get_ts_facts(&entry).unwrap().symbols.as_ref().unwrap();
     let dfs_inputs = ExportEdgeInputs {
         path: &entry, symbols: entry_symbols, facts: &facts, resolver: &resolver,
         workspace: &workspace, visible_files: &visible, graph_files: &graph_files, interner: &interner,
     };
     let mut dfs_edges = Vec::new();
-    collect_star_reexport_edges_with_provenance(&dfs_inputs, &mut dfs_edges, None);
-    assert!(dfs_edges.contains(&(entry_symbol, NodeId::symbol_in(&interner, &leaf, "fetchOrders"), EdgeKind::Import)));
+    let mut dfs_provenance = StarReexportProvenance::default();
+    collect_star_reexport_edges_with_provenance(
+        &dfs_inputs,
+        &mut dfs_edges,
+        Some(&mut dfs_provenance),
+    );
+    assert!(dfs_edges.contains(&(
+        entry_symbol.clone(),
+        NodeId::symbol_in(&interner, &leaf, "fetchOrders"),
+        EdgeKind::Import,
+    )));
+    assert!(dfs_provenance
+        .intermediates
+        .contains(&(FileNode::new(interner.intern_path(&alias)), entry_symbol)));
 }

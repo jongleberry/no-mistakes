@@ -448,3 +448,41 @@ fn postgres_supplement_lagging_catalog_preserves_catalogued_findings() {
         .iter()
         .any(|f| f["rule"] == "postgres-required-comments"));
 }
+
+#[test]
+fn postgres_supplement_default_only_drift_honors_conflict_treatment() {
+    let root = fixture();
+    let config = root.join("default-only-drift.yml");
+    for (treatment, expected_exit, expect_finding) in [
+        (None, 0, false),
+        (Some("database"), 1, true),
+        (Some("skip"), 0, false),
+    ] {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        cmd.args(["check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(&config);
+        if let Some(treatment) = treatment {
+            cmd.args(["--catalog-conflict-treatment", treatment]);
+        }
+        let output = cmd.args(["--format", "json"]).output().unwrap();
+        assert_eq!(output.status.code(), Some(expected_exit));
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let rules = report["rules"].as_array().unwrap();
+        assert_eq!(
+            rules
+                .iter()
+                .any(|f| f["rule"] == "postgres-table-shape" && f["target"] == "table:events"),
+            expect_finding,
+            "{report}"
+        );
+        assert!(
+            report["warnings"].as_array().unwrap().iter().any(|w| {
+                let msg = w.as_str().unwrap_or("");
+                msg.contains("table:public.events") && msg.contains("defaultOnly")
+            }),
+            "{report}"
+        );
+    }
+}

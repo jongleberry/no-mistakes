@@ -57,7 +57,19 @@ pub(super) fn merge(
                     &supplied.key,
                 );
             }
-            known.default_only = supplied.default_only;
+            if let (Some(known_default), Some(supplied_default)) =
+                (known.default_only, supplied.default_only)
+            {
+                context.record(
+                    ("table", None),
+                    category,
+                    &relation.provenance,
+                    "defaultOnly",
+                    &known_default,
+                    &supplied_default,
+                );
+            }
+            known.default_only = known.default_only.or(supplied.default_only);
         }
         baseline.has_descendants = baseline.has_descendants.or(candidate.has_descendants);
     } else {
@@ -75,3 +87,6 @@ pub(super) fn merge(
     }
     baseline.omitted_partition_leaves = candidate.omitted_partition_leaves;
 }
+
+#[cfg(test)]
+mod tests;

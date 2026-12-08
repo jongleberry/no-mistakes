@@ -282,6 +282,7 @@ module.exports = {
   expandReverseDeps,
   extraOwnersForPath,
   formatScopeOutputs,
+  getGraphForPaths,
   loadWorkspaceGraph,
   isRustIndependentPath,
   ownersForPath,

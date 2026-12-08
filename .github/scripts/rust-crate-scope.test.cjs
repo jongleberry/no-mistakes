@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
-const { cpSync, mkdtempSync, readFileSync, rmSync } = require("node:fs");
+const { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -930,6 +930,8 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ["docs/cli/diagnostics.md", ["no-mistakes"]],
     ["fixtures/postgres/erased-visit/walk.sql", ["no-mistakes-postgres-sql"]],
     ["fixtures/performance/postgres-annotations/src/entry-00.mts", ["no-mistakes-napi"]],
+    ["fixtures/queries/legacy-target-symbols/commonjs.cts", ["no-mistakes"]],
+    ["test-cases/docs/identifier-inventory/fixture/ignored.md", ["no-mistakes"]],
     ["crates/no-mistakes/tests/common/saved_fixture.rs", ["no-mistakes", "no-mistakes-invocation"]],
     [
       "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",
@@ -1049,12 +1051,32 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
   ];
 
+  const targetedCases = [];
   for (const [samplePath, expectedDirect] of retiredExtraOwners) {
     const expectedSelected = [...expandReverseDeps(expectedDirect, graph)].sort();
+    targetedCases.push([samplePath, expectedSelected]);
     const selection = select([samplePath]);
     assert.equal(selection.all, false, samplePath);
     assert.deepEqual([...selection.selectedCrates].sort(), expectedSelected, samplePath);
   }
+
+  const targeted = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const assert = require("node:assert/strict");
+       const { expandReverseDeps, getGraphForPaths, ownersForPath } = require("./rust-crate-scope.cjs");
+       const cases = ${JSON.stringify(targetedCases)};
+       const targetedGraph = getGraphForPaths(${JSON.stringify(REPO_ROOT)}, cases.map(([samplePath]) => samplePath));
+       for (const [samplePath, expected] of cases) {
+         const owners = ownersForPath(samplePath, targetedGraph);
+         assert.ok(owners, samplePath);
+         assert.deepEqual([...expandReverseDeps(owners, targetedGraph)].sort(), expected, samplePath);
+       }`,
+    ],
+    { cwd: __dirname, encoding: "utf8" },
+  );
+  assert.equal(targeted.status, 0, targeted.stderr);
 });
 
 test("moving a rule, fixture, include_str!, #[path], and cross-crate snapshot to another crate needs no rust-crate-scope edit", () => {
@@ -1149,7 +1171,7 @@ test("pruned shared containers still attribute child fixtures loaded via contain
   ]);
   assert.ok(select([nestedCoverageFixture]).selectedCrates.has("no-mistakes-ts-facts"));
 
-  // Targeted CLI scope matches the full-workspace graph for dynamic container fixtures.
+  // CLI scope matches the full-workspace graph for dynamic container fixtures.
   const cliSibling = runScopeCli([], `M\0${siblingCoreFixture}\0`);
   assert.equal(cliSibling.status, 0, cliSibling.stderr);
   assert.match(cliSibling.stdout, /^rust-ts-facts=false$/m);
@@ -1165,7 +1187,7 @@ test("deleting the sole fixture under a dynamic helper directory still selects i
   const deletedLiteralPath = "fixtures/samples/alpha/input.txt";
   const sharedSnapshotPath = "crates/crate-other/tests/snapshots/shared_snap.snap";
 
-  // Targeted scope without a preloaded graph must still select crate-facts when coverage/ is absent.
+  // Scope without a preloaded graph must still select crate-facts when coverage/ is absent.
   const deletedSelection = selectRustCrates([{ status: "D", path: deletedPath }], {
     triggersRust: () => true,
     repoRoot: deletedRoot,
@@ -1260,6 +1282,80 @@ test("lazy dynamic-container owner lookup failures and missing ast-grep in CI bo
   assert.match(missingAstGrep.stderr, /ast-grep is unavailable; selecting all Rust crates\./);
 });
 
+test("bare-root candidate prefilter failure widens the follow-up scan", (t) => {
+  const temp = mkdtempSync(path.join(tmpdir(), "bare-root-grep-error-"));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const bin = path.join(temp, "bin");
+  const log = path.join(temp, "invocations.log");
+  mkdirSync(bin);
+  const stripWrapperPath = [
+    'self=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)',
+    "case $PATH in",
+    '  "$self:"*) PATH=${PATH#"$self:"}; export PATH ;;',
+    "esac",
+  ].join("\n");
+  writeFileSync(
+    path.join(bin, "git"),
+    `#!/bin/sh
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "-e" ] && [ "$arg" = "codebase-analysis" ]; then
+    printf 'grep-error\\n' >> "$GIT_SCOPE_TEST_LOG"
+    exit 2
+  fi
+  prev="$arg"
+done
+${stripWrapperPath}
+exec git "$@"
+`,
+    { mode: 0o755 },
+  );
+  writeFileSync(
+    path.join(bin, "ast-grep"),
+    `#!/bin/sh
+printf '%s\\n' '--scan-start-7f3c2d--' >> "$GIT_SCOPE_TEST_LOG"
+for arg in "$@"; do
+  printf 'arg=%s\\n' "$arg" >> "$GIT_SCOPE_TEST_LOG"
+done
+printf '%s\\n' '--scan-end-7f3c2d--' >> "$GIT_SCOPE_TEST_LOG"
+${stripWrapperPath}
+exec ast-grep "$@"
+`,
+    { mode: 0o755 },
+  );
+
+  const bareRoot = path.join(__dirname, "fixtures/bare-root-fixture");
+  const result = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const { selectRustCrates } = require("./rust-crate-scope.cjs");
+       const { triggersRust } = require("./rust-pr-scope.cjs");
+       const selection = selectRustCrates(
+         [{ status: "M", path: "test-cases/codebase-analysis/cross-file-fixture/src/cross-file.mts" }],
+         { triggersRust, repoRoot: process.env.BARE_ROOT },
+       );
+       if (selection.all) throw new Error("expected scoped crate selection");`,
+    ],
+    {
+      cwd: __dirname,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        BARE_ROOT: bareRoot,
+        GIT_SCOPE_TEST_LOG: log,
+      },
+    },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const logged = readFileSync(log, "utf8");
+  assert.match(logged, /^grep-error$/m);
+  const scans = logged.split("--scan-end-7f3c2d--\n").slice(0, -1);
+  assert.equal(scans.length, 2);
+  assert.match(scans[1], /^arg=crates\/crate-facts$/m);
+});
+
 test("bare fixtures/test-cases root joins with relative literals still select their reader crate", () => {
   const entryPath =
     "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
@@ -1280,20 +1376,42 @@ test("bare fixtures/test-cases root joins with relative literals still select th
   ]);
   assert.equal(select([sqlLocationPath]).jobs["rust-postgres"], true);
 
+  const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
+  const cliDocsFixture = runScopeCli([], `M\0${docsFixturePath}\0`);
+  assert.equal(cliDocsFixture.status, 0, cliDocsFixture.stderr);
+  assert.match(cliDocsFixture.stdout, /^rust-napi=true$/m);
+  assert.match(cliDocsFixture.stdout, /^rust-postgres=false$/m);
+
   const bareRoot = path.join(__dirname, "fixtures/bare-root-fixture");
   const bareGraph = loadWorkspaceGraph(bareRoot);
   const splitEntry = "test-cases/codebase-analysis/scale-16/fixture/src/entry.mts";
   const splitSibling = "test-cases/codebase-analysis/scale-16/fixture/src/sibling.mts";
   const splitDeleted = "test-cases/codebase-analysis/scale-16/fixture/src/deleted.mts";
+  const splitCrossFile = "test-cases/codebase-analysis/cross-file-fixture/src/cross-file.mts";
 
   assert.deepEqual(ownersForPath(splitEntry, bareGraph), ["crate-core", "crate-facts"]);
   assert.deepEqual(ownersForPath(splitSibling, bareGraph), ["crate-core"]);
   assert.deepEqual(ownersForPath(splitDeleted, bareGraph), ["crate-core", "crate-facts"]);
+  assert.deepEqual(ownersForPath(splitCrossFile, bareGraph), ["crate-facts", "crate-unrelated"]);
+
+  const targetedCrossFile = spawnSync(
+    process.execPath,
+    [
+      "-e",
+      `const assert = require("node:assert/strict");
+       const { getGraphForPaths, ownersForPath } = require("./rust-crate-scope.cjs");
+       const graph = getGraphForPaths(${JSON.stringify(bareRoot)}, [${JSON.stringify(splitCrossFile)}]);
+       assert.deepEqual(ownersForPath(${JSON.stringify(splitCrossFile)}, graph), ["crate-facts", "crate-unrelated"]);`,
+    ],
+    { cwd: __dirname, encoding: "utf8" },
+  );
+  assert.equal(targetedCrossFile.status, 0, targetedCrossFile.stderr);
 
   for (const [status, filePath, expectedCrates] of [
     ["M", splitEntry, ["crate-core", "crate-facts"]],
     ["M", splitSibling, ["crate-core"]],
     ["D", splitDeleted, ["crate-core", "crate-facts"]],
+    ["M", splitCrossFile, ["crate-core", "crate-facts", "crate-unrelated"]],
     ["M", "fixtures/samples/sql/query.sql", ["crate-core", "crate-facts"]],
     ["M", "fixtures/samples/pair/case.sql", ["crate-core", "crate-facts"]],
     ["M", "fixtures/samples/chained/case.sql", ["crate-core", "crate-facts"]],

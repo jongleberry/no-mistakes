@@ -343,3 +343,70 @@ fn missing_overlay_source_is_unanalyzable() {
         "{findings:?}"
     );
 }
+
+#[test]
+fn opaque_function_rollback_restores_search_path_while_call_and_commit_suspend() {
+    let eval = |files: &[(&str, &str)]| {
+        let root = Path::new("/virtual");
+        let parsed: Vec<_> = files
+            .iter()
+            .map(|(name, sql)| {
+                let mut facts = extract_migration_facts(sql);
+                facts.set_path(root.join("migrations").join(name));
+                facts
+            })
+            .collect();
+        let refs: Vec<_> = parsed.iter().collect();
+        let opts = Options::new("", std::iter::empty::<String>(), true);
+        redundant_index::evaluate(root, &refs, &FsSources, &opts, false)
+            .into_iter()
+            .filter(|finding| finding.target.as_deref() == Some("repeated-migration-definition"))
+            .collect::<Vec<_>>()
+    };
+
+    let rollback_fn = eval(&[
+        (
+            "0001.sql",
+            "CREATE TABLE public.items (id int); CREATE INDEX items_idx ON public.items (id);",
+        ),
+        ("0002.sql", "BEGIN; SELECT public.backfill(); ROLLBACK;"),
+        (
+            "0003.sql",
+            "CREATE INDEX IF NOT EXISTS items_idx ON public.items (id);",
+        ),
+    ]);
+    assert_eq!(rollback_fn.len(), 1, "{rollback_fn:#?}");
+
+    let commit_fn = eval(&[
+        (
+            "0001.sql",
+            "CREATE TABLE public.items (id int); CREATE INDEX items_idx ON public.items (id);",
+        ),
+        ("0002.sql", "BEGIN; SELECT public.backfill(); COMMIT;"),
+        (
+            "0003.sql",
+            "CREATE INDEX IF NOT EXISTS items_idx ON public.items (id);",
+        ),
+    ]);
+    assert!(commit_fn.is_empty(), "{commit_fn:#?}");
+
+    let rollback_call = eval(&[
+        (
+            "0001.sql",
+            "CREATE TABLE public.items (id int); CREATE INDEX items_idx ON public.items (id);",
+        ),
+        ("0002.sql", "BEGIN; CALL public.backfill(); ROLLBACK;"),
+        (
+            "0003.sql",
+            "CREATE INDEX IF NOT EXISTS items_idx ON public.items (id);",
+        ),
+    ]);
+    assert!(rollback_call.is_empty(), "{rollback_call:#?}");
+
+    let cascade_drop = eval(&[
+        ("0001.sql", "CREATE TABLE public.parent (id int); CREATE TABLE public.child (id int); CREATE INDEX child_idx ON public.child (id);"),
+        ("0002.sql", "CREATE TEMP TABLE child (id int) INHERITS (parent); DROP TABLE parent CASCADE;"),
+        ("0003.sql", "DROP TABLE child; CREATE INDEX child_idx ON public.child (id);"),
+    ]);
+    assert!(cascade_drop.is_empty(), "{cascade_drop:#?}");
+}

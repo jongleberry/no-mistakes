@@ -20,7 +20,9 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
         return;
     }
     if opaque::calls_opaque_function(statement) {
-        out.push(Event::OpaqueExecution);
+        out.push(Event::OpaqueExecution {
+            can_end_transaction: false,
+        });
         return;
     }
     match statement {
@@ -80,7 +82,12 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
             out.push(Event::ResetDefinitions);
         }
         Statement::AlterSchema(_) => out.push(Event::Reset),
-        Statement::Execute { .. } | Statement::Call(_) => out.push(Event::OpaqueExecution),
+        Statement::Execute { .. } => out.push(Event::OpaqueExecution {
+            can_end_transaction: false,
+        }),
+        Statement::Call(_) => out.push(Event::OpaqueExecution {
+            can_end_transaction: true,
+        }),
         _ => {}
     }
 }
@@ -144,5 +151,7 @@ fn qualified_name(name: &ObjectName) -> Option<[String; 2]> {
     }
 }
 
+#[cfg(test)]
+mod opaque_tests;
 #[cfg(test)]
 mod tests;

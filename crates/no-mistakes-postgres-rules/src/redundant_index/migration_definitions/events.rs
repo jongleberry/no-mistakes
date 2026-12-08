@@ -41,13 +41,21 @@ pub(super) fn apply<'a>(
         Event::Reset => {
             session.live().clear();
             session.parents = TableParents::unknown();
+            session.temporaries.drop_unknown();
             session.search_path.barrier();
         }
-        Event::OpaqueExecution => {
+        Event::OpaqueExecution {
+            can_end_transaction,
+        } => {
             session.live().clear();
             session.parents = TableParents::unknown();
-            session.search_path.invalidate();
             session.temporaries.forget();
+            if *can_end_transaction {
+                session.invalidate_transactions();
+                session.search_path.invalidate();
+            } else {
+                session.search_path.set(false, false);
+            }
         }
         Event::ResetDefinitions => session.live().clear(),
         Event::TemporaryTable {

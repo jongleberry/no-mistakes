@@ -19,7 +19,7 @@ fn temporary_schema_functions_and_drops_are_ignored() {
             facts
                 .definition_events
                 .iter()
-                .all(|event| matches!(event, Event::OpaqueExecution)),
+                .all(|event| matches!(event, Event::OpaqueExecution { can_end_transaction: false })),
             "{:?}",
             facts.definition_events
         );
@@ -154,7 +154,12 @@ fn call_barrier_and_temporary_table_lifetime_are_parsed() {
     ));
     assert!(matches!(
         call.definition_events.as_slice(),
-        [Event::OpaqueExecution, Event::Create { line: 2, .. }]
+        [
+            Event::OpaqueExecution {
+                can_end_transaction: true
+            },
+            Event::Create { line: 2, .. }
+        ]
     ));
     assert!(matches!(
         temporary.definition_events.as_slice(),
@@ -331,7 +336,7 @@ fn unsupported_catalog_qualification_is_conservative_and_do_keeps_clause_lines()
                 Event::Reset,
                 Event::Create { definition: function, line: 6, .. },
                 Event::Drop(dropped),
-                Event::OpaqueExecution,
+                Event::OpaqueExecution { can_end_transaction: true },
             ] if table == &["public", "items"] && function == dropped
                 && function.argument_types.as_deref().is_some_and(|types|
                     types == ["pg_catalog.line", "pg_catalog.line[]"])
@@ -456,13 +461,13 @@ fn opaque_calls_and_cascading_foreign_drops_become_events() {
         matches!(
             facts.definition_events.as_slice(),
             [
-                Event::OpaqueExecution,
-                Event::OpaqueExecution,
-                Event::OpaqueExecution,
-                Event::OpaqueExecution,
+                Event::OpaqueExecution { can_end_transaction: false },
+                Event::OpaqueExecution { can_end_transaction: false },
+                Event::OpaqueExecution { can_end_transaction: false },
+                Event::OpaqueExecution { can_end_transaction: true },
                 Event::Reset,
-                Event::OpaqueExecution,
-                Event::OpaqueExecution,
+                Event::OpaqueExecution { can_end_transaction: false },
+                Event::OpaqueExecution { can_end_transaction: false },
                 Event::Create { definition, .. },
             ] if definition.name == ["public".to_owned(), "a".repeat(63)]
         ),

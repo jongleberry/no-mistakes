@@ -119,6 +119,10 @@ pub(super) fn projection_traversal_boundary(function: &Function) -> bool {
 }
 
 /// `ARRAY(SELECT ...)` collapses its subquery into one array value per row.
+pub(crate) fn is_array_subquery(function: &Function) -> bool {
+    array_subquery(function)
+}
+
 fn array_subquery(function: &Function) -> bool {
     matches!(function.args, FunctionArguments::Subquery(_))
         && function.name.0.len() == 1

@@ -14,7 +14,7 @@ pub(super) use catalog_functions::needs_catalog;
 mod compact_pins;
 mod dml;
 pub(super) mod functions;
-pub(crate) use functions::is_inventoried_builtin;
+pub(crate) use functions::{is_array_subquery, is_inventoried_builtin};
 mod inserted;
 mod items;
 mod limit_columns;

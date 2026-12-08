@@ -1,29 +1,25 @@
 //! Statements that run code the migration analysis cannot see.
 use crate::erased_visit::VisitErased;
 use crate::idents::{ident_key, object_name_ident};
-use crate::statements::is_inventoried_builtin;
+use crate::statements::{is_array_subquery, is_inventoried_builtin};
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, ObjectName, Statement,
     TableFactor, Value, Visitor,
 };
 use std::ops::ControlFlow;
 
-/// Built-ins outside the shared inventories that cannot change definitions, `search_path`,
-/// or temporary relations.
+/// Built-in functions outside the shared inventories that cannot change definitions,
+/// `search_path`, or temporary relations.
 const SESSION_NEUTRAL: &[&str] = &[
-    "coalesce",
     "currval",
     "current_setting",
     "first_value",
-    "greatest",
     "jsonb_set",
     "lag",
     "last_value",
     "lead",
-    "least",
     "nextval",
     "ntile",
-    "nullif",
     "pg_advisory_lock",
     "pg_advisory_unlock",
     "pg_advisory_xact_lock",
@@ -32,6 +28,10 @@ const SESSION_NEUTRAL: &[&str] = &[
     "row_number",
     "setval",
 ];
+
+/// SQL conditional syntax forms represented as function AST nodes; quoting calls an ordinary
+/// function instead.
+const CONDITIONAL_FORMS: &[&str] = &["coalesce", "greatest", "least", "nullif"];
 
 /// A query, DML statement, or `CREATE TABLE ... AS` that calls a function outside the
 /// built-in inventory, or `set_config` with a parameter name that is not a literal.
@@ -42,7 +42,8 @@ pub(super) fn calls_opaque_function(statement: &Statement) -> bool {
         | Statement::Update(_)
         | Statement::Delete(_)
         | Statement::Merge(_) => {}
-        Statement::CreateTable(table) if table.query.is_some() => {}
+        Statement::CreateTable(table)
+            if table.query.is_some() && table.with_data.is_none_or(|clause| clause.data) => {}
         _ => return false,
     }
     statement.visit_erased(&mut OpaqueCalls).is_break()
@@ -61,27 +62,39 @@ impl Visitor for OpaqueCalls {
     }
 
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<()> {
-        match factor {
+        let (name, args) = match factor {
             TableFactor::Table {
                 name,
-                args: Some(_),
+                args: Some(args),
                 ..
-            }
-            | TableFactor::Function { name, .. }
-                if !known(name) =>
-            {
-                ControlFlow::Break(())
-            }
-            _ => ControlFlow::Continue(()),
+            } => (name, args.args.as_slice()),
+            TableFactor::Function { name, args, .. } => (name, args.as_slice()),
+            _ => return ControlFlow::Continue(()),
+        };
+        if opaque_call(name, Some(args)) {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
         }
     }
 }
 
 fn opaque_function(function: &Function) -> bool {
-    if is_named(&function.name, "set_config") {
-        return !literal_first_argument(function);
+    if is_array_subquery(function) {
+        return false;
     }
-    !known(&function.name)
+    let args = match &function.args {
+        FunctionArguments::List(list) => Some(list.args.as_slice()),
+        _ => None,
+    };
+    opaque_call(&function.name, args)
+}
+
+fn opaque_call(name: &ObjectName, args: Option<&[FunctionArg]>) -> bool {
+    if is_named(name, "set_config") {
+        return !args.is_some_and(literal_first_argument);
+    }
+    !known(name)
 }
 
 fn known(name: &ObjectName) -> bool {
@@ -89,7 +102,9 @@ fn known(name: &ObjectName) -> bool {
     is_inventoried_builtin(name)
         || (bare
             && object_name_ident(name).is_some_and(|ident| {
-                ident.quote_style.is_none() && SESSION_NEUTRAL.contains(&ident_key(ident).as_str())
+                let key = ident_key(ident);
+                SESSION_NEUTRAL.contains(&key.as_str())
+                    || (ident.quote_style.is_none() && CONDITIONAL_FORMS.contains(&key.as_str()))
             }))
 }
 
@@ -104,12 +119,9 @@ fn is_named(name: &ObjectName, expected: &str) -> bool {
     in_catalog && object_name_ident(name).is_some_and(|ident| ident_key(ident) == expected)
 }
 
-fn literal_first_argument(function: &Function) -> bool {
-    let FunctionArguments::List(list) = &function.args else {
-        return false;
-    };
+fn literal_first_argument(args: &[FunctionArg]) -> bool {
     matches!(
-        list.args.first(),
+        args.first(),
         Some(FunctionArg::Unnamed(FunctionArgExpr::Expr(Expr::Value(value))))
             if matches!(
                 value.value,

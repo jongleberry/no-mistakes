@@ -6,6 +6,8 @@ enum RawTagMatch {
     Incomplete(bool),
 }
 
+type RawChars<'a, 'b> = &'b mut std::iter::Peekable<std::str::CharIndices<'a>>;
+
 fn match_raw_tag(rest: &str, tag: &str) -> Option<RawTagMatch> {
     let name = rest.get(..tag.len())?;
     if !name.eq_ignore_ascii_case(tag) {
@@ -32,78 +34,94 @@ pub(crate) fn consume_raw_html_tag(
     line: &str,
     idx: usize,
     ch: char,
-    chars: &mut std::iter::Peekable<std::str::CharIndices<'_>>,
+    chars: RawChars<'_, '_>,
     state: &mut LineCommentScanState,
 ) -> bool {
-    if let Some((tag, is_closing, mut prev_slash)) = state.pending_raw_tag {
-        if ch == '>' {
-            if is_closing {
-                state.raw_html_tag = None;
-            } else if !prev_slash {
-                state.raw_html_tag = Some(tag);
-            }
-            state.pending_raw_tag = None;
-        } else if !ch.is_whitespace() {
-            prev_slash = ch == '/';
-            state.pending_raw_tag = Some((tag, is_closing, prev_slash));
-        }
+    if let Some(pending) = state.pending_raw_tag {
+        continue_pending_tag(ch, pending, state);
         return true;
     }
     if let Some(tag) = state.raw_html_tag {
-        if tag == XML_CDATA_SENTINEL {
-            if line[idx..].starts_with("]]>") {
-                let stop = idx + 3;
-                while chars.peek().is_some_and(|(pos, _)| *pos < stop) {
-                    chars.next();
-                }
-                state.raw_html_tag = None;
-            }
-            return true;
-        }
-        if ch == '<' && line[idx + 1..].starts_with('/') {
-            match match_raw_tag(&line[idx + 2..], tag) {
-                Some(RawTagMatch::Complete(advance, _)) => {
-                    let stop = idx + 2 + advance;
-                    while chars.peek().is_some_and(|(pos, _)| *pos < stop) {
-                        chars.next();
-                    }
-                    state.raw_html_tag = None;
-                }
-                Some(RawTagMatch::Incomplete(prev_slash)) => {
-                    state.pending_raw_tag = Some((tag, true, prev_slash));
-                    while chars.next().is_some() {}
-                }
-                None => {}
-            }
-        }
+        consume_inside_raw_html(line, idx, ch, tag, chars, state);
         return true;
     }
     if state.xml_markup && state.quote.is_none() && line[idx..].starts_with("<![CDATA[") {
         state.raw_html_tag = Some(XML_CDATA_SENTINEL);
-        let stop = idx + 9;
-        while chars.peek().is_some_and(|(pos, _)| *pos < stop) {
-            chars.next();
-        }
+        skip_until(chars, idx + 9);
         return true;
     }
-    if !state.html_comments_anywhere
-        || state.xml_markup
-        || state.quote.is_some()
-        || ch != '<'
-        || line[idx..].starts_with("<!--")
-    {
-        return false;
+    raw_html_tag_opens(line, idx, ch, state) && open_raw_html_tag(line, idx, chars, state)
+}
+
+fn continue_pending_tag(
+    ch: char,
+    (tag, is_closing, prev_slash): (&'static str, bool, bool),
+    state: &mut LineCommentScanState,
+) {
+    if ch == '>' {
+        if is_closing {
+            state.raw_html_tag = None;
+        } else if !prev_slash {
+            state.raw_html_tag = Some(tag);
+        }
+        state.pending_raw_tag = None;
+    } else if !ch.is_whitespace() {
+        state.pending_raw_tag = Some((tag, is_closing, ch == '/'));
     }
+}
+
+fn consume_inside_raw_html(
+    line: &str,
+    idx: usize,
+    ch: char,
+    tag: &'static str,
+    chars: RawChars<'_, '_>,
+    state: &mut LineCommentScanState,
+) {
+    if tag == XML_CDATA_SENTINEL {
+        if line[idx..].starts_with("]]>") {
+            skip_until(chars, idx + 3);
+            state.raw_html_tag = None;
+        }
+        return;
+    }
+    if ch != '<' || !line[idx + 1..].starts_with('/') {
+        return;
+    }
+    match match_raw_tag(&line[idx + 2..], tag) {
+        Some(RawTagMatch::Complete(advance, _)) => {
+            skip_until(chars, idx + 2 + advance);
+            state.raw_html_tag = None;
+        }
+        Some(RawTagMatch::Incomplete(prev_slash)) => {
+            state.pending_raw_tag = Some((tag, true, prev_slash));
+            while chars.next().is_some() {}
+        }
+        None => {}
+    }
+}
+
+fn raw_html_tag_opens(line: &str, idx: usize, ch: char, state: &LineCommentScanState) -> bool {
+    state.html_comments_anywhere
+        && !state.xml_markup
+        && state.quote.is_none()
+        && ch == '<'
+        && !line[idx..].starts_with("<!--")
+}
+
+fn open_raw_html_tag(
+    line: &str,
+    idx: usize,
+    chars: RawChars<'_, '_>,
+    state: &mut LineCommentScanState,
+) -> bool {
     for &tag in RAW_HTML_TAGS {
         match match_raw_tag(&line[idx + 1..], tag) {
             Some(RawTagMatch::Complete(advance, opens_raw)) => {
                 if opens_raw {
                     state.raw_html_tag = Some(tag);
                 }
-                let stop = idx + 1 + advance;
-                while chars.peek().is_some_and(|(pos, _)| *pos < stop) {
-                    chars.next();
-                }
+                skip_until(chars, idx + 1 + advance);
                 return true;
             }
             Some(RawTagMatch::Incomplete(prev_slash)) => {

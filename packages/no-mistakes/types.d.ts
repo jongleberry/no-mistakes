@@ -50,6 +50,7 @@ export type * from "./duplication-types";
 export type * from "./csp-allowed-origins-types";
 export type * from "./cross-package-relative-imports-types";
 export type * from "./dependabot-cooldown-policy-types";
+export type * from "./dependency-license-policy-types";
 export type * from "./pnpm-release-age-policy-types";
 export type * from "./shell-compatibility-types";
 export type * from "./vitest-project-policy-types";

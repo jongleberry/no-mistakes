@@ -150,6 +150,8 @@ can have separate credential and ref rows. See the
 
 Configured [`container-image-policy`](rules/container-image-policy.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same suppression and `options.unanalyzable` behavior as CLI `check`. The package exports `ContainerImagePolicyOptions` for typed configuration.
 
+Configured [`dependency-license-policy`](rules/dependency-license-policy.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same `options.unanalyzable` behavior as CLI `check`. The package exports `DependencyLicensePolicyOptions` and `DependencyLicenseException` for typed configuration.
+
 Configured [`docker-build-secrets`](rules/docker-build-secrets.md) findings and advisories also appear in `check()` and `analyzeProject()` check reports with the same suppression and `options.unanalyzable` behavior as CLI `check`.
 
 Configured [`github-actions-reusable-workflow-permissions`](rules/github-actions-reusable-workflow-permissions.md) findings also appear in the `check()` report.

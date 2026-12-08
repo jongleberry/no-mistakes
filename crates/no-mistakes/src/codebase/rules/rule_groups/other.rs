@@ -41,6 +41,7 @@ pub(super) const GROUPS: &[(RuleGroup, &[&str])] = &[
     (
         RuleGroup::Packages,
         &[
+            "dependency-license-policy",
             "forbidden-workspace-closure",
             "lockfile-allowlist",
             "no-cross-package-relative-imports",

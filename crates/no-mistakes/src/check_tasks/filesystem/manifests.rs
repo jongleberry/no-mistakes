@@ -10,6 +10,7 @@ pub(super) fn run<'a>(
     defer_suppression: bool,
 ) -> Result<(Cow<'a, NoMistakesConfig>, AnalysisDiagnostics)> {
     let managed = [
+        rules::DEPENDENCY_LICENSE_POLICY,
         rules::PACKAGE_JSON_REQUIRED_FIELDS,
         rules::PACKAGE_JSON_REGISTRY_ONLY,
         rules::PNPM_OVERRIDES_BAN,
@@ -39,6 +40,7 @@ pub(super) fn run<'a>(
             }
         };
     }
+    collect!(dependency_license_policy);
     collect!(package_json_required_fields);
     collect!(package_json_registry_only);
     collect!(pnpm_overrides_ban);

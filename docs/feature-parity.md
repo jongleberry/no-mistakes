@@ -72,6 +72,11 @@ composite action Docker steps across Rust, CLI `check`, async Node `check()`,
 and `analyzeProject()` check reports. See the rule page for supported Dockerfile
 instructions, static build arguments, and unanalyzable inputs.
 
+The opt-in [`dependency-license-policy`](rules/dependency-license-policy.md)
+evaluates local `pnpm licenses list --json` output against denied SPDX license
+IDs/prefixes, aliases, and reasoned exceptions across Rust, CLI `check`, async
+Node `check()`, and `analyzeProject()` check reports with no network lookups.
+
 The opt-in [`docker-build-secrets`](rules/docker-build-secrets.md) check detects
 secret names and `${{ secrets.* }}` expressions passed via `with.build-args`,
 `--build-arg`, and Dockerfile `ARG`/`ENV` across Rust, CLI `check`, async

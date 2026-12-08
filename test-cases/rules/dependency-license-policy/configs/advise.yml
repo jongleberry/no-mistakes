@@ -1,0 +1,12 @@
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: licenses.json
+      unanalyzable: advise
+      deniedLicenseIds:
+        - UNLICENSED
+      deniedLicensePrefixes:
+        - GPL
+      licenseAliases:
+        "Apache 2.0": Apache-2.0

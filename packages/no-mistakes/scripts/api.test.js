@@ -552,6 +552,26 @@ test("container image policy exports its configuration options", () => {
   );
 });
 
+test("dependency license policy exports its configuration options", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "dependency-license-policy-types.d.ts"),
+    "utf8",
+  );
+  assert.match(declarations, /export interface DependencyLicenseException \{/);
+  assert.match(declarations, /export interface DependencyLicensePolicyOptions \{/);
+  assert.match(declarations, /inputPath: string;/);
+  assert.match(declarations, /deniedLicenseIds\?: string\[\];/);
+  assert.match(declarations, /deniedLicensePrefixes\?: string\[\];/);
+  assert.match(declarations, /licenseAliases\?: Record<string, string>;/);
+  assert.match(declarations, /exceptions\?: DependencyLicenseException\[\];/);
+  assert.match(declarations, /reportStaleExceptions\?: boolean;/);
+  assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/dependency-license-policy-types";/,
+  );
+});
+
 test("declared config exports its unused allow-entry policy", () => {
   const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   assert.match(

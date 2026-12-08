@@ -1,0 +1,34 @@
+use super::rule_docs_helpers::{read, repo_root, rule_ids_from_source};
+
+#[test]
+fn dependency_license_policy_is_in_the_public_rule_inventory() {
+    let rule = no_mistakes::codebase::rules::DEPENDENCY_LICENSE_POLICY;
+    assert_eq!(rule, "dependency-license-policy");
+    let root = repo_root();
+    assert!(rule_ids_from_source(&root).contains(rule));
+    let body = read(&root.join(format!("docs/rules/{rule}.md")));
+    for phrase in [
+        "inputPath",
+        "deniedLicenseIds",
+        "deniedLicensePrefixes",
+        "licenseAliases",
+        "exceptions",
+        "reason",
+        "reportStaleExceptions",
+        "unanalyzable",
+        "no-mistakes-disable-file",
+        "no-mistakes-disable-line",
+        "no-mistakes-disable-next-line",
+    ] {
+        assert!(body.contains(phrase), "missing {phrase}");
+    }
+    for path in [
+        "docs/rules/README.md",
+        "docs/cli/check.md",
+        "docs/node-api.md",
+        "docs/configuration/rules.md",
+        "docs/feature-parity.md",
+    ] {
+        assert!(read(&root.join(path)).contains(rule), "{path}");
+    }
+}

@@ -18,6 +18,7 @@ rules:
   - {rule: csp-allowed-origins, scope: repository, options: {bogusOption: true}}
   - {rule: declared-payload-compatibility, scope: repository, options: {bogusOption: true}}
   - {rule: dependabot-cooldown-policy, scope: repository, options: {bogusOption: true}}
+  - {rule: dependency-license-policy, scope: repository, options: {bogusOption: true}}
   - {rule: docker-build-secrets, scope: repository, options: {bogusOption: true}}
   - {rule: doc-consistency, scope: repository, options: {bogusOption: true}}
   - {rule: file-extension-policy, scope: repository, options: {bogusOption: true}}

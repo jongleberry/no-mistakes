@@ -1,0 +1,96 @@
+{
+  "MIT": [
+    {
+      "name": "safe-mit",
+      "versions": ["1.2.3"],
+      "license": "MIT"
+    }
+  ],
+  "(MIT OR GPL-3.0-only)": [
+    {
+      "name": "dual-or-allowed",
+      "versions": ["2.0.0"],
+      "license": "(MIT OR GPL-3.0-only)"
+    }
+  ],
+  "(GPL-3.0-only OR AGPL-3.0-only)": [
+    {
+      "name": "dual-or-denied",
+      "versions": ["1.0.0"],
+      "license": "(GPL-3.0-only OR AGPL-3.0-only)"
+    }
+  ],
+  "(MIT AND GPL-3.0-only)": [
+    {
+      "name": "dual-and-denied",
+      "versions": ["3.1.0"],
+      "license": "(MIT AND GPL-3.0-only)"
+    }
+  ],
+  "(MIT AND MPL-2.0)": [
+    {
+      "name": "dual-and-excepted",
+      "versions": ["1.4.0"],
+      "license": "(MIT AND MPL-2.0)"
+    }
+  ],
+  "Apache 2.0": [
+    {
+      "name": "aliased-apache",
+      "versions": ["0.9.0"],
+      "license": "Apache 2.0"
+    }
+  ],
+  "Custom-GPL": [
+    {
+      "name": "aliased-to-denied",
+      "versions": ["0.5.0"],
+      "license": "Custom-GPL"
+    }
+  ],
+  "LGPL-2.1-only": [
+    {
+      "name": "global-excepted-lgpl",
+      "versions": ["4.0.0"],
+      "license": "LGPL-2.1-only"
+    }
+  ],
+  "UNLICENSED": [
+    {
+      "name": "denied-unlicensed",
+      "versions": ["0.1.0"],
+      "license": "UNLICENSED"
+    }
+  ],
+  "Unknown": [
+    {
+      "name": "unknown-excepted",
+      "versions": ["1.0.0"],
+      "license": "Unknown"
+    },
+    {
+      "name": "unknown-denied",
+      "versions": ["2.0.0"],
+      "license": "Unknown"
+    }
+  ],
+  "": [
+    {
+      "name": "blank-excepted",
+      "versions": ["0.2.0"],
+      "license": ""
+    },
+    {
+      "name": "blank-denied",
+      "versions": ["0.3.0"],
+      "license": ""
+    }
+  ],
+  "SEE LICENSE IN LICENSE.md": [
+    {
+      "name": "non-spdx-unparsed",
+      "versions": ["1.1.0"],
+      "license": "SEE LICENSE IN LICENSE.md"
+    }
+  ]
+}

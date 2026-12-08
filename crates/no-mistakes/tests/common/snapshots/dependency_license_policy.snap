@@ -1,0 +1,225 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "malformed_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: could not parse pnpm licenses JSON (expected ident at line 1 column 13); expected the object output of `pnpm licenses list --json`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{ \"MIT\": [ not valid json }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "missing-licenses.json",
+          "line": 1,
+          "message": "missing-licenses.json:1: could not read license report (<io-error>); generate it with `pnpm licenses list --json > missing-licenses.json` before running check.",
+          "rule": "dependency-license-policy",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no_stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `aliased-to-denied@0.5.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "aliased-to-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `blank-denied@0.3.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "blank-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `denied-unlicensed@0.1.0` uses denied license `UNLICENSED`; replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "denied-unlicensed"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `dual-and-denied@3.1.0` uses denied license expression `(MIT AND GPL-3.0-only)` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "dual-and-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `dual-or-denied@1.0.0` uses denied license expression `(GPL-3.0-only OR AGPL-3.0-only)` (denied: AGPL-3.0-only, GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "dual-or-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `non-spdx-unparsed@1.1.0` has non-SPDX license `SEE LICENSE IN LICENSE.md` (unknown term); map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "non-spdx-unparsed"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `unknown-denied@2.0.0` has unknown or blank license `Unknown`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "unknown-denied"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pnpm_error_advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "licenses.json",
+          "line": 2,
+          "message": "licenses.json:2: could not parse pnpm licenses JSON (invalid type: map, expected a sequence at line 2 column 11); expected the object output of `pnpm licenses list --json`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "\"error\": {",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `aliased-to-denied@0.5.0` uses denied license expression `GPL-3.0-only` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "aliased-to-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `blank-denied@0.3.0` has unknown or blank license `<empty>`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "blank-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `denied-unlicensed@0.1.0` uses denied license `UNLICENSED`; replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "denied-unlicensed"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `dual-and-denied@3.1.0` uses denied license expression `(MIT AND GPL-3.0-only)` (denied: GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "dual-and-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `dual-or-denied@1.0.0` uses denied license expression `(GPL-3.0-only OR AGPL-3.0-only)` (denied: AGPL-3.0-only, GPL-3.0-only); replace the dependency or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "dual-or-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `non-spdx-unparsed@1.1.0` has non-SPDX license `SEE LICENSE IN LICENSE.md` (unknown term); map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "non-spdx-unparsed"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `unknown-denied@2.0.0` has unknown or blank license `Unknown`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "unknown-denied"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: stale license exception for `SSPL-1.0` (packages [removed-package]) matched no package; remove it from `exceptions`.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "SSPL-1.0"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

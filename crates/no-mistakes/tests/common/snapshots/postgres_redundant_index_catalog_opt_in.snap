@@ -12,6 +12,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "migrations/003.sql",
+          "line": 1,
+          "message": "migrations/003.sql:1: PostgreSQL schema statement could not be analyzed for postgres-redundant-index (unanalyzable SQL statement `CREATE INDEX`). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-redundant-index: reason`, or set options.unanalyzable to ignore",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX ;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "schema.json",
           "line": 183,
           "message": "catalog_demo.order_totals.order_totals_id_amount_idx: cannot verify postgres-redundant-index because the catalog index definition could not be parsed; regenerate the catalog or review its definition.",

@@ -296,3 +296,22 @@ fn jsonc_file_suppression_parses_and_suppresses_findings() {
     assert!(diag.findings.is_empty(), "{:?}", diag.findings);
     assert!(diag.advisories.is_empty(), "{:?}", diag.advisories);
 }
+
+#[test]
+fn explicit_input_path_outside_root_and_in_skip_dir_is_still_evaluated() {
+    let clean_root = fixture_dir("clean");
+    let external_report = fixture_dir("main").join("licenses.json");
+    let mut config = load_v2_config(&clean_root, Some(&config_file("default.yml"))).unwrap();
+    config.rules[0].options["inputPath"] =
+        serde_yaml::Value::String(external_report.to_string_lossy().into_owned());
+    let external_findings = check(&clean_root, &config).unwrap();
+    assert_eq!(external_findings.len(), 8);
+
+    let parent_root = repo_root().join("test-cases/rules/dependency-license-policy/fixture");
+    let mut skip_config = load_v2_config(&parent_root, Some(&config_file("default.yml"))).unwrap();
+    skip_config.filesystem.skip_directories.push("main".to_owned());
+    skip_config.rules[0].options["inputPath"] =
+        serde_yaml::Value::String("main/licenses.json".to_owned());
+    let skip_findings = check(&parent_root, &skip_config).unwrap();
+    assert_eq!(skip_findings.len(), 8);
+}

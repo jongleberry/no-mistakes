@@ -34,13 +34,9 @@ pub fn diagnostics_with_files_and_sources(
         let raw: options::Options = rule.strict_rule_options()?;
         let opts = options::compile(raw)?;
         let unanalyzable = config.effective_rule_analysis(rule)?.unanalyzable;
-        let target_roots = super::target_roots(root, config, rule);
-        let skip = super::skip_dir_set(config);
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         let path = crate::config::resolve(root, Path::new(&opts.input_path));
-        if !filter.is_match(&path)
-            || !super::file_allowed_by_roots_and_skip(root, &skip, &path, &target_roots)
-        {
+        if path.strip_prefix(root).is_ok() && !filter.is_match(&path) {
             continue;
         }
         let rel = relative_slash_path(root, &path);

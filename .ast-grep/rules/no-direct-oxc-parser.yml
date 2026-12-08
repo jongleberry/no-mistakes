@@ -1,9 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
 #
 # New parsers must enter through the request-scoped AST gateway. The exact
-# allowlist contains the parser adapter at
-# crates/no-mistakes-ts-facts/src/ast.rs plus legacy, source-string-only
-# extractors that do not discover or read files; migrating one removes its entry.
+# allowlist contains only the parser adapter implementations.
 id: no-direct-oxc-parser
 language: rust
 severity: error
@@ -38,18 +36,3 @@ ignores:
   - "crates/no-mistakes-postgres-engine/src/**/tests.rs"
   - "crates/no-mistakes-postgres-engine/src/**/test_support.rs"
   - "crates/no-mistakes-ts-facts/src/ast.rs"
-  - "crates/no-mistakes/src/codebase/dependencies/extract.rs"
-  - "crates/no-mistakes-ts-facts/src/extract/mod.rs"
-  - "crates/no-mistakes/src/codebase/rules/require_storybook_stories/config/story_patterns.rs"
-  - "crates/no-mistakes/src/codebase/rules/server_route_client_boundary/ast/client.rs"
-  - "crates/no-mistakes/src/codebase/rules/test_no_unmocked_dynamic_imports/ast.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_http_calls.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_process_spawn/types.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_queues/factory/create_queue.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_queues/factory/queue_name.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_queues/factory/reachability.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_queues/usage/types.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_routes/defs_backend/types.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_routes/refs/types.rs"
-  - "crates/no-mistakes-ts-analysis/src/ts_symbols/types.rs"
-  - "crates/no-mistakes-ts-analysis/src/server_routes_extract/extract/shape.rs"

@@ -9,6 +9,7 @@ mod eager;
 mod effect_index;
 mod emit;
 mod index;
+mod page_reads;
 mod propagate;
 mod resolve;
 mod resolve_member;
@@ -23,6 +24,8 @@ pub(super) struct DirectParamSite {
     pub owner: CallableId,
     pub param_idx: usize,
     pub callee: String,
+    pub capped_cursor_page_read: bool,
+    pub keyset_page_read: bool,
 }
 
 pub(super) struct PerItemParamIndex {

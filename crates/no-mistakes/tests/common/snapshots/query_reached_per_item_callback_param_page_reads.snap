@@ -1,0 +1,49 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "capped_page_helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/pages.ts",
+          "import": "runPerItem",
+          "line": 44,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runPerItem` reaches `postgres` via sweepPerItem → runPerItem → sweepPerItem/<anonymous:2> → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runPerItem(ids, (id) => read({ id }));",
+          "target": "postgres: sweepPerItem → runPerItem → sweepPerItem/<anonymous:2> → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "param_callee_body": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/app.mts",
+          "import": "query",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `query` reaches `postgres` via deleteEach → query",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await query('DELETE FROM items WHERE id = $1', [id]);",
+          "target": "postgres: deleteEach → query"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -94,19 +94,18 @@ pub(in crate::schema_state::replay) fn retain_incomplete_parent_coverage(
         }
         current = next;
     }
-    for (schema, table, _) in incomplete_indexes(state) {
+    for (schema, table, name) in incomplete_indexes(state) {
         let key = (schema, table);
         if ancestors.contains(&key) {
-            state
-                .relations
-                .get_mut(&key)
-                .expect("known index owner")
-                .coverage
-                .mark_unknown(
-                    Cat::Indexes,
-                    "partitioned index may remain invalid after removing a partition",
-                    provenance,
-                );
+            let relation = state.relations.get_mut(&key).expect("known index owner");
+            if let Some(index) = relation.indexes.get_mut(&name) {
+                index.proven = false;
+            }
+            relation.coverage.mark_unknown(
+                Cat::Indexes,
+                "partitioned index may remain invalid after removing a partition",
+                provenance,
+            );
         }
     }
 }
@@ -117,8 +116,10 @@ pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaS
             .relations
             .get_mut(&(schema, table))
             .expect("index owner");
-        let provenance = relation.indexes[&name].provenance.clone();
-        relation.mark_unknown(
+        let index = relation.indexes.get_mut(&name).expect("incomplete index");
+        index.proven = false;
+        let provenance = index.provenance.clone();
+        relation.coverage.mark_unknown(
             Cat::Indexes,
             "partitioned index has incomplete partition attachments",
             &provenance,

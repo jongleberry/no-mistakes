@@ -108,15 +108,15 @@ pub(super) fn max_numeric_type(left: Option<&str>, right: Option<&str>) -> Optio
     })
 }
 
-pub(super) fn is_string_type(ty: &str) -> bool {
+pub(super) fn is_varchar_type(ty: &str) -> bool {
     matches!(
         normalize_base_type(ty).as_str(),
-        "text" | "character varying" | "varchar" | "character" | "bpchar" | "char"
+        "character varying" | "varchar"
     )
 }
 
 pub(super) fn is_widening(from: &str, to: &str) -> bool {
-    (is_string_type(from) && normalize_base_type(to) == "text")
+    (is_varchar_type(from) && normalize_base_type(to) == "text")
         || matches!(
             (numeric_rank(from), numeric_rank(to)),
             (Some(l), Some(r)) if l < r

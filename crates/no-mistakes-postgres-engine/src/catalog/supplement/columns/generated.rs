@@ -174,7 +174,15 @@ fn eq_function<'a>(
                     (
                         FunctionArg::Unnamed(FunctionArgExpr::Expr(e1)),
                         FunctionArg::Unnamed(FunctionArgExpr::Expr(e2)),
-                    ) => eq_expr(e1, e2, cols),
+                    ) => {
+                        let e2 = strip_matching_cast(
+                            unwrap_nested(e1),
+                            unwrap_nested(e2),
+                            Some("text"),
+                            &|expr| infer_expr_type(expr, cols),
+                        );
+                        eq_expr(e1, e2, cols)
+                    }
                     _ => {
                         normalize_expression(&x.to_string()) == normalize_expression(&y.to_string())
                     }

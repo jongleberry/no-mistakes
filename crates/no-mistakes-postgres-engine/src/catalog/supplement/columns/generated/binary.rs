@@ -1,6 +1,6 @@
 use super::{
     casts::{
-        infer_expr_type, is_string_type, max_numeric_type, strip_matching_cast, unwrap_nested,
+        infer_expr_type, is_varchar_type, max_numeric_type, strip_matching_cast, unwrap_nested,
     },
     eq_expr,
 };
@@ -20,16 +20,24 @@ pub(super) fn eq_binary<'a>(
         | BinaryOperator::Minus
         | BinaryOperator::Multiply
         | BinaryOperator::Divide
-        | BinaryOperator::Modulo
-        | BinaryOperator::Eq
+        | BinaryOperator::Modulo => max_numeric_type(infer(l1).as_deref(), infer(r1).as_deref()),
+        BinaryOperator::Eq
         | BinaryOperator::NotEq
         | BinaryOperator::Lt
         | BinaryOperator::LtEq
         | BinaryOperator::Gt
-        | BinaryOperator::GtEq => max_numeric_type(infer(l1).as_deref(), infer(r1).as_deref()),
+        | BinaryOperator::GtEq => {
+            let l_ty = infer(l1);
+            let r_ty = infer(r1);
+            max_numeric_type(l_ty.as_deref(), r_ty.as_deref()).or_else(|| {
+                (l_ty.as_deref().is_some_and(is_varchar_type)
+                    || r_ty.as_deref().is_some_and(is_varchar_type))
+                .then_some("text")
+            })
+        }
         BinaryOperator::StringConcat => {
-            let l_ok = infer(l1).is_some_and(|t| is_string_type(&t));
-            let r_ok = infer(r1).is_some_and(|t| is_string_type(&t));
+            let l_ok = infer(l1).is_some_and(|t| is_varchar_type(&t));
+            let r_ok = infer(r1).is_some_and(|t| is_varchar_type(&t));
             let l2s = if l_ok {
                 strip_matching_cast(unwrap_nested(l1), unwrap_nested(l2), Some("text"), &infer)
             } else {

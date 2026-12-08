@@ -2,9 +2,10 @@ use super::equivalent_generated_expression;
 
 fn col_type(name: &str) -> Option<&'static str> {
     match name {
-        "cents" | "a" => Some("integer"),
+        "cents" | "a" | "id" => Some("integer"),
         "b" => Some("bigint"),
-        "varchar_col" => Some("character varying"),
+        "varchar_col" | "status" | "label" => Some("character varying"),
+        "code" => Some("character(4)"),
         _ => None,
     }
 }
@@ -76,6 +77,30 @@ fn generated_expression_tolerates_type_justified_casts_and_rejects_drift() {
         &Some("cents".into()),
         &Some("cents::smallint".into()),
         Some("smallint"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("status = 'open'".into()),
+        &Some("((status)::text = 'open'::text)".into()),
+        Some("boolean"),
+        col_type,
+    ));
+    assert!(equivalent_generated_expression(
+        &Some("length(label)".into()),
+        &Some("length((label)::text)".into()),
+        Some("integer"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("length(code)".into()),
+        &Some("length((code)::text)".into()),
+        Some("integer"),
+        col_type,
+    ));
+    assert!(!equivalent_generated_expression(
+        &Some("length(id)".into()),
+        &Some("length((id)::text)".into()),
+        Some("integer"),
         col_type,
     ));
 }

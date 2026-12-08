@@ -410,3 +410,78 @@ fn partition_attach_does_not_reuse_index_with_different_collation() {
     assert!(!p1.coverage.indexes.is_proven());
     assert!(p1.indexes["p1_idx"].partition_of.is_none());
 }
+
+#[test]
+fn incomplete_partition_attachment_keeps_sibling_index_proven() {
+    let state = replay(
+        "
+        CREATE TABLE p (id bigint NOT NULL, tag text NOT NULL) PARTITION BY RANGE (id);
+        CREATE TABLE p1 PARTITION OF p FOR VALUES FROM (1) TO (100);
+        CREATE INDEX p_complete_idx ON p (id);
+        CREATE INDEX p_incomplete_idx ON ONLY p (tag);
+        ",
+    );
+    let parent = state.relation("public", "p").unwrap();
+    assert!(!parent.coverage.indexes.is_proven());
+    assert!(parent.indexes["p_complete_idx"].proven);
+    assert!(!parent.indexes["p_incomplete_idx"].proven);
+
+    let drift = supplement_from_value(
+        &state,
+        None,
+        json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "p": {
+                    "relationKind": "partitioned table",
+                    "columns": {
+                        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+                        "tag": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+                    },
+                    "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false },
+                    "indexes": {
+                        "p_complete_idx": {
+                            "accessMethod": "btree",
+                            "definition": "CREATE INDEX p_complete_idx ON ONLY public.p USING btree (tag)",
+                            "keys": [{ "column": "tag", "expression": "tag", "orderingSupported": true }],
+                            "valid": true, "ready": true, "live": true
+                        },
+                        "p_incomplete_idx": {
+                            "accessMethod": "btree",
+                            "definition": "CREATE INDEX p_incomplete_idx ON public.p USING btree (tag)",
+                            "keys": [{ "column": "tag", "expression": "tag", "orderingSupported": true }],
+                            "valid": true, "ready": true, "live": true
+                        }
+                    }
+                },
+                "p1": {
+                    "partitionOf": "p",
+                    "columns": {
+                        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+                        "tag": { "dataType": "text", "nullable": false, "ordinalPosition": 2 }
+                    },
+                    "indexes": {
+                        "p1_id_idx": {
+                            "accessMethod": "btree",
+                            "definition": "CREATE INDEX p1_id_idx ON public.p1 USING btree (id)",
+                            "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+                            "partitionOf": "p_complete_idx",
+                            "valid": true, "ready": true, "live": true
+                        }
+                    }
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(drift
+        .conflicts
+        .iter()
+        .any(|c| c.object == "index:public.p.p_complete_idx"));
+    assert!(!drift
+        .conflicts
+        .iter()
+        .any(|c| c.object == "index:public.p.p_incomplete_idx"));
+}

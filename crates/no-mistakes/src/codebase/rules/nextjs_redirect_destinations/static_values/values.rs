@@ -82,6 +82,9 @@ impl Evaluator {
                         complete = false;
                         continue;
                     };
+                    if key.as_ref() == "__proto__" && !property.shorthand {
+                        continue;
+                    }
                     getter_keys.remove(key.as_ref());
                     properties.insert(
                         key.to_string(),
@@ -132,8 +135,10 @@ impl Evaluator {
                                         .map(|(key, value)| (key.clone(), value.clone())),
                                 );
                             }
-                            for key in values.keys() {
-                                getter_keys.remove(key);
+                            if known && !source_getters.live() {
+                                for key in values.keys() {
+                                    getter_keys.remove(key);
+                                }
                             }
                             complete &= known;
                         }

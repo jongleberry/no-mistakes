@@ -173,8 +173,9 @@ Four narrow rules protect the shared analysis boundary:
   It deliberately does not flag Markdown, YAML, lockfile, or other document
   readers.
 - `no-direct-oxc-parser` blocks new OXC parser construction outside the AST
-  gateway. Its exact file allowlist contains legacy source-string extractors;
-  remove an entry when its adapter is migrated.
+  gateway. Its exact file allowlist names the parser adapter at
+  `crates/no-mistakes-ts-facts/src/ast.rs` plus legacy source-string
+  extractors; remove an entry when its extractor is migrated.
 - `no-aggregate-standalone-analysis` covers aggregate `check`,
   `analyzeProject`, and impacted-check aggregation paths. It rejects standalone
   discovery, resolver, graph, fact, or extractor calls that bypass prepared

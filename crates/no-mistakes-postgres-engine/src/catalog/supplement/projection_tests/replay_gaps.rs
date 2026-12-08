@@ -52,3 +52,22 @@ fn replay_gaps_ignore_view_output_type_coverage_not_projected_as_columns() {
         crate::CatalogCoverage::Complete
     );
 }
+
+#[test]
+fn replay_gaps_keep_view_output_coverage_when_the_view_is_not_projected() {
+    let state = state(
+        "CREATE TABLE public.accounts (id integer); CREATE VIEW public.account_ids AS SELECT abs(id) AS id FROM accounts;",
+    );
+
+    let gaps = replay_gaps_in_scope(&state, Some("public"));
+    assert!(gaps.iter().any(|gap| {
+        gap.target.as_ref() == Some(&("public".into(), "account_ids".into()))
+            && gap.categories == [SchemaCoverageCategory::Columns]
+    }));
+    assert_eq!(
+        static_projection(&state, Some("public"))
+            .unwrap()
+            .coverage(),
+        crate::CatalogCoverage::Partial
+    );
+}

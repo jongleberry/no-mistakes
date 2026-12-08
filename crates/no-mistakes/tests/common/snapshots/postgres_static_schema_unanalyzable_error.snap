@@ -277,6 +277,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "unproven_view_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: unanalyzable-static-unproven-view.sql:4: PostgreSQL schema statement could not be analyzed for postgres-required-comments (view output types require query analysis); unanalyzable: error withholds static schema evidence instead of checking a partial catalog"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: unanalyzable-static-unproven-view.sql:4: PostgreSQL schema statement could not be analyzed for postgres-required-comments (view output types require query analysis); unanalyzable: error withholds static schema evidence instead of checking a partial catalog"
+      ]
+    }
+  },
   "view_error": {
     "exitCode": 0,
     "report": {

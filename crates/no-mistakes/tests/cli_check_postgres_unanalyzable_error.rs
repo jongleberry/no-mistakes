@@ -65,6 +65,11 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
             root.join("unanalyzable-static-view-error.yml"),
         ),
         (
+            "unproven_view_error",
+            root.clone(),
+            root.join("unanalyzable-static-unproven-view-error.yml"),
+        ),
+        (
             "custom_message",
             root.clone(),
             root.join("unanalyzable-static-custom-message.yml"),
@@ -176,6 +181,19 @@ fn postgres_static_schema_unanalyzable_error_is_fail_closed() {
             "{name}"
         );
     }
+    let unproven_view = &reports["unproven_view_error"];
+    assert!(unproven_view["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert!(unproven_view["report"]["incomplete"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|failure| failure["message"]
+            .as_str()
+            .unwrap()
+            .contains("view output types require query analysis")));
 
     assert!(reports["custom_message"]["report"]["rules"]
         .as_array()

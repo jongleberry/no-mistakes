@@ -101,6 +101,10 @@ pub fn replay_gaps_in_scope(
                     no_mistakes_postgres_sql::SchemaRelationKind::View
                         | no_mistakes_postgres_sql::SchemaRelationKind::MaterializedView
                 )
+                && relation
+                    .view
+                    .as_ref()
+                    .is_some_and(|view| view.has_proven_definition())
             {
                 continue;
             }

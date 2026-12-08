@@ -32,13 +32,23 @@ pub(super) fn remove_columns(
         inventory.retain(|name, _| !columns.contains(name));
     }
     table.indexes.retain(|_, index| {
-        index.predicate.is_none()
-            && index.keys.iter().all(|key| {
+        if index.predicate.is_some()
+            || !index.keys.iter().all(|key| {
                 key.column
                     .as_ref()
                     .is_some_and(|name| !columns.contains(name))
             })
-            && !intersects(columns, &index.include_columns)
+        {
+            return false;
+        }
+        if !intersects(columns, &index.include_columns) {
+            return true;
+        }
+        if index.primary {
+            index.include_columns.retain(|name| !columns.contains(name));
+            return true;
+        }
+        false
     });
     if table
         .primary_key

@@ -39,3 +39,26 @@ fn postgres_supplement_skip_keeps_primary_key_when_only_include_column_drifts() 
         "{report}"
     );
 }
+
+#[test]
+fn postgres_supplement_skip_keeps_primary_index_name_for_key_column_types() {
+    let root = fixture();
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("skip-include-pk-key-types.yml"))
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let rules = report["rules"].as_array().unwrap();
+    assert!(
+        rules.iter().any(|finding| {
+            finding["rule"] == "postgres-key-column-types"
+                && finding["target"] == "constraint:accounts.accounts_pkey"
+        }),
+        "{report}"
+    );
+}

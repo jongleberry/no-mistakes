@@ -49,11 +49,32 @@ impl SkippedObjects {
             snapshot.views.remove(key);
         }
         let schema = snapshot.schema.as_deref();
-        let skipped_tables: BTreeSet<_> = self
+        let mut skipped_tables: BTreeSet<_> = self
             .tables
             .iter()
             .map(|key| relation_id(key, schema))
             .collect();
+        loop {
+            let children: Vec<_> = snapshot
+                .tables
+                .iter()
+                .filter(|(_, table)| {
+                    table
+                        .partition_of
+                        .as_deref()
+                        .is_some_and(|parent| skipped_tables.contains(&relation_id(parent, schema)))
+                })
+                .map(|(key, _)| key.clone())
+                .collect();
+            if children.is_empty() {
+                break;
+            }
+            for child in children {
+                skipped_tables.insert(relation_id(&child, schema));
+                skipped.tables.insert(normalize_table_name(&child));
+                snapshot.tables.remove(&child);
+            }
+        }
         let skipped_columns: BTreeMap<_, _> = self
             .columns
             .iter()
@@ -63,13 +84,6 @@ impl SkippedObjects {
             let norm_key = normalize_table_name(key);
             if let Some(columns) = self.columns.get(key) {
                 remove_columns(&norm_key, table, columns, &mut skipped);
-            }
-            if table
-                .partition_of
-                .as_deref()
-                .is_some_and(|parent| skipped_tables.contains(&relation_id(parent, schema)))
-            {
-                table.partition_of = None;
             }
             table
                 .inherited_from

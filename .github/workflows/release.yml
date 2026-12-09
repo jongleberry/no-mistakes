@@ -1013,12 +1013,32 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Checkout Cargo publish tooling
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: cargo-publish-tools
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Isolate Cargo publish tooling
+        timeout-minutes: 1
+        shell: bash
+        run: mv -- cargo-publish-tools "$RUNNER_TEMP/cargo-publish-tools"
+
       - name: Checkout release commit
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ needs.prepare.outputs.release-sha }}
+
+      - name: Install Node.js
+        timeout-minutes: 5
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
 
       - name: Install Rust
         timeout-minutes: 5
@@ -1031,64 +1051,7 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         shell: bash
-        run: |
-          set -euo pipefail
-          version="${{ needs.prepare.outputs.version }}"
-          pkgs=()
-          if [ -d crates/no-mistakes-invocation ]; then
-            pkgs+=(no-mistakes-invocation)
-          fi
-          if [ -d crates/no-mistakes-lockfile ]; then
-            pkgs+=(no-mistakes-lockfile)
-          fi
-          if [ -d crates/no-mistakes-postgres-sql ]; then
-            pkgs+=(no-mistakes-postgres-sql)
-          fi
-          if [ -d crates/no-mistakes-ts-facts ]; then
-            pkgs+=(no-mistakes-ts-facts)
-          fi
-          if [ -d crates/no-mistakes-ts-analysis ]; then
-            pkgs+=(no-mistakes-ts-analysis)
-          fi
-          if [ -d crates/no-mistakes-metrics ]; then
-            pkgs+=(no-mistakes-metrics)
-          fi
-          if [ -d crates/no-mistakes-rule-kernel ]; then
-            pkgs+=(no-mistakes-rule-kernel)
-          fi
-          if [ -d crates/no-mistakes-postgres-engine ]; then
-            pkgs+=(no-mistakes-postgres-engine)
-          fi
-          if [ -d crates/no-mistakes-postgres-rules ]; then
-            pkgs+=(no-mistakes-postgres-rules)
-          fi
-          if [ -d crates/no-mistakes-coverage ]; then
-            pkgs+=(no-mistakes-coverage)
-          fi
-          if [ -d crates/no-mistakes-rules-quality ]; then
-            pkgs+=(no-mistakes-rules-quality)
-          fi
-          if [ -d crates/no-mistakes-rules-actions ]; then
-            pkgs+=(no-mistakes-rules-actions)
-          fi
-          if [ -d crates/no-mistakes-rules-queues ]; then
-            pkgs+=(no-mistakes-rules-queues)
-          fi
-          pkgs+=(no-mistakes)
-          for pkg in "${pkgs[@]}"; do
-            if curl --fail --silent --output /dev/null "https://crates.io/api/v1/crates/$pkg/$version"; then
-              echo "$pkg $version is already published on crates.io; skipping"
-            else
-              publish_log="$RUNNER_TEMP/cargo-publish-$pkg.log"
-              if cargo publish --locked -p "$pkg" 2>&1 | tee "$publish_log"; then
-                :
-              elif grep -q "already exists on crates.io index" "$publish_log"; then
-                echo "$pkg $version is already published on crates.io; skipping"
-              else
-                exit 1
-              fi
-            fi
-          done
+        run: node "$RUNNER_TEMP/cargo-publish-tools/.github/scripts/publish-cargo.mts" "${{ needs.prepare.outputs.version }}"
 
   publish-github-release:
     name: Publish GitHub release

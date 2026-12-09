@@ -1,0 +1,10 @@
+{
+  "packages": [
+    { "name": "alpha", "publish": null },
+    { "name": "beta", "publish": null },
+    { "name": "gamma", "publish": null },
+    { "name": "restricted", "publish": ["crates-io"] },
+    { "name": "unpublishable", "publish": [] },
+    { "name": "other-registry", "publish": ["other"] }
+  ]
+}

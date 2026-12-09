@@ -182,10 +182,13 @@ test("Cargo publication overlaps the native and npm path after validation", () =
   assert.match(cargo, /^ {4}needs:\n {6}- prepare\n {6}- validate$/m);
   assert.match(cargo, /ref: \$\{\{ needs\.prepare\.outputs\.release-sha \}\}/);
   assert.match(cargo, /persist-credentials: false/);
-  assert.match(cargo, /cargo publish --locked -p "\$pkg"/);
-  assert.doesNotMatch(cargo, /--no-verify|id-token: write|contents: write|RELEASE_TOKEN/);
-  assert.match(cargo, /already exists on crates\.io index/);
-  assert.match(cargo, /crates\.io\/api\/v1\/crates\/\$pkg\/\$version/);
+  assert.match(cargo, /publish-cargo\.mts" "\$\{\{ needs\.prepare\.outputs\.version \}\}"/);
+  assert.doesNotMatch(cargo, /id-token: write|contents: write|RELEASE_TOKEN/);
+  const helper = readFileSync(join(repoRoot, ".github/scripts/publish-cargo.mts"), "utf8");
+  assert.match(helper, /already in the crates\.io index; skipping/);
+  assert.match(helper, /https:\/\/index\.crates\.io\//);
+  assert.match(helper, /\["publish", "--locked", "--workspace", "--no-verify"\]/);
+  assert.match(helper, /args\.push\("--exclude", crate\)/);
   assert.doesNotMatch(npm, /Publish Cargo crates|Install Rust|CARGO_REGISTRY_TOKEN|publish-cargo/);
   assert.match(npm, /^ {4}needs:\n {6}- prepare\n {6}- validate\n {6}- build-native-linux-x64$/m);
 });

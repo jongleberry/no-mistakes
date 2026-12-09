@@ -1,3 +1,4 @@
+use no_mistakes_postgres_sql::idents::ident_key;
 use sqlparser::ast::{
     ArrayElemTypeDef, CreateFunctionBody, DataType, Expr, FunctionReturnType, ObjectName,
     Statement, Value,
@@ -73,7 +74,7 @@ fn strip_schema(name: &mut ObjectName, schema: &str) {
             .0
             .first()
             .and_then(|part| part.as_ident())
-            .is_some_and(|part| part.value == schema)
+            .is_some_and(|part| ident_key(part) == schema)
     {
         name.0.remove(0);
     }

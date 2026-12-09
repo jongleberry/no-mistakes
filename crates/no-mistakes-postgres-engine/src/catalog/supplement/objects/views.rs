@@ -4,7 +4,8 @@ use super::ObjectOverlay;
 use crate::catalog::from_state::format_relation_key;
 use crate::catalog::snapshot::{Snapshot, SnapshotTable, SnapshotView};
 use no_mistakes_postgres_sql::{
-    idents::pg_quote_ident, SchemaRelation, SchemaRelationKind, SchemaState,
+    idents::{ident_key, pg_quote_ident},
+    SchemaRelation, SchemaRelationKind, SchemaState,
 };
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 
@@ -189,7 +190,7 @@ fn canonical_definition(definition: &str, schema: &str) -> String {
                     .0
                     .first()
                     .and_then(|part| part.as_ident())
-                    .is_some_and(|part| part.value == schema)
+                    .is_some_and(|part| ident_key(part) == schema)
             {
                 name.0.remove(0);
             }

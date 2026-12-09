@@ -218,9 +218,9 @@ fn separate_and_merged_check_operators_report_constraint_drift() {
 
 fn object_replay_state() -> SchemaState {
     let sql = "CREATE TYPE job_state AS ENUM ('queued', 'done');
-        CREATE FUNCTION rank_job_state(state public.job_state) RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 1 $$;
+        CREATE FUNCTION rank_job_state(state PUBLIC.job_state) RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 1 $$;
         CREATE TABLE job_rows (id bigint NOT NULL, state job_state);
-        CREATE VIEW job_row_ids AS SELECT id FROM public.job_rows;
+        CREATE VIEW job_row_ids AS SELECT id FROM PUBLIC.job_rows;
         CREATE MATERIALIZED VIEW job_row_summary AS SELECT id FROM job_rows;
         CREATE UNIQUE INDEX job_row_summary_id_idx ON job_row_summary(id);";
     let facts = extract_migration_facts(sql);

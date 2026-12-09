@@ -617,7 +617,7 @@ CTE join-key evidence.
 `row-lock-outside-transaction` default to `advise`. `share-lock-then-write`
 and `redundant-prelock` default to `ignore`. Set `share-lock-then-write`
 to `advise` or `fail`, or set `redundant-prelock` to `advise`, to enable
-the corresponding check. Default check levels, level names, and pre-lock level validation.
+the corresponding check.
 
 `allow` defaults to `[]`; selectors are optional `relation`, `key`, `file`,
 and `line`, with a required
@@ -693,8 +693,7 @@ await tx.query("LOCK TABLE maintenance_jobs IN EXCLUSIVE MODE");
 
 [`postgres-bounded-statements`](postgres-bounded-statements.md) checks statement
 bounds. [`postgres-sql-shape-policy`](postgres-sql-shape-policy.md) restricts SQL
-shapes. See executor bindings for
-configured executor ownership.
+shapes.
 
 ### Resource-scoped transactions and executor options
 
@@ -823,9 +822,9 @@ statically recovered executor SQL, as well as native SQL and host comments.
 When the statement becomes accepted, remove its stale directive; otherwise
 `unused-disable-directive` identifies the physical comment line. A directive
 that still suppresses a finding remains used. Unexecuted SQL examples are not
-executor SQL. See suppression hygiene.
+executor SQL. See [suppression hygiene](../docs/configuration/suppressions.md).
 
 ## Invalid UTF-8
 
 The rule reads SQL from executor calls in application source. Source text
-is decoded lossily, so a stray byte alone does not drop a file. Source selection.
+is decoded lossily, so a stray byte alone does not drop a file.

@@ -67,13 +67,13 @@ project config, not by `rules:` entries, so there is no rule entry to carry a
 A rule application may set `reportUnusedAllowEntries: advise | report | ignore`
 to override the repository default for its own `unused-allow-entry` diagnostics
 independently of other applications or `severity: advisory`; see
-allow-entry hygiene.
+[allow-entry hygiene](suppressions.md#allow-entry-hygiene).
 
 The repository setting `reportUnusedDisableDirectives: advise | report | ignore`
 audits disable comments independently of rule applications. Its default is
 non-failing advice; unused comments and unknown or disabled rule names are
 reported separately. Unknown directive IDs remain advisory under `ignore`.
-See suppression hygiene.
+See [suppression hygiene](suppressions.md).
 
 Rules are opt-in. Top-level `include` and `exclude` filters narrow each rule
 application within its selected projects. Shared project scope filtering accepts
@@ -384,7 +384,7 @@ require a companion rule.
 also supports `low`: it checks literal HTML IDs and routes other ID expressions
 through the selected unanalyzable policy. This remains independent of
 `tests.playwright.selectors.htmlIds`, which controls coverage analysis.
-Use rule scope and path filters to select the type re-export statements or JSX callers to check. The shared graph supplies the target modules. Both rules default to `unanalyzable: advise`. `no-placeholder-never-type-reexports`, `playwright-consistent-component-attribute`
+Use rule scope and path filters to select the type re-export statements or JSX callers to check. The shared graph supplies the target modules. Both rules default to `unanalyzable: advise`.
 
 `react-no-nested-buttons-and-links` checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
@@ -542,7 +542,6 @@ policy boundary that produced them.
 `forbidden-calls` now defaults `options.unknownCalls` to `finding`: a selected
 unresolved call reports `unknown call` even when no target matches. Set
 `unknownCalls: ignore` explicitly to keep the earlier unmatched-call behavior.
-See the migration note.
 
 `declared-payload-compatibility`
 accepts `options.contracts`, an opt-in list of named producer/consumer JSON
@@ -552,8 +551,7 @@ and, at `max`, reports unsupported schemas as unproven, without inferring
 runtime adoption. The rule supports `effort: low` for scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use `options.unanalyzable`; document integrity and reference/configuration
-errors remain failures under every policy. See its
-Effort section.
+errors remain failures under every policy.
 
 For [`github-actions-job-permissions`](../../rules/github-actions-job-permissions.md),
 `options.requireWorkflowPermissions` defaults to `false`. Enable it to
@@ -654,8 +652,7 @@ family requires no inputs. The checker reads workflow steps, job-level `uses:`
 calls, and composite `runs.steps`. It reads `<<` as a literal key. Write merged
 inputs inline under `with:` to let the checker evaluate them. `include`
 defaults to workflow `.yml` and `.yaml` files and to
-`.github/actions/**/action.yml` and `.github/actions/**/action.yaml`. See the
-action input policy.
+`.github/actions/**/action.yml` and `.github/actions/**/action.yaml`.
 
 Enable [`github-actions-cache-setup-policy`](../../rules/github-actions-cache-setup-policy.md)
 with `caches` to require an ordered authored key template or `setup` to
@@ -673,8 +670,7 @@ For `github-actions-env-policy`,
 `options.forbidden` lists names that must not appear. Both default to empty,
 which reports nothing. Workflow, job, step and composite `runs.steps` scopes are
 read. A required value written as `${{ }}` cannot be judged statically and
-follows `options.unanalyzable` (default `advise`). See the
-env policy options.
+follows `options.unanalyzable` (default `advise`).
 
 Use [`container-image-policy`](../../rules/container-image-policy.md) to enforce
 `options.allowedRegistries` and optional `options.requireDigest` across GitHub
@@ -842,9 +838,9 @@ For `postgres-no-test-state-mutation` and `postgres-bounded-statements`,
 the zero-based allowlist argument. `options.rawSqlTags` names tags whose
 interpolations are SQL text. Both lists default to `[]` and remain rule-local,
 including with inherited project executor settings. Parameterized tags are
-unchanged. See closed identifier construction.
+unchanged.
 
-For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exact `module#export` identities (for example `pg-copy-streams#from`). It defaults to `[]`; only a direct configured runtime import wrapping one static string or interpolation-free template literal supplies an annotation proof, at low and max effort. See the rule grammar and policy.
+For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exact `module#export` identities (for example `pg-copy-streams#from`). It defaults to `[]`; only a direct configured runtime import wrapping one static string or interpolation-free template literal supplies an annotation proof, at low and max effort.
 
 [`postgres-no-transformed-uuid-predicates`](../../rules/postgres-no-transformed-uuid-predicates.md)
 requires `schemaCatalogPath` and explicit executor selection (`importSpecifier`
@@ -1156,7 +1152,7 @@ selected names keeps the imported-executor set empty; it does not restore defaul
 Configured factory/type receivers still use their independent selection.
 
 The same options and mutual exclusion apply to
-`projects.<name>.postgres.executors`. Declare
+[`projects.<name>.postgres.executors`](projects.md#postgresql-scope). Declare
 selection there when a rule inherits a project PostgreSQL scope.
 
 Use `postgres-sql-statement-policy.options.bannedClauses` to ban specific
@@ -1200,7 +1196,6 @@ the transaction client. Local, unexported helpers can forward an options paramet
 and select SQL with a literal boolean argument at each caller. Unknown callers
 and flags do not establish safe transaction membership. A helper with no resolved
 callers cannot establish that proof either.
-See the rule page for helper summaries and supported proof limits.
 
 [`postgres-column-check-constraints`](../../rules/postgres-column-check-constraints.md)
 uses an optional `schemaCatalogPath`, explicit `columns` entries with `pattern`,

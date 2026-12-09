@@ -245,7 +245,7 @@ Directive-looking strings do not suppress findings.
 
 ## Related rules
 
-- `no-banned-import-outside-allowed-paths`
-  restricts reachable uses of exact capability names outside allowed paths.
+restricts reachable uses of exact capability names outside allowed paths.
+
 - `forbidden-member-chains` restricts static access
   paths, including reads rather than only calls.

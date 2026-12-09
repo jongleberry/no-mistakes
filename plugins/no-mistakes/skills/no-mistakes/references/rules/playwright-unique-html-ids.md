@@ -82,8 +82,8 @@ configured at `max`, its demand also keeps shared selector recovery enabled.
 ### Unanalyzable inputs
 
 The rule uses `options.unanalyzable` for unresolved selector values only at
-effective low effort. Policy selection. At max effort, a value that cannot be resolved exactly supplies no
-duplicate evidence. Duplicate selection.
+effective low effort. At max effort, a value that cannot be resolved exactly supplies no
+duplicate evidence.
 
 - Inputs this rule cannot prove (at low effort, an `id` given by an identifier or helper result) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `web/app/page.tsx:12: selector [id="{id}"] is unanalyzable at effort low`.

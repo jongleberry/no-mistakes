@@ -4,8 +4,7 @@ a checksum after each payload and before the next unrelated download. Literal
 step `env` URL bindings resolve at max effort, as do independent uppercase
 assignments and partly literal URL values with a fixed host. Use
 `skipAnnotationScope: line` for one-line exceptions; the default remains
-whole-step / whole-selected-file. See the
-rule reference.
+whole-step / whole-selected-file.
 
 ## Full reference (copied from docs/rules/github-actions-download-integrity.md)
 
@@ -345,7 +344,7 @@ still checked. This applies at both effort levels.
 At max effort, the rule skips unresolved URLs and continues checking literal
 candidates. At either effort, it skips scripts with an unterminated heredoc.
 Selected workflow read and parse failures follow the
-[unanalyzable policy](#unanalyzable-inputs). Shell judging, URL operands, and workflow selection.
+[unanalyzable policy](#unanalyzable-inputs).
 
 ### Limits
 

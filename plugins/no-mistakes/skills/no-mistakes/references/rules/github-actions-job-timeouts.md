@@ -49,7 +49,7 @@ optional cap. `rejectStepExceedingJob` and `rejectJobAtOrAboveStepSum` both
 default to `false`. Each `allow` entry names a `path#jobId` and can set a higher
 `maxMinutes` cap. An entry that omits its cap exempts that job from the
 ordinary cap. Both forms still require a supported timeout and leave step
-comparisons active. Cap exemptions.
+comparisons active.
 
 ```yaml
 rules:
@@ -213,7 +213,7 @@ Invalid YAML and missing or malformed job `timeout-minutes` produce ordinary
 findings. An over-cap job finding requires `maxMinutes`. With
 `rejectStepExceedingJob`, an explicitly set step timeout with no supported
 literal value is a finding. The optional step-sum check skips a job when it
-cannot establish a sum. This rule does not use `options.unanalyzable`. Workflow scanning, step comparison, and step sum.
+cannot establish a sum. This rule does not use `options.unanalyzable`.
 
 ## Related rules
 
@@ -233,14 +233,14 @@ reasoned `allow` entry when only a known job needs a higher cap.
 Stale allow reporting retains this rule's established diagnostic messages and
 severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
-allow-entry hygiene.
+[allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 With `reportUnusedAllowEntries: report` or `advise`, the file part of `allow[].job` also
 produce `unused-allow-entry` when the literal path is absent from both the
 request inventory and disk, within the application's configured scope. Remove
 the entry or fix its path. Existing excluded or ignored files and empty glob
 matches stay silent; narrowed runs do not audit paths outside their scope.
-See allow-entry hygiene.
+See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 ## Invalid UTF-8
 

@@ -173,5 +173,4 @@ with a null value or a trigger inherited through a YAML merge key. The ban
 applies even when the workflow has no callers. When YAML cannot be parsed,
 `check` records the file in `incomplete` and continues evaluating the other
 workflows. To inspect the graph diagnostic, run `no-mistakes ci topology`.
-It reports `malformed-workflow` on stderr. See the
-workflow topology command.
+It reports `malformed-workflow` on stderr.

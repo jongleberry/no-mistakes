@@ -74,5 +74,3 @@ const {
   console.log({ impact, report, mermaid });
 })();
 ````
-
-Node/N-API guide

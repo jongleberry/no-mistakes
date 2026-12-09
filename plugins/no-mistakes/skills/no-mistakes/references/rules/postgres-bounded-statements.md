@@ -16,7 +16,7 @@ selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 Require a statement that can match many rows to take a `LIMIT`. A `SELECT` with no
 bound, or an `UPDATE` or `DELETE` that touches every row matching a predicate, does
@@ -64,7 +64,6 @@ both defaulting to `[]`. The argument index is zero-based. These options stay
 on the rule even with project PostgreSQL scope. Import aliases are supported;
 assertion module matching is exact, while raw tags follow trusted-tag module
 and subpath matching. Existing parameterized tags continue to bind values.
-See the shared page for examples, counterexamples, suppression, and contracts.
 
 ## Why and when
 
@@ -242,7 +241,6 @@ Quote names exactly, for example
 remains unknown; use the qualified relation name.
 
 `allow` and line/file suppressions apply to view findings using `view:<name>`.
-See the saved policy example.
 
 ### Complete child sets
 
@@ -366,8 +364,7 @@ entry in the rules file.
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error.
 Set `importSpecifier` to your database module, list `executorNames`, or set `extraExecutorNames`.
 Use `executorNames: []` without a module to skip imported executor calls and retain
-SQL-file/native-SQL analysis where supported. See the
-executor migration.
+SQL-file/native-SQL analysis where supported.
 
 | Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -397,7 +394,7 @@ Set `executorNames: []` without `importSpecifier` to skip imported executor call
 `executorFactoryNames` or `executorTypeNames` binding are still scanned.
 A configured module or explicit `query` enables `.query` members. A configured module also recognizes
 its transaction helpers. Native SQL and recovered SQL-builder fragments retain
-their existing scopes. See the migration notes.
+their existing scopes.
 
 ## Valid example
 
@@ -1102,7 +1099,7 @@ SQL and TypeScript honor `-- no-mistakes-disable-line`, `-- no-mistakes-disable-
 and `-- no-mistakes-disable-file` for `postgres-bounded-statements`. To exempt a table
 everywhere, use `allow: [{object: 'table:<name>', reason}]`.
 
-SQL recovered from an imported helper is reported at the executing caller; the grouped message names the helper's contributing file and line. Suppression still checks the helper's physical SQL location before grouping. A directive in the helper's file suppresses that contribution, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call). See Helper-line attribution and suppression.
+SQL recovered from an imported helper is reported at the executing caller; the grouped message names the helper's contributing file and line. Suppression still checks the helper's physical SQL location before grouping. A directive in the helper's file suppresses that contribution, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).
 
 A line directive covering the first line of a statement suppresses every relation
 in that statement, including when its `FROM` or target is on a later line.
@@ -1120,7 +1117,7 @@ See [related behavior](postgres-bounded-statements-related.md) and [continued ca
 Stale allow reporting retains this rule's established diagnostic messages and
 severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
-allow-entry hygiene.
+[allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 ### Stale SQL suppressions
 
@@ -1129,7 +1126,7 @@ statically recovered executor SQL, as well as native SQL and host comments.
 When the statement becomes accepted, remove its stale directive; otherwise
 `unused-disable-directive` identifies the physical comment line. A directive
 that still suppresses a finding remains used. Unexecuted SQL examples are not
-executor SQL. See suppression hygiene.
+executor SQL. See [suppression hygiene](../docs/configuration/suppressions.md).
 
 ## Invalid UTF-8
 

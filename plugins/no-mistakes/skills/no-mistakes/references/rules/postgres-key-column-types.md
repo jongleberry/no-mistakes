@@ -9,7 +9,7 @@ stale targets are reported.
 
 # `postgres-key-column-types`
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 Checks primary-key and foreign-key referencing columns against an explicit list
 of PostgreSQL types from a complete schema catalog. Stable identifiers keep
@@ -146,4 +146,4 @@ severity for checked inputs. When the catalog path is in scope, every allow
 entry that did not suppress an emitted finding is a failing stale diagnostic
 on that catalog file, including an entry for a key kind whose check is turned
 off. A catalog outside `include` / `exclude` stays silent. See
-allow-entry hygiene.
+[allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).

@@ -12,7 +12,7 @@ selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 Require configured predicates whenever a query reads a named PostgreSQL
 relation. A relation may require textual predicate fragments, named columns,
@@ -175,8 +175,7 @@ configuration error). `importSpecifier` has no default.
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error. `extraExecutorNames` alone selects `[query, read, write]` plus those extras.
 Set `importSpecifier` to your database module or list `executorNames` explicitly.
 Use `executorNames: []` without a module to select no executor calls and retain
-SQL-file/native-SQL analysis where supported. See the
-executor migration.
+SQL-file/native-SQL analysis where supported.
 
 | Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -236,12 +235,9 @@ A configured module enables `.query` only for proven executor receivers.
 Explicit `executorNames: [query]` without a module enables broad member matching.
 A configured module also recognizes
 its transaction helpers. Native SQL and recovered SQL-builder fragments retain
-their existing scopes. See the migration notes.
+their existing scopes.
 
 ### Executor SQL built by helpers
-
-See [Executor SQL built by helpers](postgres-required-predicates-helpers.md) and
-mutable SQL builder recovery.
 
 ## Valid example
 
@@ -404,7 +400,7 @@ SQL findings honor `no-mistakes-disable-next-line postgres-required-predicates`,
 (expression partition keys) have no source line to comment, so suppress them
 with `allow: [{object, reason}]`, for example `object: table:events`. For a qualified catalog name use its full object ref, such as `table:public.events`. SQL findings use each relation occurrence’s host-file line. For SQL recovered from a helper in another module, the finding is reported in that module at the helper's line, so a directive there suppresses it.
 
-SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call). See Helper-line attribution and suppression.
+SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).
 
 ## Related rules
 
@@ -415,7 +411,7 @@ covers replay-safe INSERT.
 Stale allow reporting retains this rule's established diagnostic messages and
 severity for checked inputs. Entries outside the checked scope stay silent;
 uncertain or partial selector coverage cannot prove staleness. See
-allow-entry hygiene.
+[allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 ### Stale SQL suppressions
 
@@ -424,7 +420,7 @@ statically recovered executor SQL, as well as native SQL and host comments.
 When the statement becomes accepted, remove its stale directive; otherwise
 `unused-disable-directive` identifies the physical comment line. A directive
 that still suppresses a finding remains used. Unexecuted SQL examples are not
-executor SQL. See suppression hygiene.
+executor SQL. See [suppression hygiene](../docs/configuration/suppressions.md).
 
 ## Invalid UTF-8
 

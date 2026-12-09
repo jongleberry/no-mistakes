@@ -121,8 +121,7 @@ composite-action YAML files keep their YAML handling and are not scanned twice).
 `options.unanalyzable` accepts `advise`, `report`, or `ignore`. It inherits
 the repository-level `unanalyzable` setting when omitted. With neither
 setting, the rule uses `advise`. Definite command-policy violations remain
-findings in all three modes. Policy selection.
-Invalid option values—including invalid globs in `include` or `shellFiles`,
+findings in all three modes. Invalid option values—including invalid globs in `include` or `shellFiles`,
 malformed regexes, or empty command entries—fail early at config load with exit
 code 2.
 
@@ -289,7 +288,6 @@ steps:
 
 - `gh-api-argument-safety` checks
   TypeScript and JavaScript `gh api` invocations in ESLint and Oxlint.
-- `github-actions-action-input-policy`
   enforces required and banned `with:` inputs on configured `uses:` actions.
 - [`github-actions-download-integrity`](github-actions-download-integrity.md)
   shares the same shell script parser for download verification.

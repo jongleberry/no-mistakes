@@ -5,8 +5,7 @@ elements are cardinalities for scale or size tables. `eachTableMode` defaults
 to `per-element`. Use `all-elements` to report once for a flat numeric array or
 an array of all-numeric row tuples when it contains at least one numeric cell
 and every cell is a non-exempt integer greater than the threshold. Holes are
-skipped. Omitting `threshold` reports nothing. See the
-rule reference.
+skipped. Omitting `threshold` reports nothing.
 
 ## Full reference (copied from docs/rules/test-fixture-size-cap.md)
 

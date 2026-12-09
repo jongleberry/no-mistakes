@@ -1,9 +1,7 @@
 Use `test-no-retries` and `playwright-no-serial` through `no-mistakes check --root <root>
 --format json` to detect flaky-test workarounds. Set `testCommands` to the literal
 command prefixes that identify tests in workflow scripts. Document a deliberate
-exception in `allowlist` with a `path` or `project` and a `reason`. See the
-retry rule
-and [serial rule](playwright-no-serial.md).
+exception in `allowlist` with a `path` or `project` and a `reason`.
 
 ## Full reference (copied from docs/rules/test-no-retries.md)
 
@@ -122,7 +120,7 @@ on an imported binding that cannot be resolved to Playwright's `test` (such as
 an opaque wrapper, an ambiguous or cyclic export, or an unrelated imported
 object with a `.describe.configure` method), retry settings above the cap or
 with an unknown count produce an `incomplete` entry naming the file, line,
-and binding. Retry candidates and unresolved receivers. Add the
+and binding. Add the
 export to `options.fixtures` if it is a Playwright fixture, or exclude/suppress
 the file if it is not. When provenance survives through a receiver that cannot
 be fully traced, such as a later assignment, a mutable or destructured fixture

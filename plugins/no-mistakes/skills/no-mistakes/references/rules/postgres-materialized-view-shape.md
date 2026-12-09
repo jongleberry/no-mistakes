@@ -309,7 +309,7 @@ Async `check()` and `analyzeProject()` check reports run the same configured
 rule and honor the same application `severity`. The package exports
 `PostgresMaterializedViewShapeOptions`,
 `PostgresMaterializedViewBaseTableAllowance`, and
-`PostgresMaterializedViewShapeAllowEntry`. See the Node API.
+`PostgresMaterializedViewShapeAllowEntry`.
 
 ## Related rules
 

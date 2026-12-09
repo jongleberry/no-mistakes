@@ -33,7 +33,7 @@ Action files that cannot grant a token are skipped.
 The rule scans `jobs.*.steps` in `.github/workflows/*.{yml,yaml}`. A file in
 a subdirectory of `.github/workflows/` is not a workflow GitHub runs, so it
 is ignored. The rule excludes files under `.github/actions/` before reading
-their contents. Those files have no job permissions of their own. Workflow selection.
+their contents. Those files have no job permissions of their own.
 
 Only actual `actions/checkout` steps are judged: a valid `pull_request_target`
 workflow without a checkout produces no finding. It reports a credential-
@@ -204,9 +204,7 @@ checkout `uses` line instead of changing the policy for the whole rule.
 
 Prefer a static rewrite such as `with.persist-credentials: false`. An unknown
 persistence input remains unanalyzable even with literal read-only permissions;
-this conservative choice is intentional. See the
-migration note
-for configuration and suppression examples.
+this conservative choice is intentional.
 
 ## Valid example
 
@@ -338,7 +336,7 @@ Credential diagnostics name the file, job, step, and a static rewrite: set
 read-only permissions. For ref findings, the diagnostic recommends a base
 repository, a base-side ref, and literal false. Credential and ref verdicts
 are independent. A provable base checkout with the default token, read-only
-permissions, and literal or omitted persistence satisfies both. Credential verdict and ref diagnostics.
+permissions, and literal or omitted persistence satisfies both.
 
 Invalid YAML reports its parser error and line;
 job and step are `unknown` because the document could not be parsed.

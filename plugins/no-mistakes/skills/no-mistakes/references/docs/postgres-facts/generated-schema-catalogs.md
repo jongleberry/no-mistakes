@@ -20,7 +20,6 @@ your shell (escaping any embedded `'`) so spaces or special shell characters
 such as `$(...)` are not interpreted by the shell.
 Set `DATABASE_URL` to the database whose schema you want to capture before
 running the command. Invalid catalogs also fail to load.
-Catalog generation
 
 Rule-level `include` and `exclude` filters select saved catalog paths before
 they are loaded. A catalog path excluded by an application is not prepared for
@@ -41,14 +40,13 @@ conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.
 Known, justified conflicts can use `postgresCatalog.allow` entries with an exact
 object ref and a required reason. Allowed conflicts remain listed with that
 reason. The report marks unmatched entries as stale. The treatment option applies
-to allowed conflicts and conflicts permitted by `warn`. See
-configuration.
+to allowed conflicts and conflicts permitted by `warn`.
 
 Checks skip work that requires unavailable database facts. Each affected check
 emits one warning naming the input that would enable it. This includes index validity and readiness or row-security
 state that cannot be proved from the selected SQL. A supplement can resolve only
 facts included in its coverage. Generated catalogs exclude extension-owned
-objects. Catalog contents and exclusions
+objects.
 
 Use `postgres catalog` or async `generatePostgresCatalog()` to inspect database
 metadata or save a supplement. `check --connection-env` uses the catalog directly.
@@ -132,5 +130,3 @@ Import-aware executed SQL evaluation recovers JavaScript `true` and `false` text
 from finite joins, plain templates, and string concatenation. Mixed finite arrays
 retain string and number spelling. Trusted SQL-tag interpolations keep generated
 value-bind provenance; unknown values and object coercions remain incomplete.
-
-PostgreSQL fact sources

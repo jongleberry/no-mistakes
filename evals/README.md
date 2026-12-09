@@ -39,6 +39,10 @@ judge. Reports outside git at `~/.cache/no-mistakes/evals/2026-11-26-skill-contr
 Run entry: [tool-skill control](HISTORY.md#2026-11-26--tool-skill-control-all-eleven-flows-re-measured).
 Built with `python3 evals/readme_table.py skill <reports>`.
 
+**Not re-measured after #6282** (2026-12-08): that change restructured `SKILL.md` and its
+`references/`, so every row below describes the skill as it was on 2026-11-26. No run was made;
+see [the entry](HISTORY.md#2026-12-08--skill-restructured-and-eval-variants-deleted-not-measured).
+
 | flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
 | --- | --- | --- | --- | --- |
 | `before-edit` | 12/18 (44-84%) | +0.23 | +0.15 | +0.00 |

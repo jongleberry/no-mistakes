@@ -2,7 +2,6 @@ For other statement policies, configure `postgres-sql-statement-policy` with
 `bannedStatements`, `bannedSettings`, or `bannedClauses`. Use
 `bannedClauses: [create-extension-version, drop-cascade]` to ban version pins
 and cascading drops. `sqlInclude` selects raw SQL files.
-See the statement policy.
 
 ## Full reference (copied from docs/rules/postgres-sql-statement-policy.md)
 
@@ -20,7 +19,7 @@ selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 Flags configured PostgreSQL statement kinds, settings, and clauses in matching
 SQL files and configured JavaScript/TypeScript executor calls. Use this to keep tests,
@@ -479,8 +478,7 @@ Privileges are `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`,
 may be schema-qualified; `name`, `role`, `schema`, and `grantee` may not.
 `CONCURRENTLY` precedes the view name, and `WITH` requires `DATA`. A matching
 prefix with extra tokens is not recognized. Explicit rule or
-repository `unanalyzable` policies override these defaults. See the
-schema diagnostic migration.
+repository `unanalyzable` policies override these defaults.
 
 `CREATE SCHEMA` is recovered inside `DO` and PL/pgSQL bodies just as at the top
 level. Integer `FOR` ranges accept compact `..` delimiters and expression bounds,
@@ -496,7 +494,7 @@ Use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
 statement exception. Use `no-mistakes-disable-file postgres-sql-statement-policy`
 for an approved file exception.
 
-SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call). See Helper-line attribution and suppression.
+SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).
 
 ## Related rules
 

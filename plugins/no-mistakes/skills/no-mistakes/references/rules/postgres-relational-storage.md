@@ -1,8 +1,7 @@
 Use `postgres-relational-storage` with live evidence or a catalog path to flag
 unknown column types, `uuid[]` columns, UUID or encoded-id columns without a
 foreign key, and `json` / `jsonb` columns that have not been reviewed.
-Exceptions need an exact `column:<table>.<column>` object and a reason. See
-the rule.
+Exceptions need an exact `column:<table>.<column>` object and a reason.
 
 ## Full reference (copied from docs/rules/postgres-relational-storage.md)
 
@@ -54,7 +53,7 @@ rules:
   It supplements migration facts (or pass `--connection-env` / Node API
   `connectionEnv`). Ordering-only catalogs are rejected.
   Project-targeted rules inherit
-  `schemaCatalogPath` from `projects.<name>.postgres`.
+  `schemaCatalogPath` from [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope).
   Rule `include` and `exclude` select the catalog file. Migration SQL is selected
   through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`;
   with a migration scope and no catalog, the rule runs on sufficient migration
@@ -276,7 +275,7 @@ reported as stale so exceptions stay current.
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.
 Line directives apply to the column key's catalog source line. See
-suppressions.
+[suppressions](../docs/configuration/suppressions.md).
 
 ## Related rules
 

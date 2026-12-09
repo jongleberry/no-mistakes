@@ -2,8 +2,7 @@ Enable `postgres-held-client-imported-calls` in `check` to report imported
 repository helpers that query or connect on a held node-postgres pool inside a
 configured transaction callback. Declare transaction callbacks under
 `transactionHelpers` (`module`, `export`, `poolArgument`, `callbackArgument`)
-and optional `extraModules`. See
-the rule.
+and optional `extraModules`.
 
 ## Full reference (copied from docs/rules/postgres-held-client-imported-calls.md)
 
@@ -275,9 +274,8 @@ summaries are computed once bottom-up and memoized across the request.
 
 ## Related rules
 
-- `postgres-no-pool-query-while-holding-client`
-  covers same-file pool queries and checkouts in ESLint.
-- `postgres-no-external-call-while-holding-client`
-  covers same-file awaited external calls while holding a client in ESLint.
+covers same-file pool queries and checkouts in ESLint.
+covers same-file awaited external calls while holding a client in ESLint.
+
 - [`queue-no-enqueue-in-transaction`](queue-no-enqueue-in-transaction.md)
   rejects durable queue publishes inside a transaction callback.

@@ -13,16 +13,14 @@ beneath each rule phase, slowest first; combined passes are labeled as such.
 also emits deterministic work counts for discovery, source reads, parsing,
 resolution, graph construction, traversal, and output. Diagnostics go only to
 stderr; stdout, structured output order, exit status, and actionable error text
-are unchanged. See partial timeout snapshots.
+are unchanged.
 
 On Unix, `--verbose-timings` also emits `[memory] peak_rss_kib: N` when
 process resource sampling succeeds. This is the process-lifetime peak resident
 memory in KiB, including startup and earlier command work. It is separate from
 request-scoped timing snapshots and cannot attribute memory to concurrent N-API
 requests. Other platforms omit the footer. Basic `--timings` and disabled
-diagnostics perform no memory sampling. See the
-hosted measurement protocol for external
-whole-command wall, CPU, and memory comparisons.
+diagnostics perform no memory sampling.
 
 Verbose diagnostics also sample process resources around sequential top-level
 phases on Unix. Each available sample reports user and system CPU milliseconds,
@@ -355,7 +353,6 @@ With both flags, long comparisons also publish at coarse node intervals and emit
 `postgres.annotation.prefix_nodes_current_arm` and `postgres.annotation.prefix_containers_current_arm`
 through the bounded writer. Totals reset per arm and include memo lookups;
 no unique-container set is retained. Progress alone creates no prefix-work ledger.
-See the saved shared-record reproduction.
 
 - **Seeds.** Prepared executor call spans seed demand. Importing a configured
   executor or trusted-tag package without a reachable executor call does not.
@@ -441,8 +438,7 @@ The async Node API provides the same verbose observation through
 `collectDiagnostics(operation, ...args)`, returning `{ result, diagnostics }`
 without stderr. The ordinary result retains its existing shape; the caller owns
 the completed report. Errors may carry `.diagnostics` if observation began
-before rejection. No completed-request registry is retained. See the
-Node API for supported selectors and exported report types.
+before rejection. No completed-request registry is retained.
 
 The async Node API remains stderr-free. `impactedChecks({ timings: true })`
 retains its structured `{ phase, duration_ms }[]` response. `check({ timings: true })`
@@ -450,4 +446,4 @@ returns phase and rule entries as `{ label, durationMs, parallel }[]`. Repositor
 register live progress and `diagnosticsSnapshot({ id })` polls the same structured
 snapshot without acquiring the invocation lock. IDs must be unique while active;
 completion and failure remove them, and polling then returns `null`. Node calls
-install no process signal handler or stderr heartbeat. See Node API.
+install no process signal handler or stderr heartbeat.

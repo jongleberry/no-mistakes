@@ -162,4 +162,3 @@ CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
 ## Related rules
 
 - [`github-actions-pinned-hash`](github-actions-pinned-hash.md)
-- `github-actions-docker-host-ports`

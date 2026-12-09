@@ -102,10 +102,9 @@ so the same check can find them in CI.
 The `postgres-require-query-annotation` rule traces straight-line SQL helpers and
 callback forwarding. Unknown leading SQL reports by default; use the rule option
 `unanalyzableSql: ignore` explicitly to skip opaque executor arguments. Findings
-point to the executor call. See the rule.
-`nextjs-redirect-destinations` also supports `effort: low`: literal destination
+point to the executor call. `nextjs-redirect-destinations` also supports `effort: low`: literal destination
 arrays and objects stay checked, and every other construction follows the shared
-unanalyzable policy. See the rule.
+unanalyzable policy.
 
 ```sh
 no-mistakes check --root . --format json
@@ -238,14 +237,11 @@ name that rewrite. See
 For `playwright-unique-test-ids` and `playwright-coverage`, `low` accepts a
 string literal test id, including JSX `data-testid={"save"}`, or a prop with a
 literal default. Other selector shapes use the shared unanalyzable policy and
-name that rewrite. See
-[playwright-unique-test-ids](../../rules/playwright-unique-test-ids.md#effort)
-and playwright-coverage.
-`playwright-unique-html-ids` also supports `low`: literal HTML IDs remain
+name that rewrite. `playwright-unique-html-ids` also supports `low`: literal HTML IDs remain
 checked, and other ID expressions use the selected unanalyzable policy. This
 rule remains enabled when `tests.playwright.selectors.htmlIds` is `false`. See
 [the rule](../../rules/playwright-unique-html-ids.md#effort).
-`check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph. `no-placeholder-never-type-reexports`, `playwright-consistent-component-attribute`
+`check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph.
 
 Enable `react-no-nested-buttons-and-links` to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
 Configure `swift-no-unguarded-darwin-import`
@@ -284,8 +280,7 @@ For `declared-payload-compatibility`, `low` checks scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use the shared unanalyzable policy once per contract; malformed
 documents, bad pointers, and reference/configuration errors remain failures
-under every policy. See the rule.
-For `require-storybook-stories`, `low` checks direct story and configured
+under every policy. For `require-storybook-stories`, `low` checks direct story and configured
 colocated-test coverage while skipping render-chain and dynamic/mock boundary
 analysis. Uncertain coverage follows the shared unanalyzable policy. See
 [the rule](../../rules/require-storybook-stories.md#effort).
@@ -361,8 +356,7 @@ Kotlin, Elixir, Dart, Swift, and C# roots. The default stays TypeScript-only.
 string selectors, and path-regex captures. Other extractor kinds follow the
 selected `unanalyzable` policy, and comparisons involving them are skipped;
 definite comparisons between supported sets still run. Use the default or
-`--effort max` to retain TypeScript, SQL-enum, and Markdown extraction. See
-finite-set-consistency.
+`--effort max` to retain TypeScript, SQL-enum, and Markdown extraction.
 
 Opt-in [postgres-no-mutable-sql-registry](../../rules/postgres-no-mutable-sql-registry.md)
 and [postgres-no-unbounded-sql-identifier](../../rules/postgres-no-unbounded-sql-identifier.md)
@@ -385,9 +379,7 @@ rule reports JSON identifier keys without a same-row foreign key and unique
 fingerprint columns as non-failing advisories. Configure its patterns
 explicitly; with no options it reports nothing.
 
-Rules must be explicitly configured. See no-mistakes rules
-and configuration.
-`path-regex-capture` matches visible symlink paths, including directory-target
+Rules must be explicitly configured. `path-regex-capture` matches visible symlink paths, including directory-target
 links; see finite-set-consistency.
 
 If a requested check consumer cannot finish because a prerequisite failed, `check`
@@ -422,7 +414,7 @@ facts cannot prove findings. Independent source checks and `forbidden-dependenci
 checks configured only for import relationships still run using complete prepared facts. Analyze a
 narrower `--root` that omits generated assets, or simplify shared receiver mutations.
 Rule `include`/`exclude` filters select diagnostics and do not remove evidence
-from this full graph analysis. See the work-budget investigation.
+from this full graph analysis.
 
 An unknown rule ID or an invalid option on an enabled rule aborts config
 loading. `check` exits with status 2, reports the config file and line on
@@ -442,7 +434,7 @@ an `unused-disable-directive` read-failure diagnostic at line 1 with
 `reportUnusedDisableDirectives: report` to fail on these diagnostics. With
 `ignore`, unknown rule IDs still produce advice while other hygiene diagnostics
 are omitted. This works without `--include-suppressed`; see
-suppression hygiene.
+[suppression hygiene](../configuration/suppressions.md).
 
 Configured exceptions produce `unused-allow-entry` advice by default. Set
 repository `reportUnusedAllowEntries: report` to fail or `ignore` to omit it.
@@ -450,7 +442,7 @@ The diagnostic retains its configuration entry location and selector. Narrowed,
 changed-file, and partial runs stay silent whenever the full selector scope
 was not checked. A literal file path within the configured scope also proves
 staleness when absent from both the visible inventory and disk; existing
-excluded or ignored files and empty glob matches stay silent. See allow-entry hygiene.
+excluded or ignored files and empty glob matches stay silent. See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
 
 Swift and C# source rules scan executable code only. Comments and string
 literals, including raw and multiline forms, do not create findings; code in a
@@ -479,7 +471,7 @@ their independently declared fact demand.
 
 Use `no-mistakes check --include-runner-config-deadlines --json` (or `--format yml`) to include `runnerConfigDeadlines`. This opt-in extends the existing prepared demand for explicit Vitest and Playwright config lists, including configs with no integration suites. It does not scan unrelated roots. Ordinary findings and failure behavior remain unchanged; the evidence does not affect the exit code by itself.
 
-Runner statuses distinguish `notRequested`, `prepared` (including an explicit empty config list), and `failed`. Config records contain projects or their retained failure diagnostic. Project case/hook/fixture slots distinguish `absent`, `known`, and `unknown`. Absence never supplies an SDK default; invalid numeric literals remain known, and opaque expressions retain their reason. Provenance contains declaration paths, optional half-open byte spans and ordered inheritance records. This is declared config evidence, not universal runtime timeout enforcement. See prepared ownership.
+Runner statuses distinguish `notRequested`, `prepared` (including an explicit empty config list), and `failed`. Config records contain projects or their retained failure diagnostic. Project case/hook/fixture slots distinguish `absent`, `known`, and `unknown`. Absence never supplies an SDK default; invalid numeric literals remain known, and opaque expressions retain their reason. Provenance contains declaration paths, optional half-open byte spans and ordered inheritance records. This is declared config evidence, not universal runtime timeout enforcement.
 
 On Unix, `--verbose-timings` ends its diagnostics with
 `[memory] peak_rss_kib: N`, the process-lifetime peak resident set from
@@ -545,7 +537,7 @@ and TypeScript suppression directives require explicit options.
 Configured allow entries that match no finding in their fully checked selector
 scope produce non-failing `unused-allow-entry` advisories at the config entry.
 Partial or uncertain scope stays silent. Existing rule-specific stale findings
-retain their severity; see allow-entry hygiene.
+retain their severity; see [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
 
 `github-actions-local-action-checkout` checks each job's ordered steps for local
 `uses: ./path` before a covering unconditional root checkout of the current

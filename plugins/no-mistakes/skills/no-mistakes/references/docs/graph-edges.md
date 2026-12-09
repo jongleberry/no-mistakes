@@ -10,8 +10,7 @@ Statically named top-level `const` CommonJS namespace, destructured, and member
 bindings project calls through the existing imported module/export targets.
 Their lexical owner keeps shadowed locals separate. This adds no edge kind;
 unsupported or unresolved loads remain uncertain rather than gaining guessed
-targets. See live repository scans.
-CommonJS binding facts remain separate from ES-import facts until call indexing,
+targets. CommonJS binding facts remain separate from ES-import facts until call indexing,
 so other checks retain their distinct `require` and static-import projections.
 
 Class-base and constructor analysis can demand package declaration facts through
@@ -505,7 +504,6 @@ not assumed to equal a concrete literal route such as `/user/settings`.
   unknown or later writes, and exported or escaped bindings remain unresolved.
   Two later calls retain two incoming edges, so receiver acquisitions in their
   callable body still account for the earlier invocation's write. The
-  deferred-call fixtures
   cover these limits. Value initializers after a direct `return` or `throw` in a
   branch remain unknown for deferred captures. This cutoff stays within that
   statement sequence, preserving initialized captures in reachable alternates.
@@ -732,16 +730,13 @@ alongside unknown evidence; this does not prove that the callback ran.
 The saved
 `array-forwarded-late-captured-conditional.mts`
 control covers `if (flag) invoke(b)`. These origins remain separate from later
-parameter-reassignment generations. See issue #2467.
-The saved controls also retain known candidates alongside unknown evidence for
+parameter-reassignment generations. The saved controls also retain known candidates alongside unknown evidence for
 conditional or zero-iteration callback calls inside a late-assigned forwarder,
 early returns before callback or forwarding calls, conditional callback
 assignment with an installed no-op callback, and conditional direct writers.
 Acquisition evidence keeps the unconditional direct receiver separate from
 these optional writes. This remains a bounded projection, not a proof of exact
-callback invocation state or correlations between guards. See
-issue #2480.
-An immutable repository export alias of an external receiver, such as
+callback invocation state or correlations between guards. An immutable repository export alias of an external receiver, such as
 `export const receiver = shared`, keeps that external receiver's canonical
 identity through named re-exports. Repeated foreign helper reads of a written
 member become unknown; earlier method copies, other members, and distinct

@@ -2,8 +2,7 @@ Use `postgres-column-check-constraints` with live evidence or a catalog path
 and explicit column globs, integer types, and `require: non-negative` to check
 schema lower bounds. Use application-level `severity: advisory` for adoption;
 the default error severity enforces failures. Exceptions need an exact
-`table.column` and reason. See
-the rule.
+`table.column` and reason.
 
 ## Full reference (copied from docs/rules/postgres-column-check-constraints.md)
 
@@ -178,7 +177,7 @@ errors; unused entries are reported as stale so exceptions stay current.
 
 Catalog JSONC supports `no-mistakes-disable-file`, `no-mistakes-disable-line`,
 and `no-mistakes-disable-next-line` for this rule. Line directives apply to the
-column's catalog source line. See suppressions.
+column's catalog source line. See [suppressions](../docs/configuration/suppressions.md).
 
 ## Related rules
 

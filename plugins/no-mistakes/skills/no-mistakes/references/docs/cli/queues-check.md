@@ -36,8 +36,7 @@ checks. Returned-call options are judged at the call site: invalid `jobId`,
 mixed priorities, debounce TTL, and required job options are not lost at the
 factory declaration. Wrapper defaults are applied before per-call overrides.
 Unresolved properties, spread definitions, and mutable bindings do not invent
-producer names or worker edges. See
-factory configuration.
+producer names or worker edges.
 
 Findings use these
 `kind` values:
@@ -63,7 +62,7 @@ Findings use these
 | `job-state-as-record`                   | Advisory (`severity: "advisory"`). Code reads ephemeral queue job state (`getJob` -> `getState`/`isFailed`/`isCompleted` guarding `retry`/`remove`/`add`, or `getFailed`/`getCompleted`/`getJobs` feeding `add`/`addBulk`/`retry`) under `queues.jobStateAsRecord`. Report-only: does not fail `queues check` and moves to `advisories` in aggregate `check`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 The wait check recognizes member calls such as `this.queue.addAndWait(...)`
-and literal computed members such as `queue"addAndWait"`. It also
+and literal computed members such as `queue["addAndWait"](...)`. It also
 follows immutable local destructured aliases, such as
 `const { addAndWait: wait } = queue`, after their declarations, when called or passed as direct arguments.
 A captured member such as `const wait = queue.addAndWait` and immutable alias copies are followed too. Passing the member itself, as in `wrap(queue.addAndWait)`, is a finding because the recipient may invoke it. Ordinary property reads, dynamic keys, defaulted destructuring, and mutable or shadowed aliases do not establish a wait.
@@ -369,8 +368,7 @@ Fix: set `removeOnComplete` and `removeOnFail` to `true`, a count, or an
 `{ age, count }` object in `defaultJobOptions` or at the producer call site,
 and store durable work records in the database. Exempt operator tooling or
 one-off scripts with `queues.unboundedJobRetention.allowPaths`, or suppress a
-single call with `// no-mistakes-disable-next-line queues-check`. See also
-Unbounded job retention.
+single call with `// no-mistakes-disable-next-line queues-check`.
 
 ## Queue job state as record of work
 
@@ -417,8 +415,7 @@ for (const row of await pendingWidgets(db, 100)) {
 Fix: query durable application state from the database to decide what to
 enqueue or retry. Exempt operator tooling and dashboards with
 `queues.jobStateAsRecord.allowPaths`, or suppress a single location with
-`// no-mistakes-disable-next-line queues-check`. See also
-Job state as record.
+`// no-mistakes-disable-next-line queues-check`.
 
 ## Suppression
 

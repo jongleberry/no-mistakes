@@ -29,7 +29,7 @@ exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
 A `projects: [<name>]` entry inherits
-`projects.<name>.postgres` when
+[`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when
 that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`,
 `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`,
 `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and
@@ -84,7 +84,7 @@ executor is also checked at calls to the wrapper. For example,
 and bind positions; `run('SELECT 1 OFFSET 1', [], null)` reports the offset.
 Renamed parameters and an unused trailing parameter are supported. A wrapper
 that trims, reorders, or drops an argument remains unresolved and retains the
-`unanalyzableSql` policy. See executor bindings.
+`unanalyzableSql` policy.
 
 Typed parameters support direct calls and `.query` calls, including renamed
 bindings destructured from an inline object parameter type. The type must be a
@@ -198,8 +198,7 @@ Counterexample: `query(\`SELECT id FROM posts OFFSET 10\`)`. Interpolated
 offsets such as `OFFSET ${limit}`are findings once the template becomes`OFFSET
 sql_placeholder_1`.
 A same-file const string or unwritten object member spliced into that template
-is checked as if it were written in place. See
-Embedded SQL facts.
+is checked as if it were written in place.
 
 ```ts
 import { query } from "@example/db";
@@ -263,9 +262,6 @@ asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
 ### Unanalyzable SQL
 
-See [Unanalyzable SQL](postgres-no-offset-dynamic.md) and
-mutable SQL builder recovery.
-
 ## Options and defaults
 
 `unanalyzableSql: advise` reports residual uncertainty in non-failing advisories.
@@ -293,9 +289,6 @@ executor sites with unresolved checks.
 message.
 
 ### Executor configuration
-
-See [Executor configuration](postgres-no-offset-executors.md) and
-mutable SQL builder recovery.
 
 ## Valid example
 
@@ -349,8 +342,7 @@ offset-based reporting query.
 SQL recovered from an imported helper is reported in the helper's module at the
 helper's line. A directive in the helper's file suppresses it, and so does a
 directive in the calling file (file-level, on the executor call, or on the
-imported-helper call). See Helper-line attribution and
-suppression.
+imported-helper call).
 
 ## Related rules
 
@@ -368,4 +360,4 @@ Both efforts decode executor source and standalone SQL lossily. Both skip a
 standalone SQL file that disappeared after selection and propagate other read
 errors. Low effort routes malformed embedded SQL through `unanalyzableSql`.
 Max effort skips malformed SQL, and low effort skips malformed standalone
-SQL. Max effort scan and low effort scan.
+SQL.

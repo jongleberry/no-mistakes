@@ -298,8 +298,7 @@ that maps changed source files to test projects or targets. `tests.dotnet.projec
 or `tests.dotnet.solutions`, and `tests.swift.packages`, are the source-graph
 inputs. If native tests are discoverable but the native source/project change
 cannot be traced, the plan falls back to the framework-scoped discovered tests
-and sets `fallback_triggered` with a `fallback_reason`. See the
-unprovable-selection exception.
+and sets `fallback_triggered` with a `fallback_reason`.
 
 Example native workspace config:
 
@@ -487,7 +486,7 @@ closure cannot be read, the closure is incomplete and the project keeps the
 prior project-scope warning eligibility. Projects without `routes` keep the
 project-scope graph and warning behavior. Files excluded by the server
 project's `exclude` globs or outside its `include` globs (see
-Projects) are skipped, along with deleted files,
+[Projects](../configuration/projects.md)) are skipped, along with deleted files,
 non-code files (such as `.md`, `.sql`, `.json`, or `.yml`), `.d.ts`
 declarations, test files, test-helper/mock/fixture directories (`test-helpers`,
 `test-utils`, `__tests__`, `__mocks__`, `__fixtures__`), and runner setup or

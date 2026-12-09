@@ -12,7 +12,7 @@ selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 ### Unanalyzable SQL
 
@@ -78,8 +78,7 @@ switch (2) {
 
 Dynamic DML without a recovered query is not reported, and a
 dynamic call whose recovered text already contains `OFFSET` keeps only its
-ordinary `offset` finding. See the
-migration note.
+ordinary `offset` finding.
 
 ```ts
 import { query } from "@example/db";
@@ -99,8 +98,5 @@ such as page sizes as `$n` binds instead of untagged `${...}` interpolations,
 keep pagination clauses in the recovered SQL, suppress the executor line with
 `no-mistakes-disable-next-line postgres-no-offset`, or set
 `unanalyzableSql: ignore` to restore the earlier skip.
-
-See mutable SQL builder recovery for
-conservative alias and escape behavior.
 
 [Back to the rule](postgres-no-offset.md)

@@ -1,8 +1,7 @@
 Use `postgres-polymorphic-target` with live evidence or a catalog path to flag
 `<x>_type` / `<x>_id` (or configured `typeSuffix` / `idSuffix`) column pairs
 whose id column lacks a foreign key. Exceptions need an exact `table.column`
-and reason. See
-the rule.
+and reason.
 
 ## Full reference (copied from docs/rules/postgres-polymorphic-target.md)
 
@@ -42,7 +41,7 @@ rules:
   It supplements migration facts (or pass `--connection-env` / Node API
   `connectionEnv`). Ordering-only catalogs are rejected.
   Project-targeted rules inherit
-  `schemaCatalogPath` from `projects.<name>.postgres`.
+  `schemaCatalogPath` from [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope).
   Rule `include` and `exclude` select the catalog file. Migration SQL is selected
   through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`;
   with a migration scope and no catalog, the rule runs on sufficient migration
@@ -165,7 +164,7 @@ entries are reported as stale so exceptions stay current.
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.
 Line directives apply to the table's catalog source line. See
-suppressions.
+[suppressions](../docs/configuration/suppressions.md).
 
 ## Related rules
 

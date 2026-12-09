@@ -96,9 +96,6 @@ immediately above it. Use a leading
 `# no-mistakes-disable-file dependabot-cooldown-policy` for a file-wide
 exception. For an ecosystem-wide exception, configure `exemptEcosystems`.
 
-See [check](../docs/cli/check.md) for CLI usage and the Node API
-for asynchronous checks.
-
 ## Related rules
 
 `pnpm-release-age-policy` checks pnpm release-age

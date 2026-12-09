@@ -44,9 +44,6 @@ Use `await postgresLockInventory({ root, config, writeBaseline: false })` for
 repeated in-process inventory queries. Ordinary `check()` and
 `analyzeProject({ reports: [{ type: "check" }] })` expose the rule findings.
 
-See the rule contract
-and [CLI options](../docs/cli/postgres-lock-inventory.md).
-
 ## Full reference (copied from docs/rules/postgres-lock-inventory.md)
 
 # `postgres-lock-inventory`

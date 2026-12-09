@@ -151,7 +151,7 @@ category filtering in `no-mistakes effects --category`. Existing `targets` and
 ## Project scope
 
 `effects.postgres.project` names a project that has a
-`postgres` block. Config load copies
+[`postgres` block](projects.md#postgresql-scope). Config load copies
 `executors.factoryNames` into `returnedExecutors` and `executors.typeNames`
 into `typedExecutors`, each as `{ module: importSpecifier, export: name }`
 with no category. `functions`, `categories`, `targets`, `returnedMembers`,

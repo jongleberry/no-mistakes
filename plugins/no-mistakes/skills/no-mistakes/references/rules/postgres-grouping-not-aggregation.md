@@ -471,7 +471,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 Use `no-mistakes-disable-file`, `no-mistakes-disable-line`, or
 `no-mistakes-disable-next-line` with this rule ID. SQL comments and embedded
-source comments use the normal suppression rules.
+source comments use the normal [suppression rules](../docs/configuration/suppressions.md).
 For example:
 
 ```sql
@@ -494,4 +494,4 @@ and use ordinary location-scoped directives for source exceptions.
 
 Source text, including standalone SQL, is decoded lossily. The rule skips
 a standalone SQL file that disappeared after selection and propagates
-other standalone SQL read errors. Standalone SQL reading.
+other standalone SQL read errors.

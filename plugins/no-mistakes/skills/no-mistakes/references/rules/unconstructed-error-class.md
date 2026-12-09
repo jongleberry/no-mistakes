@@ -443,9 +443,6 @@ or establish a definite unused-Error finding even under `advise`/`ignore`. For
 intentional cases, use a reasoned file, line, or next-line suppression at each
 reported class or construction site.
 
-See the migration note
-for CLI and Node report behavior.
-
 The #2758 constructor fix
 also follows compatible conditional declaration entries in the re-exporter's
 package context, including runtime packages with separate `@types` declarations.

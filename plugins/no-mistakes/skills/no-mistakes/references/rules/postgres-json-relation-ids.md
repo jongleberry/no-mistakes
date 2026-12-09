@@ -22,7 +22,7 @@ selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, or `trustedSqlTags` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, or `trustedSqlTags` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 This opt-in PostgreSQL check finds row identifiers stored in top-level `jsonb`
 keys without a same-row foreign key, and unique fingerprint columns that may be
@@ -283,7 +283,7 @@ suppression forms also work for findings in executed embedded SQL.
 Configure the rule and run `no-mistakes check --root . --format json`. Its
 findings are advisories and do not change the default check exit status. The
 async Node `check()` API and `analyzeProject()` check reports use the same
-configuration and advisory behavior. See Node API mapping.
+configuration and advisory behavior.
 
 ## Related rules
 
@@ -301,10 +301,10 @@ diagnostic. An ambiguous exception leaves each matching diagnostic visible.
 Unused `allow` entries become non-failing `unused-allow-entry` advisories only when `idKeyPattern` is unset and `schemaCatalogPath` is an exact checked file. When `idKeyPattern` is set, an entry with confirmed column ambiguity still reports an advisory at its configuration entry. Other unused entries stay silent. An entry is used only when it suppresses a finding, and overlapping exceptions are all credited.
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
-`ignore` omits them. See allow-entry hygiene.
+`ignore` omits them. See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 ## Invalid UTF-8
 
 Source text, including standalone SQL, is decoded lossily. The rule skips
 a standalone SQL file that disappeared after selection and propagates
-other standalone SQL read errors. Standalone SQL reading.
+other standalone SQL read errors.

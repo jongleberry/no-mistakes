@@ -503,7 +503,6 @@ A bound on one version does not bound another: choosing between a key-pinned
 SELECT and an unbounded SELECT reports the unbounded path. Up to 16 versions
 are recovered; findings retain each branch fragment's physical source line,
 including each argument of a fluent append chain.
-See finite SQL alternatives.
 A statement whose complete versions cannot be recovered statically (`SQL could
 not be analyzed`, or `executed SQL is not statically recoverable`) fails closed.
 Nested fragments are spliced SQL, so an opaque fragment is never accepted as a bind.

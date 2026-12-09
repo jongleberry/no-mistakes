@@ -46,6 +46,26 @@ function extractMarkdownRefs(content) {
   return refs;
 }
 
+test("skill markdown has no link-less 'See <label>.' pointers", () => {
+  const dead = [];
+  for (const skillsDir of skillsDirs) {
+    for (const file of walkMarkdown(skillsDir)) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          if (/^[Ss]ee [^[(`]*\.$/.test(line)) {
+            dead.push(`${relative(repoRoot, file)}:${index + 1}: ${line}`);
+          }
+        });
+    }
+  }
+  assert.deepEqual(
+    dead,
+    [],
+    `A pointer without a link sends an agent nowhere; bundle the target and link it, or delete the sentence:\n${dead.join("\n")}`,
+  );
+});
+
 test("skill markdown only references documents inside its own skill directory", () => {
   const violations = [];
 

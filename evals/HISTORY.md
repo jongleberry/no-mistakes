@@ -19,6 +19,29 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-08 — skill restructured and eval variants deleted, not measured
+
+#6282 restructures the `no-mistakes` skill. `SKILL.md` goes from 523 to 258
+lines: the per-rule setup passages move, text unchanged, into
+`references/rules/<rule>.md`, `SKILL.md` keeps one routing line per rule, and the
+docs pages the skill used to link on the web are bundled as
+`references/rules/*` and `references/docs/*`. The six hand-written
+`workflow-*` and `postgres-lock-*` references moved into `references/rules/`.
+The same change deletes `evals/variants/` (116 files, 18,086 lines): the eight
+frozen description variants `nm-load-before`, `nm-load-plan`, `real-register`,
+`general-plus-register`, `register-plus-signature`, `register-plus-queues`,
+`register-plus-queues-v2` and `register-plus-validate`. Each one's conclusion is
+already recorded in the entries above, so no result is lost, and a variant is
+now built from the shipped skill for a run (see
+[METHODOLOGY.md](METHODOLOGY.md#adding-or-rebuilding-a-variant)).
+
+No run was made: no commit, models, attempts or cost to report. Evals are paused.
+Every tool-skill score on the README (the 2026-11-26 run) describes the skill
+before this restructure and is **not re-measured**; do not compare a later score
+against it without a control in the same session. The risk to measure when evals
+resume is that an agent no longer finds a rule's setup, which now needs one more
+file read.
+
 ## 2026-12-01 — connection-pool rules and three cases added, not measured
 
 Adds a `postgresql-rules` rule against requesting a second connection from a

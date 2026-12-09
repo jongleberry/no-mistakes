@@ -4,8 +4,7 @@ including an `as const` or `satisfies` wrapper and `export { name }` of a top-le
 const. A subpath import matches that
 exact specifier. A Node built-in still matches by package name.
 Optional `ignorePackages` skips uncovered imports of those package names. A chain
-`a > b > c` is checked one step at a time. See the
-rule reference.
+`a > b > c` is checked one step at a time.
 
 ## Full reference (copied from docs/rules/vite-optimize-deps-nested-imports.md)
 

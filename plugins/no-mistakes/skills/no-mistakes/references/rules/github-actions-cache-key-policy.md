@@ -31,8 +31,7 @@ Mixing that expansion with other text drops the proof. A `>`, `>>`, or non-numer
 is required. `>&2`, `>& 2`, and `2>&1` are not writes. Single quotes do not expand. A suffix on the redirect word is part of the
 filename, an escaped `$` is literal, and empty quotes do not make a single-quoted `$OUT`
 expand. Joining `"$"` to a name is not an expansion. A local
-composite `uses: ./...` counts when its declared output reads that proof. See the
-rule reference.
+composite `uses: ./...` counts when its declared output reads that proof.
 
 ## Full reference (copied from docs/rules/github-actions-cache-key-policy.md)
 
@@ -147,7 +146,7 @@ The key must also prove a digest of the configured lockfile, in either of these 
   read `steps.<step id>.outputs.<name>` for the workflow step's `id` and that declared output.
   A missing file, a non-composite action, an output with no `value`, a constant, or a nested
   `uses` inside the action is not proof. A local action reference with an
-  empty, `.`, or `..` path segment cannot supply the digest. Local action path validation.
+  empty, `.`, or `..` path segment cannot supply the digest.
 
 `rejectRestoreKeys` defaults to true. Any non-empty `restore-keys` value, including a YAML
 sequence, is a finding. An empty or missing value is allowed. Set `rejectRestoreKeys` to false to
@@ -157,7 +156,7 @@ With `forbidBroadHashFiles: true`, the rule also checks each single-quoted strin
 passed directly to `hashFiles` in a configured `actions/cache`, `actions/cache/restore`, or
 `actions/cache/save` step's `key` or `restore-keys` when its path matches
 a `caches` entry. Paths listed only in `forbiddenPaths` and `setup-*`
-`cache-dependency-path` inputs are outside this check. Cache step selection. It reports a
+`cache-dependency-path` inputs are outside this check. It reports a
 pattern containing `**` or ending in a standalone `*` path component, with or without a
 trailing slash. Examples include `**`, `src/**`, and `output/*`. Exact paths and suffix-specific
 patterns such as `src/*.json` pass. A single `**/` before the exact basename of any configured

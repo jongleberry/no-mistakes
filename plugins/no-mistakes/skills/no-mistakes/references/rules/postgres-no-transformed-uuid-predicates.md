@@ -35,7 +35,7 @@ exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
 A `projects: [<name>]` entry inherits
-`projects.<name>.postgres` when
+[`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when
 that block is set. Do not restate `importSpecifier`, `executorNames`,
 `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`,
 `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and
@@ -452,9 +452,7 @@ are bind values, and a local builder must have no mutation or unmodeled use.
 Defaulted typed parameters, typed callbacks and immutable configured factory
 bindings use the same ownership proof. Erased
 type references create no findings; dynamic SQL and runtime executor escapes
-are diagnosed at their own use. See executor
-bindings.
-Passing a proven executor directly to a resolved helper's parameter annotated
+are diagnosed at their own use. Passing a proven executor directly to a resolved helper's parameter annotated
 with a configured imported executor type is transport at low effort. SQL in the
 helper is checked at its own executor calls. Untyped or differently typed
 parameters and unresolved helpers retain uncertainty, even when the argument
@@ -645,7 +643,7 @@ statically recovered executor SQL, as well as native SQL and host comments.
 When the statement becomes accepted, remove its stale directive; otherwise
 `unused-disable-directive` identifies the physical comment line. A directive
 that still suppresses a finding remains used. Unexecuted SQL examples are not
-executor SQL. See suppression hygiene.
+executor SQL. See [suppression hygiene](../docs/configuration/suppressions.md).
 
 ## Invalid UTF-8
 

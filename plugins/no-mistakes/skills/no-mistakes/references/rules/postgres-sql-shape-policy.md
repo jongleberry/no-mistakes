@@ -2,8 +2,7 @@ To ban SQL sleeps or another configured function family, enable
 `postgres-sql-shape-policy` with `bannedShapes: [banned-function-call]` and a
 nonempty `shapeOptions.bannedFunctionCall.functions` list. Calls in expressions,
 CTEs, subqueries, and recoverable PL/pgSQL bodies use the same prepared facts.
-Configure `trustedSqlTags` for custom named SQL tag imports. See
-shape policy.
+Configure `trustedSqlTags` for custom named SQL tag imports.
 
 ## Full reference (copied from docs/rules/postgres-sql-shape-policy.md)
 
@@ -23,7 +22,7 @@ selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 Ban configured PostgreSQL SQL shapes that the parser can prove. The default
 shape is `correlated-exists-set-operation`: a correlated
@@ -72,10 +71,7 @@ Unparseable SQL or dynamic SQL without complete alternatives, including builder 
 unless `unanalyzableSql` is `ignore` or `advise`.
 An unknown call receiving a mutable builder invalidates its complete SQL snapshots;
 when evaluated in an `if` test, conditional test, or logical left operand, it
-also clears the affected SQL prefix. Ordinary calls invalidate legacy SQL fields too. See the
-alternative model and
-mutable-builder recovery for alias and
-execution boundaries.
+also clears the affected SQL prefix. Ordinary calls invalidate legacy SQL fields too.
 
 ```yaml
 rules:
@@ -310,7 +306,7 @@ Use `no-mistakes-disable-next-line postgres-sql-shape-policy` immediately
 before the finding, or `no-mistakes-disable-line` on that line; use the file
 directive only for an intentional exception.
 
-SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call). See Helper-line attribution and suppression.
+SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).
 
 ## Related rules
 

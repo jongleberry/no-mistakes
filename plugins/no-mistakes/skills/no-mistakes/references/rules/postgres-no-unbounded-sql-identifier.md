@@ -17,7 +17,7 @@ exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
 A `projects: [<name>]` entry inherits
-`projects.<name>.postgres` when
+[`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when
 that block is set. Do not restate `importSpecifier`, `executorNames`,
 `executorFactoryNames`, `executorTypeNames`, or `trustedSqlTags` on the rule.
 `include` and `exclude` may only narrow the project scope.
@@ -165,8 +165,7 @@ Unmodeled helpers, unmodeled tags, alias chains, imported SQL values, computed e
 unsupported factory executors, unproven type receivers, and CommonJS loaders are unanalyzable at low.
 Erased type references create no findings. Supported typed parameter calls share
 the named executor contract; unsupported SQL and runtime escapes are diagnosed
-at their own use. See executor bindings.
-Passing a proven executor directly to a resolved helper's parameter annotated
+at their own use. Passing a proven executor directly to a resolved helper's parameter annotated
 with a configured imported executor type is transport at low effort. The
 helper's SQL calls are checked where they occur. For an untyped parameter, low
 effort can follow a resolved function declaration or an immutable arrow or
@@ -238,7 +237,7 @@ suppression comments below apply to low findings and advisories too.
 At low effort, unmodeled helpers and tags, alias chains, imported SQL
 values, computed executor selections, unsupported factory executors or
 unproven type receivers, CommonJS loaders, and untyped wrapper callbacks
-such as `query(buildStatement())` follow `options.unanalyzable`. Low effort routing.
+such as `query(buildStatement())` follow `options.unanalyzable`.
 
 - `report` (default): fails as a finding.
 - `advise`: a non-failing advisory.
@@ -247,7 +246,6 @@ such as `query(buildStatement())` follow `options.unanalyzable`. Low effort rout
 Proven direct `process.env.*` relation violations remain findings under
 every policy. At max effort, the rule emits no uncertainty diagnostic for
 runtime-computed environment keys, unresolved imports, or cyclic aliases.
-Max effort scan.
 
 ## Abstains
 
@@ -476,7 +474,7 @@ supported generated identifier shape, or an explicit trusted helper contract:
   not count. Unused entries produce `unused-allow-entry` on the configuration
   item; remove the entry or correct its module/name selector. The shared
   `reportUnusedAllowEntries` policy controls reporting (`advise` by default,
-  `report`, or `ignore`). Default policy. This audit prevents stale trusted selectors from
+  `report`, or `ignore`). This audit prevents stale trusted selectors from
   silently missing their intended producers.
 - A known property returned by a resolved helper that selects a row from a
   closed literal record, including an exported `getIdentifiers(provider)`
@@ -566,9 +564,7 @@ module-level finite type aliases preserve it, including assertions through
 those aliases. Conflicting declarations, reassignment, an unresolved type,
 a union that includes `string`, or widening through `as string` leave the
 parameter unbounded. Optional or defaulted parameters and casts of external
-data stay unbounded. See
-closed identifier values for the
-recovery limits.
+data stay unbounded.
 
 A helper that returns `record[key]` for a non-literal key is
 also quiet: value-flow records that computed member as unknown, and an unknown

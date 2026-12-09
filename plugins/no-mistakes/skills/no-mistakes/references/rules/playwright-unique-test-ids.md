@@ -115,8 +115,8 @@ Suppress a low-effort shape on its own line:
 ### Unanalyzable inputs
 
 The rule uses `options.unanalyzable` for unresolved selector values only at
-effective low effort. Policy selection. At max effort, a value that cannot be resolved exactly supplies no
-duplicate evidence. Duplicate selection.
+effective low effort. At max effort, a value that cannot be resolved exactly supplies no
+duplicate evidence.
 
 - Inputs this rule cannot prove (at low effort, an identifier without a literal default, a ternary, template, helper call, or cross-file binding) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `web/app/page.tsx:12: selector [data-testid="{id}"] is unanalyzable at effort low`.

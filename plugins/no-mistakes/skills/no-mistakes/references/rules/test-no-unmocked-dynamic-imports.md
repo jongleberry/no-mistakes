@@ -136,7 +136,7 @@ Setup declarations retain the effective policy config's path, including
 `--config` overrides, so unrelated default configs do not trigger those tests.
 A project declaring `setupFiles` needs a nonempty `include` matcher at
 configuration load. If a declared setup file is missing from the prepared
-inputs, aggregate `check` records the application error in `incomplete`. Setup configuration, setup loading, and application error handling.
+inputs, aggregate `check` records the application error in `incomplete`.
 
 Caveat: only the bare `import(...)` form is recognized as a type carrier. A
 TS-wrapped specifier, e.g. `vi.mock(import('./dependency.mts') as unknown, factory)`,
@@ -225,7 +225,7 @@ These syntax proofs do not require a companion rule. Aggregate `check` runs
 applications independently, so a low-effort application keeps its setup
 policy alongside a max-effort application. In a shared strict execution
 of multiple applications, a max-effort application keeps the shared setup
-analysis at max. Aggregate execution and shared setup planning.
+analysis at max.
 
 Suppress a low-effort shape on its own line:
 
@@ -238,7 +238,7 @@ import("./dynamic-helper.mts");
 
 A nonliteral runtime `import()` specifier, or an unresolved literal import
 without a matching mock, produces an ordinary finding. The shared policy
-below controls low-effort setup diagnostics. Import checks and unresolved imports.
+below controls low-effort setup diagnostics.
 
 - Inputs this rule cannot prove (at low effort, a non-literal `vi.mock` specifier, an aliased or computed mock call, `vi.doMock`, `module.require()`, or a runtime `import()` in setup) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `src/setup.mts:12: setup reachability is unanalyzable at effort low`.

@@ -153,7 +153,3 @@ present in the input file).
 CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
 
 ## Related rules
-
-- `lockfile-allowlist`
-- `pnpm-release-age-policy`
-- `package-json-registry-only`

@@ -4,8 +4,6 @@ sources, enable `postgres-no-mutable-sql-registry` and
 `projects.<name>.postgres` instead of restating it on the rule. They use
 prepared import, value-flow, and embedded-SQL facts. Unknown provenance stays
 silent.
-See mutable SQL registries
-and [unbounded SQL identifiers](postgres-no-unbounded-sql-identifier.md).
 `postgres-sql-fragment-escape` reports cross-file writes, rebinds, and namespace
 escapes of exported trusted SQL const fragments and does not change the registry
 rule. See [SQL fragment escapes](postgres-sql-fragment-escape.md).
@@ -31,7 +29,7 @@ exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
 A `projects: [<name>]` entry inherits
-`projects.<name>.postgres` when
+[`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when
 that block is set. Do not restate `importSpecifier`, `executorNames`,
 `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`,
 `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql`.
@@ -258,8 +256,7 @@ executor bindings. Companion receiver
 arguments are exempt only for helpers selected by `executorFactoryNames`;
 opaque helper uses remain unknown even when their callback is typed.
 Unsupported executor factories and runtime
-executor escapes are diagnosed at their configured binding reference. See
-executor bindings. A one-hop local
+executor escapes are diagnosed at their configured binding reference. A one-hop local
 executor alias (`const run = query`) remains
 unanalyzable. A visible alias invocation is diagnosed at the call line, so a
 `no-mistakes-disable-next-line` suppression goes immediately before that call.
@@ -278,7 +275,7 @@ check is required because unsupported inputs are explicitly classified.
 At low effort, registry relations such as ``query(`SELECT id FROM
 ${tables.users}`)``, unmodeled helpers, aliases, namespace executor calls,
 unsupported executor factories, and unproven type receivers follow
-`options.unanalyzable`. Low effort routing.
+`options.unanalyzable`.
 
 - `report` (default): fails as a finding at the unsupported use.
 - `advise`: a non-failing advisory.
@@ -287,7 +284,7 @@ unsupported executor factories, and unproven type receivers follow
 At max effort, the rule emits no uncertainty diagnostic for a route it
 cannot tie to one canonical producer, such as a dynamic or conditional
 `require` or an ambiguous re-export. Proven cross-file writes remain
-findings under every policy. Max effort scan.
+findings under every policy.
 
 ## Suppression
 

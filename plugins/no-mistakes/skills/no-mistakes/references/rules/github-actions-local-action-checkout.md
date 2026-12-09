@@ -26,8 +26,7 @@ use a positive directory list so coverage is statically provable.
 An unconditional root checkout invalidates readiness for every local action
 path if `with.repository` names another repository or does not identify the
 current repository statically. This includes a different expression or an
-explicit null. Readiness tracking and repository selection.
-Conditional checkouts, checkouts into another directory, and self checkouts
+explicit null. Conditional checkouts, checkouts into another directory, and self checkouts
 that do not cover an action path leave that path's previous state unchanged.
 A conditional self checkout therefore cannot prepare a previously unprepared
 local action.
@@ -86,7 +85,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 A missing or non-mapping `jobs`, invalid YAML, and unreadable or non-UTF-8
 workflow files follow `options.unanalyzable`. The option inherits the
-repository policy and defaults to `report`. Workflow shape check, read and parse diagnostics, and policy precedence.
+repository policy and defaults to `report`.
 
 ## Suppression
 

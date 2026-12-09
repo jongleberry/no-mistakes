@@ -1,10 +1,6 @@
 `postgres-explicit-columns` and `postgres-required-predicates` also support
 `low` for literal SQL and the bounded helper subset; unsupported or residual
-inputs follow `unanalyzable`. See the
-explicit-columns and
-[required-predicates](postgres-required-predicates.md#effort)
-Effort sections and the
-[bounded helper contract](../docs/postgres-facts/low-helper-recovery.md).
+inputs follow `unanalyzable`.
 
 ## Full reference (copied from docs/rules/postgres-explicit-columns.md)
 
@@ -26,7 +22,7 @@ selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 Require an explicit column list instead of `SELECT *` or `RETURNING *` when the
 relation is wider than `maxColumns`, or when it is named in `relations`.
@@ -223,8 +219,7 @@ list means no function is exempt. An empty or duplicate name is a config error.
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error.
 Set `importSpecifier` to your database module, list `executorNames`, or set `extraExecutorNames`.
 Use `executorNames: []` without a module to skip imported executor calls and retain
-SQL-file/native-SQL analysis where supported. See the
-executor migration.
+SQL-file/native-SQL analysis where supported.
 
 | Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -256,7 +251,7 @@ A configured module enables `.query` only for proven executor receivers.
 Explicit `executorNames: [query]` without a module enables broad member matching.
 A configured module also recognizes
 its transaction helpers. Native SQL and recovered SQL-builder fragments retain
-their existing scopes. See the migration notes.
+their existing scopes.
 
 The rule recognizes `pg_class` and `pg_inherits`, including their
 `pg_catalog`-qualified names.
@@ -569,14 +564,14 @@ embedded SQL parse failures point to their host call or declaration, so line
 suppression applies at the affected query. For a recovered imported helper,
 line suppression at the original SQL literal applies to that finding.
 
-SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call). See Helper-line attribution and suppression.
+SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).
 
 Unused disable comments advise by default at the comment line, including when
 a finding moves to a different statement line. Unknown or disabled rule IDs
 are reported separately. Remove a stale exception or move a justified one to
 the finding's actual location. Repository
 `reportUnusedDisableDirectives: report | advise | ignore` controls this audit;
-see suppression hygiene.
+see [suppression hygiene](../docs/configuration/suppressions.md).
 
 ## Related rules
 

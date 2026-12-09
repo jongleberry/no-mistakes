@@ -1,8 +1,7 @@
 `postgres-no-test-state-mutation` supports `low` for configured test SQL,
 bounded source helpers, and finite inline Vitest row selections;
 complete banned statements before opaque SQL remain findings, while unknown
-tails follow `unanalyzable`. See its
-Effort section.
+tails follow `unanalyzable`.
 
 To keep test SQL from changing shared PostgreSQL state, enable
 `postgres-no-test-state-mutation` with explicit `testGlobs`, optional
@@ -10,7 +9,7 @@ To keep test SQL from changing shared PostgreSQL state, enable
 selected project's `postgres` block). It bans schema DDL, `TRUNCATE`,
 `ALTER SYSTEM`, replication-role changes, and `pg_sleep` in executed test SQL.
 Move schema setup into migrations and inject a throwing executor for failure
-tests. See test state mutation.
+tests.
 
 ## Full reference (copied from docs/rules/postgres-no-test-state-mutation.md)
 
@@ -154,7 +153,7 @@ unsupported type aliases or casts stay unanalyzable. Direct stable literal-union
 parameters use the closed-domain proof described above.
 
 `importSpecifier` defaults to empty, so configure an executor module or inherit
-it from `projects.<name>.postgres`.
+it from [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope).
 When an executor module is set, `executorNames` defaults to `query`, `read`,
 and `write`; `executorFactoryNames`, `executorTypeNames`, and `trustedSqlTags`
 default to empty lists. Factories and types identify additional explicitly
@@ -355,4 +354,4 @@ helper scope for schema mutation, server settings, and `pg_sleep`.
 ## Invalid UTF-8
 
 The rule reads SQL from executor calls in application source. Source text
-is decoded lossily, so a stray byte alone does not drop a file. Source selection.
+is decoded lossily, so a stray byte alone does not drop a file.

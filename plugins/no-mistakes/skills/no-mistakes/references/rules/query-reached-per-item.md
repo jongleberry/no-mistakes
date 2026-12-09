@@ -565,17 +565,17 @@ existing excluded or unchecked files stay silent. Overlapping selectors that
 match a finding all count as used. A function selector that matches no finding
 is unused even when another function in that file has a finding. File-only
 entries are also reported when unused. Remove obsolete entries or correct their
-selectors; see allow-entry hygiene.
+selectors; see [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
-`ignore` omits them. See allow-entry hygiene.
+`ignore` omits them. See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 With `reportUnusedAllowEntries: report` or `advise`, `allow[].file` also
 produce `unused-allow-entry` when the literal path is absent from both the
 request inventory and disk, within the application's configured scope. Remove
 the entry or fix its path. Existing excluded or ignored files and empty glob
 matches stay silent; narrowed runs do not audit paths outside their scope.
-See allow-entry hygiene.
+See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 Callee-qualified entries such as `{ file: src/deleted.mts, callee: query }`
 use the same missing-file proof, including when the rule excludes

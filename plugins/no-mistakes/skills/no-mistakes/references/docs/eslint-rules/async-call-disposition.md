@@ -355,9 +355,7 @@ sources, tsconfig options, and resolver results across files. Editor/LSP,
 JS plugin API exposes no lint-run boundary. Live host ASTs and target-specific
 proofs stay per file. Resolution follows only reachable imports, with a
 32-step depth limit and a 128-branch export-search budget; unrelated calls
-without a supported receiving type skip the source proof. See the
-performance measurements.
-Erased type declarations and type-only imports cannot hide runtime callback
+without a supported receiving type skip the source proof. Erased type declarations and type-only imports cannot hide runtime callback
 uses or sensitive global mutations.
 Missing bodies, unresolved imports,
 `noResolve`, writes, and escaping implementations remain unproven.

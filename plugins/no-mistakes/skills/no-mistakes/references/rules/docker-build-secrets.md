@@ -148,5 +148,4 @@ jobs:
   container registries and digest pinning across Dockerfiles and workflows.
 - `github-actions-env-policy` governs
   `env:` variables declared inside GitHub Actions workflows.
-- `github-actions-docker-host-ports`
   flags `docker run` commands in steps that pin literal host ports.

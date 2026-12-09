@@ -122,8 +122,6 @@ that package's discovered tests.
 Language test plans follow the same native shape. Configure
 `tests.python.packages`, `tests.go.modules`, `tests.rust.packages`,
 `tests.rails.apps`, `tests.php.apps`, `tests.java.packages`, `tests.kotlin.packages`, `tests.elixir.apps`, or `tests.dart.packages`. Empty lists disable that frontend.
-See feature parity for the current language/framework
-matrix and known narrower surfaces.
 `tests plan python|go|cargo|rails|php|java|kotlin|elixir|dart` then emits `pytest` /
 `python -m unittest`, `go test`, `cargo test -p`, `bin/rails test` / `rspec`,
 `phpunit` / `php artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
@@ -385,8 +383,7 @@ export default defineConfig(createPlaywrightConfig({ testDir: "./e2e" }));
 In that case `no-mistakes` cannot see the real attribute and would otherwise
 report every `getByTestId` selector as uncovered. Declaring
 `testIdAttribute: data-pw` (or relying on the `selectors.testIds` fallback) makes
-coverage match `getByTestId('x')` against `data-pw="x"`. See
-`playwright-coverage`.
+coverage match `getByTestId('x')` against `data-pw="x"`.
 
 ## Selector wrappers
 
@@ -535,7 +532,7 @@ tests:
 
 Use the exact import specifier for `module` and `export: default` for a default
 import. `method` is the JavaScript member name. Both `serverApi.get(...)` and
-`serverApi"get"` use the same configuration. The uppercase form of
+`serverApi["get"](...)` use the same configuration. The uppercase form of
 `method` matches the HTTP verb. `urlArgument` is a zero-based argument index
 and defaults to 0.
 
@@ -543,7 +540,7 @@ These declarations apply across Next.js apps. The dependency graph matches
 static, root-relative URLs — including template literals with a static
 root-relative path prefix (such as `` `/v1/orders/${id}` `` matching
 `/v1/orders/:id`) and same-file `const`-bound URLs — against the method and
-path of routes from configured server projects. A helper call is
+path of routes from [configured server projects](projects.md). A helper call is
 skipped when the URL is a non-`const` variable, a template literal with no
 static path prefix (such as `` `${baseUrl}/v1/orders` `` or `` `/${id}` ``),
 missing or another unsupported form, preceded by a spread argument, or

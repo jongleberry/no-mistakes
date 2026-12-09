@@ -26,9 +26,7 @@ The executable is `target/release/no-mistakes` unless `CARGO_TARGET_DIR` is set.
 Use the matching executable and debug information when opening a recording.
 Profile the built executable directly, so the recording excludes Cargo and
 compilation. Record build settings with each profile: debug information changes
-the build identity even though release optimization remains enabled. See the
-hosted measurement protocol for controlled whole-command
-comparisons.
+the build identity even though release optimization remains enabled.
 
 ## Linux: heaptrack
 

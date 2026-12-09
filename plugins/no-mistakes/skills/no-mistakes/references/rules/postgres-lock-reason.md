@@ -46,8 +46,6 @@ projection. Ordinary `check --format json`, `check()`, and
 `analyzeProject({ reports: [{ type: "check" }] })` expose findings and
 advisories.
 
-See the rule contract.
-
 ## Full reference (copied from docs/rules/postgres-lock-reason.md)
 
 <!-- cspell:ignore xact -->

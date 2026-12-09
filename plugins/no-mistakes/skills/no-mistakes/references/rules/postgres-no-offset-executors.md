@@ -12,15 +12,14 @@ selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-A `projects: [<name>]` entry inherits `projects.<name>.postgres` when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
+A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 ### Executor configuration
 
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error. `extraExecutorNames` alone selects `[query, read, write]` plus those extras.
 Set `importSpecifier` to your database module or list `executorNames` explicitly.
 Use `executorNames: []` without a module to select no executor calls and retain
-SQL-file/native-SQL analysis where supported. See the
-executor migration.
+SQL-file/native-SQL analysis where supported.
 
 | Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,8 +52,7 @@ The original pending call still checks proven SQL from later argument appends,
 including OFFSET, if its owner is accepted; `ignore` does not skip this concrete
 SQL.
 Primitive SQL copies and already-confirmed direct executors retain their
-existing behavior. See the
-finite SQL model.
+existing behavior.
 
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error. Set `executorNames: []` without
 `importSpecifier` to explicitly skip executor calls (including `.query`).
@@ -64,10 +62,7 @@ An unrelated HTTP `request.get('/users').query({ name })` is outside SQL scope.
 With no `importSpecifier`, an explicit `executorNames: [query]` opts into broad
 member matching. A configured module also recognizes its transaction helpers.
 Native SQL and recovered SQL-builder fragments retain
-their existing scopes. See the migration notes.
-
-See mutable SQL builder recovery for
-conservative alias and escape behavior.
+their existing scopes.
 
 [Back to the rule](postgres-no-offset.md)
 

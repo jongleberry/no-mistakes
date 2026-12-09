@@ -1,31 +1,5 @@
 # `postgres-status-with-lifecycle-timestamps`
 
-A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
-
-A stored status column next to lifecycle timestamps records the same fact
-twice. `statusColumns` is required, and `schemaCatalogPath` or a live
-connection (`check --connection-env <NAME>` or the Node API `connectionEnv`)
-supplies catalog evidence (and supplements migration SQL); with a migration
-scope (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no
-catalog, the rule runs on sufficient migration evidence or skips with a warning;
-with neither a catalog nor a migration scope, omitting `schemaCatalogPath` is a
-configuration error (exit 2). See the
-[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-With catalog evidence and `statusColumns` set
-and `lifecycleVerbs` left empty, the rule reports nothing, including no stale
-allow entries.
-
-```yaml
-rules:
-  - rule: postgres-status-with-lifecycle-timestamps
-    scope: repository
-    options:
-      schemaCatalogPath: db/schema.json
-      statusColumns: [status, state]
-      lifecycleVerbs: [sent, failed, paid]
-      minLifecycleColumns: 2
-```
-
 ## Why and when
 
 `status = 'sent'` with `sent_at IS NULL` means two writers disagreed. A
@@ -53,20 +27,6 @@ A table matches when it has a stored status column and at least
 names the first stored status column in ordinal order, then the lifecycle
 columns in ordinal order. A generated `status` beside a stored `state` names
 `state`. A generated status alone passes.
-
-## Options and defaults
-
-`schemaCatalogPath` is optional when a live connection or migration scope is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
-(with neither a catalog nor a migration scope, omitting it is a configuration
-error, exit 2). `statusColumns` is required and has no
-default; an empty list, an empty string, or a duplicate name is an error.
-`lifecycleVerbs` defaults to `[]`, which reports nothing. An empty string or
-a duplicate verb is an error. `minLifecycleColumns` defaults to `2`; a value
-below `1` is an error. `allow` defaults to `[]`.
-`include`, `exclude`, and `projects` filter the catalog path.
-A non-empty rule `message` replaces the finding text and keeps the
-`table:<name>` locator.
 
 ## Valid example
 
@@ -150,7 +110,6 @@ verbs, so they do not match this rule.
 }
 ```
 
-
 ## Counterexample
 
 `deliveries` stores `state text` next to `sent_at` and `failed_at`.
@@ -199,46 +158,4 @@ verbs, so they do not match this rule.
 }
 ```
 
-
-## Fix
-
-If every row reaches a final state, make status
-`GENERATED ALWAYS AS (...) STORED` from the timestamps. If rows return to
-earlier states, record each attempt or change in a history table and read
-the current state from the latest row.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
-
-### Unanalyzable inputs
-
-Following recall over precision ([how analysis works](../../README.md#how-analysis-works)), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
-
-## Suppression
-
-For an intentional exception, add an entry under the rule's `options.allow`:
-
-```yaml
-allow:
-  - object: table:payment_intents
-    reason: status mirrors the payment provider's state machine
-```
-
-Snapshot JSON cannot carry `no-mistakes-disable` comments. Suppress every
-finding for a table with `allow: [{object, reason}]`, where `object` is
-`table:<name>` and `reason` is non-empty. An entry that matches nothing is a
-stale allow entry.
-
-## Related rules
-
-`postgres-table-shape` checks a named table concept's columns and keys.
-This rule looks only for a stored status column sitting beside lifecycle
-timestamps in the same schema catalog.
-
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
-[allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-status-with-lifecycle-timestamps.md).

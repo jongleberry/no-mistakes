@@ -1,3 +1,7 @@
+# `postgres-no-mutable-sql-registry`
+
+## Setup
+
 To catch cross-file SQL identifier registries and unbounded env/config/parameter
 sources, enable `postgres-no-mutable-sql-registry` and
 `postgres-no-unbounded-sql-identifier`. Inherit `importSpecifier` from
@@ -7,10 +11,6 @@ silent.
 `postgres-sql-fragment-escape` reports cross-file writes, rebinds, and namespace
 escapes of exported trusted SQL const fragments and does not change the registry
 rule. See [SQL fragment escapes](postgres-sql-fragment-escape.md).
-
-## Full reference (copied from docs/rules/postgres-no-mutable-sql-registry.md)
-
-# `postgres-no-mutable-sql-registry`
 
 The Node declaration types the legacy `unanalyzableSql` option as
 `PostgresLegacyUnanalyzableSql` (`"fail"`, `"advise"`, or `"ignore"`).

@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/postgres-no-unbounded-sql-identifier.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `postgres-no-unbounded-sql-identifier`
 
 The Node declaration types the legacy `unanalyzableSql` option as

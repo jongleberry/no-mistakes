@@ -1,3 +1,7 @@
+# `postgres-no-test-state-mutation`
+
+## Setup
+
 `postgres-no-test-state-mutation` supports `low` for configured test SQL,
 bounded source helpers, and finite inline Vitest row selections;
 complete banned statements before opaque SQL remain findings, while unknown
@@ -10,10 +14,6 @@ selected project's `postgres` block). It bans schema DDL, `TRUNCATE`,
 `ALTER SYSTEM`, replication-role changes, and `pg_sleep` in executed test SQL.
 Move schema setup into migrations and inject a throwing executor for failure
 tests.
-
-## Full reference (copied from docs/rules/postgres-no-test-state-mutation.md)
-
-# `postgres-no-test-state-mutation`
 
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults

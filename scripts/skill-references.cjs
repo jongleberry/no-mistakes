@@ -9,8 +9,9 @@
 // (copied from docs/rules/<rule>.md)" at the end of a rule file whose hand-written setup passage
 // sits above it. The check fails when a listed copy is missing, stale, or names a docs page that
 // no longer exists, and when a copy on disk is not listed. Add a copy by adding its entry.
-// Links to other bundled copies stay as relative links; every other link to this repository drops
-// to its label text. Nothing else is rewritten: code spans and fences are copied byte for byte.
+// Links to other bundled copies and canonical skill references stay as relative links; every
+// other link to this repository drops to its label text. Nothing else is rewritten: code spans
+// and fences are copied byte for byte.
 // tests/js/skills-self-contained.test.js runs the check, so a docs/ edit fails CI until the copy
 // is regenerated with `--write`.
 const fs = require("node:fs");
@@ -93,7 +94,7 @@ function dropDeadSentences(text) {
 // A backticked path that only exists in the repository would fail the skill's self-containment test.
 const WORDINGS = [["`codebase-intel/README.md`", "codebase-intel/README (fixture)"]];
 
-function rewriteDocCopy(doc, text, targets) {
+function rewriteDocCopy(doc, text, targets, targetExists = () => false) {
   const srcdir = posix.dirname(doc);
   const here = dest(doc);
   const mark = (label, bang) => (bang ? label : S1 + label + S2);
@@ -106,7 +107,7 @@ function rewriteDocCopy(doc, text, targets) {
       if (offset > 0 && /[\w)\]]/.test(str[offset - 1])) return whole;
       if (/^https?:/.test(href)) {
         const u = URLDOC.exec(href);
-        if (u && targets.has(u[1]) && !bang)
+        if (u && (targets.has(u[1]) || targetExists(u[1])) && !bang)
           return `[${label}](${relLink(here, u[1])}${u[2] || ""})`;
         if (href.includes(MAIN)) return mark(label, bang);
         return whole;
@@ -117,7 +118,7 @@ function rewriteDocCopy(doc, text, targets) {
       ];
       let tgt = posix.normalize(posix.join(srcdir, pathPart));
       if (tgt.startsWith("docs/docs/")) tgt = tgt.slice(5);
-      if (!bang && targets.has(tgt))
+      if (!bang && (targets.has(tgt) || targetExists(tgt)))
         return `[${label}](${relLink(here, tgt)}${anchor ? `#${anchor}` : ""})`;
       return mark(label, bang);
     });
@@ -159,7 +160,9 @@ function check(manifest, io) {
       continue;
     }
     const current = io.readCopy(file);
-    const body = rewriteDocCopy(doc, source, targets);
+    const body = rewriteDocCopy(doc, source, targets, (target) =>
+      io.readCopy(copyPath(target)) !== null,
+    );
     let expected = header(doc) + body;
     if (current === null) {
       // A missing section copy has lost its hand-written setup passage, which cannot be regenerated.

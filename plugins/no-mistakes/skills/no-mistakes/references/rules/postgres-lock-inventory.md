@@ -1,4 +1,6 @@
-# PostgreSQL lock inventory
+# `postgres-lock-inventory`
+
+## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper
 names, and SQL files. `baselineFile` defaults to
@@ -43,10 +45,6 @@ uncertainty options.
 Use `await postgresLockInventory({ root, config, writeBaseline: false })` for
 repeated in-process inventory queries. Ordinary `check()` and
 `analyzeProject({ reports: [{ type: "check" }] })` expose the rule findings.
-
-## Full reference (copied from docs/rules/postgres-lock-inventory.md)
-
-# `postgres-lock-inventory`
 
 Opt-in inventory of configured PostgreSQL lock sites. It counts lock syntax at
 configured executors and configured TypeScript/SQL helper functions, including
@@ -241,4 +239,4 @@ Combine this inventory with
 comment on every lock site,
 [`postgres-lock-written-rows-only`](postgres-lock-written-rows-only.md) to review
 row-lock targets and transaction ownership, and
-`postgres-lock-ordering` to check acquisition order.
+[`postgres-lock-ordering`](postgres-lock-ordering.md) to check acquisition order.

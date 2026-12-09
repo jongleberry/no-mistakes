@@ -96,6 +96,33 @@ test("skill markdown only references documents inside its own skill directory", 
       `use an absolute URL for upstream docs instead:\n${violations.join("\n")}`,
   );
 });
+
+test("PostgreSQL rule references do not navigate to the web", () => {
+  const rulesDir = join(
+    repoRoot,
+    "plugins",
+    "no-mistakes",
+    "skills",
+    "no-mistakes",
+    "references",
+    "rules",
+  );
+  const violations = [];
+  for (const name of readdirSync(rulesDir)) {
+    if (!name.startsWith("postgres-") || !name.endsWith(".md")) continue;
+    const file = join(rulesDir, name);
+    const content = readFileSync(file, "utf8");
+    for (const match of content.matchAll(/\]\((https?:\/\/[^)\s]+)/g)) {
+      violations.push(`${relative(repoRoot, file)}: ${match[1]}`);
+    }
+  }
+  assert.deepEqual(
+    violations,
+    [],
+    `PostgreSQL rule references must be self-contained; keep the cited fact in the reference instead of linking out:\n${violations.join("\n")}`,
+  );
+});
+
 test("bundled copies of docs pages match docs/", () => {
   const { checkRepository } = require("../../scripts/skill-references.cjs");
   const { problems } = checkRepository();
@@ -105,6 +132,24 @@ test("bundled copies of docs pages match docs/", () => {
     [],
     `Bundled copies must match docs/. Regenerate them with \`node scripts/skill-references.cjs --write\`, do not hand-edit them:\n${lines.join("\n")}`,
   );
+});
+
+test("bundled copies keep links to canonical rule references", () => {
+  const { check, header } = require("../../scripts/skill-references.cjs");
+  const copy = "plugins/no-mistakes/skills/no-mistakes/references/docs/a.md";
+  const reference = "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-a.md";
+  const body = `${header("docs/a.md")}# Title\n\nSee [the rule](../rules/postgres-a.md).\n`;
+  const io = {
+    readDoc: (doc) =>
+      doc === "docs/a.md" ? "# Title\n\nSee [the rule](./rules/postgres-a.md).\n" : null,
+    readCopy: (file) => ({ [copy]: body, [reference]: "# canonical\n" })[file] ?? null,
+    listCopyFiles: () => [
+      [copy, body],
+      [reference, "# canonical\n"],
+    ],
+  };
+
+  assert.deepEqual(check([{ doc: "docs/a.md", kind: "pure" }], io), []);
 });
 
 test("the copy check flags a title edit, a missing source, a missing copy, and an unlisted copy", () => {

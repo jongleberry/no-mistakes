@@ -9,6 +9,62 @@ fn documented_rule_ids(root: &Path) -> BTreeSet<String> {
     ids
 }
 
+fn skill_reference(root: &Path, rule_id: &str) -> String {
+    let path = root.join(format!(
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/{rule_id}.md"
+    ));
+    assert!(path.exists(), "missing skill reference {}", path.display());
+    read(&path)
+}
+
+fn assert_postgres_doc_split(root: &Path, rule_id: &str, body: &str, file: &str) {
+    let lowercase_body = body.to_ascii_lowercase();
+    for (section, markers) in [
+        ("why and when", &["## why and when"][..]),
+        (
+            "behavior",
+            &["## what it catches", "## what it requires"][..],
+        ),
+        (
+            "valid example",
+            &["## valid example", "compliant example:"][..],
+        ),
+        ("counterexample", &["counterexample"][..]),
+    ] {
+        assert!(
+            markers.iter().any(|marker| lowercase_body.contains(marker)),
+            "{file} needs {section} guidance"
+        );
+    }
+    for forbidden in ["rules:\n", "```yaml", "no-mistakes-disable"] {
+        assert!(
+            !lowercase_body.contains(forbidden),
+            "{file} keeps how-to content marked by {forbidden}"
+        );
+    }
+    for heading in ["## fix", "## suppression", "## options"] {
+        assert!(
+            !lowercase_body.contains(heading),
+            "{file} keeps a {heading} section"
+        );
+    }
+
+    let reference = skill_reference(root, rule_id).to_ascii_lowercase();
+    for (contract, needle) in [
+        ("configuration", "rules:"),
+        ("fix", "fix"),
+        ("suppression", "suppression"),
+        ("options", "options"),
+        ("defaults", "default"),
+        ("effort", "effort"),
+    ] {
+        assert!(
+            reference.contains(needle),
+            "{rule_id} skill reference needs {contract} guidance"
+        );
+    }
+}
+
 #[test]
 fn no_mistakes_rules_have_docs() {
     let root = repo_root();
@@ -23,6 +79,10 @@ fn no_mistakes_rules_have_docs() {
             body.contains(&format!("# `{rule_id}`")),
             "{file} needs a rule title"
         );
+        if rule_id.starts_with("postgres-") {
+            assert_postgres_doc_split(&root, &rule_id, &body, &file);
+            continue;
+        }
         assert!(
             body.contains("rules:"),
             "{file} needs configuration guidance"
@@ -168,7 +228,14 @@ fn rule_docs_use_supported_option_examples() {
     ];
 
     for (file, required, forbidden) in cases {
-        let body = read(&root.join("docs/rules").join(file));
+        let path = if file.starts_with("postgres-") {
+            root.join(format!(
+                "plugins/no-mistakes/skills/no-mistakes/references/rules/{file}"
+            ))
+        } else {
+            root.join("docs/rules").join(file)
+        };
+        let body = read(&path);
         for needle in required {
             assert!(body.contains(needle), "{file} missing `{needle}`");
         }

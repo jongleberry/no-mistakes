@@ -6,13 +6,13 @@ and add names. Setting both options is a configuration error. When a replacement
 omits a default name imported from `importSpecifier` and called in scoped files,
 `check` emits a configuration warning naming the rule or project, the omitted
 name, an example call site, and the fix. See
-[executor selection](../configuration/rules.md#postgresql-executor-selection).
+[executor selection](../docs/configuration/rules.md#postgresql-executor-selection).
 `excludeExecutorNames: [query]` removes names after replacement or default-plus-extra
 selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
 module and called in scoped files.
 
-`unanalyzableSql: advise` reports non-failing residual advisories; `--include-sql-verdicts` adds [per-subcheck SQL verdicts](../postgres-sql-verdicts.md).
+`unanalyzableSql: advise` reports non-failing residual advisories; `--include-sql-verdicts` adds [per-subcheck SQL verdicts](../docs/postgres-sql-verdicts.md).
 
 `include` / `exclude` select source files (empty include means all files).
 `sqlInclude` defaults to `**/*.sql`. `scanEmbedded` defaults to `true`.
@@ -28,8 +28,7 @@ write (default `{}`). `unanalyzableSql` defaults to `fail` (`fail`, `ignore`, or
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error. `extraExecutorNames` alone selects `[query, read, write]` plus those extras.
 Set `importSpecifier` to your database module or list `executorNames` explicitly.
 Use `executorNames: []` without a module to select no executor calls and retain
-SQL-file/native-SQL analysis where supported. See the
-[executor migration](../migrations/explicit-postgres-executors.md).
+SQL-file/native-SQL analysis where supported.
 
 | Option            | Default                                                      | Behavior                                                                            |
 | ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
@@ -57,4 +56,4 @@ A configured module enables `.query` only for proven executor receivers.
 Explicit `executorNames: [query]` without a module enables broad member matching.
 A configured module also recognizes
 its transaction helpers. Native SQL and recovered SQL-builder fragments retain
-their existing scopes. See [the migration notes](../migrations/explicit-postgres-executors.md).
+their existing scopes.

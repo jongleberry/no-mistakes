@@ -1,11 +1,11 @@
+# `postgres-sql-statement-policy`
+
+## Setup
+
 For other statement policies, configure `postgres-sql-statement-policy` with
 `bannedStatements`, `bannedSettings`, or `bannedClauses`. Use
 `bannedClauses: [create-extension-version, drop-cascade]` to ban version pins
 and cascading drops. `sqlInclude` selects raw SQL files.
-
-## Full reference (copied from docs/rules/postgres-sql-statement-policy.md)
-
-# `postgres-sql-statement-policy`
 
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
@@ -388,7 +388,7 @@ name is a configuration error.
 Clause coverage excludes `ALTER EXTENSION ... UPDATE TO`, `DROP OWNED ... CASCADE`,
 and multi-name `DROP DOMAIN ... CASCADE`. `CREATE EXTENSION ... CASCADE` installs
 required extensions and falls outside the cascading-drop policy. See
-[PostgreSQL's `CREATE EXTENSION` documentation](https://www.postgresql.org/docs/17/sql-createextension.html).
+PostgreSQL's `CREATE EXTENSION` documentation.
 
 The rule reports a matched clause once per statement at the statement's start
 with target `clause:<name>`. It checks SQL files selected by `sqlInclude` and
@@ -498,8 +498,8 @@ SQL recovered from an imported helper is reported in the helper's module at the 
 
 ## Related rules
 
-`postgres-no-add-column` governs migration column
-shape; `postgres-constraint-validate`
+[`postgres-no-add-column`](postgres-no-add-column.md) governs migration column
+shape; [`postgres-constraint-validate`](postgres-constraint-validate.md)
 checks phased constraint rollout.
 
 With `unanalyzableSql: advise`, opaque or parse-failed SQL produces one residual

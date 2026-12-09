@@ -83,7 +83,7 @@ pub struct SqlBoundItem {
     pub nonnull_columns: Vec<String>,
     /// Columns of unquoted `lower`, `upper`, or one-argument `btrim`.
     /// Sound only for a text-family catalog column.
-    /// See docs/rules/postgres-bounded-statements-proof.md.
+    /// See plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md.
     pub strict_nonnull_columns: Vec<String>,
     /// Number of disjunctive alternatives; every alternative must complete a unique key.
     pub pin_alternatives: usize,

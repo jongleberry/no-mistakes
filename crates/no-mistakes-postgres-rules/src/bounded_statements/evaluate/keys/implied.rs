@@ -1,6 +1,6 @@
 //! Column equality fixes an allowlisted immutable expression of that column.
 //! Recognized functions and cast families are listed in
-//! `docs/rules/postgres-bounded-statements-proof.md`.
+//! `plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md`.
 use no_mistakes_postgres_engine::CatalogTable;
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{

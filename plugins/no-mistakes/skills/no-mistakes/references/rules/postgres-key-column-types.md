@@ -1,13 +1,13 @@
+# `postgres-key-column-types`
+
+## Setup
+
 To enforce primary-key and foreign-key column types, configure the
 `postgres-key-column-types` rule with a nonempty `allowedTypes` list and supply
 live evidence (`--connection-env` / `connectionEnv`) or `schemaCatalogPath`. Add
 `allowEnumTypes: true` only when enum keys are intentional. Exceptions use
 reasoned allow entries for the exact `constraint:<table>.<constraint>` target;
 stale targets are reported.
-
-## Full reference (copied from docs/rules/postgres-key-column-types.md)
-
-# `postgres-key-column-types`
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
@@ -137,8 +137,8 @@ renamed or removed constraint makes the entry stale and reports it.
 
 ## Related rules
 
-`postgres-fk-index` checks whether foreign keys have
-supporting indexes. `postgres-array-columns` checks
+[`postgres-fk-index`](postgres-fk-index.md) checks whether foreign keys have
+supporting indexes. [`postgres-array-columns`](postgres-array-columns.md) checks
 array-valued columns.
 
 Stale allow reporting retains this rule's established diagnostic messages and

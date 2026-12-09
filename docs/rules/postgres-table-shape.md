@@ -1,64 +1,5 @@
 # `postgres-table-shape`
 
-A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
-
-Tables whose names match a configured pattern must have that concept's columns,
-primary-key types, and triggers. A banned name is reported even when no shape
-matches. `schemaCatalogPath` or a live connection (`check --connection-env <NAME>`
-or the Node API `connectionEnv`) supplies catalog evidence (and can supplement
-migration SQL); with a migration scope (`postgresCatalog.sqlInclude` or project
-PostgreSQL `sqlInclude`) and no catalog, the rule runs when migration replay
-supplies sufficient evidence and otherwise skips with a warning; with neither a
-catalog nor a migration scope, omitting `schemaCatalogPath` is a configuration
-error (exit 2). See the
-[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-With only `schemaCatalogPath` set, `shapes` and `bannedTablePatterns`
-default to empty and the rule reports nothing.
-
-```yaml
-rules:
-  - rule: postgres-table-shape
-    scope: repository
-    options:
-      schemaCatalogPath: db/schema.json
-      shapes:
-        - name: revision-history
-          tablePattern: '_revisions$'
-          requiredColumns:
-            - { name: id, type: uuid, nullable: false }
-            - { namePattern: '_id$', foreignKey: true }
-            - { name: revised_by_id, type: uuid, foreignKey: true, onDelete: 'set null' }
-            - { name: changes, type: jsonb, nullable: false }
-          forbiddenColumns: [updated_at, deleted_at]
-          requiredTriggers:
-            - { function: fn_reject_mutation, timing: before, events: [update, delete] }
-        - name: article-votes
-          tablePattern: '^article_votes$'
-          requiredColumns:
-            - { name: user_id, type: uuid, nullable: false, foreignKey: true, references: [users], onDelete: cascade }
-            - { name: score, type: smallint, nullable: false }
-        - name: comment-votes
-          tablePattern: '^comment_votes$'
-          requiredColumns:
-            - { name: user_id, type: uuid, nullable: false, foreignKey: true, references: [users], onDelete: cascade }
-            - { name: score, type: smallint, nullable: false }
-        - name: content-votes
-          tablePattern: '^content_votes$'
-          requiredColumns:
-            - { name: user_id, type: uuid, nullable: false, foreignKey: true, references: [users], onDelete: cascade }
-            - { name: score, type: smallint, nullable: false }
-          forbiddenColumns: [target_table]
-        - name: report-export-cursors
-          tablePattern: '^report_export_cursors$'
-          primaryKeyTypes: [enum]
-        - name: sync-cursors
-          tablePattern: '^sync_cursors$'
-          primaryKeyTypes: [uuid]
-      bannedTablePatterns:
-        - pattern: '_(history|change_logs|audit_logs)$'
-          message: use a *_revisions table
-```
-
 ## Why and when
 
 Teams settle on one shape per concept: `_revisions` tables store `changes jsonb`
@@ -78,17 +19,6 @@ A matching table passes when its comment contains any configured token as a
 case-sensitive, whitespace-delimited word. For example, `Owner: worker`
 does not match the single token `owner:worker`, but `Batch owner:worker` does.
 Use a reasoned `allow` entry for an intentional exception.
-
-```yaml
-shapes:
-  - name: worker-lease
-    tablePattern: '.'
-    matchColumns: [lease_token, lease_expires_at]
-    commentReasonTokens: ['owner:worker']
-  - name: persistent-cursor
-    tablePattern: '_cursors$'
-    commentReasonTokens: ['owner:scheduler']
-```
 
 Here a table with both lease columns needs a comment such as
 `COMMENT ON TABLE jobs IS 'owner:worker';`. A table with one lease column
@@ -126,58 +56,6 @@ A blank `type` is a configuration error.
 A non-empty rule `message` replaces the text of policy findings and keeps the catalog path and locator. Stale allow-entry diagnostics retain their specific text.
 
 Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
-
-## Options and defaults
-
-The loader rejects unknown keys in `shapes` entries and their column and trigger
-requirements.
-
-`schemaCatalogPath` is optional when a live connection or migration scope is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
-(with neither a catalog nor a migration scope, omitting it is a configuration
-error, exit 2). `shapes` defaults to `[]`. Each shape `name`
-is required and unique. `tablePattern` is a required regex. A required column
-has exactly one of `name` or `namePattern`. `references: []` is an error.
-`onDelete` is `cascade`, `restrict`, `set null`, `set default`, or `no action`.
-`primaryKeyTypes` defaults to `[]`; an empty string in the list is an error.
-`forbiddenColumns` and `requiredTriggers` default to `[]`.
-`matchColumns` and `commentReasonTokens` default to `[]`. Match column names
-must contain a character other than whitespace. Reason tokens must be nonempty and contain no whitespace.
-`bannedTablePatterns` defaults to `[]`; an empty message or invalid regex is
-an error. `allow` defaults to `[]`.
-
-### Default-only range partitions
-
-Set `matchDefaultOnlyRangePartition: true` to select range-partitioned
-parents whose only direct child is the default partition. Combine it with
-`commentReasonTokens` to require a retention owner or another reviewed
-reason. Tables without partitions or with a separate bounded child stay
-outside this shape.
-
-```yaml
-shapes:
-  - name: retention
-    tablePattern: '_events$'
-    matchDefaultOnlyRangePartition: true
-    commentReasonTokens: ['owner:retention']
-```
-
-Generate a complete schema catalog with `physicalPartition.defaultOnly`
-metadata. The rule reports a regeneration diagnostic for selected range
-parents in older catalogs. A reasoned allow entry documents an exception.
-
-### Duplicate column sets
-
-Set `reportDuplicateColumnSets: true` on a shape to compare the column names
-of matching logical tables. Column order and types do not affect the comparison.
-The option defaults to `false`.
-
-For example, set the option on a shape with `tablePattern: '_cursors$'`
-to flag duplicate cursor-table layouts. Run it in an advisory application.
-The catalog records current tables, so the check reports every table in a
-duplicate group. Use a reasoned `allow` entry for any existing table you have
-reviewed. Allowed tables still serve as comparison peers for new tables.
-Consolidate duplicate bookkeeping tables when their retention and ownership needs permit it.
 
 ## Valid example
 
@@ -246,7 +124,6 @@ matches no shape and no banned pattern. `article_votes` has `user_id uuid`
   "enums": { "report_types": { "values": ["daily", "monthly"] } }
 }
 ```
-
 
 ## Counterexample
 
@@ -422,126 +299,4 @@ reject trigger.
 }
 ```
 
-
-## Fix
-
-Add the missing column, foreign key, trigger, or primary-key type the shape
-names, or rename the table onto the pattern that matches how it is actually
-built. Drop forbidden columns such as `updated_at` on an append-only table.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
-
-### Unanalyzable inputs
-
-An unreadable, empty, or invalid JSONC catalog is a hard error. Ordinary shape
-checks use the catalog's structured entries. With `reportDuplicateCountOwners`,
-the rule also parses catalog trigger functions and view definitions. An
-unresolvable trigger, unsupported trigger body or language, scalar or
-table-valued function call, write to an unresolved relation, or write through a
-view whose affected base table and columns cannot be proven produces an
-advisory on the trigger and suppresses count ownership recommendations for
-that catalog. An unparseable regular view produces an advisory on the view
-and is skipped. These advisories use the count ownership option's advisory
-severity. The repository-level `unanalyzable` default does not change it.
-
-## Suppression
-
-For an intentional exception, add an entry under the rule's `options.allow`:
-
-```yaml
-allow:
-  - object: table:vendor_sync_history
-    reason: Mirror of a vendor table; shape owned by the vendor
-```
-
-Snapshot JSON cannot carry `no-mistakes-disable` comments. Suppress every
-finding for a table with `allow: [{object, reason}]`, where `object` is
-`table:<name>` and `reason` is non-empty. An entry that matches nothing is a
-stale allow entry.
-
-## Related rules
-
-`postgres-column-requires-trigger` matches one trigger to one column.
-`postgres-required-comments` reads comments from the same catalog. This rule
-checks the whole table shape: columns, keys, triggers, and banned names.
-
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
-[allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
-
-A column exception that identifies multiple catalog columns is stale. The
-matching findings remain visible.
-
-## Catalog usage
-
-Use `sqlInclude` to select production SQL files, excluding schema and tests,
-then set `reportUnreferencedObjects` or `reportWriteOnlyColumns`. Application
-`include` and `exclude` select the catalog path. `sqlInclude` selects SQL from
-the application’s repository or project file inventory. Use
-`severity: advisory` to review findings without failing the check.
-
-- `reportUnreferencedObjects` reports tables, columns, enum types, and SQL
-  function names absent from the selected standalone SQL. An enum reference
-  must be explicit, such as a cast. Trigger functions are attached through the
-  catalog and are excluded. Positional inserts and imports with no column
-  list conservatively retain the target table’s columns for this check. A common table expression can hide a
-  catalog table of the same name within its query scope.
-- `reportWriteOnlyColumns` reports named writes with no observed read in the
-  selected SQL, catalog views, or static SQL routine bodies. An ambiguous
-  column name is treated conservatively. Column reads are matched by name,
-  including qualified reads. Wildcards and whole-row expressions protect the
-  columns of their bound relations. A `NATURAL JOIN` protects both sides of
-  the join because the database can read any same-named column. `JOIN ...
-  USING` columns count as reads in `SELECT`, `UPDATE ... FROM`, and
-  `DELETE ... USING`. An `ORDER BY` name that matches a select-list output
-  alias, and a `name => value` argument label, are not column reads.
-  A `PREPARE` parameter type and `EXECUTE` argument expressions count as
-  references. Routines with a SQL-standard `BEGIN ATOMIC` or `RETURN` body
-  default to `sql` when they omit `LANGUAGE`.
-  A `sql` or `plpgsql` routine whose body is missing from the catalog or
-  fails to parse fails the check with "could not verify column reads in
-  function" rather than reporting advisories the routine might contradict.
-  Fix the routine definition, or turn the option off.
-
-Both checks count references and writes to a partition toward all of its
-logical partition ancestors. Wildcard reads also cover all of those ancestors.
-
-Set an exact catalog-object entry in `allow` for a preserved audit column or
-an object whose caller lives outside the selected SQL scope.
-
-## Parent discriminant triggers
-
-Set `reportDiscriminantTriggers: true` in a catalog application to review row-level
-`BEFORE INSERT` and `BEFORE UPDATE` triggers that reject a row with one
-`IF NOT EXISTS` lookup. The lookup must compare the parent `id` to
-`NEW.<column>` and one parent column to a literal. The rule requires a
-single `RAISE EXCEPTION` with a literal message on failure and `RETURN NEW` on success.
-
-Where a composite foreign key can preserve the same invariant, reference
-`(parent_id, kind)` and constrain the child's kind with a `CHECK`. Review
-nullability and the timing of constraint enforcement before migrating. A
-trigger with a reviewed reason can use its `trigger:<table>.<name>` key in
-`allow`.
-
-## Insert counters and grouped views
-
-Set `reportDuplicateCountOwners: true` on an application with `severity: advisory`
-to find overlap between an insert-maintained counter and a regular view. The check follows an
-`AFTER INSERT FOR EACH ROW` trigger that increments a column
-on a schema-qualified parent table by one through a validated,
-non-deferrable foreign key. Counter tables whose partition or inheritance ancestors are missing from the catalog are skipped. Indirect writes through simple updatable views (including aliased columns, wildcards, and nested updatable views; view `INSTEAD OF` triggers are not yet exported in the catalog), retained partition leaves and partitioned parents, and inheritance ancestors or children (respecting `ONLY` and `INSERT` when propagating downward) are attributed to the affected base table and columns. It
-looks for an unconditional `count(*)` grouped by that same foreign key, with
-projections limited to the key and count. A filtered view or a different
-grouping key is a separate count. Materialized views hold counts as of their
-last refresh. The check requires a single writer to the stored count and skips
-advice when a trigger's writes cannot be determined. The counter column must be an integer or numeric type, and the parent table (and its partition relatives, when partitioned) must have no row-level `BEFORE UPDATE` trigger, because such a trigger can cancel the counter update.
-
-Review the counter's meaning and writer coverage before changing either object.
-The views count current rows. The matched trigger counts inserts, so deletes
-and foreign-key updates can make the results diverge. Use a
-`column:<table>.<column>` allow entry when the overlap is intentional.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-table-shape.md).

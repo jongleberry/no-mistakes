@@ -1,38 +1,5 @@
 # `postgres-sql-fragment-escape`
 
-Flags a cross-file write, rebind, or namespace escape of an exported SQL
-fragment. The fragment is a module-level immutable `const` whose initializer is
-an interpolation-free trusted SQL tag, and whose name is exported. The finding
-is the escape site: the call, export, or binding that writes, rebinds, or
-passes the fragment outside an `.append(...)` argument.
-
-`postgres-no-executor-adapter` still proves append chains inside one file. This
-rule reads prepared TypeScript facts. When the canonical import graph was
-built, it uses recorded import targets. It does not re-parse files and it does
-not join SQL identifier interpolation. There is no autofix.
-
-```yaml
-rules:
-  - rule: postgres-sql-fragment-escape
-    scope: repository
-    options:
-      trustedSqlTags:
-        - module: "@example/sql"
-          name: default
-```
-
-`trustedSqlTags` is the only rule option. The default is an empty list, and an
-empty list reports nothing. The loader rejects entries with a blank `module`
-or `name` before analysis.
-`name: default` matches a default import of that module, including
-`import sql from "@example/sql"`. A bare name matches a named import. `module`
-matches that specifier or a subpath under it. `include` and `exclude` are the
-shared path filters and are not options of this rule. They select both findings
-and gaps. A gap for a file outside that filter is omitted, including when an
-included file imports the excluded file. A project `postgres`
-block can supply `trustedSqlTags`; do not restate them on the rule when it
-does.
-
 ## Why and when
 
 An imported fragment that is only passed to `.append(...)` looks static in the
@@ -83,44 +50,6 @@ facts are absent or opaque, slicing call and declarator windows to align
 recorded call offsets and detect unrecorded direct `import()` / `require()`
 specifiers, and extracting computed member keys in dynamic call/append
 expressions.
-
-## Wall time
-
-Measured on 2026-11-20 on one machine. This is a point-in-time comparison,
-not a performance budget. The two runners do not perform equivalent analyses:
-Typed ESLint constructs a full TypeScript typechecked program and requests
-semantic diagnostics across the project and TypeScript library, whereas
-`no-mistakes check` runs AST and prepared-fact checks without a TypeScript
-typechecker. The tree is 301 TypeScript files: one tag module
-and 300 modules that default-import it, export an interpolation-free tagged
-template, and call `.append` on that export. The check config sets
-`trustedSqlTags` to that module's default export. Each runner discards one
-warmup and keeps the median of the next three wall-clock samples. Times below
-are seconds, rounded to the nearest millisecond.
-
-Typed ESLint is ESLint 10.14.0, `@typescript-eslint/parser` 8.72.2, and
-TypeScript 6.0.3, with the parser project service enabled. A local rule reads
-the program's source-file list once (364 files, including the TypeScript
-library) and requests semantic diagnostics for every file, so the run builds
-a typed program. The command is `eslint --config eslint.config.mjs src`.
-
-The Rust sample is a release build of
-`no-mistakes check --root <tree> --config <tree>/.no-mistakes.yml --format json`
-on the same tree after the ESLint config is removed, so the inventory is the
-TypeScript sources. That run reports 300 findings and no `incomplete` entries.
-
-| Runner | Warmup | Samples | Median |
-| --- | --- | --- | --- |
-| Typed ESLint | 0.639 | 0.627, 0.625, 0.644 | 0.627 |
-| Rust `check` | 0.028 | 0.027, 0.025, 0.026 | 0.026 |
-
-The Rust median is lower on this tree.
-
-Literal `require.resolve()` calls return paths and do not seed a module namespace.
-The extractor records their kind at the call offset, including named loaders.
-Comment and quoted-text lookalikes do not create module-load gaps. A missing
-static specifier fact includes a no-substitution template literal, matching
-the extractor's literal forms.
 
 ## What it catches
 
@@ -252,27 +181,4 @@ export function extend(extra: unknown) {
 The first escape is `widgetColumns.append`. The second disproves every exported
 interpolation-free fragment of `./widget-columns`.
 
-## Fix
-
-Keep the fragment in the file that appends it, or stop writing, rebinding, and
-re-exporting it. Pass a fresh tagged template to `.append` instead of mutating
-the shared constant. Do not pass the module namespace to `Object.assign`,
-`Object.values`, or `Reflect`.
-
-## Suppression
-
-```ts
-// no-mistakes-disable-next-line postgres-sql-fragment-escape
-widgetColumns.append(extra);
-```
-
-`no-mistakes-disable-file postgres-sql-fragment-escape` suppresses the whole
-file. Suppress the escape site, not the consumer that only appends the fragment.
-
-## Related rules
-
-[`postgres-no-executor-adapter`](../eslint-rules/postgres-no-executor-adapter.md)
-proves same-file append chains and reports `!` and `as` assertions.
-[`postgres-no-mutable-sql-registry`](postgres-no-mutable-sql-registry.md)
-reports member writes that reach a SQL identifier interpolation. This rule does
-not replace either check.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-fragment-escape.md).

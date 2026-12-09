@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/postgres-sql-fragment-escape.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `postgres-sql-fragment-escape`
 
 Flags a cross-file write, rebind, or namespace escape of an exported SQL
@@ -270,6 +268,12 @@ widgetColumns.append(extra);
 
 `no-mistakes-disable-file postgres-sql-fragment-escape` suppresses the whole
 file. Suppress the escape site, not the consumer that only appends the fragment.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`.
 
 ## Related rules
 

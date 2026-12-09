@@ -67,7 +67,7 @@ pagination (use cursor pagination), and
 [`postgres-no-test-state-mutation`](docs/rules/postgres-no-test-state-mutation.md)
 bans test-executed schema and server-state changes, plus `pg_sleep`, within
 explicitly selected tests and helpers.
-[`postgres-sql-shape-policy`](docs/rules/postgres-sql-shape-policy-banned-functions.md)
+[`postgres-sql-shape-policy`](docs/rules/postgres-sql-shape-policy.md)
 with `banned-function-call` can ban `uuidv7()` calls inside `WHERE`, `JOIN ON`,
 and `HAVING` predicates, so the key is compared against a stable bound computed
 once per statement.

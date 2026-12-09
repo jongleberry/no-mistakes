@@ -1,14 +1,14 @@
+# `postgres-sql-shape-policy`
+
+<!-- cspell:ignore uuidv -->
+
+## Setup
+
 To ban SQL sleeps or another configured function family, enable
 `postgres-sql-shape-policy` with `bannedShapes: [banned-function-call]` and a
 nonempty `shapeOptions.bannedFunctionCall.functions` list. Calls in expressions,
 CTEs, subqueries, and recoverable PL/pgSQL bodies use the same prepared facts.
 Configure `trustedSqlTags` for custom named SQL tag imports.
-
-## Full reference (copied from docs/rules/postgres-sql-shape-policy.md)
-
-<!-- cspell:ignore uuidv -->
-
-# `postgres-sql-shape-policy`
 
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
@@ -296,7 +296,6 @@ boolean cast passes, as does `COUNT(DISTINCT ...)`.
 
 The finding target is taken from the enabled `bannedShapes`.
 
-
 Native SQL parse failures selected by this rule remain visible as non-failing
 advisories under `unanalyzableSql: advise`, including when no executor calls
 are selected. Valid sibling statements still receive ordinary rule findings.
@@ -312,7 +311,7 @@ SQL recovered from an imported helper is reported in the helper's module at the 
 ## Related rules
 
 [`postgres-required-predicates`](postgres-required-predicates.md) requires
-relation filters; `postgres-idempotent-insert`
+relation filters; [`postgres-idempotent-insert`](postgres-idempotent-insert.md)
 covers replay-safe INSERT.
 
 See [additional shape coverage](postgres-sql-shape-policy-coverage.md).

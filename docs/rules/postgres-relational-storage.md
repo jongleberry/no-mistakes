@@ -1,4 +1,5 @@
 <!-- cspell:ignore citext -->
+
 # `postgres-relational-storage`
 
 ## Why and when
@@ -14,72 +15,6 @@ reviewed exceptions are parameters. The rule is off until configured. See the
 [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for input selection and skip behavior.
 
-## Options
-
-```yaml
-rules:
-  - rule: postgres-relational-storage
-    scope: repository
-    options:
-      schemaCatalogPath: db/schema.json
-      allowedTypes:
-        - type: citext
-          reason: case-insensitive text from the citext extension
-      encodedIdTypes:
-        - type: user_id
-          reason: prefixed user identifiers stored as text
-      aliases:
-        - object: column:orders.parent_id
-          reason: check keeps the column equal to the primary key
-      opaqueIds:
-        - object: column:orders.token
-          reason: opaque session token, not a row reference
-      opaqueJson:
-        - object: column:orders.note
-          reason: reviewed provider payload
-```
-
-- `schemaCatalogPath` (optional when a live connection or migration scope is
-  configured): repository-relative path to a complete schema
-  catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md).
-  It supplements migration facts (or pass `--connection-env` / Node API
-  `connectionEnv`). Ordering-only catalogs are rejected.
-  Project-targeted rules inherit
-  `schemaCatalogPath` from [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope).
-  Rule `include` and `exclude` select the catalog file. Migration SQL is selected
-  through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`;
-  with a migration scope and no catalog, the rule runs on sufficient migration
-  evidence or skips with a warning; with neither a catalog nor a migration scope,
-  omitting `schemaCatalogPath` is a configuration error (exit 2).
-- `allowedTypes` (optional, default `[]`): `{ type, reason }` entries. `type` is
-  a nonempty scalar (not an array) such as an extension type or a domain.
-  `reason` is nonempty. Duplicate names are compared after normalization
-  (`CIText` and `citext` collide). These entries are not stale-checked.
-- `encodedIdTypes` (optional, default `[]`): the same shape as `allowedTypes`.
-  A scalar column of one of these types is an identifier and needs a foreign
-  key, the same way `uuid` does. The same type may appear in both lists;
-  encoded-id semantics win, so listing `jsonb` here makes it an identifier
-  instead of a JSON review. These entries are not stale-checked.
-- `aliases`, `opaqueIds`, and `opaqueJson` (optional, default `[]`):
-  `{ object, reason }` entries. `object` is `column:<table>.<column>` using the
-  catalog's exact table and column spelling. `reason` is nonempty. Duplicate
-  objects are configuration errors.
-- Application-level `message` replaces the policy text only. Stale and
-  mismatched-alias text stay fixed. The default severity is `error`. Set
-  `severity: advisory` to adopt without failing `check`.
-
-Type names are trimmed, stripped of one leading `pg_catalog.`, stripped of
-repeated trailing `[]`, and stripped of numeric precision such as `(32)`,
-`(10, 2)`, or `(10, -2)`. Unquoted text is lowercased, and unquoted spaces
-collapse to one space. Text inside double quotes keeps its case, spaces, and
-parentheses, so `"char"` does not collapse into `char` or `character`, and a
-quoted mixed-case name stays distinct from its lowercase form.
-A name that starts with `interval` and then ends or continues
-with a space is built in; `intervals` is not. Object references are
-case-sensitive against catalog names. An unquoted identifier in an alias
-expression folds to lowercase before that comparison. A quoted identifier
-matches the catalog name exactly.
-
 ## Valid example
 
 A primary key, a foreign key (including one that is not validated, or a
@@ -90,24 +25,6 @@ copy of a primary or foreign key, and a `CHECK` with a direct `=` to the
 primary key, are quiet only when an `aliases` entry names that column.
 Reviewed tokens and JSON columns are quiet when `opaqueIds` or `opaqueJson`
 names them.
-
-```yaml
-# .no-mistakes.yml
-rules:
-  - rule: postgres-relational-storage
-    scope: repository
-    options:
-      schemaCatalogPath: db/schema.json
-      aliases:
-        - object: column:orders.parent_id
-          reason: check keeps the column equal to the primary key
-      opaqueIds:
-        - object: column:orders.token
-          reason: opaque session token, not a row reference
-      opaqueJson:
-        - object: column:orders.note
-          reason: reviewed provider payload
-```
 
 ```json
 // db/schema.json
@@ -196,18 +113,6 @@ is stale.
 an encoded id with no foreign key, `payload` is `jsonb` without a review, and `kind`
 is not a built-in type, a catalog enum, or an allowed type:
 
-```yaml
-# .no-mistakes.yml
-rules:
-  - rule: postgres-relational-storage
-    scope: repository
-    options:
-      schemaCatalogPath: db/schema.json
-      encodedIdTypes:
-        - type: user_id
-          reason: prefixed user identifiers stored as text
-```
-
 ```json
 // db/schema.json
 {
@@ -231,47 +136,4 @@ rules:
 
 Findings name `column:<table>.<column>` on the column key's catalog line.
 
-## Fix
-
-Give each row reference a foreign key, or replace a `uuid[]` column with a
-child table that has a foreign key to the parent and a foreign key to the
-referenced row. Replace an unknown type
-with a built-in type, an enum declared in the catalog, or an `allowedTypes`
-entry that explains the extension or domain. For a token, cursor, protocol id,
-or audit snapshot that is not a row reference, add an `opaqueIds` entry with a
-reason. For a JSON document that should stay JSON, add an `opaqueJson` entry
-with a reason. For a generated copy of a key, or a `CHECK` whose shape is a
-direct `=` between the column and the primary key, add an `aliases` entry
-with a reason. That shape does not prove the column equals the primary key
-on every row: a `NOT VALID` check skips existing rows, and a null result
-still passes. Remove exceptions that no longer match a reported column. There
-is no automatic fix because choosing the target table and the exception reason
-is a schema decision.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an
-analysis warning (`requested effort low; effective effort max because this rule
-has no low implementation`) and runs the rule at `max`.
-
-## Suppression
-
-`opaqueIds`, `opaqueJson`, and `aliases` default to empty lists. Each entry
-needs an exact `column:<table>.<column>` object and a nonempty `reason`.
-Duplicate entries, objects that are not `column:<table>.<column>`, empty
-reasons, and non-scalar type names are configuration errors. Unused entries are
-reported as stale so exceptions stay current.
-
-Catalog JSONC also supports `no-mistakes-disable-file`,
-`no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.
-Line directives apply to the column key's catalog source line. See
-[suppressions](../configuration/suppressions.md).
-
-## Related rules
-
-- [`postgres-array-columns`](postgres-array-columns.md) flags array columns other than the `uuid[]` relationship this rule reports.
-- [`postgres-json-relation-ids`](postgres-json-relation-ids.md) flags relation ids stored inside JSON values.
-- [`postgres-key-column-types`](postgres-key-column-types.md) controls primary-key and foreign-key column types.
-- [`postgres-polymorphic-target`](postgres-polymorphic-target.md) flags type/id column pairs whose identifier has no foreign key.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-relational-storage.md).

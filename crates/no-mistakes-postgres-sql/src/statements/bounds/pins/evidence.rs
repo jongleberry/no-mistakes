@@ -118,7 +118,7 @@ fn is_literal(expr: &Expr) -> bool {
 }
 
 /// `lower`, `upper`, and one-argument `btrim` yield null when the argument is null.
-/// See docs/rules/postgres-bounded-statements-proof.md.
+/// See plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md.
 fn strict_column(expr: &Expr, resolver: &Resolver) -> Option<(usize, String)> {
     let Expr::Function(function) = unwrap_expr(expr) else {
         return None;

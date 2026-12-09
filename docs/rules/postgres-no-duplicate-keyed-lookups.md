@@ -1,10 +1,5 @@
 # `postgres-no-duplicate-keyed-lookups`
 
-Opt-in and off by default. Reports PostgreSQL statements that look up the same
-target relation more than once on the same normalized key expression within a
-single query — whether through repeated joins, repeated correlated scalar
-subqueries, or a mix of both.
-
 ## Why and when
 
 Repeated joins and independently evaluated correlated scalar subqueries can
@@ -14,85 +9,6 @@ work.
 Enable this rule on query-heavy services and reporting SQL where queries evolve
 over time by tacking on extra `LEFT JOIN` clauses or inline scalar subqueries
 for additional columns from an already-fetched relation.
-
-## Optional whole-row view reads
-
-Configure a complete `schemaCatalogPath`, a live connection
-(`check --connection-env <NAME>` or the Node API `connectionEnv`), or explicit
-`views.plain` and `views.materialized` lists to check plain view joins and
-scalar subqueries (with a migration scope via `postgresCatalog.sqlInclude` and
-no catalog or explicit `views`, the check skips with a warning; with neither a
-catalog nor explicit `views` nor a migration scope, omitting `schemaCatalogPath`
-is a configuration error, exit 2; see the
-[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)).
-The catalog takes precedence over the lists. An unqualified entry or SQL
-reference matches the same view in the catalog's declared schema, or in
-`public` when there is no declared schema. Qualified names retain their schema
-and quoted identifiers retain their case. When classification falls back to
-the lists, equivalent names must agree on whether the view is materialized.
-Tables and materialized views can project, filter, and sort columns as usual.
-
-For a plain view, pass the view alias as the whole row to `to_jsonb(v)`,
-`row_to_json(v)`, or `to_json(v)` and look it up by equality on its ID.
-The rule assumes unqualified calls in these forms resolve to the built-ins.
-Use `pg_catalog.to_jsonb(v)`, `pg_catalog.row_to_json(v)`, or
-`pg_catalog.to_json(v)` when a custom overload is visible.
-Qualifying the call selects the built-in and bypasses the custom overload, which can change the returned JSON. Qualify only when the built-in representation is intended.
-A `COALESCE` key can depend on whether an outer join matched when it reads
-the side that receives NULLs for unmatched rows.
-A separate predicate on a merged join key can constrain a view ID when the
-merge preserves ID equality. The rule can verify this for a peer ID projected
-from an exact numeric literal or cast. It withholds the inference for an
-unknown peer ID type or a floating-point merge that can collapse distinct IDs.
-A view without an alias can use a schema-qualified ID when the qualifier names
-the catalog's default schema.
-The optional formatting argument to `row_to_json` is supported. Use a qualified
-whole-row argument such as `to_jsonb(v.*)` when a view or peer column shares the alias, or when column ownership is
-unknown. When the relation has a column alias list, the
-catalog must show that the view's original ID remains exposed as `id`.
-In a `LATERAL` item, only preceding inputs in the same query can affect the
-whole-row alias binding. Output labels and key dependencies also follow
-parenthesized lateral queries. A row limit on the wrapper can make the inner
-ordering or distinct output affect the key. An implicit `UNNEST` column stays uncertain
-when the rule cannot establish whether the array elements are scalar or composite.
-
-```sql
-SELECT n.id, to_jsonb(v.*)
-FROM notes n LEFT JOIN view_people v ON v.id = n.owner_id;
-```
-
-A column projection, filter, sort, or lookup on a different view column
-reports the relation. This includes extra view columns in `JOIN ... USING` and
-known shared columns in `NATURAL JOIN`. An unqualified read from a nested query
-can resolve to a view in an enclosing query when catalog layouts rule out its
-closer inputs. A schema-qualified column can resolve to a relation written
-without a schema or alias when it matches the default schema.
-
-An existing complete `schemaCatalogPath` can also resolve a bare column
-projected by a view over a derived table. For example, if `view_people` is
-defined as `SELECT * FROM (SELECT id, display_name FROM people) AS view_output`,
-the following lookup reports the individual `display_name` read even with
-`unanalyzable: ignore`.
-
-```sql
-SELECT display_name, to_jsonb(v)
-FROM view_people v WHERE v.id = 42;
-```
-Read the base relations to fetch individual columns
-and preserve the view's relevant expressions, joins, grouping, and required
-predicates. If the rewrite cannot preserve the view's access checks, keep the
-view and use a rule suppression that records the permission boundary.
-
-```sql
-SELECT n.id, p.display_name
-FROM notes n LEFT JOIN people p ON p.id = n.owner_id AND p.deleted_at IS NULL;
-```
-
-Use `views.namePattern` to identify candidate names whose view kind may be
-missing from the catalog and the explicit lists. Such candidates follow the
-`unanalyzable` policy. A pattern on its own is a configuration error. Unqualified column
-references whose ownership cannot be resolved also follow `unanalyzable`.
-Existing rule suppressions apply to view lookups.
 
 ## What it catches
 
@@ -242,52 +158,6 @@ also supply that name.
 Findings point at the duplicate join or scalar subquery and name the line of the
 first lookup.
 
-## Options and defaults
-
-A project can configure `postgres.schemaCatalogPath` for other rules. This
-rule uses the project executor and SQL scope settings.
-
-This rule is off by default and runs only when explicitly configured in
-`.no-mistakes.yml`. Unknown option keys fail early during configuration
-validation (exit 2).
-
-```yaml
-rules:
-  - rule: postgres-no-duplicate-keyed-lookups
-    scope: repository
-    options:
-      include: ["src/**/*.ts"]
-      exclude: ["src/generated/**"]
-      sqlInclude: ["queries/**/*.sql"]
-      importSpecifier: "@example/db"
-      executorNames: [query, read, write]
-      unanalyzable: report
-```
-
-- `include` / `exclude`: glob filters for embedded TS/JS source files.
-- `sqlInclude`: defaults to `[]`, so standalone `.sql` files are not scanned
-  unless explicitly matched.
-- `importSpecifier` / `executorNames` / `extraExecutorNames` /
-  `excludeExecutorNames` / `executorFactoryNames` / `executorTypeNames` /
-  `executorOptionProperties` / `trustedSqlTags`: standard PostgreSQL executor
-  selection. Set `importSpecifier` (or `executorNames`) for embedded TS/JS
-  queries. To scan only standalone `.sql` files selected by `sqlInclude`, set
-  `executorNames: []` with `importSpecifier` unset (or another executor scope
-  that selects no embedded calls); a nonempty `importSpecifier` with
-  `executorNames: []` retains default executor selection. Setting both
-  `executorNames` and `extraExecutorNames` is a configuration error. See
-  [executor selection](../configuration/rules.md#postgresql-executor-selection).
-- `unanalyzable`: shared uncertainty policy (`report`, `advise`, or `ignore`;
-  default `report`). `report` fails on dynamically constructed or unparseable
-  SQL, `advise` emits a non-failing advisory, and `ignore` omits residual
-  diagnostics. Complete statements can still produce findings when another
-  statement in the file cannot be parsed. Legacy `unanalyzableSql` (`fail`, `advise`, `ignore`) is accepted
-  as an alias when `unanalyzable` is not set.
-
-A `projects: [<name>]` entry inherits
-[`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when
-that block is configured. The rule rejects `reportUnmatchedExecutorNames`.
-
 ## Valid example
 
 Combine the lookups into a single join and project every needed column from it:
@@ -328,34 +198,4 @@ LEFT JOIN accounts a1 ON a1.id = o.account_id
 LEFT JOIN accounts a2 ON o.account_id = a2.id;
 ```
 
-## Fix
-
-Verify that the lookup key identifies at most one row (or otherwise preserves
-query cardinality and behavior) before consolidating repeated joins or
-correlated scalar subqueries into a single join projecting every needed column.
-Preserve the original filtering semantics: use `INNER JOIN` when the original
-query excluded rows without a match, and `LEFT JOIN` when unmatched rows should
-remain in the result. For `RIGHT JOIN` and `FULL JOIN`, also verify which
-unmatched target rows survive and how many copies the original query returns.
-
-## Suppression
-
-Use the standard rule suppression directives in both `.sql` (`--`) and TS/JS
-(`//`) files:
-
-- `-- no-mistakes-disable-next-line postgres-no-duplicate-keyed-lookups`
-- `-- no-mistakes-disable-line postgres-no-duplicate-keyed-lookups`
-- `-- no-mistakes-disable-file postgres-no-duplicate-keyed-lookups`
-
-For embedded SQL in TS/JS, use `-- no-mistakes-disable-next-line` on a line
-inside the SQL template, or JS/TS `// no-mistakes-disable-line`,
-`// no-mistakes-disable-next-line`, or `// no-mistakes-disable-file` comments.
-
-## Related rules
-
-- [`postgres-no-offset`](postgres-no-offset.md) flags `OFFSET` pagination in
-  executed PostgreSQL SQL.
-- [`postgres-grouping-not-aggregation`](postgres-grouping-not-aggregation.md)
-  advises on grouping used for deduplication or existence.
-- [`postgres-sql-shape-policy`](postgres-sql-shape-policy.md) flags configured
-  anti-pattern SQL shapes.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-duplicate-keyed-lookups.md).

@@ -1,12 +1,5 @@
 # `postgres-held-client-imported-calls`
 
-Reports calls to helpers in other repository modules that query or connect on
-a node-postgres `Pool` or perform an awaited external call while a client from
-a pool is already held inside a configured transaction callback or a
-straight-line `pool.connect()` / `client.release()` checkout.
-
-This rule is off by default.
-
 ## Why and when
 
 A node-postgres `Pool` lends one client at a time from a fixed set of
@@ -58,25 +51,6 @@ Pool identity tracks `const p = new Pool(...)` bindings where `Pool` comes from
 `pg` or a module listed in `extraModules`, as well as calls to repository pool
 factory functions (including across imports and re-exports) that return
 `new Pool(...)` (distinct pool per call site) or a closed-over module pool.
-
-## What stays quiet
-
-- Callees defined in the same file (owned by the single-file ESLint rules).
-- Callees in external packages, unresolved calls, dynamic or computed callees,
-  and ambiguous call targets (no `unanalyzable` noise).
-- Helpers given a different pool (including a separate `createPool()` call) or
-  closing over a different pool.
-- Helpers given the transaction callback's client parameter (`tx`).
-- Calls after the transaction callback finishes or after `client.release()`.
-- Non-straight-line `pool.connect()` checkouts (for example conditional release,
-  release in a loop, or missing release).
-- Calls to imported external helpers that are not awaited (for example `notify(id)` without
-  `await`).
-- External modules listed in `allowModules` (as well as `pg` and
-  `extraModules`).
-- Calls inside transaction helpers not listed in `transactionHelpers`.
-- Recursive helper cycles that do not query the held pool or perform an external
-  call.
 
 ## Counterexample
 
@@ -192,83 +166,4 @@ export async function loadOrder(id: string) {
 }
 ```
 
-## Options and defaults
-
-```yaml
-rules:
-  - rule: postgres-held-client-imported-calls
-    scope: repository
-    include: ["src/**/*.ts"]
-    exclude: ["src/**/*.test.ts"]
-    options:
-      transactionHelpers:
-        - module: src/tx.ts
-          export: withTransaction
-          poolArgument: 0
-          callbackArgument: 1
-      extraModules:
-        - "@example/pg"
-      externalModules:
-        - "@example/metrics"
-      allowModules:
-        - "openai"
-```
-
-- `transactionHelpers` (default `[]`): array of `{ module, export,
-  callbackArgument, poolArgument }` entries. `module` may be a package specifier
-  (for example `"@example/tx"`) or a repository-relative file path (for example
-  `"src/tx.ts"`), resolved through the import graph and re-exports.
-  `callbackArgument` and `poolArgument` are distinct zero-based argument
-  positions. Straight-line `pool.connect()` / `client.release()` checkouts are
-  tracked even when `transactionHelpers` is empty.
-- `extraModules` (default `[]`): additional module specifiers whose `Pool`
-  export counts like `"pg"`. Modules listed here (and `"pg"`) are never treated
-  as external modules.
-- `externalModules` (default `[]`): additional module specifiers added to the
-  built-in external module list (`bullmq`, `ioredis`, `redis`,
-  `@valkey/valkey-glide`, `@aws-sdk/client-s3`, `openai`). Global `fetch` and
-  `globalThis.fetch` are always external.
-- `allowModules` (default `[]`): module specifiers removed from the external
-  module list.
-
-Unknown option keys, empty `module`/`export`/`extraModules`/`externalModules`/
-`allowModules` entries, duplicate `module`+`export` pairs, or equal
-`callbackArgument` and `poolArgument` values fail configuration validation.
-
-## Fix
-
-Pass the held transaction client (`tx`) into the imported helper so it runs on
-the already checked-out connection, or move the helper call (especially awaited
-external calls) outside the transaction callback or after `client.release()`.
-
-## Suppression
-
-Use standard `no-mistakes` suppression directives with the rule ID:
-
-```ts
-// no-mistakes-disable-next-line postgres-held-client-imported-calls
-await loadLines(pool, id);
-
-return loadLines(pool, id); // no-mistakes-disable-line postgres-held-client-imported-calls
-```
-
-Or suppress an entire file:
-
-```ts
-// no-mistakes-disable-file postgres-held-client-imported-calls
-```
-
-## Effort and analysis
-
-Enabling `postgres-held-client-imported-calls` adds cross-module call and
-value-flow facts to the shared request-scoped dependency graph. Per-callable
-summaries are computed once bottom-up and memoized across the request.
-
-## Related rules
-
-- [`postgres-no-pool-query-while-holding-client`](../eslint-rules/postgres-no-pool-query-while-holding-client.md)
-  covers same-file pool queries and checkouts in ESLint.
-- [`postgres-no-external-call-while-holding-client`](../eslint-rules/postgres-no-external-call-while-holding-client.md)
-  covers same-file awaited external calls while holding a client in ESLint.
-- [`queue-no-enqueue-in-transaction`](queue-no-enqueue-in-transaction.md)
-  rejects durable queue publishes inside a transaction callback.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-held-client-imported-calls.md).

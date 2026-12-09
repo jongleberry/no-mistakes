@@ -335,8 +335,24 @@ names that product, including a materialized-body finding. The proof skips a sta
 bound already accepts. An allow entry the proof replaces entirely is reported
 once, on that entry in the rules file.
 
-For `postgres-explicit-columns`, declare concrete names of generated tables
-with `postgresCatalog.runtimeTables`. Each entry supplies a full-name regular
-expression and a parent or template table from migration SQL. This lets the
-rule check column count without a catalog file.
-[Runtime-generated tables](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/README.md#runtime-generated-tables)
+### Runtime-generated tables
+
+To check column counts with `postgres-explicit-columns`, declare generated
+tables in `postgresCatalog.runtimeTables` and include the migration that
+defines their parent or template.
+
+```yaml
+postgresCatalog:
+  sqlInclude: [db/migrations/**/*.sql]
+  runtimeTables:
+    - pattern: 'public\.events_[0-9]{6}'
+      template: public.events
+```
+
+Each `pattern` is a Rust regular expression matched against the entire
+normalized SQL relation name. Use qualified references such as
+`public.events_202601` with a qualified pattern. The `template` names the
+parent or template table whose columns the generated tables share. A runtime
+reference needs exactly one matching declaration and a complete template
+column inventory. Unresolved references follow the rule's configured
+`unanalyzable` policy.

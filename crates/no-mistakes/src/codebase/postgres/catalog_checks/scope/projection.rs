@@ -47,12 +47,17 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
     live: bool,
     facts: &CheckFactMap,
 ) -> Result<Option<Scope>> {
-    let path = options.schema_catalog_path.trim().to_owned();
+    let mut path = options.schema_catalog_path.trim().to_owned();
     if !live && !path.is_empty() {
         if !selects_saved_catalog(root, config, rule, &path)? {
-            return Ok(None);
+            if !crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
+                || migrations.is_empty()
+            {
+                return Ok(None);
+            }
+            path.clear();
         }
-        if migrations.is_empty() {
+        if !path.is_empty() && migrations.is_empty() {
             facts.validate_saved_catalog_version(&path)?;
             return Ok(None);
         }

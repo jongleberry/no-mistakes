@@ -1,8 +1,6 @@
 use crate::function_name::normalize_function_name;
 use anyhow::{bail, Result};
-use no_mistakes_postgres_engine::{
-    require_catalog_path, AllowEntry, AllowList, TriggerEvent, TriggerTiming,
-};
+use no_mistakes_postgres_engine::{AllowEntry, AllowList, TriggerEvent, TriggerTiming};
 use serde::Deserialize;
 
 mod scan;
@@ -15,6 +13,7 @@ pub const RULE_ID: &str = "postgres-column-requires-trigger";
 #[serde(default, rename_all = "camelCase")]
 pub struct Options {
     pub schema_catalog_path: String,
+    pub sql_include: Vec<String>,
     pub requirements: Vec<RequirementOptions>,
     pub allow: Vec<AllowEntry>,
 }
@@ -46,7 +45,6 @@ pub(crate) struct Requirement {
 }
 
 pub fn compile_options(opts: &Options) -> Result<Compiled> {
-    require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
     let requirements = opts
         .requirements
         .iter()

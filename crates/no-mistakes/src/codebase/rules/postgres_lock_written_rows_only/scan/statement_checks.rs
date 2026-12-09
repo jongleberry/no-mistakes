@@ -3,7 +3,7 @@ use crate::codebase::{
     check_facts::SqlFactContext,
     postgres::{
         statements::lock_writes::{LockWriteFacts, StatementLockCheck},
-        CatalogCoverage, EmbeddedSqlCall, SchemaCatalog, SqlStatementFileFacts,
+        EmbeddedSqlCall, SchemaCatalog, SqlStatementFileFacts,
     },
 };
 use no_mistakes_postgres_rules::lock_written_rows_only::annotation::{
@@ -87,7 +87,7 @@ fn proves_key(
     requires_non_null: bool,
 ) -> bool {
     let quoted = format!("\"{}\"", column.replace('"', "\"\""));
-    catalog.coverage() == CatalogCoverage::Complete
+    super::has_schema_proofs(catalog)
         && row_security_disabled(catalog, relation)
         && rows::upsert_lock_scope(only, Some(catalog), relation)
         && catalog.columns_pin_one_row_for_scan(relation, std::slice::from_ref(&quoted), only)

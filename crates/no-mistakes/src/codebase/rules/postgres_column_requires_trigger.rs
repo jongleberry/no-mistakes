@@ -25,7 +25,10 @@ pub(crate) fn check_with_files_sources_and_facts(
             let compiled = compile_options(&rule.try_rule_options()?)?;
             Ok((compiled.schema_catalog_path.clone(), compiled))
         },
-        |compiled, catalog, _| evaluate(&compiled, catalog),
+        |mut compiled, catalog, path| {
+            compiled.schema_catalog_path = path.to_owned();
+            evaluate(&compiled, catalog)
+        },
     )
 }
 

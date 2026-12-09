@@ -18,6 +18,10 @@ pub enum PolicyCommand {
     Delete,
 }
 impl SchemaCatalog {
+    pub fn has_complete_row_security(&self) -> bool {
+        self.row_security.len() == self.model_tables.len()
+    }
+
     /// Row security evidence for the resolved base relation, when the catalog recorded it.
     pub fn relation_row_security(&self, name: &str) -> Option<&CatalogRowSecurity> {
         let table = self.relation(name)?;

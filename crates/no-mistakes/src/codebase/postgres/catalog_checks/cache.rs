@@ -68,6 +68,15 @@ impl Projections {
         Ok(entry.insert(key).clone())
     }
 
+    pub(super) fn migration_statements(
+        &self,
+        patterns: &[String],
+    ) -> &[no_mistakes_postgres_engine::OpaqueSchemaStatement] {
+        self.states
+            .get(patterns)
+            .map_or(&[], |state| &state.opaque_statements)
+    }
+
     pub(super) fn can_bind(&mut self, key: &str, rule: &RuleDef) -> bool {
         let spec = catalog_rule_spec(&rule.rule);
         can_bind(
@@ -87,6 +96,7 @@ impl Projections {
 
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
         report_partial_for_evidence(self.evidence[key], rule, reports);
+        super::report::lock_evidence(&self.primary[key], rule, reports);
     }
 
     pub(super) fn report_alternate_partial_evidence(
@@ -96,6 +106,7 @@ impl Projections {
         reports: &mut Reports,
     ) {
         report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
+        super::report::lock_evidence(&self.alternate[key], rule, reports);
     }
 
     pub(super) fn has_alternate(&self, key: &str) -> bool {
@@ -162,7 +173,10 @@ fn can_bind(
     match catalog.coverage() {
         CatalogCoverage::Complete => return true,
         CatalogCoverage::Ordering => {
-            return spec.coverage == CatalogCoverageRequirement::Ordering;
+            return matches!(
+                spec.coverage,
+                CatalogCoverageRequirement::Ordering | CatalogCoverageRequirement::LockProofs
+            );
         }
         CatalogCoverage::Partial => {}
     }
@@ -178,6 +192,9 @@ fn can_bind(
         CatalogCoverageRequirement::CompleteColumns => evidence.query_columns_complete,
         CatalogCoverageRequirement::CompletePartitions => evidence.partitions_complete,
         CatalogCoverageRequirement::QuerySchema => evidence.query_schema_complete,
+        CatalogCoverageRequirement::MigrationObjects | CatalogCoverageRequirement::LockProofs => {
+            true
+        }
         CatalogCoverageRequirement::Complete
         | CatalogCoverageRequirement::Ordering
         | CatalogCoverageRequirement::UsableIndexes => false,
@@ -187,19 +204,4 @@ fn can_bind(
         return true;
     }
     false
-}
-
-pub(super) fn warn_missing_function_inventory(
-    rule: &RuleDef,
-    static_only: bool,
-    reports: &mut Reports,
-) {
-    if static_only
-        && rule.rule == "postgres-object-naming"
-        && rule.options.get("patterns").is_some_and(|patterns| {
-            patterns.get("function").is_some() || patterns.get("triggerFunction").is_some()
-        })
-    {
-        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
-    }
 }

@@ -126,12 +126,22 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
-        cache::warn_missing_function_inventory(
+        report::warn_missing_function_inventory(
             rule,
             live.is_none() && scope.path.is_empty() && !scope.migrations.is_empty(),
             &mut reports,
         );
+        let migration_only =
+            crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
+                && live.is_none()
+                && scope.path.is_empty()
+                && config.effective_rule_analysis(rule)?.unanalyzable
+                    != crate::config::v2::Unanalyzable::Ignore;
+        let migration_patterns = migration_only.then(|| scope.migrations.clone());
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
+        if let Some(patterns) = migration_patterns {
+            report::migration_gaps(&mut reports, projections.migration_statements(&patterns));
+        }
         bind::apply_projection(
             &mut effective.rules[index],
             &mut alternate.rules[index],

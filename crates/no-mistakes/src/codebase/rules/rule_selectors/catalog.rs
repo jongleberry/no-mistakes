@@ -13,6 +13,11 @@ pub(super) fn application_requires_schema_catalog(
         .get("schemaCatalogPath")
         .and_then(Value::as_str)
         .unwrap_or_default();
+    if crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
+        && crate::codebase::postgres::has_migration_scope(config, rule)
+    {
+        return false;
+    }
     match rule.rule.as_str() {
         "postgres-redundant-index" => {
             !path.trim().is_empty()

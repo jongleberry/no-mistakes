@@ -171,3 +171,49 @@ fn postgres_lock_written_rows_membership_followups_check_json_snapshot() {
     assert_eq!(lines, [10, 16, 28, 34]);
     assert!(report["rules"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-lock-written-rows-only",
+        "fixture",
+        "schema-replay",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_schema_replay_group_b_and_f",
+        &[(
+            "migration_only",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let checked = &report["migration_only"]["report"];
+    let rules = checked["rules"].as_array().unwrap();
+    for rule in [
+        "postgres-duplicate-function-body",
+        "postgres-column-requires-trigger",
+        "postgres-materialized-view-shape",
+    ] {
+        assert!(
+            rules.iter().any(|finding| {
+                finding["rule"] == rule && finding["file"] == "migrations/01_accounts.sql"
+            }),
+            "{rule}: {checked}"
+        );
+    }
+    let lock_findings: Vec<_> = rules
+        .iter()
+        .filter(|finding| finding["rule"] == "postgres-lock-written-rows-only")
+        .collect();
+    assert_eq!(lock_findings.len(), 1, "{checked}");
+    assert_eq!(lock_findings[0]["line"], 11);
+    assert_eq!(lock_findings[0]["target"], "row-lock-unwritten-relation");
+    let advisories = checked["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1, "{checked}");
+    assert!(advisories[0]["target"]
+        .as_str()
+        .unwrap()
+        .contains("guard-exists-lock"));
+}

@@ -1,5 +1,5 @@
 use anyhow::{bail, Result};
-use no_mistakes_postgres_engine::{require_catalog_path, AllowEntry, AllowList};
+use no_mistakes_postgres_engine::{AllowEntry, AllowList};
 use serde::Deserialize;
 
 mod normalize;
@@ -15,6 +15,8 @@ pub const RULE_ID: &str = "postgres-duplicate-function-body";
 #[serde(default, rename_all = "camelCase")]
 pub struct Options {
     schema_catalog_path: String,
+    #[serde(rename = "sqlInclude")]
+    _sql_include: Vec<String>,
     min_cluster_size: Option<i64>,
     min_tokens: Option<i64>,
     normalize_identifiers: Option<bool>,
@@ -33,13 +35,16 @@ pub struct Compiled {
 }
 
 impl Compiled {
+    pub fn set_report_path(&mut self, path: &str) {
+        self.schema_catalog_path = path.to_owned();
+    }
+
     pub fn schema_catalog_path(&self) -> &str {
         &self.schema_catalog_path
     }
 }
 
 pub fn compile(opts: &Options, message: Option<String>) -> Result<Compiled> {
-    require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
     Ok(Compiled {
         schema_catalog_path: opts.schema_catalog_path.clone(),
         min_cluster_size: minimum("minClusterSize", opts.min_cluster_size.unwrap_or(2), 2)?,

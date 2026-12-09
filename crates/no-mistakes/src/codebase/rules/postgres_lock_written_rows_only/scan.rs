@@ -23,6 +23,11 @@ mod triggers;
 mod writes;
 use output::{Output, Site};
 use rayon::prelude::*;
+fn has_schema_proofs(catalog: &SchemaCatalog) -> bool {
+    catalog.from_migrations()
+        || catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+}
+
 pub(super) fn scan(
     root: &Path,
     options: &CompiledOptions,
@@ -52,16 +57,16 @@ pub(super) fn scan(
                         root, options, path, sources, facts, &triggers, catalog,
                     ))
                 } else {
-                    options.checked_files.insert(relative_slash_path(root, path));
+                    options
+                        .checked_files
+                        .insert(relative_slash_path(root, path));
                     None
                 }
             } else if path.extension().is_some_and(|ext| ext == "sql")
                 && options.mode(super::TRIGGER_LOCK) != Mode::Ignore
                 && crate::codebase::postgres::matches_sql_include(root, path, &options.trigger_sql)
             {
-                Some(triggers::trigger_file(
-                    root, options, path, sources, facts,
-                ))
+                Some(triggers::trigger_file(root, options, path, sources, facts))
             } else {
                 None
             }

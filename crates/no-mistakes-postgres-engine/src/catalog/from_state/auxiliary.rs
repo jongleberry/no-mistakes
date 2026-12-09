@@ -23,10 +23,8 @@ pub(super) fn functions(
                 all_proven = false;
                 return None;
             }
-            let name = format_relation_key(&key.schema, &key.name, schema);
-            let arguments = format_function_arguments(function, schema);
             Some((
-                format!("{name}({arguments})"),
+                function_key(key, function, schema),
                 SnapshotFunction {
                     definition: function.definition.clone(),
                     returns_set: Some(function.returns_set),
@@ -35,6 +33,16 @@ pub(super) fn functions(
         })
         .collect();
     (functions, all_proven)
+}
+
+pub(in crate::catalog) fn function_key(
+    key: &no_mistakes_postgres_sql::SchemaFunctionKey,
+    function: &no_mistakes_postgres_sql::SchemaFunction,
+    schema: Option<&str>,
+) -> String {
+    let name = format_relation_key(&key.schema, &key.name, schema);
+    let arguments = format_function_arguments(function, schema);
+    format!("{name}({arguments})")
 }
 
 pub(super) fn enums(

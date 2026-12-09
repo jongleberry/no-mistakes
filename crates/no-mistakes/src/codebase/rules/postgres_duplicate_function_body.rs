@@ -15,18 +15,20 @@ pub(crate) fn check_with_files_sources_and_facts(
     _sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    let mut findings = Vec::new();
-    for rule in config.rule_applications(RULE_ID) {
-        let compiled = compile(&rule.try_rule_options()?, rule.message.clone())?;
-        let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        if !facts.catalog_matches_path(compiled.schema_catalog_path(), |path| filter.is_match(path)) {
-            continue;
-        }
-        let catalog = facts.postgres_schema_catalog(compiled.schema_catalog_path())?;
-        findings.extend(evaluate(catalog, &compiled));
-    }
-    super::sort_findings(&mut findings);
-    Ok(findings)
+    super::run_catalog_rule(
+        root,
+        config,
+        facts,
+        RULE_ID,
+        |rule| {
+            let compiled = compile(&rule.try_rule_options()?, rule.message.clone())?;
+            Ok((compiled.schema_catalog_path().to_owned(), compiled))
+        },
+        |mut compiled, catalog, path| {
+            compiled.set_report_path(path);
+            evaluate(catalog, &compiled)
+        },
+    )
 }
 
 fn compile_applications(config: &NoMistakesConfig) -> Result<Vec<Compiled>> {

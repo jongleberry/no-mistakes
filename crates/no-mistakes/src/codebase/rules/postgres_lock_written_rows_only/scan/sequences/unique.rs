@@ -1,7 +1,7 @@
 use super::super::rows;
 use super::super::statements::CatalogInvalidations;
 use crate::codebase::postgres::statements::lock_writes::RowAccess;
-use crate::codebase::postgres::{CatalogCoverage, EmbeddedSqlCall, SchemaCatalog};
+use crate::codebase::postgres::{EmbeddedSqlCall, SchemaCatalog};
 use std::collections::BTreeSet;
 
 pub(in super::super) type CatalogContext<'a, 'facts> =
@@ -19,7 +19,10 @@ pub(super) fn key(
     };
     CatalogInvalidations::for_lock(context, call, Some(relation), unresolved).is_some_and(
         |catalog| {
-            catalog.coverage() == CatalogCoverage::Complete
+            super::super::has_schema_proofs(catalog)
+                && (only
+                    || !catalog.from_migrations()
+                    || catalog.has_descendants(relation).is_some())
                 && catalog.columns_pin_one_row_for_scan(
                     relation,
                     std::slice::from_ref(column),

@@ -8,7 +8,9 @@ use std::path::Path;
 mod offline;
 mod specs;
 pub(crate) use offline::{OfflineOutcome, LOCK_ORDERING_EVIDENCE_WARNING};
-pub(crate) use specs::{catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec};
+pub(crate) use specs::{
+    catalog_rule_spec, uses_migration_objects, CatalogCoverageRequirement, CatalogRuleSpec,
+};
 
 /// Compile each application before path filtering, then read its prepared catalog.
 pub(crate) fn run_catalog_rule<C>(
@@ -25,7 +27,15 @@ pub(crate) fn run_catalog_rule<C>(
         else {
             return Ok(Vec::new());
         };
-        Ok(scan(compiled, catalog, facts.catalog_report_path(&path)))
+        let mut findings = scan(compiled, catalog, facts.catalog_report_path(&path));
+        if catalog.from_migrations() && uses_migration_objects(rule_id) {
+            let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
+            let fallback = facts.catalog_report_path(&path);
+            findings.retain(|finding| {
+                finding.file == fallback || filter.is_match(Path::new(&finding.file))
+            });
+        }
+        Ok(findings)
     })
 }
 

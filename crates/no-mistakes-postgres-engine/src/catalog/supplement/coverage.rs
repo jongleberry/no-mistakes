@@ -151,6 +151,17 @@ pub(super) fn output_key(
 
 pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snapshot {
     let mut snapshot = snapshot_from_state(state, schema);
+    for ((owner, name), relation) in &state.relations {
+        if schema.is_some_and(|schema| owner != schema) {
+            continue;
+        }
+        let key = format_relation_key(owner, name, schema);
+        if let Some(table) = snapshot.tables.get_mut(&key) {
+            if relation.row_security_provenance.is_none() {
+                table.row_security = None;
+            }
+        }
+    }
     for table in snapshot.tables.values_mut() {
         for index in table.indexes.values_mut() {
             withhold_index_state(index);

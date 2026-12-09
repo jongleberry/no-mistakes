@@ -1381,11 +1381,11 @@ It defaults to `[]` and combines with the existing `executorOptionProperties`
 string list. Repeated names are deduplicated; names must be nonempty. These
 property names leave same-spelled local executor bindings unchanged.
 Configured factory bindings support `const`, `using`, and `await using`.
-`PostgresLockWrittenRowsOnlyOptions.schemaCatalogPath` optionally supplies schema
-relationships for table locks that order later DDL in the same transaction.
-Guard-relation reads before later DDL do not require a catalog. Complete catalogs
-also supply trigger-derived write evidence and non-null CTE join-key evidence;
-ordering-only catalogs do not.
+The lock rule uses migration replay for schema relationships and trigger writes.
+Select migrations with `PostgresLockWrittenRowsOnlyOptions.sqlInclude`. A saved
+`schemaCatalogPath` or live `connectionEnv` can supply missing row-security
+evidence. The routine, required-trigger, and materialized-view rules use the
+same migration inputs in `check()` and `analyzeProject()`.
 Direct imported factory callbacks also establish transaction membership for a
 simple first parameter. Local, unexported option helpers specialize literal
 boolean arguments; unresolved callers and unknown flags retain findings. Zero

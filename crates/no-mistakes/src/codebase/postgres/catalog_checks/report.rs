@@ -139,3 +139,47 @@ fn escape_controls(text: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+pub(super) fn warn_missing_function_inventory(
+    rule: &crate::config::v2::schema::RuleDef,
+    static_only: bool,
+    reports: &mut Reports,
+) {
+    if static_only
+        && rule.rule == "postgres-object-naming"
+        && rule.options.get("patterns").is_some_and(|patterns| {
+            patterns.get("function").is_some() || patterns.get("triggerFunction").is_some()
+        })
+    {
+        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
+    }
+}
+
+pub(super) fn lock_evidence(
+    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    rule: &crate::config::v2::schema::RuleDef,
+    reports: &mut Reports,
+) {
+    if rule.rule == "postgres-lock-written-rows-only"
+        && catalog.from_migrations()
+        && !catalog.has_complete_row_security()
+    {
+        if let Some(warning) = (crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule)
+            .warning_without_catalog)(rule)
+        {
+            reports.warnings.insert(warning.into());
+        }
+    }
+}
+
+pub(super) fn migration_gaps(
+    reports: &mut Reports,
+    statements: &[no_mistakes_postgres_engine::OpaqueSchemaStatement],
+) {
+    for statement in statements {
+        reports.warnings.insert(format!(
+            "PostgreSQL schema evidence unavailable at {}:{}: {}",
+            statement.file, statement.line, statement.reason
+        ));
+    }
+}

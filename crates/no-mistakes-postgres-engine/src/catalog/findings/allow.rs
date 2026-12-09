@@ -1,6 +1,28 @@
 use super::{slash_normalize, table_key, AllowList, CatalogObjectRef, RuleFinding};
 
 impl AllowList {
+    pub fn matching_entries<'a, const N: usize>(
+        &'a self,
+        objects: [&'a str; N],
+    ) -> impl Iterator<Item = bool> + 'a {
+        let targets = objects.map(canonical_key);
+        self.keys
+            .iter()
+            .zip(&self.ambiguous_columns)
+            .map(move |(key, ambiguous)| !ambiguous && targets.contains(key))
+    }
+
+    pub fn entry_keys(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
+        self.keys.iter().map(String::as_str).enumerate()
+    }
+
+    pub fn entry_objects(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
+        self.entries
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| (index, entry.object.as_str()))
+    }
+
     pub fn valid_column_selector(selector: &str) -> bool {
         table_key::column_splits(selector).next().is_some()
     }

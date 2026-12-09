@@ -32,8 +32,8 @@ impl RuleInput {
             }
             // These rules also have checks that work without a catalog.
             "postgres-column-check-constraints"
-            | "postgres-lock-written-rows-only"
             | "postgres-no-generated-column-writes" => supplied,
+            "postgres-lock-written-rows-only" => supplied || migrations,
             "postgres-json-relation-ids" => {
                 supplied
                     || migrations
@@ -93,7 +93,7 @@ pub(super) fn needs_saved_catalog(
     rule: &RuleDef,
     files: &[std::path::PathBuf],
 ) -> Result<bool> {
-    if rule.rule == "postgres-lock-written-rows-only" {
+    if rule.rule == "postgres-lock-written-rows-only" && !has_migration_scope(config, rule) {
         return crate::codebase::rules::postgres_lock_written_rows_only::requires_schema_catalog(
             root, config, rule, files,
         );
@@ -106,7 +106,13 @@ pub(super) fn migration_scope(
     rule: &RuleDef,
     input: &RuleInput,
 ) -> Vec<String> {
-    let mut patterns = if input.sql_include_locked {
+    let mut patterns = if input.sql_include_locked
+        || (crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
+            && input
+                .sql_include
+                .as_ref()
+                .is_some_and(|patterns| !patterns.is_empty()))
+    {
         input.sql_include.clone().unwrap_or_default()
     } else {
         let scopes = rule

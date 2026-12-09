@@ -1,8 +1,16 @@
+use super::CatalogObjectRef;
 use no_mistakes_postgres_sql::{idents::pg_quote_ident, SchemaProvenance, SchemaState};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct CatalogLocations {
+    pub(super) object_locations:
+        BTreeMap<super::CatalogObjectRef, no_mistakes_postgres_sql::SchemaProvenance>,
+    pub(super) from_migrations: bool,
+    pub(super) indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,
+    pub(super) unique_indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,
+    pub(super) unknown_columns: std::collections::BTreeSet<String>,
+    pub(super) unknown_triggers: std::collections::BTreeSet<String>,
     pub(super) views: BTreeMap<String, usize>,
     pub(super) tables: BTreeMap<String, usize>,
     pub(super) columns: BTreeMap<(String, String), usize>,
@@ -134,5 +142,60 @@ impl super::SchemaCatalog {
             .get(&(table.to_string(), column.to_string()))
             .copied()
             .unwrap_or(1)
+    }
+}
+
+impl super::SchemaCatalog {
+    /// Proven migration location for a projected object, when available.
+    pub fn migration_location(
+        &self,
+        object: &super::CatalogObjectRef,
+    ) -> Option<&no_mistakes_postgres_sql::SchemaProvenance> {
+        self.locations.object_locations.get(object)
+    }
+
+    pub fn from_migrations(&self) -> bool {
+        self.locations.from_migrations
+    }
+}
+
+impl super::SchemaCatalog {
+    pub fn schema_finding(
+        &self,
+        rule_id: &str,
+        fallback: &str,
+        object: &CatalogObjectRef,
+        text: &str,
+    ) -> no_mistakes_rule_kernel::finding::RuleFinding {
+        let location = self.migration_location(object);
+        let path = location.map_or(fallback, |site| site.file.as_str());
+        let mut finding = super::catalog_finding(rule_id, path, object, text);
+        if let Some(site) = location {
+            finding.line = site.line;
+        }
+        finding
+    }
+}
+
+impl super::SchemaCatalog {
+    pub fn has_column_inventory(&self, table: &str) -> bool {
+        !self.locations.unknown_columns.contains(table)
+    }
+
+    pub fn has_trigger_inventory(&self, table: &str) -> bool {
+        !self.locations.unknown_triggers.contains(table)
+    }
+}
+
+impl super::SchemaCatalog {
+    pub(crate) fn migration_index_covers(&self, table: &str, column: &str, unique: bool) -> bool {
+        let columns = if unique {
+            &self.locations.unique_indexed_columns
+        } else {
+            &self.locations.indexed_columns
+        };
+        columns
+            .get(table)
+            .is_some_and(|columns| columns.contains(column))
     }
 }

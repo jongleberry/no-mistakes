@@ -10,7 +10,7 @@ dropped and fail at runtime.
 ## What it catches/requires
 
 For every table or partitioned table, each requirement is checked against the
-schema catalog:
+replayed schema.
 
 - If the table has `column`, at least one trigger must match `function`
   (unqualified), `timing`, `events` (a subset), and `forEachRow`.

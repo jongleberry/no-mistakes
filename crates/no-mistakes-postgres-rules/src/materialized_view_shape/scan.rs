@@ -1,9 +1,7 @@
 use super::{Compiled, RULE_ID};
 use crate::bounded_statements::bounded_view_selects;
 use no_mistakes_postgres_engine::view_bounds::BOUNDED_VIEW_MARKER;
-use no_mistakes_postgres_engine::{
-    catalog_finding, CatalogIndexInfo, CatalogObjectRef, CatalogView, SchemaCatalog,
-};
+use no_mistakes_postgres_engine::{CatalogIndexInfo, CatalogObjectRef, CatalogView, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -34,7 +32,7 @@ pub fn evaluate(
             messages
                 .into_iter()
                 .map(|message| {
-                    catalog_finding(
+                    catalog.schema_finding(
                         RULE_ID,
                         &compiled.path,
                         &CatalogObjectRef::MaterializedView(view.name.clone()),
@@ -46,7 +44,7 @@ pub fn evaluate(
         .collect();
     let findings = findings_by_view.into_iter().flatten().collect();
     let mut findings = compiled.allow.clone().apply(&compiled.path, findings);
-    if views.iter().any(|view| view.indexes.is_none()) {
+    if !catalog.from_migrations() && views.iter().any(|view| view.indexes.is_none()) {
         findings.push(RuleFinding {
             causes: Vec::new(),
             uncovered_lines: Vec::new(),

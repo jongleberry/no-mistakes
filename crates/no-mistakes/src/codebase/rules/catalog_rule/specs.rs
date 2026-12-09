@@ -16,6 +16,8 @@ pub(crate) enum CatalogCoverageRequirement {
     CompleteColumns,
     CompletePartitions,
     QuerySchema,
+    MigrationObjects,
+    LockProofs,
 }
 
 use CatalogCoverageRequirement::{
@@ -39,13 +41,19 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
     CatalogRuleSpec {
         prepare_offline: lock_written_rows_offline,
         warning_without_catalog: lock_rewrite_evidence_warning,
-        ..db_spec("postgres-lock-written-rows-only", Ordering, false)
+        ..spec(
+            "postgres-lock-written-rows-only",
+            CatalogCoverageRequirement::LockProofs,
+        )
     },
     spec("postgres-column-check-constraints", Complete),
     spec("postgres-polymorphic-target", Complete),
     spec("postgres-relational-storage", Complete),
     db_spec("postgres-catalog-counts", Complete, false),
-    db_spec("postgres-column-requires-trigger", Complete, false),
+    spec(
+        "postgres-column-requires-trigger",
+        CatalogCoverageRequirement::MigrationObjects,
+    ),
     db_spec("postgres-conflict-ordering", Ordering, true),
     CatalogRuleSpec {
         prepare_offline: lock_ordering_offline,
@@ -53,9 +61,15 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
         ..spec("postgres-lock-ordering", Ordering)
     },
     spec("postgres-required-comments", Complete),
-    db_spec("postgres-materialized-view-shape", Complete, false),
+    spec(
+        "postgres-materialized-view-shape",
+        CatalogCoverageRequirement::MigrationObjects,
+    ),
     spec("postgres-redundant-index", UsableIndexes),
-    db_spec("postgres-duplicate-function-body", Complete, false),
+    spec(
+        "postgres-duplicate-function-body",
+        CatalogCoverageRequirement::MigrationObjects,
+    ),
     spec("postgres-table-shape", Complete),
     spec(
         "postgres-status-with-lifecycle-timestamps",
@@ -121,4 +135,11 @@ pub(super) const fn db_spec(
         requires_database_indexes,
         ..spec(rule_id, coverage)
     }
+}
+
+pub(crate) fn uses_migration_objects(rule: &str) -> bool {
+    matches!(
+        catalog_rule_spec(rule).coverage,
+        CatalogCoverageRequirement::MigrationObjects | CatalogCoverageRequirement::LockProofs
+    )
 }

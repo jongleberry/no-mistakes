@@ -81,7 +81,14 @@ fn same_relation(left: &str, right: &str, catalog: Option<&SchemaCatalog>) -> bo
     if left == right {
         return true;
     }
-    catalog.is_some_and(|catalog| catalog.same_relation(left, right))
+    catalog.is_some_and(|catalog| {
+        catalog.same_relation(left, right)
+            || (catalog.from_migrations()
+                && catalog
+                    .relation(left)
+                    .zip(catalog.relation(right))
+                    .is_some_and(|(left, right)| left.name == right.name))
+    })
 }
 fn related(catalog: &SchemaCatalog, left: &str, right: &str) -> bool {
     let links = |table: &crate::codebase::postgres::CatalogTable, target: &str| {

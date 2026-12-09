@@ -9,7 +9,7 @@ them.
 
 ## What it catches/requires
 
-The rule reads function bodies from the schema catalog. A function with no
+The rule compares live function definitions after migration replay. A function with no
 body, or a body that fails to tokenize, is skipped. `AS '...'` is a body, and
 a doubled quote inside it is one quote. Whitespace and comments are dropped,
 and a trailing `;` is dropped so `END;` and `END` match. A default or comment

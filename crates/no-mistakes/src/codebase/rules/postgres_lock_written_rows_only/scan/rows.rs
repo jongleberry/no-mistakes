@@ -24,8 +24,7 @@ pub(super) fn upsert_lock_scope(
     relation: &str,
 ) -> bool {
     only || catalog.is_some_and(|catalog| {
-        catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
-            && catalog.has_descendants(relation) == Some(false)
+        super::has_schema_proofs(catalog) && catalog.has_descendants(relation) == Some(false)
     })
 }
 
@@ -92,7 +91,7 @@ pub(super) fn same_statement(
         .is_some_and(|link| match link {
             CteWriteLink::Complete => true,
             CteWriteLink::RequiresNonNull(column) => catalog.is_some_and(|catalog| {
-                catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+                super::has_schema_proofs(catalog)
                     && lock
                         .relation
                         .as_deref()

@@ -4,10 +4,6 @@ use super::*;
 fn option_errors_name_the_field() {
     let cases = [
         (
-            "requirements:\n  - column: updated_at\n    function: fn_touch_updated_at\n",
-            "option schemaCatalogPath: required",
-        ),
-        (
             "schemaCatalogPath: schema.json\nrequirements:\n  - column: ' '\n    function: fn\n",
             "option column: required",
         ),

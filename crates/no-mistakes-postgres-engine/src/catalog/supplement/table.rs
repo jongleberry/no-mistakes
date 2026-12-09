@@ -80,12 +80,15 @@ pub(super) fn merge(
     } else {
         baseline.triggers.clone_from(&candidate.triggers);
     }
-    if relation.coverage.rls.is_proven() {
+    if baseline.row_security.is_some() {
         if candidate.row_security.is_some() {
             context.record(
                 ("table", None),
                 Some(Category::Rls),
-                &relation.provenance,
+                relation
+                    .row_security_provenance
+                    .as_ref()
+                    .unwrap_or(&relation.provenance),
                 "rowSecurity",
                 &baseline.row_security,
                 &candidate.row_security,

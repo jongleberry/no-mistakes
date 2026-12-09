@@ -5,6 +5,7 @@ use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaRelationKind, Schem
 use std::collections::{BTreeMap, BTreeSet};
 
 mod finalize;
+mod objects;
 mod prepare;
 mod qualify;
 
@@ -150,6 +151,8 @@ pub(super) fn merge(
         &mut coverage,
         &mut database_index_tables,
     );
+    crate::catalog::from_state::migration_locations(&mut locations, state, schema);
+    objects::fill_relation_coverage(&mut locations, &resolved, schema);
     let mut result = CatalogSupplement {
         conflicts,
         reference,

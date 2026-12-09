@@ -1,7 +1,8 @@
 use crate::{CatalogIndexInfo, CatalogTable, SchemaCatalog};
 
-pub(super) fn indexed_column(table: &CatalogTable, column: &str) -> bool {
+pub(super) fn indexed_column(catalog: &SchemaCatalog, table: &CatalogTable, column: &str) -> bool {
     constraint_column(table, column)
+        || catalog.migration_index_covers(&table.name, column, false)
         || table
             .indexes
             .iter()
@@ -11,6 +12,7 @@ pub(super) fn indexed_column(table: &CatalogTable, column: &str) -> bool {
 pub(super) fn key_column(catalog: &SchemaCatalog, table: &CatalogTable, column: &str) -> bool {
     !catalog.has_inheritance_descendants(&table.name)
         && (constraint_column(table, column)
+            || catalog.migration_index_covers(&table.name, column, true)
             || table
                 .indexes
                 .iter()

@@ -147,11 +147,6 @@ fn normaliser_covers_literals_calls_levels_and_kept_words() {
 #[test]
 fn option_errors_name_the_field() {
     let cases = [
-        ("minClusterSize: 2\n", "option schemaCatalogPath: required"),
-        (
-            "schemaCatalogPath: ' '\n",
-            "option schemaCatalogPath: required",
-        ),
         (
             "schemaCatalogPath: rejects.json\nminClusterSize: 1\n",
             "option minClusterSize: must be at least 2",

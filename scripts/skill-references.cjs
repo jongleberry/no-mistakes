@@ -19,6 +19,7 @@ const path = require("node:path");
 
 const repoRoot = path.join(__dirname, "..");
 const skillDir = path.join(repoRoot, "plugins", "no-mistakes", "skills", "no-mistakes");
+const SKILL_PREFIX = "plugins/no-mistakes/skills/no-mistakes/";
 const MAIN = "https://github.com/jongleberry/no-mistakes/";
 const URLDOC =
   /^https:\/\/github\.com\/jongleberry\/no-mistakes\/(?:blob|tree)\/main\/(docs\/[^)\s`>"#]+\.md)(#[^)\s`>"]*)?/;
@@ -118,6 +119,10 @@ function rewriteDocCopy(doc, text, targets, targetExists = () => false) {
       ];
       let tgt = posix.normalize(posix.join(srcdir, pathPart));
       if (tgt.startsWith("docs/docs/")) tgt = tgt.slice(5);
+      if (!bang && tgt.startsWith(SKILL_PREFIX)) {
+        const skillTarget = tgt.slice(SKILL_PREFIX.length);
+        return `[${label}](${posix.relative(posix.dirname(here), skillTarget)}${anchor ? `#${anchor}` : ""})`;
+      }
       if (!bang && (targets.has(tgt) || targetExists(tgt)))
         return `[${label}](${relLink(here, tgt)}${anchor ? `#${anchor}` : ""})`;
       return mark(label, bang);

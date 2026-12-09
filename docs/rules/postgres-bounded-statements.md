@@ -10,7 +10,7 @@ See [proof cases](../../plugins/no-mistakes/skills/no-mistakes/references/rules/
 
 ## Valid example
 
-The SQL-only configuration above reads `db/queries.sql`. Both examples use
+For these examples, a SQL-only configuration reads `db/queries.sql`. Both examples use
 this complete catalog snapshot, including valid, immediate primary-key indexes:
 
 ```json

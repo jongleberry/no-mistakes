@@ -182,7 +182,7 @@ the runtime entrypoints and report fields are unchanged. See the
 The `postgres-bounded-statements` application accepts named catalog evidence
 through `PostgresColumnBoundEvidence` and can report reason-only declarations
 with `reportUnverifiedColumnBounds`.
-[Column bounds](rules/postgres-bounded-statements.md#per-column-bounds)
+[Column bounds](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#per-column-bounds)
 
 [`postgres-table-shape`](rules/postgres-table-shape.md) accepts `matchColumns`,
 `commentReasonTokens`, `matchDefaultOnlyRangePartition`, and `reportDuplicateColumnSets` in the config loaded by asynchronous `check()` and
@@ -334,7 +334,7 @@ statement. Each entry has `rule`, `file`, `line` (the comment), `rows`, and
 statement omits the entry. The field is omitted when empty and is not a failure. A
 declaration missing `rows<=N` or its justification, or placed on a statement
 the rule can already prove bounded, remains a finding. See
-[declared statement bounds](rules/postgres-bounded-statements.md#declared-statement-bounds).
+[declared statement bounds](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#declared-statement-bounds).
 
 Suppression hygiene in `check()` and `analyzeProject()` check reports includes
 stale next-line directives inside statically recovered PostgreSQL executor SQL.
@@ -387,7 +387,7 @@ is `report`; `advise` returns a non-failing advisory and `ignore` skips that
 uncertainty. See [the rule contract](rules/shellcheck-runner.md#what-it-catchesrequires).
 
 For `postgres-require-query-annotation`, `low` uses the same
-[literal-head proofs](rules/postgres-require-query-annotation.md#effort) and
+[literal-head proofs](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-require-query-annotation.md#effort) and
 unanalyzable policy in both APIs; it omits annotation evaluator preparation.
 CLI and async Node checks also share the low-effort proof for a local primitive
 `let` string with a continuation-safe head, discarded literal/template `+=`
@@ -465,7 +465,7 @@ colocated-test coverage without transitive render-chain or dynamic/mock boundary
 analysis. `check({ effort: "low" })` and a check report in `analyzeProject()` use
 the same shared unanalyzable policy as CLI `--effort low`.
 For `postgres-no-offset`, `low` checks
-[literal SQL and the bounded helper/builder subset](rules/postgres-no-offset.md#effort).
+[literal SQL and the bounded helper/builder subset](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-offset.md#effort).
 `check({ effort: "low" })` and check reports in `analyzeProject()` use the same
 unanalyzable policy, source locations, suppression, and SQL verdict controls as
 the CLI. Configured SQL-template interpolations are bind values; unsupported
@@ -474,20 +474,20 @@ analysis. See the [bounded helper contract](postgres-facts/low-helper-recovery.m
 For eligible bounded selections with `reportUnusedDisableDirectives: ignore`,
 the prepared SQL facts also use the same
 selected-file seeds and resolved import/re-export support closure described in
-the rule's [analysis contract](rules/postgres-no-offset.md#analysis); unsupported
+the rule's [analysis contract](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-offset.md#analysis); unsupported
 requests retain broad preparation.
 The `postgres-required-predicates` bounded-index-probe exemption also applies to
 programmatic checks: it requires configured catalog index facts, a leading-column
 equality, and the SELECT's own constant or parameter LIMIT. See the
-[rule's examples and controls](rules/postgres-required-predicates.md#bounded-index-probes).
+[rule's examples and controls](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-required-predicates.md#bounded-index-probes).
 
 `postgres-explicit-columns` and `postgres-required-predicates` also support
 `low` through `check()` and `analyzeProject()` with the same bounded SQL helper
 subset and `unanalyzable` policy as the CLI. See the
-[explicit-columns](rules/postgres-explicit-columns.md#effort) and
-[required-predicates](rules/postgres-required-predicates.md#effort) Effort
+[explicit-columns](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-explicit-columns.md#effort) and
+[required-predicates](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-required-predicates.md#effort) Effort
 sections.
-[`postgres-no-test-state-mutation`](rules/postgres-no-test-state-mutation.md#effort)
+[`postgres-no-test-state-mutation`](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-test-state-mutation.md#effort)
 also supports `low` in `check()` and `analyzeProject()` for configured test SQL;
 bounded source helpers and finite inline Vitest rows use the same prepared
 proofs as the CLI. Opaque tails retain the shared unanalyzable policy.
@@ -842,7 +842,7 @@ See [Live phase progress](node-api/progress.md).
 See [Effect alternatives](node-api/effect-alternatives.md).
 
 `check()` and `analyzeProject()` also honor low effort for
-[`postgres-no-unbounded-sql-identifier`](rules/postgres-no-unbounded-sql-identifier.md#effort).
+[`postgres-no-unbounded-sql-identifier`](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-unbounded-sql-identifier.md#effort).
 Import the exported `PostgresNoUnboundedSqlIdentifierOptions`,
 `PostgresSqlIdentifierValidator`, and `PostgresSqlIdentifierSource` types for
 `identifierValidators` (`module?`, `name`, `argument`), `identifierSources`
@@ -873,7 +873,7 @@ Generated UUID helper prefixes must receive literal call arguments, and async
 forwarding must be awaited. No tag option is required for the default or `SQL`
 import from `sql-template-strings`. Unsupported syntax uses
 the same report/advisory/ignore policy in CLI and async Node reports. See
-[closed domains](rules/postgres-no-unbounded-sql-identifier.md#closed-domains).
+[closed domains](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-unbounded-sql-identifier.md#closed-domains).
 
 At max effort, `postgres-no-unbounded-sql-identifier` shares the CLI's proof for
 module constant literal arrays mapped through configured identifier validators
@@ -892,7 +892,7 @@ policy. See [low-effort annotation](postgres-query-annotation/low-effort.md).
 
 The `postgres-no-mutable-sql-registry` check accepts the exported
 `PostgresNoMutableSqlRegistryOptions` configuration type. Its
-[`effort: "low"` tier](rules/postgres-no-mutable-sql-registry.md#effort)
+[`effort: "low"` tier](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-mutable-sql-registry.md#effort)
 checks direct literal SQL through named executor imports without preparing
 cross-file mutation analysis;
 unsupported inputs use the shared `unanalyzable` report/advice/ignore policy.
@@ -935,7 +935,7 @@ accept `sqlIdentifierAssertions` and `rawSqlTags`, using the exported
 fields appear on `SqlExecutorProfile` in requested SQL verdicts. Ordinary
 parameterized tags still bind values; raw tag semantics require explicit opt-in.
 
-The async `check()` API accepts `PostgresRequireQueryAnnotationOptions.sqlLiteralHelpers` in rule configuration, for example `["pg-copy-streams#from"]`. Both effort modes recognize direct imported helper calls with one static literal argument; `SqlExecutorProfile.sqlLiteralHelpers` records the configured identities in requested SQL verdicts. See [the annotation rule](rules/postgres-require-query-annotation.md#copy-stream-wrappers-and-configured-single-literal-sql-helpers).
+The async `check()` API accepts `PostgresRequireQueryAnnotationOptions.sqlLiteralHelpers` in rule configuration, for example `["pg-copy-streams#from"]`. Both effort modes recognize direct imported helper calls with one static literal argument; `SqlExecutorProfile.sqlLiteralHelpers` records the configured identities in requested SQL verdicts. See [the annotation rule](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-require-query-annotation.md#copy-stream-wrappers-and-configured-single-literal-sql-helpers).
 
 `check()` and check reports in `analyzeProject()` support
 [`postgres-no-transformed-uuid-predicates`](rules/postgres-no-transformed-uuid-predicates.md).

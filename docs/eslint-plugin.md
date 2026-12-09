@@ -275,7 +275,7 @@ at `effort: low` when the first quasi begins with a literal named block comment.
 The tag's import form and identity are not checked. In that rule only,
 `trustedSqlTags` is deprecated and ignored at low effort, with a configuration
 warning; its max-effort behavior and use by other SQL rules are unchanged. See
-the [rule reference](rules/postgres-require-query-annotation.md#effort).
+the [rule reference](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-require-query-annotation.md#effort).
 
 ### `postgres-no-async-sql-builder`
 

@@ -138,10 +138,12 @@ test("bundled copies keep links to canonical rule references", () => {
   const { check, header } = require("../../scripts/skill-references.cjs");
   const copy = "plugins/no-mistakes/skills/no-mistakes/references/docs/a.md";
   const reference = "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-a.md";
-  const body = `${header("docs/a.md")}# Title\n\nSee [the rule](../rules/postgres-a.md).\n`;
+  const body = `${header("docs/a.md")}# Title\n\nSee [the rule](../rules/postgres-a.md) and [the reference](../rules/postgres-a.md).\n`;
   const io = {
     readDoc: (doc) =>
-      doc === "docs/a.md" ? "# Title\n\nSee [the rule](./rules/postgres-a.md).\n" : null,
+      doc === "docs/a.md"
+        ? "# Title\n\nSee [the rule](./rules/postgres-a.md) and [the reference](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-a.md).\n"
+        : null,
     readCopy: (file) => ({ [copy]: body, [reference]: "# canonical\n" })[file] ?? null,
     listCopyFiles: () => [
       [copy, body],

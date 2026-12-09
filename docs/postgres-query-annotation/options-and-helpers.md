@@ -28,7 +28,7 @@ The `trustedSqlTags` row and helper tracing behavior below describe `effort: max
 At `effort: low`, this rule ignores `trustedSqlTags` and warns if it is
 configured; any tagged template qualifies when its first quasi starts with a
 literal named annotation, regardless of tag identity or import form. See the
-[low-effort contract](../rules/postgres-require-query-annotation.md#effort).
+[low-effort contract](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-require-query-annotation.md#effort).
 
 A receiver type imported from the configured executor module but omitted from
 `executorTypeNames` is an undeclared executor type. The shared `unanalyzable`

@@ -187,7 +187,7 @@ comment when an explain-analyze scenario and benchmark justify the aggregate.
 
 ## Counterexample
 
-These named files use the configuration above. The catalog's composite primary
+These named files use a catalog-backed SQL file configuration. The catalog's composite primary
 key and equality pin prove that `DISTINCT` is redundant. The usable backing index
 is included in the catalog:
 

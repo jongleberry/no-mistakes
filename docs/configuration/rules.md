@@ -225,7 +225,7 @@ invalid alias remains a configuration error even when the canonical key is
 valid. Legacy PostgreSQL applications that historically ignored this
 `unanalyzableSql` payload continue to ignore it for compatibility.
 
-[`postgres-lock-inventory`](../rules/postgres-lock-inventory.md#options) uses
+[`postgres-lock-inventory`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-inventory.md#options) uses
 one analysis mode and by default (`baselineUnanalyzed: false`) reports every
 incomplete SQL input; when `baselineUnanalyzed: true` is configured, it keys
 unresolved allowances by a stable fingerprint plus duplicate ordinal and reports
@@ -267,14 +267,14 @@ relation when its definition projects a base table primary key one-to-one; a
 keyed read is then bounded like a table. Every other catalog view stays an
 unknown-relation advisory and is not a finding. Names the catalog does not
 contain, and a bare name shared by a table and a view, remain unknown.
-See [catalog views](../rules/postgres-bounded-statements.md#catalog-views) for
+See [catalog views](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#catalog-views) for
 identity validation, examples and suppression.
 
 `postgres-bounded-statements` accepts `options.completeSetWrites`, a map from
 catalog tables to parent columns. A parent column must lead a usable
 non-partial B-tree index. An equality to one parent can bound the complete
 target child set of an `UPDATE` or `DELETE`. Other inputs still need a bound.
-See [complete child sets](../rules/postgres-bounded-statements.md#complete-child-sets).
+See [complete child sets](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#complete-child-sets).
 
 `postgres-bounded-statements` accepts application-local `options.columnBounds`,
 a map from catalog `table.column` names to entries with a required nonempty
@@ -284,7 +284,7 @@ predicates. A proof names a catalog object on the bound table, with kind
 `unique-index`, `check`, or `trigger-cap`. Set
 `options.reportUnverifiedColumnBounds: true` to get an advisory for entries
 with only a reason. See
-[per-column bounds](../rules/postgres-bounded-statements.md#per-column-bounds)
+[per-column bounds](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#per-column-bounds)
 for the evidence requirements and predicate limits.
 
 For catalog rules that accept `allow` entries with `table:`, `column:`, or
@@ -309,7 +309,7 @@ product, including a materialized-body finding. The proof
 does not apply to a statement an allow entry or another bound already accepts.
 An allow entry the proof replaces entirely is reported once, on that entry.
 See
-[finite unique-key domains](../rules/postgres-bounded-statements.md#finite-unique-key-domains).
+[finite unique-key domains](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#finite-unique-key-domains).
 
 [`postgres-materialized-view-shape`](../rules/postgres-materialized-view-shape.md)
 is a catalog rule with the standard application `severity` (default `error`).
@@ -352,7 +352,7 @@ Rule applications share the [effort option](README.md). When a rule's low
 mode requires a partner check that is absent or outside its configured scope,
 the check warns and falls back to `max` for that rule.
 
-[`postgres-require-query-annotation`](../rules/postgres-require-query-annotation.md#effort)
+[`postgres-require-query-annotation`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-require-query-annotation.md#effort)
 supports `low`: prove a literal annotation at the call or through one local
 const, including any tagged template whose first quasi starts with a literal
 named annotation, without checking the tag's identity or import form and
@@ -409,14 +409,14 @@ coverage through `options.unanalyzable`. With no direct coverage seeds, explicit
 included components still receive definite missing-story findings. These checks
 require no companion rule; unsupported coverage remains explicit.
 
-[`postgres-no-offset`](../rules/postgres-no-offset.md#effort) supports `low` for
+[`postgres-no-offset`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-offset.md#effort) supports `low` for
 literal SQL and bounded helper/builder recovery. The same low SQL helper subset
-is available to [`postgres-explicit-columns`](../rules/postgres-explicit-columns.md#effort)
-and [`postgres-required-predicates`](../rules/postgres-required-predicates.md#effort).
+is available to [`postgres-explicit-columns`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-explicit-columns.md#effort)
+and [`postgres-required-predicates`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-required-predicates.md#effort).
 Unsupported shapes follow shared `options.unanalyzable` (`report`, `advise`, or
 `ignore`); legacy `unanalyzableSql: fail` means `report`. Selected `.sql` files
 keep their existing analysis. See the [bounded helper contract](../postgres-facts/low-helper-recovery.md).
-[`postgres-no-test-state-mutation`](../rules/postgres-no-test-state-mutation.md#effort)
+[`postgres-no-test-state-mutation`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-test-state-mutation.md#effort)
 also supports `low` within its explicit test and helper globs. A complete
 banned statement before unknown SQL remains a finding. Bounded helper sources
 must stay in configured test/helper roots and the rule application's scope;
@@ -804,7 +804,7 @@ unanalyzable when executor ownership is unresolved. They follow the selected
 `unanalyzable` policy, including at low effort. Use a supported explicitly typed
 parameter to make the receiver eligible for SQL analysis.
 
-`postgres-no-unbounded-sql-identifier` also supports [low effort](../rules/postgres-no-unbounded-sql-identifier.md#effort). It checks direct SQL literals and templates, one lexical const, and bounded helpers that forward SQL, a configured executor, or executor options. Unsupported syntax follows the shared unanalyzable policy. No partner rule is required.
+`postgres-no-unbounded-sql-identifier` also supports [low effort](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-unbounded-sql-identifier.md#effort). It checks direct SQL literals and templates, one lexical const, and bounded helpers that forward SQL, a configured executor, or executor options. Unsupported syntax follows the shared unanalyzable policy. No partner rule is required.
 
 At max effort, `options.identifierValidators` selects trusted throwing helpers
 by optional `module`, required `name`, and zero-based `argument`. A completed
@@ -820,8 +820,8 @@ including local `export *` barrels and npm re-exports; omitting `module` matches
 the exact local callee name. Name-only `options.finiteDomainAssertions` remains
 compatible. The default and `SQL` tags from `sql-template-strings` are built in
 for parameterized fragments; `trustedSqlTags` adds custom tags. See
-[closed domains](../rules/postgres-no-unbounded-sql-identifier.md#closed-domains)
-and [composed fragments](../rules/postgres-no-unbounded-sql-identifier.md#composed-parameterized-fragments).
+[closed domains](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-unbounded-sql-identifier.md#closed-domains)
+and [composed fragments](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-unbounded-sql-identifier.md#composed-parameterized-fragments).
 
 On a complete max-effort scan, every `identifierSources` entry must supply a
 scalar identifier proof in a selected SQL call. Workspace exports and `export *` barrels retain
@@ -830,7 +830,7 @@ populated at module load. A matching call whose return is unused by SQL does
 not use the entry. An unused module/name selector produces `unused-allow-entry`
 at that config item, under the shared `reportUnusedAllowEntries` policy.
 
-[`postgres-no-mutable-sql-registry`](../rules/postgres-no-mutable-sql-registry.md#effort)
+[`postgres-no-mutable-sql-registry`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-mutable-sql-registry.md#effort)
 also supports `effort: low`. Literal SQL and templates without relation-name
 interpolation are decidable, and bounded recovery can clear a local immutable
 helper whose static SQL is fully analyzed. Unsupported helper SQL and imported
@@ -844,7 +844,7 @@ interpolations are SQL text. Both lists default to `[]` and remain rule-local,
 including with inherited project executor settings. Parameterized tags are
 unchanged. See [closed identifier construction](../postgres-facts/closed-identifiers.md).
 
-For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exact `module#export` identities (for example `pg-copy-streams#from`). It defaults to `[]`; only a direct configured runtime import wrapping one static string or interpolation-free template literal supplies an annotation proof, at low and max effort. See [the rule grammar and policy](../rules/postgres-require-query-annotation.md#copy-stream-wrappers-and-configured-single-literal-sql-helpers).
+For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exact `module#export` identities (for example `pg-copy-streams#from`). It defaults to `[]`; only a direct configured runtime import wrapping one static string or interpolation-free template literal supplies an annotation proof, at low and max effort. See [the rule grammar and policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-require-query-annotation.md#copy-stream-wrappers-and-configured-single-literal-sql-helpers).
 
 [`postgres-no-transformed-uuid-predicates`](../rules/postgres-no-transformed-uuid-predicates.md)
 requires `schemaCatalogPath` and explicit executor selection (`importSpecifier`
@@ -1162,7 +1162,7 @@ selection there when a rule inherits a project PostgreSQL scope.
 Use `postgres-sql-statement-policy.options.bannedClauses` to ban specific
 PostgreSQL clauses independently of whole statement kinds or setting names.
 The list defaults to `[]` and accepts `create-extension-version` and
-`drop-cascade`. See the [statement policy](../rules/postgres-sql-statement-policy.md#options-and-defaults).
+`drop-cascade`. See the [statement policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-statement-policy.md#options-and-defaults).
 
 [`postgres-lock-written-rows-only`](../rules/postgres-lock-written-rows-only.md)
 is opt-in and inherits the selected PostgreSQL executor scope. Its `checks`
@@ -1245,7 +1245,7 @@ uncorrelated scalar reads remain ordinary findings even with `ignore`. Consumers
 of an already materialized pool retain the source obligation without repeating
 it. It uses the same scoped
 SQL inputs, catalog and `columnBounds` declarations as the parent rule. See the
-[rule examples](../rules/postgres-bounded-statements.md#independent-candidate-bodies).
+[rule examples](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#independent-candidate-bodies).
 
 [`postgres-explain-write-rollback`](../rules/postgres-explain-write-rollback.md)
 requires a nonempty `options.sqlInclude` list. Select standalone SQL scripts

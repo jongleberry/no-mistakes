@@ -1,8 +1,10 @@
 use super::casts::{enum_literal_cast, remove_cast};
 use super::column_types::{column_enum_type, column_exists};
+use super::strip_contextual;
 use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
 use sqlparser::ast::{DataType, Expr, SelectItem, SetExpr, Statement, Value};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
+use std::collections::BTreeSet;
 
 fn replay(sql: &str) -> SchemaState {
     let facts = extract_migration_facts(sql);
@@ -75,6 +77,22 @@ fn remove_cast_replaces_the_cast_with_its_inner_expression() {
         panic!("expected literal");
     };
     assert!(matches!(value.value, Value::SingleQuotedString(_)));
+}
+
+#[test]
+fn contextual_evidence_strips_a_generated_enum_literal_cast() {
+    let state = replay(
+        "CREATE TYPE row_state AS ENUM ('queued');
+        CREATE TABLE rows_tbl (id bigint, state row_state);",
+    );
+    let mut statements = Parser::parse_sql(
+        &PostgreSqlDialect {},
+        "SELECT id FROM rows_tbl WHERE state <> 'queued'::row_state",
+    )
+    .unwrap();
+    let found = strip_contextual(&mut statements, "public", &state, &BTreeSet::new());
+    assert!(found.contains(&("public".to_string(), "row_state".to_string())));
+    assert!(!statements[0].to_string().contains("::row_state"));
 }
 
 #[test]

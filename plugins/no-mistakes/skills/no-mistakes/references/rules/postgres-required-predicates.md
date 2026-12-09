@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/postgres-required-predicates.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `postgres-required-predicates`
 
 `executorNames` replaces the default `[query, read, write]` list; it does not
@@ -416,7 +414,7 @@ SQL recovered from an imported helper is reported in the helper's module at the 
 ## Related rules
 
 [`postgres-sql-shape-policy`](postgres-sql-shape-policy.md) bans correlated
-`EXISTS` set operations; `postgres-idempotent-insert`
+`EXISTS` set operations; [`postgres-idempotent-insert`](postgres-idempotent-insert.md)
 covers replay-safe INSERT.
 
 Stale allow reporting retains this rule's established diagnostic messages and

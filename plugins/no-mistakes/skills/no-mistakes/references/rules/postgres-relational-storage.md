@@ -1,12 +1,13 @@
+# `postgres-relational-storage`
+
+<!-- cspell:ignore citext -->
+
+## Setup
+
 Use `postgres-relational-storage` with live evidence or a catalog path to flag
 unknown column types, `uuid[]` columns, UUID or encoded-id columns without a
 foreign key, and `json` / `jsonb` columns that have not been reviewed.
 Exceptions need an exact `column:<table>.<column>` object and a reason.
-
-## Full reference (copied from docs/rules/postgres-relational-storage.md)
-
-<!-- cspell:ignore citext -->
-# `postgres-relational-storage`
 
 ## Why and when
 
@@ -168,7 +169,7 @@ policy finding, in this order:
 
 `json[]`, `jsonb[]`, and encoded-id arrays such as `user_id[]` are known arrays.
 They are not the JSON review and not identifier findings.
-`postgres-array-columns` covers other arrays.
+[`postgres-array-columns`](postgres-array-columns.md) covers other arrays.
 
 An `aliases` entry suppresses an identifier finding only when the column is a
 generated foreign-key alias or a self-root alias. A generated foreign-key alias
@@ -278,7 +279,7 @@ Line directives apply to the column key's catalog source line. See
 
 ## Related rules
 
-- `postgres-array-columns` flags array columns other than the `uuid[]` relationship this rule reports.
+- [`postgres-array-columns`](postgres-array-columns.md) flags array columns other than the `uuid[]` relationship this rule reports.
 - [`postgres-json-relation-ids`](postgres-json-relation-ids.md) flags relation ids stored inside JSON values.
 - [`postgres-key-column-types`](postgres-key-column-types.md) controls primary-key and foreign-key column types.
 - [`postgres-polymorphic-target`](postgres-polymorphic-target.md) flags type/id column pairs whose identifier has no foreign key.

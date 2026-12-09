@@ -547,7 +547,7 @@ Use `no-mistakes-disable-next-line query-reached-per-item` or
 ## Related rules
 
 `forbidden-calls` bans configured call paths regardless of
-iteration. `postgres-require-query-annotation`
+iteration. [`postgres-require-query-annotation`](postgres-require-query-annotation.md)
 requires operation names on executed SQL.
 
 CLI: `no-mistakes check --root . --format json`. Node API: the asynchronous

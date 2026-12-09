@@ -1,12 +1,12 @@
+# `postgres-no-offset`
+
+## Setup
+
 `postgres-no-offset` at `low` supports literal SQL and bounded helper/builder
 recovery; SQL-template interpolations in configured bind templates are values,
 not SQL text. Unsupported shapes follow `unanalyzable`, and selected `.sql`
 files retain their existing checks. See the
 [bounded helper contract](../docs/postgres-facts/low-helper-recovery.md).
-
-## Full reference (copied from docs/rules/postgres-no-offset.md)
-
-# `postgres-no-offset`
 
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),
@@ -262,8 +262,6 @@ asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
 ### Unanalyzable SQL
 
-
-
 ## Options and defaults
 
 `unanalyzableSql: advise` reports residual uncertainty in non-failing advisories.
@@ -291,8 +289,6 @@ executor sites with unresolved checks.
 message.
 
 ### Executor configuration
-
-
 
 ## Valid example
 
@@ -350,8 +346,8 @@ imported-helper call).
 
 ## Related rules
 
-`postgres-lock-ordering` covers multi-row locks;
-`postgres-require-query-annotation`
+[`postgres-lock-ordering`](postgres-lock-ordering.md) covers multi-row locks;
+[`postgres-require-query-annotation`](postgres-require-query-annotation.md)
 keeps executed SQL identifiable in logs.
 
 ## Statement coverage and locations

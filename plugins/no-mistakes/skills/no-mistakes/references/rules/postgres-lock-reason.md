@@ -1,4 +1,8 @@
-# PostgreSQL lock reason
+# `postgres-lock-reason`
+
+<!-- cspell:ignore xact -->
+
+## Setup
 
 Enable `postgres-lock-reason` to require a reason comment on every configured
 PostgreSQL row lock, table lock, advisory lock, and lock helper call in
@@ -45,12 +49,6 @@ When `postgres-lock-reason` shares executor configuration with
 projection. Ordinary `check --format json`, `check()`, and
 `analyzeProject({ reports: [{ type: "check" }] })` expose findings and
 advisories.
-
-## Full reference (copied from docs/rules/postgres-lock-reason.md)
-
-<!-- cspell:ignore xact -->
-
-# `postgres-lock-reason`
 
 Opt-in check that requires a reason comment on every configured
 PostgreSQL row lock, table lock, advisory lock, and configured lock helper call
@@ -275,5 +273,5 @@ sites.
   surface against a committed baseline and shares the same lock-site projection.
 - [`postgres-lock-written-rows-only`](postgres-lock-written-rows-only.md)
   checks row-lock targets and transaction ownership.
-- `postgres-lock-ordering` checks acquisition order
+- [`postgres-lock-ordering`](postgres-lock-ordering.md) checks acquisition order
   and uses `no-mistakes: deadlock-safe` annotations.

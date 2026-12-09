@@ -66,21 +66,21 @@ node-postgres pool inside a configured transaction callback.
 `check --format json` reports each call site under `rules` with target
 `held-pool-query`.
 
-Configure `postgres-explain-write-rollback`
+Configure [`postgres-explain-write-rollback`](../../rules/postgres-explain-write-rollback.md)
 to flag write plans that can persist in explicitly selected standalone SQL scripts.
 Configure [`postgres-lock-reason`](../../rules/postgres-lock-reason.md) to require
 `lock-reason:` comments (`prevents:` and `writer:`) on configured PostgreSQL
 row, table, advisory, and helper locks (advisory by default).
 
-The `postgres-catalog-counts` rule compares
+The [`postgres-catalog-counts`](../../rules/postgres-catalog-counts.md) rule compares
 configured table, column, trigger, and index counts with a checked-in baseline.
 The JSON report identifies the shape and names additions or removals.
 
-The catalog count ratchet can also
+The [catalog count ratchet](../../rules/postgres-catalog-counts.md) can also
 count parsed standalone SQL shapes and direct trigger-body effects.
 
 Use `reportDuplicateColumnSets` on a
-PostgreSQL table shape
+[PostgreSQL table shape](../../rules/postgres-table-shape.md#duplicate-column-sets)
 to flag matching tables with identical column names in a catalog.
 
 Set `reportUnverifiedColumnBounds` on
@@ -104,7 +104,8 @@ so the same check can find them in CI.
 The `postgres-require-query-annotation` rule traces straight-line SQL helpers and
 callback forwarding. Unknown leading SQL reports by default; use the rule option
 `unanalyzableSql: ignore` explicitly to skip opaque executor arguments. Findings
-point to the executor call. `nextjs-redirect-destinations` also supports `effort: low`: literal destination
+point to the executor call. See [the rule](../../rules/postgres-require-query-annotation.md).
+`nextjs-redirect-destinations` also supports `effort: low`: literal destination
 arrays and objects stay checked, and every other construction follows the shared
 unanalyzable policy.
 
@@ -297,7 +298,7 @@ or [Python executors](../configuration/rules.md#python-psycopg-executors) for Py
 The statement rules report findings at the Rust source line through the same
 `check --format json` output used for SQL files and TS/JS.
 
-The opt-in `postgres-no-duplicate-keyed-lookups`
+The opt-in [`postgres-no-duplicate-keyed-lookups`](../../rules/postgres-no-duplicate-keyed-lookups.md)
 rule runs on configured embedded TS/JS SQL and `sqlInclude` files, using the
 same shared prepared SQL facts, disable directives, and `unanalyzable` policy.
 For eligible bounded `postgres-no-offset` source selections with

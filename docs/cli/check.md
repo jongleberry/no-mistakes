@@ -78,26 +78,26 @@ The [catalog count ratchet](../rules/postgres-catalog-counts.md) can also
 count parsed standalone SQL shapes and direct trigger-body effects.
 
 Use `reportDuplicateColumnSets` on a
-[PostgreSQL table shape](../rules/postgres-table-shape.md#duplicate-column-sets)
+[PostgreSQL table shape](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-table-shape.md#duplicate-column-sets)
 to flag matching tables with identical column names in a catalog.
 
 Set `reportUnverifiedColumnBounds` on
-[`postgres-bounded-statements`](../rules/postgres-bounded-statements.md#per-column-bounds)
+[`postgres-bounded-statements`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#per-column-bounds)
 to review declarations that carry a reason alone.
 
 The `postgres-sql-statement-policy` rule can ban extension version pins and
 cascading drops through `options.bannedClauses`. The setting applies to matching
 SQL files and configured executor calls. See the
-[statement policy](../rules/postgres-sql-statement-policy.md#options-and-defaults).
+[statement policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-statement-policy.md#options-and-defaults).
 
 For standalone SQL files, set `options.singleStatementTransactions: true` on
 an advisory statement-policy application to flag redundant transaction wrappers.
-[Single-statement transactions](../rules/postgres-sql-statement-policy.md#single-statement-transactions)
+[Single-statement transactions](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-statement-policy.md#single-statement-transactions)
 
 Configure the statement policy's `planEvidence` option to require a readable
 JSON plan for selected query shapes in standalone SQL files. Commit the plans
 so the same check can find them in CI.
-[Plan scenario evidence](../rules/postgres-sql-statement-policy.md#plan-scenario-evidence)
+[Plan scenario evidence](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-statement-policy.md#plan-scenario-evidence)
 
 The `postgres-require-query-annotation` rule traces straight-line SQL helpers and
 callback forwarding. Unknown leading SQL reports by default; use the rule option
@@ -290,8 +290,8 @@ colocated-test coverage while skipping render-chain and dynamic/mock boundary
 analysis. Uncertain coverage follows the shared unanalyzable policy. See
 [the rule](../rules/require-storybook-stories.md#effort).
 For `postgres-no-offset`, `low` supports literal SQL and bounded helper/builder
-recovery. [`postgres-explicit-columns`](../rules/postgres-explicit-columns.md#effort)
-and [`postgres-required-predicates`](../rules/postgres-required-predicates.md#effort)
+recovery. [`postgres-explicit-columns`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-explicit-columns.md#effort)
+and [`postgres-required-predicates`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-required-predicates.md#effort)
 also support `low` with the bounded SQL helper subset. Unsupported shapes follow
 the shared unanalyzable policy; selected `.sql` files retain their existing
 analysis. See the [bounded helper contract](../postgres-facts/low-helper-recovery.md).
@@ -308,8 +308,8 @@ For eligible bounded `postgres-no-offset` source selections with
 start at files selected by the rule and follow only resolved import/re-export
 support recorded by extracted SQL facts. Unsupported or unrestricted SQL
 requests retain broad fact preparation; this does not change rule findings.
-See the rule's [prepared SQL scope](../rules/postgres-no-offset.md#analysis).
-[`postgres-no-test-state-mutation`](../rules/postgres-no-test-state-mutation.md#effort)
+See the rule's [prepared SQL scope](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-offset.md#analysis).
+[`postgres-no-test-state-mutation`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-test-state-mutation.md#effort)
 also supports `low` for selected test SQL, bounded source helpers, and finite
 inline Vitest row selections. Complete banned statements before
 opaque SQL remain findings; unresolved tails follow `unanalyzable`.
@@ -324,7 +324,7 @@ When SQL-looking member `.query` calls lack executor proof, JSON and YAML
 report the count in `unprovenMemberQuerySql` and the locations in
 `unprovenMemberQuerySites`. Both fields are omitted at zero. See
 [PostgreSQL diagnostics](diagnostics.md#performance-diagnostics).
-`acceptedBounds` lists reviewed `postgres-bounded-statements` declarations that suppressed that rule for one statement. Each entry has the rule, file, comment line, numeric `rows` limit, and justification. A disable directive that covers the declaration or that statement omits the entry. The field is omitted when empty and does not by itself change the exit code. See [declared statement bounds](../rules/postgres-bounded-statements.md#declared-statement-bounds).
+`acceptedBounds` lists reviewed `postgres-bounded-statements` declarations that suppressed that rule for one statement. Each entry has the rule, file, comment line, numeric `rows` limit, and justification. A disable directive that covers the declaration or that statement omits the entry. The field is omitted when empty and does not by itself change the exit code. See [declared statement bounds](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#declared-statement-bounds).
 `--include-sql-verdicts` is opt-in and adds `sqlVerdicts` to JSON/YAML output.
 Each entry names the configured executor profile, source file and byte span,
 rule subcheck, proof status (`violation`, `proven-clear`, or `abstain`), and any
@@ -489,17 +489,17 @@ and diagnostics-disabled runs do not sample memory. Individual configured
 codebase rules emit `analysis.rules.<id>` spans; filesystem rules emit
 `analysis.filesystem_rules.<id>`. Parallel span durations overlap.
 
-`postgres-no-unbounded-sql-identifier` supports [`--effort low`](../rules/postgres-no-unbounded-sql-identifier.md#effort) with direct SQL syntax proofs and no call graph or cross-file provenance work. Its unknown inputs use `unanalyzable: report | advise | ignore`; proven environment relation inputs remain failures.
+`postgres-no-unbounded-sql-identifier` supports [`--effort low`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-unbounded-sql-identifier.md#effort) with direct SQL syntax proofs and no call graph or cross-file provenance work. Its unknown inputs use `unanalyzable: report | advise | ignore`; proven environment relation inputs remain failures.
 
 For `postgres-no-mutable-sql-registry`, `--effort low` avoids cross-file mutation
 and call-graph preparation. SQL with imported registry relations is explicitly
 unanalyzable; use a literal relation or select `max`. See
-[the effort grammar](../rules/postgres-no-mutable-sql-registry.md#effort).
+[the effort grammar](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-mutable-sql-registry.md#effort).
 
 `postgres-no-transformed-uuid-predicates` keeps catalog-resolved UUID columns
 bare in WHERE, JOIN ON, and HAVING predicates. It supports literal SQL at low
 effort and reports unsupported SQL through the shared unanalyzable policy.
-See [the rule's analysis contract](../rules/postgres-no-transformed-uuid-predicates.md#analysis).
+See [the rule's analysis contract](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-transformed-uuid-predicates.md#analysis).
 
 `github-actions-checkout-credentials` routes unknown persistence or permissions,
 custom tokens, and malformed workflow YAML through `options.unanalyzable`

@@ -1,10 +1,10 @@
+# `postgres-explicit-columns`
+
+## Setup
+
 `postgres-explicit-columns` and `postgres-required-predicates` also support
 `low` for literal SQL and the bounded helper subset; unsupported or residual
 inputs follow `unanalyzable`.
-
-## Full reference (copied from docs/rules/postgres-explicit-columns.md)
-
-# `postgres-explicit-columns`
 
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),
@@ -550,7 +550,6 @@ Following recall over precision (how analysis works), inputs this rule cannot pr
   - `ignore`: omitted.
 
   Definite violations remain findings under every policy, including `ignore`; a known star found on one helper path is not hidden by an uncertain sibling path. The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore` keep their names. Low may report uncertainty that max resolves, so compare definite findings separately from residual diagnostics.
-
 
 Native SQL parse failures selected by this rule remain visible as non-failing
 advisories under `unanalyzableSql: advise`, including when no executor calls

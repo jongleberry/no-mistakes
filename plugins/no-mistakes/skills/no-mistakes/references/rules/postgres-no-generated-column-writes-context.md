@@ -6,7 +6,7 @@ and add names. Setting both options is a configuration error. When a replacement
 omits a default name imported from `importSpecifier` and called in scoped files,
 `check` emits a configuration warning naming the rule or project, the omitted
 name, an example call site, and the fix. See
-[executor selection](../configuration/rules.md#postgresql-executor-selection).
+[executor selection](../docs/configuration/rules.md#postgresql-executor-selection).
 `excludeExecutorNames: [query]` removes names after replacement or default-plus-extra
 selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
@@ -24,7 +24,7 @@ statements — not regexes — at TypeScript executor call sites and raw `.sql`
 files.
 
 The rule checks every complete
-[SQL alternative](../postgres-facts.md#finite-sql-alternatives) of a branching
+SQL alternative of a branching
 executor call, up to 16 versions. A generated or trigger-maintained column
 assigned on only one path is still reported; safe sibling writes do not hide
 it. All safe versions pass without an unanalyzable finding. Findings retain

@@ -1,18 +1,18 @@
+# `postgres-no-transformed-uuid-predicates`
+
+<!-- cspell:ignore uuidv nonnulls -->
+
+## Setup
+
 To keep catalog-resolved UUID columns bare in WHERE, JOIN ON, and HAVING, use
 `postgres-no-transformed-uuid-predicates` with `schemaCatalogPath`. It rejects
 column-side casts and functions while allowing parameter casts and precomputed
 bounds. Literal SQL supports `effort: low`; see the rule's
 analysis contract.
 
-## Full reference (copied from docs/rules/postgres-no-transformed-uuid-predicates.md)
-
-<!-- cspell:ignore uuidv nonnulls -->
-
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured Rust SQLx functions](../docs/configuration/rules.md#rust-sqlx-executors),
 and [configured Python executors](../docs/configuration/rules.md#python-psycopg-executors).
-
-# `postgres-no-transformed-uuid-predicates`
 
 Set `checkTransformedJoins: true` to also report comparisons between two
 wrapped column expressions on separately qualified relations, regardless of
@@ -232,7 +232,6 @@ effort low retains its existing unanalyzable policy for interpolations.
 An index on `lower(id::text)` proves `lower(CAST(id AS text)) = $1`. It does
 not exempt `lower(id::text) || 'suffix'`, `lower(CAST(id AS uuid))`, or
 `lower(CAST(id AS text) COLLATE "C")`.
-See PostgreSQL's [expression-index documentation](https://www.postgresql.org/docs/current/indexes-expressional.html).
 
 ### Outer-join row filters
 
@@ -292,7 +291,7 @@ A separate driving conjunct such as `a.id::text = $1` still reports,
 as does the null-rejecting `b.id::text = $1`. Inner joins, single-relation
 transforms, other functions, and other comparisons do not get this abstention.
 PostgreSQL explains the distinction between outer-join `ON` and `WHERE`
-conditions in [table expressions](https://www.postgresql.org/docs/current/queries-table-expressions.html).
+conditions in table expressions.
 
 ## What it catches/requires
 

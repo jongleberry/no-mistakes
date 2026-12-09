@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/postgres-bounded-statements-proof.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # Bounded statements proof cases
 
 ## What it catches/requires
@@ -421,7 +419,7 @@ Every key element must have a finite pin. Supported index shapes include:
   a nullable column of such a key; every other key element still needs a pin.
   Ordinary nullable unique keys can contain repeated NULLs and remain unbounded.
   The catalog's index
-  definition supplies this flag. See [PostgreSQL unique indexes](https://www.postgresql.org/docs/18/indexes-unique.html).
+  definition supplies this flag. See PostgreSQL unique indexes.
 
 These do not prove one row:
 

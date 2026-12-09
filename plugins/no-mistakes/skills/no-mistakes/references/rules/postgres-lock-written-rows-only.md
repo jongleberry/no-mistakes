@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/postgres-lock-written-rows-only.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `postgres-lock-written-rows-only`
 
 <!-- cspell:ignore xact hashtext hashtextextended -->

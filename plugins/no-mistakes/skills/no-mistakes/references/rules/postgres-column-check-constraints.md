@@ -1,12 +1,12 @@
+# `postgres-column-check-constraints`
+
+## Setup
+
 Use `postgres-column-check-constraints` with live evidence or a catalog path
 and explicit column globs, integer types, and `require: non-negative` to check
 schema lower bounds. Use application-level `severity: advisory` for adoption;
 the default error severity enforces failures. Exceptions need an exact
 `table.column` and reason.
-
-## Full reference (copied from docs/rules/postgres-column-check-constraints.md)
-
-# `postgres-column-check-constraints`
 
 ## Why and when
 
@@ -182,4 +182,4 @@ column's catalog source line. See [suppressions](../docs/configuration/suppressi
 ## Related rules
 
 - [`postgres-key-column-types`](postgres-key-column-types.md) controls key types.
-- `postgres-finite-text-columns` detects finite text domains.
+- [`postgres-finite-text-columns`](postgres-finite-text-columns.md) detects finite text domains.

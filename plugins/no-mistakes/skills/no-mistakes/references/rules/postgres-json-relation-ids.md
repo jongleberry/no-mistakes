@@ -1,14 +1,14 @@
+# `postgres-json-relation-ids`
+
+<!-- cspell:ignore bytea -->
+
+## Setup
+
 To review row identifiers stored in top-level JSON keys or unique fingerprint
 columns, configure the advisory
 `postgres-json-relation-ids`
 rule. It is silent with no configured patterns; use `schemaCatalogPath` when
 you configure `keyColumnMap` or `fingerprintNamePattern`.
-
-## Full reference (copied from docs/rules/postgres-json-relation-ids.md)
-
-<!-- cspell:ignore bytea -->
-
-# `postgres-json-relation-ids`
 
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
@@ -255,11 +255,17 @@ findings are advisories and do not change the default check exit status. The
 async Node `check()` API and `analyzeProject()` check reports use the same
 configuration and advisory behavior.
 
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`.
+
 ## Related rules
 
-`postgres-fk-index` checks indexes for declared foreign
+[`postgres-fk-index`](postgres-fk-index.md) checks indexes for declared foreign
 keys; [`postgres-key-column-types`](postgres-key-column-types.md) checks their
-types. `postgres-column-naming` enforces configured
+types. [`postgres-column-naming`](postgres-column-naming.md) enforces configured
 column naming policies. This rule covers references hidden in JSON or unique
 fingerprints that those declared-column checks cannot see.
 

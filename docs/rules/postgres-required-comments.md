@@ -1,31 +1,5 @@
 # `postgres-required-comments`
 
-A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
-
-A table, column, view, or materialized view is reported when its schema
-comment is missing or shorter than `minLength`. `schemaCatalogPath` or a live
-connection (`check --connection-env <NAME>` or the Node API `connectionEnv`)
-supplies the catalog evidence (and supplements migration SQL); with a
-migration scope (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`)
-and no catalog, the rule runs on sufficient migration evidence or skips with
-a warning; with neither a catalog nor a migration scope, omitting
-`schemaCatalogPath` is a configuration error (exit 2). See the
-[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-With only `schemaCatalogPath` set, the rule checks tables and partitioned tables
-and ignores columns and views.
-
-```yaml
-rules:
-  - rule: postgres-required-comments
-    scope: repository
-    options:
-      schemaCatalogPath: db/schema.json
-      objects: [table, view, materialized-view, column]
-      columnNamePatterns: []
-      exemptColumnNamePatterns: ["^(id|created_at|updated_at)$", "^vendor_"]
-      minLength: 10
-```
-
 ## Why and when
 
 A schema comment is the documentation that travels with the database. It shows
@@ -53,19 +27,6 @@ When `column` is selected, an empty `columnNamePatterns` list checks every
 column. Otherwise a column is checked only when its name matches one pattern.
 `exemptColumnNamePatterns` is applied after that and skips the column even
 when a pattern selected it.
-
-## Options and defaults
-
-`schemaCatalogPath` is optional when a live connection or migration scope is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../cli/postgres.md)
-(with neither a catalog nor a migration scope, omitting it is a configuration
-error, exit 2). `objects` defaults to `[table]`. An empty
-list, an unknown value, or a duplicate value is a configuration error.
-`columnNamePatterns` and `exemptColumnNamePatterns` default to `[]`. An
-invalid regex is a configuration error. `minLength` defaults to `1` and must
-be at least 1. `allow` defaults to `[]`. `include`, `exclude`, and `projects`
-apply to the schema catalog path. An application whose filters miss that path
-reports nothing for it.
 
 ## Valid example
 
@@ -177,66 +138,4 @@ commented.
 }
 ```
 
-## Fix
-
-Add `COMMENT ON TABLE`, `COMMENT ON COLUMN`, `COMMENT ON VIEW`, or
-`COMMENT ON MATERIALIZED VIEW` with a trimmed length of at least `minLength`.
-Exempt mechanical column names with `exemptColumnNamePatterns` instead of
-writing filler comments.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
-
-### Unanalyzable inputs
-
-Following recall over precision ([how analysis works](../../README.md#how-analysis-works)), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
-
-## Suppression
-
-For an intentional exception, add an entry under the rule's `options.allow`:
-
-```yaml
-allow:
-  - object: table:schema_migrations
-    reason: Owned by the migration runner
-```
-
-Snapshot JSON cannot carry `no-mistakes-disable` comments. Suppress an object
-with `allow: [{object, reason}]`. `object` is `table:<name>`,
-`column:<table>.<column>`, `view:<name>`, or `materialized-view:<name>`, and
-`reason` is non-empty. An entry that matches nothing is reported as a stale
-allow entry. An empty reason, an invalid object ref, or a duplicate object
-fails configuration.
-
-## Related rules
-
-`postgres-column-requires-trigger`, `postgres-conflict-ordering`, and
-`postgres-lock-ordering` read the same schema catalog. This rule reads table,
-column, and view comments from that catalog.
-
-Table names in `table:` and `column:` entries use PostgreSQL identifier
-identity. For example, `column:"orders".secret` matches the same catalog object
-as `column:orders.secret`. Use the exact catalog spelling for the column.
-
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
-[allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
-
-When `reportUnusedAllowEntries` is enabled, `exemptColumnNamePatterns` entries are audited as
-exceptions. A pattern is used only when it suppresses a finding after the rule's
-positive selectors and column eligibility checks. Matching a compliant object
-alone leaves the entry stale. Every overlapping pattern that suppresses the same
-finding counts as used. Remove stale patterns to keep exceptions tied to current
-policy violations. Stale entries use the shared `unused-allow-entry` diagnostic
-and point to the configuration entry; only a successfully checked complete
-catalog can establish that an entry is stale. An excluded, unreadable, malformed,
-or partial catalog cannot establish staleness.
-
-Column exemption auditing requires `objects` to include `column`. When column
-checks are disabled, their exemptions are not audited. `columnNamePatterns`
-defines the positive column domain: an exemption matching only columns outside
-that domain suppresses no finding and is stale after a complete catalog check.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-required-comments.md).

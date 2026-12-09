@@ -78,8 +78,7 @@ executor call without complete alternatives or recovered SQL text (an opaque
 `query(sql)` argument, a `query(cond ? a : b)` choice whose arms cannot all be
 recovered, an unresolved builder) is reported with target
 `unanalyzable`, because that SQL could take a `FOR UPDATE` lock whose row order
-cannot be checked. See the
-[migration note](../migrations/postgres-unanalyzable-sql.md).
+cannot be checked.
 
 To stay conservative without flagging every dynamic read, dynamic SQL whose
 recovered text exists is handled as before: when it contains `FOR UPDATE` or

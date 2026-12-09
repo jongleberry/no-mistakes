@@ -2,7 +2,9 @@ use std::path::PathBuf;
 
 #[test]
 fn json_relation_ids_document_configuration_advisories_and_rewrites() {
-    let page = read_root("docs/rules/postgres-json-relation-ids.md");
+    let page = read_root(
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-json-relation-ids.md",
+    );
     for needle in [
         "schemaCatalogPath",
         "idKeyPattern",
@@ -247,9 +249,16 @@ fn reviewed_commands_and_rule_options_stay_accurate() {
         ),
     ];
 
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/rules");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     for (file, options) in reviewed_rule_options {
-        let body = std::fs::read_to_string(root.join(file)).unwrap();
+        let path = if file.starts_with("postgres-") {
+            root.join(format!(
+                "plugins/no-mistakes/skills/no-mistakes/references/rules/{file}"
+            ))
+        } else {
+            root.join("docs/rules").join(file)
+        };
+        let body = std::fs::read_to_string(path).unwrap();
         for option in options {
             assert!(body.contains(option), "{file} must document {option}");
         }
@@ -264,10 +273,10 @@ fn reviewed_caveats_stay_explicit() {
     assert!(read_root("docs/rules/nextjs-no-api-routes.md").contains("`app/users/page.tsx`"));
     assert!(read_root("docs/rules/package-json-required-fields.md")
         .contains("not an additional option"));
-    assert!(
-        read_root("docs/rules/postgres-no-generated-column-writes.md")
-            .contains("There are no direct\n`schema` or `embedded` options.")
-    );
+    assert!(read_root(
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-generated-column-writes.md"
+    )
+    .contains("There are no direct\n`schema` or `embedded` options."));
     assert!(read_root("docs/rules/test-no-dependency-pins.md")
         .contains("There is no user-facing `defaultInclude` option."));
 

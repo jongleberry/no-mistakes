@@ -44,6 +44,8 @@ mod docs_rule_inventory_checks;
 mod docs_rule_inventory_dependency_license_policy;
 #[path = "support/docs_rule_inventory_docker_build_secrets.rs"]
 mod docs_rule_inventory_docker_build_secrets;
+#[path = "support/docs_rule_inventory_postgres.rs"]
+mod docs_rule_inventory_postgres;
 #[path = "support/docs_rule_inventory_secret_allowlist.rs"]
 mod docs_rule_inventory_secret_allowlist;
 
@@ -290,7 +292,7 @@ fn postgres_materialized_view_shape_is_in_the_public_rule_inventory() {
 fn bounded_statement_body_policy_is_documented_for_cli_and_node() {
     let root = repo_root();
     for path in [
-        "docs/rules/postgres-bounded-statements.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md",
         "docs/node-api.md",
         "docs/configuration/rules.md",
     ] {
@@ -306,7 +308,9 @@ fn grouping_advice_documents_all_codes_and_advisory_contract() {
     let rule = no_mistakes::codebase::rules::POSTGRES_GROUPING_NOT_AGGREGATION;
     assert_eq!(rule, "postgres-grouping-not-aggregation");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
-    let page = read(&repo_root().join(format!("docs/rules/{rule}.md")));
+    let page = read(&repo_root().join(format!(
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/{rule}.md"
+    )));
     for contract in [
         "all-of-candidate-pool",
         "distinct-over-unique-key",
@@ -351,7 +355,7 @@ fn postgres_lock_inventory_has_rule_command_and_node_documentation() {
     let rule = "postgres-lock-inventory";
     assert!(rule_ids_from_source(&root).contains(rule));
     for path in [
-        "docs/rules/postgres-lock-inventory.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-inventory.md",
         "docs/cli/postgres-lock-inventory.md",
     ] {
         let page = read(&root.join(path));

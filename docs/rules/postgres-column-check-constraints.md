@@ -9,43 +9,6 @@ it does not connect to a database or infer column conventions. Stored function
 bodies are not inputs to this catalog-only rule and cannot produce schema SQL
 parse advisories.
 
-## Options
-
-```yaml
-rules:
-  - rule: postgres-column-check-constraints
-    scope: repository
-    severity: advisory
-    options:
-      schemaCatalogPath: db/schema.json
-      columns:
-        - pattern: '*_count'
-          types: [smallint, integer, bigint]
-          require: non-negative
-```
-
-`schemaCatalogPath` is optional: migration SQL alone does not activate this
-catalog check. A saved catalog or live database supplies its catalog input; with
-neither configured, the rule reports nothing. A configured unreadable or
-incomplete catalog retains the standard catalog error. Rule `include` and
-`exclude` select the catalog file. See the shared
-[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
-for input selection and skip behavior.
-Project-targeted rules inherit
-`schemaCatalogPath` from the project PostgreSQL scope.
-
-`columns` defaults to an empty list. Each entry requires a nonempty glob `pattern`
-matched against the column name, a nonempty `types` list, and a `require`
-predicate. The supported predicate is `non-negative`; supported types are
-`smallint`, `integer`, and `bigint` (including their `int2`, `int`/`int4`, and `int8`
-aliases). Matching is case sensitive for column names. Types are normalized to
-integer families. Other columns remain outside the configured scope.
-
-The default severity is `error`, as for other rules. The recommended adoption
-configuration above uses application-level `severity: advisory` to report
-non-failing advisories. Omit that setting or use `severity: error` to enforce
-failures. Custom rule `message` is supported.
-
 ## Valid example
 
 The schema permits NULL and enforces a non-negative bound for non-null values.
@@ -139,39 +102,4 @@ Negation, transformed columns, and checks on another column remain unsupported
 proofs. Unsupported expressions conservatively leave the proof missing.
 Findings identify `table.column` and the required `column >= 0` proof.
 
-## Fix
-
-Add `CHECK (item_count >= 0)` to the table, correct existing negative values,
-and validate the constraint. Regenerate the schema catalog. There is no automatic
-fix because the rule cannot decide how to repair stored data.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-## Suppression
-
-A column exception must identify a single catalog column. If the selector matches
-multiple table and column pairs, the rule reports the exception as stale and
-still checks each applicable column. The matcher considers all catalog columns,
-including columns outside the configured rule pattern. If the selector remains
-ambiguous, give one of the conflicting columns a distinct name or add the
-required constraint and remove the exception.
-
-`allow` defaults to an empty list. For an intentional signed column, put
-`allow: [{ column: legacy_stats.delta_count, reason: signed delta by design }]`
-in the rule's options. The table portion follows PostgreSQL identifier quoting
-rules. Spell the full column name as it appears in the catalog, including case
-and dots, and provide a nonempty `reason`. Duplicate entries and empty reasons are configuration
-errors; unused entries are reported as stale so exceptions stay current.
-
-Catalog JSONC supports `no-mistakes-disable-file`, `no-mistakes-disable-line`,
-and `no-mistakes-disable-next-line` for this rule. Line directives apply to the
-column's catalog source line. See [suppressions](../configuration/suppressions.md).
-
-## Related rules
-
-- [`postgres-key-column-types`](postgres-key-column-types.md) controls key types.
-- [`postgres-finite-text-columns`](postgres-finite-text-columns.md) detects finite text domains.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-column-check-constraints.md).

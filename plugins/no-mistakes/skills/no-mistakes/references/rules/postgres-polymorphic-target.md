@@ -1,12 +1,13 @@
+# `postgres-polymorphic-target`
+
+<!-- cspell:ignore nonnulls -->
+
+## Setup
+
 Use `postgres-polymorphic-target` with live evidence or a catalog path to flag
 `<x>_type` / `<x>_id` (or configured `typeSuffix` / `idSuffix`) column pairs
 whose id column lacks a foreign key. Exceptions need an exact `table.column`
 and reason.
-
-## Full reference (copied from docs/rules/postgres-polymorphic-target.md)
-
-<!-- cspell:ignore nonnulls -->
-# `postgres-polymorphic-target`
 
 ## Why and when
 
@@ -167,6 +168,6 @@ Line directives apply to the table's catalog source line. See
 
 ## Related rules
 
-- `postgres-array-columns` flags array columns used to store relations.
+- [`postgres-array-columns`](postgres-array-columns.md) flags array columns used to store relations.
 - [`postgres-json-relation-ids`](postgres-json-relation-ids.md) flags relation ids stored inside JSON values.
 - [`postgres-key-column-types`](postgres-key-column-types.md) controls primary-key and foreign-key column types.

@@ -1,11 +1,11 @@
+# `postgres-materialized-view-shape`
+
+## Setup
+
 Use `postgres-materialized-view-shape` to require refresh and read indexes and
 bounded base-table reads. Adopt with application-level `severity: advisory`;
 the default severity is `error`. See the catalog configuration and examples in
 [PostgreSQL source analysis](../postgres-source.md).
-
-## Full reference (copied from docs/rules/postgres-materialized-view-shape.md)
-
-# `postgres-materialized-view-shape`
 
 <!-- cspell:ignore uuidv localtimestamp nonpartial refreshable -->
 
@@ -315,4 +315,4 @@ rule and honor the same application `severity`. The package exports
 
 - [`postgres-required-predicates`](postgres-required-predicates.md) checks query predicates.
 - [`postgres-bounded-statements`](postgres-bounded-statements.md) checks statement cardinality.
-- `postgres-required-comments` checks catalog object documentation.
+- [`postgres-required-comments`](postgres-required-comments.md) checks catalog object documentation.

@@ -2,71 +2,12 @@
 
 # `postgres-json-relation-ids`
 
-`executorNames` replaces the default `[query, read, write]` list; it does not
-extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
-and add names. Setting both options is a configuration error. When a replacement
-omits a default name imported from `importSpecifier` and called in scoped files,
-`check` emits a configuration warning naming the rule or project, the omitted
-name, an example call site, and the fix. See
-[executor selection](../configuration/rules.md#postgresql-executor-selection).
-`excludeExecutorNames: [query]` removes names after replacement or default-plus-extra
-selection and acknowledges intentional omitted defaults. `check` warns about
-exclusions that are not default names or are never imported from the selected
-module and called in scoped files.
-
-A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, or `trustedSqlTags` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
-
-This opt-in PostgreSQL check finds row identifiers stored in top-level `jsonb`
-keys without a same-row foreign key, and unique fingerprint columns that may be
-standing in for relational keys. It is advisory: findings are returned in
-`advisories` and never fail a run by default.
-
 ## Why and when
 
 Use this rule when row references can be hidden in JSON or folded into a hash.
 PostgreSQL cannot enforce those relationships or apply foreign-key delete
 behavior, and queries must extract the identifiers from documents. A normal
 foreign key gives the database and cleanup queries an explicit relationship.
-
-## Options and defaults
-
-```yaml
-rules:
-  - rule: postgres-json-relation-ids
-    scope: repository
-    options:
-      schemaCatalogPath: db/schema.json
-      idKeyPattern: '(^id$|Id$|_id$)'
-      keyColumnMap:
-        accountId: account_id
-        orderId: order_id
-      fingerprintNamePattern: '_sha256$'
-      allow:
-        - object: 'table:invoice_revisions'
-          reason: 'append-only history document; nothing joins or cleans up by these keys'
-```
-
-| Option | Type | Default | Meaning |
-| --- | --- | --- | --- |
-| `schemaCatalogPath` | string | none | Supplies catalog evidence alongside `check --connection-env <NAME>` (Node API `connectionEnv`). Needed when `keyColumnMap` or `fingerprintNamePattern` is set; with a migration scope (`postgresCatalog.sqlInclude`) and no catalog, when migration replay does not produce complete catalog evidence (including when the scope matches no files), the entire rule skips with a warning (including `idKeyPattern`); with neither a catalog nor a migration scope, enabling `keyColumnMap` or `fingerprintNamePattern` without `schemaCatalogPath` is a configuration error (exit 2). |
-| `idKeyPattern` | regex string | unset | Selects JSON keys for check 1. Unset turns off this check; an empty string is invalid. |
-| `keyColumnMap` | map of JSON key to column | `{}` | Candidate foreign-key column for a JSON key. A mapped column only excuses the key when the same statement writes that column and the schema catalog identifies it as a foreign key on that table. |
-| `fingerprintNamePattern` | regex string | unset | Selects unique `bytea` or `text` columns for check 2. Unset turns off this check; an empty regex matches every column name. |
-| `allow` | list of `{object, reason}` | `[]` | Allows `table:<name>` or `column:<table>.<column>` with a nonempty reason. A table exception is limited to that table. The table part matches by normalized identity, so `table:"invoice_revisions"` and `table:invoice_revisions` are one entry. |
-| `include`, `exclude` | string arrays | rule defaults | Narrow TypeScript/JavaScript executor files. |
-| `sqlInclude` | string array | `**/*.sql` | Selects migration/schema SQL files to inspect. |
-| `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules. |
-
-With no options the rule reports nothing. It assumes no key naming convention.
-Generate `schemaCatalogPath` with [`no-mistakes postgres catalog`](../cli/postgres.md),
-or supply a live connection with `--connection-env`. See the
-[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
-for optional-catalog fallback behavior when a migration scope is configured.
-Invalid regexes, an empty `idKeyPattern`, empty map keys or values, duplicate
-map keys, malformed allow objects, and empty allow reasons are configuration
-errors. An empty `fingerprintNamePattern` is valid and matches every name. A
-map entry whose column is not a foreign key is valid configuration, but does
-not excuse a JSON key in a finding.
 
 ## What it catches
 
@@ -204,69 +145,4 @@ With `fingerprintNamePattern: '_sha256$'`, the fingerprint participates in a
 unique key and is reported. Confirm that row references also have relational
 keys; use a reasoned `allow` entry for an intentional content-deduplication key.
 
-## Findings
-
-Example messages:
-
-```text
-db/write.sql:12: key "accountId" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason
-db/schema.json:8: column invoices.fingerprint_sha256 matches fingerprintNamePattern and is part of UNIQUE key invoices_fingerprint_key; confirm a relational key exists, or allow the column with a reason
-```
-
-Each finding references `table:<table>` or `column:<table>.<column>`. Results
-are sorted deterministically. The same fingerprint column in two unique keys
-produces one advisory for each key.
-
-## Fix and suppression
-
-Write the real foreign-key column in the same statement as the JSON document,
-and make sure that column is a foreign key in the schema catalog. For a
-fingerprint advisory, confirm that row references have proper relational keys.
-A unique hash can coexist with a foreign key for intentional content
-deduplication; cover it with a reasoned `allow` entry after that review.
-If the document intentionally retains identifiers only for a reason that does
-not need a relation, add a narrowly scoped `allow` entry with a useful reason.
-
-SQL comments can suppress an individual finding with:
-
-```sql
-INSERT INTO invoice_revisions (id, invoice_id, changes)
--- no-mistakes-disable-next-line postgres-json-relation-ids -- retained solely for audit history
-VALUES ($1, $2, '{"accountId": "a1"}'::jsonb);
-```
-
-Use `-- no-mistakes-disable-line postgres-json-relation-ids` for a finding on
-the same line, or `-- no-mistakes-disable-file postgres-json-relation-ids` at
-the top of a SQL file to opt out of the rule for that file. All three
-suppression forms also work for findings in executed embedded SQL.
-
-## CLI and Node API
-
-Configure the rule and run `no-mistakes check --root . --format json`. Its
-findings are advisories and do not change the default check exit status. The
-async Node `check()` API and `analyzeProject()` check reports use the same
-configuration and advisory behavior. See [Node API mapping](../node-api.md).
-
-## Related rules
-
-[`postgres-fk-index`](postgres-fk-index.md) checks indexes for declared foreign
-keys; [`postgres-key-column-types`](postgres-key-column-types.md) checks their
-types. [`postgres-column-naming`](postgres-column-naming.md) enforces configured
-column naming policies. This rule covers references hidden in JSON or unique
-fingerprints that those declared-column checks cannot see.
-
-A column exception must identify one table and column. To detect ambiguity, the
-rule uses known column destinations from selected SQL writes and any configured
-catalog. A write can contribute a destination even if it produces no JSON-key
-diagnostic. An ambiguous exception leaves each matching diagnostic visible.
-
-Unused `allow` entries become non-failing `unused-allow-entry` advisories only when `idKeyPattern` is unset and `schemaCatalogPath` is an exact checked file. When `idKeyPattern` is set, an entry with confirmed column ambiguity still reports an advisory at its configuration entry. Other unused entries stay silent. An entry is used only when it suppresses a finding, and overlapping exceptions are all credited.
-
-Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
-`ignore` omits them. See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
-
-## Invalid UTF-8
-
-Source text, including standalone SQL, is decoded lossily. The rule skips
-a standalone SQL file that disappeared after selection and propagates
-other standalone SQL read errors. [Standalone SQL reading](https://github.com/jongleberry/no-mistakes/blob/cc505a7c1e9c3cb6ad6d69cce53633b67d0c999e/crates/no-mistakes/src/codebase/rules/postgres_json_relation_ids/scan.rs#L31-L39).
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-json-relation-ids.md).

@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/postgres-bounded-statements-related-more.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # Bounded statements related behavior, continued
 
 Bare subquery columns belong to a derived table or CTE only when its explicit
@@ -52,8 +50,8 @@ generators. Bare calls remain opaque because an older server can resolve them
 to user-defined set-returning functions. Known older scalar builtins retain their
 bare-name heuristic; an explicit `LIMIT` can still bound an unknown projection. Bare `left`, `right`, and `make_interval` are in that older inventory, including `name => value` and `name := value` arguments. `name := value` is parsed as that named argument rather than an assignment expression, including arguments of a function used as a table and of a `LATERAL` function call. `LEFT JOIN` and `RIGHT JOIN` are not function calls. `uuid_extract_timestamp` and `uuid_extract_version` (PostgreSQL 17) are
 trusted scalar names by bare name, like `lower` or `now`.
-See the [PostgreSQL 13 release notes](https://www.postgresql.org/docs/release/13.0/)
-and [PostgreSQL 15 release notes](https://www.postgresql.org/docs/15/release-15.htm).
+See the PostgreSQL 13 release notes
+and PostgreSQL 15 release notes.
 
 Bare `clock_timestamp`, `statement_timestamp`, and `transaction_timestamp` are scalar builtins in that inventory. Unquoted `current_date`, `current_time`, `current_timestamp`, `localtime`, and `localtimestamp` are SQL datetime keywords with the same scalar cardinality, including inside `CASE` and with a precision argument, so a result `LIMIT` stays trusted. A quoted or schema-qualified spelling such as `"current_timestamp"()` or `pg_catalog.current_timestamp()`, and `app.current_timestamp`, stays unknown.
 

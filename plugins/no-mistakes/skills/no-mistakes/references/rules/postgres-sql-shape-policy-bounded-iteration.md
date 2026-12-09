@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/postgres-sql-shape-policy-bounded-iteration.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 <!-- cspell:ignore moddatetime -->
 
 # postgres-sql-shape-policy: Bounded iteration shapes

@@ -1,12 +1,12 @@
+# `postgres-held-client-imported-calls`
+
+## Setup
+
 Enable `postgres-held-client-imported-calls` in `check` to report imported
 repository helpers that query or connect on a held node-postgres pool inside a
 configured transaction callback. Declare transaction callbacks under
 `transactionHelpers` (`module`, `export`, `poolArgument`, `callbackArgument`)
 and optional `extraModules`.
-
-## Full reference (copied from docs/rules/postgres-held-client-imported-calls.md)
-
-# `postgres-held-client-imported-calls`
 
 Reports calls to helpers in other repository modules that query or connect on
 a node-postgres `Pool` or perform an awaited external call while a client from

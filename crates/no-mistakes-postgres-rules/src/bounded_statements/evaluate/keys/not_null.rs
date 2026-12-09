@@ -1,5 +1,5 @@
 //! One decision for "this equality proves `column IS NOT NULL`".
-//! See docs/rules/postgres-bounded-statements-proof.md.
+//! See plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md.
 use super::implied::text_family_column;
 use no_mistakes_postgres_engine::statements::SqlBoundItem;
 use no_mistakes_postgres_engine::CatalogTable;

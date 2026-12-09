@@ -213,7 +213,7 @@ The all-excluded error counts only roots in scopes that have targets. When
 every such root matches, the rule reports a config error.
 `options.baselineFile` remains the tracked JSON baseline path.
 
-For `postgres-require-query-annotation`,
+For [`postgres-require-query-annotation`](../../rules/postgres-require-query-annotation.md),
 `options.unanalyzableSql` remains an alias for `options.unanalyzable`.
 `options.unanalyzable` inherits the repository `unanalyzable` policy and
 defaults to `report`; configure `ignore` to skip opaque executor arguments, or
@@ -354,7 +354,7 @@ Rule applications share the effort option. When a rule's low
 mode requires a partner check that is absent or outside its configured scope,
 the check warns and falls back to `max` for that rule.
 
-`postgres-require-query-annotation`
+[`postgres-require-query-annotation`](../../rules/postgres-require-query-annotation.md#effort)
 supports `low`: prove a literal annotation at the call or through one local
 const, including any tagged template whose first quasi starts with a literal
 named annotation, without checking the tag's identity or import form and
@@ -842,7 +842,7 @@ interpolations are SQL text. Both lists default to `[]` and remain rule-local,
 including with inherited project executor settings. Parameterized tags are
 unchanged.
 
-For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exact `module#export` identities (for example `pg-copy-streams#from`). It defaults to `[]`; only a direct configured runtime import wrapping one static string or interpolation-free template literal supplies an annotation proof, at low and max effort.
+For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exact `module#export` identities (for example `pg-copy-streams#from`). It defaults to `[]`; only a direct configured runtime import wrapping one static string or interpolation-free template literal supplies an annotation proof, at low and max effort. See [the rule grammar and policy](../../rules/postgres-require-query-annotation.md#copy-stream-wrappers-and-configured-single-literal-sql-helpers).
 
 [`postgres-no-transformed-uuid-predicates`](../../rules/postgres-no-transformed-uuid-predicates.md)
 requires `schemaCatalogPath` and explicit executor selection (`importSpecifier`
@@ -1212,7 +1212,7 @@ live one. When a check needs facts neither source establishes, it skips that
 work and warns with the input that enables it. See the shared
 [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
-`postgres-column-naming`,
+[`postgres-column-naming`](../../rules/postgres-column-naming.md),
 [`postgres-explicit-columns`](../../rules/postgres-explicit-columns.md),
 [`postgres-bounded-statements`](../../rules/postgres-bounded-statements.md),
 [`postgres-polymorphic-target`](../../rules/postgres-polymorphic-target.md), and
@@ -1245,7 +1245,7 @@ it. It uses the same scoped
 SQL inputs, catalog and `columnBounds` declarations as the parent rule. See the
 [rule examples](../../rules/postgres-bounded-statements.md#independent-candidate-bodies).
 
-`postgres-explain-write-rollback`
+[`postgres-explain-write-rollback`](../../rules/postgres-explain-write-rollback.md)
 requires a nonempty `options.sqlInclude` list. Select standalone SQL scripts
 run with autocommit enabled, where each transaction can be understood from
 the script itself. `options.unanalyzable` (`report`, `advise`, or `ignore`;
@@ -1259,7 +1259,7 @@ must be `advisory`; `error`, `fail`, and `options.fail` are rejected. Set
 stays silent. Its advisory `target` identifies the shape. Use ordinary disable
 comments for source exceptions supported by a plan and benchmark.
 
-`postgres-no-duplicate-keyed-lookups`
+[`postgres-no-duplicate-keyed-lookups`](../../rules/postgres-no-duplicate-keyed-lookups.md)
 is opt-in and off by default. It flags repeated joins and correlated scalar
 subqueries that look up the same relation on the same normalized key within one
 SQL statement. Use standard PostgreSQL executor selection for embedded TS/JS

@@ -6,7 +6,7 @@ and add names. Setting both options is a configuration error. When a replacement
 omits a default name imported from `importSpecifier` and called in scoped files,
 `check` emits a configuration warning naming the rule or project, the omitted
 name, an example call site, and the fix. See
-[executor selection](../configuration/rules.md#postgresql-executor-selection).
+[executor selection](../docs/configuration/rules.md#postgresql-executor-selection).
 `excludeExecutorNames: [query]` removes names after replacement or default-plus-extra
 selection and acknowledges intentional omitted defaults. `check` warns about
 exclusions that are not default names or are never imported from the selected
@@ -46,7 +46,7 @@ objects: the schema catalog and embedded-SQL matcher. There are no direct
   collected SQL verdict abstains with `unknown-relation-or-write-width`. A
   zero-width value list also produces no finding. Its SQL verdict clears
   when the target column order is known and otherwise abstains with
-  `unknown-relation-or-write-width`. [Positional insert verdicts](https://github.com/jongleberry/no-mistakes/blob/cc505a7c1e9c3cb6ad6d69cce53633b67d0c999e/crates/no-mistakes/src/codebase/rules/postgres_no_generated_column_writes/scan/verdicts.rs#L59-L81).
+  `unknown-relation-or-write-width`.
   `INSERT ... SELECT *` covers every
   column, so an unknown order follows this policy and a known order stays a
   definite finding. `INSERT ... TABLE` does not parse as a supported source, so
@@ -94,7 +94,7 @@ reported. Literal untracked targets do not exempt an opaque write: its tail
 could introduce another statement targeting a protected column. Nothing is reported
 when the schema catalog has no generated or trigger-maintained columns. Columns
 that recovered text already proves are still reported with their ordinary
-findings. See the [migration note](../migrations/postgres-unanalyzable-sql.md).
+findings.
 
 ```ts
 import { write } from "@example/db";
@@ -119,8 +119,7 @@ columns can be checked, suppress the executor line with
 Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a configuration error. `extraExecutorNames` alone selects `[query, read, write]` plus those extras.
 Set `importSpecifier` to your database module or list `executorNames` explicitly.
 Use `executorNames: []` without a module to select no executor calls and retain
-SQL-file/native-SQL analysis where supported. See the
-[executor migration](../migrations/explicit-postgres-executors.md).
+SQL-file/native-SQL analysis where supported.
 
 | Option            | Default                                                      | Behavior                                                                            |
 | ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
@@ -129,7 +128,7 @@ SQL-file/native-SQL analysis where supported. See the
 | `executorFactoryNames` | Empty | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block. |
 | `executorTypeNames` | Empty | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function. |
 | `trustedSqlTags` | Empty | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted. |
-| `reportUnmatchedExecutorNames` | `false` | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See [Reporting unmatched names](../migrations/explicit-postgres-executors.md#reporting-unmatched-names). |
+| `reportUnmatchedExecutorNames` | `false` | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
 
 `executorFactoryNames` and `executorTypeNames` add scoped executors: `tx` in
 `await using tx = await openTransaction()` or `run` in `run: TxExecutor` is scanned
@@ -147,4 +146,4 @@ Omitting `importSpecifier`, `executorNames`, and `extraExecutorNames` is a confi
 `importSpecifier` to explicitly skip executor calls (including `.query`).
 A configured module scans `.query` only when its receiver is a configured import, a configured factory result or typed parameter, or an immutable alias of one. With no `importSpecifier`, an explicit `executorNames: [query]` opts into broad member matching. A configured module also recognizes
 its transaction helpers. Native SQL and recovered SQL-builder fragments retain
-their existing scopes. See [the migration notes](../migrations/explicit-postgres-executors.md).
+their existing scopes.

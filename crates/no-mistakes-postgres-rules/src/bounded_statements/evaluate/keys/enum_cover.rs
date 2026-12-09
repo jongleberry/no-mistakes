@@ -1,5 +1,5 @@
 //! Each enum label keeps the source dependencies of an index that pins it.
-//! See docs/rules/postgres-bounded-statements-proof.md.
+//! See plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md.
 use super::super::predicate;
 use super::super::{KeyChoices, KeyColumns};
 use super::{pinned_key, Pins};

@@ -1,0 +1,15 @@
+WITH c0(k) AS (VALUES (1)),
+    c1(k) AS (VALUES (1)),
+    c2 AS (SELECT (SELECT j.* FROM (c0 JOIN c1 USING (k)) j)),
+    c3 AS (SELECT (SELECT j.* FROM (c1 JOIN c2 USING (k)) j)),
+    c4 AS (SELECT (SELECT j.* FROM (c2 JOIN c3 USING (k)) j)),
+    c5 AS (SELECT (SELECT j.* FROM (c3 JOIN c4 USING (k)) j)),
+    c6 AS (SELECT (SELECT j.* FROM (c4 JOIN c5 USING (k)) j)),
+    c7 AS (SELECT (SELECT j.* FROM (c5 JOIN c6 USING (k)) j)),
+    c8 AS (SELECT (SELECT j.* FROM (c6 JOIN c7 USING (k)) j)),
+    c9 AS (SELECT (SELECT j.* FROM (c7 JOIN c8 USING (k)) j)),
+    c10 AS (SELECT (SELECT j.* FROM (c8 JOIN c9 USING (k)) j)),
+    c11 AS (SELECT (SELECT j.* FROM (c9 JOIN c10 USING (k)) j)),
+    c12 AS (SELECT (SELECT j.* FROM (c10 JOIN c11 USING (k)) j)),
+    c13 AS (SELECT (SELECT j.* FROM (c11 JOIN c12 USING (k)) j))
+SELECT (SELECT * FROM c13);

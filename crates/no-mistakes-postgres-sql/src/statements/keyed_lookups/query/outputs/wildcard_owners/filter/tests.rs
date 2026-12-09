@@ -97,3 +97,30 @@ fn aggregate_filters_visit_composite_bases_and_subscripts() {
         .collect();
     assert_eq!(local, [false, true, true]);
 }
+
+#[test]
+fn order_by_labels_resolve_scalar_outputs_through_visible_ctes() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-label-correlation/queries/sort-label-ctes.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected one saved SELECT");
+    };
+    let outer = query.body.as_select().unwrap();
+    let [SelectItem::UnnamedExpr(Expr::Subquery(inner))] = outer.projection.as_slice() else {
+        panic!("expected a scalar aggregate query");
+    };
+    let inner = inner.body.as_select().unwrap();
+    let [SelectItem::UnnamedExpr(Expr::Function(function))] = inner.projection.as_slice() else {
+        panic!("expected a filtered aggregate");
+    };
+    let mut owners = WildcardOwners::default();
+    owners.enter_select(inner);
+    assert!(!uses_local_row(
+        function.filter.as_deref().unwrap(),
+        &owners,
+        None
+    ));
+}

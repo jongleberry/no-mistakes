@@ -23,6 +23,11 @@ fn postgres_bounded_statements_more_check_json_snapshot() {
             "column-bounds.yml",
         ),
         (
+            "table_function_unknown_layout_aliases",
+            "test-cases/rules/postgres-bounded-statements/fixture/table-function-unknown-layout",
+            "table-function-unknown-layout.yml",
+        ),
+        (
             "recursive_depth",
             "test-cases/rules/postgres-bounded-statements/fixture/column-policy",
             "recursive-depth.yml",

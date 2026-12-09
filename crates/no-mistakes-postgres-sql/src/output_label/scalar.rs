@@ -1,14 +1,30 @@
 use super::{output_label, EnclosingColumnName};
 use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr};
+use sqlparser::ast::{
+    Expr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind, SetExpr, TableWithJoins,
+};
 
 mod ctes;
 mod relation;
 
+use ctes::query_scope;
+pub(super) use ctes::root_scope;
 pub(crate) use ctes::{cte_single_outputs, OuterCteOutputs, SingleOutput};
-use ctes::{query_scope, root_scope};
 pub(super) use ctes::{Ctes, LayoutCache};
 use relation::single_relation_label;
+
+pub(super) fn label_in_query_scope(
+    expr: &Expr,
+    query: &Query,
+    from: &[TableWithJoins],
+    external: Option<EnclosingColumnName<'_>>,
+) -> Option<String> {
+    let cache = LayoutCache::default();
+    let mut visible = root_scope(query, None, &cache);
+    visible.relations = from;
+    visible.external = external;
+    output_label(expr, Some(&visible)).map(|(name, _)| name)
+}
 
 pub(super) fn scalar_subquery(query: &Query, parent: Option<&Ctes<'_>>) -> Option<(String, bool)> {
     let SingleOutput::Named(label) = single_output(query, parent)? else {
@@ -117,6 +133,12 @@ fn single_body_output(body: &SetExpr, ctes: &Ctes<'_>) -> Option<SingleOutput> {
             .first()
             .is_some_and(|row| row.len() == 1)
             .then(|| SingleOutput::Named("column1".to_owned()));
+    }
+    if let SetExpr::Table(table) = body {
+        if table.schema_name.is_some() {
+            return None;
+        }
+        return ctes.output(&ident_key(table.table_name.as_ref()?));
     }
     let select = body.as_select()?;
     let visible = Ctes {

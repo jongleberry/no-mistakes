@@ -47,7 +47,6 @@ impl Frame {
         for (column, name) in exposed.iter_mut().zip(columns) {
             *column = name;
         }
-        self.scope.whole_rows.extend(own);
         self.scope.columns.extend(exposed);
     }
 }

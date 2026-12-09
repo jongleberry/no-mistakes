@@ -99,7 +99,7 @@ impl Visitor for FilterReferences<'_> {
         if let Some(order) = order {
             let expressions = order.iter().map(|item| &item.expr);
             match crate::output_label::leftmost_output(&query.body) {
-                SetExpr::Select(select) => self.mark_labels(select, expressions),
+                SetExpr::Select(select) => self.mark_labels(Some(query), select, expressions),
                 SetExpr::Values(values) => self.mark_values_labels(values, expressions),
                 _ => {}
             }
@@ -122,10 +122,10 @@ impl Visitor for FilterReferences<'_> {
             return ControlFlow::Break(());
         }
         if let Some(Distinct::On(expressions)) = &select.distinct {
-            self.mark_labels(select, expressions.iter());
+            self.mark_labels(None, select, expressions.iter());
         }
         if let GroupByExpr::Expressions(expressions, _) = &select.group_by {
-            self.mark_labels(select, grouping_keys(expressions).into_iter());
+            self.mark_labels(None, select, grouping_keys(expressions).into_iter());
         }
         ControlFlow::Continue(())
     }

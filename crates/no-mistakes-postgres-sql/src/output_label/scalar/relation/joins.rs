@@ -6,29 +6,33 @@ use sqlparser::ast::{
     Expr, JoinConstraint, Query, SetExpr, TableAlias, TableFactor, TableWithJoins,
 };
 
+type Columns = Vec<Option<String>>;
+
 pub(in crate::output_label::scalar) fn query_columns(
     query: &Query,
     alias: Option<&TableAlias>,
     parent: &Ctes<'_>,
-) -> Option<Vec<String>> {
+) -> Option<Columns> {
     let scope = query_scope(query, parent);
     let labels = body_column_labels(&query.body, &scope)?;
     if alias.is_some_and(|alias| alias.columns.len() > labels.len()) {
         return None;
     }
-    labels
-        .into_iter()
-        .enumerate()
-        .map(|(index, label)| {
-            alias
-                .and_then(|alias| alias.columns.get(index))
-                .map(|column| ident_key(&column.name))
-                .or(label)
-        })
-        .collect()
+    Some(
+        labels
+            .into_iter()
+            .enumerate()
+            .map(|(index, label)| {
+                alias
+                    .and_then(|alias| alias.columns.get(index))
+                    .map(|column| ident_key(&column.name))
+                    .or(label)
+            })
+            .collect(),
+    )
 }
 
-fn body_column_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Vec<Option<String>>> {
+fn body_column_labels(body: &SetExpr, ctes: &Ctes<'_>) -> Option<Columns> {
     match body {
         SetExpr::Query(query) => return body_column_labels(&query.body, &query_scope(query, ctes)),
         SetExpr::SetOperation { left, .. } => return body_column_labels(left, ctes),
@@ -60,35 +64,43 @@ pub(super) fn nested_join_output(
     ctes: &Ctes<'_>,
     alias: Option<&TableAlias>,
 ) -> Option<SingleOutput> {
-    let columns = rename_columns(joined_columns(table, ctes)?, alias)?;
-    let [name] = columns.try_into().ok()?;
-    Some(SingleOutput::Named(name))
+    match rename_columns(joined_columns(table, ctes)?, alias)?.as_slice() {
+        [Some(name)] => Some(SingleOutput::Named(name.clone())),
+        [None] => Some(SingleOutput::Unnamed),
+        _ => None,
+    }
 }
 
-fn joined_columns(table: &TableWithJoins, ctes: &Ctes<'_>) -> Option<Vec<String>> {
+fn joined_columns(table: &TableWithJoins, ctes: &Ctes<'_>) -> Option<Columns> {
     ctes.cache
         .infer(&ctes.cache.columns, LayoutKey::join(table, ctes), || {
             expand_joined_columns(table, ctes)
         })
 }
 
-fn expand_joined_columns(table: &TableWithJoins, ctes: &Ctes<'_>) -> Option<Vec<String>> {
+fn expand_joined_columns(table: &TableWithJoins, ctes: &Ctes<'_>) -> Option<Columns> {
     let mut left = factor_columns(&table.relation, ctes)?;
     for join in &table.joins {
         let right = factor_columns(&join.relation, ctes)?;
         let constraint = crate::statements::join_constraint(&join.join_operator);
         let merged = match constraint {
-            Some(JoinConstraint::Natural) => left
-                .iter()
-                .filter(|column| right.contains(column))
-                .cloned()
-                .collect(),
+            Some(JoinConstraint::Natural) => {
+                if has_unknown(&left) || has_unknown(&right) {
+                    return None;
+                }
+                left.iter()
+                    .filter_map(Clone::clone)
+                    .filter(|column| named_contains(&right, column))
+                    .collect()
+            }
             Some(JoinConstraint::Using(_) | JoinConstraint::UsingAlias(_, _)) => {
                 let merged: Vec<_> = using_columns(constraint).collect();
                 if merged.is_empty()
-                    || !merged
-                        .iter()
-                        .all(|column| left.contains(column) && right.contains(column))
+                    || has_unknown(&left)
+                    || has_unknown(&right)
+                    || !merged.iter().all(|column| {
+                        named_contains(&left, column) && named_contains(&right, column)
+                    })
                 {
                     return None;
                 }
@@ -96,16 +108,28 @@ fn expand_joined_columns(table: &TableWithJoins, ctes: &Ctes<'_>) -> Option<Vec<
             }
             _ => Vec::new(),
         };
-        left.retain(|column| !merged.contains(column));
-        left.extend(right.into_iter().filter(|column| !merged.contains(column)));
+        left.retain(|column| !merged.iter().any(|name| column.as_deref() == Some(name)));
+        left.extend(
+            right
+                .into_iter()
+                .filter(|column| !merged.iter().any(|name| column.as_deref() == Some(name))),
+        );
         if !merged.is_empty() {
-            left.splice(..0, merged);
+            left.splice(..0, merged.into_iter().map(Some));
         }
     }
     Some(left)
 }
 
-fn factor_columns(factor: &TableFactor, ctes: &Ctes<'_>) -> Option<Vec<String>> {
+fn has_unknown(columns: &[Option<String>]) -> bool {
+    columns.iter().any(Option::is_none)
+}
+
+fn named_contains(columns: &[Option<String>], name: &str) -> bool {
+    columns.iter().any(|column| column.as_deref() == Some(name))
+}
+
+fn factor_columns(factor: &TableFactor, ctes: &Ctes<'_>) -> Option<Columns> {
     match factor {
         TableFactor::NestedJoin {
             table_with_joins,
@@ -135,17 +159,18 @@ fn factor_columns(factor: &TableFactor, ctes: &Ctes<'_>) -> Option<Vec<String>> 
             };
             rename_columns(ctes.columns(&ident_key(part.as_ident()?))?, alias.as_ref())
         }
-        _ => crate::statements::table_function::scalar_factor_columns(factor),
+        _ => crate::statements::table_function::scalar_factor_columns(factor)
+            .map(|columns| columns.into_iter().map(Some).collect()),
     }
 }
 
-fn rename_columns(mut columns: Vec<String>, alias: Option<&TableAlias>) -> Option<Vec<String>> {
+fn rename_columns(mut columns: Columns, alias: Option<&TableAlias>) -> Option<Columns> {
     if let Some(alias) = alias {
         if alias.columns.len() > columns.len() {
             return None;
         }
         for (column, alias) in columns.iter_mut().zip(&alias.columns) {
-            *column = ident_key(&alias.name);
+            *column = Some(ident_key(&alias.name));
         }
     }
     Some(columns)

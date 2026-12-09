@@ -134,7 +134,6 @@ fn record_function_factor(
         frame.scope.relations.insert(vec![own.clone()]);
     }
     if let Some(columns) = function_factor_columns(factor, alias, frame) {
-        frame.scope.whole_rows.extend(own);
         frame.scope.columns.extend(columns);
     } else {
         frame.scope.foreign = true;

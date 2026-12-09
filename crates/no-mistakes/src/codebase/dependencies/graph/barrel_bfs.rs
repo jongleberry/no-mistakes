@@ -62,6 +62,8 @@ impl DepGraph {
                         ) {
                             has_reexport = true;
                             enqueue(&mut visited, &mut queue, neighbor.clone());
+                        } else if *kind == EdgeKind::HttpCall {
+                            enqueue(&mut visited, &mut queue, neighbor.clone());
                         }
                     }
                     for intermediate in barrels.intermediate_barrels_for(&current) {

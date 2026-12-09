@@ -44,7 +44,14 @@ fn collect_route_edges_with_graph_files(
         })
     });
     let mut edges = if project_http_calls_configured(resolution.plan, config_options) {
-        collect_project_http_edges(root, graph_files.indexable(), facts, &project_routes, interner)
+        collect_project_http_edges(
+            root,
+            graph_files.indexable(),
+            facts,
+            &project_routes,
+            interner,
+            resolution.plan.barrel_reexport_selectors && !resolution.plan.symbol_import_selectors,
+        )
     } else {
         Vec::new()
     };

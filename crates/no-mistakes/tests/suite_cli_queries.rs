@@ -75,6 +75,8 @@ mod cli_fetches2;
 mod cli_gitignore_tsconfig;
 #[path = "cli_test_plan_playwright_barrel_edge_cases.rs"]
 mod cli_test_plan_playwright_barrel_edge_cases;
+#[path = "cli_test_plan_playwright_http_export_precision.rs"]
+mod cli_test_plan_playwright_http_export_precision;
 #[path = "cli_test_plan_playwright_http_wrappers.rs"]
 mod cli_test_plan_playwright_http_wrappers;
 #[path = "cli_test_plan_playwright_route_scope.rs"]

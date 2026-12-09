@@ -167,3 +167,15 @@ pub fn leave_cache_wrapper(
     visitor.cached_function = previous_cached_function;
     visitor.cached_kind = previous_cached_kind;
 }
+
+pub(crate) fn is_promise_all_call(expr: &CallExpression<'_>) -> bool {
+    if let Expression::StaticMemberExpression(member) = &expr.callee {
+        if let Expression::Identifier(obj) = &member.object {
+            if obj.name.as_ref() == "Promise" {
+                let method = member.property.name.as_ref();
+                return method == "all" || method == "allSettled";
+            }
+        }
+    }
+    false
+}

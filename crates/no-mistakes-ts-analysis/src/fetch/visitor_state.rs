@@ -24,6 +24,12 @@ pub struct FetchVisitor<'a> {
     pub fetch_spans: Vec<Span>,
     pub helpers_only: bool,
     pub skipped_helpers: Vec<SkippedHttpHelperCall>,
+    /// Outermost named top-level function (name and binding) enclosing the
+    /// visit position, when its binding is statically known.
+    pub outer_function: Option<(String, SymbolId)>,
+    /// One entry per `fetches` item: the `outer_function` at that call.
+    pub fetch_outer_functions: Vec<Option<(String, SymbolId)>>,
+    pub(crate) pending_var_symbol: Option<SymbolId>,
     pub(crate) helper_references: rustc_hash::FxHashMap<ReferenceId, Vec<(String, usize)>>,
     pub(crate) const_url_bindings: rustc_hash::FxHashMap<SymbolId, ConstUrlExpr>,
     pub(crate) const_url_references: rustc_hash::FxHashMap<ReferenceId, SymbolId>,
@@ -59,6 +65,9 @@ impl<'a> FetchVisitor<'a> {
             fetch_spans: Vec::new(),
             helpers_only: false,
             skipped_helpers: Vec::new(),
+            outer_function: None,
+            fetch_outer_functions: Vec::new(),
+            pending_var_symbol: None,
             helper_references: rustc_hash::FxHashMap::default(),
             const_url_bindings: rustc_hash::FxHashMap::default(),
             const_url_references: rustc_hash::FxHashMap::default(),
@@ -67,6 +76,20 @@ impl<'a> FetchVisitor<'a> {
 
     pub fn has_helper_references(&self) -> bool {
         !self.helper_references.is_empty()
+    }
+
+    pub fn enter_function(&mut self, name: Option<String>, symbol: Option<SymbolId>) {
+        if self.function_name_stack.is_empty() {
+            self.outer_function = name.clone().zip(symbol);
+        }
+        self.function_name_stack.push(name);
+    }
+
+    pub fn leave_function(&mut self) {
+        self.function_name_stack.pop();
+        if self.function_name_stack.is_empty() {
+            self.outer_function = None;
+        }
     }
 
     pub fn current_function_name(&self) -> Option<String> {

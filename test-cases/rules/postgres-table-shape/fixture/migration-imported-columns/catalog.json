@@ -2,5 +2,28 @@
   "formatVersion": 2,
   "coverage": "complete",
   "schema": "app",
-  "tables": { "t": { "relationKind": "table" } }
+  "tables": {
+    "t": { "relationKind": "table" },
+    "tbl_entries": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "text", "nullable": false, "ordinalPosition": 1 },
+        "parent_id": { "dataType": "text", "nullable": true, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": { "tbl_entries_pkey": { "primary": true } },
+      "foreignKeys": {
+        "tbl_entries_parent_id_fkey": {
+          "columns": ["parent_id"],
+          "referencedTable": "tbl_entries",
+          "referencedColumns": ["id"]
+        }
+      },
+      "triggers": {
+        "audit": {
+          "definition": "CREATE TRIGGER audit BEFORE INSERT ON app.tbl_entries FOR EACH ROW EXECUTE FUNCTION app.track()"
+        }
+      }
+    }
+  }
 }

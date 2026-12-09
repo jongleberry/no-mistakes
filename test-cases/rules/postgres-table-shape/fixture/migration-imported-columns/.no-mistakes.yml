@@ -8,6 +8,12 @@ rules:
       schemaCatalogPath: catalog.json
       patterns:
         table: '^tbl_'
+        trigger: '^trg_'
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      allowedTypes: [bigint]
   - rule: postgres-table-shape
     scope: repository
     options:

@@ -13,16 +13,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.sql",
-          "line": 3,
+          "line": 9,
+          "message": "schema.sql: constraint:tbl_entries.tbl_entries_parent_id_fkey: foreign key uses text column parent_id (references tbl_entries); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER SCHEMA original RENAME TO app;",
+          "target": "constraint:tbl_entries.tbl_entries_parent_id_fkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: constraint:tbl_entries.tbl_entries_pkey: primary key uses text column id; use one of bigint, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER SCHEMA original RENAME TO app;",
+          "target": "constraint:tbl_entries.tbl_entries_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
           "message": "schema.sql: table:t: table name does not match pattern ^tbl_",
           "rule": "postgres-object-naming",
           "sourceLine": "ALTER SCHEMA original RENAME TO app;",
           "target": "table:t"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: trigger:tbl_entries.audit: trigger name does not match pattern ^trg_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "ALTER SCHEMA original RENAME TO app;",
+          "target": "trigger:tbl_entries.audit"
         }
       ],
       "warnings": [
+        "postgres-key-column-types skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "unmatched": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "PostgreSQL sqlInclude matched no migration files: [\"missing/*.sql\"]",
+        "Skipped postgres-object-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
       ]
     }
   }

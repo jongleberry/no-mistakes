@@ -215,16 +215,29 @@ fn postgres_group_a_keeps_imported_column_inventory_unknown_when_omitted() {
     );
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_group_a_imported_columns",
-        &[("imported", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("imported", root.clone(), root.join(".no-mistakes.yml")),
+            ("unmatched", root.clone(), root.join("unmatched.yml")),
+        ],
         &[],
         &[],
     );
     let report = &reports["imported"]["report"];
     let rules = report["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 1, "{rules:?}");
-    assert_eq!(rules[0]["rule"], "postgres-object-naming");
-    assert_eq!(rules[0]["target"], "table:t");
-    assert_eq!(rules[0]["line"], 3);
+    assert_eq!(rules.len(), 4, "{rules:?}");
+    for target in [
+        "table:t",
+        "trigger:tbl_entries.audit",
+        "constraint:tbl_entries.tbl_entries_pkey",
+        "constraint:tbl_entries.tbl_entries_parent_id_fkey",
+    ] {
+        assert!(
+            rules.iter().any(|finding| finding["target"] == target
+                && finding["file"] == "schema.sql"
+                && finding["line"] == 9),
+            "{rules:?}"
+        );
+    }
     assert!(report["warnings"]
         .as_array()
         .unwrap()
@@ -235,4 +248,10 @@ fn postgres_group_a_keeps_imported_column_inventory_unknown_when_omitted() {
                 .unwrap()
                 .contains("postgres-table-shape skipped checks")
         }));
+    let report = &reports["unmatched"]["report"];
+    assert!(report["rules"].as_array().unwrap().is_empty(), "{report}");
+    assert!(report["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("matched no migration files"));
 }

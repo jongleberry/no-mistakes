@@ -4,8 +4,10 @@ use no_mistakes_postgres_sql::{
     implicit_output_label,
 };
 use sqlparser::ast::{
-    Expr, OrderBy, Query, Select, SelectItem, SetExpr, Statement, TableFactor, VisitorMut,
+    Distinct, Expr, OrderBy, OrderByKind, Query, Select, SelectItem, SetExpr, Statement,
+    TableFactor, VisitorMut,
 };
+use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
 pub(super) fn normalize(statements: &mut [Statement]) {
@@ -18,7 +20,7 @@ pub(super) fn normalize(statements: &mut [Statement]) {
 #[derive(Default)]
 struct Columns {
     shapes: Vec<QueryShape>,
-    order_depth: usize,
+    protected_roots: BTreeSet<usize>,
 }
 
 #[derive(Default)]
@@ -63,6 +65,25 @@ impl Columns {
             source: Some(qualifier),
         }
     }
+
+    fn protect_root(&mut self, expr: &Expr) {
+        let Some(shape) = self.shapes.last() else {
+            return;
+        };
+        let Some(source) = shape.source.as_ref() else {
+            return;
+        };
+        let Expr::CompoundIdentifier(parts) = unwrap_expr(expr) else {
+            return;
+        };
+        let [table, column] = parts.as_slice() else {
+            return;
+        };
+        if ident_key(table) == *source && output_shadows(&shape.outputs, &ident_key(column)) {
+            self.protected_roots
+                .insert(std::ptr::from_ref(unwrap_expr(expr)) as usize);
+        }
+    }
 }
 
 impl VisitorMut for Columns {
@@ -78,13 +99,21 @@ impl VisitorMut for Columns {
         ControlFlow::Continue(())
     }
 
-    fn pre_visit_order_by(&mut self, _order_by: &mut OrderBy) -> ControlFlow<()> {
-        self.order_depth += 1;
+    fn pre_visit_select(&mut self, select: &mut Select) -> ControlFlow<()> {
+        if let Some(Distinct::On(keys)) = &select.distinct {
+            for key in keys {
+                self.protect_root(key);
+            }
+        }
         ControlFlow::Continue(())
     }
 
-    fn post_visit_order_by(&mut self, _order_by: &mut OrderBy) -> ControlFlow<()> {
-        self.order_depth -= 1;
+    fn pre_visit_order_by(&mut self, order_by: &mut OrderBy) -> ControlFlow<()> {
+        if let OrderByKind::Expressions(expressions) = &order_by.kind {
+            for sort in expressions {
+                self.protect_root(&sort.expr);
+            }
+        }
         ControlFlow::Continue(())
     }
 
@@ -106,9 +135,8 @@ impl VisitorMut for Columns {
             _ => None,
         };
         if let Some(column) = column {
-            let key = ident_key(&column);
-            let shadowed = self.order_depth > 0 && output_shadows(&shape.outputs, &key);
-            if !shadowed {
+            let root = std::ptr::from_ref(&*expr) as usize;
+            if !self.protected_roots.contains(&root) {
                 *expr = Expr::Identifier(column);
             }
         }

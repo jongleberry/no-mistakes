@@ -6,9 +6,8 @@ pub(super) type UsingKey = (String, String, String);
 
 pub(super) fn using_constraints(select: &Select) -> BTreeSet<UsingKey> {
     let mut constraints = BTreeSet::new();
-    let mut visible = Vec::new();
     for table in &select.from {
-        visible.extend(binding_names(&table.relation));
+        let mut visible = binding_names(&table.relation);
         for join in &table.joins {
             let right = binding_names(&join.relation);
             let columns = match join_constraint(&join.join_operator) {

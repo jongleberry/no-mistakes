@@ -106,9 +106,7 @@ fn using_merged(
     exposed: &[(&String, &RelationBinding, &str)],
     column: &str,
 ) -> bool {
-    let [(left, ..), (right, ..)] = exposed else {
-        return false;
-    };
+    let (left, right) = (&exposed[0].0, &exposed[1].0);
     let (left, right) = if left <= right {
         (left, right)
     } else {

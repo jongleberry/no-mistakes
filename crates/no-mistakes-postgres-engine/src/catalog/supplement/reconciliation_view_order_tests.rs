@@ -118,3 +118,72 @@ fn order_by_function_output_shadowing_still_conflicts() {
         result.conflicts
     );
 }
+
+fn has_definition_conflict(sql: &str, view: &str, observed: &str) -> bool {
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let views = serde_json::Map::from_iter([(
+        view.to_string(),
+        serde_json::json!({"materialized": false, "definition": observed}),
+    )]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "views": views,
+        }),
+    )
+    .unwrap();
+    let object = format!("view:public.{view}");
+    result
+        .conflicts
+        .iter()
+        .any(|conflict| conflict.object == object && conflict.field == "definition")
+}
+
+#[test]
+fn compound_order_expression_uses_input_column_evidence() {
+    let sql = "CREATE TABLE jobs (id bigint, priority bigint);
+        CREATE VIEW compound_jobs AS SELECT jobs.priority AS id FROM jobs ORDER BY abs(jobs.id) LIMIT 1;";
+    assert!(!has_definition_conflict(
+        sql,
+        "compound_jobs",
+        " SELECT jobs.priority AS id FROM jobs ORDER BY abs(id) LIMIT 1"
+    ));
+}
+
+#[test]
+fn parenthesized_order_output_alias_still_conflicts() {
+    let sql = "CREATE TABLE jobs (id bigint, priority bigint);
+        CREATE VIEW parenthesized_jobs AS SELECT jobs.priority AS id, jobs.id AS job_id FROM jobs ORDER BY (id) LIMIT 1;";
+    assert!(has_definition_conflict(
+        sql,
+        "parenthesized_jobs",
+        " SELECT jobs.priority AS id, jobs.id AS job_id FROM jobs ORDER BY (jobs.id) LIMIT 1"
+    ));
+}
+
+#[test]
+fn distinct_on_output_alias_still_conflicts() {
+    let sql = "CREATE TABLE jobs (id bigint, priority bigint);
+        CREATE VIEW distinct_jobs AS SELECT DISTINCT ON (jobs.id) jobs.priority AS id, jobs.id AS job_id FROM jobs;";
+    assert!(has_definition_conflict(
+        sql,
+        "distinct_jobs",
+        " SELECT DISTINCT ON (id) jobs.priority AS id, jobs.id AS job_id FROM jobs"
+    ));
+}
+
+#[test]
+fn distinct_on_matching_input_column_spelling_still_matches() {
+    let sql = "CREATE TABLE jobs (id bigint, priority bigint);
+        CREATE VIEW distinct_input_jobs AS SELECT DISTINCT ON (jobs.id) jobs.id, jobs.priority FROM jobs;";
+    assert!(!has_definition_conflict(
+        sql,
+        "distinct_input_jobs",
+        " SELECT DISTINCT ON (id) jobs.id, jobs.priority FROM jobs"
+    ));
+}

@@ -21,6 +21,19 @@ impl std::fmt::Display for FormattingError {
 impl std::error::Error for FormattingError {}
 
 #[test]
+fn error_log_escaping_neutralizes_commands_and_controls() {
+    assert_eq!(escape_error_log("ordinary error"), "ordinary error");
+    assert_eq!(
+        escape_error_log("crate::module address [::1]"),
+        "crate::module address [::1]"
+    );
+    assert_eq!(
+        escape_error_log("plain\n  ::error::injected\u{1b}[31m ##[notice]"),
+        "plain\n  \\u{3a}:error::injected\\u{1b}[31m \\u{23}#[notice]"
+    );
+}
+
+#[test]
 fn error_formatting_subprocess_helper() {
     if std::env::var_os("NO_MISTAKES_ERROR_FORMATTING_HELPER").is_none() {
         return;

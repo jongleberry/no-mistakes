@@ -78,7 +78,8 @@ fold to lowercase and double-quoted table identifiers keep their case and
 qualification. `Events.idx_a` refers to `events`. Use `"Events".idx_a` for
 the mixed-case table `"Events"`, even when it is the only table in scope.
 Copy the finding's target, including quotes such as `events."idx.note"`, into
-`allowedIndexes`. Stale allowlist entries are findings.
+`allowedIndexes`. Stale allowlist entries are findings. Catalog mode checks for
+stale entries on relations whose indexes have observed state.
 
 Counterexample: `events.idx_events__topic_id` is a prefix of
 `idx_events__topic_id__created_at`.

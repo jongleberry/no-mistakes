@@ -1,6 +1,7 @@
 use super::findings::{finding, stale_allowlist};
 use super::{Options, RULE_ID};
 use no_mistakes_postgres_engine::{CatalogCoverage, RelationKind, SchemaCatalog};
+use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
@@ -97,29 +98,43 @@ impl Diagnostic {
     }
 }
 
-pub fn has_complete_index_state(catalog: &SchemaCatalog) -> bool {
-    !catalog.is_migration_only()
-        && !catalog
-            .tables()
-            .flat_map(|table| &table.indexes)
-            .chain(
-                catalog
-                    .views()
-                    .filter_map(|view| view.indexes.as_ref())
-                    .flatten(),
-            )
-            .any(|index| index.state_unobserved)
-}
-
 pub fn findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<RuleFinding> {
-    findings_with_index_state(path, diagnostics, opts, true)
+    findings_with_audit(path, diagnostics, opts, |_| true)
 }
 
-pub fn findings_with_index_state(
+pub fn findings_for_catalog(
     path: &str,
     diagnostics: &[Diagnostic],
     opts: &Options,
-    complete_index_state: bool,
+    catalog: &SchemaCatalog,
+) -> Vec<RuleFinding> {
+    if catalog.is_migration_only() {
+        return findings_with_audit(path, diagnostics, opts, |_| false);
+    }
+    let incomplete: BTreeSet<_> = catalog
+        .tables()
+        .map(|table| (table.name.as_str(), &table.indexes))
+        .chain(
+            catalog
+                .views()
+                .filter_map(|view| Some((view.name.as_str(), view.indexes.as_ref()?))),
+        )
+        .filter(|(_, indexes)| indexes.iter().any(|index| index.state_unobserved))
+        .map(|(name, _)| name)
+        .collect();
+    findings_with_audit(path, diagnostics, opts, |entry| {
+        let prefix = &entry[..entry.len() - relation_suffix_key(entry).len()];
+        prefix
+            .strip_suffix('.')
+            .is_none_or(|table| !incomplete.contains(table))
+    })
+}
+
+fn findings_with_audit(
+    path: &str,
+    diagnostics: &[Diagnostic],
+    opts: &Options,
+    audit: impl Fn(&str) -> bool,
 ) -> Vec<RuleFinding> {
     let mut used = BTreeSet::new();
     let mut findings = Vec::new();
@@ -142,9 +157,12 @@ pub fn findings_with_index_state(
             &index.target,
         ));
     }
-    if !complete_index_state {
-        return findings;
-    }
+    used.extend(
+        opts.allowed_indexes
+            .iter()
+            .filter(|entry| !audit(entry))
+            .cloned(),
+    );
     if diagnostics
         .iter()
         .all(|index| index.target != "unanalyzable")

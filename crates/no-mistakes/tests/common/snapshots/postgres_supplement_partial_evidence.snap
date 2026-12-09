@@ -18,6 +18,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "\"inventory\": {",
           "target": "inventory.inventory_present_idx"
+        },
+        {
+          "file": "inventory.\"removed.idx\"",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: inventory.\"removed.idx\"",
+          "rule": "postgres-redundant-index",
+          "target": "inventory.\"removed.idx\""
         }
       ],
       "warnings": [

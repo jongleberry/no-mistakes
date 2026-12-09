@@ -53,10 +53,12 @@ impl Context<'_> {
                 let mut returned = false;
                 let mut scalar_locals = FxHashSet::default();
                 for statement in statements {
-                    scalar_declaration(statement, &mut scalar_locals);
+                    if let Some(names) = scalar_declaration_names(statement) {
+                        scalar_locals.extend(names);
+                    }
                 }
                 for statement in statements {
-                    if is_scalar_declaration(statement) {
+                    if scalar_declaration_names(statement).is_some() {
                         continue;
                     }
                     let (expression, is_return) = match statement {
@@ -150,33 +152,25 @@ impl Context<'_> {
     }
 }
 
-fn is_scalar_declaration(statement: &Statement<'_>) -> bool {
+fn scalar_declaration_names(statement: &Statement<'_>) -> Option<Vec<String>> {
     let Statement::VariableDeclaration(declaration) = statement else {
-        return false;
+        return None;
     };
-    declaration.kind == VariableDeclarationKind::Const
-        && !declaration.declarations.is_empty()
-        && declaration.declarations.iter().all(|declarator| {
-            matches!(&declarator.id, BindingPattern::BindingIdentifier(_))
-                && declarator
-                    .init
-                    .as_ref()
-                    .is_some_and(|init| unwrap_ts_wrappers(init).is_literal())
+    if declaration.kind != VariableDeclarationKind::Const || declaration.declarations.is_empty() {
+        return None;
+    }
+    declaration
+        .declarations
+        .iter()
+        .map(|declarator| {
+            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
+                return None;
+            };
+            declarator
+                .init
+                .as_ref()
+                .filter(|init| unwrap_ts_wrappers(init).is_literal())
+                .map(|_| id.name.to_string())
         })
-}
-
-fn scalar_declaration(statement: &Statement<'_>, locals: &mut FxHashSet<String>) -> bool {
-    if !is_scalar_declaration(statement) {
-        return false;
-    }
-    let Statement::VariableDeclaration(declaration) = statement else {
-        return false;
-    };
-    for declarator in &declaration.declarations {
-        let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-            continue;
-        };
-        locals.insert(id.name.to_string());
-    }
-    true
+        .collect()
 }

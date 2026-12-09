@@ -95,20 +95,26 @@ fn for_header(code: &[&TokenWithSpan], in_idx: usize) -> bool {
         idx -= 1;
         let token = &code[idx].token;
         if word(token, "FOR") || word(token, "FOREACH") {
-            return true;
+            return header_start(code, idx);
         }
         match token {
-            Token::Word(word)
-                if word.quote_style.is_none()
-                    && word.keyword != sqlparser::keywords::Keyword::NoKeyword =>
-            {
-                return false;
-            }
-            Token::Word(_) | Token::Comma | Token::Period => {}
+            Token::Word(_) if !word(token, "IN") => {}
+            Token::Comma | Token::Period => {}
             _ => return false,
         }
     }
     false
+}
+
+fn header_start(code: &[&TokenWithSpan], for_idx: usize) -> bool {
+    if for_idx == 0 {
+        return true;
+    }
+    let prev = &code[for_idx - 1].token;
+    matches!(prev, Token::SemiColon)
+        || ["THEN", "ELSE", "LOOP", "BEGIN"]
+            .iter()
+            .any(|name| word(prev, name))
 }
 
 fn scan_chunk(

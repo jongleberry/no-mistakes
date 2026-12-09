@@ -12,6 +12,7 @@ pub fn validate(doc: &BaselineDocument) -> Result<()> {
         doc.version
     );
     let mut keys = BTreeSet::new();
+    let mut count_totals = std::collections::BTreeMap::<&str, usize>::new();
     for entry in &doc.entries {
         let normalized = relative_baseline_path("baselineRatchet", "entry file", &entry.file)?;
         ensure!(
@@ -41,6 +42,13 @@ pub fn validate(doc: &BaselineDocument) -> Result<()> {
             "check baseline count must be positive for `{}`",
             entry.file
         );
+        let total = count_totals.entry(entry.kind.as_str()).or_default();
+        ensure!(
+            *total <= usize::MAX - entry.count,
+            "check baseline count total overflows for kind `{}`",
+            entry.kind
+        );
+        *total += entry.count;
         ensure!(
             keys.insert((
                 &entry.kind,

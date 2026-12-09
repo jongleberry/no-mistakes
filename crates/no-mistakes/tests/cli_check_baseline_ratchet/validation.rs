@@ -60,6 +60,10 @@ fn baseline_ratchet_rejects_invalid_paths_and_documents_before_writing() {
         ),
         ("zero-count.yml", "check baseline count must be positive"),
         (
+            "overflow.yml",
+            "check baseline count total overflows for kind `unanalyzable`",
+        ),
+        (
             "noncanonical-entry.yml",
             "check baseline entry file must be normalized",
         ),
@@ -110,4 +114,34 @@ fn baseline_ratchet_rejects_a_symlink_to_a_file_outside_the_root() {
         stderr.contains("baseline file must stay inside the repository"),
         "{stderr}"
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn baseline_ratchet_rejects_canonical_git_metadata_and_config_aliases() {
+    use super::super::git_tracked_rule::git;
+    let fixture = super::super::saved_fixture::materialize_path(&fixture("path-aliases"));
+    let root = fixture.path();
+    git(root, &["init", "-q", "--initial-branch=main"]);
+
+    let output = invoke(root, "json", &["--config", "git-alias.yml"]);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("baseline destination must be outside Git metadata"),
+        "{stderr}"
+    );
+
+    let output = invoke(
+        root,
+        "json",
+        &["--config", "config-alias.yml", "--write-baseline"],
+    );
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("baselineRatchet destination must be outside config discovery"),
+        "{stderr}"
+    );
+    assert!(!root.join(".no-mistakes.yml").exists());
 }

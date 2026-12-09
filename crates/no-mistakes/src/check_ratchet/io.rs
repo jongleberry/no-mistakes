@@ -32,15 +32,10 @@ impl BaselineRun {
         let relative = relative_baseline_path("baselineRatchet", "file", file)?;
         let path = crate::config::resolve(root, &relative);
         crate::baseline_file_io::ensure_outside_git_metadata(&relative)?;
-        ensure!(
-            !crate::config::v2::discover::automatic_v2_config_paths(root).contains(&path)
-                && crate::config::v2::discover::classify_fragment(root, &path)
-                    .context("baselineRatchet destination must be outside config discovery")?
-                    .is_none(),
-            "baselineRatchet destination must be outside config discovery"
-        );
+        let exists = crate::baseline_file_io::check_path(root, &path)?;
+        ensure_allowed_destination(root, &path)?;
         let context = || format!("read check baseline `{file}`");
-        let baseline = if crate::baseline_file_io::check_path(root, &path)? {
+        let baseline = if exists {
             let raw = sources.read_path(&path).with_context(context)?;
             let baseline: BaselineDocument = serde_json::from_str(&raw).with_context(context)?;
             validate(&baseline).with_context(context)?;
@@ -87,6 +82,9 @@ impl BaselineRun {
             );
             let doc = report.document(!existing, unchecked);
             validate(&doc)?;
+            let relative = relative_baseline_path("baselineRatchet", "file", &self.file)?;
+            let path = crate::config::resolve(&self.root, &relative);
+            ensure_allowed_destination(&self.root, &path)?;
             crate::baseline_file_io::publish(&self.root, &self.file, &doc, existing)?;
             report = if existing {
                 report.mark_refresh_written()
@@ -96,4 +94,25 @@ impl BaselineRun {
         }
         Ok(report)
     }
+}
+
+fn ensure_allowed_destination(root: &Path, path: &Path) -> Result<()> {
+    let canonical_root = root.canonicalize().context("resolve repository root")?;
+    let canonical_path = crate::baseline_file_io::resolved_destination(root, path)?;
+    let canonical_relative = canonical_path
+        .strip_prefix(&canonical_root)
+        .context("baseline file must stay inside the repository")?;
+    crate::baseline_file_io::ensure_outside_git_metadata(canonical_relative)?;
+    ensure!(
+        !crate::config::v2::discover::automatic_v2_config_paths(&canonical_root)
+            .contains(&canonical_path)
+            && crate::config::v2::discover::classify_fragment(&canonical_root, &canonical_path)
+                .context("baselineRatchet destination must be outside config discovery")?
+                .is_none()
+            && crate::config::v2::discover::classify_fragment(root, path)
+                .context("baselineRatchet destination must be outside config discovery")?
+                .is_none(),
+        "baselineRatchet destination must be outside config discovery"
+    );
+    Ok(())
 }

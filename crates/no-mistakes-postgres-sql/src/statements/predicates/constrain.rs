@@ -155,10 +155,16 @@ fn columns_from_expr(predicate: &Expr, ctx: &Ctx<'_, impl super::Projection>) ->
         }
         Expr::In {
             expr,
-            target: InTarget::Subquery(_),
+            target: InTarget::Subquery(query),
             negated: false,
             ..
-        } => from_hit(predicate, None, &[], column_hit(expr, ctx), ctx),
+        } => {
+            let hit = column_hit(expr, ctx).map(|mut hit| {
+                hit.row_dependent = refs::row_dependent_query(query, ctx);
+                hit
+            });
+            from_hit(predicate, None, &[], hit, ctx)
+        }
         Expr::AnyOp {
             left,
             compare_op: BinaryOperator::Eq,

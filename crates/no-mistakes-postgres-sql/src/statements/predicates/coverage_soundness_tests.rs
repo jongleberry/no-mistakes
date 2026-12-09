@@ -70,3 +70,38 @@ fn xml_table_output_copies_do_not_prove_constraints() {
         .iter()
         .any(|c| c == "aid"));
 }
+
+#[test]
+fn positional_aliases_name_unlabeled_derived_outputs() {
+    let facts = extract_sql_statement_facts(
+        "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN (SELECT 1) AS d(account_id) WHERE account_id = 42",
+    );
+    let events = facts
+        .selects
+        .iter()
+        .flat_map(|select| &select.relations)
+        .find(|relation| relation.table == "events")
+        .expect("events");
+    assert!(
+        events.uncertain_unqualified_columns.is_empty(),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn in_subquery_reads_of_lateral_outputs_keep_comparisons_uncertain() {
+    let facts = extract_sql_statement_facts(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid IN (SELECT d.copied_id)",
+    );
+    let events = facts
+        .selects
+        .iter()
+        .flat_map(|select| &select.relations)
+        .find(|relation| relation.table == "events")
+        .expect("events");
+    assert!(!events.constrained_columns.iter().any(|c| c == "aid"));
+    assert!(events
+        .uncertain_unqualified_columns
+        .iter()
+        .any(|c| c == "aid"));
+}

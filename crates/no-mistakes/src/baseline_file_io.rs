@@ -86,6 +86,40 @@ pub(crate) fn ensure_outside_git_metadata(relative: &Path) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn resolved_destination(root: &Path, path: &Path) -> Result<PathBuf> {
+    let canonical_root = root.canonicalize().context("resolve repository root")?;
+    let mut suffix = Vec::new();
+    let mut ancestor = path;
+    loop {
+        match ancestor.symlink_metadata() {
+            Ok(_) => {
+                let canonical = ancestor
+                    .canonicalize()
+                    .context("resolve baseline destination")?;
+                ensure!(
+                    canonical.starts_with(&canonical_root),
+                    "baseline file must stay inside the repository"
+                );
+                let mut resolved = canonical;
+                for part in suffix.iter().rev() {
+                    resolved.push(part);
+                }
+                return Ok(resolved);
+            }
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                suffix.push(
+                    ancestor
+                        .file_name()
+                        .context("resolve baseline destination")?
+                        .to_os_string(),
+                );
+                ancestor = ancestor.parent().context("resolve baseline destination")?;
+            }
+            Err(error) => return Err(error).context("inspect baseline destination"),
+        }
+    }
+}
+
 fn prepare_parent(root: &Path, parent: &Path) -> Result<PathBuf> {
     let canonical_root = root.canonicalize().context("resolve repository root")?;
     let mut ancestor = parent;

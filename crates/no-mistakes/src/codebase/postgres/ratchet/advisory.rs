@@ -93,7 +93,7 @@ impl CheckFactMap {
         let Some(sink) = &self.baseline_sql_gaps else {
             return;
         };
-        let Some((span, digest)) = self.native_statement_at(path, position) else {
+        let Some((_, digest)) = self.native_statement_at(path, position) else {
             return;
         };
         sink.native_findings
@@ -104,7 +104,7 @@ impl CheckFactMap {
                 finding.message.clone(),
             ))
             .or_default()
-            .entry((span.start.line, span.start.column))
+            .entry((position.0 as u64, position.1 as u64))
             .or_insert_with(|| digest.clone());
     }
 }

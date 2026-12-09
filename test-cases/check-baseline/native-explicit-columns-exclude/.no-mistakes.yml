@@ -1,0 +1,11 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    severity: advisory
+    options:
+      sqlInclude: ['db/*.sql']
+      exclude: ['db/ignored.sql']
+      schemaCatalogPath: schema.json
+      executorNames: []
+      relations: ['orders']

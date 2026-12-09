@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "src/first.ts",
+      "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "count": 18446744073709551615
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/second.ts",
+      "fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "count": 1
+    }
+  ]
+}

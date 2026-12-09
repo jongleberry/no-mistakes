@@ -48,7 +48,8 @@ impl SqlOptions {
             "postgres-no-offset"
             | "postgres-no-duplicate-keyed-lookups"
             | "postgres-conflict-ordering" => (&[], &self.exclude),
-            "postgres-idempotent-insert"
+            "postgres-explicit-columns"
+            | "postgres-idempotent-insert"
             | "postgres-sql-statement-policy"
             | "postgres-required-predicates"
             | "postgres-sql-shape-policy"

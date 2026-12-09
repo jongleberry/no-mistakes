@@ -402,3 +402,44 @@ fn round9_inner_join_scope_full_using_and_nested_column_aliases() {
         SqlVerdictStatus::Abstain
     );
 }
+
+#[test]
+fn lateral_output_copy_stays_uncertain_with_catalog_and_parameter_control_clears() {
+    use crate::codebase::postgres::statements::extract_sql_statement_facts_with_json_writes;
+    use crate::codebase::postgres::SchemaCatalog;
+
+    let catalog = SchemaCatalog::from_json(
+        r#"{"formatVersion":2,"coverage":"complete","tables":{"events":{"columns":{"account_id":{"dataType":"bigint","ordinalPosition":1}}}}}"#,
+    )
+    .unwrap();
+    let parse = |sql: &str| {
+        extract_sql_statement_facts_with_json_writes(
+            sql,
+            false,
+            None,
+            crate::codebase::postgres::statements::SqlLocationDemand::None,
+            false,
+            true,
+            false,
+        )
+    };
+    let check = |sql: &str| {
+        super::judge(
+            &super::Obligation::Column("events", "account_id"),
+            &parse(sql),
+            &compiled(),
+            Some(&catalog),
+        )
+    };
+
+    let lateral = check(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = d.copied_id",
+    );
+    assert_eq!(lateral.status, SqlVerdictStatus::Abstain);
+    assert_eq!(lateral.reason, Some("unknown-relation-owner"));
+
+    let control = check(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = $1",
+    );
+    assert_eq!(control.status, SqlVerdictStatus::ProvenClear);
+}

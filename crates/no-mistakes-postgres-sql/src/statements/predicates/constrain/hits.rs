@@ -1,3 +1,4 @@
+use super::super::outputs::{bare_binding, BareBinding};
 use super::*;
 use std::collections::BTreeSet;
 
@@ -32,6 +33,14 @@ fn record_hit(
     let Some(name) = project_hit(predicate, other, hit, ctx) else {
         return;
     };
+    if name.row_dependent
+        || rhs_exprs
+            .iter()
+            .any(|expr| refs::row_dependent_references(expr, ctx))
+    {
+        cols.uncertain_unqualified.insert(name.column);
+        return;
+    }
     if !name.all_base {
         cols.uncertain_unqualified.insert(name.column);
         return;
@@ -69,6 +78,7 @@ pub(super) struct Hit {
     proven: bool,
     all_base: bool,
     join_peers: Option<Vec<usize>>,
+    pub(super) row_dependent: bool,
 }
 
 pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> Option<Hit> {
@@ -82,11 +92,21 @@ pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
         }
         Expr::Identifier(ident) => {
             let column = crate::idents::ident_key(ident);
+            let binding = if ctx.top_selection {
+                bare_binding(ctx.outputs, &column, ctx.index)
+            } else {
+                BareBinding::Unknown
+            };
+            if matches!(binding, BareBinding::Other) {
+                return None;
+            }
+            let current = matches!(binding, BareBinding::Current);
             Some(Hit {
                 column,
-                proven: ctx.from_items <= 1,
-                all_base: ctx.all_base,
+                proven: ctx.from_items <= 1 || current,
+                all_base: ctx.all_base || current,
                 join_peers: None,
+                row_dependent: false,
             })
         }
         Expr::CompoundIdentifier(parts) => {
@@ -97,6 +117,7 @@ pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
                     proven: true,
                     all_base: true,
                     join_peers: None,
+                    row_dependent: false,
                 })
             } else if refs::join_alias_matches(&qualifier, ctx) {
                 let unique = refs::unique_join_alias(ctx);
@@ -119,6 +140,7 @@ pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
                     proven: unique,
                     all_base: ctx.join_all_base,
                     join_peers,
+                    row_dependent: false,
                 })
             } else {
                 None
@@ -166,5 +188,6 @@ fn project_hit(
         proven,
         all_base: hit.all_base,
         join_peers: hit.join_peers,
+        row_dependent: hit.row_dependent,
     })
 }

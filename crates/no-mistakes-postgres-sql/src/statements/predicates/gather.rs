@@ -1,9 +1,10 @@
 use super::*;
 mod nested;
-pub(super) use nested::record_using_peers;
+pub(super) use nested::{join_changes_layout, record_using_peers};
 
 pub(super) struct Gather<'a> {
     pub(super) instances: Vec<Instance<'a>>,
+    pub(super) outputs: super::outputs::FromOutputs,
     pub(super) from_items: usize,
     pub(super) all_base: bool,
     pub(super) nested_col_aliases: Vec<String>,
@@ -14,6 +15,7 @@ impl Default for Gather<'_> {
     fn default() -> Self {
         Self {
             instances: Vec::new(),
+            outputs: super::outputs::FromOutputs::default(),
             from_items: 0,
             all_base: true,
             nested_col_aliases: Vec::new(),
@@ -65,19 +67,23 @@ pub(super) fn walk_relation<'a>(
             gathered.from_items += 1;
             if args.is_some() {
                 gathered.all_base = false;
+                gathered.outputs.factor(factor);
                 return;
             }
             let Some(table) = base_table(name, ctes) else {
                 gathered.all_base = false;
+                gathered.outputs.factor(factor);
                 return;
             };
+            let column_aliases: Vec<_> = alias
+                .iter()
+                .flat_map(|alias| alias.columns.iter().map(|column| ident_key(&column.name)))
+                .collect();
+            let index = gathered.instances.len();
             gathered.instances.push(Instance {
                 table: projection.relation_name(name, table),
                 alias: alias.as_ref().map(|alias| ident_key(&alias.name)),
-                column_aliases: alias
-                    .iter()
-                    .flat_map(|alias| alias.columns.iter().map(|column| ident_key(&column.name)))
-                    .collect(),
+                column_aliases: column_aliases.clone(),
                 line: name.span().start.line as usize,
                 extra_on: Vec::new(),
                 joined,
@@ -90,6 +96,7 @@ pub(super) fn walk_relation<'a>(
                 outer_join_column_aliases: None,
                 using_merged_peers: std::collections::BTreeMap::new(),
             });
+            gathered.outputs.base(index, &column_aliases);
         }
         TableFactor::NestedJoin {
             table_with_joins,
@@ -105,6 +112,7 @@ pub(super) fn walk_relation<'a>(
         _ => {
             gathered.from_items += 1;
             gathered.all_base = false;
+            gathered.outputs.factor(factor);
         }
     }
 }

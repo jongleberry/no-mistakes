@@ -168,6 +168,11 @@ fn postgres_required_predicates_check_json_snapshot() {
         case("fail_insert", "columns", "columns-fail_insert.yml"),
         case("fail_null", "columns", "columns-fail_null.yml"),
         case("unknown_peer", "columns", "columns-unknown_peer.yml"),
+        case(
+            "peer_projection_no_catalog",
+            "peer-projection-no-catalog",
+            "peer-projection-no-catalog.yml",
+        ),
         // Both the partition-key finding and the orders account_id finding must remain. repeated_scans_are_identical keeps the two-call identity.
         case(
             "ambiguous_columns",

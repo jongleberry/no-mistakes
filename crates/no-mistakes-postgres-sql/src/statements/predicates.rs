@@ -1,8 +1,12 @@
 mod constrain;
+mod output_labels;
+mod outputs;
 mod projection;
 pub(crate) use projection::Identity;
 pub use projection::Projection;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod coverage_soundness_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod coverage_tests;
 #[cfg(test)]
@@ -81,6 +85,9 @@ fn relations_for(
             projection,
         );
         for join in &table.joins {
+            if join_changes_layout(&join.join_operator) {
+                gathered.outputs.opaque();
+            }
             let right = gathered.instances.len();
             let on = super::select::join_expr(&join.join_operator);
             if join_filters_left(&join.join_operator) {
@@ -119,6 +126,7 @@ fn relations_for(
         selection,
         gathered.from_items,
         gathered.all_base,
+        &gathered.outputs,
         positions,
         projection,
     );
@@ -179,7 +187,7 @@ pub(super) fn non_full_using_columns(op: &JoinOperator) -> Vec<String> {
 }
 
 mod gather;
-use gather::{walk_relation, Gather, WalkScope};
+use gather::{join_changes_layout, walk_relation, Gather, WalkScope};
 
 fn is_cte(table: &str, ctes: &[String]) -> bool {
     ctes.iter().any(|cte| cte == table)

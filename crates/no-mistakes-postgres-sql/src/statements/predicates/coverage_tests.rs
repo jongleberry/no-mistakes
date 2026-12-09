@@ -146,12 +146,6 @@ fn mixed_proof_or_and_subquery_from_keep_pending_columns() {
 }
 
 #[test]
-fn an_empty_table_name_is_not_a_base_table() {
-    let name = ObjectName(vec![ObjectNamePart::Identifier(Ident::new(""))]);
-    assert!(base_table(&name, &[]).is_none());
-}
-
-#[test]
 fn nested_join_outer_alias_preserves_required_predicate_columns() {
     let visible = extract_sql_statement_facts(
         "SELECT * FROM (events e JOIN accounts a ON a.id = e.id) AS e WHERE e.tenant_id = $1",
@@ -173,4 +167,38 @@ fn nested_join_outer_alias_preserves_required_predicate_columns() {
                 .constrained_columns
                 .contains(&"tenant_id".to_string())
     }));
+}
+
+#[test]
+fn table_function_output_ownership_uses_declared_column_aliases() {
+    let inferred = extract_sql_statement_facts(
+        "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN jsonb_each('{}'::jsonb) AS j WHERE key = 1",
+    );
+    assert!(inferred.selects[0].relations.iter().any(|relation| {
+        relation.table == "events"
+            && relation
+                .uncertain_unqualified_columns
+                .iter()
+                .any(|column| column == "key")
+    }));
+
+    let declared = extract_sql_statement_facts(
+        "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN jsonb_each('{}'::jsonb) AS j(key, value) WHERE key = 1",
+    );
+    let events = declared.selects[0]
+        .relations
+        .iter()
+        .find(|relation| relation.table == "events")
+        .expect("events");
+    assert!(
+        events.uncertain_unqualified_columns.is_empty(),
+        "{events:?}"
+    );
+    assert!(events.constrained_columns.is_empty(), "{events:?}");
+}
+
+#[test]
+fn empty_object_name_is_not_a_base_table() {
+    let name = ObjectName(vec![ObjectNamePart::Identifier(Ident::new(""))]);
+    assert!(base_table(&name, &[]).is_none());
 }

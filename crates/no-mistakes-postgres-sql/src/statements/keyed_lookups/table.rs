@@ -2,7 +2,8 @@ mod derived;
 
 use crate::idents::{ident_key, relation_part_key, unwrap_expr};
 use crate::output_label::implicit_label_in_from;
-pub(super) use derived::{derived_columns, query_columns};
+pub(in crate::statements) use derived::derived_columns;
+pub(super) use derived::query_columns;
 use sqlparser::ast::{
     Expr, Ident, ObjectName, Query, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
     TableWithJoins,
@@ -52,7 +53,7 @@ pub(super) fn lookup_table(factor: &TableFactor) -> Option<(&ObjectName, Option<
     }
 }
 
-pub(super) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
+pub(in crate::statements) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
     match factor {
         TableFactor::Table { alias, .. }
         | TableFactor::Derived { alias, .. }
@@ -111,7 +112,7 @@ fn values_shape<'a>(
     Some((row.len(), alias))
 }
 
-pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
+pub(in crate::statements) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
     if let Some(alias) = factor_alias(factor) {
         return Some(crate::idents::ident_key(&alias.name));
     }

@@ -3,6 +3,7 @@ pub(super) use unresolved::{record_inner_unresolved_aliases, record_unresolved_a
 
 use super::join_aliases::{resolve_join_prefix, JoinPrefix};
 use crate::codebase::postgres::{SchemaCatalog, SqlRelationPredicateFact};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 pub(super) struct Occurrence<'a> {
@@ -105,6 +106,15 @@ impl<'a> Occurrence<'a> {
         self.relation.column_aliases.is_empty()
             && catalog.builtin_relation(&self.relation.table).is_some()
     }
+}
+
+pub(super) fn uncertain_physical_names(target: &Occurrence<'_>) -> BTreeSet<String> {
+    target
+        .relation
+        .uncertain_unqualified_columns
+        .iter()
+        .filter_map(|column| target.physical_name(column).map(str::to_owned))
+        .collect()
 }
 
 pub(super) fn known_columns(catalog: &SchemaCatalog, relation: &SqlRelationPredicateFact) -> bool {

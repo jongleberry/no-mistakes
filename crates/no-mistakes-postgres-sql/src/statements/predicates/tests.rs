@@ -9,6 +9,14 @@ fn pending(sql: &str, table: &str, alias: Option<&str>) -> Vec<String> {
 }
 
 fn relation(sql: &str, table: &str, alias: Option<&str>) -> (Vec<String>, Vec<String>) {
+    let relation = relation_fact(sql, table, alias);
+    (
+        relation.constrained_columns.clone(),
+        relation.unqualified_columns.clone(),
+    )
+}
+
+fn relation_fact(sql: &str, table: &str, alias: Option<&str>) -> crate::SqlRelationPredicateFact {
     let facts = extract_sql_statement_facts(sql);
     let mut matches = Vec::new();
     for select in &facts.selects {
@@ -34,10 +42,7 @@ fn relation(sql: &str, table: &str, alias: Option<&str>) -> (Vec<String>, Vec<St
     let relation = matches
         .first()
         .unwrap_or_else(|| panic!("{sql} has no {table} {alias:?}: {facts:#?}"));
-    (
-        relation.constrained_columns.clone(),
-        relation.unqualified_columns.clone(),
-    )
+    (*relation).clone()
 }
 
 fn same(table: &str, want_table: &str, alias: Option<&str>, want_alias: Option<&str>) -> bool {
@@ -381,5 +386,110 @@ fn aliased_nested_join_hides_child_aliases_and_column_aliases_from_outer_where()
     assert!(
         events_self.pending_comparisons.is_empty(),
         "{events_self:?}"
+    );
+}
+
+#[test]
+fn bare_columns_bound_to_exposed_peer_outputs_are_not_uncertain() {
+    let derived = relation_fact(
+        "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN (SELECT 1 AS account_id) AS d WHERE account_id = 42",
+        "events",
+        Some("e"),
+    );
+    assert!(derived.constrained_columns.is_empty(), "{derived:?}");
+    assert!(derived.unqualified_columns.is_empty(), "{derived:?}");
+    assert!(
+        derived.uncertain_unqualified_columns.is_empty(),
+        "{derived:?}"
+    );
+
+    let peer_sql = "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN other AS o(account_id) WHERE account_id = 42";
+    let events = relation_fact(peer_sql, "events", Some("e"));
+    assert!(
+        events.uncertain_unqualified_columns.is_empty(),
+        "{events:?}"
+    );
+    let other = relation_fact(peer_sql, "other", Some("o"));
+    assert!(has(&other.constrained_columns, "account_id"), "{other:?}");
+
+    let owned = relation_fact(
+        "SELECT e.tenant FROM events AS e(event_id, account_id) CROSS JOIN (SELECT 1 AS marker) AS d WHERE account_id = 42",
+        "events",
+        Some("e"),
+    );
+    assert!(has(&owned.constrained_columns, "account_id"), "{owned:?}");
+
+    let joined = relation_fact(
+        "SELECT e.tenant FROM events AS e(event_id, tenant) JOIN (SELECT 42 AS account_id) AS d ON d.account_id = e.event_id WHERE account_id = 42",
+        "events",
+        Some("e"),
+    );
+    assert!(
+        joined.uncertain_unqualified_columns.is_empty(),
+        "{joined:?}"
+    );
+}
+
+#[test]
+fn unknown_or_ambiguous_peer_outputs_keep_bare_columns_uncertain() {
+    for sql in [
+        "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN (SELECT 1 AS marker) AS d WHERE account_id = 42",
+        "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN (SELECT * FROM source) AS d WHERE account_id = 42",
+        "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN (SELECT 1 AS account_id, 2 AS account_id) AS d WHERE account_id = 42",
+        "SELECT e.tenant FROM events AS e(event_id, tenant) CROSS JOIN (SELECT 1 AS account_id) AS d CROSS JOIN (SELECT 2 AS account_id) AS d2 WHERE account_id = 42",
+    ] {
+        let events = relation_fact(sql, "events", Some("e"));
+        assert!(
+            has(&events.uncertain_unqualified_columns, "account_id"),
+            "{sql}: {events:?}"
+        );
+    }
+}
+
+#[test]
+fn join_on_does_not_bind_later_from_outputs() {
+    let events = relation_fact(
+        "SELECT e.tenant FROM events AS e(event_id, tenant) JOIN other AS o(x) ON account_id = 42 CROSS JOIN (SELECT 1 AS account_id) AS d",
+        "events",
+        Some("e"),
+    );
+    assert!(
+        has(&events.uncertain_unqualified_columns, "account_id"),
+        "{events:?}"
+    );
+}
+
+#[test]
+fn lateral_output_copies_do_not_prove_positional_alias_constraints() {
+    let lateral = relation_fact(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = d.copied_id",
+        "events",
+        Some("e"),
+    );
+    assert!(!has(&lateral.constrained_columns, "aid"), "{lateral:?}");
+    assert!(
+        has(&lateral.uncertain_unqualified_columns, "aid"),
+        "{lateral:?}"
+    );
+
+    let bare_rhs = relation_fact(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = copied_id",
+        "events",
+        Some("e"),
+    );
+    assert!(
+        has(&bare_rhs.uncertain_unqualified_columns, "aid"),
+        "{bare_rhs:?}"
+    );
+
+    let control = relation_fact(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = $1",
+        "events",
+        Some("e"),
+    );
+    assert!(has(&control.constrained_columns, "aid"), "{control:?}");
+    assert!(
+        control.uncertain_unqualified_columns.is_empty(),
+        "{control:?}"
     );
 }

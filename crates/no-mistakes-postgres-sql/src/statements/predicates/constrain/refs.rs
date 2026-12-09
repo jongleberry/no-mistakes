@@ -1,7 +1,9 @@
 use super::Ctx;
+use crate::erased_visit::VisitErased;
 use crate::idents::{unwrap_expr, visit_child_exprs};
-use sqlparser::ast::{Expr, Ident};
+use sqlparser::ast::{Expr, Ident, Query, Visitor};
 use std::collections::BTreeSet;
+use std::ops::ControlFlow;
 
 pub(super) fn references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
     let expr = unwrap_expr(expr);
@@ -13,6 +15,66 @@ pub(super) fn references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
         found = found || references(child, ctx);
     });
     found
+}
+
+pub(super) fn row_dependent_references(
+    expr: &Expr,
+    ctx: &Ctx<'_, impl super::super::Projection>,
+) -> bool {
+    row_dependent_scan(expr, ctx)
+}
+
+pub(super) fn row_dependent_query(
+    query: &Query,
+    ctx: &Ctx<'_, impl super::super::Projection>,
+) -> bool {
+    row_dependent_scan(query, ctx)
+}
+
+fn row_dependent_scan(
+    node: &impl VisitErased,
+    ctx: &Ctx<'_, impl super::super::Projection>,
+) -> bool {
+    let check = |expr: &Expr| {
+        let expr = unwrap_expr(expr);
+        row_dependent_node(expr, ctx)
+            || (matches!(expr, Expr::CompoundIdentifier(_)) && node_references(expr, ctx))
+    };
+    let mut scan = RowDependentScan {
+        check: &check,
+        found: false,
+    };
+    let _: ControlFlow<()> = node.visit_erased(&mut scan);
+    scan.found
+}
+
+struct RowDependentScan<'a> {
+    check: &'a dyn Fn(&Expr) -> bool,
+    found: bool,
+}
+
+impl Visitor for RowDependentScan<'_> {
+    type Break = ();
+
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<Self::Break> {
+        if (self.check)(expr) {
+            self.found = true;
+            return ControlFlow::Break(());
+        }
+        ControlFlow::Continue(())
+    }
+}
+
+fn row_dependent_node(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
+    match expr {
+        Expr::Identifier(ident) if is_placeholder(ident, ctx.positions) => false,
+        Expr::Identifier(ident) => ctx
+            .outputs
+            .row_dependent_bare(&crate::idents::ident_key(ident)),
+        Expr::CompoundIdentifier(parts) => qualifier_and_column(parts)
+            .is_some_and(|(qualifier, _)| ctx.outputs.row_dependent_qualifier(&qualifier)),
+        _ => false,
+    }
 }
 
 pub(super) fn collect_deferred_identifiers(

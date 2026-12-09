@@ -2,9 +2,7 @@ use crate::idents::ident_key;
 use crate::output_label::{EnclosingColumnName, OuterCteOutputs};
 use sqlparser::ast::{Query, TableAlias, TableFactor};
 
-pub(in crate::statements::keyed_lookups) fn derived_columns(
-    factor: &TableFactor,
-) -> Option<Vec<String>> {
+pub(in crate::statements) fn derived_columns(factor: &TableFactor) -> Option<Vec<String>> {
     if let Some(columns) = crate::statements::table_function::scalar_factor_columns(factor) {
         return Some(columns);
     }

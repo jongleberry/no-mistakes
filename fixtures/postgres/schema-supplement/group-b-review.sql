@@ -14,5 +14,6 @@ CREATE INDEX entries_run_id_idx ON entries (run_id);
 CREATE MATERIALIZED VIEW scoreboard AS SELECT id, score FROM entries WHERE score >= 10;
 CREATE UNIQUE INDEX scoreboard_id_idx ON scoreboard (id);
 CREATE MATERIALIZED VIEW activity_clock AS SELECT now() AS refreshed_at;
+CREATE MATERIALIZED VIEW legacy_no_refresh AS SELECT 1 AS id;
 CREATE MATERIALIZED VIEW obsolete_refresh AS SELECT id FROM entries;
 CREATE UNIQUE INDEX obsolete_refresh_id_idx ON obsolete_refresh (id);

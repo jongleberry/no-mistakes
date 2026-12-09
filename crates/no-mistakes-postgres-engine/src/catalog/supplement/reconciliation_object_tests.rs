@@ -69,9 +69,12 @@ fn matching_replayed_objects_do_not_conflict() {
     .unwrap();
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
-    assert!(catalog
+    let indexes = catalog
         .view_relation("job_row_summary")
         .unwrap()
         .indexes
-        .is_some());
+        .as_ref()
+        .unwrap();
+    assert_eq!(indexes.len(), 1);
+    assert_eq!(indexes[0].name, "job_row_summary_id_idx");
 }

@@ -1,4 +1,5 @@
 version: 2
+reportUnusedDisableDirectives: ignore
 postgresCatalog:
   sqlInclude: [migrations/01_accounts.sql]
 rules:

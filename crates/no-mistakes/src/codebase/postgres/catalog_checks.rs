@@ -109,7 +109,13 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             continue;
         }
         let Some(scope) = projection_scope(
-            root, config, rule, &options, migrations, live.is_some(), facts,
+            root,
+            config,
+            rule,
+            &options,
+            migrations,
+            live.is_some(),
+            facts,
         )?
         else {
             continue;

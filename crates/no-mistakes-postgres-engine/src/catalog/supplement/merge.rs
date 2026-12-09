@@ -151,7 +151,7 @@ pub(super) fn merge(
         &mut coverage,
         &mut database_index_tables,
     );
-    crate::catalog::from_state::migration_locations(&mut locations, state, schema);
+    locations.record_schema_locations(state, schema, false);
     objects::fill_relation_coverage(&mut locations, &resolved, schema);
     let mut result = CatalogSupplement {
         conflicts,

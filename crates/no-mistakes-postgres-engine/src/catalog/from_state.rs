@@ -11,9 +11,8 @@ use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::BTreeMap;
 
 mod auxiliary;
+pub(super) use auxiliary::function_key;
 mod objects;
-mod provenance;
-pub(super) use provenance::migration_locations;
 mod partitions;
 mod quote;
 pub(in crate::catalog) use auxiliary::format_function_arguments;

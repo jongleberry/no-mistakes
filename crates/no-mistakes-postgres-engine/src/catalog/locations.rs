@@ -1,5 +1,7 @@
 use super::CatalogObjectRef;
-use no_mistakes_postgres_sql::{idents::pg_quote_ident, SchemaProvenance, SchemaState};
+mod migration;
+use migration::MigrationLocations;
+use no_mistakes_postgres_sql::{SchemaProvenance, SchemaRelationKind};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Default)]
@@ -16,13 +18,7 @@ pub(super) struct CatalogLocations {
     pub(super) tables: BTreeMap<String, usize>,
     pub(super) columns: BTreeMap<(String, String), usize>,
     migration: Option<MigrationLocations>,
-}
-
-#[derive(Debug, Clone, Default)]
-struct MigrationLocations {
-    tables: BTreeMap<String, SchemaProvenance>,
-    columns: BTreeMap<String, BTreeMap<String, SchemaProvenance>>,
-    indexes: BTreeMap<String, BTreeMap<String, SchemaProvenance>>,
+    migration_relations: BTreeMap<String, (SchemaRelationKind, SchemaProvenance)>,
 }
 
 impl CatalogLocations {
@@ -110,67 +106,6 @@ pub(super) fn catalog_locations(
     locations
 }
 impl super::SchemaCatalog {
-    pub(super) fn record_migration_locations(&mut self, state: &SchemaState) {
-        let selected = self.schema.as_deref();
-        let mut locations = MigrationLocations::default();
-        for ((schema, name), relation) in &state.relations {
-            if relation.temporary || selected.is_some_and(|selected| selected != schema) {
-                continue;
-            }
-            let name = super::from_state::format_relation_key(schema, name, selected);
-            locations
-                .tables
-                .insert(name.clone(), relation.provenance.clone());
-            locations.columns.insert(
-                name.clone(),
-                relation
-                    .columns
-                    .iter()
-                    .map(|column| (column.name.clone(), column.provenance.clone()))
-                    .collect(),
-            );
-            locations.indexes.insert(
-                name,
-                relation
-                    .indexes
-                    .values()
-                    .map(|index| (pg_quote_ident(&index.name), index.provenance.clone()))
-                    .collect(),
-            );
-        }
-        self.locations.migration = Some(locations);
-    }
-
-    pub fn is_migration_only(&self) -> bool {
-        self.locations.migration.is_some()
-    }
-
-    pub fn migration_table_location(&self, table: &str) -> Option<&SchemaProvenance> {
-        self.locations.migration.as_ref()?.tables.get(table)
-    }
-
-    pub fn migration_column_location(
-        &self,
-        table: &str,
-        column: &str,
-    ) -> Option<&SchemaProvenance> {
-        self.locations
-            .migration
-            .as_ref()?
-            .columns
-            .get(table)?
-            .get(column)
-    }
-
-    pub fn migration_index_location(&self, table: &str, index: &str) -> Option<&SchemaProvenance> {
-        self.locations
-            .migration
-            .as_ref()?
-            .indexes
-            .get(table)?
-            .get(index)
-    }
-
     pub fn table_line(&self, table: &str) -> usize {
         self.locations.tables.get(table).copied().unwrap_or(1)
     }
@@ -190,7 +125,31 @@ impl super::SchemaCatalog {
         &self,
         object: &super::CatalogObjectRef,
     ) -> Option<&no_mistakes_postgres_sql::SchemaProvenance> {
-        self.locations.object_locations.get(object)
+        match object {
+            CatalogObjectRef::Table(name) => self.migration_relation_site(
+                name,
+                &[
+                    SchemaRelationKind::Table,
+                    SchemaRelationKind::PartitionedTable,
+                ],
+            ),
+            CatalogObjectRef::View(name) => {
+                self.migration_relation_site(name, &[SchemaRelationKind::View])
+            }
+            CatalogObjectRef::MaterializedView(name) => {
+                self.migration_relation_site(name, &[SchemaRelationKind::MaterializedView])
+            }
+            _ => self.locations.object_locations.get(object),
+        }
+    }
+
+    fn migration_relation_site(
+        &self,
+        name: &str,
+        kinds: &[SchemaRelationKind],
+    ) -> Option<&SchemaProvenance> {
+        let (kind, site) = self.locations.migration_relations.get(name)?;
+        kinds.contains(kind).then_some(site)
     }
 
     pub fn from_migrations(&self) -> bool {

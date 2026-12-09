@@ -1,5 +1,5 @@
 mod view;
-pub(super) use view::schema_evidence;
+pub(super) use view::{report_partial_for_evidence, schema_evidence};
 
 use crate::config::v2::schema::{CatalogConflictAllowance, CatalogConflicts};
 use anyhow::{ensure, Result};

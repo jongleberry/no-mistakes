@@ -94,7 +94,7 @@ impl Projections {
     }
 
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
-        report_partial_for_evidence(self.evidence[key], rule, reports);
+        super::report::report_partial_for_evidence(self.evidence[key], rule, reports);
         super::report::schema_evidence(&self.primary[key], rule, reports);
     }
 
@@ -104,7 +104,7 @@ impl Projections {
         rule: &RuleDef,
         reports: &mut Reports,
     ) {
-        report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
+        super::report::report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
         super::report::schema_evidence(&self.alternate[key], rule, reports);
     }
 
@@ -124,21 +124,6 @@ impl Projections {
                 &mut self.alternate_partial,
             )
         })
-    }
-}
-
-fn report_partial_for_evidence(evidence: Evidence, rule: &RuleDef, reports: &mut Reports) {
-    let spec = catalog_rule_spec(&rule.rule);
-    match spec.coverage {
-        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys
-            if rule.options.get("foreignKeys").is_none() && !evidence.columns_complete =>
-        {
-            reports.warnings.insert("postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable".into());
-        }
-        CatalogCoverageRequirement::UsableIndexes if !evidence.database_indexes_complete => {
-            reports.partial_indexes();
-        }
-        _ => {}
     }
 }
 

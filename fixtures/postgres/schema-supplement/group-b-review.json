@@ -41,6 +41,10 @@
     }
   },
   "views": {
+    "legacy_no_refresh": {
+      "materialized": true,
+      "definition": "SELECT 1 AS id"
+    },
     "activity_clock": {
       "materialized": true,
       "definition": "SELECT now() AS refreshed_at",

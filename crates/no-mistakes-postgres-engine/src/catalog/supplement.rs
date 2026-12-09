@@ -96,8 +96,9 @@ pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<Sc
     locations.record_migration_indexes(&snapshot);
     let mut catalog = build::from_snapshot("<static-schema>", snapshot)?;
     catalog.locations = locations;
-    catalog.record_migration_locations(state);
-    super::from_state::migration_locations(&mut catalog.locations, state, schema);
+    catalog
+        .locations
+        .record_schema_locations(state, schema, true);
     Ok(catalog)
 }
 

@@ -31,8 +31,7 @@ impl RuleInput {
                 supplied || migrations
             }
             // These rules also have checks that work without a catalog.
-            "postgres-column-check-constraints"
-            | "postgres-no-generated-column-writes" => supplied,
+            "postgres-column-check-constraints" | "postgres-no-generated-column-writes" => supplied,
             "postgres-lock-written-rows-only" => supplied || migrations,
             "postgres-json-relation-ids" => {
                 supplied

@@ -61,6 +61,8 @@ fn reconciles_routine_identity_view_definitions_and_observed_index_state() {
         ("SELECT now() AS refreshed_at".into(), 0)
     );
     assert_eq!(view(&database, "public.activity_clock").1, 1);
+    assert_eq!(view(&sql, "public.legacy_no_refresh").1, 0);
+    assert_eq!(view(&database, "public.legacy_no_refresh").1, 0);
     assert_eq!(view(&sql, "public.obsolete_refresh").1, 1);
     assert_eq!(view(&database, "public.obsolete_refresh").1, 0);
     assert!(!supplement.conflicts.iter().any(|conflict| {

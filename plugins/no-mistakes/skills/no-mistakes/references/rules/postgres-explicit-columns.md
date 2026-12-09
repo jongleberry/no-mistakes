@@ -45,7 +45,7 @@ rules:
 
 For tables created by runtime SQL, declare the relation name pattern and its
 template in
-[`postgresCatalog.runtimeTables`](../docs/configuration/README.md#runtime-generated-tables).
+[`postgresCatalog.runtimeTables`](../postgres-source.md#runtime-generated-tables).
 The rule uses the template's column count to check concrete names that match
 the declaration.
 

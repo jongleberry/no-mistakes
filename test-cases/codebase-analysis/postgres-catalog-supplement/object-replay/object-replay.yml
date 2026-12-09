@@ -1,0 +1,12 @@
+postgresCatalog:
+  sqlInclude: [object-replay.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      patterns:
+        function: "^fn_[a-z0-9_]+$"
+        view: "^view_[a-z0-9_]+$"
+        materializedView: "^mv_[a-z0-9_]+$"
+        enum: "^[a-z][a-z0-9_]*$"

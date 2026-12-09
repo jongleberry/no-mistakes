@@ -51,5 +51,15 @@
         }
       }
     }
+  },
+  "functions": {
+    "\"AuditFn\"()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.\"AuditFn\"() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN RETURN NEW; END; $function$",
+      "returnsSet": false
+    },
+    "\"Audit.Fn\"()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.\"Audit.Fn\"() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN RETURN NEW; END; $function$",
+      "returnsSet": false
+    }
   }
 }

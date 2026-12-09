@@ -14,6 +14,7 @@ mod coverage_state;
 mod drops;
 mod indexes;
 mod merge;
+mod objects;
 mod partitions;
 mod queries;
 mod skip;

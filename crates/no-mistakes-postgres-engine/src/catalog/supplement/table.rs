@@ -140,6 +140,10 @@ impl<'a> Comparison<'a> {
         }
     }
 
+    pub(super) fn conflicts_len(&self) -> usize {
+        self.conflicts.len()
+    }
+
     pub(super) fn record<T: Serialize + PartialEq>(
         &mut self,
         object: (&str, Option<&str>),

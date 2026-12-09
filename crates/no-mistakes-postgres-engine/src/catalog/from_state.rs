@@ -17,8 +17,10 @@ mod quote;
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
 use objects::convert_column;
 pub(super) use objects::convert_index;
+pub(in crate::catalog) use objects::format_data_type;
 use partitions::PartitionFacts;
 use quote::format_reference;
+pub(in crate::catalog) use quote::format_reference as format_scoped_reference;
 pub(super) use quote::format_relation_key;
 
 /// Build a `SchemaCatalog` from `SchemaState`, marking coverage `Partial` when any fact is unknown.

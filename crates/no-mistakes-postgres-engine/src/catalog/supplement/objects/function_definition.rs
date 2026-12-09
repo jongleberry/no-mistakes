@@ -1,0 +1,96 @@
+use sqlparser::ast::{
+    ArrayElemTypeDef, CreateFunctionBody, DataType, Expr, FunctionReturnType, ObjectName,
+    Statement, Value,
+};
+use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
+
+pub(super) struct FunctionDefinition<'a>(pub(super) &'a str, pub(super) &'a str);
+
+impl PartialEq for FunctionDefinition<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        canonical_definition(self.0, self.1) == canonical_definition(other.0, other.1)
+    }
+}
+
+impl serde::Serialize for FunctionDefinition<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.0)
+    }
+}
+
+fn canonical_definition(definition: &str, schema: &str) -> String {
+    let dialect = PostgreSqlDialect {};
+    let Ok(mut statements) = Parser::parse_sql(&dialect, definition) else {
+        return definition.trim().to_string();
+    };
+    if statements.len() != 1 {
+        return definition.trim().to_string();
+    }
+    let Some(Statement::CreateFunction(function)) = statements.first_mut() else {
+        return definition.trim().to_string();
+    };
+    function.name = ObjectName(vec![]);
+    normalize_signature_types(function, schema);
+    normalize_body(function.function_body.as_mut());
+    function.or_replace = false;
+    function.if_not_exists = false;
+    function.to_string()
+}
+
+fn normalize_signature_types(function: &mut sqlparser::ast::CreateFunction, schema: &str) {
+    if let Some(args) = function.args.as_mut() {
+        for arg in args {
+            normalize_type(&mut arg.data_type, schema);
+        }
+    }
+    match function.return_type.as_mut() {
+        Some(FunctionReturnType::DataType(data_type))
+        | Some(FunctionReturnType::SetOf(data_type)) => normalize_type(data_type, schema),
+        _ => {}
+    }
+}
+
+fn normalize_type(data_type: &mut DataType, schema: &str) {
+    match data_type {
+        DataType::Custom(name, _) => strip_schema(name, schema),
+        DataType::Array(ArrayElemTypeDef::AngleBracket(inner))
+        | DataType::Array(ArrayElemTypeDef::SquareBracket(inner, _))
+        | DataType::Array(ArrayElemTypeDef::Parenthesis(inner))
+        | DataType::Array(ArrayElemTypeDef::ParenthesisNotNull(inner))
+        | DataType::Array(ArrayElemTypeDef::Qualified(inner, _)) => normalize_type(inner, schema),
+        DataType::Table(Some(columns)) => {
+            for column in columns {
+                normalize_type(&mut column.data_type, schema);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn strip_schema(name: &mut ObjectName, schema: &str) {
+    if name.0.len() > 1
+        && name
+            .0
+            .first()
+            .and_then(|part| part.as_ident())
+            .is_some_and(|part| part.value == schema)
+    {
+        name.0.remove(0);
+    }
+}
+
+fn normalize_body(body: Option<&mut CreateFunctionBody>) {
+    let Some(body) = body else { return };
+    let expression = match body {
+        CreateFunctionBody::AsBeforeOptions { body, .. } => Some(body),
+        CreateFunctionBody::AsAfterOptions(body)
+        | CreateFunctionBody::Return(body)
+        | CreateFunctionBody::AsReturnExpr(body) => Some(body),
+        _ => None,
+    };
+    if let Some(Expr::Value(value)) = expression {
+        if let Value::DollarQuotedString(quoted) = &mut value.value {
+            value.value = Value::SingleQuotedString(std::mem::take(&mut quoted.value));
+        }
+    }
+}

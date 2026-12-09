@@ -1,0 +1,19 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "job_rows": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "state": { "dataType": "\"jobState\"", "nullable": true, "ordinalPosition": 2 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "indexes": {}
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {}
+}

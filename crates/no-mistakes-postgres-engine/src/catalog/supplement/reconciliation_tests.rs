@@ -91,6 +91,12 @@ fn matching_trigger_produces_no_conflict_and_changed_trigger_conflicts() {
             "formatVersion": 2,
             "coverage": "complete",
             "schema": "public",
+            "functions": {
+                "audit_fn()": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.audit_fn() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN RETURN NEW; END; $function$",
+                    "returnsSet": false
+                }
+            },
             "tables": {
                 "orders": {
                     "columns": { "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 } },
@@ -111,6 +117,12 @@ fn matching_trigger_produces_no_conflict_and_changed_trigger_conflicts() {
             "formatVersion": 2,
             "coverage": "complete",
             "schema": "public",
+            "functions": {
+                "audit_fn()": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.audit_fn() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN RETURN NEW; END; $function$",
+                    "returnsSet": false
+                }
+            },
             "tables": {
                 "orders": {
                     "columns": { "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 } },
@@ -202,4 +214,182 @@ fn separate_and_merged_check_operators_report_constraint_drift() {
         "{:?}",
         result.conflicts
     );
+}
+
+fn object_replay_state() -> SchemaState {
+    let sql = "CREATE TYPE job_state AS ENUM ('queued', 'done');
+        CREATE FUNCTION rank_job_state(state public.job_state) RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 1 $$;
+        CREATE TABLE job_rows (id bigint NOT NULL, state job_state);
+        CREATE VIEW job_row_ids AS SELECT id FROM public.job_rows;
+        CREATE MATERIALIZED VIEW job_row_summary AS SELECT id FROM job_rows;
+        CREATE UNIQUE INDEX job_row_summary_id_idx ON job_row_summary(id);";
+    let facts = extract_migration_facts(sql);
+    SchemaState::from_named_files(&[("objects.sql", &facts)])
+}
+
+fn object_catalog_extra(
+    functions: serde_json::Value,
+    enums: serde_json::Value,
+    views: serde_json::Value,
+) -> serde_json::Value {
+    serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "schema": "public",
+        "tables": {
+            "job_rows": {
+                "columns": {
+                    "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+                    "state": { "dataType": "job_state", "nullable": true, "ordinalPosition": 2 }
+                },
+                "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+                "indexes": {}
+            }
+        },
+        "functions": functions,
+        "enums": enums,
+        "views": views
+    })
+}
+
+#[test]
+fn replayed_objects_missing_from_catalog_conflict_and_follow_treatment() {
+    let state = object_replay_state();
+    let result = super::supplement_from_value(
+        &state,
+        Some("public"),
+        object_catalog_extra(
+            serde_json::json!({}),
+            serde_json::json!({}),
+            serde_json::json!({}),
+        ),
+    )
+    .unwrap();
+    let objects: Vec<_> = result
+        .conflicts
+        .iter()
+        .map(|conflict| (conflict.object.as_str(), conflict.field))
+        .collect();
+    assert_eq!(
+        objects,
+        [
+            ("view:public.job_row_ids", "presence"),
+            ("view:public.job_row_summary", "presence"),
+            (
+                "function:public.rank_job_state(public.job_state)",
+                "presence"
+            ),
+            ("enum:public.job_state", "presence"),
+        ]
+    );
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    assert_eq!(sql.enums().count(), 1);
+    assert_eq!(sql.functions().count(), 1);
+    assert_eq!(sql.views().count(), 2);
+    let database = result.project(CatalogTreatment::Database).unwrap();
+    assert_eq!(database.enums().count(), 0);
+    assert_eq!(database.functions().count(), 0);
+    assert_eq!(database.views().count(), 0);
+    let skipped = result.project(CatalogTreatment::Skip).unwrap();
+    assert_eq!(skipped.enums().count(), 0);
+    assert_eq!(skipped.functions().count(), 0);
+    assert_eq!(skipped.views().count(), 0);
+    assert!(!skipped.skipped().is_empty());
+}
+
+#[test]
+fn matching_replayed_objects_do_not_conflict() {
+    let state = object_replay_state();
+    let result = super::supplement_from_value(
+        &state,
+        Some("public"),
+        object_catalog_extra(
+            serde_json::json!({
+                "rank_job_state(job_state)": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.rank_job_state(state job_state)\n RETURNS integer\n LANGUAGE sql\n IMMUTABLE\nAS $function$ SELECT 1 $function$",
+                    "returnsSet": false
+                }
+            }),
+            serde_json::json!({ "job_state": { "values": ["queued", "done"] } }),
+            serde_json::json!({
+                "job_row_ids": { "materialized": false, "definition": "SELECT id FROM job_rows" },
+                "job_row_summary": { "materialized": true, "definition": "SELECT id FROM job_rows" }
+            }),
+        ),
+    )
+    .unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    let catalog = result.project(CatalogTreatment::Sql).unwrap();
+    assert!(catalog
+        .view_relation("job_row_summary")
+        .unwrap()
+        .indexes
+        .is_none());
+}
+
+#[test]
+fn replayed_object_drift_conflicts_by_identity() {
+    let state = object_replay_state();
+    let result = super::supplement_from_value(
+        &state,
+        Some("public"),
+        object_catalog_extra(
+            serde_json::json!({
+                "rank_job_state(job_state)": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.rank_job_state(state job_state)\n RETURNS integer\n LANGUAGE sql\n IMMUTABLE\nAS $function$ SELECT 2 $function$",
+                    "returnsSet": true
+                }
+            }),
+            serde_json::json!({ "job_state": { "values": ["queued", "canceled"] } }),
+            serde_json::json!({
+                "job_row_ids": { "materialized": false, "definition": "SELECT state FROM job_rows" },
+                "job_row_summary": { "materialized": false, "definition": "SELECT id FROM job_rows" }
+            }),
+        ),
+    )
+    .unwrap();
+    let fields: Vec<_> = result
+        .conflicts
+        .iter()
+        .map(|conflict| (conflict.object.as_str(), conflict.field))
+        .collect();
+    assert_eq!(
+        fields,
+        [
+            ("view:public.job_row_ids", "definition"),
+            ("view:public.job_row_summary", "relationKind"),
+            (
+                "function:public.rank_job_state(public.job_state)",
+                "definition"
+            ),
+            (
+                "function:public.rank_job_state(public.job_state)",
+                "returnsSet"
+            ),
+            ("enum:public.job_state", "values"),
+        ]
+    );
+}
+
+#[test]
+fn observed_table_replacing_replayed_view_conflicts_and_projects_database_table() {
+    let state = object_replay_state();
+    let mut catalog = object_catalog_extra(
+        serde_json::json!({}),
+        serde_json::json!({}),
+        serde_json::json!({}),
+    );
+    catalog["tables"]["job_row_ids"] = serde_json::json!({
+        "columns": { "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 } },
+        "indexes": {}
+    });
+    let result = super::supplement_from_value(&state, Some("public"), catalog).unwrap();
+    assert!(result.conflicts.iter().any(|conflict| {
+        conflict.object == "view:public.job_row_ids"
+            && conflict.field == "relationKind"
+            && conflict.catalog_value == "table"
+    }));
+    let database = result.project(CatalogTreatment::Database).unwrap();
+    assert!(database.view_relation("job_row_ids").is_none());
+    assert!(database.table("job_row_ids").is_some());
 }

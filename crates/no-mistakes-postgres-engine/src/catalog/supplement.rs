@@ -158,11 +158,25 @@ mod projection_tests;
 #[cfg(test)]
 mod reconciliation_function_tests;
 #[cfg(test)]
+mod reconciliation_function_type_tests;
+#[cfg(test)]
+mod reconciliation_index_tests;
+#[cfg(test)]
+mod reconciliation_object_drift_tests;
+#[cfg(test)]
+mod reconciliation_object_support;
+#[cfg(test)]
+mod reconciliation_object_tests;
+#[cfg(test)]
 mod reconciliation_tests;
 #[cfg(test)]
 mod reconciliation_view_order_tests;
 #[cfg(test)]
+mod reconciliation_view_projection_tests;
+#[cfg(test)]
 mod reconciliation_view_scope_tests;
+#[cfg(test)]
+mod reconciliation_view_shape_tests;
 #[cfg(test)]
 mod reconciliation_view_tests;
 #[cfg(test)]

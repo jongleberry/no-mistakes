@@ -95,36 +95,11 @@ fn replay_argument_identity(data_type: &str, state: &SchemaState) -> String {
     let [name] = parts.as_slice() else {
         return data_type.to_string();
     };
-    let explicit_catalog = state
-        .search_path
-        .iter()
-        .any(|schema| schema == "pg_catalog");
-    let mut catalog_checked = false;
-    let mut owner = None;
-    for candidate in &state.search_path {
-        if !explicit_catalog && !catalog_checked && candidate != "pg_temp" {
-            catalog_checked = true;
-            if is_catalog_builtin_type_name(name) {
-                return data_type.to_string();
-            }
-        }
-        if candidate == "pg_catalog" {
-            catalog_checked = true;
-            if is_catalog_builtin_type_name(name) {
-                return data_type.to_string();
-            }
-            continue;
-        }
-        let key = (candidate.clone(), name.clone());
-        if state.enums.contains_key(&key) || state.relations.contains_key(&key) {
-            owner = Some(candidate.clone());
-            break;
-        }
-    }
-    if !explicit_catalog && !catalog_checked && is_catalog_builtin_type_name(name) {
-        return data_type.to_string();
-    }
-    let Some(owner) = owner else {
+    let Some((owner, _)) = super::super::type_identity::object_type_identity(
+        std::slice::from_ref(name),
+        state,
+        &state.search_path,
+    ) else {
         return data_type.to_string();
     };
     let array = if data_type.ends_with("[]") { "[]" } else { "" };

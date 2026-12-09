@@ -50,8 +50,8 @@ pub(super) fn reconcile(
                 None,
                 &function.provenance,
                 "definition",
-                &FunctionDefinition(&baseline.definition, &key.schema),
-                &FunctionDefinition(&candidate.definition, &key.schema),
+                &FunctionDefinition::migration(&baseline.definition, &key.schema, state),
+                &FunctionDefinition::observed(&candidate.definition, &key.schema, state),
             );
             context.record(
                 ("function", None),

@@ -334,3 +334,9 @@ An accepted product is silent. A product above the cap stays a finding and
 names that product, including a materialized-body finding. The proof skips a statement an allow entry or another
 bound already accepts. An allow entry the proof replaces entirely is reported
 once, on that entry in the rules file.
+
+For `postgres-explicit-columns`, declare concrete names of generated tables
+with `postgresCatalog.runtimeTables`. Each entry supplies a full-name regular
+expression and a parent or template table from migration SQL. This lets the
+rule check column count without a catalog file.
+[Runtime-generated tables](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/README.md#runtime-generated-tables)

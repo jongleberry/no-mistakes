@@ -23,6 +23,8 @@ pub enum CatalogConflictTreatment {
 pub struct PostgresCatalogCheckConfig {
     pub schema: Option<String>,
     pub sql_include: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub runtime_tables: Vec<no_mistakes_postgres_engine::catalog::RuntimeTableDeclaration>,
     pub conflicts: CatalogConflicts,
     pub conflict_treatment: CatalogConflictTreatment,
     pub allow: Vec<CatalogConflictAllowance>,

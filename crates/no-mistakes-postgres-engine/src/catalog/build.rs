@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCatalog> {
     let mut tables = BTreeMap::new();
     let mut model_tables = BTreeMap::new();
+    let mut unknown_columns = std::collections::BTreeSet::new();
     let mut row_security = BTreeMap::new();
     let mut descendant_presence = BTreeMap::new();
     let mut trigger_function_identities = BTreeMap::new();
@@ -31,6 +32,9 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         if let Some(security) = table.row_security {
             row_security.insert(key.clone(), security);
         }
+        if table.columns.is_none() {
+            unknown_columns.insert(key.clone());
+        }
         model_tables.insert(key, model);
     }
     let functions = functions(snapshot.functions, snapshot.schema.as_deref());
@@ -41,6 +45,8 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         current_database: snapshot.current_database,
         tables,
         model_tables,
+        unknown_columns,
+        runtime_tables: Default::default(),
         row_security,
         descendant_presence,
         inheritance_parents: std::collections::BTreeSet::new(),

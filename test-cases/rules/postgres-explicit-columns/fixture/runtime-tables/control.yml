@@ -1,0 +1,11 @@
+postgresCatalog:
+  sqlInclude: [schema.sql, create_partition.sql]
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      include: [queries.ts]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      maxColumns: 1
+      unanalyzable: advise

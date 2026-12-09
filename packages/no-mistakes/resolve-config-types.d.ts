@@ -125,9 +125,18 @@ export interface PostgresCatalogConflictAllowance extends DeclaredConfigObject {
   reason: string;
 }
 
+/** Column shape for runtime-generated tables matching a PostgreSQL relation name. */
+export interface PostgresRuntimeTableDeclaration extends DeclaredConfigObject {
+  /** Regular expression matched against the full normalized relation name. */
+  pattern: string;
+  /** Name of the parent or template table in the selected schema. */
+  template: string;
+}
+
 export interface PostgresCatalogCheckConfig extends DeclaredConfigObject {
   schema?: string;
   sqlInclude?: string[];
+  runtimeTables?: PostgresRuntimeTableDeclaration[];
   conflicts?: CatalogConflicts;
   conflictTreatment?: CatalogConflictTreatment;
   allow?: PostgresCatalogConflictAllowance[];

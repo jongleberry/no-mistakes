@@ -159,6 +159,32 @@ its reason. An allowance that no longer matches a conflict is reported as stale.
 The treatment option controls evaluation of allowed conflicts and conflicts
 permitted by `warn`. The report retains each conflict diagnostic.
 
+### Runtime-generated tables
+
+Use `postgresCatalog.runtimeTables` when application SQL creates tables whose
+columns follow a parent or template already defined in the selected migrations.
+
+```yaml
+postgresCatalog:
+  sqlInclude: [db/migrations/**/*.sql]
+  runtimeTables:
+    - pattern: 'public\.events_[0-9]{6}'
+      template: public.events
+```
+
+Each `pattern` is a Rust regular expression matched against the entire normalized
+SQL relation name. Unquoted identifiers fold to lowercase. A qualified pattern
+such as the example matches qualified references. The `template` is a
+PostgreSQL table name, which can name a partition parent. Use a qualified
+template when migrations define the same table name in several schemas.
+
+The explicit-columns check uses the template's columns for a reference that
+matches exactly one declaration and has no physical relation in the schema.
+References that cannot be resolved continue through the rule's existing
+`unanalyzable` policy. Declare only tables that share the template's columns.
+The declaration provides column shape. Checks that depend on generated table
+indexes, constraints, triggers, or database state still need that evidence.
+
 ## Configuration diagnostics
 
 Invalid-glob configuration errors and `no-mistakes-config` findings include

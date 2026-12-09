@@ -1171,6 +1171,11 @@ sorted relative-path order. That order is stable and part of the API contract.
 Explicit `config` selects one file and excludes fragments. Relative path strings
 remain relative to the repository root.
 
+`resolveConfig({ view: "declared" })` returns
+`postgresCatalog.runtimeTables` as `PostgresRuntimeTableDeclaration[]` when
+configured. `check()` reads the same declarations from its selected config.
+[Runtime-generated tables](configuration/README.md#runtime-generated-tables)
+
 `ConfigResolveOptions`, `ConfigResolveView`, `DeclaredConfig`, `DeclaredRule`,
 `DeclaredConfigValue`, and `DeclaredConfigObject` are exported types. Rule options
 use the recursive value type because authored options can be objects, arrays,

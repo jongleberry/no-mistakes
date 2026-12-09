@@ -1,7 +1,8 @@
+use super::system_relations::is_pg_catalog_relation;
 use crate::catalog::snapshot::SnapshotView;
 use no_mistakes_postgres_sql::{erased_visit_mut::VisitMutErased, idents::ident_key};
 use sqlparser::ast::{ObjectName, ObjectNamePart, Query, VisitorMut};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
 pub(super) fn columns_reconciled(
@@ -35,9 +36,14 @@ fn parse_query(definition: &str) -> Option<Query> {
     Some(*query)
 }
 
+struct Scope {
+    bindings: BTreeSet<String>,
+    definitions: BTreeMap<usize, String>,
+}
+
 struct StripSchema<'a> {
     schema: &'a str,
-    cte_scopes: Vec<BTreeSet<String>>,
+    cte_scopes: Vec<Scope>,
 }
 
 impl<'a> StripSchema<'a> {
@@ -53,22 +59,39 @@ impl VisitorMut for StripSchema<'_> {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
-        let names = query
+        let definitions: BTreeMap<_, _> = query
             .with
-            .as_ref()
-            .map(|with| {
-                with.cte_tables
-                    .iter()
-                    .map(|cte| ident_key(&cte.alias.name))
-                    .collect()
+            .iter()
+            .flat_map(|with| &with.cte_tables)
+            .map(|cte| {
+                (
+                    cte.query.as_ref() as *const Query as usize,
+                    ident_key(&cte.alias.name),
+                )
             })
-            .unwrap_or_default();
-        self.cte_scopes.push(names);
+            .collect();
+        let mut bindings = BTreeSet::new();
+        if query.with.as_ref().is_some_and(|with| with.recursive) {
+            bindings.extend(definitions.values().cloned());
+        }
+        self.cte_scopes.push(Scope {
+            bindings,
+            definitions,
+        });
         ControlFlow::Continue(())
     }
 
-    fn post_visit_query(&mut self, _query: &mut Query) -> ControlFlow<()> {
+    fn post_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
         self.cte_scopes.pop();
+        if let Some(parent) = self.cte_scopes.last_mut() {
+            if let Some(name) = parent
+                .definitions
+                .get(&(query as *const Query as usize))
+                .cloned()
+            {
+                parent.bindings.insert(name);
+            }
+        }
         ControlFlow::Continue(())
     }
 
@@ -88,7 +111,10 @@ impl StripSchema<'_> {
             _ => return false,
         };
         schema_matches
-            && !bare.starts_with("pg_")
-            && !self.cte_scopes.iter().any(|scope| scope.contains(&bare))
+            && !is_pg_catalog_relation(&bare)
+            && !self
+                .cte_scopes
+                .iter()
+                .any(|scope| scope.bindings.contains(&bare))
     }
 }

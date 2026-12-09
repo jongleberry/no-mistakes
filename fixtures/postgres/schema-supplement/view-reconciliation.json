@@ -9,6 +9,20 @@
         "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
       },
       "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "pg_jobs": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "pg_class": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
     }
   },
   "views": {
@@ -33,15 +47,36 @@
       }
     },
     "shadowed_account_ids": {
-    "definition": "WITH accounts AS (SELECT 1 AS id) SELECT id FROM accounts",
-    "columns": {
-      "id": {
-        "dataType": "text",
-        "ordinalPosition": 1
+      "definition": "WITH accounts AS (SELECT 1 AS id) SELECT id FROM accounts",
+      "columns": {
+        "id": { "dataType": "text", "ordinalPosition": 1 }
       }
-    }
-  },
-  "drifted_account_ids": {
+    },
+    "pg_job_ids": {
+      "definition": "SELECT id FROM pg_jobs",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
+    "system_shadow_ids": {
+      "definition": "SELECT id FROM pg_class",
+      "columns": {
+        "id": { "dataType": "text", "ordinalPosition": 1 }
+      }
+    },
+    "cte_body_account_ids": {
+      "definition": "WITH accounts AS (SELECT id FROM accounts) SELECT id FROM accounts",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
+    "recursive_shadowed_account_ids": {
+      "definition": "WITH RECURSIVE accounts AS (SELECT id FROM accounts UNION ALL SELECT id FROM accounts) SELECT id FROM accounts",
+      "columns": {
+        "id": { "dataType": "text", "ordinalPosition": 1 }
+      }
+    },
+    "drifted_account_ids": {
       "materialized": true,
       "definition": "SELECT abs(id) AS id FROM public.accounts",
       "columns": {

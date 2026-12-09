@@ -158,6 +158,8 @@ mod projection_tests;
 #[cfg(test)]
 mod reconciliation_function_binding_tests;
 #[cfg(test)]
+mod reconciliation_function_overload_tests;
+#[cfg(test)]
 mod reconciliation_function_tests;
 #[cfg(test)]
 mod reconciliation_function_type_tests;

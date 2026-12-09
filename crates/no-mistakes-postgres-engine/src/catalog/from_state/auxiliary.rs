@@ -2,6 +2,7 @@ use super::super::row_security::{CatalogRowSecurity, PolicyCommand};
 use super::super::snapshot::{SnapshotEnum, SnapshotFunction, SnapshotTrigger, SnapshotView};
 use super::objects::convert_index;
 use super::quote::format_relation_key;
+use no_mistakes_postgres_sql::SchemaFunction;
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaPolicyCommand, SchemaRelation, SchemaRelationKind, SchemaState,
     SchemaTriggerMode,
@@ -23,22 +24,7 @@ pub(super) fn functions(
                 return None;
             }
             let name = format_relation_key(&key.schema, &key.name, schema);
-            let arguments = function
-                .arguments
-                .iter()
-                .map(|arg| {
-                    let mut rendered = Vec::new();
-                    rendered.extend(arg.mode.iter().cloned());
-                    rendered.extend(arg.name.as_deref().map(pg_quote_ident));
-                    rendered.push(super::objects::format_data_type(
-                        &arg.data_type,
-                        arg.enum_type.as_ref(),
-                        schema,
-                    ));
-                    rendered.join(" ")
-                })
-                .collect::<Vec<_>>()
-                .join(", ");
+            let arguments = format_function_arguments(function, schema);
             Some((
                 format!("{name}({arguments})"),
                 SnapshotFunction {
@@ -149,4 +135,33 @@ pub(super) fn row_security(rel: &SchemaRelation) -> Option<CatalogRowSecurity> {
             })
             .collect(),
     })
+}
+
+pub(in crate::catalog) fn format_function_arguments(
+    function: &SchemaFunction,
+    schema: Option<&str>,
+) -> String {
+    function
+        .arguments
+        .iter()
+        .enumerate()
+        .map(|(position, arg)| {
+            let mut rendered = Vec::new();
+            rendered.extend(arg.mode.iter().cloned());
+            rendered.extend(arg.name.as_deref().map(pg_quote_ident));
+            let object_type = function
+                .signature_type_identities()
+                .get(position)
+                .cloned()
+                .flatten();
+            rendered.push(super::objects::format_signature_data_type(
+                &arg.data_type,
+                arg.enum_type.as_ref(),
+                object_type.as_ref(),
+                schema,
+            ));
+            rendered.join(" ")
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }

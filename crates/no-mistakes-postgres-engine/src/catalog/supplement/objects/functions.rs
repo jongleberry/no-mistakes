@@ -1,12 +1,10 @@
 use super::super::table::Comparison;
 use super::super::CatalogConflict;
 use super::{function_definition::FunctionDefinition, ObjectOverlay};
-use crate::catalog::from_state::{format_data_type, format_relation_key};
+use crate::catalog::from_state::format_relation_key;
 use crate::catalog::function::function_from_definition;
 use crate::catalog::snapshot::{Snapshot, SnapshotFunction};
-use no_mistakes_postgres_sql::{
-    idents::pg_quote_ident, SchemaFunction, SchemaFunctionKey, SchemaState,
-};
+use no_mistakes_postgres_sql::{SchemaFunction, SchemaFunctionKey, SchemaState};
 
 pub(super) fn reconcile(
     state: &SchemaState,
@@ -96,21 +94,6 @@ fn snapshot_key(
     schema: Option<&str>,
 ) -> String {
     let name = format_relation_key(&key.schema, &key.name, schema);
-    let arguments = function
-        .arguments
-        .iter()
-        .map(|argument| {
-            let mut rendered = Vec::new();
-            rendered.extend(argument.mode.iter().cloned());
-            rendered.extend(argument.name.as_deref().map(pg_quote_ident));
-            rendered.push(format_data_type(
-                &argument.data_type,
-                argument.enum_type.as_ref(),
-                schema,
-            ));
-            rendered.join(" ")
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
+    let arguments = crate::catalog::from_state::format_function_arguments(function, schema);
     format!("{name}({arguments})")
 }

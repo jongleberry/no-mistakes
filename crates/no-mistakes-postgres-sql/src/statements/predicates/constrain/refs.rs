@@ -35,7 +35,11 @@ fn row_dependent_scan(
     node: &impl VisitErased,
     ctx: &Ctx<'_, impl super::super::Projection>,
 ) -> bool {
-    let check = |expr: &Expr| row_dependent_node(unwrap_expr(expr), ctx);
+    let check = |expr: &Expr| {
+        let expr = unwrap_expr(expr);
+        row_dependent_node(expr, ctx)
+            || (matches!(expr, Expr::CompoundIdentifier(_)) && node_references(expr, ctx))
+    };
     let mut scan = RowDependentScan {
         check: &check,
         found: false,

@@ -131,3 +131,32 @@ fn wildcard_derived_widths_stay_opaque_before_positional_aliases() {
         .iter()
         .any(|c| c == "aid"));
 }
+
+#[test]
+fn in_subquery_correlated_base_reads_keep_comparisons_uncertain() {
+    let facts = extract_sql_statement_facts(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN (SELECT 1 AS dummy) AS d WHERE aid IN (SELECT e.aid)",
+    );
+    let events = facts
+        .selects
+        .iter()
+        .flat_map(|select| &select.relations)
+        .find(|relation| relation.table == "events")
+        .expect("events");
+    assert!(!events.constrained_columns.iter().any(|c| c == "aid"));
+    assert!(events
+        .uncertain_unqualified_columns
+        .iter()
+        .any(|c| c == "aid"));
+
+    let independent = extract_sql_statement_facts(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN (SELECT 1 AS dummy) AS d WHERE aid IN (SELECT 42)",
+    );
+    let events = independent
+        .selects
+        .iter()
+        .flat_map(|select| &select.relations)
+        .find(|relation| relation.table == "events")
+        .expect("events");
+    assert!(events.constrained_columns.iter().any(|c| c == "aid"));
+}

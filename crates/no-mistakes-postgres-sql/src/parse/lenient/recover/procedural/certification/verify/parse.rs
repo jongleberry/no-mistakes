@@ -67,7 +67,7 @@ pub(super) fn omitted_query_safety(
     (relation_safe && !unrecovered_calls, set_config)
 }
 
-pub(super) fn query_end(query: &[&TokenWithSpan]) -> usize {
+pub(super) fn query_end(query: &[&TokenWithSpan], loop_header: bool) -> usize {
     let mut depth = 0;
     query
         .iter()
@@ -81,7 +81,7 @@ pub(super) fn query_end(query: &[&TokenWithSpan]) -> usize {
                 false
             }
             Token::RParen | Token::SemiColon => true,
-            token => depth == 0 && word(token, "LOOP"),
+            token => loop_header && depth == 0 && word(token, "LOOP"),
         })
         .unwrap_or(query.len())
 }

@@ -70,10 +70,71 @@ fn chunk_bounds(tokens: &[TokenWithSpan]) -> Option<((u64, u64), (u64, u64))> {
     Some(((first.line, first.column), (last.line, last.column)))
 }
 
+fn loop_query_flags(code: &[&TokenWithSpan]) -> Vec<bool> {
+    let mut flags = vec![false; code.len()];
+    let mut states: Vec<Option<bool>> = vec![None];
+    let mut depth = 0;
+    for (idx, item) in code.iter().enumerate() {
+        flags[idx] = states.get(depth).copied().flatten().unwrap_or(false);
+        match &item.token {
+            Token::LParen => {
+                depth += 1;
+                if states.len() <= depth {
+                    states.push(None);
+                } else {
+                    states[depth] = None;
+                }
+            }
+            Token::RParen => depth = depth.saturating_sub(1),
+            token if word(token, "IN") => states[depth] = Some(for_header(code, idx)),
+            token if word(token, "LOOP") => states[depth] = Some(false),
+            _ => {}
+        }
+    }
+    flags
+}
+
+fn for_header(code: &[&TokenWithSpan], in_idx: usize) -> bool {
+    let mut idx = in_idx;
+    while idx > 0 {
+        idx -= 1;
+        let token = &code[idx].token;
+        if word(token, "FOR") || word(token, "FOREACH") {
+            return header_start(code, idx);
+        }
+        match token {
+            Token::Word(_) if !word(token, "IN") => {}
+            Token::Comma | Token::Period => {}
+            _ => return false,
+        }
+    }
+    false
+}
+
+fn header_start(code: &[&TokenWithSpan], for_idx: usize) -> bool {
+    let mut boundary_idx = for_idx;
+    if for_idx >= 3
+        && matches!(&code[for_idx - 1].token, Token::ShiftRight)
+        && matches!(&code[for_idx - 2].token, Token::Word(name) if crate::source::plpgsql_label_word(name))
+        && matches!(&code[for_idx - 3].token, Token::ShiftLeft)
+    {
+        boundary_idx = for_idx - 3;
+    }
+    if boundary_idx == 0 {
+        return true;
+    }
+    let prev = &code[boundary_idx - 1].token;
+    matches!(prev, Token::SemiColon)
+        || ["THEN", "ELSE", "LOOP", "BEGIN"]
+            .iter()
+            .any(|name| word(prev, name))
+}
+
 fn scan_chunk(
     code: &[&TokenWithSpan],
     recovered_sites: &FxHashSet<(usize, usize)>,
 ) -> (bool, bool) {
+    let loop_flags = loop_query_flags(code);
     let (mut safe, mut has_set_config) = (true, false);
     let mut at = 0;
     while at < code.len() {
@@ -99,7 +160,7 @@ fn scan_chunk(
             at += 1;
             continue;
         }
-        let end = at + query_end(&code[at..]);
+        let end = at + query_end(&code[at..], loop_flags[at]);
         let parsed = if is_perform {
             parsed_perform(&code[at + 1..end])
         } else {

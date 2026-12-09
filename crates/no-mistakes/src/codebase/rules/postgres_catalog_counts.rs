@@ -167,7 +167,7 @@ fn compare(
     findings.extend(previous.into_keys().map(|name| RuleFinding {
         rule: RULE_ID.to_string(),
         file: if catalog.migration_anchor().is_some() {
-            crate::codebase::ts_source::relative_slash_path(root, &root.join(&configured.baseline_file))
+            no_mistakes_invocation::RepoPath::slash_os_display(&configured.baseline_file)
         } else {
             configured.schema_catalog_path.clone()
         },

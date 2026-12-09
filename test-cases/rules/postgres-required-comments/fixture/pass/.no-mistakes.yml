@@ -4,3 +4,4 @@ postgresCatalog:
 rules:
   - rule: postgres-required-comments
     scope: repository
+    options: {}

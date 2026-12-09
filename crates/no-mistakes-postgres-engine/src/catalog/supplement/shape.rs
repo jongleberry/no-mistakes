@@ -1,5 +1,6 @@
 use super::{build, coverage, CatalogSupplement, SchemaCatalog};
-use crate::catalog::from_state::{format_relation_key, snapshot_from_state};
+mod auxiliary;
+use crate::catalog::from_state::{convert_index, format_relation_key, snapshot_from_state};
 use crate::catalog::names::split_key;
 use crate::catalog::snapshot::SnapshotTable;
 use anyhow::Result;
@@ -24,11 +25,23 @@ pub fn migration_shape_projection(
         if schema.is_some_and(|scope| scope != key.0) || relation.temporary {
             continue;
         }
-        if let Some((table, observed)) = shape
-            .tables
-            .get_mut(&name)
-            .zip(supplement.and_then(|input| input.sql.tables.get(&name)))
-        {
+        let Some(table) = shape.tables.get_mut(&name) else {
+            auxiliary::restore_view(&mut shape.views, relation, name, supplement);
+            continue;
+        };
+        if !relation.coverage.columns.is_proven() && relation.coverage.indexes.is_proven() {
+            table.indexes = relation
+                .indexes
+                .values()
+                .map(|index| {
+                    (
+                        no_mistakes_postgres_sql::idents::pg_quote_ident(&index.name),
+                        convert_index(index),
+                    )
+                })
+                .collect();
+        }
+        if let Some(observed) = supplement.and_then(|input| input.sql.tables.get(&name)) {
             for category in resolved.get(key).into_iter().flatten().copied() {
                 if !relation.coverage.category(category).is_proven() {
                     fill(table, observed, category);
@@ -36,6 +49,7 @@ pub fn migration_shape_projection(
             }
         }
     }
+    let supplemental_enums = auxiliary::fill_referenced_enums(&mut shape, state, supplement);
 
     let mut supplemental_tables = BTreeMap::new();
     if let Some(input) = supplement {
@@ -95,6 +109,7 @@ pub fn migration_shape_projection(
             resolved,
             incomplete,
             &supplemental_tables,
+            &supplemental_enums,
         ),
     )
 }

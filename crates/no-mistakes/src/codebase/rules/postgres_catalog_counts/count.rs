@@ -88,16 +88,24 @@ fn member_name(table: &CatalogTable, name: &str) -> String {
     format!("{}.{}", table.name, name)
 }
 
-
 pub(super) fn complete(catalog: &SchemaCatalog, shape: &Shape) -> bool {
     use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
+    if matches!(
+        shape.kind,
+        Kind::TriggerCrossTableWrite | Kind::TriggerRowLock
+    ) {
+        return catalog.shape_inventory_complete(Category::Triggers);
+    }
     let categories: &[Category] = match shape.kind {
         Kind::ColumnName { .. } | Kind::TableColumns { .. } => &[Category::Columns],
         Kind::Indexes | Kind::TableIndexCount { .. } => &[Category::Indexes],
-        Kind::Triggers | Kind::TriggerCrossTableWrite | Kind::TriggerRowLock => &[Category::Triggers],
+        Kind::Triggers => &[Category::Triggers],
         _ => &[],
     };
-    categories.iter().all(|category| catalog.shape_inventory_complete(*category))
+    catalog.shape_inventory_complete(Category::Partitions)
+        && categories
+            .iter()
+            .all(|category| catalog.shape_inventory_complete(*category))
 }
 
 pub(super) fn location<'a>(
@@ -112,13 +120,16 @@ pub(super) fn location<'a>(
         Kind::TriggerCrossTableWrite | Kind::TriggerRowLock => "function",
         _ => "table",
     };
-    added.filter_map(|name| {
-        let object = format!("{kind}:{name}");
-        catalog.migration_object_location(&object).or_else(|| {
-            let mut parts = no_mistakes_postgres_sql::sql_names::parts(name);
-            let member = parts.pop()?;
-            let member = decoded_parts(&member).join(".");
-            catalog.migration_object_location(&format!("{kind}:{}.{member}", parts.join(".")))
+    added
+        .filter_map(|name| {
+            let object = format!("{kind}:{name}");
+            catalog.migration_object_location(&object).or_else(|| {
+                let mut parts = no_mistakes_postgres_sql::sql_names::parts(name);
+                let member = parts.pop()?;
+                let member = decoded_parts(&member).join(".");
+                catalog.migration_object_location(&format!("{kind}:{}.{member}", parts.join(".")))
+            })
         })
-    }).min().map(|origin| (origin.file.clone(), origin.line))
+        .min()
+        .map(|origin| (origin.file.clone(), origin.line))
 }

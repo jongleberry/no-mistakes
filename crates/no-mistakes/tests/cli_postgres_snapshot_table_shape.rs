@@ -473,6 +473,7 @@ fn postgres_group_a_supplement_fills_unknown_shapes_only() {
         "postgres_group_a_supplement",
         &[
             ("supplemented", root.clone(), root.join(".no-mistakes.yml")),
+            ("no_audit", root.clone(), root.join("no-audit.yml")),
             ("static", root.clone(), root.join("static.yml")),
         ],
         &[],
@@ -487,4 +488,5 @@ fn postgres_group_a_supplement_fills_unknown_shapes_only() {
     assert_eq!(supplemented[0], migration[0]);
     assert_eq!(supplemented[1]["target"], "column:archived_orders.active");
     assert_eq!(supplemented[1]["line"], 6);
+    assert_eq!(report["no_audit"], report["supplemented"]);
 }

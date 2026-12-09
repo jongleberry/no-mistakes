@@ -19,6 +19,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
     let mut findings = compiled
         .allow
         .clone()
+        .bind_catalog_columns(catalog)
         .apply(&compiled.schema_catalog_path, findings);
     sort_findings(&mut findings);
     findings

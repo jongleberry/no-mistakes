@@ -114,3 +114,50 @@ fn postgres_supplement_keeps_sql_only_lock_ordering_and_downgrades_partition_key
         "{pred_report}"
     );
 }
+
+#[test]
+fn postgres_group_a_preserves_named_objects_and_defers_incomplete_absence_claims() {
+    let root = super::check_json_snapshot::rules_path(
+        "postgres-table-shape",
+        "fixture",
+        "migration-review-evidence",
+    );
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_group_a_review_evidence",
+        &[
+            ("static", root.clone(), root.join("static.yml")),
+            ("supplement", root.clone(), root.join("supplement.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for mode in ["static", "supplement"] {
+        let rules = reports[mode]["report"]["rules"].as_array().unwrap();
+        let naming: Vec<_> = rules
+            .iter()
+            .filter(|f| f["rule"] == "postgres-object-naming")
+            .map(|f| (f["target"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+            .collect();
+        assert_eq!(
+            naming,
+            [
+                ("index:archived_orders.archive_key", 3),
+                ("view:legacy_view", 5)
+            ]
+        );
+        assert!(
+            rules
+                .iter()
+                .all(|f| f["rule"] == "postgres-object-naming"
+                    || f["rule"] == "postgres-array-columns"),
+            "{rules:?}"
+        );
+        assert_eq!(
+            rules
+                .iter()
+                .filter(|f| f["rule"] == "postgres-array-columns")
+                .count(),
+            usize::from(mode == "static")
+        );
+    }
+}

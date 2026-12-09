@@ -1,0 +1,85 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: column:order_items.labels: column is an array (order_label[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE orders (labels order_label[]);",
+          "target": "column:order_items.labels"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: index:archived_orders.archive_key: index name does not match pattern ^idx_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE INDEX archive_key ON archived_orders (labels);",
+          "target": "index:archived_orders.archive_key"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: view:legacy_view: view name does not match pattern ^vw_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE VIEW legacy_view AS SELECT labels FROM orders;",
+          "target": "view:legacy_view"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-catalog-counts skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "supplement": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: index:archived_orders.archive_key: index name does not match pattern ^idx_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE INDEX archive_key ON archived_orders (labels);",
+          "target": "index:archived_orders.archive_key"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: view:legacy_view: view name does not match pattern ^vw_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE VIEW legacy_view AS SELECT labels FROM orders;",
+          "target": "view:legacy_view"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict index:public.archived_orders.archive_key (structure), schema.sql:3: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict table:public.inherited_orders (relationKind), schema.sql:9: migration value \"table\", catalog value null",
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-catalog-counts skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

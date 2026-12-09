@@ -24,6 +24,7 @@ impl SchemaCatalog {
         resolved: &BTreeMap<(String, String), BTreeSet<Category>>,
         incomplete: BTreeSet<Category>,
         supplemental_tables: &BTreeMap<String, SchemaProvenance>,
+        supplemental_enums: &BTreeMap<String, SchemaProvenance>,
     ) -> Self {
         let schema = self.schema.as_deref();
         let mut locations = MigrationLocations {
@@ -93,6 +94,9 @@ impl SchemaCatalog {
                 }
             }
         }
+        for (name, origin) in supplemental_enums {
+            locations.add(CatalogObjectRef::Enum(name.clone()), origin);
+        }
         self.locations.shape = locations;
         self
     }
@@ -108,6 +112,10 @@ impl SchemaCatalog {
 
     pub fn shape_inventory_complete(&self, category: Category) -> bool {
         !self.locations.shape.incomplete.contains(&category)
+    }
+
+    pub fn can_audit_shape_allowances(&self) -> bool {
+        self.migration_anchor().is_none() || self.coverage == super::CatalogCoverage::Complete
     }
 
     pub fn migration_anchor(&self) -> Option<&SchemaProvenance> {

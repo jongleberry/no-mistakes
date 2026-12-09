@@ -76,7 +76,11 @@ pub fn evaluate(
         }
     }
     sort_findings(&mut findings);
-    let mut findings = compiled.allow.clone().apply(path, findings);
+    let mut findings = compiled
+        .allow
+        .clone()
+        .bind_catalog_columns(catalog)
+        .apply(path, findings);
     sort_findings(&mut findings);
     Ok(findings)
 }

@@ -44,6 +44,10 @@ impl CheckFactMap {
 }
 
 impl CheckFactMap {
+    pub(crate) fn has_catalog_projections(&self) -> bool {
+        !self.postgres_map().catalog_projection_paths.is_empty()
+    }
+
     pub(crate) fn catalog_projection_path(&self, alias: &str) -> Option<Option<&str>> {
         self.postgres_map()
             .catalog_projection_paths

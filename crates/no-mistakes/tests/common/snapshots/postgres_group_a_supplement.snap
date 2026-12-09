@@ -2,6 +2,40 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "no_audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.active: boolean column name does not match ^is_",
+          "rule": "postgres-column-naming",
+          "sourceLine": "active boolean,",
+          "target": "column:orders.active"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:archived_orders.active: boolean column name does not match ^is_",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE archived_orders AS SELECT active FROM orders;",
+          "target": "column:archived_orders.active"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.orders.active (dataType), schema.sql:2: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict column:public.orders.active (nullable), schema.sql:2: migration value true, catalog value false",
+        "PostgreSQL catalog conflict column:public.orders.item_count (nullable), schema.sql:3: migration value true, catalog value false",
+        "PostgreSQL catalog conflict constraint:public.orders.orders_item_count_check (definition), schema.sql:3: migration value [redacted], catalog value null"
+      ]
+    }
+  },
   "static": {
     "exitCode": 1,
     "report": {

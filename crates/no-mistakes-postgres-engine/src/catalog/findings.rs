@@ -1,5 +1,7 @@
 mod allow;
+mod catalog_path;
 pub use allow::{canonical_key, mark_used};
+pub use catalog_path::{require_catalog_path, MissingCatalogPath};
 mod table_key;
 use anyhow::{bail, Result};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -101,32 +103,6 @@ pub fn catalog_finding(
     }
 }
 
-#[derive(Debug)]
-pub struct MissingCatalogPath(String);
-
-impl MissingCatalogPath {
-    pub fn new(message: String) -> Self {
-        Self(message)
-    }
-}
-
-impl fmt::Display for MissingCatalogPath {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for MissingCatalogPath {}
-
-pub fn require_catalog_path(rule_id: &str, path: &str) -> Result<()> {
-    if path.trim().is_empty() {
-        return Err(
-            MissingCatalogPath(format!("{rule_id} option schemaCatalogPath: required")).into(),
-        );
-    }
-    Ok(())
-}
-
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AllowEntry {
@@ -140,6 +116,7 @@ pub struct AllowList {
     entries: Vec<AllowEntry>,
     keys: Vec<String>,
     ambiguous_columns: Vec<bool>,
+    audit_unused: bool,
 }
 
 impl AllowList {
@@ -175,6 +152,7 @@ impl AllowList {
         }
         Ok(Self {
             ambiguous_columns: vec![false; entries.len()],
+            audit_unused: true,
             keys,
             rule_id: rule_id.to_string(),
             entries,

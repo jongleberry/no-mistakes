@@ -15,20 +15,22 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
     let shaped = shaped_aliases(compiled, catalog, &raw);
     let mut findings = findings::policy_findings(compiled, &raw, &shaped, &path);
     findings.extend(findings::alias_findings(compiled, &raw, &shaped, &path));
-    findings.extend(findings::stale_entries(
-        "opaqueIds",
-        &compiled.opaque_ids,
-        &raw,
-        |policy| matches!(policy, Policy::Identifier(_)),
-        &path,
-    ));
-    findings.extend(findings::stale_entries(
-        "opaqueJson",
-        &compiled.opaque_json,
-        &raw,
-        |policy| matches!(policy, Policy::Json(_)),
-        &path,
-    ));
+    if catalog.can_audit_shape_allowances() {
+        findings.extend(findings::stale_entries(
+            "opaqueIds",
+            &compiled.opaque_ids,
+            &raw,
+            |policy| matches!(policy, Policy::Identifier(_)),
+            &path,
+        ));
+        findings.extend(findings::stale_entries(
+            "opaqueJson",
+            &compiled.opaque_json,
+            &raw,
+            |policy| matches!(policy, Policy::Json(_)),
+            &path,
+        ));
+    }
     sort_findings(&mut findings);
     findings
 }

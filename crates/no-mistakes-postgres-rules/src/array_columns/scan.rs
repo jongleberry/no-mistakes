@@ -47,24 +47,16 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
     apply_message(compiled, ordinary.iter_mut().map(|(_, finding)| finding));
     apply_message(compiled, never.iter_mut());
     let mut findings = allow.apply_objects(path, ordinary);
-    let mut excused = Vec::new();
     findings.retain(|finding| {
-        let Some(target) = finding.target.as_deref() else {
-            return true;
-        };
-        let Some((object, element)) = never_types.get(target) else {
-            return true;
-        };
-        excused.push(catalog_finding(
-            RULE_ID,
-            path,
-            object,
-            &excuse_text(target, element),
-        ));
-        false
+        finding
+            .target
+            .as_deref()
+            .is_none_or(|target| !never_types.contains_key(target))
     });
     findings.extend(never);
-    findings.extend(excused);
+    findings.extend(never_types.into_iter().map(|(target, (object, element))| {
+        catalog_finding(RULE_ID, path, &object, &excuse_text(&target, &element))
+    }));
     sort_findings(&mut findings);
     findings
 }

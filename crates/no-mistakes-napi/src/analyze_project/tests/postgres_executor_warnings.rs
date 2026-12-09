@@ -61,12 +61,13 @@ fn analyze_project_and_standalone_check_share_catalog_options() {
         .unwrap()
         .starts_with("Error: PostgreSQL catalog conflict"));
     let findings = report["rules"].as_array().unwrap();
-    assert!(findings
-        .iter()
-        .any(|rule| rule["message"].as_str().unwrap().starts_with("[database]")));
-    assert!(findings
-        .iter()
-        .any(|rule| rule["message"].as_str().unwrap().starts_with("[sql]")));
+    assert_eq!(findings.len(), 2);
+    assert_eq!(findings[0]["file"], "01_accounts.sql");
+    assert_eq!(findings[0]["line"], 3);
+    assert_eq!(findings[0]["target"], "column:accounts.sqlName");
+    assert_eq!(findings[1]["file"], "01_accounts.sql");
+    assert_eq!(findings[1]["line"], 5);
+    assert_eq!(findings[1]["target"], "column:account_archive.archiveName");
 }
 
 #[test]

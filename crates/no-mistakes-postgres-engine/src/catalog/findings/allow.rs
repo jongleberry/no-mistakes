@@ -37,7 +37,8 @@ impl AllowList {
         self.ambiguous_columns[index]
     }
 
-    pub fn bind_catalog_columns(self, catalog: &crate::catalog::SchemaCatalog) -> Self {
+    pub fn bind_catalog_columns(mut self, catalog: &crate::catalog::SchemaCatalog) -> Self {
+        self.audit_unused = catalog.can_audit_shape_allowances();
         self.bind_column_candidates(catalog.tables().flat_map(|table| {
             table
                 .columns
@@ -141,7 +142,7 @@ impl AllowList {
         self.entries
             .iter()
             .zip(used)
-            .filter(|(_, used)| !**used)
+            .filter(|(_, used)| self.audit_unused && !**used)
             .map(move |(entry, _)| RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),

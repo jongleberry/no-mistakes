@@ -1,0 +1,41 @@
+reportUnusedDisableDirectives: ignore
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      patterns:
+        view: '^vw_'
+        index: '^idx_'
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      allowEnumElements: true
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      objects: [view]
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      shapes:
+        - name: archive
+          tablePattern: '^archived_orders$'
+          requiredColumns: [{name: created_at}]
+      allow:
+        - object: table:archived_orders
+          reason: The archive keeps the historical shape.
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      baselineFile: counts.json
+      shapes:
+        - name: inheritedTables
+          select: {kind: table-name, pattern: '^inherited_orders$'}

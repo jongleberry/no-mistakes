@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": { "order_label": { "values": ["ready", "sent"] } },
+  "tables": {
+    "order_items": {
+      "columns": { "labels": { "dataType": "order_label[]", "nullable": true, "ordinalPosition": 1 } }
+    },
+    "archived_orders": {
+      "columns": { "labels": { "dataType": "order_label[]", "nullable": true, "ordinalPosition": 1 } },
+      "indexes": { "archive_key": { "keys": [{ "column": "labels", "expression": "labels" }] } }
+    }
+  },
+  "views": {
+    "legacy_view": { "definition": "SELECT labels FROM order_items", "materialized": false }
+  }
+}

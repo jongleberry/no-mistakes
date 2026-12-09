@@ -89,12 +89,12 @@ configured. Invalid entries (blank strings, absolute paths, backslashes, `..`,
 glob wildcards, or duplicates), invalid `include` globs, or unknown
 `events` fail at configuration load.
 
-| Option         | Default  | Behavior                                                                                                               |
-| -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `scriptDirs`   | `[]`     | Repository-relative literal script directories (for example `["scripts", "tools/ci"]`). Empty list disables reporting. |
-| `include`      | `[]`     | Optional repo-relative globs narrowing direct workflow files under `.github/workflows/*.{yml,yaml}`.                   |
-| `events`       | `[]`     | Optional subset of `push`, `pull_request`, `pull_request_target` to check. Empty checks all three when path-filtered.  |
-| `unanalyzable` | `advise` | Controls diagnostics for unprovable triggers or scripts (`advise`, `report`, or `ignore`).                             |
+| Option | Default | Behavior |
+| --- | --- | --- |
+| `scriptDirs` | `[]` | Repository-relative literal script directories (for example `["scripts", "tools/ci"]`). Empty list disables reporting. |
+| `include` | `[]` | Optional repo-relative globs narrowing direct workflow files under `.github/workflows/*.{yml,yaml}`. |
+| `events` | `[]` | Optional subset of `push`, `pull_request`, `pull_request_target` to check. Empty checks all three when path-filtered. |
+| `unanalyzable` | `advise` | Controls diagnostics for unprovable triggers or scripts (`advise`, `report`, or `ignore`). |
 
 ```yaml
 rules:

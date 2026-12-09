@@ -277,9 +277,9 @@ ${tables.users}`)``, unmodeled helpers, aliases, namespace executor calls,
 unsupported executor factories, and unproven type receivers follow
 `options.unanalyzable`.
 
-- `report` (default): fails as a finding at the unsupported use.
-- `advise`: a non-failing advisory.
-- `ignore`: omitted.
+  - `report` (default): fails as a finding at the unsupported use.
+  - `advise`: a non-failing advisory.
+  - `ignore`: omitted.
 
 At max effort, the rule emits no uncertainty diagnostic for a route it
 cannot tie to one canonical producer, such as a dynamic or conditional

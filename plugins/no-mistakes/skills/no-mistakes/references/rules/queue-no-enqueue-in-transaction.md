@@ -193,12 +193,12 @@ transaction styles in one rule application. Module and export names must
 contain text. Each module and export pair may appear once across both transaction
 lists. Use `include` and `exclude` to select repository-relative paths.
 
-| Option              | Meaning                                                                                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `transactions`      | Transaction APIs, declared as `{ module, export, callbackArgument }`. The callback argument index is zero-based and has no default. Each listed API must call the callback before commit. |
-| `beginTransactions` | APIs that return a transaction handle, declared as `{ module, export }`.                                                                                                                  |
-| `publishers`        | Independently durable queue APIs, declared as `{ module, export }`. Leave transaction-bound outbox writers outside this list.                                                             |
-| `unanalyzable`      | `report` (default), `advise`, or `ignore` for shapes the rule cannot prove.                                                                                                               |
+| Option | Meaning |
+| --- | --- |
+| `transactions` | Transaction APIs, declared as `{ module, export, callbackArgument }`. The callback argument index is zero-based and has no default. Each listed API must call the callback before commit. |
+| `beginTransactions` | APIs that return a transaction handle, declared as `{ module, export }`. |
+| `publishers` | Independently durable queue APIs, declared as `{ module, export }`. Leave transaction-bound outbox writers outside this list. |
+| `unanalyzable` | `report` (default), `advise`, or `ignore` for shapes the rule cannot prove. |
 
 ```yaml
 rules:

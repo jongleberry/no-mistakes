@@ -78,11 +78,9 @@ const COLUMNS = { runs_a: "result", runs_b: "output" } as const;
 type RunTable = keyof typeof COLUMNS;
 
 function readRun(table: RunTable, id: string) {
-  return read(
-    sql`SELECT status, `
-      .append(`${COLUMNS[table]} IS NOT NULL AS has_result FROM ${table} WHERE id = `)
-      .append(sql`${id}`),
-  );
+  return read(sql`SELECT status, `
+    .append(`${COLUMNS[table]} IS NOT NULL AS has_result FROM ${table} WHERE id = `)
+    .append(sql`${id}`));
 }
 ```
 

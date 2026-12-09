@@ -179,7 +179,6 @@ Following recall over precision, inputs this rule can't prove are never treated 
   - `ignore`: omitted.
 
   Definite violations remain findings under every policy.
-
 - Anchors, aliases, flow-style steps, and split expressions that the line scan cannot align with the parsed script are one ordinary finding per file at line 1 (`target` is absent): `{file}: script expressions could not be aligned to source locations. ...`. This case is not routed through `options.unanalyzable`; rewrite them as block-style `run` or `with.script` bodies.
 
 ## Suppression

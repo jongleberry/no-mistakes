@@ -99,4 +99,6 @@ keep pagination clauses in the recovered SQL, suppress the executor line with
 `no-mistakes-disable-next-line postgres-no-offset`, or set
 `unanalyzableSql: ignore` to restore the earlier skip.
 
+
+
 [Back to the rule](postgres-no-offset.md)

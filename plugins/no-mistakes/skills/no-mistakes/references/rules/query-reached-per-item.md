@@ -1,5 +1,4 @@
 <!-- cspell:ignore hget -->
-
 # `query-reached-per-item`
 
 Flag per-item calls that transitively reach an explicitly configured effect sink.
@@ -81,18 +80,14 @@ With a configured `query` sink, both the loop calls and the shared per-item
 helper call sites below report:
 
 ```ts
-const stages = [{ run: () => query("SELECT a") }];
+const stages = [{ run: () => query('SELECT a') }];
 for (const stage of stages) await stage.run();
 
 async function both(a: () => Promise<unknown>, b: () => Promise<unknown>) {
   await a();
   await b();
 }
-for (const id of ids)
-  await both(
-    () => query("SELECT a"),
-    () => query("SELECT b"),
-  );
+for (const id of ids) await both(() => query('SELECT a'), () => query('SELECT b'));
 
 async function runBatch(items: string[], fn: (id: string) => Promise<void>) {
   await Promise.all(items.map((id) => fn(id)));
@@ -100,17 +95,15 @@ async function runBatch(items: string[], fn: (id: string) => Promise<void>) {
 // Clean caller: does not reach an effect sink
 await runBatch(ids, (id) => log(id));
 // Flagged caller: reports here with trace runDirty → runBatch → anonymous → query
-await runBatch(ids, (id) => query("UPDATE items SET seen = true WHERE id = $1", [id]));
+await runBatch(ids, (id) => query('UPDATE items SET seen = true WHERE id = $1', [id]));
 ```
 
 This callback is only stored, so the loop call does not report:
 
 ```ts
 const callbacks: (() => Promise<unknown>)[] = [];
-function store(callback: () => Promise<unknown>) {
-  callbacks.push(callback);
-}
-for (const id of ids) store(() => query("SELECT a"));
+function store(callback: () => Promise<unknown>) { callbacks.push(callback); }
+for (const id of ids) store(() => query('SELECT a'));
 ```
 
 To fix a per-item callback call site, pass a batch helper or replace the callback
@@ -119,7 +112,7 @@ per-item callback call, suppress at the call site with a reason:
 
 ```ts
 // no-mistakes-disable-next-line query-reached-per-item -- bounded batch repair
-await runBatch(ids, (id) => query("UPDATE items SET seen = true WHERE id = $1", [id]));
+await runBatch(ids, (id) => query('UPDATE items SET seen = true WHERE id = $1', [id]));
 ```
 
 Batch the queries behind the invoked stage or helper before applying it to the
@@ -144,8 +137,8 @@ names are inferred. Unknown effect kinds are configuration errors.
 effects:
   postgres:
     targets:
-      - { module: "@data-stores/psql", export: read, category: query }
-      - { module: "@data-stores/psql", export: write, category: query }
+      - { module: '@data-stores/psql', export: read, category: query }
+      - { module: '@data-stores/psql', export: write, category: query }
     returnedExecutors:
       - { module: "@vendor/database", export: "beginTransaction" }
     typedExecutors:
@@ -156,7 +149,7 @@ effects:
     batchFunctions: [readMany]
   valkey:
     targets:
-      - { module: "@vendor/cache", export: valkey.hget, category: cache }
+      - { module: '@vendor/cache', export: valkey.hget, category: cache }
 rules:
   - rule: query-reached-per-item
     scope: repository
@@ -165,12 +158,12 @@ rules:
       allow: []
 ```
 
-| Option                        | Default | Behavior                                                                                                                                                              |
-| ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `effects`                     | Empty   | Required non-empty list of configured effect family names.                                                                                                            |
-| `allow`                       | Empty   | Existing callsites to exempt by repository-relative `file`, optional `function`, optional `callee`, and optional one-based `line`. All supplied selectors must match. |
-| `exemptCappedCursorPageReads` | `false` | Exempt only proven sequential page reads in counted cursor loops.                                                                                                     |
-| `languages`                   | Empty   | Shipped frontends that also project per-item call-policy facts. TypeScript stays on when this is omitted. Each name needs its configured `tests` root.                |
+| Option | Default | Behavior |
+| --- | --- | --- |
+| `effects` | Empty | Required non-empty list of configured effect family names. |
+| `allow` | Empty | Existing callsites to exempt by repository-relative `file`, optional `function`, optional `callee`, and optional one-based `line`. All supplied selectors must match. |
+| `exemptCappedCursorPageReads` | `false` | Exempt only proven sequential page reads in counted cursor loops. |
+| `languages` | Empty | Shipped frontends that also project per-item call-policy facts. TypeScript stays on when this is omitted. Each name needs its configured `tests` root. |
 
 Effect `targets` match resolved module/export bindings, including aliased
 imports, namespace members, static lexical aliases, and named callbacks. The
@@ -304,20 +297,20 @@ for (let page = 0; page < MAX_PAGES; page++) await read(page);
 
 const CHUNK = 100;
 for (let i = 0; i < ids.length; i += CHUNK) {
-  await read("SELECT * FROM items WHERE id = ANY($1)", [ids.slice(i, i + CHUNK)]);
+  await read('SELECT * FROM items WHERE id = ANY($1)', [ids.slice(i, i + CHUNK)]);
 }
 
 const MAX_CHUNK = 500;
 const chunk = Math.min(config.chunkSize, MAX_CHUNK); // runtime value clamped to a constant
 for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));
 
-type Kind = "post" | "comment";
+type Kind = 'post' | 'comment';
 const grouped: Record<Kind, string[]> = groupByKind(items);
 await Promise.all(Object.entries(grouped).map(([kind, batch]) => read(kind, batch)));
 
 let cursor = initial;
 while (cursor) {
-  const rows = await read("SELECT id FROM items WHERE id > $1 ORDER BY id LIMIT 100", [cursor]);
+  const rows = await read('SELECT id FROM items WHERE id > $1 ORDER BY id LIMIT 100', [cursor]);
   cursor = rows.at(-1)?.id;
 }
 ```
@@ -395,7 +388,7 @@ destructuring, and spreads that do not prove this dependency remain reportable.
 effects:
   postgres:
     targets:
-      - { module: "@data-stores/psql", export: read, category: query }
+      - { module: '@data-stores/psql', export: read, category: query }
     batchFunctions: [readMany]
 rules:
   - rule: query-reached-per-item
@@ -406,11 +399,11 @@ rules:
 
 ```ts
 // src/users.ts
-import { read } from "@data-stores/psql";
+import { read } from '@data-stores/psql';
 async function readMany(ids: readonly string[]) {
   return read(ids);
 }
-const ids = ["alice", "bob"];
+const ids = ['alice', 'bob'];
 const users = await readMany(ids);
 ```
 
@@ -423,7 +416,7 @@ The helper makes one batch call rather than one call per item.
 effects:
   postgres:
     targets:
-      - { module: "@data-stores/psql", export: read, category: query }
+      - { module: '@data-stores/psql', export: read, category: query }
     batchFunctions: [readMany]
 rules:
   - rule: query-reached-per-item
@@ -434,11 +427,11 @@ rules:
 
 ```ts
 // src/users.ts
-import { read } from "@data-stores/psql";
+import { read } from '@data-stores/psql';
 async function getUser(id: string) {
   return read(id);
 }
-const ids = ["alice", "bob"];
+const ids = ['alice', 'bob'];
 const users = await Promise.all(ids.map((id) => getUser(id)));
 ```
 

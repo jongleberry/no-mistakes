@@ -16,14 +16,14 @@ check already acquires the required parent KEY SHARE lock.
 
 ## What it catches
 
-| Check id                       | Behavior                                                                                                                                                                            | Rewrite                                                                           |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `row-lock-unwritten-relation`  | `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, or `FOR KEY SHARE` on a relation or provable key the same transaction never writes.                                                 | Lock the written row, or rely on the foreign-key check.                           |
-| `table-lock`                   | `LOCK TABLE` in any mode without a proven later DDL purpose in the same transaction.                                                                                                | Use a bounded row lock, or make the DDL ordering explicit.                        |
-| `constant-advisory-lock`       | Literal or constant keys (including builtin `hashtext` / `hashtextextended` of constants) to `pg_advisory_lock`, `pg_advisory_xact_lock`, their `try_` forms, and two-key variants. | Use a key derived from the written entity.                                        |
-| `row-lock-outside-transaction` | A row lock on a known non-transaction executor, unless the same SQL statement writes the locked relation.                                                                           | Move the lock and write into one transaction.                                     |
-| `share-lock-then-write`        | A known `FOR SHARE` followed by an update or delete, or `FOR KEY SHARE` followed by a delete or catalog-proven key-column update, on the same row in the same transaction.          | Choose a lock mode that matches the write, or use the conditional write directly. |
-| `redundant-prelock`            | Advisory-only: a discarded `SELECT 1 FOR UPDATE` immediately precedes a conditional write with the same provable key.                                                               | Remove the unused pre-lock and let the conditional write decide the race.         |
+| Check id | Behavior | Rewrite |
+| --- | --- | --- |
+| `row-lock-unwritten-relation` | `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, or `FOR KEY SHARE` on a relation or provable key the same transaction never writes. | Lock the written row, or rely on the foreign-key check. |
+| `table-lock` | `LOCK TABLE` in any mode without a proven later DDL purpose in the same transaction. | Use a bounded row lock, or make the DDL ordering explicit. |
+| `constant-advisory-lock` | Literal or constant keys (including builtin `hashtext` / `hashtextextended` of constants) to `pg_advisory_lock`, `pg_advisory_xact_lock`, their `try_` forms, and two-key variants. | Use a key derived from the written entity. |
+| `row-lock-outside-transaction` | A row lock on a known non-transaction executor, unless the same SQL statement writes the locked relation. | Move the lock and write into one transaction. |
+| `share-lock-then-write` | A known `FOR SHARE` followed by an update or delete, or `FOR KEY SHARE` followed by a delete or catalog-proven key-column update, on the same row in the same transaction. | Choose a lock mode that matches the write, or use the conditional write directly. |
+| `redundant-prelock` | Advisory-only: a discarded `SELECT 1 FOR UPDATE` immediately precedes a conditional write with the same provable key. | Remove the unused pre-lock and let the conditional write decide the race. |
 
 The four established checks default to `advise`. The two sequence checks are
 opt-in and stay disabled unless listed in `checks`. `fail` emits a failing
@@ -39,13 +39,13 @@ on the target table. The `USING` relation supplies rows to the merge.
 These checks default to `ignore`. Set each one to `advise` or `fail`
 under `checks` to enable it.
 
-| Check                          | What it reports                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `redundant-subquery-lock`      | A single-table `UPDATE` or `DELETE` uses an uncorrelated, unbounded locking subquery to select a proven unique, non-null key for a same-relation comparison.                                                                                                                                                                                            |
-| `prelock-to-read-prior-value`  | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. The pre-lock must be covered by the update's guaranteed `FOR NO KEY UPDATE` lock strength. PostgreSQL 18 supports `RETURNING old.column` directly when the join key stays stable under concurrent writes.          |
-| `guard-exists-lock`            | A row lock in an evaluated write predicate, including `MERGE` action conditions and `ON CONFLICT DO UPDATE WHERE`, or a source of `UPDATE`, `DELETE`, or `MERGE`, including CTEs, derived tables, and table function arguments. This also covers locking CTEs when the catalog cannot establish a safe rewrite.                                         |
+| Check | What it reports |
+| --- | --- |
+| `redundant-subquery-lock` | A single-table `UPDATE` or `DELETE` uses an uncorrelated, unbounded locking subquery to select a proven unique, non-null key for a same-relation comparison. |
+| `prelock-to-read-prior-value` | A locking CTE joins an update on a unique key proven by `schemaCatalogPath` and projects non-key values exclusively for `RETURNING`. The pre-lock must be covered by the update's guaranteed `FOR NO KEY UPDATE` lock strength. PostgreSQL 18 supports `RETURNING old.column` directly when the join key stays stable under concurrent writes. |
+| `guard-exists-lock` | A row lock in an evaluated write predicate, including `MERGE` action conditions and `ON CONFLICT DO UPDATE WHERE`, or a source of `UPDATE`, `DELETE`, or `MERGE`, including CTEs, derived tables, and table function arguments. This also covers locking CTEs when the catalog cannot establish a safe rewrite. |
 | `row-lock-in-trigger-function` | A row lock in a statically recovered PL/pgSQL function declared `RETURNS trigger` in a selected SQL file, including locks inside procedural expressions such as `ASSERT`, `RAISE ... USING`, assignments, loop conditions, and cursor arguments, as well as queries in nested `FOR` headers. Set `sqlInclude` to restrict which SQL files are analyzed. |
-| `annotation-claims-lock`       | A leading query annotation, configured executor name, or the declared name of a function with a single executor call, when that name includes a `lock` token on a resolved statement without a row lock, table lock, advisory lock, or recognized lock helper.                                                                                          |
+| `annotation-claims-lock` | A leading query annotation, configured executor name, or the declared name of a function with a single executor call, when that name includes a `lock` token on a resolved statement without a row lock, table lock, advisory lock, or recognized lock helper. |
 
 This membership delete first locks the rows selected by the subquery.
 
@@ -269,12 +269,12 @@ rules:
 With `beginTransaction` configured in `executorFactoryNames`:
 
 ```ts
-import { beginTransaction } from "@example/db";
+import { beginTransaction } from '@example/db';
 
 export async function updateChild(childId: string, name: string) {
   const tx = await beginTransaction();
-  await tx.query("SELECT id FROM children WHERE id = $1 FOR UPDATE", [childId]);
-  await tx.query("UPDATE children SET name = $2 WHERE id = $1", [childId, name]);
+  await tx.query('SELECT id FROM children WHERE id = $1 FOR UPDATE', [childId]);
+  await tx.query('UPDATE children SET name = $2 WHERE id = $1', [childId, name]);
 }
 ```
 
@@ -418,8 +418,8 @@ transaction then writes the locked relation through that trigger:
 
 ```ts
 const tx = await beginTransaction();
-await tx.query("SELECT id FROM r WHERE id = $1 FOR UPDATE", [id]);
-await tx.query("INSERT INTO log (id, r_id) VALUES ($2, $1)", [id, next]);
+await tx.query('SELECT id FROM r WHERE id = $1 FOR UPDATE', [id]);
+await tx.query('INSERT INTO log (id, r_id) VALUES ($2, $1)', [id, next]);
 ```
 
 The triggering statement must write the trigger's source relation with the
@@ -453,12 +453,12 @@ statement matches zero rows; the rule does not prove affected-row counts.
 ## Counterexample
 
 ```ts
-import { beginTransaction } from "@example/db";
+import { beginTransaction } from '@example/db';
 
 export async function insertChild(parentId: string) {
   const tx = await beginTransaction();
-  await tx.query("SELECT id FROM parents WHERE id = $1 FOR UPDATE", [parentId]);
-  await tx.query("INSERT INTO children (parent_id) VALUES ($1)", [parentId]);
+  await tx.query('SELECT id FROM parents WHERE id = $1 FOR UPDATE', [parentId]);
+  await tx.query('INSERT INTO children (parent_id) VALUES ($1)', [parentId]);
 }
 ```
 
@@ -468,14 +468,14 @@ make its parent part of the write set.
 Other counterexamples, at configured executor calls:
 
 ```ts
-import { beginTransaction, query } from "@example/db";
+import { beginTransaction, query } from '@example/db';
 
 export async function broadLocks(childId: string) {
   const tx = await beginTransaction();
-  await tx.query("LOCK TABLE children IN SHARE MODE");
-  await tx.query("SELECT pg_advisory_xact_lock(42)");
-  await tx.query("SELECT pg_try_advisory_lock(1, 2)");
-  await query("SELECT id FROM children WHERE id = $1 FOR UPDATE", [childId]);
+  await tx.query('LOCK TABLE children IN SHARE MODE');
+  await tx.query('SELECT pg_advisory_xact_lock(42)');
+  await tx.query('SELECT pg_try_advisory_lock(1, 2)');
+  await query('SELECT id FROM children WHERE id = $1 FOR UPDATE', [childId]);
 }
 ```
 
@@ -686,7 +686,7 @@ before the executor call, `no-mistakes-disable-line` on that line, or
 
 ```ts
 // no-mistakes-disable-next-line postgres-lock-written-rows-only: reviewed maintenance protocol
-await tx.query("LOCK TABLE maintenance_jobs IN EXCLUSIVE MODE");
+await tx.query('LOCK TABLE maintenance_jobs IN EXCLUSIVE MODE');
 ```
 
 ## Related rules
@@ -707,8 +707,8 @@ and `executorOptionProperties`:
 ```ts
 await using transaction = await beginTransaction();
 const query = transaction;
-await query("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id]);
-await transaction("UPDATE items SET active = true WHERE id = $1", [id]);
+await query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);
+await transaction('UPDATE items SET active = true WHERE id = $1', [id]);
 ```
 
 A reassigned `let` alias or an alias passed to another function before execution
@@ -750,8 +750,8 @@ An executor can accept an inline options object that routes SQL to a transaction
 
 ```ts
 await using tx = await beginTransaction();
-await query("SELECT id FROM items WHERE id = $1 FOR UPDATE", [id], { query: tx });
-await query("UPDATE items SET active = true WHERE id = $1", [id], { query: tx });
+await query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id], { query: tx });
+await query('UPDATE items SET active = true WHERE id = $1', [id], { query: tx });
 ```
 
 A configured property may hold the transaction binding or its `.query` member.
@@ -761,7 +761,7 @@ including a shorthand property referring to an immutable transaction-query alias
 ```ts
 const query = tx.query;
 const options = { query };
-await write("UPDATE items SET active = true WHERE id = $1", [id], options);
+await write('UPDATE items SET active = true WHERE id = $1', [id], options);
 ```
 
 Unknown values, getters, computed properties, spreads, mutations, and conflicting executor
@@ -777,19 +777,16 @@ async function lockItem(id: string, opts?: { query?: Client }) {
   await write(sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`, opts);
 }
 async function readItem(id: string, forUpdate: boolean, opts?: { query?: Client }) {
-  await read(
-    forUpdate
-      ? sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`
-      : sql`SELECT id FROM items WHERE id = ${id}`,
-    opts,
-  );
+  await read(forUpdate
+    ? sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`
+    : sql`SELECT id FROM items WHERE id = ${id}`, opts);
 }
 
 const tx = await beginTransaction();
 await lockItem(id, { query: tx });
 await readItem(id, true, { query: tx });
 await readItem(id, false);
-await write("UPDATE items SET active = true WHERE id = $1", [id], { query: tx });
+await write('UPDATE items SET active = true WHERE id = $1', [id], { query: tx });
 ```
 
 The rule checks each resolved caller. Literal boolean arguments select the SQL

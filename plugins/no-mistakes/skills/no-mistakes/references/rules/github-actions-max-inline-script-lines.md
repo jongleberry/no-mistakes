@@ -142,8 +142,8 @@ that declaration instead. For example:
 
 ```yaml
 # no-mistakes-disable-next-line github-actions-max-inline-script-lines
-- { run: "echo one; echo two; echo three; echo four" }
-- { run: "echo one; echo two; echo three; echo four" } # no-mistakes-disable-line github-actions-max-inline-script-lines
+- { run: 'echo one; echo two; echo three; echo four' }
+- { run: 'echo one; echo two; echo three; echo four' } # no-mistakes-disable-line github-actions-max-inline-script-lines
 ```
 
 ## Related rules

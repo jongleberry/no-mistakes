@@ -125,11 +125,12 @@ relationships cannot reach the server-only implementation.
 export const page = true;
 ```
 
+
 ## Counterexample
 
 ```ts
 // web/app/page.ts
-import "fs";
+import 'fs';
 ```
 
 ## Analysis

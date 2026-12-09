@@ -112,106 +112,68 @@ The following executable Node example produces camelCase artifacts, accepted by
 `testsAudit()`. CLI artifact JSON uses the equivalent snake_case names.
 
 ```js
-import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
-import { isAbsolute, relative, resolve } from "node:path";
-import { testsPlan, testsAudit } from "no-mistakes";
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { isAbsolute, relative, resolve } from 'node:path';
+import { testsPlan, testsAudit } from 'no-mistakes';
 
-const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-const git = (...args) => execFileSync("git", ["-C", root, ...args]);
-const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+const git = (...args) => execFileSync('git', ['-C', root, ...args]);
+const sha256 = value => createHash('sha256').update(value).digest('hex');
 const capture = () => {
-  if (git("status", "--porcelain", "--untracked-files=all").length) {
-    throw new Error("This recipe requires a clean source checkout");
+  if (git('status', '--porcelain', '--untracked-files=all').length) {
+    throw new Error('This recipe requires a clean source checkout');
   }
   return {
-    checkoutRevision: git("rev-parse", "HEAD").toString().trim(),
-    sourceDigest: sha256(git("ls-tree", "-rz", "--full-tree", "HEAD")),
+    checkoutRevision: git('rev-parse', 'HEAD').toString().trim(),
+    sourceDigest: sha256(git('ls-tree', '-rz', '--full-tree', 'HEAD')),
     // Share this exact scope definition with the runner adapter.
-    scopeDigest: sha256(
-      JSON.stringify({
-        runner: "vitest",
-        config: "vitest.config.mts",
-        projects: ["unit"],
-        instrumentation: "istanbul",
-        mode: "isolated-test-file",
-      }),
-    ),
+    scopeDigest: sha256(JSON.stringify({ runner: 'vitest', config: 'vitest.config.mts',
+      projects: ['unit'], instrumentation: 'istanbul', mode: 'isolated-test-file' })),
   };
 };
-const sameProvenance = (left, right) =>
-  ["checkoutRevision", "sourceDigest", "scopeDigest"].every((key) => left?.[key] === right[key]);
+const sameProvenance = (left, right) => ['checkoutRevision', 'sourceDigest', 'scopeDigest']
+  .every(key => left?.[key] === right[key]);
 const provenance = capture();
-const plan = await testsPlan({ root, framework: "vitest", changedFiles: ["src/api.mts"] });
-const planJson = {
-  schemaVersion: 1,
-  provenance,
-  plan,
-  changedFiles: plan.changedFiles,
-  changedSymbols: [],
-};
-const run = JSON.parse(await readFile("/tmp/full-suite-coverage.json", "utf8"));
-if (
-  run.suite !== "full" ||
-  run.complete !== true ||
-  !sameProvenance(run.provenance, provenance) ||
-  !sameProvenance(capture(), provenance)
-) {
-  throw new Error("Run provenance/scope changed or the full suite did not finish");
+const plan = await testsPlan({ root, framework: 'vitest', changedFiles: ['src/api.mts'] });
+const planJson = { schemaVersion: 1, provenance, plan,
+  changedFiles: plan.changedFiles, changedSymbols: [] };
+const run = JSON.parse(await readFile('/tmp/full-suite-coverage.json', 'utf8'));
+if (run.suite !== 'full' || run.complete !== true ||
+    !sameProvenance(run.provenance, provenance) ||
+    !sameProvenance(capture(), provenance)) {
+  throw new Error('Run provenance/scope changed or the full suite did not finish');
 }
-const tests = await Promise.all(
-  run.tests.map(async (row) => {
-    if (typeof row.testFileExecuted !== "boolean") {
-      throw new Error("Runner adapter must report testFileExecuted for every inventory file");
-    }
-    const coverage = JSON.parse(await readFile(row.coverageMap, "utf8"));
-    const executedFiles = Object.values(coverage)
-      .filter((file) =>
-        [...Object.values(file.s), ...Object.values(file.f), ...Object.values(file.b).flat()].some(
-          (hits) => hits > 0,
-        ),
-      )
-      .map((file) => {
-        const path = relative(root, resolve(root, file.path)).replaceAll("\\", "/");
-        if (isAbsolute(path) || path === ".." || path.startsWith("../")) {
-          throw new Error("Coverage source is outside the snapshot");
-        }
-        return path;
-      });
-    // Test sources are often excluded from coverage; use explicit runner evidence.
-    if (row.testFileExecuted === true) executedFiles.push(row.testFile);
-    return {
-      testFile: row.testFile,
-      executedFiles,
-      executedSymbols: [],
-      traceComplete: row.traceComplete === true,
-    };
-  }),
-);
-const observationsJson = {
-  schemaVersion: 1,
-  provenance,
-  granularity: "per-test-file",
-  suite: "full",
-  complete: true,
-  tests,
-};
-if (!sameProvenance(capture(), provenance)) throw new Error("Source snapshot changed");
+const tests = await Promise.all(run.tests.map(async row => {
+  if (typeof row.testFileExecuted !== 'boolean') {
+    throw new Error('Runner adapter must report testFileExecuted for every inventory file');
+  }
+  const coverage = JSON.parse(await readFile(row.coverageMap, 'utf8'));
+  const executedFiles = Object.values(coverage)
+    .filter(file => [...Object.values(file.s), ...Object.values(file.f),
+      ...Object.values(file.b).flat()].some(hits => hits > 0))
+    .map(file => {
+      const path = relative(root, resolve(root, file.path)).replaceAll('\\', '/');
+      if (isAbsolute(path) || path === '..' || path.startsWith('../')) {
+        throw new Error('Coverage source is outside the snapshot');
+      }
+      return path;
+    });
+  // Test sources are often excluded from coverage; use explicit runner evidence.
+  if (row.testFileExecuted === true) executedFiles.push(row.testFile);
+  return { testFile: row.testFile, executedFiles, executedSymbols: [],
+    traceComplete: row.traceComplete === true };
+}));
+const observationsJson = { schemaVersion: 1, provenance,
+  granularity: 'per-test-file', suite: 'full', complete: true, tests };
+if (!sameProvenance(capture(), provenance)) throw new Error('Source snapshot changed');
 // Save CLI-compatible artifacts, or pass the camelCase objects directly to the API.
-const snake = (value) =>
-  Array.isArray(value)
-    ? value.map(snake)
-    : value && typeof value === "object"
-      ? Object.fromEntries(
-          Object.entries(value).map(([key, nested]) => [
-            key.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase()),
-            snake(nested),
-          ]),
-        )
-      : value;
-await writeFile("/tmp/audit-plan.json", JSON.stringify(snake(planJson)));
-await writeFile("/tmp/audit-run.json", JSON.stringify(snake(observationsJson)));
+const snake = value => Array.isArray(value) ? value.map(snake) :
+  value && typeof value === 'object' ? Object.fromEntries(Object.entries(value)
+    .map(([key, nested]) => [key.replace(/[A-Z]/g, c => '_' + c.toLowerCase()), snake(nested)])) : value;
+await writeFile('/tmp/audit-plan.json', JSON.stringify(snake(planJson)));
+await writeFile('/tmp/audit-run.json', JSON.stringify(snake(observationsJson)));
 const report = await testsAudit({ planJson, observationsJson });
 console.log(JSON.stringify(report, null, 2));
 ```

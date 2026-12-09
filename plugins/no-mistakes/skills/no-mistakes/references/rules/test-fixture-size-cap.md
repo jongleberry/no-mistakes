@@ -93,10 +93,10 @@ unless they are listed.
 
 `eachTableMode` controls findings for configured `eachCalls`.
 
-| Mode                    | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `per-element` (default) | Reports each oversized numeric literal at the top level of the table. Records, holes, spreads, nested arrays, and other non-literals are skipped.                                                                                                                                                                                                                                                                        |
-| `all-elements`          | Reports once on the opening bracket of a flat numeric array or an array of all-numeric row tuples one level deep. The table must contain at least one numeric cell, and every cell must be a non-exempt integer cardinality above the threshold. Holes are skipped. A string label, boolean, `null`, unresolved cell, spread, record, deeper array, or mix of scalar cells and row tuples keeps the entire table silent. |
+| Mode | Behavior |
+| --- | --- |
+| `per-element` (default) | Reports each oversized numeric literal at the top level of the table. Records, holes, spreads, nested arrays, and other non-literals are skipped. |
+| `all-elements` | Reports once on the opening bracket of a flat numeric array or an array of all-numeric row tuples one level deep. The table must contain at least one numeric cell, and every cell must be a non-exempt integer cardinality above the threshold. Holes are skipped. A string label, boolean, `null`, unresolved cell, spread, record, deeper array, or mix of scalar cells and row tuples keeps the entire table silent. |
 
 `scopes.tests` and `scopes.helpers` default to `[]`. Empty scopes scan
 nothing. A file is in scope when its repository-relative path matches either
@@ -115,10 +115,7 @@ const listed = new Array(1, 2, 3);
 it.each([{ port: 5432 }])("record %j", () => {});
 it.each([12, 1_600])("mixed size %i", () => {});
 it.each([[48], [1_800]])("mixed row %i", () => {});
-it.each([
-  [86_400, "daily"],
-  [7_200, "every 2h"],
-])("interval %i", () => {});
+it.each([[86_400, "daily"], [7_200, "every 2h"]])("interval %i", () => {});
 // src/orders.ts
 export const rows = Array.from({ length: 5_000 }, () => ({ name: "order" }));
 ```

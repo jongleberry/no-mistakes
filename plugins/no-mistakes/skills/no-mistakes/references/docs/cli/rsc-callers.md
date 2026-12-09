@@ -10,7 +10,7 @@ no-mistakes rsc-callers app/ui/Button.tsx --root . --format json
 Use this to see which server components and App Router pages render a component
 without crossing a client boundary. Traversal walks the reverse import graph
 from the component over runtime import edges. A `"use client"` file is a client
-boundary: it is not reported (the query wants _server_ callers) and the upward
+boundary: it is not reported (the query wants *server* callers) and the upward
 RSC chain stops there, since anything rendered above a client boundary renders
 the client subtree rather than the target directly. Files with `"use server"`
 or no directive (App Router defaults to server components) are reported and

@@ -64,7 +64,6 @@ both defaulting to `[]`. The argument index is zero-based. These options stay
 on the rule even with project PostgreSQL scope. Import aliases are supported;
 assertion module matching is exact, while raw tags follow trusted-tag module
 and subpath matching. Existing parameterized tags continue to bind values.
-See the shared page for examples, counterexamples, suppression, and contracts.
 
 ## Why and when
 

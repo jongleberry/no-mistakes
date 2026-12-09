@@ -109,10 +109,10 @@ The Rust sample is a release build of
 on the same tree after the ESLint config is removed, so the inventory is the
 TypeScript sources. That run reports 300 findings and no `incomplete` entries.
 
-| Runner       | Warmup | Samples             | Median |
-| ------------ | ------ | ------------------- | ------ |
-| Typed ESLint | 0.639  | 0.627, 0.625, 0.644 | 0.627  |
-| Rust `check` | 0.028  | 0.027, 0.025, 0.026 | 0.026  |
+| Runner | Warmup | Samples | Median |
+| --- | --- | --- | --- |
+| Typed ESLint | 0.639 | 0.627, 0.625, 0.644 | 0.627 |
+| Rust `check` | 0.028 | 0.027, 0.025, 0.026 | 0.026 |
 
 The Rust median is lower on this tree.
 
@@ -214,7 +214,9 @@ import sql from "@example/sql";
 import { widgetColumns } from "./widget-columns";
 
 export async function listWidgets(query: SessionExecutor, id: string) {
-  await query(sql`SELECT `.append(widgetColumns).append(sql` FROM widgets WHERE id = ${id}`));
+  await query(
+    sql`SELECT `.append(widgetColumns).append(sql` FROM widgets WHERE id = ${id}`),
+  );
 }
 ```
 

@@ -32,22 +32,22 @@ Enable the rule to keep the first failing result visible in local runs and CI.
 
 ## What it catches
 
-| Runner         | Settings and calls                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Vitest         | `test.retry` in configuration, including inline project configuration, and `retry` in test and suite options.                                                            |
-| Playwright     | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
-| Jest           | `jest.retryTimes()`.                                                                                                                                                     |
-| GitHub Actions | The `nick-fields/retry` and `Wandalen/wretry.action` actions, and Bash or `sh` rerun loops containing a configured test command.                                         |
+| Runner | Settings and calls |
+| --- | --- |
+| Vitest | `test.retry` in configuration, including inline project configuration, and `retry` in test and suite options. |
+| Playwright | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
+| Jest | `jest.retryTimes()`. |
+| GitHub Actions | The `nick-fields/retry` and `Wandalen/wretry.action` actions, and Bash or `sh` rerun loops containing a configured test command. |
 
 ## Options
 
-| Option         | Default | Meaning                                                                                                                                                                                                       |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `maxRetries`   | `0`     | Nonnegative integer cap on additional attempts.                                                                                                                                                               |
-| `testCommands` | `[]`    | Literal argument prefixes that identify test commands in workflow scripts. For `[pnpm, test:unit]`, `pnpm test:unit -- --changed` matches. An empty list disables shell loop matching.                        |
-| `files`        | `[]`    | Repository-relative globs for Playwright config factory modules in the rule's scope. The rule checks object literals returned directly by functions declared in an export, including inline projects.         |
-| `fixtures`     | `[]`    | Repository-relative `{ module, export }` entries treated as Playwright's `test` when a local fixture module wraps `test` in a helper the static analysis cannot follow.                                       |
-| `allowlist`    | `[]`    | Exceptions with exactly one of `path` (repository-relative glob) and `project` (literal runner project name). Each entry requires a nonempty `reason`. Use a path for a test file, workflow, or whole config. |
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `maxRetries` | `0` | Nonnegative integer cap on additional attempts. |
+| `testCommands` | `[]` | Literal argument prefixes that identify test commands in workflow scripts. For `[pnpm, test:unit]`, `pnpm test:unit -- --changed` matches. An empty list disables shell loop matching. |
+| `files` | `[]` | Repository-relative globs for Playwright config factory modules in the rule's scope. The rule checks object literals returned directly by functions declared in an export, including inline projects. |
+| `fixtures` | `[]` | Repository-relative `{ module, export }` entries treated as Playwright's `test` when a local fixture module wraps `test` in a helper the static analysis cannot follow. |
+| `allowlist` | `[]` | Exceptions with exactly one of `path` (repository-relative glob) and `project` (literal runner project name). Each entry requires a nonempty `reason`. Use a path for a test file, workflow, or whole config. |
 
 The rule checks recognized actions even when `testCommands` is empty. Both
 `max_attempts` for `nick-fields/retry` and `attempt_limit` for

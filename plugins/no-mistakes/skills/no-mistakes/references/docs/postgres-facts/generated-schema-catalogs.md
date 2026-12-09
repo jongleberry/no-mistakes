@@ -30,12 +30,12 @@ Conflicts name the object, migration file and line, and supplied catalog value.
 `check --catalog-conflicts warn` is the default. `error` fails a check with
 conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.
 
-| Treatment       | Rule behavior for a conflicted object                 |
-| --------------- | ----------------------------------------------------- |
-| `skip`          | Skip the object and retain the conflict diagnostic.   |
-| `both`          | Judge each source and tag findings with their source. |
-| `sql` (default) | Keep judging proven migration facts.                  |
-| `database`      | Judge the supplied database or saved catalog facts.   |
+| Treatment | Rule behavior for a conflicted object |
+| --- | --- |
+| `skip` | Skip the object and retain the conflict diagnostic. |
+| `both` | Judge each source and tag findings with their source. |
+| `sql` (default) | Keep judging proven migration facts. |
+| `database` | Judge the supplied database or saved catalog facts. |
 
 Known, justified conflicts can use `postgresCatalog.allow` entries with an exact
 object ref and a required reason. Allowed conflicts remain listed with that

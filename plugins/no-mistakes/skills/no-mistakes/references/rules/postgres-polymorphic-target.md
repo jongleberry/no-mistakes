@@ -6,7 +6,6 @@ and reason.
 ## Full reference (copied from docs/rules/postgres-polymorphic-target.md)
 
 <!-- cspell:ignore nonnulls -->
-
 # `postgres-polymorphic-target`
 
 ## Why and when

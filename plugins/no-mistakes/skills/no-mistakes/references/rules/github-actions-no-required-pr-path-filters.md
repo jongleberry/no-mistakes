@@ -47,7 +47,7 @@ applies only to push events.
 on:
   pull_request:
   push:
-    paths: ["src/**"]
+    paths: ['src/**']
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -62,7 +62,7 @@ A pull request that changes only documentation can skip this workflow.
 ```yaml
 on:
   pull_request:
-    paths: ["src/**"]
+    paths: ['src/**']
 jobs:
   verify:
     runs-on: ubuntu-latest

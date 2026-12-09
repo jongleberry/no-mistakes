@@ -32,12 +32,12 @@ rules:
         - docker
 ```
 
-| Option                         | Behavior                                                                                                                                                                                                                           |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimumDays`                  | Required nonnegative integer. Each checked entry must set `cooldown.default-days` to at least this value. Any explicit `semver-major-days`, `semver-minor-days`, or `semver-patch-days` in that cooldown must meet the same floor. |
-| `requireOpenPullRequestsLimit` | Defaults to `false`. Set to `true` to require an explicit nonnegative integer `open-pull-requests-limit` on every checked entry. Zero is valid.                                                                                    |
-| `allowedCooldownExcludes`      | Optional list of whole-value globs for entries in `cooldown.exclude`. An omitted list allows any exclusion. An empty list allows none. `*` can match across `/`.                                                                   |
-| `exemptEcosystems`             | Optional list of exact `package-ecosystem` names. Matching entries skip every policy check. The default list is empty.                                                                                                             |
+| Option | Behavior |
+| --- | --- |
+| `minimumDays` | Required nonnegative integer. Each checked entry must set `cooldown.default-days` to at least this value. Any explicit `semver-major-days`, `semver-minor-days`, or `semver-patch-days` in that cooldown must meet the same floor. |
+| `requireOpenPullRequestsLimit` | Defaults to `false`. Set to `true` to require an explicit nonnegative integer `open-pull-requests-limit` on every checked entry. Zero is valid. |
+| `allowedCooldownExcludes` | Optional list of whole-value globs for entries in `cooldown.exclude`. An omitted list allows any exclusion. An empty list allows none. `*` can match across `/`. |
+| `exemptEcosystems` | Optional list of exact `package-ecosystem` names. Matching entries skip every policy check. The default list is empty. |
 
 The rule is silent when neither file exists. When either selected file cannot
 be read or parsed, or its `updates` structure cannot be analyzed, the JSON report records an
@@ -95,6 +95,8 @@ reported line, or `# no-mistakes-disable-next-line dependabot-cooldown-policy`
 immediately above it. Use a leading
 `# no-mistakes-disable-file dependabot-cooldown-policy` for a file-wide
 exception. For an ecosystem-wide exception, configure `exemptEcosystems`.
+
+
 
 ## Related rules
 

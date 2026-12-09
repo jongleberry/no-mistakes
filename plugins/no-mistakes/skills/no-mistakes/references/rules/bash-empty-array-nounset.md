@@ -25,9 +25,9 @@ rules:
 
 ## Options
 
-| Option         | Meaning                                                                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `files`        | Repository-relative path globs for scripts that must run on Bash before 4.4. Defaults to an empty list, which selects zero scripts.      |
+| Option | Meaning |
+| --- | --- |
+| `files` | Repository-relative path globs for scripts that must run on Bash before 4.4. Defaults to an empty list, which selects zero scripts. |
 | `unanalyzable` | How to report unmodeled control-flow, dynamic `unset`, or loop-widened array shapes (`"advise"` by default, or `"report"` / `"ignore"`). |
 
 The standard rule and project `include` and `exclude` filters further restrict

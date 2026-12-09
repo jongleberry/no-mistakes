@@ -204,7 +204,7 @@ jobs:
 Changing the job timeout to four minutes instead retains the job rule's full
 comparison: a five-minute step exceeds that job even though it satisfies the
 partner's cap. At `max`, the job rule also reports a step exceeding a job's
-timeout. A low-effort report can therefore have fewer _job-rule_ findings;
+timeout. A low-effort report can therefore have fewer *job-rule* findings;
 the partner reports over-cap steps.
 
 ### Unanalyzable inputs

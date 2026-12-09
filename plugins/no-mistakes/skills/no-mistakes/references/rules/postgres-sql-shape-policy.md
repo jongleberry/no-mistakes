@@ -296,6 +296,7 @@ boolean cast passes, as does `COUNT(DISTINCT ...)`.
 
 The finding target is taken from the enabled `bannedShapes`.
 
+
 Native SQL parse failures selected by this rule remain visible as non-failing
 advisories under `unanalyzableSql: advise`, including when no executor calls
 are selected. Valid sibling statements still receive ordinary rule findings.
@@ -453,19 +454,13 @@ object member that is not assigned, updated, or deleted between the two calls.
 
 ```ts
 // Flagged: inserts before reading the same key.
-await query(
-  "INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id",
-  [name],
-);
-const row = await query("SELECT id FROM public.event_types WHERE name = $1", [name]);
+await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
+const row = await query('SELECT id FROM public.event_types WHERE name = $1', [name])
 
 // Accepted: reads first and inserts on a miss.
-const found = await query("SELECT id FROM public.event_types WHERE name = $1", [name]);
+const found = await query('SELECT id FROM public.event_types WHERE name = $1', [name])
 if (found.rows.length === 0) {
-  await query(
-    "INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id",
-    [name],
-  );
+  await query('INSERT INTO public.event_types (name) VALUES ($1) ON CONFLICT (name) DO NOTHING RETURNING id', [name])
 }
 ```
 

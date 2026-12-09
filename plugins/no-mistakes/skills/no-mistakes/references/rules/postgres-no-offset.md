@@ -72,8 +72,8 @@ template at a directly imported executor or a parameter with a configured import
 executor type, or through one immutable local const:
 
 ```ts
-import { query } from "@example/db";
-query("SELECT id FROM posts OFFSET 10");
+import { query } from '@example/db';
+query('SELECT id FROM posts OFFSET 10');
 const sql = `SELECT id FROM posts OFFSET 0`;
 query(sql);
 ```
@@ -120,7 +120,7 @@ rules:
   - rule: postgres-no-offset
     scope: repository
     options:
-      importSpecifier: "@example/db"
+      importSpecifier: '@example/db'
       executorNames: [query]
       effort: low
       sqlInclude: ["db/views/**/*.sql"]
@@ -262,6 +262,8 @@ asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
 ### Unanalyzable SQL
 
+
+
 ## Options and defaults
 
 `unanalyzableSql: advise` reports residual uncertainty in non-failing advisories.
@@ -289,6 +291,8 @@ executor sites with unresolved checks.
 message.
 
 ### Executor configuration
+
+
 
 ## Valid example
 

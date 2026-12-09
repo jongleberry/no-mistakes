@@ -18,12 +18,7 @@ effects:
     typedExecutors:
       - { module: "@vendor/database", export: "TransactionQuery", category: query }
     returnedMembers:
-      - {
-          module: "@vendor/database",
-          export: "writePool.connect",
-          member: "query",
-          category: query,
-        }
+      - { module: "@vendor/database", export: "writePool.connect", member: "query", category: query }
     transactionFunctions: [transaction.query]
     batchFunctions: [readMany, pipeline]
 ```
@@ -80,15 +75,16 @@ completion analysis proves unreachable does not establish a captured receiver.
 A conditional return keeps an initializer known when another path reaches it;
 if every branch returns, later initializers remain unresolved.
 
+
 `returnedExecutors` selects imported factories whose returned callable is an
 effect sink. It uses the same `{module, export, category?}` selectors as `targets`,
 and supports aliases, awaited results, and static wrappers without listing local
 executor names. Use it when the factory implementation is external or opaque:
 
 ```ts
-import { beginTransaction as begin } from "@vendor/database";
+import { beginTransaction as begin } from '@vendor/database';
 const arbitraryLocalName = await begin();
-await arbitraryLocalName("SELECT 1"); // selected returned executor
+await arbitraryLocalName('SELECT 1'); // selected returned executor
 ```
 
 The factory call itself is not selected by `returnedExecutors`; add a normal

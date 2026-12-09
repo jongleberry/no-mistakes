@@ -88,7 +88,7 @@ rules:
   - rule: postgres-sql-statement-policy
     scope: repository
     options:
-      importSpecifier: "@scope/psql"
+      importSpecifier: '@scope/psql'
       bannedStatements: []
       bannedSettings: [statement_timeout]
       unanalyzableSql: ignore
@@ -123,9 +123,9 @@ rules:
   - rule: postgres-sql-statement-policy
     scope: repository
     options:
-      importSpecifier: "@example/db"
-      include: ["backend/**"]
-      exclude: ["**/__tests__/**"]
+      importSpecifier: '@example/db'
+      include: ['backend/**']
+      exclude: ['**/__tests__/**']
       bannedSettings: [statement_timeout]
       unanalyzableSql: ignore
 ```
@@ -154,10 +154,10 @@ remaining unanalyzable SQL.
 rules:
   - rule: postgres-sql-statement-policy
     scope: repository
-    include: ["**/*.test.ts", "test-helpers/**"]
+    include: ['**/*.test.ts', 'test-helpers/**']
     options:
-      importSpecifier: "@example/db"
-      trustedSqlTags: [{ module: "@example/db", name: sql }]
+      importSpecifier: '@example/db'
+      trustedSqlTags: [{module: '@example/db', name: sql}]
       executorFactoryNames: [beginTransaction]
       executorTypeNames: [TransactionQuery]
       bannedStatements: [ddl]
@@ -168,15 +168,15 @@ rules:
 For example, this test helper takes schema locks that can stall parallel tests:
 
 ```ts
-import { query, sql } from "@example/db";
+import { query, sql } from '@example/db';
 await query(sql`ALTER TABLE orders ADD CONSTRAINT reject_writes CHECK (false)`);
 ```
 
 Inject failures through an executor seam instead:
 
 ```ts
-const failingQuery: TransactionQuery = async (statement) => {
-  if (statement.text.startsWith("UPDATE orders")) throw new Error("injected");
+const failingQuery: TransactionQuery = async statement => {
+  if (statement.text.startsWith('UPDATE orders')) throw new Error('injected');
   return query(statement);
 };
 ```
@@ -214,7 +214,7 @@ rules:
   - rule: postgres-sql-statement-policy
     scope: repository
     options:
-      sqlInclude: ["db/migrations/**/*.sql"]
+      sqlInclude: ['db/migrations/**/*.sql']
       bannedStatements: []
       bannedClauses: [create-extension-version, drop-cascade]
 ```
@@ -269,7 +269,7 @@ rules:
   - rule: postgres-sql-statement-policy
     scope: repository
     options:
-      sqlInclude: ["migrations/**/*.sql"]
+      sqlInclude: ['migrations/**/*.sql']
       bannedStatements: [transaction-control]
 ```
 
@@ -319,7 +319,7 @@ rules:
     scope: repository
     severity: advisory
     options:
-      sqlInclude: ["db/jobs/**/*.sql"]
+      sqlInclude: ['db/jobs/**/*.sql']
       bannedStatements: []
       singleStatementTransactions: true
 ```
@@ -380,10 +380,10 @@ and groups are configuration errors.
 `bannedStatements` and `bannedSettings`. Use these exact names. An unknown
 name is a configuration error.
 
-| Clause name                | SQL matched                                                                                                                                                                                                                                                                                                       |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create-extension-version` | An explicit `VERSION` option in `CREATE EXTENSION`.                                                                                                                                                                                                                                                               |
-| `drop-cascade`             | `CASCADE` on `DROP VIEW`, `DROP MATERIALIZED VIEW`, `DROP TABLE`, `DROP FUNCTION`, `DROP TYPE`, `DROP SCHEMA`, `DROP INDEX`, `DROP EXTENSION`, `DROP SEQUENCE`, single-name `DROP DOMAIN`, `DROP TRIGGER ... ON ...`, `ALTER TABLE ... DROP [COLUMN] ...`, `ALTER TABLE ... DROP CONSTRAINT ...`, and `TRUNCATE`. |
+| Clause name | SQL matched |
+| --- | --- |
+| `create-extension-version` | An explicit `VERSION` option in `CREATE EXTENSION`. |
+| `drop-cascade` | `CASCADE` on `DROP VIEW`, `DROP MATERIALIZED VIEW`, `DROP TABLE`, `DROP FUNCTION`, `DROP TYPE`, `DROP SCHEMA`, `DROP INDEX`, `DROP EXTENSION`, `DROP SEQUENCE`, single-name `DROP DOMAIN`, `DROP TRIGGER ... ON ...`, `ALTER TABLE ... DROP [COLUMN] ...`, `ALTER TABLE ... DROP CONSTRAINT ...`, and `TRUNCATE`. |
 
 Clause coverage excludes `ALTER EXTENSION ... UPDATE TO`, `DROP OWNED ... CASCADE`,
 and multi-name `DROP DOMAIN ... CASCADE`. `CREATE EXTENSION ... CASCADE` installs
@@ -522,7 +522,7 @@ rules:
   - rule: postgres-sql-statement-policy
     scope: repository
     options:
-      sqlInclude: ["db/queries/**/*.sql"]
+      sqlInclude: ['db/queries/**/*.sql']
       bannedStatements: []
       planEvidence:
         directory: db/plans

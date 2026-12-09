@@ -96,3 +96,15 @@ test("skill markdown only references documents inside its own skill directory", 
       `use an absolute URL for upstream docs instead:\n${violations.join("\n")}`,
   );
 });
+
+test("bundled copies of docs pages match docs/", () => {
+  const { regenerate } = require("../../scripts/skill-references.cjs");
+  const stale = regenerate()
+    .filter((copy) => copy.expected !== copy.current)
+    .map((copy) => copy.file);
+  assert.deepEqual(
+    stale,
+    [],
+    `These bundled copies differ from their docs/ source. Regenerate them with \`node scripts/skill-references.cjs --write\`, do not hand-edit them:\n${stale.join("\n")}`,
+  );
+});

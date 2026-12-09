@@ -12,11 +12,11 @@ has a lock.
 An empty map checks nothing. An owner id is a workflow path or a job id
 `<path>#<key>`; quote job ids in YAML because `#` starts a comment.
 
-| Field          | Values                                            | Meaning                                                                                                                 |
-| -------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `pending`      | `coalesce-latest`, `fifo`                         | `queue: max` is `fifo`. Any other queue, including the default, is `coalesce-latest`.                                   |
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `pending` | `coalesce-latest`, `fifo` | `queue: max` is `fifo`. Any other queue, including the default, is `coalesce-latest`. |
 | `cancellation` | `cancel-running`, `retain-running`, `conditional` | `cancel-in-progress: true` is `cancel-running`, `false` is `retain-running`, and an expression string is `conditional`. |
-| `scope`        | non-empty list                                    | `pull-request`, `ref`, `sha`, `run`, `event`, `input-resource`, `fixed-resource`.                                       |
+| `scope` | non-empty list | `pull-request`, `ref`, `sha`, `run`, `event`, `input-resource`, `fixed-resource`. |
 
 Unknown names, a missing field, an empty `scope`, a duplicate scope entry, or
 `fixed-resource` combined with another scope is a config error:
@@ -33,14 +33,14 @@ reference is classified below. References are de-duplicated and ordered
 the group has no `github.*` or `inputs.*` reference. Any other reference is
 `unsupported:<reference>` and cannot match a declared scope.
 
-| Scope            | References                                                                                                                                                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pull-request`   | `github.event.pull_request.number`, `github.event.workflow_run.pull_requests`                                                                                                                                                           |
-| `sha`            | `github.sha`, `github.event.pull_request.head.sha`, `github.event.workflow_run.head_sha`                                                                                                                                                |
-| `ref`            | `github.ref`, `github.ref_name`, `github.event.workflow_run.head_branch`                                                                                                                                                                |
-| `run`            | `github.run_id`                                                                                                                                                                                                                         |
-| `input-resource` | `inputs.*`, `github.event.inputs`, `github.event.inputs.*`                                                                                                                                                                              |
-| `event`          | `github.event_name`, `github.event.action`, `github.event.label.name`, `github.event.issue.number`, `github.event.schedule`, `github.event.workflow_run.event`, `github.event.workflow_run.id`, `github.event.workflow_run.workflow_id` |
+| Scope | References |
+| --- | --- |
+| `pull-request` | `github.event.pull_request.number`, `github.event.workflow_run.pull_requests` |
+| `sha` | `github.sha`, `github.event.pull_request.head.sha`, `github.event.workflow_run.head_sha` |
+| `ref` | `github.ref`, `github.ref_name`, `github.event.workflow_run.head_branch` |
+| `run` | `github.run_id` |
+| `input-resource` | `inputs.*`, `github.event.inputs`, `github.event.inputs.*` |
+| `event` | `github.event_name`, `github.event.action`, `github.event.label.name`, `github.event.issue.number`, `github.event.schedule`, `github.event.workflow_run.event`, `github.event.workflow_run.id`, `github.event.workflow_run.workflow_id` |
 
 The most specific table entry wins, so
 `github.event.workflow_run.head_branch` is `ref` and

@@ -150,14 +150,12 @@ coverage. It does not follow a covered parent's render chain. For example:
 
 ```tsx
 // stories/Parent.stories.tsx
-import { Parent } from "../src/Parent";
+import { Parent } from '../src/Parent';
 export default { component: Parent };
 export const Primary = {};
 // src/Parent.tsx
-import { Child } from "./Child";
-export function Parent() {
-  return <Child />;
-}
+import { Child } from './Child';
+export function Parent() { return <Child />; }
 ```
 
 Both efforts establish direct coverage for `Parent`. Max can also establish
@@ -201,6 +199,7 @@ independent healthy components retain findings when their catalog is complete.
 Suppression directives and `unanalyzable: ignore` control diagnostic visibility,
 not these required-input failures. Fix the failing source or narrow the
 configured selection/catalog scope.
+
 
 Following recall over precision, inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
 
@@ -259,7 +258,7 @@ export function UserCard() {
 
 ```tsx
 // stories/UserCard.stories.tsx
-import { UserCard } from "../src/UserCard";
+import { UserCard } from '../src/UserCard';
 
 export default { component: UserCard };
 export const Primary = {};
@@ -270,7 +269,7 @@ export const Primary = {};
 ```yaml
 # .no-mistakes.yml
 projects:
-  web: { root: . }
+  web: {root: .}
 tests:
   storybook:
     configs: .storybook/main.ts

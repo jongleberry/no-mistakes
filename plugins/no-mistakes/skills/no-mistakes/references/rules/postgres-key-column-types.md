@@ -86,9 +86,9 @@ tied to a specific constraint.
   "coverage": "complete",
   "tables": {
     "orders": {
-      "columns": { "id": { "dataType": "uuid" } },
-      "primaryKey": { "columns": ["id"] },
-      "indexes": { "orders_pkey": { "primary": true } }
+      "columns": {"id": {"dataType": "uuid"}},
+      "primaryKey": {"columns": ["id"]},
+      "indexes": {"orders_pkey": {"primary": true}}
     }
   }
 }
@@ -102,9 +102,9 @@ tied to a specific constraint.
   "coverage": "complete",
   "tables": {
     "orders": {
-      "columns": { "id": { "dataType": "text" } },
-      "primaryKey": { "columns": ["id"] },
-      "indexes": { "orders_pkey": { "primary": true } }
+      "columns": {"id": {"dataType": "text"}},
+      "primaryKey": {"columns": ["id"]},
+      "indexes": {"orders_pkey": {"primary": true}}
     }
   }
 }

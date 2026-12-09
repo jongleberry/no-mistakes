@@ -566,6 +566,8 @@ module.exports = [
 ];
 ```
 
+
+
 Executor import matching has no module default. Set `importSpecifier` explicitly
 to your database module to enable default `query`, `read`, and `write` names.
 Without a module, only explicit `executorNames` select named imports; explicit

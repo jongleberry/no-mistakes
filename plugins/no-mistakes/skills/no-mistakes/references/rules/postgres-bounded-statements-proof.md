@@ -24,10 +24,10 @@ set operation). A statement is bounded when any of these holds:
   not that proof. `ROLLUP`, `CUBE`, and `GROUPING SETS` can make a grouped column
   NULL. A set operation uses the left arm's output names, and a short alias list
   renames only that prefix. Parentheses keep an inner catalog column. A
-  projected set-returning function can emit no rows, so that `LIMIT` does not
-  cap the scan even when the column is non-null. A parenthesized `FROM` item is
-  a table function and does not inherit a same-named table or CTE proof. `ctid`
-  is non-null only for a catalog base table, not a view.
+projected set-returning function can emit no rows, so that `LIMIT` does not
+cap the scan even when the column is non-null. A parenthesized `FROM` item is
+a table function and does not inherit a same-named table or CTE proof. `ctid`
+is non-null only for a catalog base table, not a view.
   `GREATEST` ignores NULL arguments,
   so `GREATEST(col, 0)` is non-null; `COALESCE(col, 0)` and `LEAST` with a non-null
   literal are too. A column from the nullable side of a `LEFT`, `RIGHT`, or `FULL`

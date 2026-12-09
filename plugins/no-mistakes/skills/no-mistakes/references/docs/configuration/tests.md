@@ -59,10 +59,10 @@ filters test files only by `testExclude`. `selectorInclude` never widens the sea
 filter the new files out.
 
 `tests.playwright.coverage.routes` and `tests.playwright.coverage.selectors`
-default to `true`. Set `routes: false` to skip uncovered-route _findings_
+default to `true`. Set `routes: false` to skip uncovered-route *findings*
 while keeping `[route]` graph edges used by `tests plan`. `ignoreRoutes`
 remains for specific path exceptions. Test-file globs
-(`**/*.{test,spec}.{ts,tsx}`) are excluded from selector _declaration_ scans
+(`**/*.{test,spec}.{ts,tsx}`) are excluded from selector *declaration* scans
 by default; they still count as coverage evidence.
 
 Language frontends are explicit. Empty lists disable analysis. The test correspondence profiles use these roots for ownership and resolved subject checks.
@@ -132,11 +132,11 @@ roots falls back to discovered tests in the owning package, module, or app.
 
 Configuration loading rejects these keys. Use the supported fields below.
 
-| Unsupported key                                  | Supported configuration                                                                        |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `tests.vitest.config`                            | Put the path or list of paths in `tests.vitest.configs`.                                       |
-| `tests.vitest.suites`                            | Put each suite under `tests.vitest.projects.<name>` and use the suite name as the mapping key. |
-| `tests.vitest.projects.<name>.integrationSuites` | Use the field name `integration_suites` on that project.                                       |
+| Unsupported key | Supported configuration |
+| --- | --- |
+| `tests.vitest.config` | Put the path or list of paths in `tests.vitest.configs`. |
+| `tests.vitest.suites` | Put each suite under `tests.vitest.projects.<name>` and use the suite name as the mapping key. |
+| `tests.vitest.projects.<name>.integrationSuites` | Use the field name `integration_suites` on that project. |
 
 ## Explicit Vitest projects
 
@@ -289,7 +289,7 @@ project needs an explicit binding to a specific app; leaving one unbound is a
 configuration error rather than a fallback to whichever project happened to
 sort first.
 
-When there is no `type: nextjs` project _and_ no discoverable `next.config.*`
+When there is no `type: nextjs` project *and* no discoverable `next.config.*`
 at all — no frontend-app signal whatsoever — no app can be resolved, so none
 of the above applies. `frontendRoot` falls back to the bare `app` literal (or
 `<root>/app` when it exists), and `selectorRoots` falls back to matching
@@ -338,13 +338,13 @@ rules:
 
 Each entry under `tests.playwright.apps.<name>` accepts:
 
-| Field           | Meaning                                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `project`       | The `.no-mistakes.yml` `projects:` key this Playwright project exercises.                                                                         |
-| `frontendRoot`  | Overrides the resolved app's route root for this Playwright project only. Does not change the shared frontend-app resolution used by graph/check. |
-| `selectorRoots` | Overrides the resolved app's selector roots for this Playwright project only.                                                                     |
-| `rewrites`      | Overrides the resolved app's rewrites for this Playwright project only.                                                                           |
-| `ignoreRoutes`  | Overrides `tests.playwright.ignoreRoutes` for this Playwright project only.                                                                       |
+| Field | Meaning |
+| --- | --- |
+| `project` | The `.no-mistakes.yml` `projects:` key this Playwright project exercises. |
+| `frontendRoot` | Overrides the resolved app's route root for this Playwright project only. Does not change the shared frontend-app resolution used by graph/check. |
+| `selectorRoots` | Overrides the resolved app's selector roots for this Playwright project only. |
+| `rewrites` | Overrides the resolved app's rewrites for this Playwright project only. |
+| `ignoreRoutes` | Overrides `tests.playwright.ignoreRoutes` for this Playwright project only. |
 
 An `apps` entry that sets `frontendRoot`, `selectorRoots`, and `rewrites`
 without `project` is fully explicit: Playwright settings do not resolve a
@@ -377,7 +377,7 @@ readable — for example when the config object is built by a helper function:
 
 ```ts
 // playwright.config.ts — testIdAttribute is hidden inside the helper body
-export default defineConfig(createPlaywrightConfig({ testDir: "./e2e" }));
+export default defineConfig(createPlaywrightConfig({ testDir: './e2e' }))
 ```
 
 In that case `no-mistakes` cannot see the real attribute and would otherwise
@@ -551,6 +551,19 @@ call's file or that file changed.
 Barrel modules that re-export API clients are traced by the export each page or
 spec actually imports, so changing one backend route selects only specs that
 use the client calling that route.
+
+The same holds for an ordinary client module. When a helper call sits inside
+an exported top-level `function` or `const` that nothing else in the module
+references, the `http-call` edge starts at that export (`client.ts#getUser`)
+rather than at the whole module. A backend change then selects only importers
+of that export. Importers that cannot be narrowed keep the whole module:
+namespace imports, dynamic imports, and side-effect imports. A module with
+local code that re-exports the export passes the selection on to its own
+importers. Calls at module top level, inside a class or object member, or
+inside a function that another declaration references (an internal helper, or
+`export { fn }`) also keep the whole-module edge. Other module edges stay
+whole-module; only a module that holds an http-linked export gains export
+nodes.
 
 Matching ignores query strings and fragments on request URLs. A `:name?`
 in a server route accepts zero or one path segment. A final

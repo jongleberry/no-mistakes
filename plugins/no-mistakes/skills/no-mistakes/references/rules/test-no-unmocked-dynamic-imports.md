@@ -33,9 +33,9 @@ recognizes a string-literal specifier: it covers the dependency and is never
 itself reported as an unmocked dynamic import.
 
 ```ts
-vi.mock(import("./dependency.mts"), () => ({
-  run: () => "mocked",
-}));
+vi.mock(import('./dependency.mts'), () => ({
+  run: () => 'mocked',
+}))
 ```
 
 A genuine dynamic import written inside the mock factory body is still
@@ -44,7 +44,7 @@ discovered and checked as usual:
 ```ts
 // The type carrier `import('./dependency.mts')` is covered, but
 // `import('./lazy.mts')` inside the factory must also be mocked.
-vi.mock(import("./dependency.mts"), () => import("./lazy.mts"));
+vi.mock(import('./dependency.mts'), () => import('./lazy.mts'))
 ```
 
 Mocks registered in a statically imported test helper also cover that test's

@@ -9,13 +9,13 @@ and direct configuration objects; indirect settings follow `unanalyzable`.
 
 ```ts
 // app/page.tsx
-const mode = "force-cache";
+const mode = 'force-cache';
 export default async function Page() {
-  for (const mode of ["no-store"] as const) {
-    await fetch("/api/data", { cache: mode });
+  for (const mode of ['no-store'] as const) {
+    await fetch('/api/data', { cache: mode });
   }
   // The loop binding ended, so this reads the outer force-cache constant.
-  await fetch("/api/data", { cache: mode });
+  await fetch('/api/data', { cache: mode });
   return null;
 }
 ```
@@ -74,14 +74,14 @@ example, both efforts report these literal violations:
 
 ```ts
 export const revalidate = 60;
-await fetch("/api/data", { cache: "force-cache" });
+await fetch('/api/data', { cache: 'force-cache' });
 ```
 
 Low effort does not propagate constants or infer configuration through wrappers:
 
 ```ts
-const cacheMode = "force-cache";
-await fetch("/api/data", { cache: cacheMode });
+const cacheMode = 'force-cache';
+await fetch('/api/data', { cache: cacheMode });
 ```
 
 This indirect option is unanalyzable at low effort. Rewrite it as a literal
@@ -124,14 +124,14 @@ cache helper passes.
 
 ```ts
 // app/page.tsx
-export const dynamic = "force-dynamic";
-const mode = "force-cache";
+export const dynamic = 'force-dynamic';
+const mode = 'force-cache';
 export default async function Page() {
   try {
-    throw "no-store";
+    throw 'no-store';
   } catch (mode) {
-    if (mode === "no-store") {
-      await fetch("/api/data", { cache: mode });
+    if (mode === 'no-store') {
+      await fetch('/api/data', { cache: mode });
     }
   }
   return null;

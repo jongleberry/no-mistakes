@@ -106,13 +106,13 @@ Even when an assembled statement cannot be recovered as one complete SQL string
 individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
 
 - **Appended builder fragments** — both `sql`-tagged fragments (such as
-  `q.append(sql\` RETURNING _\`)`) and plain-string appends (such as
-  `q.append(' SELECT records._ FROM records')`), plus the builder's own leading
+  `q.append(sql\` RETURNING *\`)`) and plain-string appends (such as
+  `q.append(' SELECT records.* FROM records')`), plus the builder's own leading
   SQL prefix when a later append is opaque. When the builder prefix declares a
-  target table or `WITH`CTE, appended fragments resolve against it. A
-  non-recursive`WITH`CTE enters scope only after its body closes, so a
+  target table or `WITH` CTE, appended fragments resolve against it. A
+  non-recursive `WITH` CTE enters scope only after its body closes, so a
   physical-table star inside a split CTE body is still reported while reads of
-  the CTE after the closing`)` remain hidden. The analyzer drops a prefix once
+  the CTE after the closing `)` remain hidden. The analyzer drops a prefix once
   it exceeds 4,096 bytes. An opaque interpolation that changes a relation name
   loses the original relation identity.
 - **Interpolated table names** — untagged templates (including concatenated
@@ -180,12 +180,12 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
     a subquery fully contained in another append reads that subquery's rows.
     A raw-text hole or an opaque append outside a select list prevents the
     fallback.
-  - Raw SQL text interpolated into a piece (``q.append(`, ${columns}`)``,
+  - Raw SQL text interpolated into a piece (`` q.append(`, ${columns}`) ``,
     `q.append(", " + columns)`, `` `... ${filter}` `` inside one template) is
     unknown text and can change the projection, so any such hole anywhere in
     the joined text stops narrowing. A bound value in a `sql` tag
     (`` sql`... = ${id}` ``, sent as `$N`) is not raw text and does not.
-  - A blank literal append (`q.append(sql`)``, `q.append("  ")`) adds no SQL
+  - A blank literal append (``q.append(sql``)``, `q.append("  ")`) adds no SQL
     and does not stop narrowing. Neither do `null`, a boolean, or the global
     `undefined`, inside or outside a loop; a local binding named `undefined` is
     an ordinary value and stops narrowing. `q += false` and `q += null` are not
@@ -221,14 +221,14 @@ Set `importSpecifier` to your database module, list `executorNames`, or set `ext
 Use `executorNames: []` without a module to skip imported executor calls and retain
 SQL-file/native-SQL analysis where supported.
 
-| Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `importSpecifier`              | Empty                                                        | Set explicitly to your database module to match its named imports.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `executorNames`                | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module.                                                                                                                                                                                                                                                                                                                                                                |
-| `executorFactoryNames`         | Empty                                                        | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block.                                                                                                                                                                                                          |
-| `executorTypeNames`            | Empty                                                        | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function.                                                                                                                                                 |
-| `trustedSqlTags`               | Empty                                                        | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted.                                                                                                                                                |
-| `reportUnmatchedExecutorNames` | `false`                                                      | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
+| Option            | Default                                                      | Behavior                                                                            |
+| ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `importSpecifier` | Empty                                                        | Set explicitly to your database module to match its named imports.                  |
+| `executorNames`   | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module. |
+| `executorFactoryNames` | Empty | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block. |
+| `executorTypeNames` | Empty | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function. |
+| `trustedSqlTags` | Empty | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted. |
+| `reportUnmatchedExecutorNames` | `false` | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
 
 `executorFactoryNames` and `executorTypeNames` add scoped executors: `tx` in
 `await using tx = await openTransaction()` or `run` in `run: TxExecutor` is scanned
@@ -267,56 +267,56 @@ The rule recognizes `pg_class` and `pg_inherits`, including their
     "orders": {
       "columns": {
         "id": {
-          "dataType": "uuid",
+          "dataType": "uuid"
         },
         "status": {
-          "dataType": "text",
+          "dataType": "text"
         },
         "account_id": {
-          "dataType": "uuid",
-        },
-      },
+          "dataType": "uuid"
+        }
+      }
     },
     "tags": {
       "columns": {
         "id": {
-          "dataType": "uuid",
+          "dataType": "uuid"
         },
         "name": {
-          "dataType": "text",
+          "dataType": "text"
         },
         "slug": {
-          "dataType": "text",
-        },
-      },
+          "dataType": "text"
+        }
+      }
     },
     "accounts": {
       "columns": {
         "id": {
-          "dataType": "uuid",
+          "dataType": "uuid"
         },
         "name": {
-          "dataType": "text",
-        },
-      },
-    },
+          "dataType": "text"
+        }
+      }
+    }
   },
   "views": {
     "orders_summary": {
       "columns": {
         "id": {
-          "dataType": "uuid",
-        },
-      },
+          "dataType": "uuid"
+        }
+      }
     },
     "audit_view": {
       "columns": {
         "id": {
-          "dataType": "uuid",
-        },
-      },
-    },
-  },
+          "dataType": "uuid"
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -367,56 +367,56 @@ export function loadFromCte(id: string, filter?: SQLStatement) {
     "orders": {
       "columns": {
         "id": {
-          "dataType": "uuid",
+          "dataType": "uuid"
         },
         "status": {
-          "dataType": "text",
+          "dataType": "text"
         },
         "account_id": {
-          "dataType": "uuid",
-        },
-      },
+          "dataType": "uuid"
+        }
+      }
     },
     "tags": {
       "columns": {
         "id": {
-          "dataType": "uuid",
+          "dataType": "uuid"
         },
         "name": {
-          "dataType": "text",
+          "dataType": "text"
         },
         "slug": {
-          "dataType": "text",
-        },
-      },
+          "dataType": "text"
+        }
+      }
     },
     "accounts": {
       "columns": {
         "id": {
-          "dataType": "uuid",
+          "dataType": "uuid"
         },
         "name": {
-          "dataType": "text",
-        },
-      },
-    },
+          "dataType": "text"
+        }
+      }
+    }
   },
   "views": {
     "orders_summary": {
       "columns": {
         "id": {
-          "dataType": "uuid",
-        },
-      },
+          "dataType": "uuid"
+        }
+      }
     },
     "audit_view": {
       "columns": {
         "id": {
-          "dataType": "uuid",
-        },
-      },
-    },
-  },
+          "dataType": "uuid"
+        }
+      }
+    }
+  }
 }
 ```
 
@@ -526,10 +526,10 @@ For example, low checks each call below, including the known star in the bounded
 helper:
 
 ```ts
-import { query } from "@example/db";
+import { query } from '@example/db';
 
 const sql = `SELECT * FROM orders`;
-query("SELECT * FROM accounts");
+query('SELECT * FROM accounts');
 query(sql);
 
 function load() {
@@ -550,6 +550,7 @@ Following recall over precision (how analysis works), inputs this rule cannot pr
   - `ignore`: omitted.
 
   Definite violations remain findings under every policy, including `ignore`; a known star found on one helper path is not hidden by an uncertain sibling path. The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore` keep their names. Low may report uncertainty that max resolves, so compare definite findings separately from residual diagnostics.
+
 
 Native SQL parse failures selected by this rule remain visible as non-failing
 advisories under `unanalyzableSql: advise`, including when no executor calls

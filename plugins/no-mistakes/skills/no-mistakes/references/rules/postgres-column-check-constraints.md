@@ -27,7 +27,7 @@ rules:
     options:
       schemaCatalogPath: db/schema.json
       columns:
-        - pattern: "*_count"
+        - pattern: '*_count'
           types: [smallint, integer, bigint]
           require: non-negative
 ```

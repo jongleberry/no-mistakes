@@ -44,26 +44,26 @@ rules:
     scope: repository
     options:
       schemaCatalogPath: db/schema.json
-      idKeyPattern: "(^id$|Id$|_id$)"
+      idKeyPattern: '(^id$|Id$|_id$)'
       keyColumnMap:
         accountId: account_id
         orderId: order_id
-      fingerprintNamePattern: "_sha256$"
+      fingerprintNamePattern: '_sha256$'
       allow:
-        - object: "table:invoice_revisions"
-          reason: "append-only history document; nothing joins or cleans up by these keys"
+        - object: 'table:invoice_revisions'
+          reason: 'append-only history document; nothing joins or cleans up by these keys'
 ```
 
-| Option                                                                                                                                          | Type                                 | Default          | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `schemaCatalogPath`                                                                                                                             | string                               | none             | Supplies catalog evidence alongside `check --connection-env <NAME>` (Node API `connectionEnv`). Needed when `keyColumnMap` or `fingerprintNamePattern` is set; with a migration scope (`postgresCatalog.sqlInclude`) and no catalog, when migration replay does not produce complete catalog evidence (including when the scope matches no files), the entire rule skips with a warning (including `idKeyPattern`); with neither a catalog nor a migration scope, enabling `keyColumnMap` or `fingerprintNamePattern` without `schemaCatalogPath` is a configuration error (exit 2). |
-| `idKeyPattern`                                                                                                                                  | regex string                         | unset            | Selects JSON keys for check 1. Unset turns off this check; an empty string is invalid.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `keyColumnMap`                                                                                                                                  | map of JSON key to column            | `{}`             | Candidate foreign-key column for a JSON key. A mapped column only excuses the key when the same statement writes that column and the schema catalog identifies it as a foreign key on that table.                                                                                                                                                                                                                                                                                                                                                                                    |
-| `fingerprintNamePattern`                                                                                                                        | regex string                         | unset            | Selects unique `bytea` or `text` columns for check 2. Unset turns off this check; an empty regex matches every column name.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `allow`                                                                                                                                         | list of `{object, reason}`           | `[]`             | Allows `table:<name>` or `column:<table>.<column>` with a nonempty reason. A table exception is limited to that table. The table part matches by normalized identity, so `table:"invoice_revisions"` and `table:invoice_revisions` are one entry.                                                                                                                                                                                                                                                                                                                                    |
-| `include`, `exclude`                                                                                                                            | string arrays                        | rule defaults    | Narrow TypeScript/JavaScript executor files.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `sqlInclude`                                                                                                                                    | string array                         | `**/*.sql`       | Selects migration/schema SQL files to inspect.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Option | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `schemaCatalogPath` | string | none | Supplies catalog evidence alongside `check --connection-env <NAME>` (Node API `connectionEnv`). Needed when `keyColumnMap` or `fingerprintNamePattern` is set; with a migration scope (`postgresCatalog.sqlInclude`) and no catalog, when migration replay does not produce complete catalog evidence (including when the scope matches no files), the entire rule skips with a warning (including `idKeyPattern`); with neither a catalog nor a migration scope, enabling `keyColumnMap` or `fingerprintNamePattern` without `schemaCatalogPath` is a configuration error (exit 2). |
+| `idKeyPattern` | regex string | unset | Selects JSON keys for check 1. Unset turns off this check; an empty string is invalid. |
+| `keyColumnMap` | map of JSON key to column | `{}` | Candidate foreign-key column for a JSON key. A mapped column only excuses the key when the same statement writes that column and the schema catalog identifies it as a foreign key on that table. |
+| `fingerprintNamePattern` | regex string | unset | Selects unique `bytea` or `text` columns for check 2. Unset turns off this check; an empty regex matches every column name. |
+| `allow` | list of `{object, reason}` | `[]` | Allows `table:<name>` or `column:<table>.<column>` with a nonempty reason. A table exception is limited to that table. The table part matches by normalized identity, so `table:"invoice_revisions"` and `table:invoice_revisions` are one entry. |
+| `include`, `exclude` | string arrays | rule defaults | Narrow TypeScript/JavaScript executor files. |
+| `sqlInclude` | string array | `**/*.sql` | Selects migration/schema SQL files to inspect. |
+| `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules. |
 
 With no options the rule reports nothing. It assumes no key naming convention.
 Generate `schemaCatalogPath` with [`no-mistakes postgres catalog`](../docs/cli/postgres.md),
@@ -111,28 +111,13 @@ The examples use this excerpt from the configured catalog:
   "formatVersion": 2,
   "coverage": "complete",
   "tables": {
-    "accounts": { "columns": { "id": { "dataType": "uuid" } } },
+    "accounts": {"columns": {"id": {"dataType": "uuid"}}},
     "orders": {
-      "columns": {
-        "id": { "dataType": "uuid" },
-        "account_id": { "dataType": "uuid" },
-        "details": { "dataType": "jsonb" }
-      },
-      "foreignKeys": {
-        "orders_account_fkey": {
-          "columns": ["account_id"],
-          "referencedTable": "accounts",
-          "referencedColumns": ["id"]
-        }
-      }
+      "columns": {"id": {"dataType": "uuid"}, "account_id": {"dataType": "uuid"}, "details": {"dataType": "jsonb"}},
+      "foreignKeys": {"orders_account_fkey": {"columns": ["account_id"], "referencedTable": "accounts", "referencedColumns": ["id"]}}
     },
     "invoices": {
-      "columns": {
-        "id": { "dataType": "uuid" },
-        "account_id": { "dataType": "uuid" },
-        "number": { "dataType": "text" },
-        "fingerprint_sha256": { "dataType": "bytea" }
-      }
+      "columns": {"id": {"dataType": "uuid"}, "account_id": {"dataType": "uuid"}, "number": {"dataType": "text"}, "fingerprint_sha256": {"dataType": "bytea"}}
     }
   }
 }
@@ -188,29 +173,14 @@ Here the catalog also contains the fingerprint unique key:
   "formatVersion": 2,
   "coverage": "complete",
   "tables": {
-    "accounts": { "columns": { "id": { "dataType": "uuid" } } },
+    "accounts": {"columns": {"id": {"dataType": "uuid"}}},
     "orders": {
-      "columns": {
-        "id": { "dataType": "uuid" },
-        "account_id": { "dataType": "uuid" },
-        "details": { "dataType": "jsonb" }
-      },
-      "foreignKeys": {
-        "orders_account_fkey": {
-          "columns": ["account_id"],
-          "referencedTable": "accounts",
-          "referencedColumns": ["id"]
-        }
-      }
+      "columns": {"id": {"dataType": "uuid"}, "account_id": {"dataType": "uuid"}, "details": {"dataType": "jsonb"}},
+      "foreignKeys": {"orders_account_fkey": {"columns": ["account_id"], "referencedTable": "accounts", "referencedColumns": ["id"]}}
     },
     "invoices": {
-      "columns": {
-        "id": { "dataType": "uuid" },
-        "account_id": { "dataType": "uuid" },
-        "number": { "dataType": "text" },
-        "fingerprint_sha256": { "dataType": "bytea" }
-      },
-      "uniqueConstraints": { "invoices_fingerprint_key": { "columns": ["fingerprint_sha256"] } }
+      "columns": {"id": {"dataType": "uuid"}, "account_id": {"dataType": "uuid"}, "number": {"dataType": "text"}, "fingerprint_sha256": {"dataType": "bytea"}},
+      "uniqueConstraints": {"invoices_fingerprint_key": {"columns": ["fingerprint_sha256"]}}
     }
   }
 }

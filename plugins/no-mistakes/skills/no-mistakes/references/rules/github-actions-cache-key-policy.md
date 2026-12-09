@@ -206,7 +206,7 @@ rules:
       rejectRestoreKeys: true
       allowHashFiles: true
       forbidBroadHashFiles: true
-      allowedHashFilesPatterns: ["generated/**"]
+      allowedHashFilesPatterns: ['generated/**']
       forbiddenPaths:
         - ~/.local/share/example-store
       forbiddenPathsMessage: Do not cache the package store; delete this cache step.

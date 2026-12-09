@@ -11,11 +11,11 @@ the comment's file and line.
 reportUnusedDisableDirectives: advise
 ```
 
-| Value              | Behavior                                                                    |
-| ------------------ | --------------------------------------------------------------------------- |
-| `advise` (default) | Return non-failing diagnostics in `advisories`.                             |
-| `report`           | Return diagnostics in `rules`; CLI `check` exits nonzero.                   |
-| `ignore`           | Report unknown rule IDs in `advisories` and omit other hygiene diagnostics. |
+| Value | Behavior |
+| --- | --- |
+| `advise` (default) | Return non-failing diagnostics in `advisories`. |
+| `report` | Return diagnostics in `rules`; CLI `check` exits nonzero. |
+| `ignore` | Report unknown rule IDs in `advisories` and omit other hygiene diagnostics. |
 
 `unused-disable-directive` means the named check rule is enabled but the
 comment hid nothing. `invalid-disable-directive` separately identifies an
@@ -234,11 +234,11 @@ rules:
     reportUnusedAllowEntries: report
 ```
 
-| Value              | Behavior                                                             |
-| ------------------ | -------------------------------------------------------------------- |
+| Value | Behavior |
+| --- | --- |
 | `advise` (default) | Return `unused-allow-entry` diagnostics as non-failing `advisories`. |
-| `report`           | Return them in `rules`; CLI `check` exits nonzero.                   |
-| `ignore`           | Omit `unused-allow-entry` diagnostics.                               |
+| `report` | Return them in `rules`; CLI `check` exits nonzero. |
+| `ignore` | Omit `unused-allow-entry` diagnostics. |
 
 When omitted on a rule application, `reportUnusedAllowEntries` inherits the
 repository setting (default `advise`). Multiple applications of the same rule
@@ -319,14 +319,14 @@ The lists above describe implemented hygiene coverage, not every option whose
 name contains `allow`, `ignore`, or `exempt`. These additional exception selectors
 use the same finding-based accounting:
 
-| Rule                              | Option                                      | Complete-scope requirement                                                                                                                                                                                                                                          |
-| --------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-empty-or-comments-only-files` | `intentionallyEmpty`                        | The exact selected file was read successfully with a supported extension. Only empty or comment-only content uses the exception; existing excluded, unreadable, or unsupported files cannot prove staleness; absent literal paths use the missing-file proof above. |
-| `postgres-required-comments`      | `exemptColumnNamePatterns`                  | Column checks are enabled and the applicable catalog is complete. Only otherwise reportable missing or short comments use each overlapping pattern.                                                                                                                 |
-| `postgres-column-naming`          | `ignoreTablePatterns`                       | The applicable catalog is complete. Only otherwise reportable column-policy findings use each overlapping table pattern.                                                                                                                                            |
-| `postgres-finite-text-columns`    | `ignoreTablePatterns`                       | The applicable catalog is complete. Only otherwise reportable finite-text findings use each overlapping table pattern.                                                                                                                                              |
-| `postgres-object-naming`          | `plural.ignorePatterns`                     | Plural checks are enabled and the applicable catalog is complete. Only otherwise reportable pluralization findings use each overlapping pattern.                                                                                                                    |
-| `postgres-sql-shape-policy`       | `shapeOptions.keysetOnlySweep.ignoreTables` | The configured SQL and embedded-executor domain is fully checked. Only otherwise reportable full-table sweeps use matching selectors; partial, failed, or unrecoverable analysis cannot prove staleness.                                                            |
+| Rule | Option | Complete-scope requirement |
+| --- | --- | --- |
+| `no-empty-or-comments-only-files` | `intentionallyEmpty` | The exact selected file was read successfully with a supported extension. Only empty or comment-only content uses the exception; existing excluded, unreadable, or unsupported files cannot prove staleness; absent literal paths use the missing-file proof above. |
+| `postgres-required-comments` | `exemptColumnNamePatterns` | Column checks are enabled and the applicable catalog is complete. Only otherwise reportable missing or short comments use each overlapping pattern. |
+| `postgres-column-naming` | `ignoreTablePatterns` | The applicable catalog is complete. Only otherwise reportable column-policy findings use each overlapping table pattern. |
+| `postgres-finite-text-columns` | `ignoreTablePatterns` | The applicable catalog is complete. Only otherwise reportable finite-text findings use each overlapping table pattern. |
+| `postgres-object-naming` | `plural.ignorePatterns` | Plural checks are enabled and the applicable catalog is complete. Only otherwise reportable pluralization findings use each overlapping pattern. |
+| `postgres-sql-shape-policy` | `shapeOptions.keysetOnlySweep.ignoreTables` | The configured SQL and embedded-executor domain is fully checked. Only otherwise reportable full-table sweeps use matching selectors; partial, failed, or unrecoverable analysis cannot prove staleness. |
 
 For example, a table ignore pattern matching only compliant columns is stale;
 matching a table name alone does not use the exception. Every overlapping

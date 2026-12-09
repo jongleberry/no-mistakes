@@ -51,12 +51,7 @@ Output shape:
   "entries": [
     {
       "line": 5,
-      "import": {
-        "specifier": "./plugins/foo",
-        "symbol": "FooPlugin",
-        "local": "FooPlugin",
-        "kind": "static"
-      },
+      "import": { "specifier": "./plugins/foo", "symbol": "FooPlugin", "local": "FooPlugin", "kind": "static" },
       "callShape": "registry.register(new FooPlugin({ id: \"foo\" }))"
     }
   ],

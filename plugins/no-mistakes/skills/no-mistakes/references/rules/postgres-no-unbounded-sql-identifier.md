@@ -239,9 +239,9 @@ values, computed executor selections, unsupported factory executors or
 unproven type receivers, CommonJS loaders, and untyped wrapper callbacks
 such as `query(buildStatement())` follow `options.unanalyzable`.
 
-- `report` (default): fails as a finding.
-- `advise`: a non-failing advisory.
-- `ignore`: omitted.
+  - `report` (default): fails as a finding.
+  - `advise`: a non-failing advisory.
+  - `ignore`: omitted.
 
 Proven direct `process.env.*` relation violations remain findings under
 every policy. At max effort, the rule emits no uncertainty diagnostic for
@@ -264,8 +264,7 @@ not added to the row provenance map, since a later reassignment can replace the
 row. Use immutable row bindings and validate the field inside the loop body:
 
 ```ts
-for (var row of result.rows) {
-}
+for (var row of result.rows) {}
 row = { schema: "app" };
 query(`SELECT id FROM ${row.schema}.users`);
 ```
@@ -523,7 +522,7 @@ supported generated identifier shape, or an explicit trusted helper contract:
   outer value stays unbounded (`pass-catalog-map-join`,
   `fail-catalog-open-callback`). An inline literal array also works for a
   callback that builds a fragment from its own parameters and literal text.
-  For example, ``['id', 'status'].map(column => `COUNT(${column})`).join(', ')``
+  For example, `` ['id', 'status'].map(column => `COUNT(${column})`).join(', ') ``
   builds a bounded SQL fragment. Cross-file writes to an exported array are
   [`postgres-no-mutable-sql-registry`](postgres-no-mutable-sql-registry.md)
   findings.

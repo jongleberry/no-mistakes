@@ -269,11 +269,11 @@ The classification reason is `outer-join-residual-filter`: the rule cannot prove
 which table's access path the joined-row filter drives. Visible output follows
 the effective `unanalyzableSql` policy:
 
-| Policy   | Output                                              |
-| -------- | --------------------------------------------------- |
+| Policy | Output |
+| --- | --- |
 | `advise` | A non-failing `outer-join-residual-filter` advisory |
-| `ignore` | No finding and no advisory                          |
-| `fail`   | An unanalyzable-predicate finding                   |
+| `ignore` | No finding and no advisory |
+| `fail` | An unanalyzable-predicate finding |
 
 With no rule or shared analysis-policy override, the default is `fail`/`report`.
 The example configuration at the top of this page explicitly selects `ignore`,

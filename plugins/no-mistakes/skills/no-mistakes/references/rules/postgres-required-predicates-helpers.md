@@ -87,4 +87,6 @@ unresolved or ambiguous import, a re-export cycle, CommonJS and dynamic
 full rules and caps are in
 PostgreSQL fact sources.
 
+
+
 [Back to the rule](postgres-required-predicates.md)

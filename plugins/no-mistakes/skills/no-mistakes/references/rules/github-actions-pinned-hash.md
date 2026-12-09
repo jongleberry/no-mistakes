@@ -85,10 +85,10 @@ jobs:
 ## Counterexample
 
 ```yaml
-- uses: actions/checkout@v6.0.2 # tag — fails
-- uses: dtolnay/rust-toolchain@stable # branch — fails
-- uses: actions/checkout@de0fac2e45... # SHA but no version comment — fails
-- uses: actions/checkout@de0fac2e45... # main  # comment not a version — fails
+- uses: actions/checkout@v6.0.2         # tag — fails
+- uses: dtolnay/rust-toolchain@stable   # branch — fails
+- uses: actions/checkout@de0fac2e45...  # SHA but no version comment — fails
+- uses: actions/checkout@de0fac2e45...  # main  # comment not a version — fails
 ```
 
 With `images: true`, the tag-only job container and service image both fail.

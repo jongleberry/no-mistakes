@@ -6,7 +6,6 @@ Exceptions need an exact `column:<table>.<column>` object and a reason.
 ## Full reference (copied from docs/rules/postgres-relational-storage.md)
 
 <!-- cspell:ignore citext -->
-
 # `postgres-relational-storage`
 
 ## Why and when

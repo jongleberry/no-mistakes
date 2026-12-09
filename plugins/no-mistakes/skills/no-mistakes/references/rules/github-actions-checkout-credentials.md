@@ -206,6 +206,7 @@ Prefer a static rewrite such as `with.persist-credentials: false`. An unknown
 persistence input remains unanalyzable even with literal read-only permissions;
 this conservative choice is intentional.
 
+
 ## Valid example
 
 Drop the credential when the token can write, or keep the token read-only.
@@ -272,20 +273,20 @@ jobs:
 Set the input to false:
 
 ```yaml
-- uses: actions/checkout@v4
-  with:
-    persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 ```
 
 For `pull_request_target`, resolve both obligations with a trusted repository
 and base-side ref as well:
 
 ```yaml
-- uses: actions/checkout@v4
-  with:
-    repository: ${{ github.repository }}
-    ref: ${{ github.sha }}
-    persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
 ```
 
 The same persistence fix applies to `permissions: write-all` and to a job block

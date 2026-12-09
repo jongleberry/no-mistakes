@@ -18,8 +18,8 @@ destructured/default parameters, finite conditionals, and fresh
 `sql-template-strings` builders. For example:
 
 ```ts
-import sql from "sql-template-strings";
-import { query } from "@example/db";
+import sql from 'sql-template-strings';
+import { query } from '@example/db';
 
 function suffix(options: { offset: boolean }) {
   return options.offset ? sql` OFFSET 1` : sql``;

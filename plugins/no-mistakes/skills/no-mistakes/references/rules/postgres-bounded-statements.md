@@ -164,6 +164,7 @@ The existing `allow` list can exempt a catalog relation with a reason. Prefer a
 body-local LIMIT or a documented finite key over suppressing the check: this
 policy prevents capped queries from constructing unbounded intermediate pools.
 
+
 ## What it catches/requires
 
 See [proof cases](postgres-bounded-statements-proof.md).
@@ -366,14 +367,14 @@ Set `importSpecifier` to your database module, list `executorNames`, or set `ext
 Use `executorNames: []` without a module to skip imported executor calls and retain
 SQL-file/native-SQL analysis where supported.
 
-| Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `importSpecifier`              | Empty                                                        | Set explicitly to your database module to match its named imports.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `executorNames`                | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module.                                                                                                                                                                                                                                                                                                                                                                |
-| `executorFactoryNames`         | Empty                                                        | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block.                                                                                                                                                                                                          |
-| `executorTypeNames`            | Empty                                                        | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function.                                                                                                                                                 |
-| `trustedSqlTags`               | Empty                                                        | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted.                                                                                                                                                |
-| `reportUnmatchedExecutorNames` | `false`                                                      | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
+| Option            | Default                                                      | Behavior                                                                            |
+| ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `importSpecifier` | Empty                                                        | Set explicitly to your database module to match its named imports.                  |
+| `executorNames`   | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module. |
+| `executorFactoryNames` | Empty | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block. |
+| `executorTypeNames` | Empty | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function. |
+| `trustedSqlTags` | Empty | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted. |
+| `reportUnmatchedExecutorNames` | `false` | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
 
 `executorFactoryNames` and `executorTypeNames` add scoped executors: `tx` in
 `await using tx = await openTransaction()` or `run` in `run: TxExecutor` is scanned
@@ -409,82 +410,51 @@ this complete catalog snapshot, including valid, immediate primary-key indexes:
   "tables": {
     "accounts": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "name": { "dataType": "text", "nullable": false }
-      },
-      "primaryKey": { "columns": ["id"] },
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "name": {"dataType": "text", "nullable": false}},
+      "primaryKey": {"columns": ["id"]},
       "indexes": {
         "accounts_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "keys": [{ "column": "id", "expression": "id" }]
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
         }
       }
     },
     "orders": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "account_id": { "dataType": "uuid", "nullable": false }
-      },
-      "primaryKey": { "columns": ["id"] },
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "account_id": {"dataType": "uuid", "nullable": false}},
+      "primaryKey": {"columns": ["id"]},
       "indexes": {
         "orders_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "keys": [{ "column": "id", "expression": "id" }]
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
         }
       }
     },
     "invoices": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "paid_at": { "dataType": "timestamptz", "nullable": true }
-      }
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "paid_at": {"dataType": "timestamptz", "nullable": true}}
     },
     "exports": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "expires_at": { "dataType": "timestamptz", "nullable": false },
-        "s3_key": { "dataType": "text", "nullable": true }
-      },
-      "primaryKey": { "columns": ["id"] },
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}, "s3_key": {"dataType": "text", "nullable": true}},
+      "primaryKey": {"columns": ["id"]},
       "indexes": {
         "exports_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "keys": [{ "column": "id", "expression": "id" }]
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
         }
       }
     },
     "sessions": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "expires_at": { "dataType": "timestamptz", "nullable": false }
-      }
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}}
     },
     "currencies": {
       "relationKind": "table",
-      "columns": { "code": { "dataType": "text", "nullable": false } }
+      "columns": {"code": {"dataType": "text", "nullable": false}}
     }
   }
 }
@@ -568,82 +538,51 @@ query keeps the configured table exception in use:
   "tables": {
     "accounts": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "name": { "dataType": "text", "nullable": false }
-      },
-      "primaryKey": { "columns": ["id"] },
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "name": {"dataType": "text", "nullable": false}},
+      "primaryKey": {"columns": ["id"]},
       "indexes": {
         "accounts_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "keys": [{ "column": "id", "expression": "id" }]
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
         }
       }
     },
     "orders": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "account_id": { "dataType": "uuid", "nullable": false }
-      },
-      "primaryKey": { "columns": ["id"] },
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "account_id": {"dataType": "uuid", "nullable": false}},
+      "primaryKey": {"columns": ["id"]},
       "indexes": {
         "orders_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "keys": [{ "column": "id", "expression": "id" }]
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
         }
       }
     },
     "invoices": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "paid_at": { "dataType": "timestamptz", "nullable": true }
-      }
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "paid_at": {"dataType": "timestamptz", "nullable": true}}
     },
     "exports": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "expires_at": { "dataType": "timestamptz", "nullable": false },
-        "s3_key": { "dataType": "text", "nullable": true }
-      },
-      "primaryKey": { "columns": ["id"] },
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}, "s3_key": {"dataType": "text", "nullable": true}},
+      "primaryKey": {"columns": ["id"]},
       "indexes": {
         "exports_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "keys": [{ "column": "id", "expression": "id" }]
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "valid": true, "ready": true, "live": true, "immediate": true,
+          "keys": [{"column": "id", "expression": "id"}]
         }
       }
     },
     "sessions": {
       "relationKind": "table",
-      "columns": {
-        "id": { "dataType": "uuid", "nullable": false },
-        "expires_at": { "dataType": "timestamptz", "nullable": false }
-      }
+      "columns": {"id": {"dataType": "uuid", "nullable": false}, "expires_at": {"dataType": "timestamptz", "nullable": false}}
     },
     "currencies": {
       "relationKind": "table",
-      "columns": { "code": { "dataType": "text", "nullable": false } }
+      "columns": {"code": {"dataType": "text", "nullable": false}}
     }
   }
 }
@@ -784,7 +723,6 @@ missing composite-key halves that must still report.
 The saved key-proof cases
 pair these accepted forms with still-reported controls. Each shape has a
 normalized CLI snapshot checked at one and two jobs.
-
 ### Projected keys and catalog views
 
 A bounded data-modifying CTE can drive another keyed write inside a CTE:
@@ -1052,6 +990,7 @@ Following recall over precision (how analysis works), inputs this rule cannot pr
   Definite violations remain findings under every policy. The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore` keep their names.
   TypeScript callers can import `PostgresLegacyUnanalyzableSql` for the legacy
   policy and `PostgresBoundedStatementKind` for the entries in `statements`.
+
 
 Native SQL parse failures selected by this rule remain visible as non-failing
 advisories under `unanalyzableSql: advise`, including when no executor calls

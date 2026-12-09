@@ -6,7 +6,7 @@ Goal: AI-powered AST-based codebase intelligence for AI Agents.
   and the outcome it gives, for humans. How to use, configure, fix or suppress
   it belongs in the agent skill (`plugins/no-mistakes/skills/no-mistakes`, in
   `SKILL.md` or its bundled `references/`). Skills bundle every reference to this
-  repository's own docs and never send an agent to a web page for them.
+  repository's own docs and never send an agent to a web page for them. Regenerate bundled docs copies with `node scripts/skill-references.cjs --write`.
 
 - Determinism + Heuristics over Probabilistic AI
 - CPUs are cheaper than GPUs

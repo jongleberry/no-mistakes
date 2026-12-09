@@ -43,14 +43,14 @@ rules:
 
 ### Options
 
-| Option                  | Type                                                                             | Meaning                                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inputPath`             | `string` (required)                                                              | Path to the local `pnpm licenses list --json` output file (resolved relative to `--root` when not absolute) read through `SourceStore` with no network lookups. |
-| `deniedLicenseIds`      | `string[]` (default `[]`)                                                        | Exact license IDs to deny (case-insensitive), such as `UNLICENSED`, `Unknown`, or `""` (empty string).                                                          |
-| `deniedLicensePrefixes` | `string[]` (default `[]`)                                                        | Non-blank SPDX license ID prefixes to deny (case-insensitive), such as `GPL`, `AGPL`, `LGPL`, `EPL`, `CDDL`, `SSPL`, `BUSL`, or `MPL`.                          |
-| `licenseAliases`        | `Record<string, string>` (default `{}`)                                          | Maps non-SPDX license strings to valid SPDX expressions/IDs (or a configured `deniedLicenseIds` entry) before evaluation.                                       |
-| `exceptions`            | `Array<{ license: string, packages?: string[], reason: string }>` (default `[]`) | Allows a license globally (when `packages` is omitted) or for an exact list of package names. `reason` is required and must be non-empty.                       |
-| `reportStaleExceptions` | `boolean` (default `true`)                                                       | Reports configured `exceptions` entries that match no package in `inputPath`.                                                                                   |
+| Option | Type | Meaning |
+| --- | --- | --- |
+| `inputPath` | `string` (required) | Path to the local `pnpm licenses list --json` output file (resolved relative to `--root` when not absolute) read through `SourceStore` with no network lookups. |
+| `deniedLicenseIds` | `string[]` (default `[]`) | Exact license IDs to deny (case-insensitive), such as `UNLICENSED`, `Unknown`, or `""` (empty string). |
+| `deniedLicensePrefixes` | `string[]` (default `[]`) | Non-blank SPDX license ID prefixes to deny (case-insensitive), such as `GPL`, `AGPL`, `LGPL`, `EPL`, `CDDL`, `SSPL`, `BUSL`, or `MPL`. |
+| `licenseAliases` | `Record<string, string>` (default `{}`) | Maps non-SPDX license strings to valid SPDX expressions/IDs (or a configured `deniedLicenseIds` entry) before evaluation. |
+| `exceptions` | `Array<{ license: string, packages?: string[], reason: string }>` (default `[]`) | Allows a license globally (when `packages` is omitted) or for an exact list of package names. `reason` is required and must be non-empty. |
+| `reportStaleExceptions` | `boolean` (default `true`) | Reports configured `exceptions` entries that match no package in `inputPath`. |
 
 The shared `options.unanalyzable` (`report` | `advise` | `ignore`, default
 `report`) setting controls diagnostics when `inputPath` is missing, unreadable,

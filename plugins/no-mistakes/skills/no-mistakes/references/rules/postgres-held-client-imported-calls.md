@@ -274,8 +274,7 @@ summaries are computed once bottom-up and memoized across the request.
 
 ## Related rules
 
-covers same-file pool queries and checkouts in ESLint.
-covers same-file awaited external calls while holding a client in ESLint.
-
+  covers same-file pool queries and checkouts in ESLint.
+  covers same-file awaited external calls while holding a client in ESLint.
 - [`queue-no-enqueue-in-transaction`](queue-no-enqueue-in-transaction.md)
   rejects durable queue publishes inside a transaction callback.

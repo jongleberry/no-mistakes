@@ -249,10 +249,10 @@ is included in the catalog:
   "tables": {
     "post_topics": {
       "columns": {
-        "post_id": { "dataType": "uuid", "nullable": false },
-        "topic_id": { "dataType": "uuid", "nullable": false }
+        "post_id": {"dataType": "uuid", "nullable": false},
+        "topic_id": {"dataType": "uuid", "nullable": false}
       },
-      "primaryKey": { "columns": ["post_id", "topic_id"] },
+      "primaryKey": {"columns": ["post_id", "topic_id"]},
       "indexes": {
         "post_topics_pkey": {
           "unique": true,
@@ -262,8 +262,8 @@ is included in the catalog:
           "immediate": true,
           "accessMethod": "btree",
           "keys": [
-            { "expression": "post_id", "column": "post_id" },
-            { "expression": "topic_id", "column": "topic_id" }
+            {"expression": "post_id", "column": "post_id"},
+            {"expression": "topic_id", "column": "topic_id"}
           ]
         }
       }
@@ -298,8 +298,8 @@ query using the same configuration:
   "tables": {
     "ratings": {
       "columns": {
-        "topic_id": { "dataType": "uuid", "nullable": false },
-        "score": { "dataType": "integer", "nullable": false }
+        "topic_id": {"dataType": "uuid", "nullable": false},
+        "score": {"dataType": "integer", "nullable": false}
       }
     }
   }
@@ -348,13 +348,13 @@ order (48 runs total), using Rust 1.99.1 default release settings and observers
 off. Median measurements follow; RSS is MiB and CPU is user seconds.
 
 | Workers | Rule | RSS before | RSS after | CPU before | CPU after |
-| ------- | ---- | ---------: | --------: | ---------: | --------: |
-| 1       | Off  |      1,451 |     1,451 |       8.64 |      8.65 |
-| 1       | On   |      1,986 |     1,679 |      11.83 |     11.70 |
-| 4       | Off  |      1,463 |     1,463 |       8.88 |      8.91 |
-| 4       | On   |      1,999 |     1,690 |      12.11 |     12.01 |
-| Default | Off  |      1,484 |     1,485 |       9.75 |      9.74 |
-| Default | On   |      2,024 |     1,714 |      13.50 |     13.25 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Off | 1,451 | 1,451 | 8.64 | 8.65 |
+| 1 | On | 1,986 | 1,679 | 11.83 | 11.70 |
+| 4 | Off | 1,463 | 1,463 | 8.88 | 8.91 |
+| 4 | On | 1,999 | 1,690 | 12.11 | 12.01 |
+| Default | Off | 1,484 | 1,485 | 9.75 | 9.74 |
+| Default | On | 2,024 | 1,714 | 13.50 | 13.25 |
 
 At default workers, enabled peak RSS fell by 310 MiB (15%); the increment over
 the disabled control fell from 540 to 229 MiB (58%). Median enabled wall time
@@ -383,14 +383,14 @@ sides. Two fresh processes per arm and mode were interleaved off/on/on/off.
 Distinct binaries were verified by hash. JSON and stderr matched for each arm
 and mode. Median RSS is MiB and CPU is user seconds.
 
-| Arm                   | Rule | RSS before | RSS after | CPU before | CPU after |
-| --------------------- | ---- | ---------: | --------: | ---------: | --------: |
-| Plain embedded        | Off  |      250.5 |     252.4 |       0.62 |      0.62 |
-| Plain embedded        | On   |      332.4 |     270.7 |       0.78 |      0.74 |
-| `DISTINCT` embedded   | Off  |      251.3 |     251.4 |       0.62 |      0.60 |
-| `DISTINCT` embedded   | On   |      350.6 |     289.4 |       0.86 |      0.89 |
-| Raw `.sql` `DISTINCT` | Off  |      112.5 |     112.0 |       0.53 |      0.53 |
-| Raw `.sql` `DISTINCT` | On   |      129.1 |     132.8 |       0.79 |      0.79 |
+| Arm | Rule | RSS before | RSS after | CPU before | CPU after |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Plain embedded | Off | 250.5 | 252.4 | 0.62 | 0.62 |
+| Plain embedded | On | 332.4 | 270.7 | 0.78 | 0.74 |
+| `DISTINCT` embedded | Off | 251.3 | 251.4 | 0.62 | 0.60 |
+| `DISTINCT` embedded | On | 350.6 | 289.4 | 0.86 | 0.89 |
+| Raw `.sql` `DISTINCT` | Off | 112.5 | 112.0 | 0.53 | 0.53 |
+| Raw `.sql` `DISTINCT` | On | 129.1 | 132.8 | 0.79 | 0.79 |
 
 On the plain arm, grouping keeps no query tree, and the enable increment fell
 from 81.9 MiB to 18.3 MiB. That drop matches the dense origin vectors
@@ -405,21 +405,21 @@ largest in-flight statement.
 
 ## Options and defaults
 
-| Option                                      | Default                                                                                        | Meaning                                                                                                                                                                                                                                   |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schemaCatalogPath`                         | unset                                                                                          | Optional catalog JSON path relative to root; when neither it nor `--connection-env` is supplied, every shape stays off.                                                                                                                   |
-| `include`, `exclude`                        | `[]`                                                                                           | Additional source include and exclude globs inside the selected application scope.                                                                                                                                                        |
-| `sqlInclude`                                | shared PostgreSQL scope                                                                        | Explicit SQL paths/globs; project PostgreSQL scope can supply these. An empty list uses the shared PostgreSQL fallback within the selected application scope.                                                                             |
-| `importSpecifier`                           | empty                                                                                          | Module exporting configured executors.                                                                                                                                                                                                    |
-| `executorNames`                             | `[query, read, write]` when `importSpecifier` is set and this list is omitted; otherwise empty | Replaces executor names. Mutually exclusive with `extraExecutorNames`. With neither a module nor a name list, executor calls stay unselected.                                                                                             |
-| `extraExecutorNames`                        | unset                                                                                          | When set, selects `query`, `read`, and `write` plus these names. Mutually exclusive with `executorNames`.                                                                                                                                 |
-| `excludeExecutorNames`                      | `[]`                                                                                           | Removes names after replacement/defaults and extras.                                                                                                                                                                                      |
-| `executorFactoryNames`, `executorTypeNames` | `[]`                                                                                           | Explicit executor factories and types.                                                                                                                                                                                                    |
-| `executorOptionProperties`                  | `[]`                                                                                           | Declared option properties carrying an executor.                                                                                                                                                                                          |
-| `trustedSqlTags`                            | `[]`                                                                                           | Explicit `{module, name}` SQL tags.                                                                                                                                                                                                       |
-| `sqlLiteralHelpers`                         | `[]`                                                                                           | Configured literal-preserving SQL helpers.                                                                                                                                                                                                |
-| `unanalyzable`                              | inherited shared policy, otherwise `advise`                                                    | Canonical shared policy: `report` and `advise` emit SQL diagnostic advisories; `ignore` suppresses them. Proven grouping findings remain advisory.                                                                                        |
-| `unanalyzableSql`                           | `advise`                                                                                       | Legacy alias: `report`, `fail`, and `advise` emit the same non-failing SQL diagnostic advice, including member calls whose receiver is not a configured executor type; `ignore` suppresses it. Canonical `unanalyzable` takes precedence. |
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `schemaCatalogPath` | unset | Optional catalog JSON path relative to root; when neither it nor `--connection-env` is supplied, every shape stays off. |
+| `include`, `exclude` | `[]` | Additional source include and exclude globs inside the selected application scope. |
+| `sqlInclude` | shared PostgreSQL scope | Explicit SQL paths/globs; project PostgreSQL scope can supply these. An empty list uses the shared PostgreSQL fallback within the selected application scope. |
+| `importSpecifier` | empty | Module exporting configured executors. |
+| `executorNames` | `[query, read, write]` when `importSpecifier` is set and this list is omitted; otherwise empty | Replaces executor names. Mutually exclusive with `extraExecutorNames`. With neither a module nor a name list, executor calls stay unselected. |
+| `extraExecutorNames` | unset | When set, selects `query`, `read`, and `write` plus these names. Mutually exclusive with `executorNames`. |
+| `excludeExecutorNames` | `[]` | Removes names after replacement/defaults and extras. |
+| `executorFactoryNames`, `executorTypeNames` | `[]` | Explicit executor factories and types. |
+| `executorOptionProperties` | `[]` | Declared option properties carrying an executor. |
+| `trustedSqlTags` | `[]` | Explicit `{module, name}` SQL tags. |
+| `sqlLiteralHelpers` | `[]` | Configured literal-preserving SQL helpers. |
+| `unanalyzable` | inherited shared policy, otherwise `advise` | Canonical shared policy: `report` and `advise` emit SQL diagnostic advisories; `ignore` suppresses them. Proven grouping findings remain advisory. |
+| `unanalyzableSql` | `advise` | Legacy alias: `report`, `fail`, and `advise` emit the same non-failing SQL diagnostic advice, including member calls whose receiver is not a configured executor type; `ignore` suppresses it. Canonical `unanalyzable` takes precedence. |
 
 Shared/canonical `report`, project `postgres.unanalyzableSql: fail`, and
 rule-level `unanalyzableSql: report` or `unanalyzableSql: fail` all map to

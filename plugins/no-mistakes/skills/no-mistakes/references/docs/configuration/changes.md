@@ -1,5 +1,4 @@
 <!-- cspell:ignore resx -->
-
 # Categorized semantic changes
 
 Configuration loading validates category names, globs, and ID rules. Every

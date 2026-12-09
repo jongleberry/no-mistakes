@@ -177,13 +177,13 @@ Set `importSpecifier` to your database module or list `executorNames` explicitly
 Use `executorNames: []` without a module to select no executor calls and retain
 SQL-file/native-SQL analysis where supported.
 
-| Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `importSpecifier`              | Empty                                                        | Set explicitly to your database module to match its named imports.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `executorNames`                | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module.                                                                                                                                                                                                                                                                                                                                                                |
-| `executorFactoryNames`         | Empty                                                        | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block.                                                                                                                                                                                                          |
-| `executorTypeNames`            | Empty                                                        | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function.                                                                                                                                                 |
-| `trustedSqlTags`               | Empty                                                        | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted.                                                                                                                                                |
+| Option                         | Default                                                      | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `importSpecifier`              | Empty                                                        | Set explicitly to your database module to match its named imports.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `executorNames`                | Empty without a module; `[query, read, write]` with a module | Without a module, only explicitly listed names match named imports from any module.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `executorFactoryNames`         | Empty                                                        | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block.                                                                                                                                                                                                                                                                                    |
+| `executorTypeNames`            | Empty                                                        | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function.                                                                                                                                                                                                                           |
+| `trustedSqlTags`               | Empty                                                        | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted.                                                                                                                                                                                                                          |
 | `reportUnmatchedExecutorNames` | `false`                                                      | Opt in to one finding per `executorFactoryNames` / `executorTypeNames` entry that none of the files this rule scans imports from `importSpecifier`, its subpaths, or a relative path that resolves into that package (a typo or a wrong module silently disables checking). Reported against the config file, so line suppression does not apply; remove the entry or leave this off to silence it. Rust rule only. See Reporting unmatched names. |
 
 `executorFactoryNames` and `executorTypeNames` add scoped executors: `tx` in
@@ -202,11 +202,11 @@ A nullable typed local also selects each `.query` call after one unconditional
 assignment in the same executing block, at both `low` and `max` effort:
 
 ```ts
-import type { PoolClient } from "db-lib/types";
+import type { PoolClient } from 'db-lib/types';
 let client: PoolClient | undefined;
 try {
   client = await pool.connect();
-  await client.query("UPDATE items SET a=1 WHERE id=$1", [id]);
+  await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);
 } finally {
   client?.release();
 }
@@ -239,6 +239,8 @@ their existing scopes.
 
 ### Executor SQL built by helpers
 
+
+
 ## Valid example
 
 This catalog makes `events.account_id` a partition key; `orders.account_id`
@@ -252,24 +254,24 @@ is required by `relations` and `topics` needs the textual predicate:
   "tables": {
     "topics": {
       "columns": {
-        "id": { "dataType": "uuid" },
-        "parent_id": { "dataType": "uuid", "nullable": true }
+        "id": {"dataType": "uuid"},
+        "parent_id": {"dataType": "uuid", "nullable": true}
       }
     },
     "events": {
       "relationKind": "partitioned table",
-      "physicalPartition": { "key": "RANGE (account_id)" },
+      "physicalPartition": {"key": "RANGE (account_id)"},
       "columns": {
-        "id": { "dataType": "uuid" },
-        "account_id": { "dataType": "uuid" },
-        "kind": { "dataType": "text" }
+        "id": {"dataType": "uuid"},
+        "account_id": {"dataType": "uuid"},
+        "kind": {"dataType": "text"}
       }
     },
     "orders": {
       "columns": {
-        "id": { "dataType": "uuid" },
-        "account_id": { "dataType": "uuid" },
-        "status": { "dataType": "text" }
+        "id": {"dataType": "uuid"},
+        "account_id": {"dataType": "uuid"},
+        "status": {"dataType": "text"}
       }
     }
   }
@@ -300,24 +302,24 @@ Use the same catalog to check all three requirements:
   "tables": {
     "topics": {
       "columns": {
-        "id": { "dataType": "uuid" },
-        "parent_id": { "dataType": "uuid", "nullable": true }
+        "id": {"dataType": "uuid"},
+        "parent_id": {"dataType": "uuid", "nullable": true}
       }
     },
     "events": {
       "relationKind": "partitioned table",
-      "physicalPartition": { "key": "RANGE (account_id)" },
+      "physicalPartition": {"key": "RANGE (account_id)"},
       "columns": {
-        "id": { "dataType": "uuid" },
-        "account_id": { "dataType": "uuid" },
-        "kind": { "dataType": "text" }
+        "id": {"dataType": "uuid"},
+        "account_id": {"dataType": "uuid"},
+        "kind": {"dataType": "text"}
       }
     },
     "orders": {
       "columns": {
-        "id": { "dataType": "uuid" },
-        "account_id": { "dataType": "uuid" },
-        "status": { "dataType": "text" }
+        "id": {"dataType": "uuid"},
+        "account_id": {"dataType": "uuid"},
+        "status": {"dataType": "text"}
       }
     }
   }
@@ -364,7 +366,7 @@ SQL-producing helper or use a source-visible supported condition.
 At `max`, an ordinary template can insert finite literal-string returns of an
 exact same-file helper, including a switch whose default calls a resolved
 source-visible throwing helper. For example,
-`SELECT id FROM ${table(family)} WHERE id = $1` is checked for every proven
+``SELECT id FROM ${table(family)} WHERE id = $1`` is checked for every proven
 table name. A returning default, unresolved thrower, or helper alias keeps
 the query unanalyzable. Tagged substitutions remain bound values.
 
@@ -388,6 +390,7 @@ Following recall over precision (how analysis works), inputs this rule cannot pr
   - `ignore`: omitted.
 
   Definite violations remain findings under every policy, including `ignore`; a known missing predicate found on one helper path is not hidden by an uncertain sibling path. The legacy `unanalyzableSql: fail` spelling means `report`; `advise` and `ignore` keep their names. Low may report uncertainty that max resolves, so compare definite findings separately from residual diagnostics.
+
 
 Native SQL parse failures selected by this rule remain visible as non-failing
 advisories under `unanalyzableSql: advise`, including when no executor calls

@@ -189,7 +189,7 @@ A same-file `const` initialized directly with a string literal can supply the
 first ordinary template interpolation inside the leading comment:
 
 ```ts
-const operation = "accounts/list";
+const operation = 'accounts/list';
 query(`/* ${operation} */ SELECT id FROM accounts WHERE id = ${id}`);
 ```
 
@@ -442,15 +442,15 @@ re-exports and nested helper calls remain unresolved.
 ```ts
 // select.ts
 export function select(head: SQLStatement) {
-  const statement = head.append(sql`id, name`).append(" FROM items");
-  return statement;
+  const statement = head.append(sql`id, name`).append(' FROM items')
+  return statement
 }
 // get.ts: select is imported from ./select.ts; sql is the native tag.
 const query = byId
   ? select(sql`/* itemById */ SELECT `).append(sql` WHERE id = ${id}`)
-  : select(sql`/* itemByName */ SELECT `).append(sql` WHERE name = ${name}`);
-query.append(sql` LIMIT 1`);
-read(query.text, query.values);
+  : select(sql`/* itemByName */ SELECT `).append(sql` WHERE name = ${name}`)
+query.append(sql` LIMIT 1`)
+read(query.text, query.values)
 ```
 
 Every conditional arm must independently prove its helper and annotated head.
@@ -529,8 +529,8 @@ their existing bounded same-file effect composition still applies. Every effect
 obligation must resolve before the caller gains a head proof.
 
 ```ts
-const query = await buildQuery(userId, options);
-await read(query);
+const query = await buildQuery(userId, options)
+await read(query)
 ```
 
 The result must be one local `const` used only as the immediately next configured
@@ -553,8 +553,8 @@ path directly to an executor:
 
 ```ts
 const STAGES = {
-  load: { sql: "/* stages/load */ SELECT 1" },
-  missing: { sql: "SELECT 2" },
+  load: { sql: '/* stages/load */ SELECT 1' },
+  missing: { sql: 'SELECT 2' },
 } as const;
 read(STAGES.load.sql);
 read(STAGES.missing.sql); // Missing annotation: reported.

@@ -145,6 +145,7 @@ The structured source says `0.24.2` while an anchor captures `0.24.1`.
 EXAMPLE_TOOL_VERSION: 0.24.1
 ```
 
+
 ## Fix
 
 Update every anchor in the same change, or change the source ownership and

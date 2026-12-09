@@ -30,10 +30,10 @@ order.
 
 ## Options
 
-| Option      | Default | Meaning                                                                                                                                                                                        |
-| ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fixtures`  | `[]`    | Repository-relative `{ module, export }` entries treated as Playwright's `test` when a local fixture module wraps `test` in a helper the static analysis cannot follow.                        |
-| `allowlist` | `[]`    | Exceptions with a nonempty `reason` and exactly one of `path` (repository-relative glob) or `project` (literal inline project name in the config). Use `path` for a test file or whole config. |
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `fixtures` | `[]` | Repository-relative `{ module, export }` entries treated as Playwright's `test` when a local fixture module wraps `test` in a helper the static analysis cannot follow. |
+| `allowlist` | `[]` | Exceptions with a nonempty `reason` and exactly one of `path` (repository-relative glob) or `project` (literal inline project name in the config). Use `path` for a test file or whole config. |
 
 ## Valid example
 

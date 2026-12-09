@@ -76,6 +76,12 @@
         "id": { "dataType": "text", "ordinalPosition": 1 }
       }
     },
+    "redundant_alias_account_ids": {
+      "definition": "SELECT id FROM accounts",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
     "drifted_account_ids": {
       "materialized": true,
       "definition": "SELECT abs(id) AS id FROM public.accounts",

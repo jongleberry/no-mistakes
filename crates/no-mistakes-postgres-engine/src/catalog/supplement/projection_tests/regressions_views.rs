@@ -316,3 +316,17 @@ fn recursive_cte_definition_qualification_difference_stays_a_conflict() {
         .columns
         .is_none());
 }
+
+#[test]
+fn redundant_output_alias_and_quotes_reconcile_column_evidence() {
+    let result = load("view-reconciliation.sql", "view-reconciliation.json");
+    assert!(!result.conflicts.iter().any(|conflict| {
+        conflict.object == "view:public.redundant_alias_account_ids"
+            && conflict.field == "definition"
+    }));
+    assert!(result
+        .resolved
+        .get(&("public".into(), "redundant_alias_account_ids".into()))
+        .unwrap()
+        .contains(&Category::Columns));
+}

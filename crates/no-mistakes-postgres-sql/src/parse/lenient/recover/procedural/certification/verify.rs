@@ -81,9 +81,31 @@ fn loop_query_start(code: &[&TokenWithSpan], at: usize) -> bool {
                 }
                 depth -= 1;
             }
-            token if depth == 0 && word(token, "IN") => return true,
             token if depth == 0 && word(token, "LOOP") => return false,
+            token if depth == 0 && word(token, "IN") => return for_header(code, idx),
             _ => {}
+        }
+    }
+    false
+}
+
+fn for_header(code: &[&TokenWithSpan], in_idx: usize) -> bool {
+    let mut idx = in_idx;
+    while idx > 0 {
+        idx -= 1;
+        let token = &code[idx].token;
+        if word(token, "FOR") || word(token, "FOREACH") {
+            return true;
+        }
+        match token {
+            Token::Word(word)
+                if word.quote_style.is_none()
+                    && word.keyword != sqlparser::keywords::Keyword::NoKeyword =>
+            {
+                return false;
+            }
+            Token::Word(_) | Token::Comma | Token::Period => {}
+            _ => return false,
         }
     }
     false

@@ -96,3 +96,70 @@ fn repository_plan_reuses_snapshot_and_preserves_resolve_check_output_parity() {
         r#"{"changed_files":["web/app/routes/closure-0/page.tsx"],"selected_tests":[],"warnings":[],"fallback_triggered":false,"fallback_reason":null,"inventory":{"scope":"repository","total_files":2121,"skipped_files":0,"sources":{"repository":2121,"projects":0,"runner_tests":0,"runner_setups":0,"framework_scope":0,"imports":0,"explicit_inputs":0}}}"#
     );
 }
+
+#[test]
+fn broad_project_scope_collects_facts_once_and_preserves_plan_output() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/plan-scope-broad-closure");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "init");
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.changed_file = vec![root.join("app/src/main.ts")];
+
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let plan = no_mistakes::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
+        crate::tests::plan::generate_plan(&args).unwrap()
+    });
+
+    let snapshot = observer.snapshot();
+    assert_eq!(
+        snapshot
+            .work
+            .get("ts_facts.collections")
+            .copied()
+            .unwrap_or(0),
+        1,
+        "broad project scopes should parse the discovery set in one collection: {:#?}",
+        snapshot.work
+    );
+    let json = serde_json::to_string(&plan).unwrap();
+    assert_eq!(
+        json,
+        r#"{"changed_files":["app/src/main.ts"],"selected_tests":[{"test_file":"app/src/main.test.ts","confidence":"high","reasons":[{"changed_file":"app/src/main.ts","path":["app/src/main.ts","app/src/main.test.ts"],"via":["dependency"]},{"changed_file":"app/src/main.ts","path":["app/src/main.ts","app/src/main.test.ts"],"via":["test"]}],"targets":[{"runner":"vitest","config":"app/vitest.config.ts","base_command":["vitest"],"runner_args":["--config","app/vitest.config.ts","app/src/main.test.ts"]}]}],"groups":[{"type":"direct","selected":["app/src/main.test.ts"],"remaining":0,"limit":null}],"warnings":[],"fallback_triggered":false,"fallback_reason":null,"execution_targets":[{"runner":"vitest","config":"app/vitest.config.ts","base_command":["vitest"],"runner_args":["--config","app/vitest.config.ts"],"test_files":["app/src/main.test.ts"]}],"inventory":{"scope":"projects","total_files":6,"skipped_files":0,"sources":{"repository":0,"projects":5,"runner_tests":0,"runner_setups":0,"framework_scope":0,"imports":1,"explicit_inputs":0},"projects":[{"name":"app","files":5}]}}"#
+    );
+}
+
+#[test]
+fn broad_project_scope_parses_explicit_ignored_seed() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/plan-scope-broad-closure");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "init");
+    let mut args = framework_args(&root, TestFramework::Vitest);
+    args.entrypoints = vec!["app/src/generated.ts".to_string()];
+
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let plan = no_mistakes::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
+        crate::tests::plan::generate_plan(&args).unwrap()
+    });
+
+    assert_eq!(
+        observer
+            .snapshot()
+            .work
+            .get("ts_facts.collections")
+            .copied()
+            .unwrap_or(0),
+        1
+    );
+    assert!(!plan.fallback_triggered, "{plan:#?}");
+    assert_eq!(
+        plan.inventory.as_ref().unwrap().sources.explicit_inputs,
+        1,
+        "{plan:#?}"
+    );
+}

@@ -73,7 +73,8 @@ fn index_info(name: &str, index: &SnapshotIndex) -> CatalogIndexInfo {
             .keys
             .iter()
             .map(|key| CatalogIndexKey {
-                ordering_supported: key.ordering_supported.unwrap_or(true),
+                ordering_supported: index.access_method.eq_ignore_ascii_case("btree")
+                    && key.ordering_supported.unwrap_or(true),
                 column: key.column.clone(),
                 expression: key.expression.clone(),
             })

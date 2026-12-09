@@ -134,9 +134,10 @@ fn comparison_evidence_matches_generated_enum_literal_casts() {
 }
 
 #[test]
-fn single_source_column_qualifier_spelling_matches() {
-    let sql = "CREATE TABLE jobs (id bigint);
-        CREATE VIEW job_ids AS SELECT jobs.id FROM jobs;";
+fn uncatalogued_cascaded_view_stays_excluded_from_the_observed_fallback() {
+    let sql = "CREATE TABLE accounts (id bigint, legacy_id bigint);
+        CREATE VIEW legacy_ids AS SELECT a.legacy_id FROM accounts a JOIN accounts b ON b.id = a.id;
+        ALTER TABLE accounts DROP COLUMN legacy_id CASCADE;";
     let facts = extract_migration_facts(sql);
     let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
     let result = supplement_from_value(
@@ -146,48 +147,32 @@ fn single_source_column_qualifier_spelling_matches() {
             "formatVersion": 2,
             "coverage": "complete",
             "schema": "public",
-            "views": {
-                "job_ids": {
-                    "materialized": false,
-                    "definition": " SELECT id FROM jobs"
+            "tables": {
+                "accounts": {
+                    "relationKind": "table",
+                    "columns": {
+                        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+                    },
+                    "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+                    "indexes": {}
                 }
-            }
+            },
+            "views": {}
         }),
     )
     .unwrap();
-    assert!(
-        !result.conflicts.iter().any(|conflict| {
-            conflict.object == "view:public.job_ids" && conflict.field == "definition"
-        }),
-        "{:?}",
-        result.conflicts
+    let observed = result
+        .project_observed()
+        .expect("uncatalogued view should build a fallback")
+        .unwrap();
+    assert_eq!(
+        observed.coverage(),
+        crate::CatalogCoverage::Complete,
+        "fallback coverage must ignore gaps targeted at the excluded view"
     );
+    assert!(observed.views().next().is_none());
+    assert!(observed.table("accounts").is_some());
 }
 
-#[test]
-fn joined_column_qualifiers_still_conflict() {
-    let sql = "CREATE TABLE jobs (id bigint, account_id bigint);
-        CREATE TABLE accounts (id bigint);
-        CREATE VIEW joined_ids AS SELECT jobs.id FROM jobs JOIN accounts ON accounts.id = jobs.account_id;";
-    let facts = extract_migration_facts(sql);
-    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
-    let result = supplement_from_value(
-        &state,
-        Some("public"),
-        serde_json::json!({
-            "formatVersion": 2,
-            "coverage": "complete",
-            "schema": "public",
-            "views": {
-                "joined_ids": {
-                    "materialized": false,
-                    "definition": " SELECT id FROM jobs JOIN accounts ON accounts.id = jobs.account_id"
-                }
-            }
-        }),
-    )
-    .unwrap();
-    assert!(result.conflicts.iter().any(|conflict| {
-        conflict.object == "view:public.joined_ids" && conflict.field == "definition"
-    }));
-}
+mod column_qualifiers;
+mod conservative_qualifiers;

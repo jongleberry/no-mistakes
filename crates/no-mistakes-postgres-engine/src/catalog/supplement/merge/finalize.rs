@@ -50,23 +50,30 @@ pub(super) fn apply_database_conflicts(
     }
 }
 
+pub(super) struct DatabaseOverlay {
+    pub(super) tables: BTreeMap<String, Option<SnapshotTable>>,
+    pub(super) views: BTreeMap<String, Option<SnapshotView>>,
+    pub(super) objects: ObjectOverlay,
+}
+
 pub(super) fn finish_database_projection(
     result: &mut CatalogSupplement,
     state: &SchemaState,
-    tables: BTreeMap<String, Option<SnapshotTable>>,
-    views: BTreeMap<String, Option<SnapshotView>>,
-    objects: ObjectOverlay,
+    overlay: DatabaseOverlay,
     observed: &ObservedCoverage,
-    observed_index_tables: &BTreeSet<String>,
     scope: Option<&str>,
 ) {
-    apply_database_conflicts(&mut result.database_conflicts, tables, views);
-    objects.apply(&mut result.database_conflicts);
+    apply_database_conflicts(
+        &mut result.database_conflicts,
+        overlay.tables,
+        overlay.views,
+    );
+    overlay.objects.apply(&mut result.database_conflicts);
     result.database_complete_categories =
         super::super::coverage::database(state, &result.database_conflicts, observed, scope);
     result.complete_database_projection_index_state = result
         .database_conflicts
         .tables
         .keys()
-        .all(|key| observed_index_tables.contains(key));
+        .all(|key| result.observed_index_tables.contains(key));
 }

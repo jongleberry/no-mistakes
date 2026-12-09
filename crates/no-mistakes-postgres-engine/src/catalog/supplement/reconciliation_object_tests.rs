@@ -73,5 +73,5 @@ fn matching_replayed_objects_do_not_conflict() {
         .view_relation("job_row_summary")
         .unwrap()
         .indexes
-        .is_none());
+        .is_some());
 }

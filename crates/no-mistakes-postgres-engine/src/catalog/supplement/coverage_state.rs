@@ -51,10 +51,16 @@ impl SupplementCoverage {
             }
             return;
         }
-        self.observed_untargeted.clear();
-        self.uncatalogued_tables.insert(key.to_string());
+        self.record_uncatalogued(key);
         self.complete
             .retain(|category| coverage::replay(relation, *category));
+    }
+
+    // Migration-only views are excluded from the observed fallback like tables, but replay
+    // never proves view columns, so they must not intersect the SQL projection's coverage.
+    pub(super) fn record_uncatalogued(&mut self, key: &str) {
+        self.observed_untargeted.clear();
+        self.uncatalogued_tables.insert(key.to_string());
     }
 
     pub(super) fn record_catalog_only(&mut self, table: &SnapshotTable) {
@@ -94,7 +100,7 @@ impl SupplementCoverage {
                 remove_categories(&mut supplement.observed_complete_categories, statement);
             }
             if !resolves_with_excluded(statement, supplement, sql_schema, |key| {
-                supplement.skipped_objects.contains_table(key)
+                supplement.skipped_objects.contains_relation(key)
             }) {
                 remove_categories(&mut supplement.skip_complete_categories, statement);
             }

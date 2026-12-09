@@ -1,53 +1,19 @@
-use super::system_relations::is_pg_catalog_relation;
-use crate::catalog::snapshot::SnapshotView;
 use no_mistakes_postgres_sql::{erased_visit_mut::VisitMutErased, idents::ident_key};
-use sqlparser::ast::{Ident, ObjectName, ObjectNamePart, Query, Select, VisitorMut};
+use sqlparser::ast::{
+    Expr, Ident, ObjectName, ObjectNamePart, Query, Select, SelectItem, Statement, VisitorMut,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
-pub(super) fn columns_reconciled(
-    projected_definition: Option<&String>,
-    observed: &SnapshotView,
+pub(super) fn normalize(
+    statements: &mut [Statement],
     schema: &str,
     pg_catalog_relations: Option<&BTreeSet<String>>,
-) -> bool {
-    projected_definition.is_none_or(|definition| {
-        definitions_match(
-            definition,
-            &observed.definition,
-            schema,
-            pg_catalog_relations,
-        )
-    })
-}
-
-pub(super) fn definitions_match(
-    migration: &str,
-    observed: &str,
-    schema: &str,
-    pg_catalog_relations: Option<&BTreeSet<String>>,
-) -> bool {
-    migration == observed
-        || parse_query(migration)
-            .zip(parse_query(observed))
-            .is_some_and(|(mut migration, mut observed)| {
-                let _ =
-                    migration.visit_mut_erased(&mut StripSchema::new(schema, pg_catalog_relations));
-                let _ =
-                    observed.visit_mut_erased(&mut StripSchema::new(schema, pg_catalog_relations));
-                migration.to_string() == observed.to_string()
-            })
-}
-
-fn parse_query(definition: &str) -> Option<Query> {
-    let mut statements = crate::parse_postgres_sql(definition).ok()?.into_iter();
-    let Some(sqlparser::ast::Statement::Query(query)) = statements.next() else {
-        return None;
-    };
-    if statements.next().is_some() {
-        return None;
+) {
+    let mut relations = StripSchema::new(schema, pg_catalog_relations);
+    for statement in statements {
+        let _: ControlFlow<()> = statement.visit_mut_erased(&mut relations);
     }
-    Some(*query)
 }
 
 struct Scope {
@@ -68,6 +34,27 @@ impl<'a> StripSchema<'a> {
             pg_catalog_relations,
             cte_scopes: Vec::new(),
         }
+    }
+
+    fn can_strip(&self, name: &ObjectName) -> bool {
+        let schema_matches = matches!(&name.0[0], ObjectNamePart::Identifier(ident) if ident_key(ident) == self.schema);
+        let bare = match &name.0[1] {
+            ObjectNamePart::Identifier(ident) => ident_key(ident),
+            _ => return false,
+        };
+        schema_matches
+            && !self.is_pg_catalog_relation(&bare)
+            && !self
+                .cte_scopes
+                .iter()
+                .any(|scope| scope.bindings.contains(&bare))
+    }
+
+    fn is_pg_catalog_relation(&self, name: &str) -> bool {
+        self.pg_catalog_relations.map_or_else(
+            || matches!(name, "pg_class" | "pg_inherits" | "pg_pltemplate"),
+            |relations| relations.contains(name),
+        )
     }
 }
 
@@ -113,15 +100,12 @@ impl VisitorMut for StripSchema<'_> {
 
     fn pre_visit_select(&mut self, select: &mut Select) -> ControlFlow<()> {
         let projection = std::mem::take(&mut select.projection);
-        select.projection = projection
-            .into_iter()
-            .map(super::identifiers::normalize_select_item)
-            .collect();
+        select.projection = projection.into_iter().map(normalize_select_item).collect();
         ControlFlow::Continue(())
     }
 
     fn pre_visit_ident(&mut self, ident: &mut Ident) -> ControlFlow<()> {
-        super::identifiers::normalize_ident(ident);
+        normalize_ident(ident);
         ControlFlow::Continue(())
     }
 
@@ -133,25 +117,27 @@ impl VisitorMut for StripSchema<'_> {
     }
 }
 
-impl StripSchema<'_> {
-    fn can_strip(&self, name: &ObjectName) -> bool {
-        let schema_matches = matches!(&name.0[0], ObjectNamePart::Identifier(ident) if ident_key(ident) == self.schema);
-        let bare = match &name.0[1] {
-            ObjectNamePart::Identifier(ident) => ident_key(ident),
-            _ => return false,
-        };
-        schema_matches
-            && !self.is_pg_catalog_relation(&bare)
-            && !self
-                .cte_scopes
-                .iter()
-                .any(|scope| scope.bindings.contains(&bare))
+fn normalize_select_item(item: SelectItem) -> SelectItem {
+    match item {
+        SelectItem::ExprWithAlias { expr, alias } if redundant_alias(&expr, &alias) => {
+            SelectItem::UnnamedExpr(expr)
+        }
+        item => item,
     }
+}
 
-    fn is_pg_catalog_relation(&self, name: &str) -> bool {
-        self.pg_catalog_relations.map_or_else(
-            || is_pg_catalog_relation(name),
-            |relations| relations.contains(name),
-        )
+fn redundant_alias(expr: &Expr, alias: &Ident) -> bool {
+    let column = match expr {
+        Expr::Identifier(ident) => Some(ident),
+        Expr::CompoundIdentifier(parts) => parts.last(),
+        _ => None,
+    };
+    column.is_some_and(|column| ident_key(column) == ident_key(alias))
+}
+
+fn normalize_ident(ident: &mut Ident) {
+    if ident.quote_style.is_none() {
+        ident.value.make_ascii_lowercase();
+        ident.quote_style = Some('"');
     }
 }

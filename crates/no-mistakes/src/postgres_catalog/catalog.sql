@@ -98,7 +98,7 @@ WITH RECURSIVE selected AS (
         'column', a.attname,
         'opclass', pg_catalog.quote_ident(opns.nspname) OPERATOR(pg_catalog.||) '.' OPERATOR(pg_catalog.||) pg_catalog.quote_ident(op.opcname),
         'collation', CASE WHEN co.oid IS NOT NULL THEN pg_catalog.quote_ident(cons.nspname) OPERATOR(pg_catalog.||) '.' OPERATOR(pg_catalog.||) pg_catalog.quote_ident(co.collname) END,
-        'orderingSupported', COALESCE(op.opcdefault AND (CASE
+        'orderingSupported', COALESCE(am.amname OPERATOR(pg_catalog.=) 'btree' AND op.opcdefault AND (CASE
           WHEN a.attnum IS NOT NULL
             THEN i.indcollation[k.n OPERATOR(pg_catalog.-) 1] OPERATOR(pg_catalog.=) a.attcollation
           ELSE i.indcollation[k.n OPERATOR(pg_catalog.-) 1] OPERATOR(pg_catalog.=) ixt.typcollation

@@ -71,7 +71,7 @@ pub fn normalize_expression(expression: &str) -> String {
 }
 pub use no_mistakes_postgres_sql::parse_postgres_expression;
 fn normalize_sql_display(sql: &str) -> String {
-    if let Some(normalized) = dollar_literals::normalize(sql, false) {
+    if let Some(normalized) = dollar_literals::normalize(sql) {
         return normalized;
     }
     let mut normalized = String::with_capacity(sql.len());
@@ -143,7 +143,7 @@ fn is_word_char(character: char) -> bool {
     character.is_alphanumeric() || matches!(character, '_' | '$')
 }
 fn strip_qualifiers(expression: &str) -> String {
-    if let Some(normalized) = dollar_literals::normalize(expression, true) {
+    if let Some(normalized) = dollar_literals::strip_column_qualifiers(expression) {
         return normalized;
     }
     static QUALIFIED_IDENTIFIER: OnceLock<Regex> = OnceLock::new();

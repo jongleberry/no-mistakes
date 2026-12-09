@@ -82,25 +82,53 @@ pub(super) fn migration_identity_key(
     let arguments = key
         .argument_types
         .iter()
-        .map(|data_type| replay_argument_identity(data_type, &key.schema, state))
+        .map(|data_type| replay_argument_identity(data_type, state))
         .collect::<Vec<_>>()
         .join(", ");
     let name = format_scoped_reference(&key.schema, &key.name, schema);
     format!("{name}({arguments})")
 }
 
-fn replay_argument_identity(data_type: &str, schema: &str, state: &SchemaState) -> String {
+fn replay_argument_identity(data_type: &str, state: &SchemaState) -> String {
     let bare = data_type.strip_suffix("[]").unwrap_or(data_type);
     let parts = decoded_parts(bare);
     let [name] = parts.as_slice() else {
         return data_type.to_string();
     };
-    let key = (schema.to_string(), name.clone());
-    if !(state.enums.contains_key(&key) || state.relations.contains_key(&key)) {
+    let explicit_catalog = state
+        .search_path
+        .iter()
+        .any(|schema| schema == "pg_catalog");
+    let mut catalog_checked = false;
+    let mut owner = None;
+    for candidate in &state.search_path {
+        if !explicit_catalog && !catalog_checked && candidate != "pg_temp" {
+            catalog_checked = true;
+            if is_catalog_builtin_type_name(name) {
+                return data_type.to_string();
+            }
+        }
+        if candidate == "pg_catalog" {
+            catalog_checked = true;
+            if is_catalog_builtin_type_name(name) {
+                return data_type.to_string();
+            }
+            continue;
+        }
+        let key = (candidate.clone(), name.clone());
+        if state.enums.contains_key(&key) || state.relations.contains_key(&key) {
+            owner = Some(candidate.clone());
+            break;
+        }
+    }
+    if !explicit_catalog && !catalog_checked && is_catalog_builtin_type_name(name) {
         return data_type.to_string();
     }
+    let Some(owner) = owner else {
+        return data_type.to_string();
+    };
     let array = if data_type.ends_with("[]") { "[]" } else { "" };
-    format!("{}.{}{array}", pg_quote_ident(schema), pg_quote_ident(name))
+    format!("{}.{}{array}", pg_quote_ident(&owner), pg_quote_ident(name))
 }
 
 pub(super) fn identity_key(key: &SchemaFunctionKey, schema: Option<&str>) -> String {

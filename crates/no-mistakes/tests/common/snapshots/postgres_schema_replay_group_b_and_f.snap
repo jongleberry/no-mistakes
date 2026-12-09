@@ -65,5 +65,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath"
       ]
     }
+  },
+  "opaque_and_excluded_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 3,
+          "message": "migrations/01_accounts.sql: table:public.subscriptions: table has column updated_at but no BEFORE UPDATE FOR EACH ROW trigger executing touch_timestamp()",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "CREATE TABLE subscriptions (id integer PRIMARY KEY, updated_at timestamptz);",
+          "target": "table:public.subscriptions"
+        },
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 5,
+          "message": "migrations/01_accounts.sql: function:public.account_label(): function body duplicates 1 other function(s) after normalizing names and literals: public.subscription_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION account_label() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;",
+          "target": "function:public.account_label()"
+        },
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 6,
+          "message": "migrations/01_accounts.sql: function:public.subscription_label(): function body duplicates 1 other function(s) after normalizing names and literals: public.account_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION subscription_label() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "function:public.subscription_label()"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schema evidence unavailable at unknown.sql:1: DROP TYPE CASCADE on an unknown type"
+      ]
+    }
   }
 }

@@ -25,16 +25,7 @@ pub(crate) fn prepare_rule_sql_facts(
     );
     let low_annotation = rule_ids.contains(&"postgres-require-query-annotation")
         && super::annotation_effort::low_requested(config)?;
-    let mut migration_plan = crate::codebase::check_facts::CheckFactPlan {
-        postgres_schema_catalog_paths: configured_schema_catalog_paths(config, rule_ids)?,
-        ..Default::default()
-    };
-    if rule_ids
-        .iter()
-        .any(|id| crate::codebase::rules::catalog_rule::uses_migration_objects(id))
-    {
-        super::super::configure_catalog_supplement_plan(config, &mut migration_plan, false)?;
-    }
+    let migration_plan = standalone_catalog_plan(config, rule_ids)?;
     let mut patterns = sql_patterns(config, rule_ids)?;
     patterns.extend(migration_plan.postgres_sql_include);
     patterns.sort();
@@ -148,6 +139,23 @@ pub(crate) fn prepare_rule_sql_facts(
             sources,
         ),
     )
+}
+
+fn standalone_catalog_plan(
+    config: &NoMistakesConfig,
+    rule_ids: &[&str],
+) -> Result<crate::codebase::check_facts::CheckFactPlan> {
+    let mut migration_plan = crate::codebase::check_facts::CheckFactPlan {
+        postgres_schema_catalog_paths: configured_schema_catalog_paths(config, rule_ids)?,
+        ..Default::default()
+    };
+    if rule_ids
+        .iter()
+        .any(|id| crate::codebase::rules::catalog_rule::uses_migration_objects(id))
+    {
+        super::super::configure_catalog_supplement_plan(config, &mut migration_plan, false)?;
+    }
+    Ok(migration_plan)
 }
 
 fn lock_helper_paths(

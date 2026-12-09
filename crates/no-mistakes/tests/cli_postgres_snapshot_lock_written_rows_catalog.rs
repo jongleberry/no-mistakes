@@ -181,11 +181,18 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
     );
     let report = assert_saved_fixture_report(
         "postgres_schema_replay_group_b_and_f",
-        &[(
-            "migration_only",
-            root.clone(),
-            root.join(".no-mistakes.yml"),
-        )],
+        &[
+            (
+                "migration_only",
+                root.clone(),
+                root.join(".no-mistakes.yml"),
+            ),
+            (
+                "opaque_and_excluded_catalog",
+                root.clone(),
+                root.join("opaque.yml"),
+            ),
+        ],
         &[],
         &[],
     );
@@ -216,4 +223,12 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
         .as_str()
         .unwrap()
         .contains("guard-exists-lock"));
+    let opaque_report = &report["opaque_and_excluded_catalog"]["report"];
+    assert!(opaque_report.get("incomplete").is_none(), "{opaque_report}");
+    let warnings = opaque_report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{opaque_report}");
+    assert!(
+        warnings[0].as_str().unwrap().contains("unknown.sql:1"),
+        "{opaque_report}"
+    );
 }

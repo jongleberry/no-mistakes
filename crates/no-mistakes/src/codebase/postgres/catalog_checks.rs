@@ -103,9 +103,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             || (live.is_none() && !scope::needs_saved_catalog(root, config, rule, files)?)
         {
             if options.schema_catalog_path.trim().is_empty() {
-                if let Some(warning) = (spec.warning_without_catalog)(rule) {
-                    reports.warnings.insert(warning.into());
-                }
+                reports.warn_without_catalog(rule, spec.warning_without_catalog);
             }
             continue;
         }

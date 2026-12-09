@@ -69,6 +69,14 @@ impl Reports {
         self.warnings.insert("postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env".into());
     }
 
+    pub(super) fn warn_without_catalog(
+        &mut self,
+        rule: &crate::config::v2::schema::RuleDef,
+        warn: fn(&crate::config::v2::schema::RuleDef) -> Option<&'static str>,
+    ) {
+        self.warnings.extend(warn(rule).map(str::to_owned));
+    }
+
     pub(super) fn skipped(&mut self, rule: &str) {
         self.warnings.insert(format!(
             "Skipped {rule}: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
@@ -164,11 +172,8 @@ pub(super) fn lock_evidence(
         && catalog.from_migrations()
         && !catalog.has_complete_row_security()
     {
-        if let Some(warning) = (crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule)
-            .warning_without_catalog)(rule)
-        {
-            reports.warnings.insert(warning.into());
-        }
+        let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
+        reports.warn_without_catalog(rule, spec.warning_without_catalog);
     }
 }
 

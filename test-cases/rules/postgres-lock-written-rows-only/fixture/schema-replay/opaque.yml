@@ -1,0 +1,14 @@
+version: 2
+postgresCatalog:
+  sqlInclude: [migrations/*.sql, unknown.sql]
+rules:
+  - rule: postgres-column-requires-trigger
+    scope: repository
+    include: [migrations/*.sql]
+    options:
+      schemaCatalogPath: excluded.json
+      requirements:
+        - column: updated_at
+          function: touch_timestamp
+  - rule: postgres-duplicate-function-body
+    scope: repository

@@ -26,6 +26,18 @@ impl SkippedCatalogObjects {
             && self.enums.is_empty()
     }
 
+    pub fn omits_tables(&self) -> bool {
+        !self.tables.is_empty()
+    }
+
+    pub fn omits_columns(&self) -> bool {
+        !self.columns.is_empty()
+    }
+
+    pub fn omits_functions(&self) -> bool {
+        !self.functions.is_empty()
+    }
+
     pub fn has_column(&self, table: &str, column: &str) -> bool {
         self.columns(table)
             .is_some_and(|columns| columns.contains(column))

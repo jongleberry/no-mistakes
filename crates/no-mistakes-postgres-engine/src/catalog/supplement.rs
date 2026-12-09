@@ -156,6 +156,10 @@ mod index_drift_tests;
 #[cfg(test)]
 mod projection_tests;
 #[cfg(test)]
+mod reconciliation_function_tests;
+#[cfg(test)]
 mod reconciliation_tests;
+#[cfg(test)]
+mod reconciliation_view_tests;
 #[cfg(test)]
 mod tests;

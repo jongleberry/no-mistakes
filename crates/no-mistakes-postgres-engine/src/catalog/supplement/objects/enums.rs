@@ -15,7 +15,7 @@ pub(super) fn reconcile(
     skipped_objects: &mut super::super::skip::SkippedObjects,
     overlay: &mut ObjectOverlay,
 ) {
-    let imported = imported_enums(state, sql.schema.as_deref());
+    let imported = imported_enums(state, scope);
     for ((owner, name), entry) in &state.enums {
         let imported = imported.contains(&(owner.clone(), name.clone()));
         if sql

@@ -4,6 +4,11 @@ use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInf
 
 mod function;
 pub use function::format_function_type;
+
+#[doc(hidden)]
+pub fn is_catalog_builtin_type_name(name: &str) -> bool {
+    crate::migration::pg_catalog_type_alias(name).is_some()
+}
 mod lookup;
 pub(super) use lookup::lookup_name;
 

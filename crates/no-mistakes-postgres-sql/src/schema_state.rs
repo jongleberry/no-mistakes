@@ -30,7 +30,7 @@ pub use objects::{
     SchemaPrimaryKey, SchemaRelation, SchemaSequence, SchemaUniqueConstraint,
 };
 #[doc(hidden)]
-pub use pg_type::format_function_type;
+pub use pg_type::{format_function_type, is_catalog_builtin_type_name};
 
 /// Replayed PostgreSQL schema state across ordered migration files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

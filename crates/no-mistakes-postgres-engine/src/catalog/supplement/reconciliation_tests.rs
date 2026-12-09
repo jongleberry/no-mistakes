@@ -406,9 +406,10 @@ fn observed_table_replacing_replayed_view_conflicts_and_projects_database_table(
 #[test]
 fn scoped_observation_reconciles_objects_in_a_multischema_projection() {
     let migration = "CREATE TYPE public.shared_state AS ENUM ('queued', 'done');
+        CREATE TYPE audit.event_state AS ENUM ('queued');
         CREATE FUNCTION public.use_shared_state(state shared_state) RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 1 $$;
         CREATE TABLE public.entries (state shared_state);
-        CREATE TABLE audit.entries (id bigint);";
+        CREATE TABLE audit.entries (id bigint, state audit.event_state);";
     let facts = extract_migration_facts(migration);
     let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
     let result = super::supplement_from_value(
@@ -439,7 +440,7 @@ fn scoped_observation_reconciles_objects_in_a_multischema_projection() {
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
     assert_eq!(catalog.functions().count(), 1);
-    assert_eq!(catalog.enums().count(), 1);
+    assert_eq!(catalog.enums().count(), 2);
 }
 
 #[test]
@@ -468,33 +469,4 @@ fn observed_function_keys_with_argument_names_match_by_identity() {
         "{:?}",
         result.conflicts
     );
-}
-
-#[test]
-fn changed_enum_literal_casts_in_a_view_still_conflict() {
-    let sql = "CREATE TYPE row_state_a AS ENUM ('queued');
-        CREATE TYPE row_state_b AS ENUM ('queued');
-        CREATE TABLE rows_tbl (id bigint, state row_state_a);
-        CREATE VIEW open_rows AS SELECT id FROM rows_tbl WHERE state <> 'queued'::row_state_a;";
-    let facts = extract_migration_facts(sql);
-    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
-    let result = super::supplement_from_value(
-        &state,
-        Some("public"),
-        serde_json::json!({
-            "formatVersion": 2,
-            "coverage": "complete",
-            "schema": "public",
-            "views": {
-                "open_rows": {
-                    "materialized": false,
-                    "definition": " SELECT id FROM rows_tbl WHERE state <> 'queued'::row_state_b"
-                }
-            }
-        }),
-    )
-    .unwrap();
-    assert!(result.conflicts.iter().any(|conflict| {
-        conflict.object == "view:public.open_rows" && conflict.field == "definition"
-    }));
 }

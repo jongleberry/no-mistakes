@@ -6,7 +6,6 @@ use crate::catalog::snapshot::{Snapshot, SnapshotTable, SnapshotView};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaRelation, SchemaRelationKind, SchemaState,
 };
-use std::collections::BTreeSet;
 
 pub(super) fn reconcile(
     state: &SchemaState,
@@ -17,7 +16,6 @@ pub(super) fn reconcile(
     skipped_objects: &mut super::super::skip::SkippedObjects,
     overlay: &mut ObjectOverlay,
 ) {
-    let enum_types = state.enums.keys().cloned().collect::<BTreeSet<_>>();
     for ((relation_schema, name), relation) in &state.relations {
         if !matches!(
             relation.kind,
@@ -69,7 +67,7 @@ pub(super) fn reconcile(
             );
         }
         if let Some(candidate) = candidate_view.as_ref() {
-            reconcile_view(relation, baseline, candidate, &enum_types, &mut context);
+            reconcile_view(relation, baseline, candidate, state, &mut context);
         }
         if start != context.conflicts_len() {
             skipped_objects.record_object("views", &key);
@@ -83,7 +81,7 @@ fn reconcile_view(
     relation: &SchemaRelation,
     baseline: &mut SnapshotView,
     candidate: &SnapshotView,
-    enum_types: &BTreeSet<(String, String)>,
+    state: &SchemaState,
     context: &mut Comparison<'_>,
 ) {
     let migration_kind = view_kind(baseline.materialized);
@@ -118,12 +116,12 @@ fn reconcile_view(
         &ViewDefinition {
             definition: &baseline.definition,
             schema: &relation.schema,
-            enum_types,
+            state,
         },
         &ViewDefinition {
             definition: &candidate.definition,
             schema: &relation.schema,
-            enum_types,
+            state,
         },
     );
     if baseline.columns.is_none() {

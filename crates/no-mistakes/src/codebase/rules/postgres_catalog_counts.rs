@@ -86,6 +86,19 @@ pub(crate) fn check_with_files_sources_and_facts(
     })
 }
 
+fn catalog_inputs_skipped(catalog: &SchemaCatalog, shape: &options::Shape) -> bool {
+    let skipped = catalog.skipped();
+    match &shape.kind {
+        options::Kind::TriggerCrossTableWrite | options::Kind::TriggerRowLock => {
+            skipped.omits_tables() || skipped.omits_functions()
+        }
+        options::Kind::TableColumns { .. } | options::Kind::ColumnName { .. } => {
+            skipped.omits_tables() || skipped.omits_columns()
+        }
+        _ => skipped.omits_tables(),
+    }
+}
+
 fn compare(
     root: &Path,
     sources: &SourceStore,
@@ -99,7 +112,7 @@ fn compare(
         let before = previous.remove(&shape.name).unwrap_or_default();
         let after = match sql_counts::objects(root, sql, &shape) {
             Some(objects) => objects,
-            None if !catalog.skipped().is_empty() => continue,
+            None if catalog_inputs_skipped(catalog, &shape) => continue,
             None => count::objects(catalog, &shape)?,
         };
         let message = match after.len().cmp(&before.len()) {
@@ -148,3 +161,6 @@ fn compare(
     }));
     Ok(findings)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

@@ -90,6 +90,12 @@ fn exported_arrow_function_owns_its_http_call() {
 }
 
 #[test]
+fn namespace_member_does_not_borrow_a_top_level_export_name() {
+    let specs = selected(&plan_changed("backend/ns.ts"));
+    assert!(specs.contains(&"e2e/ns-load.spec.ts".to_string()));
+}
+
+#[test]
 fn unanalyzable_importers_stay_selected() {
     let selected = selected(&plan_changed("backend/account.ts"));
     for spec in [

@@ -52,10 +52,11 @@ pub(super) fn collect(
         .map(|(fetch, owner)| {
             if fetch.path.starts_with('/') && !fetch.path.starts_with("//") {
                 let owner = owner.and_then(|(name, symbol)| {
-                    scoping
-                        .get_resolved_reference_ids(symbol)
-                        .is_empty()
-                        .then_some(name)
+                    // Only a module-scope binding can be the exported function;
+                    // a namespace member of the same name is a different binding.
+                    (scoping.symbol_scope_id(symbol) == scoping.root_scope_id()
+                        && scoping.get_resolved_reference_ids(symbol).is_empty())
+                    .then_some(name)
                 });
                 ProjectHttpCall::Route {
                     method: fetch.method,

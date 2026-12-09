@@ -114,6 +114,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": [
         "PostgreSQL catalog conflict index:public.archived_orders.archive_key (structure), schema.sql:3: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict table:public.bounded_events (defaultOnly), schema.sql:20: migration value [redacted], catalog value [redacted]",
         "PostgreSQL catalog conflict table:public.inherited_orders (relationKind), schema.sql:9: migration value \"table\", catalog value null",
         "PostgreSQL catalog conflict table:public.local_items (relationKind), schema.sql:15: migration value \"table\", catalog value null",
         "PostgreSQL catalog conflict table:public.named_indexes (relationKind), schema.sql:11: migration value \"table\", catalog value null",

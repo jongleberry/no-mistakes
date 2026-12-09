@@ -17,3 +17,6 @@ CREATE TABLE remote_refs (external_id text REFERENCES shared.orders);
 
 CREATE TABLE range_events (id integer) PARTITION BY RANGE (id);
 CREATE TABLE range_events_default PARTITION OF range_events DEFAULT;
+CREATE TABLE bounded_events (id integer) PARTITION BY RANGE (id);
+CREATE TABLE bounded_events_default PARTITION OF bounded_events DEFAULT;
+CREATE TABLE bounded_events_january PARTITION OF bounded_events FOR VALUES FROM (1) TO (32);

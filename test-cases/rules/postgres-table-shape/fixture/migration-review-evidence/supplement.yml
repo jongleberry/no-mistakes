@@ -36,7 +36,7 @@ rules:
           tablePattern: '^archived_orders$'
           requiredColumns: [{name: created_at}]
         - name: retention
-          tablePattern: '^range_events$'
+          tablePattern: '^(range|bounded)_events$'
           matchDefaultOnlyRangePartition: true
           requiredColumns: [{name: created_at}]
       allow:

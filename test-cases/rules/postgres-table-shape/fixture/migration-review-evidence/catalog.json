@@ -15,6 +15,11 @@
       "relationKind": "partitioned table",
       "columns": { "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 } },
       "physicalPartition": { "key": "RANGE (id)", "defaultOnly": true }
+    },
+    "bounded_events": {
+      "relationKind": "partitioned table",
+      "columns": { "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 } },
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": true }
     }
   },
   "views": {

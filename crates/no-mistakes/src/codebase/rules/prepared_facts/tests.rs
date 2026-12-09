@@ -164,3 +164,51 @@ fn coverage_gap_prepared_rule_errors() {
         "file selection must reject the application include"
     );
 }
+
+#[test]
+fn standalone_schema_rules_replay_migrations_without_a_saved_catalog() {
+    use crate::codebase::rules::{
+        postgres_column_requires_trigger, postgres_duplicate_function_body,
+        postgres_lock_written_rows_only, postgres_materialized_view_shape,
+    };
+
+    let root = crate::test_support::rule_fixture_root("postgres-lock-written-rows-only")
+        .join("schema-replay");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let files =
+        crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+    type Check =
+        fn(&Path, &NoMistakesConfig, &[PathBuf]) -> anyhow::Result<Vec<super::RuleFinding>>;
+    let cases: [(Check, &str, usize); 4] = [
+        (
+            postgres_column_requires_trigger::check_with_files,
+            "migrations/01_accounts.sql",
+            3,
+        ),
+        (
+            postgres_duplicate_function_body::check_with_files,
+            "migrations/01_accounts.sql",
+            5,
+        ),
+        (
+            postgres_materialized_view_shape::check_with_files,
+            "migrations/01_accounts.sql",
+            18,
+        ),
+        (
+            postgres_lock_written_rows_only::check_with_files,
+            "query.ts",
+            11,
+        ),
+    ];
+    for (check, file, line) in cases {
+        let findings = check(&root, &config, &files).unwrap();
+        assert!(
+            findings
+                .iter()
+                .any(|finding| finding.file == file && finding.line == line),
+            "missing finding at {file}:{line}: {findings:?}"
+        );
+    }
+}

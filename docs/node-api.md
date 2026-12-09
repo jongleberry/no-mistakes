@@ -1382,7 +1382,7 @@ string list. Repeated names are deduplicated; names must be nonempty. These
 property names leave same-spelled local executor bindings unchanged.
 Configured factory bindings support `const`, `using`, and `await using`.
 The lock rule uses migration replay for schema relationships and trigger writes.
-Select migrations with `PostgresLockWrittenRowsOnlyOptions.sqlInclude`. A saved
+Select migrations with project PostgreSQL `sqlInclude` or `postgresCatalog.sqlInclude`. A saved
 `schemaCatalogPath` or live `connectionEnv` can supply missing row-security
 evidence. The routine, required-trigger, and materialized-view rules use the
 same migration inputs in `check()` and `analyzeProject()`.

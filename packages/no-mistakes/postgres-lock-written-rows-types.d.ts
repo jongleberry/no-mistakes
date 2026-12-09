@@ -57,7 +57,7 @@ export interface PostgresLockWrittenRowsOnlyOptions {
   executorOptionProperties?: string[];
   /** Optional root-relative catalog supplement for schema evidence. */
   schemaCatalogPath?: string;
-  /** SQL migration globs for schema evidence and PL/pgSQL trigger checks. */
+  /** SQL globs for PL/pgSQL trigger checks. Narrows an inherited project migration scope. */
   sqlInclude?: string[];
   /** Adds routing property names to executorOptionProperties. Empty by default. */
   executorOptions?: PostgresLockWrittenRowsExecutorOption[];

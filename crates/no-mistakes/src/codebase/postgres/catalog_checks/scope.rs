@@ -106,13 +106,14 @@ pub(super) fn migration_scope(
     rule: &RuleDef,
     input: &RuleInput,
 ) -> Vec<String> {
-    let mut patterns = if input.sql_include_locked
-        || (crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
-            && input
-                .sql_include
-                .as_ref()
-                .is_some_and(|patterns| !patterns.is_empty()))
-    {
+    use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
+    let rule_selects_migrations = catalog_rule_spec(&rule.rule).coverage
+        == CatalogCoverageRequirement::MigrationObjects
+        && input
+            .sql_include
+            .as_ref()
+            .is_some_and(|patterns| !patterns.is_empty());
+    let mut patterns = if input.sql_include_locked || rule_selects_migrations {
         input.sql_include.clone().unwrap_or_default()
     } else {
         let scopes = rule

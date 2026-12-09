@@ -1,4 +1,5 @@
 use super::*;
+mod shape;
 use no_mistakes_postgres_engine::catalog::supplement::{
     load_saved_projection, SavedCatalogProjection,
 };
@@ -28,6 +29,9 @@ pub(super) fn project(
     input: ProjectInput<'_>,
     reports: &mut Reports,
 ) -> Result<Option<Projection>> {
+    if scope.shape {
+        return shape::project_shape(state, scope, input, reports);
+    }
     let ProjectInput {
         root,
         sources,

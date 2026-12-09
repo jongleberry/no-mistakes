@@ -26,6 +26,7 @@ mod state;
 use report::Reports;
 use scope::{applications, projection_scope, RuleInput};
 pub use scope::{configure_catalog_supplement_plan, has_migration_scope};
+pub(crate) use scope::is_shape_rule;
 
 mod inputs;
 pub use inputs::{CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest};
@@ -52,6 +53,7 @@ struct Evidence {
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Scope {
     migrations: Vec<String>,
+    shape: bool,
     path: String,
 }
 
@@ -100,7 +102,9 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         let options: RuleInput = rule.try_rule_options()?;
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
         let migrations = scope::migration_scope(config, rule, &options);
-        if !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty())
+        let has_shape_migrations = is_shape_rule(&rule.rule) && !migrations.is_empty();
+        if (!has_shape_migrations
+            && !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty()))
             || (live.is_none() && !scope::needs_saved_catalog(root, config, rule, files)?)
         {
             if options.schema_catalog_path.trim().is_empty() {

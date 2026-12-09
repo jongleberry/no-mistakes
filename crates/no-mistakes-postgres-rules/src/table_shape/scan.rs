@@ -3,6 +3,7 @@ use super::RULE_ID;
 use anyhow::{Context, Result};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
+use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod duplicate_columns;
@@ -68,6 +69,8 @@ fn scan(
         }
         for shape in &compiled.shapes {
             if matches_shape(shape, table)
+                && (!shape.match_default_only_range_partition
+                    || catalog.shape_inventory_complete(Category::Partitions))
                 && partitions::matches(
                     &mut findings,
                     &compiled.schema_catalog_path,

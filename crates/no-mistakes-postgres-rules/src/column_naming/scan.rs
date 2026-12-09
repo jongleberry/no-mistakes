@@ -5,6 +5,7 @@ use super::require::require_text;
 use super::reserved::reserved_texts;
 use super::singular::join_or;
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
@@ -47,6 +48,11 @@ fn column_texts(
         texts.push(text);
     }
     texts.extend(foreign_key_texts(column, table, compiled));
+    if !catalog.shape_category_known(&table.name, Category::Constraints)
+        || (compiled.follow && !catalog.shape_inventory_complete(Category::Constraints))
+    {
+        return texts;
+    }
     let reserved = reserved_texts(column, table, catalog, compiled);
     let reserved_hit = !reserved.is_empty();
     texts.extend(reserved);

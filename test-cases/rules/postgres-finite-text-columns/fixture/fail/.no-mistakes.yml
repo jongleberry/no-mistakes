@@ -1,5 +1,6 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-finite-text-columns
     scope: repository
-    options:
-      schemaCatalogPath: schema.json

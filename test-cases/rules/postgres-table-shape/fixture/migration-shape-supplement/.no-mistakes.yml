@@ -1,0 +1,20 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+  conflictTreatment: database
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      typeRules:
+        - types: [boolean]
+          namePattern: '^is_'
+  - rule: postgres-column-check-constraints
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      columns:
+        - pattern: '*_count'
+          types: [integer]
+          require: non-negative

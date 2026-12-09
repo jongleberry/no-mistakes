@@ -19,7 +19,11 @@ fn load_options(path: &Path) -> (Options, Option<String>) {
     let yaml: serde_yaml::Value =
         serde_yaml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let rule = &yaml["rules"][0];
-    let options: Options = serde_yaml::from_value(rule["options"].clone()).unwrap();
+    let mut options = rule["options"].clone();
+    if !yaml["postgresCatalog"].is_null() {
+        options["schemaCatalogPath"] = "schema.json".into();
+    }
+    let options: Options = serde_yaml::from_value(options).unwrap();
     let message = rule["message"].as_str().map(str::to_string);
     (options, message)
 }

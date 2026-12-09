@@ -9,11 +9,23 @@ patterns, foreign-key target names, reserved suffixes, and required foreign
 keys. A name should say what the column holds: timestamps end in `_at`, a
 boolean reads as a predicate, and a foreign key names its target.
 
-With only `schemaCatalogPath` set, the rule reports nothing. Migration SQL can
+With only the migration scope configured, the rule reports nothing. Migration SQL can
 also supply schema facts; a saved catalog or live database can supplement them.
 Type rules,
 foreign-key checks, forbidden names, and `requireForeignKey` stay off until
 configured. There is no built-in table or column list.
+
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
 
 ```yaml
 rules:
@@ -80,16 +92,10 @@ skipped by that check. Tables matching `ignoreTablePatterns` are not checked.
 
 ## Options and defaults
 
-`schemaCatalogPath` or a live connection (`check --connection-env <NAME>` or the
-Node API `connectionEnv`) supplies catalog evidence; when saved,
-`schemaCatalogPath` names a catalog generated with
-[`no-mistakes postgres catalog`](../docs/cli/postgres.md) and supplements migration
-facts. Migration SQL is selected through root `postgresCatalog.sqlInclude` or
-project PostgreSQL `sqlInclude`. With a migration scope and no catalog, the rule
-runs on available migration evidence or skips with a warning; with neither a
-catalog nor a migration scope, omitting `schemaCatalogPath` is a configuration
-error (exit 2). The shared
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 describes unavailable-input skips. `typeRules`,
 `nameTypeRules`, `ignoreTablePatterns`, `forbiddenColumnNames`, and `allow`
 default to `[]`. `skipGeneratedColumns` defaults to `false`.
@@ -196,13 +202,18 @@ entry when it no longer matches a finding or a column.
 
 ### Effort
 
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. The rule reads the schema produced by migration replay.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+When replay leaves facts unknown, the rule skips the checks that depend on them and reports a warning. A saved catalog or live connection can supply those facts.
 
 ## Suppression
+
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-column-naming` or
+`-- no-mistakes-disable-next-line postgres-column-naming`. A file-level directive
+suppresses findings anchored to that migration.
 
 Schema snapshots accept strict JSON plus JSONC comments. Column findings use
 the line where that column is declared, so line and next-line directives can

@@ -52,8 +52,8 @@ rule uses the same YAML configuration and report fields in CLI `check`,
 Node `check()`, and `analyzeProject()` check reports.
 `PostgresExplainWriteRollbackOptions` names its YAML options.
 
-[`postgres-catalog-counts`](rules/postgres-catalog-counts.md) uses the configured
-catalog and baseline file in async `check()` and `analyzeProject()` check reports.
+[`postgres-catalog-counts`](rules/postgres-catalog-counts.md) uses replayed
+migrations and the configured counts baseline file in async `check()` and `analyzeProject()` check reports.
 Use the exported `PostgresCatalogCountsOptions` type to author rule options.
 
 The opt-in [`postgres-lock-reason`](rules/postgres-lock-reason.md) rule also

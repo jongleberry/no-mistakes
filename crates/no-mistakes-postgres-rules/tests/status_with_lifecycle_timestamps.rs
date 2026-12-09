@@ -37,7 +37,10 @@ fn compile_from_file(path: &Path) -> Compiled {
     let raw = std::fs::read_to_string(path).unwrap();
     let doc: RuleDoc = serde_yaml::from_str(&raw).unwrap();
     let rule = &doc.rules[0];
-    let options: Options = serde_yaml::from_value(rule.options.clone()).unwrap();
+    let mut options: Options = serde_yaml::from_value(rule.options.clone()).unwrap();
+    if options.schema_catalog_path.is_empty() {
+        options.schema_catalog_path = "schema.json".into();
+    }
     compile_options(&options, rule.message.clone()).unwrap()
 }
 

@@ -4,7 +4,7 @@
 
 ## Why and when
 
-Use this rule when a schema snapshot is the source of truth for column names.
+Use this rule when migration replay is the source of truth for column names.
 It catches a timestamp named `due`, a boolean named `active`, a foreign key
 named `item_id` that points at `articles`, and a `uuid` column named
 `reviewer_user_id` that has no foreign key. Deliberate exceptions stay in

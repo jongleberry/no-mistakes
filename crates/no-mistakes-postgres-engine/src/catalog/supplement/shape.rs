@@ -1,0 +1,128 @@
+use super::{build, coverage, CatalogSupplement, SchemaCatalog};
+use crate::catalog::from_state::{format_relation_key, snapshot_from_state};
+use crate::catalog::names::split_key;
+use crate::catalog::snapshot::SnapshotTable;
+use anyhow::Result;
+use no_mistakes_postgres_sql::{
+    SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelationKind, SchemaState,
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Reuse the rule-facing schema adapter, including authored index and routine
+/// definitions, with observed fields used only where replay lost evidence.
+pub fn migration_shape_projection(
+    state: &SchemaState,
+    schema: Option<&str>,
+    supplement: Option<&CatalogSupplement>,
+) -> Result<SchemaCatalog> {
+    let schema = supplement.map_or(schema, |input| input.sql.schema.as_deref());
+    let mut shape = snapshot_from_state(state, schema);
+    let empty = BTreeMap::new();
+    let resolved = supplement.map_or(&empty, |input| &input.resolved);
+    for (key, relation) in &state.relations {
+        let name = format_relation_key(&key.0, &key.1, schema);
+        if schema.is_some_and(|scope| scope != key.0) || relation.temporary {
+            continue;
+        }
+        if let Some((table, observed)) = shape
+            .tables
+            .get_mut(&name)
+            .zip(supplement.and_then(|input| input.sql.tables.get(&name)))
+        {
+            for category in resolved.get(key).into_iter().flatten().copied() {
+                if !relation.coverage.category(category).is_proven() {
+                    fill(table, observed, category);
+                }
+            }
+        }
+    }
+
+    let mut supplemental_tables = BTreeMap::new();
+    if let Some(input) = supplement {
+        for (name, table) in &input.sql.tables {
+            let (owner, bare) = split_key(name);
+            let key = (
+                owner
+                    .or_else(|| schema.map(str::to_owned))
+                    .unwrap_or_else(|| "public".into()),
+                bare,
+            );
+            if state.relations.contains_key(&key) || state.dropped_tables.contains_key(&key) {
+                continue;
+            }
+            let unknown = state.opaque_statements.iter().find(|statement| {
+                statement
+                    .target
+                    .as_ref()
+                    .is_none_or(|target| *target == key)
+                    && statement.categories.len() == Category::ALL.len()
+            });
+            if let Some(statement) = unknown {
+                shape.tables.insert(name.clone(), table.clone());
+                supplemental_tables.insert(
+                    name.clone(),
+                    SchemaProvenance::new(&statement.file, statement.line),
+                );
+            }
+        }
+    }
+
+    let incomplete = Category::ALL
+        .into_iter()
+        .filter(|category| {
+            state.opaque_statements.iter().any(|statement| {
+                coverage::opaque_in_scope(statement, schema)
+                    && statement.categories.contains(category)
+                    && !supplement.is_some_and(|input| input.resolves_statement(statement))
+            }) || state.relations.iter().any(|(key, relation)| {
+                !relation.temporary
+                    && matches!(
+                        relation.kind,
+                        SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
+                    )
+                    && schema.is_none_or(|scope| scope == key.0)
+                    && !relation.coverage.category(*category).is_proven()
+                    && !resolved.get(key).is_some_and(|set| set.contains(category))
+            })
+        })
+        .collect::<BTreeSet<_>>();
+    if !incomplete.is_empty() {
+        shape.coverage = super::CatalogCoverage::Partial;
+    }
+    Ok(
+        build::from_snapshot("<migration-schema>", shape)?.with_migration_locations(
+            state,
+            resolved,
+            incomplete,
+            &supplemental_tables,
+        ),
+    )
+}
+
+fn fill(target: &mut SnapshotTable, observed: &SnapshotTable, category: Category) {
+    match category {
+        Category::Columns => target.columns.clone_from(&observed.columns),
+        Category::Constraints => {
+            target.primary_key.clone_from(&observed.primary_key);
+            target.foreign_keys.clone_from(&observed.foreign_keys);
+            target
+                .check_constraints
+                .clone_from(&observed.check_constraints);
+            target
+                .unique_constraints
+                .clone_from(&observed.unique_constraints);
+        }
+        Category::Indexes => target.indexes.clone_from(&observed.indexes),
+        Category::Triggers => target.triggers.clone_from(&observed.triggers),
+        Category::Partitions => {
+            target.partition_of.clone_from(&observed.partition_of);
+            target.inherited_from.clone_from(&observed.inherited_from);
+            target.has_descendants = observed.has_descendants;
+            target.omitted_partition_leaves = observed.omitted_partition_leaves;
+            target
+                .physical_partition
+                .clone_from(&observed.physical_partition);
+        }
+        Category::Rls => {}
+    }
+}

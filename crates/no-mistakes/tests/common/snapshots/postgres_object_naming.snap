@@ -211,11 +211,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "schema.sql",
           "line": 1,
-          "message": "schema.json: table:invoice_line: table name must end in a plural word; \"line\" is singular",
+          "message": "schema.sql: table:invoice_line: table name must end in a plural word; \"line\" is singular",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE invoice_line (",
           "target": "table:invoice_line"
         }
       ],

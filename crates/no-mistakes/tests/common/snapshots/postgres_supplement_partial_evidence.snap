@@ -50,11 +50,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "incomplete-columns.json",
-          "line": 1,
-          "message": "incomplete-columns.json: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
-          "sourceLine": "{",
+          "sourceLine": "\"sqlName\" text",
           "target": "column:accounts.sqlName"
         },
         {
@@ -68,7 +68,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": [
         "PostgreSQL catalog conflict table:public.account_archive (relationKind), 01_accounts.sql:5: migration value \"table\", catalog value null",
-        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable",
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable"
       ]
     }
@@ -92,7 +92,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Could not use PostgreSQL schema supplement ordering-with-migrations.json: schema catalog ordering-with-migrations.json has incompatible coverage or schema scope; regenerate it with `no-mistakes postgres catalog`",
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }
   },

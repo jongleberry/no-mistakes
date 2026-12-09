@@ -12,6 +12,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: column:public.accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"sqlName\" text",
+          "target": "column:public.accounts.sqlName"
+        },
+        {
           "file": "excluded-catalog-query.sql",
           "line": 1,
           "message": "excluded-catalog-query.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -20,7 +28,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "offset"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
     }
   }
 }

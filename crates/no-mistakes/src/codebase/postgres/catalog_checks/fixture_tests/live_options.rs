@@ -58,7 +58,7 @@ fn grouping_with_migration_scope_is_prepared_without_saved_catalog() {
 }
 
 #[test]
-fn trigger_function_naming_alone_warns_without_function_inventory() {
+fn trigger_function_naming_can_use_migration_inventory() {
     let root = root();
     let sql = fixture("01_accounts.sql");
     let sources = source_store_for_files(std::slice::from_ref(&sql));
@@ -87,14 +87,13 @@ fn trigger_function_naming_alone_warns_without_function_inventory() {
     })
     .unwrap()
     .unwrap();
-    let matching: Vec<_> = result
-        .warnings
-        .iter()
-        .filter(|warning| {
-            warning.contains(
-                "postgres-object-naming cannot inspect function names from migration replay",
-            )
-        })
-        .collect();
-    assert_eq!(matching.len(), 1, "{:?}", result.warnings);
+    assert!(result.config.rules[0].enabled);
+    assert!(
+        result
+            .warnings
+            .iter()
+            .all(|warning| !warning.contains("function names")),
+        "{:?}",
+        result.warnings
+    );
 }

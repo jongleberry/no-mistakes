@@ -244,11 +244,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"bookmarks\": {",
+          "sourceLine": "CREATE TABLE bookmarks (",
           "target": "table:bookmarks"
         }
       ],
@@ -353,11 +353,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 14,
-          "message": "schema.json: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"bookmarks\": {",
+          "sourceLine": "CREATE TABLE bookmarks (",
           "target": "table:bookmarks"
         }
       ],

@@ -33,8 +33,12 @@ fn config_path(name: &str) -> PathBuf {
 
 fn compile_from_file(path: &Path) -> Compiled {
     let raw = std::fs::read_to_string(path).unwrap();
-    let doc: RuleDoc = serde_yaml::from_str(&raw).unwrap();
-    let options: Options = serde_yaml::from_value(doc.rules[0].options.clone()).unwrap();
+    let mut doc: RuleDoc = serde_yaml::from_str(&raw).unwrap();
+    let raw = &mut doc.rules[0].options;
+    if raw["schemaCatalogPath"].is_null() {
+        raw["schemaCatalogPath"] = "schema.json".into();
+    }
+    let options: Options = serde_yaml::from_value(raw.clone()).unwrap();
     compile_options(&options).unwrap()
 }
 

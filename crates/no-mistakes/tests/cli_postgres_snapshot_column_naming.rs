@@ -349,7 +349,12 @@ fn postgres_column_naming_check_json_snapshot() {
         } else {
             rules_path(rule, "fixture", root)
         };
-        (label, fixture, rules_path(rule, "configs", config))
+        let config = if root.ends_with("-disable") {
+            fixture.join(".no-mistakes.yml")
+        } else {
+            rules_path(rule, "configs", config)
+        };
+        (label, fixture, config)
     });
     assert_saved_fixture("postgres_column_naming", &cases);
 }

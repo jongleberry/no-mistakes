@@ -113,9 +113,13 @@ fn compare(
     let mut findings = Vec::new();
     for shape in configured.shapes {
         let before = previous.remove(&shape.name).unwrap_or_default();
-        let after = match sql_counts::objects(root, sql, &shape) {
+        let sql_objects = sql_counts::objects(root, sql, &shape);
+        let sql_shape = sql_objects.is_some();
+        let after = match sql_objects {
             Some(objects) => objects,
-            None if catalog_inputs_skipped(catalog, &shape) => continue,
+            None if catalog_inputs_skipped(catalog, &shape) || !count::complete(catalog, &shape) => {
+                continue;
+            }
             None => count::objects(catalog, &shape)?,
         };
         let message = match after.len().cmp(&before.len()) {
@@ -141,10 +145,18 @@ fn compare(
             ),
             std::cmp::Ordering::Equal => continue,
         };
+        let location = if sql_shape {
+            after.difference(&before).find_map(|object| sql_counts::location(object))
+        } else {
+            count::location(catalog, &shape, after.difference(&before))
+        };
+        let (file, line) = location
+            .or_else(|| catalog.migration_anchor().map(|origin| (origin.file.clone(), origin.line)))
+            .unwrap_or_else(|| (configured.schema_catalog_path.clone(), 1));
         findings.push(RuleFinding {
             rule: RULE_ID.to_string(),
-            file: configured.schema_catalog_path.clone(),
-            line: 1,
+            file,
+            line,
             message: format!("{}: {message}", shape.name),
             import: None,
             target: Some(shape.name),
@@ -154,7 +166,11 @@ fn compare(
     }
     findings.extend(previous.into_keys().map(|name| RuleFinding {
         rule: RULE_ID.to_string(),
-        file: configured.schema_catalog_path.clone(),
+        file: if catalog.migration_anchor().is_some() {
+            crate::codebase::ts_source::relative_slash_path(root, &root.join(&configured.baseline_file))
+        } else {
+            configured.schema_catalog_path.clone()
+        },
         line: 1,
         message: format!("Baseline shape {name} is no longer configured. Restore the shape or remove its baseline entry."),
         import: None,

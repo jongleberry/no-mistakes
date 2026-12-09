@@ -76,14 +76,14 @@ fn postgres_finite_text_columns_json_has_rule_id() {
 }
 
 #[test]
-fn postgres_finite_text_columns_cli_honors_jsonc_suppression_directives() {
-    for scenario in ["line-disable", "next-line-disable", "file-disable"] {
-        let root = fixture(scenario);
-        let out = check(&root, false);
-        assert!(
-            out.status.success(),
-            "fixture {scenario} should suppress its finding: {}",
-            stdout(&out)
-        );
+fn postgres_finite_text_columns_cli_honors_sql_suppression_directives() {
+    for scenario in ["line-disable", "next-line-disable"] {
+        let out = check(&fixture(scenario), false);
+        let output = stdout(&out);
+        assert_eq!(out.status.code(), Some(1), "{scenario}: {output}");
+        assert!(output.contains("column:invoices.state"), "{output}");
+        assert!(!output.contains("column:invoices.status"), "{output}");
     }
+    let out = check(&fixture("file-disable"), false);
+    assert!(out.status.success(), "{}", stdout(&out));
 }

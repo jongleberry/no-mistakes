@@ -4,8 +4,11 @@ use serde::Deserialize;
 use std::path::Path;
 mod plan;
 mod projection;
+mod shape_rules;
 pub use plan::configure_catalog_supplement_plan;
 pub(super) use projection::projection_scope;
+pub(super) use shape_rules::report_incomplete;
+pub(crate) use shape_rules::is_shape_rule;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

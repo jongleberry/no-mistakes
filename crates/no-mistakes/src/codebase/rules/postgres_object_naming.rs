@@ -61,11 +61,14 @@ pub(crate) fn check_with_files_sources_and_facts(
             "plural.ignorePatterns",
             ignore_patterns.len(),
         );
-        let evaluation = evaluate(catalog, &compiled, facts.catalog_report_path(catalog_path));
+        let path = facts.catalog_report_path(catalog_path);
+        let evaluation = evaluate(catalog, &compiled, path);
         audit
             .usage
             .suppress(evaluation.used_plural_ignore_patterns.into_iter());
-        findings.extend(evaluation.findings);
+        findings.extend(super::catalog_rule::locate_shape_findings(
+            root, config, rule, catalog, path, evaluation.findings,
+        )?);
         findings.extend(audit.finish(
             |_| {
                 options.plural_enabled()

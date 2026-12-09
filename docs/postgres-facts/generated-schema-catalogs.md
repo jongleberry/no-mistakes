@@ -52,6 +52,14 @@ reason. The report marks unmatched entries as stale. The treatment option applie
 to allowed conflicts and conflicts permitted by `warn`. See
 [configuration](../configuration/README.md#postgresql-catalog-supplements).
 
+The PostgreSQL shape and naming rules use proven SQL facts under every conflict
+treatment. Catalog conflicts are still reported according to
+`--catalog-conflicts`. These rules can run with only
+`postgresCatalog.sqlInclude` or `projects.<name>.postgres.sqlInclude` configured.
+They anchor object findings to the defining migration, so SQL suppression
+comments apply. If a saved supplement is missing, invalid, or incompatible,
+they warn and use migration evidence.
+
 Checks skip work that requires unavailable database facts. Each affected check
 emits one warning naming the input that would enable it. This includes index validity and readiness or row-security
 state that cannot be proved from the selected SQL. A supplement can resolve only

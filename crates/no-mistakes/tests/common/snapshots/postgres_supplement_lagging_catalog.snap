@@ -12,18 +12,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".no-mistakes/catalog-projections/0.json",
+          "file": "lagging-01-accounts.sql",
           "line": 1,
-          "message": ".no-mistakes/catalog-projections/0.json: table:accounts: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
-          "rule": "postgres-required-comments",
+          "message": "lagging-01-accounts.sql: table:accounts: (shape require-pk) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.accounts (id integer NOT NULL);",
           "target": "table:accounts"
         },
         {
-          "file": "lagging-catalog.json",
+          "file": "lagging-01-accounts.sql",
           "line": 1,
-          "message": "lagging-catalog.json: table:accounts: (shape require-pk) table has no primary key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "message": "lagging-01-accounts.sql: table:accounts: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.accounts (id integer NOT NULL);",
           "target": "table:accounts"
         }
       ],
@@ -40,26 +41,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".no-mistakes/catalog-projections/1-catalogued.json",
+          "file": "lagging-01-accounts.sql",
           "line": 1,
-          "message": ".no-mistakes/catalog-projections/1-catalogued.json: table:accounts: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
-          "rule": "postgres-required-comments",
+          "message": "lagging-01-accounts.sql: table:accounts: (shape require-pk) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.accounts (id integer NOT NULL);",
           "target": "table:accounts"
         },
         {
-          "file": "lagging-catalog.json",
+          "file": "lagging-01-accounts.sql",
           "line": 1,
-          "message": "lagging-catalog.json: table:accounts: (shape require-pk) table has no primary key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "message": "lagging-01-accounts.sql: table:accounts: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.accounts (id integer NOT NULL);",
           "target": "table:accounts"
+        },
+        {
+          "file": "lagging-02-uncatalogued.sql",
+          "line": 1,
+          "message": "lagging-02-uncatalogued.sql: table:invoices: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.invoices (id integer NOT NULL);",
+          "target": "table:invoices"
+        },
+        {
+          "file": "lagging-03-opaque.sql",
+          "line": 1,
+          "message": "lagging-03-opaque.sql: table:opaque_notes: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.opaque_notes AS SELECT id FROM public.accounts;",
+          "target": "table:opaque_notes"
         }
       ],
       "warnings": [
         "PostgreSQL catalog conflict table:public.invoices (relationKind), lagging-02-uncatalogued.sql:1: migration value \"table\", catalog value null",
         "PostgreSQL catalog conflict table:public.opaque_notes (relationKind), lagging-03-opaque.sql:1: migration value \"table\", catalog value null",
-        "postgres-required-comments checked catalogued PostgreSQL objects and skipped uncatalogued migration objects; regenerate the schema catalog or supply --connection-env",
-        "postgres-table-shape checked catalogued PostgreSQL objects and skipped uncatalogued migration objects; regenerate the schema catalog or supply --connection-env"
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }
   },
@@ -73,25 +91,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".no-mistakes/catalog-projections/1-catalogued.json",
+          "file": "lagging-01-accounts.sql",
           "line": 1,
-          "message": ".no-mistakes/catalog-projections/1-catalogued.json: table:accounts: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
-          "rule": "postgres-required-comments",
+          "message": "lagging-01-accounts.sql: table:accounts: (shape require-pk) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.accounts (id integer NOT NULL);",
           "target": "table:accounts"
         },
         {
-          "file": "lagging-catalog.json",
+          "file": "lagging-01-accounts.sql",
           "line": 1,
-          "message": "lagging-catalog.json: table:accounts: (shape require-pk) table has no primary key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "message": "lagging-01-accounts.sql: table:accounts: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.accounts (id integer NOT NULL);",
           "target": "table:accounts"
+        },
+        {
+          "file": "lagging-02-uncatalogued.sql",
+          "line": 1,
+          "message": "lagging-02-uncatalogued.sql: table:invoices: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE public.invoices (id integer NOT NULL);",
+          "target": "table:invoices"
         }
       ],
       "warnings": [
-        "PostgreSQL catalog conflict table:public.invoices (relationKind), lagging-02-uncatalogued.sql:1: migration value \"table\", catalog value null",
-        "postgres-required-comments checked catalogued PostgreSQL objects and skipped uncatalogued migration objects; regenerate the schema catalog or supply --connection-env",
-        "postgres-table-shape checked catalogued PostgreSQL objects and skipped uncatalogued migration objects; regenerate the schema catalog or supply --connection-env"
+        "PostgreSQL catalog conflict table:public.invoices (relationKind), lagging-02-uncatalogued.sql:1: migration value \"table\", catalog value null"
       ]
     }
   }

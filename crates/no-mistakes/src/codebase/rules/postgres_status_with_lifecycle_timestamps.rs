@@ -27,7 +27,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         compiled.schema_catalog_path = facts
             .catalog_report_path(&compiled.schema_catalog_path)
             .into();
-        findings.extend(evaluate(&compiled, catalog));
+        findings.extend(super::catalog_rule::locate_shape_findings(
+            root, config, rule, catalog, &compiled.schema_catalog_path, evaluate(&compiled, catalog),
+        )?);
     }
     super::sort_findings(&mut findings);
     Ok(findings)

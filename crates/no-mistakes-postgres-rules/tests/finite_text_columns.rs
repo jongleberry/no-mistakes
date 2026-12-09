@@ -10,7 +10,11 @@ fn load_rule(config_rel: &str) -> (Options, Option<String>) {
     let yaml = std::fs::read_to_string(repo_root().join(config_rel)).unwrap();
     let config: serde_yaml::Value = serde_yaml::from_str(&yaml).unwrap();
     let rule = &config["rules"][0];
-    let options: Options = serde_yaml::from_value(rule["options"].clone()).unwrap();
+    let mut options = rule["options"].clone();
+    if !config["postgresCatalog"].is_null() {
+        options["schemaCatalogPath"] = "schema.json".into();
+    }
+    let options: Options = serde_yaml::from_value(options).unwrap();
     let message = rule["message"].as_str().map(str::to_string);
     (options, message)
 }

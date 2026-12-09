@@ -1,11 +1,12 @@
+use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 mod keys;
 mod pk;
+mod properties;
+use properties::{column_properties_match, column_scalar_properties_match, trigger_covers};
 
 use super::compile::{RequiredColumn, Shape};
 use super::scan::{report, shape_text};
-use no_mistakes_postgres_engine::{
-    CatalogColumn, CatalogObjectRef, CatalogTable, CatalogTrigger, SchemaCatalog, TriggerEvent,
-};
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn check_shape(
@@ -17,7 +18,11 @@ pub(super) fn check_shape(
 ) {
     let object = CatalogObjectRef::Table(table.name.clone());
     super::scan::check_comment(findings, path, table, shape, &object);
-    for column in &shape.columns {
+    for column in shape
+        .columns
+        .iter()
+        .filter(|_| catalog.shape_category_known(&table.name, Category::Columns))
+    {
         if column.name.is_some() {
             check_named(findings, path, table, shape, catalog, &object, column);
         } else {
@@ -33,7 +38,11 @@ pub(super) fn check_shape(
             ));
         }
     }
-    for trigger in &shape.triggers {
+    for trigger in shape
+        .triggers
+        .iter()
+        .filter(|_| catalog.shape_category_known(&table.name, Category::Triggers))
+    {
         if !table
             .triggers
             .iter()
@@ -53,7 +62,10 @@ pub(super) fn check_shape(
             ));
         }
     }
-    if !shape.primary_key_types.is_empty() {
+    if !shape.primary_key_types.is_empty()
+        && catalog.shape_category_known(&table.name, Category::Columns)
+        && catalog.shape_category_known(&table.name, Category::Constraints)
+    {
         pk::check_primary_key(findings, path, table, shape, catalog, &object);
     }
 }
@@ -95,7 +107,9 @@ fn check_named(
         }
     }
     keys::push_nullable(findings, path, object, shape, name, required, column);
-    if !catalog.skipped().dropped_foreign_key(&table.name, name) {
+    if catalog.shape_category_known(&table.name, Category::Constraints)
+        && !catalog.skipped().dropped_foreign_key(&table.name, name)
+    {
         keys::push_foreign_key(findings, path, table, object, shape, name, required);
     }
 }
@@ -109,6 +123,11 @@ fn check_pattern(
     object: &CatalogObjectRef,
     required: &RequiredColumn,
 ) {
+    if required.foreign_key.is_some()
+        && !catalog.shape_category_known(&table.name, Category::Constraints)
+    {
+        return;
+    }
     let Some(pattern) = &required.name_pattern else {
         return;
     };
@@ -144,49 +163,4 @@ fn check_pattern(
             ),
         ));
     }
-}
-
-fn column_scalar_properties_match(column: &CatalogColumn, required: &RequiredColumn) -> bool {
-    if required
-        .data_type
-        .as_ref()
-        .is_some_and(|expected| !column.data_type.eq_ignore_ascii_case(expected))
-    {
-        return false;
-    }
-    if required
-        .nullable
-        .is_some_and(|nullable| column.nullable != nullable)
-    {
-        return false;
-    }
-    true
-}
-
-fn column_properties_match(
-    table: &CatalogTable,
-    column: &CatalogColumn,
-    required: &RequiredColumn,
-) -> bool {
-    if !column_scalar_properties_match(column, required) {
-        return false;
-    }
-    match required.foreign_key {
-        Some(true) => keys::sole_keys(table, &column.name)
-            .into_iter()
-            .any(|key| keys::foreign_key_ok(key, required)),
-        Some(false) => keys::sole_keys(table, &column.name).is_empty(),
-        None => true,
-    }
-}
-
-fn trigger_covers(existing: &CatalogTrigger, trigger: &super::compile::TriggerNeed) -> bool {
-    existing.when.is_none()
-        && existing.matches(
-            &trigger.function,
-            trigger.timing,
-            &trigger.events,
-            trigger.for_each_row,
-        )
-        && (!trigger.events.contains(&TriggerEvent::Update) || existing.update_columns.is_empty())
 }

@@ -35,6 +35,7 @@ mod rule_options;
 pub(crate) use no_mistakes_postgres_sql::schema;
 pub(crate) use no_mistakes_postgres_sql::source;
 pub(crate) mod sql_identifier_syntax;
+pub use annotation::{leading_query_annotation, sql_requires_query_annotation};
 pub use no_mistakes_postgres_engine::statements;
 pub(crate) use no_mistakes_postgres_engine::types;
 pub(crate) use no_mistakes_postgres_sql::sql_include_policy;
@@ -44,8 +45,6 @@ pub use statement_facts::SqlLifecycleFacts;
 pub(crate) use statements::project_bounds as project_sql_bounds;
 #[doc(hidden)]
 pub use types::{SqlPolicyClause, SqlPolicyClauseUse};
-
-pub use annotation::{leading_query_annotation, sql_requires_query_annotation};
 mod executed_source;
 pub(crate) use catalog::decoded_parts;
 pub(crate) use catalog::normalize_catalog_path as normalize_schema_catalog_path;
@@ -174,16 +173,13 @@ pub use verdict::{
 
 #[cfg(test)]
 pub(crate) mod tests;
-
 pub(crate) use collect::{
     collect_prepared_schema_facts, compile_sql_include, matches_sql_include,
     matches_sql_include_relative,
 };
-
+pub use embedded::undeclared::summarize_unresolved_executor_receivers;
 pub(crate) use on_conflict::judge_subcheck as judge_idempotent_subcheck;
 pub(crate) use on_conflict::{judge_file_with_prepared_triggers, InstalledTriggers};
-
-pub use embedded::undeclared::summarize_unresolved_executor_receivers;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod catalog_table_scope_tests;
@@ -191,15 +187,13 @@ mod catalog_table_scope_tests;
 mod collect_fixture_errors_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod configured_sql_tag_tests;
-
 #[cfg(test)]
 mod sql_integration_tests;
-
 pub(crate) use prepared::supports_non_ts_sql;
-
 mod catalog_checks;
 #[doc(hidden)]
 pub use catalog_checks::{
     catalog_checks, configure_catalog_supplement_plan, has_migration_scope, CatalogCheckInputs,
     CatalogCheckProjection, CatalogCheckRequest,
 };
+pub(crate) use catalog_checks::is_shape_rule;

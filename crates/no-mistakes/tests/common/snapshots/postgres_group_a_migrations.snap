@@ -1,0 +1,170 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "all_rules": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/02_init.sql",
+          "line": 1,
+          "message": "migrations/02_init.sql: enum:order_kind: enum name does not match pattern ^enum_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TYPE order_kind AS ENUM ('online', 'store');",
+          "target": "enum:order_kind"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 10,
+          "message": "migrations/02_init.sql: column:\"order\".target_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "target_id uuid,",
+          "target": "column:\"order\".target_id"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 11,
+          "message": "migrations/02_init.sql: column:\"order\".retry_count: \"order\".retry_count lacks a validated CHECK proving retry_count >= 0; add and validate CHECK (\"retry_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "retry_count integer,",
+          "target": "column:\"order\".retry_count"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 12,
+          "message": "migrations/02_init.sql: column:\"order\".details: column is jsonb and is not listed in opaqueJson with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "details jsonb,",
+          "target": "column:\"order\".details"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 18,
+          "message": "migrations/02_init.sql: view:orders_view: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW orders_view AS SELECT id FROM \"order\";",
+          "target": "view:orders_view"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 18,
+          "message": "migrations/02_init.sql: view:orders_view: view name does not match pattern ^vw_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE VIEW orders_view AS SELECT id FROM \"order\";",
+          "target": "view:orders_view"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 20,
+          "message": "migrations/02_init.sql: function:touch_order(): function name does not match pattern ^fn_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE FUNCTION touch_order() RETURNS trigger LANGUAGE plpgsql AS $$",
+          "target": "function:touch_order()"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 26,
+          "message": "migrations/02_init.sql: trigger:\"order\".touch_order: trigger name does not match pattern ^trg_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TRIGGER touch_order BEFORE UPDATE ON \"order\"",
+          "target": "trigger:\"order\".touch_order"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 3,
+          "message": "migrations/02_init.sql: table:\"order\": (shape orders) missing required column created_at",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE \"order\" (",
+          "target": "table:\"order\""
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 3,
+          "message": "migrations/02_init.sql: table:\"order\": columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "CREATE TABLE \"order\" (",
+          "target": "table:\"order\""
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 3,
+          "message": "migrations/02_init.sql: table:\"order\": table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE \"order\" (",
+          "target": "table:\"order\""
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 3,
+          "message": "migrations/02_init.sql: table:\"order\": table name must end in a plural word; \"order\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE \"order\" (",
+          "target": "table:\"order\""
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 3,
+          "message": "migrations/02_init.sql: table:\"order\": table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE \"order\" (",
+          "target": "table:\"order\""
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 5,
+          "message": "migrations/02_init.sql: column:\"order\".active: boolean column name does not match ^is_",
+          "rule": "postgres-column-naming",
+          "sourceLine": "active boolean,",
+          "target": "column:\"order\".active"
+        },
+        {
+          "file": "migrations/02_init.sql",
+          "line": 6,
+          "message": "migrations/02_init.sql: column:\"order\".status: text column name matches ^status$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text,",
+          "target": "column:\"order\".status"
+        },
+        {
+          "file": "migrations/10_change.sql",
+          "line": 2,
+          "message": "migrations/10_change.sql: column:\"order\".tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "ALTER TABLE \"order\" ADD COLUMN tags text[];",
+          "target": "column:\"order\".tags"
+        },
+        {
+          "file": "migrations/10_change.sql",
+          "line": 3,
+          "message": "migrations/10_change.sql: constraint:\"order\".order_pk: primary key uses text column id; use one of uuid or integer, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER TABLE \"order\" ADD CONSTRAINT order_pk PRIMARY KEY (id);",
+          "target": "constraint:\"order\".order_pk"
+        },
+        {
+          "file": "migrations/10_change.sql",
+          "line": 5,
+          "message": "migrations/10_change.sql: index:\"order\".order_tags: index name does not match pattern ^idx_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE INDEX order_tags ON \"order\" USING gin (tags);",
+          "target": "index:\"order\".order_tags"
+        },
+        {
+          "file": "migrations/10_change.sql",
+          "line": 5,
+          "message": "newIndexes: count increased from 1 to 2; added objects: \"order\".order_tags",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE INDEX order_tags ON \"order\" USING gin (tags);",
+          "target": "newIndexes"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

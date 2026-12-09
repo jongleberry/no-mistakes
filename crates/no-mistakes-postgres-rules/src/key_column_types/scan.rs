@@ -2,6 +2,7 @@ use super::compile::Compiled;
 use super::RULE_ID;
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 pub fn evaluate(
@@ -10,7 +11,10 @@ pub fn evaluate(
     path: &str,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
-    for table in catalog.tables() {
+    for table in catalog.tables().filter(|table| {
+        catalog.shape_category_known(&table.name, Category::Columns)
+            && catalog.shape_category_known(&table.name, Category::Constraints)
+    }) {
         if compiled.check_primary_keys {
             if let Some(columns) = &table.primary_key {
                 let Some(name) = table
@@ -19,6 +23,9 @@ pub fn evaluate(
                     .find(|index| index.primary)
                     .map(|index| index.name.as_str())
                 else {
+                    if !catalog.shape_category_known(&table.name, Category::Indexes) {
+                        continue;
+                    }
                     bail!("schemaCatalogPath {path}: table {} has a primary key but no primary index name; regenerate the schema catalog", table.name);
                 };
                 if columns.is_empty() {

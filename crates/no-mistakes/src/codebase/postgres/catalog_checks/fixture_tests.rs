@@ -31,6 +31,7 @@ fn saved_live_payload_prefers_database_conflicts_and_rejects_wrong_scope() {
     );
     let state = SchemaState::from_named_files(&[(file, &facts)]);
     let scope = Scope {
+        shape: false,
         migrations: vec![file.into()],
         path: "old.json".into(),
     };
@@ -90,6 +91,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
     let mut cache = Projections::default();
     let mut reports = Reports::default();
     let snapshot_scope = Scope {
+        shape: false,
         migrations: vec![],
         path: "catalog.json".into(),
     };
@@ -108,6 +110,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
     assert!(reports.warnings.is_empty());
 
     let empty_scope = Scope {
+        shape: false,
         migrations: vec!["missing/*.sql".into()],
         path: String::new(),
     };
@@ -118,6 +121,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
 
     let migrations = vec!["01_accounts.sql".into()];
     let migration_scope = Scope {
+        shape: false,
         migrations: migrations.clone(),
         path: String::new(),
     };
@@ -136,6 +140,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
     assert!(!cache.can_bind(&from_migrations, &index_rule));
 
     let mixed_scope = Scope {
+        shape: false,
         migrations,
         path: "catalog.json".into(),
     };
@@ -190,6 +195,7 @@ fn the_default_live_observation_keeps_replay_facts_from_other_schemas() {
         severity: CatalogConflicts::Warn,
     };
     let scope = Scope {
+        shape: false,
         migrations: vec![file.into()],
         path: String::new(),
     };

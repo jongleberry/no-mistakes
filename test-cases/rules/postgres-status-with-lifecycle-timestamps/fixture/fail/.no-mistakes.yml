@@ -1,7 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-status-with-lifecycle-timestamps
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       statusColumns: [status, state]
       lifecycleVerbs: [sent, failed]

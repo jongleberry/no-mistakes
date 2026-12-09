@@ -4,16 +4,27 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 
 Tables whose names match a configured pattern must have that concept's columns,
 primary-key types, and triggers. A banned name is reported even when no shape
-matches. `schemaCatalogPath` or a live connection (`check --connection-env <NAME>`
-or the Node API `connectionEnv`) supplies catalog evidence (and can supplement
-migration SQL); with a migration scope (`postgresCatalog.sqlInclude` or project
-PostgreSQL `sqlInclude`) and no catalog, the rule runs when migration replay
-supplies sufficient evidence and otherwise skips with a warning; with neither a
-catalog nor a migration scope, omitting `schemaCatalogPath` is a configuration
-error (exit 2). See the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-With only `schemaCatalogPath` set, `shapes` and `bannedTablePatterns`
+matches.
+
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+With only the migration scope configured, `shapes` and `bannedTablePatterns`
 default to empty and the rule reports nothing.
+
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
 
 ```yaml
 rules:
@@ -122,8 +133,8 @@ from both names. An empty list leaves keys unchecked.
 A blank entry in `references` is a configuration error.
 A blank `type` is a configuration error.
 `bannedTablePatterns` apply whether or not a shape matches.
-`include`, `exclude`, and `projects` filter the catalog path.
-A non-empty rule `message` replaces the text of policy findings and keeps the catalog path and locator. Stale allow-entry diagnostics retain their specific text.
+`include`, `exclude`, and `projects` filter the defining migration paths.
+A non-empty rule `message` replaces the text of policy findings and keeps the migration path and object locator. Stale allow-entry diagnostics retain their specific text.
 
 Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
 
@@ -132,10 +143,10 @@ Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
 The loader rejects unknown keys in `shapes` entries and their column and trigger
 requirements.
 
-`schemaCatalogPath` is optional when a live connection or migration scope is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md)
-(with neither a catalog nor a migration scope, omitting it is a configuration
-error, exit 2). `shapes` defaults to `[]`. Each shape `name`
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements). `shapes` defaults to `[]`. Each shape `name`
 is required and unique. `tablePattern` is a required regex. A required column
 has exactly one of `name` or `namePattern`. `references: []` is an error.
 `onDelete` is `cascade`, `restrict`, `set null`, `set default`, or `no action`.
@@ -246,7 +257,6 @@ matches no shape and no banned pattern. `article_votes` has `user_id uuid`
   "enums": { "report_types": { "values": ["daily", "monthly"] } }
 }
 ```
-
 
 ## Counterexample
 
@@ -422,7 +432,6 @@ reject trigger.
 }
 ```
 
-
 ## Fix
 
 Add the missing column, foreign key, trigger, or primary-key type the shape
@@ -433,12 +442,12 @@ built. Drop forbidden columns such as `updated_at` on an append-only table.
 
 ### Effort
 
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. The rule reads the schema produced by migration replay.
 
 ### Unanalyzable inputs
 
-An unreadable, empty, or invalid JSONC catalog is a hard error. Ordinary shape
-checks use the catalog's structured entries. With `reportDuplicateCountOwners`,
+Shape checks use replayed facts. When a migration leaves a required category
+unknown, its dependent checks are skipped with a warning. With `reportDuplicateCountOwners`,
 the rule also parses catalog trigger functions and view definitions. An
 unresolvable trigger, unsupported trigger body or language, scalar or
 table-valued function call, write to an unresolved relation, or write through a
@@ -449,6 +458,11 @@ and is skipped. These advisories use the count ownership option's advisory
 severity. The repository-level `unanalyzable` default does not change it.
 
 ## Suppression
+
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-table-shape` or
+`-- no-mistakes-disable-next-line postgres-table-shape`. A file-level directive
+suppresses findings anchored to that migration.
 
 For an intentional exception, add an entry under the rule's `options.allow`:
 
@@ -481,7 +495,7 @@ matching findings remain visible.
 
 Use `sqlInclude` to select production SQL files, excluding schema and tests,
 then set `reportUnreferencedObjects` or `reportWriteOnlyColumns`. Application
-`include` and `exclude` select the catalog path. `sqlInclude` selects SQL from
+`include` and `exclude` filter migration finding locations. The rule's `sqlInclude` selects production SQL from
 the application’s repository or project file inventory. Use
 `severity: advisory` to review findings without failing the check.
 

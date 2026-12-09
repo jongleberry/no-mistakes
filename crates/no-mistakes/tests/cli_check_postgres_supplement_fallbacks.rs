@@ -7,7 +7,7 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
-fn postgres_supplement_warns_when_both_drops_database_checks() {
+fn postgres_supplement_both_reports_drift_with_migration_findings() {
     let root = fixture();
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["check", "--root"])
@@ -34,9 +34,7 @@ fn postgres_supplement_warns_when_both_drops_database_checks() {
             .iter()
             .any(|warning| {
                 warning.as_str().is_some_and(|text| {
-                    text.starts_with(
-                        "Skipped database-side postgres-column-naming for conflictTreatment: both:",
-                    )
+                    text.contains("both-drop.sql:2") && text.contains("primaryKey")
                 })
             }),
         "{report}"

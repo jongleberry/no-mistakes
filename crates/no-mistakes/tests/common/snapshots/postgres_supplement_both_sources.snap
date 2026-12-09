@@ -12,27 +12,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "catalog.json",
-          "line": 1,
-          "message": "[sql] catalog.json: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
-          "sourceLine": "{",
+          "sourceLine": "\"sqlName\" text",
           "target": "column:accounts.sqlName"
         },
         {
-          "file": "catalog.json",
-          "line": 10,
-          "message": "[database] catalog.json: column:accounts.dbName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "01_accounts.sql: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"dbName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
-          "target": "column:accounts.dbName"
-        },
-        {
-          "file": "catalog.json",
-          "line": 17,
-          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
-          "rule": "postgres-column-naming",
-          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "sourceLine": "CREATE TABLE account_archive (LIKE missing_accounts INCLUDING ALL);",
           "target": "column:account_archive.archiveName"
         }
       ],

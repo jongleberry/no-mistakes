@@ -24,6 +24,18 @@ for input selection and skip behavior.
 
 ## Options
 
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
+
 ```yaml
 rules:
   - rule: postgres-relational-storage
@@ -47,18 +59,9 @@ rules:
           reason: reviewed provider payload
 ```
 
-- `schemaCatalogPath` (optional when a live connection or migration scope is
-  configured): repository-relative path to a complete schema
-  catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md).
-  It supplements migration facts (or pass `--connection-env` / Node API
-  `connectionEnv`). Ordering-only catalogs are rejected.
-  Project-targeted rules inherit
-  `schemaCatalogPath` from [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope).
-  Rule `include` and `exclude` select the catalog file. Migration SQL is selected
-  through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`;
-  with a migration scope and no catalog, the rule runs on sufficient migration
-  evidence or skips with a warning; with neither a catalog nor a migration scope,
-  omitting `schemaCatalogPath` is a configuration error (exit 2).
+- `schemaCatalogPath` optionally supplies unknown facts from a complete catalog.
+  With no migration scope, a complete catalog can still supply the schema.
+  Projects can inherit the path from their PostgreSQL configuration.
 - `allowedTypes` (optional, default `[]`): `{ type, reason }` entries. `type` is
   a nonempty scalar (not an array) such as an extension type or a domain.
   `reason` is nonempty. Duplicate names are compared after normalization
@@ -237,7 +240,7 @@ rules:
 }
 ```
 
-Findings name `column:<table>.<column>` on the column key's catalog line.
+Findings name `column:<table>.<column>` on the column's defining migration line.
 
 ## Fix
 
@@ -266,6 +269,11 @@ has no low implementation`) and runs the rule at `max`.
 
 ## Suppression
 
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-relational-storage` or
+`-- no-mistakes-disable-next-line postgres-relational-storage`. A file-level directive
+suppresses findings anchored to that migration.
+
 `opaqueIds`, `opaqueJson`, and `aliases` default to empty lists. Each entry
 needs an exact `column:<table>.<column>` object and a nonempty `reason`.
 Duplicate entries, objects that are not `column:<table>.<column>`, empty
@@ -274,7 +282,7 @@ reported as stale so exceptions stay current.
 
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.
-Line directives apply to the column key's catalog source line. See
+Line directives apply to the column's defining migration line. See
 [suppressions](../docs/configuration/suppressions.md).
 
 ## Related rules

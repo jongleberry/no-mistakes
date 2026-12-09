@@ -150,7 +150,9 @@ PostgreSQL scope or the rule to supply a saved catalog. [Project PostgreSQL scop
 
 `conflicts` accepts `warn` (default) or `error`. `conflictTreatment` accepts
 `sql` (default), `skip`, `both`, or `database`. Explicit CLI or Node
-invocation options override these configured values. [Treatment behavior](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+invocation options override these configured values. PostgreSQL shape and naming
+rules continue to use proven migration facts under each treatment when a
+migration scope is configured. [Treatment behavior](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 
 Each `allow` entry identifies one conflicting object using the existing
 [PostgreSQL object-ref syntax](../postgres-facts/schema-catalog-model.md) and

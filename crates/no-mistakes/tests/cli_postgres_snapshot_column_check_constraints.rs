@@ -66,7 +66,11 @@ fn postgres_column_check_constraints_check_json_snapshot() {
         (
             label,
             rules_path(RULE, "fixture", fixture),
-            rules_path(RULE, "configs", config),
+            if fixture.ends_with("-disable") {
+                rules_path(RULE, "fixture", fixture).join(".no-mistakes.yml")
+            } else {
+                rules_path(RULE, "configs", config)
+            },
         )
     });
     assert_saved_fixture("postgres_column_check_constraints", &cases);

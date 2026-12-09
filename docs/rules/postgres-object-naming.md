@@ -4,7 +4,7 @@
 
 ## Why and when
 
-Use this rule when a schema snapshot is the source of truth for table, column,
+Use this rule when migration replay is the source of truth for table, column,
 index, trigger, function, view, and enum names. It keeps abbreviations from
 collapsing into initialisms and keeps plural, spelling, and `__` conventions
 in one place.

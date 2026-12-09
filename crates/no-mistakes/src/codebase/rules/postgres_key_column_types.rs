@@ -50,10 +50,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         if facts.catalog_matches_path(&options.schema_catalog_path, |path| filter.is_match(path)) {
             let catalog = facts.postgres_schema_catalog(&options.schema_catalog_path)?;
-            findings.extend(evaluate(
-                catalog,
-                &compiled,
-                facts.catalog_report_path(&options.schema_catalog_path),
+            let path = facts.catalog_report_path(&options.schema_catalog_path);
+            findings.extend(super::catalog_rule::locate_shape_findings(
+                root, config, rule, catalog, path, evaluate(catalog, &compiled, path)?,
             )?);
         }
     }

@@ -8,19 +8,22 @@ set belongs in an enum type or a foreign key to a lookup table. PostgreSQL
 stores `IN (...)` as `= ANY (ARRAY[...])`, and the schema snapshot keeps that
 form.
 
-The rule reads schema facts from configured migration SQL and an optional
-saved catalog (`schemaCatalogPath`) or live connection (`check --connection-env <NAME>`
-or the Node API `connectionEnv`). With a migration scope (`postgresCatalog.sqlInclude`
-or project PostgreSQL `sqlInclude`) and no catalog, it runs when migration replay
-supplies sufficient evidence and otherwise skips with a warning; with neither a
-catalog nor a migration scope, omitting `schemaCatalogPath` is a configuration
-error (exit 2). See the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-With only `schemaCatalogPath`
-set, it reports pinned `text` and `character varying` columns. Name-only
-findings stay off until `namePatterns` is set. An empty options object is a
-configuration error when no migration scope is configured because
-`schemaCatalogPath` has no default.
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
 
 ```yaml
 rules:
@@ -73,10 +76,10 @@ both pinned and name-matched gets only the literal finding.
 
 ## Options and defaults
 
-`schemaCatalogPath` is optional when a live connection or migration scope is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md)
-(with neither a catalog nor a migration scope, omitting it is a configuration
-error, exit 2). `columnTypes` defaults to `["text", "character varying"]`; an empty list is a configuration error. Comparison with `data_type` is case-insensitive. The unbounded `character varying` candidate also matches valid positive typmods such as `character varying(32)` and `varchar(32)`. `namePatterns` defaults to `[]`, which turns the name check off. `skipGeneratedColumns` defaults to `false`. `ignoreTablePatterns` defaults to `[]`. An invalid regex is a configuration error. `allow` defaults to `[]`. An empty reason, a duplicate object, or an object ref that is not `column:<table>.<column>` is a configuration error. Rule-level `include`/`exclude` filters apply to the catalog path. A non-empty `message` replaces the default text for policy findings; stale allow-entry diagnostics retain their specific text.
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements). `columnTypes` defaults to `["text", "character varying"]`; an empty list is a configuration error. Comparison with `data_type` is case-insensitive. The unbounded `character varying` candidate also matches valid positive typmods such as `character varying(32)` and `varchar(32)`. `namePatterns` defaults to `[]`, which turns the name check off. `skipGeneratedColumns` defaults to `false`. `ignoreTablePatterns` defaults to `[]`. An invalid regex is a configuration error. `allow` defaults to `[]`. An empty reason, a duplicate object, or an object ref that is not `column:<table>.<column>` is a configuration error. Rule-level `include`/`exclude` filters apply to the defining migration paths. A non-empty `message` replaces the default text for policy findings; stale allow-entry diagnostics retain their specific text.
 
 ## Valid example
 
@@ -157,13 +160,18 @@ add an `allow` entry with a reason instead of changing the column.
 
 ### Effort
 
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. The rule reads the schema produced by migration replay.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+When replay leaves facts unknown, the rule skips the checks that depend on them and reports a warning. A saved catalog or live connection can supply those facts.
 
 ## Suppression
+
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-finite-text-columns` or
+`-- no-mistakes-disable-next-line postgres-finite-text-columns`. A file-level directive
+suppresses findings anchored to that migration.
 
 For example, allow a provider-owned value set:
 

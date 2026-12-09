@@ -8,6 +8,8 @@ scopes and similar protocol fields stay, with a reason on the allow entry.
 
 ## What it catches/requires
 
+The rule reads schema facts replayed from configured migration SQL; when migration evidence is absent or incomplete, a saved catalog or live connection can supply the missing facts.
+
 A column is an array when `data_type` ends with `[]`. The element type is that
 string with every trailing `[]` removed, so `integer[][]` has element type
 `integer` and `character varying[]` keeps the space. Comparison with the

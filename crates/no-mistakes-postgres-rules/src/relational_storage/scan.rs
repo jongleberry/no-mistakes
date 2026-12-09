@@ -5,6 +5,7 @@ use super::{
     types::{self, Policy},
 };
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -68,7 +69,8 @@ fn identifier_exempt(
     table: &CatalogTable,
     column: &CatalogColumn,
 ) -> bool {
-    alias::is_identity(&column.identity)
+    !catalog.shape_category_known(&table.name, Category::Constraints)
+        || alias::is_identity(&column.identity)
         || alias::is_primary_key(table, &column.name)
         || alias::is_foreign_key(table, &column.name)
         || catalog

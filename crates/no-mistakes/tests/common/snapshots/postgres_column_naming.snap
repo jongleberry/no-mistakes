@@ -583,11 +583,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 9,
-          "message": "schema.json: column:invoices.expires: timestamp with time zone column name does not match _at$",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:invoices.expires: timestamp with time zone column name does not match _at$",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"expires\": { \"dataType\": \"timestamp with time zone\" }",
+          "sourceLine": "expires timestamptz",
           "target": "column:invoices.expires"
         }
       ],
@@ -646,11 +646,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 10,
-          "message": "schema.json: column:invoices.expires: timestamp with time zone column name does not match _at$",
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:invoices.expires: timestamp with time zone column name does not match _at$",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"expires\": { \"dataType\": \"timestamp with time zone\" }",
+          "sourceLine": "expires timestamptz",
           "target": "column:invoices.expires"
         }
       ],

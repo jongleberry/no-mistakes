@@ -12,11 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "catalog.json",
-          "line": 1,
-          "message": "catalog.json: table:events: (shape events_bigint_pk) table has no primary key",
+          "file": "migrations.sql",
+          "line": 6,
+          "message": "migrations.sql: table:events: (shape events_bigint_pk) table has no primary key",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE public.events (",
           "target": "table:events"
         }
       ],

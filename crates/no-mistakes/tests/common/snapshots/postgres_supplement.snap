@@ -12,11 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "catalog.json",
-          "line": 1,
-          "message": "catalog.json: column:accounts.sqlName: column name matches forbidden pattern ^(sqlName|dbName)$; Use snake case.",
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: column:accounts.sqlName: column name matches forbidden pattern ^(sqlName|dbName)$; Use snake case.",
           "rule": "postgres-column-naming",
-          "sourceLine": "{",
+          "sourceLine": "\"sqlName\" text",
           "target": "column:accounts.sqlName"
         }
       ],
@@ -37,21 +37,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: column:public.accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: column:public.accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
+          "sourceLine": "\"sqlName\" text",
           "target": "column:public.accounts.sqlName"
         }
       ],
       "warnings": [
-        "postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable"
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }
   },
   "old_format": {
-    "exitCode": 2,
-    "stderr": "error: schemaCatalogPath old.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with \"public\" and CATALOG_PATH with the path shown above\n"
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: column:public.accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"sqlName\" text",
+          "target": "column:public.accounts.sqlName"
+        }
+      ],
+      "warnings": [
+        "Could not use PostgreSQL schema supplement old.json: schemaCatalogPath old.json must be a no-mistakes schema catalog with formatVersion 2; regenerate the catalog with `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`. Replace SCHEMA_NAME with \"public\" and CATALOG_PATH with the path shown above",
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
   },
   "saved": {
     "exitCode": 1,
@@ -63,19 +84,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "catalog.json",
-          "line": 1,
-          "message": "catalog.json: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: column:accounts.sqlName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
-          "sourceLine": "{",
+          "sourceLine": "\"sqlName\" text",
           "target": "column:accounts.sqlName"
         },
         {
-          "file": "catalog.json",
-          "line": 17,
-          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "01_accounts.sql: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
           "rule": "postgres-column-naming",
-          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "sourceLine": "CREATE TABLE account_archive (LIKE missing_accounts INCLUDING ALL);",
           "target": "column:account_archive.archiveName"
         }
       ],
@@ -100,33 +121,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unmatched_scope": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "catalog.json",
-          "line": 10,
-          "message": "catalog.json: column:accounts.dbName: column name matches forbidden pattern [A-Z]; Use snake case.",
-          "rule": "postgres-column-naming",
-          "sourceLine": "\"dbName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
-          "target": "column:accounts.dbName"
-        },
-        {
-          "file": "catalog.json",
-          "line": 17,
-          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
-          "rule": "postgres-column-naming",
-          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
-          "target": "column:account_archive.archiveName"
-        }
-      ],
+      "rules": [],
       "warnings": [
-        "PostgreSQL sqlInclude matched no migration files: [\"missing/*.sql\"]; the supplement could not be compared with migration evidence"
+        "PostgreSQL sqlInclude matched no migration files: [\"missing/*.sql\"]",
+        "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
       ]
     }
   },

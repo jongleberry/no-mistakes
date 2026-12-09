@@ -34,7 +34,11 @@ fn postgres_relational_storage_check_json_snapshot() {
         (
             label,
             rules_path(RULE, "fixture", fixture),
-            rules_path(RULE, "configs", config),
+            if fixture.ends_with("-disable") {
+                rules_path(RULE, "fixture", fixture).join(".no-mistakes.yml")
+            } else {
+                rules_path(RULE, "configs", config)
+            },
         )
     });
     assert_saved_fixture("postgres_relational_storage", &cases);
@@ -67,7 +71,11 @@ fn check_json(fixture: &str, config: &str) -> serde_json::Value {
         .args(["check", "--root"])
         .arg(rules_path(RULE, "fixture", fixture))
         .arg("--config")
-        .arg(rules_path(RULE, "configs", config))
+        .arg(if fixture.ends_with("-disable") {
+            rules_path(RULE, "fixture", fixture).join(".no-mistakes.yml")
+        } else {
+            rules_path(RULE, "configs", config)
+        })
         .args(["--format", "json", "--jobs", "1"])
         .output()
         .unwrap();

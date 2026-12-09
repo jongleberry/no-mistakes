@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "columns": {
+        "active": { "dataType": "text", "ordinalPosition": 1 },
+        "item_count": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "archived_orders": {
+      "columns": {
+        "active": { "dataType": "boolean", "ordinalPosition": 1 }
+      }
+    },
+    "external_orders": {
+      "columns": {
+        "imported": { "dataType": "boolean", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

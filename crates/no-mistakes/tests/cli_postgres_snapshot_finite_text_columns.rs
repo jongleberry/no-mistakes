@@ -112,19 +112,19 @@ fn postgres_finite_text_columns_check_json_snapshot() {
         (
             "line_disable",
             rules_path(rule, "fixture", "line-disable"),
-            catalog.clone(),
+            rules_path(rule, "fixture", "line-disable").join(".no-mistakes.yml"),
         ),
         // column:invoices.status must not appear.
         (
             "next_line_disable",
             rules_path(rule, "fixture", "next-line-disable"),
-            catalog.clone(),
+            rules_path(rule, "fixture", "next-line-disable").join(".no-mistakes.yml"),
         ),
         // File disable must leave no findings.
         (
             "file_disable",
             rules_path(rule, "fixture", "file-disable"),
-            catalog,
+            rules_path(rule, "fixture", "file-disable").join(".no-mistakes.yml"),
         ),
     ];
     assert_saved_fixture("postgres_finite_text_columns", &cases);

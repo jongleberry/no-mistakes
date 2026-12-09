@@ -40,7 +40,7 @@ fn saved_ordering_catalog_still_binds_ordering_rules_with_replayable_migrations(
     assert!(result.config.rules[0].enabled);
     assert!(result.config.rules[1].enabled);
     assert!(result.config.rules[2].enabled);
-    assert!(!result.config.rules[3].enabled);
+    assert!(result.config.rules[3].enabled);
     let alias = result.config.rules[0].options["schemaCatalogPath"]
         .as_str()
         .unwrap();

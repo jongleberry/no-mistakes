@@ -8,7 +8,7 @@ and views land with no `COMMENT ON`.
 
 ## What it catches/requires
 
-The rule reads comments from the schema catalog. A comment is missing when it
+The rule reads comments replayed from configured migration SQL; a saved catalog or live connection can supply facts that replay leaves unknown. A comment is missing when it
 is absent or when its trimmed length is below `minLength`. Whitespace alone
 counts as missing. `table` includes partitioned tables, and a column comment
 recorded on the partitioned parent counts.

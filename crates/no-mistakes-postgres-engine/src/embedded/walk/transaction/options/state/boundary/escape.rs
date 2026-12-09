@@ -1,15 +1,15 @@
 use super::{unwrap_ts_wrappers, Expression, ScopeVisitor};
 use crate::embedded::walk::resolve::{for_each_bound_name, hoisted_names};
 use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, BlockStatement, CatchClause, Class, ClassType,
-    ForInStatement, ForOfStatement, ForStatement, FormalParameters, Function, IdentifierReference,
-    ObjectProperty, Statement, StaticBlock, SwitchStatement, VariableDeclaration,
+    ArrowFunctionBody, ArrowFunctionExpression, BlockStatement, CatchClause, Class, ForInStatement,
+    ForOfStatement, ForStatement, FormalParameters, Function, IdentifierReference, ObjectProperty,
+    Statement, StaticBlock, SwitchStatement, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 mod declarations;
 mod identifier;
-use declarations::{declaration_names, static_block_names};
+use declarations::{class_binding_names, declaration_names, static_block_names};
 use identifier::mutate_identifier;
 
 pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>) {
@@ -54,6 +54,13 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
     impl<'a> Visit<'a> for Escape<'_, '_> {
         fn visit_expression(&mut self, expr: &Expression<'a>) {
             match expr {
+                Expression::UnaryExpression(unary)
+                    if self.deferred_depth > 0
+                        && unary.operator == oxc_ast::ast::UnaryOperator::Typeof
+                        && matches!(
+                            unwrap_ts_wrappers(&unary.argument),
+                            Expression::Identifier(_)
+                        ) => {}
                 _ if self.deferred_depth > 0 => walk::walk_expression(self, expr),
                 Expression::BinaryExpression(_) | Expression::UnaryExpression(_) => {}
                 Expression::ConditionalExpression(cond) => {
@@ -75,9 +82,6 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
                             )
                         }) =>
                 {
-                    if self.deferred_depth > 0 {
-                        self.visit_expression(&call.callee);
-                    }
                     self.visit_arguments(&call.arguments);
                 }
                 _ => walk::walk_expression(self, expr),
@@ -87,16 +91,9 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
             self.visit_expression(&prop.value);
         }
         fn visit_class(&mut self, class: &Class<'a>) {
-            let names = if class.r#type == ClassType::ClassExpression {
-                class
-                    .id
-                    .as_ref()
-                    .map(|id| vec![id.name.to_string()])
-                    .unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            self.with_lexical_scope(names, |this| walk::walk_class(this, class));
+            self.with_lexical_scope(class_binding_names(class), |this| {
+                walk::walk_class(this, class);
+            });
         }
         fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
             self.function_frames.push(self.shadowed.len());

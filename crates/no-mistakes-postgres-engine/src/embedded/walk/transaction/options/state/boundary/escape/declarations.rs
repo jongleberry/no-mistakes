@@ -1,5 +1,5 @@
 use crate::embedded::walk::resolve::for_each_bound_name;
-use oxc_ast::ast::{Statement, VariableDeclarationKind};
+use oxc_ast::ast::{Class, ClassType, Statement, VariableDeclarationKind};
 
 pub(super) fn declaration_names<'a: 'b, 'b>(
     statements: impl Iterator<Item = &'b Statement<'a>>,
@@ -39,4 +39,14 @@ pub(super) fn static_block_names(block: &oxc_ast::ast::StaticBlock<'_>) -> Vec<S
         .collect::<Vec<_>>();
     names.extend(declaration_names(block.body.iter()));
     names
+}
+
+pub(super) fn class_binding_names(class: &Class<'_>) -> Vec<String> {
+    if class.r#type != ClassType::ClassExpression {
+        return Vec::new();
+    }
+    class
+        .id
+        .as_ref()
+        .map_or_else(Vec::new, |id| vec![id.name.to_string()])
 }

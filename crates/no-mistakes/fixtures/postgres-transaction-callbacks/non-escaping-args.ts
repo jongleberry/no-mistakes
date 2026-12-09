@@ -450,3 +450,10 @@ export async function classStaticBlockHoistedVarStaysLocal() {
     await tx.query('SELECT id FROM static_block_hoisted_local');
   });
 }
+
+export async function typeofDeferredReceiverDoesNotEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => typeof tx);
+    await tx.query('SELECT id FROM typeof_deferred_receiver');
+  });
+}

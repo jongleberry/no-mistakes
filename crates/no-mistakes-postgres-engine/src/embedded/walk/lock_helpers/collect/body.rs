@@ -149,6 +149,7 @@ impl Context<'_> {
             self.bindings,
             self.options,
             self.functions,
+            scalar_locals,
         )
         .or_else(|| query::summarize(call, params, self.source).map(|query| vec![query]))
     }

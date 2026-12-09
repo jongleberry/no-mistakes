@@ -92,3 +92,28 @@ fn scalar_return_requires_earlier_declaration() {
         Some("SELECT id FROM users WHERE id = 7 FOR UPDATE")
     );
 }
+
+#[test]
+fn scalar_local_shadows_sql_tag_in_helper() {
+    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
+        .join("helper-shadowed-tag.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["transaction".into()], &[])
+        .with_executor_option_properties(&["transaction".into()])
+        .with_trusted_sql_tags(&[crate::options::TrustedSqlTag {
+            module: "@example/db".into(),
+            name: "sql".into(),
+        }]);
+    options.track_transaction_helpers = true;
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert!(
+        calls.iter().all(|call| call.lock_helper.is_none()),
+        "{calls:?}"
+    );
+    assert_eq!(
+        calls[1].sql_text.as_deref(),
+        Some("SELECT id FROM shadowed_tag_control")
+    );
+}

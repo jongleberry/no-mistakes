@@ -1,5 +1,6 @@
 use super::{summary::Query, ExecutorAccess, Parameter};
 use crate::embedded::{tags, EmbeddedSqlOptions};
+use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use std::collections::HashSet;
@@ -11,6 +12,7 @@ pub(super) fn summarize(
     bindings: &HashSet<String>,
     options: &EmbeddedSqlOptions,
     functions: &super::super::resolve::LocalFunctions,
+    scalar_locals: &FxHashSet<String>,
 ) -> Option<Vec<Query>> {
     let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
         return None;
@@ -64,7 +66,11 @@ pub(super) fn summarize(
                 Expression::TaggedTemplateExpression(tagged) => {
                     if tags::interpolating_untrusted_tag(
                         expression,
-                        &mut |name| params.contains(&name) || functions.is_tag_shadowed(name),
+                        &mut |name| {
+                            params.contains(&name)
+                                || scalar_locals.contains(name)
+                                || functions.is_tag_shadowed(name)
+                        },
                         tags,
                     ) {
                         return None;

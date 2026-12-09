@@ -153,3 +153,59 @@ fn local_composite_types_match_unqualified_generated_identities() {
     .unwrap();
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
 }
+
+#[test]
+fn explicit_volatile_matches_omitted_generated_volatility() {
+    let sql = "CREATE FUNCTION read_one() RETURNS integer LANGUAGE sql VOLATILE AS $$ SELECT 1 $$;";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "functions": {
+                "read_one()": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.read_one()
+ RETURNS integer
+ LANGUAGE sql
+AS $function$ SELECT 1 $function$",
+                    "returnsSet": false
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+}
+
+#[test]
+fn nondefault_volatility_still_conflicts() {
+    let sql = "CREATE FUNCTION read_one() RETURNS integer LANGUAGE sql STABLE AS $$ SELECT 1 $$;";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "functions": {
+                "read_one()": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.read_one()
+ RETURNS integer
+ LANGUAGE sql
+AS $function$ SELECT 1 $function$",
+                    "returnsSet": false
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(result.conflicts.iter().any(|conflict| {
+        conflict.object == "function:public.read_one()" && conflict.field == "definition"
+    }));
+}

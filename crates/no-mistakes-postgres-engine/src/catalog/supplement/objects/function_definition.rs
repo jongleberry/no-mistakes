@@ -1,7 +1,7 @@
 use no_mistakes_postgres_sql::idents::ident_key;
 use sqlparser::ast::{
-    ArgMode, ArrayElemTypeDef, CreateFunctionBody, DataType, Expr, FunctionReturnType, Ident,
-    ObjectName, ObjectNamePart, Statement, Value,
+    ArgMode, ArrayElemTypeDef, CreateFunctionBody, DataType, Expr, FunctionBehavior,
+    FunctionReturnType, Ident, ObjectName, ObjectNamePart, Statement, Value,
 };
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 
@@ -35,6 +35,9 @@ fn canonical_definition(definition: &str, schema: &str) -> String {
         normalize_ident(language);
     }
     normalize_signature_types(function, schema);
+    if function.behavior == Some(FunctionBehavior::Volatile) {
+        function.behavior = None;
+    }
     normalize_body(function.function_body.as_mut());
     function.or_replace = false;
     function.if_not_exists = false;

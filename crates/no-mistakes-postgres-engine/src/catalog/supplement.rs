@@ -160,6 +160,8 @@ mod reconciliation_function_tests;
 #[cfg(test)]
 mod reconciliation_tests;
 #[cfg(test)]
+mod reconciliation_view_order_tests;
+#[cfg(test)]
 mod reconciliation_view_tests;
 #[cfg(test)]
 mod tests;

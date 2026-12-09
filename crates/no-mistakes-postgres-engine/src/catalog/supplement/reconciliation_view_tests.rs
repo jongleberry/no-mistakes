@@ -393,3 +393,37 @@ fn unproven_view_output_shapes_keep_generated_enum_casts() {
         );
     }
 }
+
+#[test]
+fn enum_evidence_keeps_outer_scope_bindings_before_qualifier_normalization() {
+    let sql = "CREATE TYPE job_state AS ENUM ('queued');
+        CREATE TABLE jobs (id bigint, state job_state);
+        CREATE TABLE archived_jobs (id bigint, state job_state);
+        CREATE VIEW open_jobs AS SELECT id FROM jobs WHERE jobs.state = 'queued' AND EXISTS (SELECT 1 FROM archived_jobs);";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "views": {
+                "open_jobs": {
+                    "materialized": false,
+                    "definition": " SELECT id FROM jobs WHERE jobs.state = 'queued'::job_state AND EXISTS (SELECT 1 FROM archived_jobs)"
+                }
+            },
+            "enums": { "job_state": { "values": ["queued"] } }
+        }),
+    )
+    .unwrap();
+    assert!(
+        !result.conflicts.iter().any(|conflict| {
+            conflict.object == "view:public.open_jobs" && conflict.field == "definition"
+        }),
+        "{:?}",
+        result.conflicts
+    );
+}

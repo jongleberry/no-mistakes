@@ -43,7 +43,11 @@ fn walk_relation(
     stack: &mut Vec<(String, String)>,
 ) -> FollowEvidence {
     let Some(relation) = catalog.table(table) else {
-        return FollowEvidence::DeadEnd;
+        return if catalog.migration_anchor().is_some() {
+            FollowEvidence::Unknown
+        } else {
+            FollowEvidence::DeadEnd
+        };
     };
     let mut unknown = !catalog.shape_category_known(table, Category::Constraints);
     for foreign_key in &relation.foreign_keys {

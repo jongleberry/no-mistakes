@@ -1,4 +1,4 @@
-use super::helpers::{build_tsconfig_catalog, discover_plan_scope_files, framework_graph_plan};
+use super::helpers::{build_tsconfig_catalog, discover_plan_scope_files};
 use super::*;
 
 impl PreparedTestPlanInputs {
@@ -66,15 +66,7 @@ impl PreparedTestPlanInputs {
                 &excluded_configs,
             );
             // Only generic plans opt into symbol edges.
-            let mut graph_plan = args
-                .framework
-                .map_or_else(GraphBuildPlan::all, framework_graph_plan)
-                .with_symbols(args.framework.is_none() && args.include_symbols);
-            if no_mistakes::playwright::integration_routes::configured(config)
-                && matches!(args.framework, None | Some(TestFramework::Vitest))
-            {
-                graph_plan.playwright_routes = true;
-            }
+            let graph_plan = super::plan_inputs_guard::plan_graph_build_plan(args, config);
             let codebase_config = no_mistakes::codebase::config::config_from_loaded_v2(
                 root,
                 args.config.as_deref(),

@@ -1,0 +1,8 @@
+checks:
+  commands:
+    - name: lint
+      include: ["src/lint/**"]
+      exclude: ["ignored/**"]
+      entrypoints: ["scripts/entry.ts"]
+      command: ["eslint"]
+      fileArgs: append

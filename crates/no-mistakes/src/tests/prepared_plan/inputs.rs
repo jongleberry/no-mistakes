@@ -80,23 +80,8 @@ impl PreparedTestPlanInputs {
                 collected,
                 ..
             } = &self;
-            let tsconfig = no_mistakes::codebase::ts_resolver::resolve_tsconfig_from_visible(
-                args.tsconfig.as_deref(),
-                root,
-                root_visible_paths,
-            )
-            .or_else(|error| {
-                if args.tsconfig.is_some() {
-                    Err(error)
-                } else {
-                    Ok(TsConfig {
-                        dir: root.clone(),
-                        paths: Vec::new(),
-                        paths_dir: root.clone(),
-                        base_url: None,
-                    })
-                }
-            })?;
+            let tsconfig =
+                super::plan_inputs_guard::resolve_plan_tsconfig(args, root, root_visible_paths)?;
             let sources = visible_paths.source_store_for(root);
             let revisions = RevisionSources::prepare(root, args, Arc::clone(&sources));
             let changed_files = existing_changed_files(collected);

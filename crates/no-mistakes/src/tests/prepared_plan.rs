@@ -26,6 +26,7 @@ mod graph_inputs;
 mod graph_inputs_finalize;
 mod helpers;
 mod inputs;
+mod plan_inputs_guard;
 mod request;
 mod scope;
 mod scope_frameworks;

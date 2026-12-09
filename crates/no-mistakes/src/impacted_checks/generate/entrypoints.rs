@@ -1,11 +1,45 @@
+use super::generic::build_globset;
 use crate::codebase::dependencies::{EdgeKind, NodeId};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
+use crate::config::v2::schema::NoMistakesConfig;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
 use globset::GlobSet;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
+
+/// True when some changed file would reach reverse entrypoint traversal in
+/// `generic_checks`: not `always`, not excluded, not matched by `include`, and
+/// not matched directly by the `entrypoints` globs. A glob that fails to build
+/// answers true so `generic_checks` reports the error as before.
+pub(super) fn needs_entrypoint_traversal(
+    config: &NoMistakesConfig,
+    changed_files: &[String],
+) -> bool {
+    config
+        .checks
+        .commands
+        .iter()
+        .filter(|def| !def.entrypoints.is_empty() && !def.always)
+        .any(|def| {
+            let (Ok(include), Ok(exclude), Ok(entrypoints)) = (
+                build_globset(&def.include),
+                build_globset(&def.exclude),
+                build_globset(&def.entrypoints),
+            ) else {
+                return true;
+            };
+            let is_match = |set: &Option<GlobSet>, file: &str| {
+                set.as_ref().is_some_and(|set| set.is_match(file))
+            };
+            changed_files.iter().any(|file| {
+                !is_match(&exclude, file)
+                    && !is_match(&include, file)
+                    && !is_match(&entrypoints, file)
+            })
+        })
+}
 
 pub(super) struct EntrypointReachability<'a> {
     request: Option<&'a PreparedTestPlanRequest>,

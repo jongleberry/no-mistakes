@@ -72,14 +72,20 @@ pub(super) fn prepare_impacted_checks(args: &ImpactedChecksArgs) -> Result<Prepa
         .filter(|file| !file.exists())
         .map(|file| relative_slash(&inputs.root, file))
         .collect();
-    let has_entrypoints = !changed_files.is_empty()
-        && inputs
-            .config
-            .checks
-            .commands
-            .iter()
-            .any(|def| !def.entrypoints.is_empty() && !(args.skip_always && def.always));
-    let request = if (args.generic_only || frameworks.is_empty()) && !has_entrypoints {
+    let needs_graph =
+        super::entrypoints::needs_entrypoint_traversal(&inputs.config, &changed_files);
+    let request = if (args.generic_only || frameworks.is_empty()) && !needs_graph {
+        // Commands that configure `entrypoints` validate their inputs even when the graph is skipped.
+        if !changed_files.is_empty()
+            && inputs
+                .config
+                .checks
+                .commands
+                .iter()
+                .any(|def| !def.entrypoints.is_empty() && !(args.skip_always && def.always))
+        {
+            inputs.validate_inputs()?;
+        }
         PreparedRequest::GenericOnly(Box::new(inputs))
     } else {
         PreparedRequest::Prepared(Box::new(inputs.finish()?))

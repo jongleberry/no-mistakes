@@ -1,0 +1,1 @@
+{"changed_files":["src/helper.ts"],"checks":[{"name":"lint","kind":"generic","command":["eslint","src/helper.ts"],"files":["src/helper.ts"]}],"warnings":[],"fallback_triggered":false}

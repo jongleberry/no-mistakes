@@ -1,5 +1,7 @@
 use super::super::{indexes, table::Comparison};
 use crate::catalog::snapshot::{Snapshot, SnapshotIndex, SnapshotTable, SnapshotView};
+mod definitions;
+
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaRelation, SchemaRelationKind,
 };
@@ -48,7 +50,11 @@ pub(super) fn merge(
     if let Some(view) = sql.as_mut() {
         if let Some(observed) = observed_view.as_ref() {
             if let Some(migration_definition) = projected_definition.as_ref() {
-                if !definitions_match(migration_definition, &observed.definition) {
+                if !definitions::definitions_match(
+                    migration_definition,
+                    &observed.definition,
+                    &relation.schema,
+                ) {
                     context.record(
                         ("view", None),
                         None,
@@ -59,7 +65,11 @@ pub(super) fn merge(
                     );
                 }
             }
-            if columns_reconciled(projected_definition.as_ref(), observed) {
+            if definitions::columns_reconciled(
+                projected_definition.as_ref(),
+                observed,
+                &relation.schema,
+            ) {
                 view.columns.clone_from(&observed.columns);
             }
             let provenance = relation
@@ -90,7 +100,11 @@ pub(super) fn merge(
         );
         if observed_view.as_ref().is_some_and(|observed| {
             observed.columns.is_some()
-                && columns_reconciled(projected_definition.as_ref(), observed)
+                && definitions::columns_reconciled(
+                    projected_definition.as_ref(),
+                    observed,
+                    &relation.schema,
+                )
         }) {
             available.insert(Category::Columns);
         }
@@ -106,26 +120,6 @@ pub(super) fn merge(
         remove_database_view,
         available,
         observed,
-    }
-}
-
-fn columns_reconciled(projected_definition: Option<&String>, observed: &SnapshotView) -> bool {
-    projected_definition
-        .is_none_or(|definition| definitions_match(definition, &observed.definition))
-}
-
-fn definitions_match(migration: &str, observed: &str) -> bool {
-    migration == observed
-        || canonical_definition(migration)
-            .zip(canonical_definition(observed))
-            .is_some_and(|(migration, observed)| migration == observed)
-}
-
-fn canonical_definition(definition: &str) -> Option<String> {
-    let mut statements = crate::parse_postgres_sql(definition).ok()?.into_iter();
-    match (statements.next(), statements.next()) {
-        (Some(sqlparser::ast::Statement::Query(query)), None) => Some(query.to_string()),
-        _ => None,
     }
 }
 

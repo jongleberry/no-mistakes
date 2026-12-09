@@ -20,7 +20,7 @@
       }
     },
     "projected_account_ids": {
-      "definition": "select id\nfrom public.accounts",
+      "definition": "select id\nfrom accounts",
       "columns": {
         "id": { "dataType": "integer", "ordinalPosition": 1 }
       },

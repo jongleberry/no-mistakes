@@ -31,7 +31,7 @@ pub(super) fn reconcile(
         let Some(baseline) = sql.functions.get_mut(&snapshot_key) else {
             continue;
         };
-        let observed_key = identity_key(key, scope);
+        let observed_key = migration_identity_key(key, scope, state);
         let candidate = take_candidate(source, &observed_key, scope, state, &parsed_keys);
         let relation_name = identity_key(key, None);
         let start = conflicts.len();
@@ -71,7 +71,7 @@ pub(super) fn reconcile(
 
 mod identity;
 
-use identity::{identity_key, take_candidate};
+use identity::{identity_key, migration_identity_key, take_candidate};
 
 fn resolved_returns_set(
     key: &str,

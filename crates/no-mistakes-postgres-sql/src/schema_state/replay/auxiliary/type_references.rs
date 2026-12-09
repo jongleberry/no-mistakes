@@ -44,10 +44,7 @@ pub(super) fn bound_types(state: &SchemaState, query: &Query) -> ViewTypeBinding
     bindings
 }
 
-pub(super) fn row_type_key(
-    state: &SchemaState,
-    name: &SqlQualifiedName,
-) -> Option<(String, String)> {
+fn row_type_key(state: &SchemaState, name: &SqlQualifiedName) -> Option<(String, String)> {
     if let Some(schema) = &name.schema {
         let key = (schema.clone(), name.name.clone());
         return state.relations.contains_key(&key).then_some(key);

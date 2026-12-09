@@ -1,6 +1,7 @@
 use crate::catalog::from_state::format_scoped_reference;
 use crate::catalog::snapshot::{Snapshot, SnapshotFunction};
 use no_mistakes_postgres_sql::{
+    decoded_parts,
     idents::{ident_key, pg_quote_ident},
     schema_state::{format_function_type, is_catalog_builtin_type_name},
     SchemaFunctionKey, SchemaState,
@@ -71,6 +72,35 @@ fn parsed_identity_key(raw_key: &str, scope: Option<&str>, state: &SchemaState) 
         .join(", ");
     let name = format_scoped_reference(&schema, &name, scope);
     Some(format!("{name}({arguments})"))
+}
+
+pub(super) fn migration_identity_key(
+    key: &SchemaFunctionKey,
+    schema: Option<&str>,
+    state: &SchemaState,
+) -> String {
+    let arguments = key
+        .argument_types
+        .iter()
+        .map(|data_type| replay_argument_identity(data_type, &key.schema, state))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let name = format_scoped_reference(&key.schema, &key.name, schema);
+    format!("{name}({arguments})")
+}
+
+fn replay_argument_identity(data_type: &str, schema: &str, state: &SchemaState) -> String {
+    let bare = data_type.strip_suffix("[]").unwrap_or(data_type);
+    let parts = decoded_parts(bare);
+    let [name] = parts.as_slice() else {
+        return data_type.to_string();
+    };
+    let key = (schema.to_string(), name.clone());
+    if !(state.enums.contains_key(&key) || state.relations.contains_key(&key)) {
+        return data_type.to_string();
+    }
+    let array = if data_type.ends_with("[]") { "[]" } else { "" };
+    format!("{}.{}{array}", pg_quote_ident(schema), pg_quote_ident(name))
 }
 
 pub(super) fn identity_key(key: &SchemaFunctionKey, schema: Option<&str>) -> String {

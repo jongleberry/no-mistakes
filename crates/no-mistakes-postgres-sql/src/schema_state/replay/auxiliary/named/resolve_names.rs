@@ -1,4 +1,4 @@
-use super::canonical_arguments::canonical_arguments;
+use crate::idents::pg_quote_ident;
 use crate::schema_state::{SchemaFunctionKey, SchemaState, SqlQualifiedName};
 use std::collections::BTreeSet;
 
@@ -142,6 +142,49 @@ pub(in crate::schema_state::replay) fn enum_reference(
         _ => return None,
     };
     enum_key(state, &qualified)
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn canonical_arguments(
+    state: &SchemaState,
+    arguments: &[String],
+) -> Vec<String> {
+    arguments
+        .iter()
+        .map(|data_type| {
+            enum_reference(state, data_type).map_or_else(
+                || {
+                    let builtin = builtin_argument_display(data_type).filter(|_| {
+                        catalog_type_is_first(
+                            state,
+                            &SqlQualifiedName {
+                                schema: None,
+                                name: "bpchar".into(),
+                            },
+                        )
+                    });
+                    builtin.map_or_else(|| data_type.clone(), str::to_string)
+                },
+                |(schema, name)| {
+                    let array = if data_type.ends_with("[]") { "[]" } else { "" };
+                    format!(
+                        "{}.{}{array}",
+                        pg_quote_ident(&schema),
+                        pg_quote_ident(&name)
+                    )
+                },
+            )
+        })
+        .collect()
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn builtin_argument_display(
+    data_type: &str,
+) -> Option<&'static str> {
+    match data_type {
+        "bpchar" => Some("character"),
+        "bpchar[]" => Some("character[]"),
+        _ => None,
+    }
 }
 
 pub(super) fn known_type_dependencies(

@@ -75,6 +75,18 @@ pub(super) fn prepare_impacted_checks(args: &ImpactedChecksArgs) -> Result<Prepa
     let needs_graph =
         super::entrypoints::needs_entrypoint_traversal(&inputs.config, &changed_files);
     let request = if (args.generic_only || frameworks.is_empty()) && !needs_graph {
+        // Main finished (and so validated inputs) whenever a command configured
+        // `entrypoints`; keep failing early for those runs, and only those.
+        if !changed_files.is_empty()
+            && inputs
+                .config
+                .checks
+                .commands
+                .iter()
+                .any(|def| !def.entrypoints.is_empty() && !(args.skip_always && def.always))
+        {
+            inputs.validate_inputs()?;
+        }
         PreparedRequest::GenericOnly(Box::new(inputs))
     } else {
         PreparedRequest::Prepared(Box::new(inputs.finish()?))

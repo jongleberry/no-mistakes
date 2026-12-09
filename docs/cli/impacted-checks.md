@@ -128,8 +128,9 @@ only if a changed file needs reverse traversal for some check: a file that is
 excluded, or matched directly by `include` or an `entrypoints` glob, short-circuits
 for that check. The graph is skipped only when every check short-circuits for
 every changed file, so a file matching one check's `include` can still need
-traversal for another check's `entrypoints`. Preparing it can fail on an invalid
-explicit `--tsconfig`, which a fully short-circuited run never reaches. A framework-less run without `--generic-only` follows the
+traversal for another check's `entrypoints`. Invalid inputs still fail early:
+an invalid explicit `--tsconfig` or graph configuration errors with the same
+message whether or not the graph is prepared. A framework-less run without `--generic-only` follows the
 same rule. When the step runs, the shared request resolves `entrypoints`
 against the canonical graph lazily. Its report contains only `generic` checks,
 an empty `warnings` array, and `fallback_triggered: false`. With timings enabled, its

@@ -51,6 +51,25 @@ fn traversal_file_prepares_the_graph_and_selects_the_same_checks() {
 }
 
 #[test]
+fn invalid_explicit_tsconfig_fails_even_when_every_file_short_circuits() {
+    for tsconfig in ["missing.json", "invalid-tsconfig.json"] {
+        let error_for = |files: &[&str]| {
+            let mut args = request(fixture_root(), None, files);
+            args.generic_only = true;
+            args.tsconfig = Some(PathBuf::from(tsconfig));
+            generate_impacted_checks(&args).unwrap_err().to_string()
+        };
+        let short_circuit = error_for(&SHORT_CIRCUIT);
+        assert!(
+            short_circuit.contains("loading tsconfig"),
+            "{short_circuit}"
+        );
+        // A traversal file takes the unchanged `finish` path.
+        assert_eq!(short_circuit, error_for(&["src/helper.ts"]));
+    }
+}
+
+#[test]
 fn json_output_matches_the_eager_finish_baseline() {
     assert_parity(&SHORT_CIRCUIT, true, "short-circuit");
     assert_parity(&SHORT_CIRCUIT, false, "short-circuit-no-flag");

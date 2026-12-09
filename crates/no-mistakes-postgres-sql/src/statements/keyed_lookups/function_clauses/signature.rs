@@ -38,5 +38,11 @@ fn is_comparison(op: &BinaryOperator) -> bool {
 /// whose operator may return anything. Operands of unknown type (columns, VALUES) stay boolean
 /// so a declared `sum(boolean)` is not mistaken for the builtin aggregate.
 fn user_typed_operand(expr: &Expr) -> bool {
-    matches!(unwrap_expr(expr), Expr::Cast { data_type: DataType::Custom(..), .. })
+    matches!(
+        unwrap_expr(expr),
+        Expr::Cast {
+            data_type: DataType::Custom(..),
+            ..
+        }
+    )
 }

@@ -70,6 +70,32 @@ fn invalid_explicit_tsconfig_fails_even_when_every_file_short_circuits() {
 }
 
 #[test]
+fn unparseable_root_tsconfig_still_falls_back_without_an_explicit_one() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &test_cases().join("generic-short-circuit-bad-root-tsconfig"),
+    );
+    let mut args = request(root, None, &["src/lint/rule.ts"]);
+    args.generic_only = true;
+    let report = generate_impacted_checks(&args).unwrap();
+    assert_eq!(
+        serde_json::to_value(&report).unwrap(),
+        expected("bad-root-tsconfig")
+    );
+}
+
+#[test]
+fn configured_playwright_rules_do_not_change_short_circuit_output() {
+    let config = fixture_root().join("playwright.no-mistakes.yml");
+    let mut args = request(fixture_root(), Some(config), &SHORT_CIRCUIT);
+    args.generic_only = true;
+    let report = generate_impacted_checks(&args).unwrap();
+    assert_eq!(
+        serde_json::to_value(&report).unwrap(),
+        expected("short-circuit")
+    );
+}
+
+#[test]
 fn json_output_matches_the_eager_finish_baseline() {
     assert_parity(&SHORT_CIRCUIT, true, "short-circuit");
     assert_parity(&SHORT_CIRCUIT, false, "short-circuit-no-flag");

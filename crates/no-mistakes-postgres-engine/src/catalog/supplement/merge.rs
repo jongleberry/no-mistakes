@@ -128,6 +128,8 @@ pub(super) fn merge(
             if let Some(override_value) = table_override {
                 database_conflicts.insert(key.clone(), override_value);
             }
+        }
+        if is_view || conflicts.len() != start {
             if let Some(override_value) = view_override {
                 database_views.insert(key.clone(), override_value);
             }

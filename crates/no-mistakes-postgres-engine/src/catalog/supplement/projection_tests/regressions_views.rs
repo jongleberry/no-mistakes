@@ -195,3 +195,40 @@ fn unprojected_view_gap_stays_open_without_reconciled_column_evidence() {
         .contains(&Category::Columns));
     assert!(!result.has_complete_category(Category::Columns));
 }
+
+#[test]
+fn projectable_view_definition_conflict_rejects_stale_column_evidence() {
+    let result = load("view-reconciliation.sql", "view-reconciliation.json");
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.object == "view:public.reshaped_account_ids")
+        .unwrap();
+    assert_eq!(conflict.field, "definition");
+    assert_eq!(
+        conflict.migration_value,
+        "SELECT id FROM public.accounts WHERE id > 0"
+    );
+    assert_eq!(
+        conflict.catalog_value,
+        "SELECT id AS id FROM public.accounts"
+    );
+
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let view = sql.view_relation("reshaped_account_ids").unwrap();
+    assert_eq!(
+        view.definition,
+        "SELECT id FROM public.accounts WHERE id > 0"
+    );
+    assert!(view.columns.is_none());
+    assert!(!result
+        .resolved
+        .get(&("public".into(), "reshaped_account_ids".into()))
+        .unwrap()
+        .contains(&Category::Columns));
+
+    let database = result.project(CatalogTreatment::Database).unwrap();
+    let view = database.view_relation("reshaped_account_ids").unwrap();
+    assert_eq!(view.definition, "SELECT id AS id FROM public.accounts");
+    assert_eq!(view.columns.as_ref().unwrap()["id"].data_type, "text");
+}

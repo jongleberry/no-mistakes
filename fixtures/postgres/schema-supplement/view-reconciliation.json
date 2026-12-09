@@ -26,6 +26,12 @@
       },
       "comment": "catalog comment"
     },
+    "reshaped_account_ids": {
+      "definition": "SELECT id AS id FROM public.accounts",
+      "columns": {
+        "id": { "dataType": "text", "ordinalPosition": 1 }
+      }
+    },
     "drifted_account_ids": {
       "materialized": true,
       "definition": "SELECT abs(id) AS id FROM public.accounts",

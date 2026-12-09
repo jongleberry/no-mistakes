@@ -43,10 +43,23 @@ pub(super) fn merge(
         &observed_kind,
     );
 
+    let projected_definition = projected.as_ref().map(|view| view.definition.clone());
     let mut sql = projected.or_else(|| observed_view.clone());
     if let Some(view) = sql.as_mut() {
         if let Some(observed) = observed_view.as_ref() {
-            view.columns.clone_from(&observed.columns);
+            if let Some(migration_definition) = projected_definition.as_ref() {
+                context.record(
+                    ("view", None),
+                    None,
+                    &relation.provenance,
+                    "definition",
+                    migration_definition,
+                    &observed.definition,
+                );
+            }
+            if columns_reconciled(projected_definition.as_ref(), observed) {
+                view.columns.clone_from(&observed.columns);
+            }
             let provenance = relation
                 .comment_provenance
                 .as_ref()
@@ -73,10 +86,10 @@ pub(super) fn merge(
                 .into_iter()
                 .filter(|category| relation.coverage.category(*category).is_proven()),
         );
-        if observed_view
-            .as_ref()
-            .is_some_and(|view| view.columns.is_some())
-        {
+        if observed_view.as_ref().is_some_and(|observed| {
+            observed.columns.is_some()
+                && columns_reconciled(projected_definition.as_ref(), observed)
+        }) {
             available.insert(Category::Columns);
         }
         if sql.as_ref().is_some_and(|view| view.indexes.is_some()) {
@@ -92,6 +105,10 @@ pub(super) fn merge(
         available,
         observed,
     }
+}
+
+fn columns_reconciled(projected_definition: Option<&String>, observed: &SnapshotView) -> bool {
+    projected_definition.is_none_or(|definition| definition == &observed.definition)
 }
 
 fn merge_indexes(

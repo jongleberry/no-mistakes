@@ -161,21 +161,25 @@ target artifact; Linux supplies its CLI and addon names in one invocation so
 both components share one deadline. Each artifact comes from the validated
 producer run and is verified against its SHA256 metadata. The downloader closes
 network, archive, and temporary-file resources before returning.
-Transfers retry transient connection failures, per-attempt timeouts, and HTTP 5xx
+Transfers retry transient connection failures, byte-progress stalls, and HTTP 5xx
 responses up to `DOWNLOAD_ATTEMPTS` with exponential backoff inside the shared
 `OVERALL_SECONDS` deadline (defined in
 [download-native-runtime.py](../../.github/scripts/download-native-runtime.py)).
-Every transfer attempt enforces the script's low-speed stall check
-(`SPEED_LIMIT_BYTES` over `SPEED_TIME_SECONDS`).
-Attempts with resume enabled also bound each non-final attempt to an equal share of
-the remaining deadline and retry per-attempt timeouts while keeping partial bytes, so
-a degraded stream aborts and resumes on a fresh connection instead of consuming the
-full budget on attempt one. Range rejections (`RANGE_UNSUPPORTED` or HTTP 416 with
-partial bytes) discard the partial archive and restart fresh once; other HTTP 4xx
-responses and digest mismatches fail immediately. The downloader reports metadata, transfer,
-checksum, extraction, and total timings—plus active artifact, attempt count, and
-partial bytes on failure—to distinguish network stalls from completion stalls. Its
-internal deadline leaves room before the workflow step deadline; an exhausted
+The Python supervisor polls the output file and kills an attempt after
+`STALL_SECONDS` without new bytes. A slow attempt has no separate wall-clock cap:
+it may continue while bytes arrive, with the shared overall deadline as the backstop.
+Retries before a range rejection use `--continue-at -`, so a degraded stream aborts and
+resumes from the partial bytes on a fresh connection instead of consuming the full budget
+on attempt one. Range rejections (`RANGE_UNSUPPORTED` or HTTP 416 with partial bytes)
+first verify whether the bytes on disk already form the complete artifact. Otherwise they
+preserve the partial archive as a `.partial` file, report why resume is impossible, and
+restart fresh once. Those fresh retries do not use `--continue-at -`; before each one
+starts, the downloader removes bytes left by the previous fresh attempt so file-size
+progress is measured against the replacement stream rather than the discarded stream.
+Other HTTP 4xx responses and digest mismatches fail immediately. The downloader reports
+metadata, transfer, checksum, extraction, and total timings—plus active artifact,
+attempt count, and partial bytes on failure—to distinguish network stalls from completion
+stalls. Its internal deadline leaves room before the workflow step deadline; an exhausted
 transfer still fails the required native API gate.
 
 Coverage reports pass every archived test executable explicitly to LLVM. Cargo's

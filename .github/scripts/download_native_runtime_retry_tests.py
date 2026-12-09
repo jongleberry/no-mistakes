@@ -1,4 +1,6 @@
-"""Regression tests for bounded per-attempt timeouts and HTTP 416 resume recovery."""
+"""Regression tests for progress-based timeouts, resume, and range recovery."""
+from contextlib import redirect_stderr
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -6,10 +8,10 @@ from unittest.mock import patch
 
 
 class RetryTimeoutTestMixin:
-    def test_resumable_attempt_timeout_retries_and_preserves_partial_bytes(self):
+    def test_retry_after_drop_preserves_linux_component_partial_bytes(self):
         download = self.download
         self.metadata = json.loads((self.fixtures / "linux-metadata.json").read_text())
-        now, addon_attempts = [0.0], {"count": 0}
+        addon_attempts = {"count": 0}
 
         def transport(argv, **kwargs):
             if "--output" in argv and argv[-1].endswith("/125/zip"):
@@ -18,46 +20,37 @@ class RetryTimeoutTestMixin:
                 addon_attempts["count"] += 1
                 if addon_attempts["count"] == 1:
                     archive.write_bytes(b"partial-addon")
-                    now[0] += kwargs["timeout"]
-                    raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+                    raise subprocess.CalledProcessError(18, argv)
                 self.assertEqual(archive.read_bytes(), b"partial-addon")
                 self.assertIn("--continue-at", argv)
-                self.calls.pop()
             return self.transport(argv, **kwargs)
 
         with (
-            patch.object(download.time, "monotonic", side_effect=lambda: now[0]),
+            self.patch_curl(transport),
             patch.object(download.time, "sleep") as sleep,
-            patch.object(download.subprocess, "run", side_effect=transport),
         ):
             code, report, errors = self.run_main(["linux-runtime-cli", "linux-runtime-addon"])
         self.assertEqual(code, 0, errors)
         self.assertTrue(report["success"])
         self.assertEqual(addon_attempts["count"], 2)
-        addon_calls = [opt["timeout"] for argv, opt in self.calls
-                       if "--output" in argv and argv[-1].endswith("/125/zip")]
-        self.assertEqual(addon_calls, [100.0, 100.0])
         sleep.assert_called_once_with(1)
         self.assertIn("retrying linux-runtime-addon", errors)
 
-    def test_repeated_attempt_timeouts_fail_with_diagnostics(self):
+    def test_repeated_stalls_fail_with_diagnostics(self):
         download = self.download
         self.metadata = json.loads((self.fixtures / "linux-metadata.json").read_text())
-        now = [0.0]
 
-        def transport(argv, **kwargs):
-            if "--output" in argv and argv[-1].endswith("/125/zip"):
-                self.calls.append((argv, kwargs))
-                Path(argv[argv.index("--output") + 1]).write_bytes(b"partial-addon")
-                now[0] += kwargs["timeout"]
-                raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
-            return self.transport(argv, **kwargs)
+        def transfer(command, config, archive, deadline):
+            if command[-1].endswith("/125/zip"):
+                archive.write_bytes(b"partial-addon")
+                raise download.StallTimeoutError("no new bytes for 15 seconds after 13 bytes")
+            deadline.remaining()
+            return self.transport(command, input=config, text=True, stdout=subprocess.PIPE)
 
         with (
-            patch.object(download.time, "monotonic", side_effect=lambda: now[0]),
-            patch.object(download.time, "sleep",
-                         side_effect=lambda s: now.__setitem__(0, now[0] + s)) as sleep,
-            patch.object(download.subprocess, "run", side_effect=transport),
+            patch.object(download.subprocess, "run", side_effect=self.transport),
+            patch.object(download, "run_transfer_process", side_effect=transfer),
+            patch.object(download.time, "sleep") as sleep,
         ):
             code, report, errors = self.run_main(["linux-runtime-cli", "linux-runtime-addon"])
         self.assertEqual(code, 1)
@@ -65,41 +58,73 @@ class RetryTimeoutTestMixin:
         self.assertEqual(report["failed"], {
             "name": "linux-runtime-addon", "stage": "download", "attempts": 3, "bytes": 13})
         self.assertIn("linux-runtime-addon", errors)
-        self.assertIn("TimeoutExpired", errors)
+        self.assertIn("StallTimeoutError", errors)
+        self.assertIn("no new bytes", errors)
         self.assertEqual([entry.args for entry in sleep.call_args_list], [(1,), (2,)])
         self.assertFalse(Path("target/debug/no-mistakes.node").exists())
 
-    def test_http_416_after_partial_discards_and_downloads_fresh(self):
+    def test_http_416_with_complete_bytes_uses_verified_archive(self):
+        download = self.download
+        attempts = {"count": 0}
+
+        def transport(argv, **kwargs):
+            if "--output" in argv:
+                attempts["count"] += 1
+                if attempts["count"] == 1:
+                    result = self.transport(argv, **kwargs)
+                    raise subprocess.CalledProcessError(18, argv, output=result.stdout)
+                self.assertEqual(attempts["count"], 2)
+                raise subprocess.CalledProcessError(22, argv, output="416")
+            return self.transport(argv, **kwargs)
+
+        with (
+            self.patch_curl(transport),
+            patch.object(download.time, "sleep") as sleep,
+        ):
+            code, report, errors = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertTrue(report["success"])
+        self.assertEqual(attempts["count"], 2)
+        self.assertIn("using complete native-runtime-test-target", errors)
+        self.assertNotIn("restarting from byte 0", errors)
+        sleep.assert_called_once_with(1)
+        self.assertEqual(Path("target/debug/no-mistakes.exe").read_bytes(),
+                         b"native runtime fixture\n")
+
+    def test_http_416_preserves_partial_bytes_and_downloads_fresh(self):
         download = self.download
         statuses = iter(json.loads(
             (self.fixtures / "http-transfer-statuses.json").read_text()
         )["range_not_satisfiable"])
         attempts = {"count": 0}
+        preserved_seen = []
 
         def transport(argv, **kwargs):
             if "--output" in argv:
                 attempts["count"] += 1
                 archive = Path(argv[argv.index("--output") + 1])
                 if attempts["count"] == 1:
-                    self.calls.append((argv, kwargs))
                     archive.write_bytes(b"full-but-stalled")
-                    raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+                    raise subprocess.CalledProcessError(18, argv)
                 status = next(statuses)
                 if status != "200":
-                    self.calls.append((argv, kwargs))
                     raise subprocess.CalledProcessError(22, argv, output=status)
+                preserved = archive.with_name(archive.name + ".partial")
+                preserved_seen.append(preserved.is_file() and preserved.read_bytes() == b"full-but-stalled")
                 self.assertFalse(archive.exists())
                 self.assertNotIn("--continue-at", argv)
             return self.transport(argv, **kwargs)
 
         with (
-            patch.object(download.subprocess, "run", side_effect=transport),
+            self.patch_curl(transport),
             patch.object(download.time, "sleep") as sleep,
         ):
             code, report, errors = self.run_main()
         self.assertEqual(code, 0)
         self.assertTrue(report["success"])
-        self.assertIn("restarting native-runtime-test-target from byte 0", errors)
+        self.assertEqual(preserved_seen, [True])
+        self.assertIn("cannot resume native-runtime-test-target", errors)
+        self.assertIn("rejected HTTP range requests", errors)
         sleep.assert_called_once_with(1)
         self.assertEqual(Path("target/debug/no-mistakes.exe").read_bytes(),
                          b"native runtime fixture\n")
@@ -107,8 +132,7 @@ class RetryTimeoutTestMixin:
     def test_http_416_without_partial_bytes_fails_closed(self):
         download = self.download
         with (
-            patch.object(download.subprocess, "run",
-                         side_effect=self.http_transport("range_not_satisfiable")),
+            self.patch_curl(self.http_transport("range_not_satisfiable")),
             patch.object(download.time, "sleep") as sleep,
         ):
             code, report, _ = self.run_main()
@@ -116,3 +140,178 @@ class RetryTimeoutTestMixin:
         self.assertFalse(report["success"])
         self.assertEqual(len(self.calls), 2)
         sleep.assert_not_called()
+
+    def fake_popen(self, behavior, on_kill=None):
+        processes = []
+
+        class Process:
+            def __init__(self, argv, index):
+                self.argv = argv
+                self.index = index
+                self.archive = Path(argv[argv.index("--output") + 1])
+                self.stdin = io.StringIO()
+                self.stdout = io.StringIO("200")
+                self.returncode = None
+                self.poll_count = 0
+                self.killed = False
+
+            def poll(self):
+                if self.returncode is not None:
+                    return self.returncode
+                self.poll_count += 1
+                result = behavior(self)
+                if result is not None:
+                    self.returncode = result
+                return self.returncode
+
+            def kill(self):
+                self.killed = True
+                if self.returncode is None:
+                    self.returncode = -9
+                if on_kill is not None:
+                    on_kill(self)
+
+            def wait(self):
+                if self.returncode is None:
+                    self.returncode = 0
+                return self.returncode
+
+        def factory(argv, **_kwargs):
+            process = Process(argv, len(processes))
+            processes.append(process)
+            return process
+
+        return processes, factory
+
+    def test_slow_download_with_continued_progress_survives_old_attempt_budget(self):
+        download = self.download
+        archive = Path("slow-runtime.zip")
+        now = [0.0]
+
+        def behavior(process):
+            if process.poll_count <= 12:
+                with process.archive.open("ab") as output:
+                    output.write(b"x" * 1024)
+                return None
+            return 0
+
+        processes, factory = self.fake_popen(behavior)
+        with (
+            patch.object(download.subprocess, "run",
+                         side_effect=AssertionError("download must not use subprocess.run")),
+            patch.object(download.subprocess, "Popen", side_effect=factory),
+            patch.object(download.time, "monotonic", side_effect=lambda: now[0]),
+            patch.object(download.time, "sleep", side_effect=lambda _seconds: now.__setitem__(0, now[0] + 10)),
+        ):
+            deadline = download.Deadline()
+            download.transfer("https://example.invalid/runtime.zip", archive, "", deadline, resume=True)
+        self.assertGreater(now[0], download.OVERALL_SECONDS / download.DOWNLOAD_ATTEMPTS)
+        self.assertEqual(len(processes), 1)
+        self.assertEqual(archive.read_bytes(), b"x" * (12 * 1024))
+
+    def test_stalled_download_fails_fast_when_no_new_bytes_arrive(self):
+        download = self.download
+        archive = Path("stalled-runtime.zip")
+        now = [0.0]
+        kills = []
+
+        def behavior(_process):
+            return None
+
+        processes, factory = self.fake_popen(behavior, on_kill=lambda process: kills.append(now[0]))
+        with (
+            patch.object(download.subprocess, "run",
+                         side_effect=AssertionError("download must not use subprocess.run")),
+            patch.object(download.subprocess, "Popen", side_effect=factory),
+            patch.object(download.time, "monotonic", side_effect=lambda: now[0]),
+            patch.object(download.time, "sleep",
+                         side_effect=lambda seconds: now.__setitem__(0, now[0] + seconds)),
+        ):
+            deadline = download.Deadline()
+            with redirect_stderr(io.StringIO()):
+                with self.assertRaises(download.StallTimeoutError) as failure:
+                    download.transfer("https://example.invalid/runtime.zip", archive, "", deadline, resume=True)
+        self.assertIn("no new bytes", str(failure.exception))
+        self.assertEqual(len(processes), download.DOWNLOAD_ATTEMPTS)
+        self.assertTrue(all(process.killed for process in processes))
+        self.assertLess(now[0], download.OVERALL_SECONDS / download.DOWNLOAD_ATTEMPTS)
+        self.assertEqual(len(kills), download.DOWNLOAD_ATTEMPTS)
+
+    def test_overall_deadline_still_stops_a_progressing_download(self):
+        download = self.download
+        archive = Path("deadline-runtime.zip")
+        now = [0.0]
+
+        def behavior(process):
+            with process.archive.open("ab") as output:
+                output.write(b"x")
+            return None
+
+        processes, factory = self.fake_popen(behavior)
+        with (
+            patch.object(download.subprocess, "run",
+                         side_effect=AssertionError("download must not use subprocess.run")),
+            patch.object(download.subprocess, "Popen", side_effect=factory),
+            patch.object(download.time, "monotonic", side_effect=lambda: now[0]),
+            patch.object(download.time, "sleep", side_effect=lambda _seconds: now.__setitem__(0, now[0] + 10)),
+        ):
+            deadline = download.Deadline()
+            with self.assertRaises(TimeoutError) as failure:
+                download.transfer("https://example.invalid/runtime.zip", archive, "", deadline, resume=True)
+        self.assertIn(f"exceeded {download.OVERALL_SECONDS} seconds", str(failure.exception))
+        self.assertEqual(len(processes), 1)
+        self.assertTrue(processes[0].killed)
+        self.assertGreater(archive.stat().st_size, 0)
+
+    def test_retry_resumes_from_bytes_already_received(self):
+        download = self.download
+        archive = Path("resumed-runtime.zip")
+
+        def behavior(process):
+            if process.index == 0:
+                process.archive.write_bytes(b"partial-")
+                return 18
+            self.assertEqual(process.archive.read_bytes(), b"partial-")
+            with process.archive.open("ab") as output:
+                output.write(b"rest")
+            return 0
+
+        processes, factory = self.fake_popen(behavior)
+        with (
+            patch.object(download.subprocess, "run",
+                         side_effect=AssertionError("download must not use subprocess.run")),
+            patch.object(download.subprocess, "Popen", side_effect=factory),
+            patch.object(download.time, "sleep"),
+        ):
+            with redirect_stderr(io.StringIO()):
+                download.transfer("https://example.invalid/runtime.zip", archive, "",
+                                  download.Deadline(), resume=True)
+        self.assertEqual(len(processes), 2)
+        self.assertIn("--continue-at", processes[1].argv)
+        self.assertEqual(archive.read_bytes(), b"partial-rest")
+
+    def test_fresh_retry_clears_partial_bytes_before_restart(self):
+        download = self.download
+        archive = Path("fresh-runtime.zip")
+
+        def behavior(process):
+            if process.index == 0:
+                process.archive.write_bytes(b"x" * 4096)
+                return 18
+            self.assertFalse(process.archive.exists())
+            process.archive.write_bytes(b"short")
+            return 0
+
+        processes, factory = self.fake_popen(behavior)
+        with (
+            patch.object(download.subprocess, "run",
+                         side_effect=AssertionError("download must not use subprocess.run")),
+            patch.object(download.subprocess, "Popen", side_effect=factory),
+            patch.object(download.time, "sleep"),
+        ):
+            with redirect_stderr(io.StringIO()):
+                download.transfer("https://example.invalid/runtime.zip", archive, "",
+                                  download.Deadline(), resume=False)
+        self.assertEqual(len(processes), 2)
+        self.assertNotIn("--continue-at", processes[1].argv)
+        self.assertEqual(archive.read_bytes(), b"short")

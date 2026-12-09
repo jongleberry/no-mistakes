@@ -1,5 +1,5 @@
 import base64
-from contextlib import redirect_stdout, redirect_stderr
+from contextlib import contextmanager, redirect_stdout, redirect_stderr
 import importlib.util
 import io
 import json
@@ -124,8 +124,25 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
             code = download.main(names)
         return code, json.loads(output.getvalue()), errors.getvalue()
 
+    @contextmanager
+    def patch_curl(self, transport):
+        def run_download(command, config, archive, deadline):
+            deadline.remaining()
+            result = transport(command, input=config, text=True, stdout=subprocess.PIPE)
+            if result is None:
+                result = subprocess.CompletedProcess(command, 0)
+            if result.returncode != 0:
+                raise subprocess.CalledProcessError(result.returncode, command, output=result.stdout)
+            return result
+
+        with (
+            patch.object(download.subprocess, "run", side_effect=transport),
+            patch.object(download, "run_transfer_process", side_effect=run_download),
+        ):
+            yield
+
     def test_success_extracts_verified_runtime_and_cleans_archive(self):
-        with patch.object(download.subprocess, "run", side_effect=self.transport):
+        with self.patch_curl(self.transport):
             code, report, _ = self.run_main()
         self.assertEqual(code, 0)
         self.assertTrue(report["success"])
@@ -137,9 +154,11 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         self.assertEqual(len(self.calls), 2)
         argv, options = self.calls[1]
         for option, value in (("--connect-timeout", "10"),
-                              ("--continue-at", "-"), ("--write-out", "%{http_code}"),
-                              ("--speed-limit", "131072"), ("--speed-time", "15")):
+                              ("--continue-at", "-"), ("--write-out", "%{http_code}")):
             self.assertEqual(argv[argv.index(option) + 1], value)
+        self.assertIn("--no-buffer", argv)
+        self.assertNotIn("--speed-limit", argv)
+        self.assertNotIn("--speed-time", argv)
         self.assertNotIn("--max-time", argv)
         self.assertNotIn("--retry", argv)
         self.assertGreaterEqual(download.OVERALL_SECONDS, 177)
@@ -149,10 +168,6 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         self.assertNotIn("test-token", " ".join(argv))
         self.assertIn("test-token", options["input"])
         self.assertEqual(options["stdout"], subprocess.PIPE)
-        self.assertNotIn("stderr", options)
-        self.assertGreater(options["timeout"], 0)
-        self.assertLessEqual(options["timeout"],
-                             download.OVERALL_SECONDS / download.DOWNLOAD_ATTEMPTS)
 
     def test_stall_retries_keep_partial_bytes(self):
         downloads = {"count": 0}
@@ -174,7 +189,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
             return subprocess.CompletedProcess(argv, 0)
 
         with (
-            patch.object(download.subprocess, "run", side_effect=transport),
+            self.patch_curl(transport),
             patch.object(download.time, "sleep") as sleep,
         ):
             code, report, _ = self.run_main()
@@ -183,7 +198,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         self.assertEqual(downloads["count"], 2)
         sleep.assert_called_once_with(1)
 
-    def test_range_rejection_discards_partial_and_downloads_fresh(self):
+    def test_range_rejection_preserves_partial_and_downloads_fresh(self):
         downloads = {"count": 0}
 
         def transport(argv, **kwargs):
@@ -196,25 +211,24 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
                 archive.write_bytes(b"partial")
                 raise subprocess.CalledProcessError(33, argv)
             self.assertFalse(archive.exists())
+            preserved = archive.with_name(archive.name + ".partial")
+            self.assertEqual(preserved.read_bytes(), b"partial")
             self.assertNotIn("--continue-at", argv)
             self.assertNotIn("--max-time", argv)
             with archive.open("wb") as output:
                 output.write(base64.b64decode((FIXTURES / "runtime.zip.base64").read_bytes()))
             return subprocess.CompletedProcess(argv, 0)
 
-        with patch.object(download.subprocess, "run", side_effect=transport):
+        with self.patch_curl(transport):
             code, report, _ = self.run_main()
         self.assertEqual(code, 0)
         self.assertTrue(report["success"])
-        self.assertGreater(self.calls[2][1]["timeout"],
-                           download.OVERALL_SECONDS / download.DOWNLOAD_ATTEMPTS)
         self.assertEqual(Path("target/debug/no-mistakes.exe").read_bytes(),
                          b"native runtime fixture\n")
 
     def test_gateway_error_retries_and_extracts_verified_runtime(self):
         with (
-            patch.object(download.subprocess, "run",
-                         side_effect=self.http_transport("recovered")),
+            self.patch_curl(self.http_transport("recovered")),
             patch.object(download.time, "sleep") as sleep,
         ):
             code, report, _ = self.run_main()
@@ -228,8 +242,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
 
     def test_repeated_server_errors_stop_after_three_attempts(self):
         with (
-            patch.object(download.subprocess, "run",
-                         side_effect=self.http_transport("exhausted")),
+            self.patch_curl(self.http_transport("exhausted")),
             patch.object(download.time, "sleep") as sleep,
         ):
             code, report, errors = self.run_main()
@@ -242,8 +255,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
 
     def test_download_404_stops_after_one_attempt(self):
         with (
-            patch.object(download.subprocess, "run",
-                         side_effect=self.http_transport("missing")),
+            self.patch_curl(self.http_transport("missing")),
             patch.object(download.time, "sleep") as sleep,
         ):
             code, report, _ = self.run_main()
@@ -258,9 +270,13 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         def advance(seconds):
             now[0] += seconds
 
+        def transfer_once(command, _config, _archive, deadline):
+            deadline.remaining()
+            self.calls.append((command, {}))
+            raise subprocess.CalledProcessError(22, command, output="502")
+
         with (
-            patch.object(download.subprocess, "run",
-                         side_effect=self.http_transport("recovered")),
+            patch.object(download, "run_transfer_process", side_effect=transfer_once),
             patch.object(download.time, "monotonic", side_effect=lambda: now[0]),
             patch.object(download.time, "sleep", side_effect=advance) as sleep,
             redirect_stderr(io.StringIO()),
@@ -271,7 +287,6 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
                 download.transfer("https://example.invalid/runtime.zip", Path("runtime.zip"),
                                   "", deadline, resume=True)
         self.assertEqual(len(self.calls), 1)
-        self.assertAlmostEqual(self.calls[0][1]["timeout"], 0.25 / download.DOWNLOAD_ATTEMPTS)
         sleep.assert_called_once_with(0.25)
 
     def test_metadata_has_separate_bounded_timeout(self):
@@ -285,7 +300,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         self.assertEqual(options["stdout"], subprocess.PIPE)
 
     def test_transports_tolerate_offline_windows_revocation_servers(self):
-        with patch.object(download.subprocess, "run", side_effect=self.transport):
+        with self.patch_curl(self.transport):
             code, _, _ = self.run_main()
         self.assertEqual(code, 0)
         self.assertGreaterEqual(len(self.calls), 2)
@@ -303,7 +318,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
 
     def test_digest_mismatch_never_extracts_or_retries(self):
         self.metadata["artifacts"][0]["digest"] = "sha256:" + "0" * 64
-        with patch.object(download.subprocess, "run", side_effect=self.transport):
+        with self.patch_curl(self.transport):
             code, report, _ = self.run_main()
         self.assertEqual(code, 1)
         self.assertFalse(report["success"])
@@ -418,7 +433,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
     def test_second_linux_component_digest_mismatch_never_extracts_addon(self):
         self.metadata = json.loads((FIXTURES / "linux-metadata.json").read_text())
         self.metadata["artifacts"][1]["digest"] = "sha256:" + "0" * 64
-        with patch.object(download.subprocess, "run", side_effect=self.transport):
+        with self.patch_curl(self.transport):
             code, report, errors = self.run_main(["linux-runtime-cli", "linux-runtime-addon"])
         self.assertEqual(code, 1)
         self.assertFalse(report["success"])
@@ -442,7 +457,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
                 now[0] = download.OVERALL_SECONDS + 1
             return result
         with patch.object(download.time, "monotonic", side_effect=lambda: now[0]), \
-                patch.object(download.subprocess, "run", side_effect=transport):
+                self.patch_curl(transport):
             code, report, errors = self.run_main(["linux-runtime-cli", "linux-runtime-addon"])
         self.assertEqual(code, 1)
         self.assertFalse(report["success"])

@@ -1,4 +1,5 @@
 """Download exact native runtime artifacts within one verified, bounded invocation."""
+from contextlib import suppress
 from dataclasses import dataclass, field
 import json
 import os
@@ -18,15 +19,19 @@ from native_runtime_archive import (
     validate_artifact, verify,
 )
 
-# 177-228 MB at ~1 MB/s needs ~228s; per-attempt caps and stall checks let retries recover.
+# 177-228 MB at ~1 MB/s needs ~228s; progress checks keep slow transfers alive.
 OVERALL_SECONDS = 300
 DOWNLOAD_ATTEMPTS = 3
-SPEED_LIMIT_BYTES = 131072
-SPEED_TIME_SECONDS = 15
+STALL_SECONDS = 15
+PROGRESS_POLL_SECONDS = 0.2
 # Timeouts and connection drops. HTTP failures (22) and range rejection (33) are separate.
 TRANSIENT_CURL_EXITS = {6, 7, 18, 28, 35, 52, 55, 56}
 HTTP_ERROR = 22
 RANGE_UNSUPPORTED = 33
+
+
+class StallTimeoutError(TimeoutError):
+    pass
 
 
 class Deadline:
@@ -72,9 +77,7 @@ def resolve_artifact(repo, run_id, name, token, deadline):
 def download_command(url, archive, resume):
     command = [
         "curl", "--config", "-", "--fail", "--location", "--silent", "--show-error",
-        "--ssl-revoke-best-effort",
-        "--speed-limit", str(SPEED_LIMIT_BYTES), "--speed-time", str(SPEED_TIME_SECONDS),
-        "--connect-timeout", "10",
+        "--no-buffer", "--ssl-revoke-best-effort", "--connect-timeout", "10",
     ]
     # Each attempt is a new process so resume works before curl 8.17.
     if resume:
@@ -96,10 +99,45 @@ def is_range_rejection(error):
     )
 
 
-def attempt_timeout(deadline, attempt, resume):
-    remaining = deadline.remaining()
-    attempts_left = DOWNLOAD_ATTEMPTS - attempt
-    return remaining / attempts_left if resume and attempts_left > 1 else remaining
+def run_transfer_process(command, config, archive, deadline):
+    deadline.remaining()
+    process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    try:
+        with suppress(BrokenPipeError):
+            process.stdin.write(config)
+        with suppress(BrokenPipeError):
+            process.stdin.close()
+        received = partial_bytes(archive)
+        last_progress = time.monotonic()
+        while process.poll() is None:
+            deadline.remaining()
+            time.sleep(PROGRESS_POLL_SECONDS)
+            current = partial_bytes(archive)
+            now = time.monotonic()
+            if current > received:
+                received = current
+                last_progress = now
+            elif now - last_progress >= STALL_SECONDS:
+                raise StallTimeoutError(
+                    f"no new bytes for {STALL_SECONDS} seconds after {received} bytes")
+        stdout = process.stdout.read()
+        if process.returncode != 0:
+            raise subprocess.CalledProcessError(process.returncode, command, output=stdout)
+        return subprocess.CompletedProcess(command, process.returncode, stdout)
+    except BaseException:
+        if process.poll() is None:
+            with suppress(ProcessLookupError):
+                process.kill()
+            process.wait()
+        raise
+    finally:
+        process.stdout.close()
+
+
+def preserve_partial(archive):
+    preserved = archive.with_name(archive.name + ".partial")
+    archive.replace(preserved)
+    return preserved
 
 
 def download(repo, artifact, token, archive, deadline, progress=None):
@@ -112,26 +150,37 @@ def download(repo, artifact, token, archive, deadline, progress=None):
         received = partial_bytes(archive)
         if not is_range_rejection(error) or received == 0:
             raise
-        print(f"native runtime download restarting {name or archive.name} from byte 0 "
-              f"(range rejected after {received} bytes)", file=sys.stderr)
-        archive.unlink()
+        try:
+            verify(archive, artifact["digest"], deadline)
+        except DownloadError:
+            pass
+        else:
+            print(f"native runtime download using complete {name or archive.name} after "
+                  f"the endpoint rejected a range request with {received} bytes present",
+                  file=sys.stderr)
+            return
+        preserved = preserve_partial(archive)
+        print(f"native runtime download cannot resume {name or archive.name}: the artifact "
+              f"endpoint rejected HTTP range requests after {received} bytes; preserved those "
+              f"bytes in {preserved.name} and restarting from byte 0", file=sys.stderr)
         transfer(url, archive, config, deadline, resume=False, progress=progress, artifact_name=name)
 
 
 def transfer(url, archive, config, deadline, resume, progress=None, artifact_name=None):
     label = artifact_name or archive.name
     for attempt in range(DOWNLOAD_ATTEMPTS):
-        timeout = attempt_timeout(deadline, attempt, resume)
         if progress is not None:
             progress["attempts"] += 1
+        if not resume:
+            with suppress(FileNotFoundError):
+                archive.unlink()
         try:
-            subprocess.run(download_command(url, archive, resume), input=config, text=True,
-                           stdout=subprocess.PIPE, check=True, timeout=timeout)
+            run_transfer_process(download_command(url, archive, resume), config, archive, deadline)
             return
-        except subprocess.TimeoutExpired:
-            if not resume or attempt + 1 == DOWNLOAD_ATTEMPTS:
+        except StallTimeoutError as error:
+            if attempt + 1 == DOWNLOAD_ATTEMPTS:
                 raise
-            reason = f"timed out after {timeout:.1f}s"
+            reason = str(error)
         except subprocess.CalledProcessError as error:
             if attempt + 1 == DOWNLOAD_ATTEMPTS or not is_transient_transfer_error(error):
                 raise

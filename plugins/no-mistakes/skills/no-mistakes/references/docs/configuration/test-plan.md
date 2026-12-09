@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/test-plan.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Test Plan Configuration
 
 `testPlan` controls `no-mistakes tests plan`.

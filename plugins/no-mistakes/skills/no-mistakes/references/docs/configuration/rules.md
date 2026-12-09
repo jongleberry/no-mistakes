@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/rules.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Rule Applications
 
 Configured rules are reusable applications, not a single ESLint-style map.

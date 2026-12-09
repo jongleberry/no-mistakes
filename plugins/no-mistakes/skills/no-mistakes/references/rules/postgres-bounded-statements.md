@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/postgres-bounded-statements.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `postgres-bounded-statements`
 
 Applies to PostgreSQL files, configured TypeScript and JavaScript executors,

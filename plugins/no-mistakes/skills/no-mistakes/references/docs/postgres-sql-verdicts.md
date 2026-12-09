@@ -1,3 +1,5 @@
+<!-- Copied from docs/postgres-sql-verdicts.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # PostgreSQL SQL verdicts
 
 `no-mistakes check --include-sql-verdicts --format json` adds `sqlVerdicts` to

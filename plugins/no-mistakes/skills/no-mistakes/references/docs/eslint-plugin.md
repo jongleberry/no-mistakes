@@ -1,3 +1,5 @@
+<!-- Copied from docs/eslint-plugin.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # ESLint And Oxlint Plugin
 
 Install the plugin, then choose the preset that fits the repository policy:

@@ -1,3 +1,5 @@
+<!-- Copied from docs/postgres-query-annotation/low-effort.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Low-effort query annotations
 
 `effort: max` is the default and preserves helper, branch, builder, and imported

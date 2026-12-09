@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/container-image-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `container-image-policy`
 
 ## Why and when

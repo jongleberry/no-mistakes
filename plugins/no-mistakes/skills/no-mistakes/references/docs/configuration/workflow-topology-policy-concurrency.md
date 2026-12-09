@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/workflow-topology-policy-concurrency.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Workflow topology concurrency options
 
 This page documents the `concurrencyPolicy`, `forbidConcurrencyGroupCollisions`,

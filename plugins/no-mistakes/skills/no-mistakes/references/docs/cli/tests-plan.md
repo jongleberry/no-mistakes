@@ -1,3 +1,5 @@
+<!-- Copied from docs/cli/tests-plan.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `no-mistakes tests plan`
 
 Select tests to run from changed files, diffs, configured environments, and

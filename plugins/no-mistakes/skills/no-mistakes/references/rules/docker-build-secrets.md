@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/docker-build-secrets.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `docker-build-secrets`
 
 ## Why and when

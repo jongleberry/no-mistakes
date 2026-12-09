@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/forbidden-dependencies.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `forbidden-dependencies`
 
 Prevents configured source roots from importing forbidden files or modules.

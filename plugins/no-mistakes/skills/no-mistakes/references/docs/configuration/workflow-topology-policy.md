@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/workflow-topology-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Workflow secret inventory
 
 [`workflow-topology-policy`](../../rules/workflow-topology-policy.md) can compare

@@ -1,3 +1,5 @@
+<!-- Copied from docs/cli/rsc-callers.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `no-mistakes rsc-callers`
 
 Find the server components and pages that transitively import a component

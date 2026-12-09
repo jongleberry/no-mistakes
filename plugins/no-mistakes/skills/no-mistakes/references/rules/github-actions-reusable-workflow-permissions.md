@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/github-actions-reusable-workflow-permissions.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `github-actions-reusable-workflow-permissions`
 
 ## Why and when

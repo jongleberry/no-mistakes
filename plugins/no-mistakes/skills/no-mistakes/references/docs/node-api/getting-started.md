@@ -1,3 +1,5 @@
+<!-- Copied from docs/node-api/getting-started.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Getting started
 
 The `no-mistakes` npm package exposes async functions backed by the same Rust

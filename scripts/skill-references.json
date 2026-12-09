@@ -1,0 +1,442 @@
+[
+  {
+    "doc": "docs/cli/check.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/dependents.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/diagnostics.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/flow.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/postgres-lock-inventory.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/postgres.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/queues-check.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/registry-extension.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/rsc-callers.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/tests-audit.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/cli/tests-plan.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/changes.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/effects.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/integration-route-coverage.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/projects.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/rules.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/suppressions.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/test-plan.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/tests.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/workflow-topology-policy-activity-types.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/workflow-topology-policy-concurrency.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/workflow-topology-policy-forbidden-events.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/workflow-topology-policy-secrets-inherit.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/configuration/workflow-topology-policy.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/development/heap-profiling.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/eslint-plugin.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/eslint-rules/async-call-disposition.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/eslint-rules/restricted-api-usage.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/graph-edges.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/migrations/split-no-mistakes-config.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/node-api/getting-started.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/postgres-facts/generated-schema-catalogs.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/postgres-facts/low-helper-recovery.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/postgres-query-annotation/low-effort.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/postgres-source-api.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/postgres-sql-verdicts.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/bash-empty-array-nounset.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/container-image-policy.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/dependabot-cooldown-policy.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/dependency-license-policy.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/docker-build-secrets.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/forbidden-dependencies.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/github-actions-cache-key-policy.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/github-actions-cache-setup-policy.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/github-actions-checkout-credentials.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/github-actions-download-integrity.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/github-actions-job-permissions.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/github-actions-job-timeouts.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/github-actions-local-action-checkout.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/github-actions-max-inline-script-lines.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/github-actions-no-required-pr-path-filters.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/github-actions-pinned-hash.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/github-actions-reusable-workflow-permissions.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/github-actions-run-command-policy.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/github-actions-runner-policy.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/github-actions-script-expressions.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/github-actions-secret-allowlist.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/github-actions-workflow-script-paths.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/nextjs-no-caching.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/no-cross-package-relative-imports.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/playwright-no-serial.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/playwright-unique-html-ids.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/playwright-unique-test-ids.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-bounded-statements-proof.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-bounded-statements-rationale.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-bounded-statements-related-more.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-bounded-statements-related.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-bounded-statements.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-column-check-constraints.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-explicit-columns.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-grouping-not-aggregation.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-held-client-imported-calls.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-json-relation-ids.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-key-column-types.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-lock-inventory.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-lock-reason.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-lock-written-rows-only.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-materialized-view-shape.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-no-mutable-sql-registry.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-no-offset-coverage.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-no-offset-dynamic.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-no-offset-executors.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-no-offset.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-no-test-state-mutation.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-no-transformed-uuid-predicates.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-no-unbounded-sql-identifier.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-polymorphic-target.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-relational-storage.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-required-predicates-helpers.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-required-predicates.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-sql-fragment-escape.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-sql-shape-policy-banned-functions.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-sql-shape-policy-bounded-iteration.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-sql-shape-policy-correlated-exists.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-sql-shape-policy-coverage.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-sql-shape-policy-executors.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/postgres-sql-shape-policy.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/postgres-sql-statement-policy.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/query-reached-per-item.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/queue-no-enqueue-in-transaction.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/require-storybook-stories.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/shellcheck-runner.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/terraform-iam-no-undocumented-wildcards.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/rules/test-fixture-size-cap.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/test-no-retries.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/test-no-unmocked-dynamic-imports.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/unconstructed-error-class.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/version-pin-consistency.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/vite-optimize-deps-nested-imports.md",
+    "kind": "section"
+  },
+  {
+    "doc": "docs/rules/workflow-topology-policy.md",
+    "kind": "pure"
+  }
+]

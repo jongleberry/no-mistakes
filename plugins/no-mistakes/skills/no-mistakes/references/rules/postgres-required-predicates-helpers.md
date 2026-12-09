@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/postgres-required-predicates-helpers.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # postgres-required-predicates — Executor SQL built by helpers
 
 `executorNames` replaces the default `[query, read, write]` list; it does not

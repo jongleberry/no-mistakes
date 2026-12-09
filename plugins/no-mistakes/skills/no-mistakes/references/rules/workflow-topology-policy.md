@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/workflow-topology-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `workflow-topology-policy`
 
 Declarative GitHub Actions topology assertions over the graph produced by

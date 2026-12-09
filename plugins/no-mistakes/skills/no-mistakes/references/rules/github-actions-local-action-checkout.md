@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/github-actions-local-action-checkout.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `github-actions-local-action-checkout`
 
 ## Why and when

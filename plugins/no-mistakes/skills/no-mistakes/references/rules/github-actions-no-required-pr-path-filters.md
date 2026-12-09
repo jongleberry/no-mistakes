@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/github-actions-no-required-pr-path-filters.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `github-actions-no-required-pr-path-filters`
 
 ## Why and when

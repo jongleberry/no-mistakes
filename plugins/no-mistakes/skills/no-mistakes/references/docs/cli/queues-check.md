@@ -1,3 +1,5 @@
+<!-- Copied from docs/cli/queues-check.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `no-mistakes queues check`
 
 Check queue producers, workers, and the enqueue calls those workers make.

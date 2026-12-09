@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/postgres-sql-shape-policy-correlated-exists.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # postgres-sql-shape-policy: Correlated EXISTS examples
 
 `executorNames` replaces the default `[query, read, write]` list; it does not

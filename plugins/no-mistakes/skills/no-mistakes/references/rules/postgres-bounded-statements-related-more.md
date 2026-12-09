@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/postgres-bounded-statements-related-more.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Bounded statements related behavior, continued
 
 Bare subquery columns belong to a derived table or CTE only when its explicit

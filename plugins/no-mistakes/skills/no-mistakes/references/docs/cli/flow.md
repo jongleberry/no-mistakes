@@ -1,3 +1,5 @@
+<!-- Copied from docs/cli/flow.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `no-mistakes flow`
 
 Print a compact dependency or dependent flow around one file or exported symbol.

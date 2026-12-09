@@ -1,3 +1,5 @@
+<!-- Copied from docs/graph-edges.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Graph Edges
 
 `DepGraph` is the canonical graph for `no-mistakes dependencies`,

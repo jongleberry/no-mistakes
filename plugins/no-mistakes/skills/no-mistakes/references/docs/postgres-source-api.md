@@ -1,3 +1,5 @@
+<!-- Copied from docs/postgres-source-api.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # PostgreSQL source API
 
 `parsePostgresSql` returns versioned, typed facts from SQL text. It runs on the

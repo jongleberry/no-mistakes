@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/projects.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Projects
 
 Projects scope rules, framework analysis, and `tests plan` graph construction.

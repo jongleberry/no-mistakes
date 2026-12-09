@@ -1,3 +1,5 @@
+<!-- Copied from docs/cli/diagnostics.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Performance diagnostics
 
 Every CLI leaf inherits opt-in diagnostics flags:

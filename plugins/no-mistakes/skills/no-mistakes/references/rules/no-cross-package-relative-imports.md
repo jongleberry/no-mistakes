@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/no-cross-package-relative-imports.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `no-cross-package-relative-imports`
 
 ## Why and when

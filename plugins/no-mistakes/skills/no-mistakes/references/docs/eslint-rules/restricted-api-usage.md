@@ -1,3 +1,5 @@
+<!-- Copied from docs/eslint-rules/restricted-api-usage.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `no-mistakes/restricted-api-usage`
 
 ## Why

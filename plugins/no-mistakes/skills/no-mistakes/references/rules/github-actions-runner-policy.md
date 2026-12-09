@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/github-actions-runner-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `github-actions-runner-policy`
 
 ## Why and when

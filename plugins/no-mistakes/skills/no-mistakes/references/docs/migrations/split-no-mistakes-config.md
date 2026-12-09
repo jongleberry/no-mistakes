@@ -1,3 +1,5 @@
+<!-- Copied from docs/migrations/split-no-mistakes-config.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Split a large no-mistakes config
 
 Use `.no-mistakes/` to move large top-level sections out of the root config.

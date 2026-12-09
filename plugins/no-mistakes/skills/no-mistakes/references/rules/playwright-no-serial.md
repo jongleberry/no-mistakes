@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/playwright-no-serial.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `playwright-no-serial`
 
 Reports explicit Playwright settings that force serial execution. Independent

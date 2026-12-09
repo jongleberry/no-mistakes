@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/dependency-license-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `dependency-license-policy`
 
 ## Why and when

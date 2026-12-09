@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/query-reached-per-item.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 <!-- cspell:ignore hget -->
 # `query-reached-per-item`
 

@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/github-actions-secret-allowlist.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `github-actions-secret-allowlist`
 
 ## Why and when

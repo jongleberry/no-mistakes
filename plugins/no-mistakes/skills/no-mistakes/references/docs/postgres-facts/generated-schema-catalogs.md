@@ -1,3 +1,5 @@
+<!-- Copied from docs/postgres-facts/generated-schema-catalogs.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 <!-- cspell:ignore functiondef viewdef constraintdef triggerdef -->
 
 ## Generated schema catalogs

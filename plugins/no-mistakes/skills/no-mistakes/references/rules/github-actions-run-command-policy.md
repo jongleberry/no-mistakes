@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/github-actions-run-command-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 <!-- cspell:ignore ccore nohup pwsh XGET -->
 
 # `github-actions-run-command-policy`

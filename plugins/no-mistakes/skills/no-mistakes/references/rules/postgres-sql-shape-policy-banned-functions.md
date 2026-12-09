@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/postgres-sql-shape-policy-banned-functions.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 <!-- cspell:ignore uuidv -->
 
 # postgres-sql-shape-policy: Banned function calls

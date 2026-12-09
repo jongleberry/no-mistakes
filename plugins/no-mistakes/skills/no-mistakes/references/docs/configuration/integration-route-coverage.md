@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/integration-route-coverage.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Integration route coverage
 
 `tests.playwright.routeCoverageSources` lets registered Vitest integration tests

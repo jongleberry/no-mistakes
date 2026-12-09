@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/postgres-no-offset-executors.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # postgres-no-offset — Executor configuration
 
 `executorNames` replaces the default `[query, read, write]` list; it does not

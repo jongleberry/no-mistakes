@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/workflow-topology-policy-secrets-inherit.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Workflow secrets inherit policy
 
 Use the [`workflow-topology-policy`](../../rules/workflow-topology-policy.md)

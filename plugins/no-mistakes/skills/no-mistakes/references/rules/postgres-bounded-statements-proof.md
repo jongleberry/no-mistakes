@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/postgres-bounded-statements-proof.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Bounded statements proof cases
 
 ## What it catches/requires

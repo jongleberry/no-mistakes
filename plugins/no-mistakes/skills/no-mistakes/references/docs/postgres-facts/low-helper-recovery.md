@@ -1,3 +1,5 @@
+<!-- Copied from docs/postgres-facts/low-helper-recovery.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Bounded low-effort SQL helpers
 
 The low-effort SQL structure rules can recover SQL through a bounded subset of

@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/suppressions.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Suppression hygiene
 
 `check` reports `no-mistakes-disable-line`,

@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/changes.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 <!-- cspell:ignore resx -->
 # Categorized semantic changes
 

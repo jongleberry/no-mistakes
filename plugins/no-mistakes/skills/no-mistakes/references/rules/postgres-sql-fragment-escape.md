@@ -1,3 +1,5 @@
+<!-- Copied from docs/rules/postgres-sql-fragment-escape.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `postgres-sql-fragment-escape`
 
 Flags a cross-file write, rebind, or namespace escape of an exported SQL

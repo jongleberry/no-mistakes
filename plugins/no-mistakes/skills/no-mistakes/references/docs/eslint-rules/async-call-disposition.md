@@ -1,3 +1,5 @@
+<!-- Copied from docs/eslint-rules/async-call-disposition.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `no-mistakes/async-call-disposition`
 
 ## Why

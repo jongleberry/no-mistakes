@@ -1,3 +1,5 @@
+<!-- Copied from docs/cli/dependents.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # `no-mistakes dependents`
 
 Find files, tests, or module nodes that depend on the input files.

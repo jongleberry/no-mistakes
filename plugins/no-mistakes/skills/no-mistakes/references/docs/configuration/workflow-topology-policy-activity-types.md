@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/workflow-topology-policy-activity-types.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 # Workflow activity type policy
 
 Use the [`workflow-topology-policy`](../../rules/workflow-topology-policy.md)

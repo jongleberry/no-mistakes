@@ -1,3 +1,5 @@
+<!-- Copied from docs/development/heap-profiling.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 <!-- cspell:ignore rustup rustc heaptrack unprofiled -->
 # Heap profiling
 

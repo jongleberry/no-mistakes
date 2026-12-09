@@ -1,3 +1,5 @@
+<!-- Copied from docs/configuration/tests.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
+
 <!-- cspell:ignore autolib autobins autotests -->
 
 # Tests And Selectors

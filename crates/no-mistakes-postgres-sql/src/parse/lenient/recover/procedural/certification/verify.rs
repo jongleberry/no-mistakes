@@ -107,10 +107,18 @@ fn for_header(code: &[&TokenWithSpan], in_idx: usize) -> bool {
 }
 
 fn header_start(code: &[&TokenWithSpan], for_idx: usize) -> bool {
-    if for_idx == 0 {
+    let mut boundary_idx = for_idx;
+    if for_idx >= 3
+        && matches!(&code[for_idx - 1].token, Token::ShiftRight)
+        && matches!(&code[for_idx - 2].token, Token::Word(name) if crate::source::plpgsql_label_word(name))
+        && matches!(&code[for_idx - 3].token, Token::ShiftLeft)
+    {
+        boundary_idx = for_idx - 3;
+    }
+    if boundary_idx == 0 {
         return true;
     }
-    let prev = &code[for_idx - 1].token;
+    let prev = &code[boundary_idx - 1].token;
     matches!(prev, Token::SemiColon)
         || ["THEN", "ELSE", "LOOP", "BEGIN"]
             .iter()

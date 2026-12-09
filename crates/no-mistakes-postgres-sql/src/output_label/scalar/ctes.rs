@@ -31,6 +31,7 @@ pub(in crate::output_label) struct Ctes<'a> {
 
 pub(in crate::output_label::scalar) struct ActiveCte<'a> {
     definition: &'a Cte,
+    recursive: bool,
     previous: Option<&'a ActiveCte<'a>>,
 }
 
@@ -84,6 +85,7 @@ impl<'a> Ctes<'a> {
             .infer(layouts, LayoutKey::cte(cte, owner, self), || {
                 let active = ActiveCte {
                     definition: cte,
+                    recursive: owner.recursive,
                     previous: self.active,
                 };
                 let visible = Ctes {

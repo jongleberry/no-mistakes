@@ -1,6 +1,6 @@
 use super::super::Frame;
 use crate::idents::ident_key;
-use crate::statements::table_function::{explicit_composite_array, scalar_array};
+use crate::statements::table_function::scalar_array;
 use sqlparser::ast::{Expr, TableAlias};
 
 impl Frame {
@@ -26,9 +26,6 @@ impl Frame {
             })
             .unwrap_or_default();
         if !array_exprs.iter().all(scalar_array) {
-            if !array_exprs.iter().any(explicit_composite_array) {
-                self.scope.whole_rows.extend(own);
-            }
             // Composite attributes and undeclared suffix columns remain unknown.
             self.scope.columns.extend(columns);
             self.scope.foreign = true;
@@ -50,7 +47,6 @@ impl Frame {
         for (column, name) in exposed.iter_mut().zip(columns) {
             *column = name;
         }
-        self.scope.whole_rows.extend(own);
         self.scope.columns.extend(exposed);
     }
 }

@@ -4,7 +4,7 @@ use super::columns::{partial_alias_columns, projection_columns};
 use super::sql_name;
 use super::Scan;
 use crate::idents::{ident_key, object_name_ident};
-use crate::statements::table_function::{explicit_composite_unnest_array, scalar_factor_columns};
+use crate::statements::table_function::scalar_factor_columns;
 use sqlparser::ast::{TableAlias, TableFactor};
 
 pub(super) fn has_function_arguments(factor: &TableFactor) -> bool {
@@ -131,9 +131,6 @@ fn record_function_factor(
     frame: &mut super::Frame,
 ) {
     if let Some(own) = &own {
-        if !explicit_composite_unnest_array(factor) {
-            frame.scope.whole_rows.insert(own.clone());
-        }
         frame.scope.relations.insert(vec![own.clone()]);
     }
     if let Some(columns) = function_factor_columns(factor, alias, frame) {

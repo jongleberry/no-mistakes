@@ -83,3 +83,22 @@ fn unrelated_recursive_ctes_do_not_disable_shared_lateral_layout_reuse() {
     assert_eq!(calls.get(), 1);
     assert_eq!(cache.visits.get(), 37);
 }
+
+#[test]
+fn nonrecursive_diamond_ctes_reuse_shared_dependency_layouts() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-label-correlation/queries/nonrecursive-diamond-ctes.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected a saved SELECT");
+    };
+    let cache = LayoutCache::default();
+    let scope = super::super::root_scope(query, None, &cache);
+    assert_eq!(
+        projection_labels(&query.body, &scope),
+        Some(vec![Some("k".into())])
+    );
+    assert_eq!(cache.visits.get(), 26);
+}

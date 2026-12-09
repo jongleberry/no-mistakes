@@ -15420,6 +15420,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 13,
           "message": "queries/table-function-unknown-layout-aliases.sql:13: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
           "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries/table-function-unknown-layout-aliases.sql",
+          "line": 19,
+          "message": "queries/table-function-unknown-layout-aliases.sql:19: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries/table-function-unknown-layout-aliases.sql",
+          "line": 25,
+          "message": "queries/table-function-unknown-layout-aliases.sql:25: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries/table-function-unknown-layout-aliases.sql",
+          "line": 31,
+          "message": "queries/table-function-unknown-layout-aliases.sql:31: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts WHERE id IN (",
+          "target": "table:accounts"
+        },
+        {
+          "file": "queries/table-function-unknown-layout-aliases.sql",
+          "line": 37,
+          "message": "queries/table-function-unknown-layout-aliases.sql:37: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
           "sourceLine": "DELETE FROM accounts;",
           "target": "table:accounts"
         }

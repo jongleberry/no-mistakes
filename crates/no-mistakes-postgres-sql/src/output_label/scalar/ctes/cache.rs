@@ -112,6 +112,7 @@ impl LayoutKey {
             definition,
             enclosing,
             active: std::iter::successors(active, |active| active.previous)
+                .filter(|active| active.recursive)
                 .map(|active| std::ptr::from_ref(active.definition))
                 .collect(),
         })

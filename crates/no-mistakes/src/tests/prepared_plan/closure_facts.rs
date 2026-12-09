@@ -38,12 +38,12 @@ pub(super) fn collect_ts_closure_facts(
     while !frontier.is_empty() {
         let to_parse: Vec<PathBuf> = if broad_scope && !parsed_discovery {
             parsed_discovery = true;
-            discovery_lookup
-                .indexable()
-                .iter()
-                .filter(|path| !ts_facts.contains_key(path))
-                .cloned()
-                .collect()
+            let mut paths = discovery_lookup.indexable().to_vec();
+            paths.extend(frontier.iter().cloned());
+            crate::codebase::ts_source::sort_os_str_paths(&mut paths);
+            paths.dedup();
+            paths.retain(|path| !ts_facts.contains_key(path));
+            paths
         } else {
             frontier
                 .iter()

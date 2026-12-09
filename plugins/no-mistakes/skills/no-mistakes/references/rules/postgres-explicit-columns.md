@@ -43,6 +43,12 @@ rules:
       unanalyzableSql: ignore
 ```
 
+For tables created by runtime SQL, declare the relation name pattern and its
+template in
+[`postgresCatalog.runtimeTables`](../postgres-source.md#runtime-generated-tables).
+The rule uses the template's column count to check concrete names that match
+the declaration.
+
 ## Why and when
 
 `SELECT *` fetches every column, including large values the caller

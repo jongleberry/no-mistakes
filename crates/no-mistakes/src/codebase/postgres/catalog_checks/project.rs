@@ -166,3 +166,12 @@ pub(super) struct ProjectInput<'a> {
     pub(super) treatment: CatalogConflictTreatment,
     pub(super) severity: CatalogConflicts,
 }
+
+impl Projection {
+    pub(super) fn bind_runtime_tables(&mut self, patterns: &RuntimeTablePatterns) {
+        Arc::make_mut(&mut self.source).bind_runtime_tables(patterns);
+        for (catalog, _) in self.fallback.iter_mut().chain(&mut self.alternate) {
+            Arc::make_mut(catalog).bind_runtime_tables(patterns);
+        }
+    }
+}

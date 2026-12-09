@@ -81,3 +81,14 @@ fn resolve_config_json_impl_returns_the_same_named_triggers() {
         Some("postgres-resources")
     );
 }
+
+#[test]
+fn declared_native_view_preserves_runtime_table_declarations() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-explicit-columns/fixture/runtime-tables");
+    let value = resolve(json!({"root": root, "view": "declared"}));
+    assert_eq!(
+        value["postgresCatalog"]["runtimeTables"][0],
+        json!({"pattern": r"public\.events_[0-9]{6}", "template": "public.events"})
+    );
+}

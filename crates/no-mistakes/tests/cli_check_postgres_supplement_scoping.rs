@@ -1,4 +1,4 @@
-use super::check_json_snapshot::assert_saved_fixture;
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -66,4 +66,60 @@ fn postgres_supplement_cross_schema_partition_leaf_issue_6213() {
         "postgres_catalog_supplement_issue_6213",
         &[("issue-6213", root, PathBuf::new())],
     );
+}
+
+#[test]
+fn postgres_runtime_table_shapes_check_json_snapshot() {
+    let root = rules_path("postgres-explicit-columns", "fixture", "runtime-tables");
+    let reports = assert_saved_fixture_report(
+        "postgres_runtime_table_shapes",
+        &[
+            ("declared", root.clone(), root.join(".no-mistakes.yml")),
+            ("control", root.clone(), root.join("control.yml")),
+            ("ignore", root.clone(), root.join("ignore.yml")),
+            ("invalid_pattern", root.clone(), root.join("invalid.yml")),
+            ("placeholder", root.clone(), root.join("placeholders.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let declared = &reports["declared"]["report"];
+    let findings = declared["rules"].as_array().unwrap();
+    assert!(findings.iter().any(|finding| {
+        finding["target"] == "public.events_202601"
+            && finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("all 3 columns")
+    }));
+    let advisories = declared["advisories"].as_array().unwrap();
+    assert!(advisories.iter().any(|finding| finding["line"] == 8));
+    assert!(advisories
+        .iter()
+        .all(|finding| finding["line"] != 4 && finding["line"] != 20));
+    assert_eq!(reports["control"]["report"]["rules"], serde_json::json!([]));
+    assert_eq!(
+        reports["ignore"]["report"]["advisories"],
+        serde_json::json!([])
+    );
+    assert_eq!(reports["invalid_pattern"]["exitCode"], 2);
+
+    let placeholder = &reports["placeholder"]["report"];
+    let findings = placeholder["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "public.events_202601");
+    let advisories = placeholder["advisories"].as_array().unwrap();
+    for line in [13, 17, 21] {
+        assert!(
+            advisories.iter().any(|finding| {
+                finding["line"] == line
+                    && finding["target"] == "select-star"
+                    && finding["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("unresolved interpolated relation")
+            }),
+            "missing interpolation advisory on line {line}"
+        );
+    }
 }

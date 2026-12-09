@@ -334,3 +334,25 @@ An accepted product is silent. A product above the cap stays a finding and
 names that product, including a materialized-body finding. The proof skips a statement an allow entry or another
 bound already accepts. An allow entry the proof replaces entirely is reported
 once, on that entry in the rules file.
+
+### Runtime-generated tables
+
+To check column counts with `postgres-explicit-columns`, declare generated
+tables in `postgresCatalog.runtimeTables` and include the migration that
+defines their parent or template.
+
+```yaml
+postgresCatalog:
+  sqlInclude: [db/migrations/**/*.sql]
+  runtimeTables:
+    - pattern: 'public\.events_[0-9]{6}'
+      template: public.events
+```
+
+Each `pattern` is a Rust regular expression matched against the entire
+normalized SQL relation name. Use qualified references such as
+`public.events_202601` with a qualified pattern. The `template` names the
+parent or template table whose columns the generated tables share. A runtime
+reference needs exactly one matching declaration and a complete template
+column inventory. Unresolved references follow the rule's configured
+`unanalyzable` policy.

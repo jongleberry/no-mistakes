@@ -57,6 +57,38 @@ fn skip_treatment_clears_dangling_hierarchy_links_matches_fk_identities_and_keep
 }
 
 #[test]
+fn runtime_table_shapes_respect_skip_and_match_whole_names_with_regex_comments() {
+    use crate::catalog::RuntimeTablePatterns;
+
+    let root = fixture_root();
+    let file = "skip-relation-links.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(file)).unwrap());
+    let state = SchemaState::from_named_files(&[(file, &facts)]);
+    let result = supplement_from_file(
+        &state,
+        Some("public"),
+        &root,
+        "skip-relation-links-catalog.json",
+        &FsSources,
+    )
+    .unwrap();
+    let mut catalog = result.project(CatalogTreatment::Skip).unwrap();
+    let declarations = std::fs::read_to_string(root.join("runtime-table-patterns.json")).unwrap();
+    let declarations = serde_json::from_str::<Vec<_>>(&declarations).unwrap();
+    catalog.bind_runtime_tables(&RuntimeTablePatterns::compile(&declarations).unwrap());
+
+    assert!(catalog.has_skipped_table("part_child"));
+    assert!(catalog.relation_columns("part_child").is_none());
+    assert!(catalog.skipped().has_column("col_target", "code"));
+    assert!(catalog.relation_columns("generated_target").is_none());
+    let columns = catalog.relation_columns("kept_monthly").unwrap();
+    assert_eq!(columns.len(), 1);
+    assert_eq!(columns[0].name, "id");
+    assert!(catalog.relation_columns("kept_monthly_archive").is_none());
+    assert!(catalog.relation_columns("old_kept_month").is_none());
+}
+
+#[test]
 fn apply_matches_qualified_and_bare_relation_targets_directly() {
     let mut snapshot = Snapshot {
         schema: Some("public".into()),

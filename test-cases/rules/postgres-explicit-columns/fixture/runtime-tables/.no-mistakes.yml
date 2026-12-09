@@ -1,0 +1,16 @@
+postgresCatalog:
+  sqlInclude: [schema.sql, create_partition.sql]
+  runtimeTables:
+    - pattern: 'public\.events_[0-9]{6}'
+      template: public.events
+    - pattern: 'public\.inbox_[0-9]{6}'
+      template: public.inbox_template
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      include: [queries.ts]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      maxColumns: 1
+      unanalyzable: advise

@@ -3,16 +3,9 @@ use super::super::fragment_ast::FragmentStar;
 use super::super::fragment_parse::find_qualified;
 use super::super::fragment_parse::FragmentContext;
 use super::super::{StarPolicy, RULE_ID};
+pub(crate) use no_mistakes_postgres_engine::catalog::is_placeholder_relation;
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlObligationVerdict, SqlVerdictStatus};
 use no_mistakes_postgres_sql::statements::SqlStarProjectionFact;
-
-pub(crate) fn is_placeholder_relation(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    lower == "sql_dynamic_outer.column"
-        || lower
-            .strip_prefix("sql_placeholder_")
-            .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
-}
 
 pub struct ExecutedStarContext<'a> {
     pub rel: &'a str,

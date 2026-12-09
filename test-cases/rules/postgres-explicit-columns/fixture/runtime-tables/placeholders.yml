@@ -1,0 +1,14 @@
+postgresCatalog:
+  sqlInclude: [schema.sql]
+  runtimeTables:
+    - pattern: 'public\..*|sql_placeholder_[0-9]+'
+      template: public.events
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      include: [placeholders.ts]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      maxColumns: 1
+      unanalyzable: advise

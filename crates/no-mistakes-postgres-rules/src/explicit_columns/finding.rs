@@ -124,8 +124,8 @@ pub(super) fn relation_message(
 }
 
 pub(super) fn relation_width(catalog: &SchemaCatalog, relation: &str) -> Option<(usize, usize)> {
-    if let Some(table) = catalog.relation(relation) {
-        return Some((table.columns.len(), table.columns.len()));
+    if let Some(columns) = catalog.relation_columns(relation) {
+        return Some((columns.len(), columns.len()));
     }
     let builtin = catalog.builtin_relation(relation)?;
     Some((builtin.min_width(), builtin.columns.len()))

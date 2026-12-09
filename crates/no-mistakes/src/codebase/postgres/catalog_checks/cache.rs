@@ -13,12 +13,19 @@ pub(super) struct Projections {
     pub(super) alternate_partial: BTreeSet<String>,
     fallback_keys: BTreeMap<String, String>,
     states: BTreeMap<Vec<String>, SchemaState>,
+    runtime_tables: RuntimeTablePatterns,
     keys: BTreeMap<Scope, Option<String>>,
     evidence: BTreeMap<String, Evidence>,
     alternate_evidence: BTreeMap<String, Evidence>,
 }
 
 impl Projections {
+    pub(super) fn with_runtime_tables(runtime_tables: RuntimeTablePatterns) -> Self {
+        Self {
+            runtime_tables,
+            ..Self::default()
+        }
+    }
     pub(super) fn prepare(
         &mut self,
         scope: Scope,
@@ -32,7 +39,8 @@ impl Projections {
         };
         let scope = entry.key();
         let state = migration_state(input.root, facts, &mut self.states, &scope.migrations)?;
-        let key = project(state, scope, input, reports)?.map(|projection| {
+        let key = project(state, scope, input, reports)?.map(|mut projection| {
+            projection.bind_runtime_tables(&self.runtime_tables);
             let key = format!(
                 ".no-mistakes/catalog-projections/{}.json",
                 self.primary.len()

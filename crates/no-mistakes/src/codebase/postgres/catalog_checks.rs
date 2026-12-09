@@ -6,6 +6,7 @@ use crate::config::v2::{
 };
 use anyhow::Result;
 use no_mistakes_postgres_engine::catalog::supplement::{supplement_from_value, CatalogTreatment};
+use no_mistakes_postgres_engine::catalog::RuntimeTablePatterns;
 use no_mistakes_postgres_engine::{CatalogCoverage, SchemaCatalog, SchemaState};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -60,6 +61,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         sources,
         request,
     } = input;
+    let runtime_tables = RuntimeTablePatterns::compile(&config.postgres_catalog.runtime_tables)?;
     if request.connection_env.is_none()
         && config.postgres_catalog.allow.is_empty()
         && applications(config).next().is_none()
@@ -89,7 +91,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         .rules
         .iter_mut()
         .for_each(|rule| rule.enabled = false);
-    let mut projections = Projections::default();
+    let mut projections = Projections::with_runtime_tables(runtime_tables);
     let mut changed = false;
     for (index, rule) in applications(config) {
         let options: RuleInput = rule.try_rule_options()?;

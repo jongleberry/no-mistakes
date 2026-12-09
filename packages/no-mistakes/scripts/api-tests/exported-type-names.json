@@ -363,6 +363,7 @@
   "PostgresRelationalStorageOptions",
   "PostgresRelationalStorageTypeEntry",
   "PostgresRequireQueryAnnotationOptions",
+  "PostgresRuntimeTableDeclaration",
   "PostgresSearchPathEvidence",
   "PostgresSqlAlterIndex",
   "PostgresSqlAlterIndexOperation",

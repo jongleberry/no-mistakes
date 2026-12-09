@@ -572,6 +572,15 @@ test("dependency license policy exports its configuration options", () => {
   );
 });
 
+test("declared config exposes PostgreSQL runtime table declarations", () => {
+  const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export interface PostgresRuntimeTableDeclaration extends DeclaredConfigObject \{[^}]*pattern: string;[^}]*template: string;/s,
+  );
+  assert.match(declarations, /runtimeTables\?: PostgresRuntimeTableDeclaration\[\];/);
+});
+
 test("declared config exports its unused allow-entry policy", () => {
   const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   assert.match(

@@ -36,6 +36,8 @@ mod projection_cache;
 mod relation_identity;
 mod resolve;
 mod row_security;
+mod runtime_tables;
+pub use runtime_tables::{is_placeholder_relation, RuntimeTableDeclaration, RuntimeTablePatterns};
 mod scalar_functions;
 mod search_path;
 mod skipped;
@@ -96,6 +98,8 @@ pub struct SchemaCatalog {
     current_database: Option<String>,
     tables: BTreeMap<String, ArbiterTable>,
     model_tables: BTreeMap<String, CatalogTable>,
+    unknown_columns: BTreeSet<String>,
+    runtime_tables: runtime_tables::RuntimeTableShapes,
     row_security: BTreeMap<String, CatalogRowSecurity>,
     descendant_presence: BTreeMap<String, bool>,
     inheritance_parents: BTreeSet<String>,
@@ -151,39 +155,6 @@ impl SchemaCatalog {
 
     pub fn tables(&self) -> impl Iterator<Item = &CatalogTable> {
         self.model_tables.values()
-    }
-
-    /// The table a SQL name refers to: its exact key, or the one table whose bare name it is.
-    /// A name that spells a schema reaches a bare-keyed table only when it is this catalog's
-    /// schema; `audit.accounts` is not the `accounts` of the catalog for `public`.
-    pub fn relation(&self, name: &str) -> Option<&CatalogTable> {
-        let normalized = names::normalize_table_name(name);
-        if let Some(table) = self.model_tables.get(&normalized) {
-            return Some(table);
-        }
-        // Names are split quote-aware: `public."audit.log"` has a schema and one bare name.
-        let (qualifier, bare) = names::split_name(name);
-        if qualifier.as_deref() == Some("pg_catalog")
-            && self.schema.as_deref() != Some("pg_catalog")
-        {
-            return None;
-        }
-        if let (Some(qualifier), Some(own)) = (&qualifier, &self.schema) {
-            if qualifier != own {
-                return None;
-            }
-        }
-        // Qualification only falls back to a bare catalog key; unqualified names require
-        // exactly one candidate across all schemas. The indexes retain that distinction.
-        let fallback = self
-            .relation_fallback
-            .get_or_init(|| fallback::build(&self.model_tables));
-        let key = if qualifier.is_some() {
-            fallback.bare_keys.get(&bare)?
-        } else {
-            fallback.unique.get(&bare)?.as_ref()?
-        };
-        self.model_tables.get(key)
     }
 
     pub fn functions(&self) -> impl Iterator<Item = &CatalogFunction> {

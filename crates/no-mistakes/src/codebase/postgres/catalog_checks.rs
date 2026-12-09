@@ -141,6 +141,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             report::migration_gaps(
                 &mut reports,
                 projections.migration_statements(&patterns),
+                &rule.rule,
                 config.effective_rule_analysis(rule)?.unanalyzable,
             );
         }

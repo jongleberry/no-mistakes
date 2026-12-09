@@ -173,7 +173,12 @@ fn standalone_migration_check_honors_unanalyzable_policy() {
         &crate::test_support::rule_fixture_root("postgres-lock-written-rows-only")
             .join("schema-replay"),
     );
-    for options in ["opaque.yml", "opaque-ignore.yml", "opaque-report.yml"] {
+    for options in [
+        "opaque.yml",
+        "opaque-ignore.yml",
+        "opaque-report.yml",
+        "unrelated-index-gap.yml",
+    ] {
         let config = crate::config::v2::load_v2_config(&root, Some(&root.join(options))).unwrap();
         let files =
             crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);

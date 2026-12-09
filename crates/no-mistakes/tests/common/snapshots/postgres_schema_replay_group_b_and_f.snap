@@ -146,5 +146,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "Error: PostgreSQL schema evidence unavailable at unknown.sql:1: DROP TYPE CASCADE on an unknown type"
       ]
     }
+  },
+  "unrelated_index_gap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

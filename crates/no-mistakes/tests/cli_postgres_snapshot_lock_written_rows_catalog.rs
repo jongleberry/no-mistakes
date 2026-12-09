@@ -202,6 +202,11 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
                 root.clone(),
                 root.join("opaque-ignore.yml"),
             ),
+            (
+                "unrelated_index_gap",
+                root.clone(),
+                root.join("unrelated-index-gap.yml"),
+            ),
         ],
         &[],
         &[],
@@ -286,6 +291,7 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
             .contains("unknown.sql:1")
     );
     assert_eq!(report["opaque_ignore"]["exitCode"], 0);
+    assert_eq!(report["unrelated_index_gap"]["exitCode"], 0);
     assert!(!report["opaque_ignore"]["report"]
         .to_string()
         .contains("unknown.sql"));

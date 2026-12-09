@@ -1,8 +1,9 @@
+mod migration;
 mod view;
+pub(super) use migration::migration_gaps;
 pub(super) use view::{report_partial_for_evidence, schema_evidence};
 
 use crate::config::v2::schema::{CatalogConflictAllowance, CatalogConflicts};
-use crate::config::v2::Unanalyzable;
 use anyhow::{ensure, Result};
 use no_mistakes_postgres_engine::catalog::supplement::CatalogConflict;
 use no_mistakes_postgres_engine::{canonical_key, CatalogObjectRef};
@@ -178,23 +179,5 @@ fn lock_evidence(
     {
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
         reports.warn_without_catalog(rule, spec.warning_without_catalog);
-    }
-}
-
-pub(super) fn migration_gaps(
-    reports: &mut Reports,
-    statements: &[no_mistakes_postgres_engine::OpaqueSchemaStatement],
-    policy: Unanalyzable,
-) {
-    let (messages, prefix) = match policy {
-        Unanalyzable::Report => (&mut reports.errors, "Error: "),
-        Unanalyzable::Advise => (&mut reports.warnings, ""),
-        Unanalyzable::Ignore => return,
-    };
-    for statement in statements {
-        messages.insert(format!(
-            "{prefix}PostgreSQL schema evidence unavailable at {}:{}: {}",
-            statement.file, statement.line, statement.reason
-        ));
     }
 }

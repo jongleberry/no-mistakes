@@ -128,9 +128,10 @@ WHERE (post_id, content_sha256, policy_revision)::item_identity
 ```
 
 A complete exemption uses a valid, ready, live, non-partial B-tree index with
-supported ordering. The rule skips the comparison when a matching migration-declared
-expression index lacks observed state. It matches the entire cast or function operand against a literal or
-bind bound. Alias qualification can be resolved. `CAST(expr AS type)` and
+supported ordering. When a matching migration-declared expression index lacks
+observed state, the rule skips the finding and emits an `abstain` SQL verdict.
+The comparison must match the entire cast or function operand against a literal
+or bind bound. Alias qualification can be resolved. `CAST(expr AS type)` and
 `expr::type` match when the target type is the same, on both the query operand
 and the catalog expression. Tuple order, identifier quoting, string values,
 collations, and cast targets remain significant. Parentheses that change which

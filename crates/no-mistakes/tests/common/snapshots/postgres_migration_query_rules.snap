@@ -11,8 +11,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 5,
           "message": "migrations/001.sql:5: column accounts.fingerprint matches fingerprintNamePattern and is part of UNIQUE key accounts_fingerprint_key; confirm a relational key exists, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
-          "sourceLine": "fingerprint text UNIQUE",
+          "sourceLine": "fingerprint text UNIQUE,",
           "target": "column:accounts.fingerprint"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 12,
+          "message": "queries/read.sql:12: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT handle FROM accounts LIMIT 1;",
+          "target": "distinct-over-unique-key"
         },
         {
           "file": "queries/read.sql",
@@ -46,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "migrations/001.sql",
-          "line": 18,
+          "line": 20,
           "message": "accounts.accounts_present_email_idx: vacuous-partial-predicate — email is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX accounts_present_email_idx ON accounts (email) WHERE email IS NOT NULL;",
@@ -76,6 +84,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "SELECT * FROM accounts WHERE email = $1;",
           "target": "accounts"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 10,
+          "message": "queries/read.sql:10: WHERE applies cast to UUID column accounts.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM accounts WHERE token::text = $1 LIMIT 1;",
+          "target": "accounts.token"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 11,
+          "message": "queries/read.sql:11: WHERE applies replace to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM accounts WHERE replace(id::text, $tag$a  b$tag$, '') = $1 LIMIT 1;",
+          "target": "accounts.id"
         },
         {
           "file": "queries/read.sql",

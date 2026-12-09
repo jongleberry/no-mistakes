@@ -1,6 +1,6 @@
 mod raw_advice;
 mod sites;
-use super::evaluate::Columns;
+use super::evaluate::{Columns, UNOBSERVED_EXPRESSION_INDEX};
 use super::{CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::statements::{
@@ -93,7 +93,7 @@ pub(super) fn scan(
                 }
                 Err(reason) => {
                     residuals.entry(use_.line).or_insert(reason);
-                    if opts.fail_unanalyzable {
+                    if opts.fail_unanalyzable && reason != UNOBSERVED_EXPRESSION_INDEX {
                         dedup.push(
                             &mut findings,
                             statement,

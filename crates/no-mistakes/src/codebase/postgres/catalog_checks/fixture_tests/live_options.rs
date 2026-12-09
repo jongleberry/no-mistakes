@@ -42,16 +42,18 @@ fn live_options_are_deferred_and_lock_rewrites_warn_without_evidence() {
 }
 
 #[test]
-fn grouping_without_saved_catalog_is_prepared_only_for_live_requests() {
+fn grouping_with_migration_scope_is_prepared_without_saved_catalog() {
     let root = root();
     let config = load_v2_config(&root, Some(&fixture("live-options.yml"))).unwrap();
     let rule = &config.rules[4];
     let input: RuleInput = rule.try_rule_options().unwrap();
+    let migrations = super::super::has_migration_scope(&config, rule);
+    assert!(migrations);
     for live in [false, true] {
         let mut plan = CheckFactPlan::default();
         configure_catalog_supplement_plan(&config, &mut plan, live).unwrap();
-        assert_eq!(input.uses_catalog(&rule.rule, live, false), live);
-        assert_eq!(plan.postgres_grouping, live);
+        assert!(input.uses_catalog(&rule.rule, live, migrations));
+        assert!(plan.postgres_grouping);
     }
 }
 

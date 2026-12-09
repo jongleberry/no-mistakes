@@ -97,6 +97,20 @@ impl Diagnostic {
     }
 }
 
+pub fn has_complete_index_state(catalog: &SchemaCatalog) -> bool {
+    !catalog.is_migration_only()
+        && !catalog
+            .tables()
+            .flat_map(|table| &table.indexes)
+            .chain(
+                catalog
+                    .views()
+                    .filter_map(|view| view.indexes.as_ref())
+                    .flatten(),
+            )
+            .any(|index| index.state_unobserved)
+}
+
 pub fn findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<RuleFinding> {
     findings_with_index_state(path, diagnostics, opts, true)
 }

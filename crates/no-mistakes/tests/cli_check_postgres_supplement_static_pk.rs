@@ -76,3 +76,37 @@ fn postgres_migration_query_rules_run_without_a_catalog() {
         );
     }
 }
+
+#[test]
+fn postgres_migration_uuid_verdict_abstains_on_unobserved_expression_index() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-migration-query-rules/fixture");
+    let args = [
+        "--include-sql-verdicts",
+        "--only",
+        "postgres-no-transformed-uuid-predicates",
+    ];
+    for (effort, snapshot) in [
+        ("max", "postgres_migration_uuid_verdict"),
+        ("low", "postgres_migration_uuid_verdict_low"),
+    ] {
+        let report = super::check_json_snapshot::assert_saved_fixture_report(
+            snapshot,
+            &[("migration-only", root.clone(), PathBuf::new())],
+            &[],
+            &[args.as_slice(), &["--effort", effort]].concat(),
+        );
+        assert_eq!(report["migration-only"]["exitCode"], 1, "{report}");
+        let checked = &report["migration-only"]["report"];
+        let verdicts = checked["sqlVerdicts"].as_array().unwrap();
+        assert_eq!(verdicts.len(), 2, "{checked}");
+        assert!(
+            verdicts.iter().all(|verdict| {
+                verdict["status"] == "abstain"
+                    && verdict["residualReasons"]
+                        == serde_json::json!(["unobserved-expression-index-state"])
+            }),
+            "{checked}"
+        );
+    }
+}

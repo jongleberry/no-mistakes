@@ -21,10 +21,9 @@ pub(super) fn config(extra: &str) -> NoMistakesConfig {
 // Output cases moved to cli_postgres_snapshot_transformed_uuid_predicates.
 
 #[test]
-fn options_require_a_complete_schema_catalog() {
-    assert!(compile_options(&Options::default()).is_err());
+fn options_allow_no_saved_catalog_and_validate_unanalyzable_sql() {
+    assert!(compile_options(&Options::default()).is_ok());
     let opts = Options {
-        schema_catalog_path: "schema.json".into(),
         unanalyzable_sql: "invalid".into(),
         ..Default::default()
     };

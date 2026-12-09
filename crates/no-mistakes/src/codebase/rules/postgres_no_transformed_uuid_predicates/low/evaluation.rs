@@ -7,7 +7,7 @@ use crate::codebase::postgres::{
     },
     SqlVerdictStatus,
 };
-use crate::codebase::rules::postgres_no_transformed_uuid_predicates::evaluate::Columns;
+use crate::codebase::rules::postgres_no_transformed_uuid_predicates::evaluate::{Columns, UNOBSERVED_EXPRESSION_INDEX};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{collections::BTreeMap, path::Path};
 
@@ -111,7 +111,7 @@ fn direct(
                     }
                     Err(reason) => {
                         mark_reason(outcome, reason);
-                        if options.fail_unanalyzable {
+                        if options.fail_unanalyzable && reason != UNOBSERVED_EXPRESSION_INDEX {
                             let line = if *suppressed { call_line } else { use_.line };
                             findings.push(super::super::scan::unknown(relative, line));
                         }

@@ -9,7 +9,10 @@ rules:
   - rule: postgres-no-transformed-uuid-predicates
     scope: repository
     options:
-      executorNames: []
+      executorNames: [query]
+      importSpecifier: "@fixture/db"
+      include: ["queries/uuid.ts"]
+      unanalyzableSql: fail
       sqlInclude: ["queries/read.sql"]
   - rule: postgres-required-predicates
     scope: repository

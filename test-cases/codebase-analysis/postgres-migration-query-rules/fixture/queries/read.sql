@@ -6,3 +6,8 @@ SELECT payload FROM events WHERE account_id = $1 LIMIT 1;
 SELECT id FROM accounts WHERE email = $1 OR id IS NULL LIMIT 1;
 SELECT id FROM accounts WHERE lower(id::text) = $1 LIMIT 1;
 SELECT id FROM accounts;
+SELECT id FROM accounts WHERE id = $1 AND token::text = $2 LIMIT 1;
+SELECT id FROM accounts WHERE token::text = $1 LIMIT 1;
+SELECT id FROM accounts WHERE replace(id::text, $tag$a  b$tag$, '') = $1 LIMIT 1;
+SELECT DISTINCT handle FROM accounts LIMIT 1;
+SELECT DISTINCT fingerprint FROM accounts LIMIT 1;

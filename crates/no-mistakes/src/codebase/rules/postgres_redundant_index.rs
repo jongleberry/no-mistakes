@@ -59,7 +59,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             facts.catalog_report_path(path),
             redundant,
             &compiled.eval,
-            !schema.is_migration_only(),
+            catalog::has_complete_index_state(schema),
         ));
         Ok(findings)
     })

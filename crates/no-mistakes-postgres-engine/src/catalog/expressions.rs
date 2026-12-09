@@ -2,6 +2,8 @@ use super::CanonicalOrderKey;
 use no_mistakes_postgres_sql::erased_visit_fn::visit_expressions;
 use regex::Regex;
 use sqlparser::ast::Expr;
+use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::tokenizer::{Token, Tokenizer};
 use std::ops::ControlFlow;
 use std::sync::OnceLock;
 
@@ -69,6 +71,31 @@ pub fn normalize_expression(expression: &str) -> String {
 }
 pub use no_mistakes_postgres_sql::parse_postgres_expression;
 fn normalize_sql_display(sql: &str) -> String {
+    if sql.contains('$') {
+        let Ok(tokens) = Tokenizer::new(&PostgreSqlDialect {}, sql)
+            .with_unescape(false)
+            .tokenize()
+        else {
+            return sql.to_owned();
+        };
+        if tokens
+            .iter()
+            .any(|token| matches!(token, Token::DollarQuotedString(_)))
+        {
+            // A dollar-quoted token can contain SQL punctuation, whitespace, and quotes.
+            return tokens
+                .into_iter()
+                .filter_map(|token| match token {
+                    Token::Whitespace(_) => None,
+                    Token::Word(word) if word.quote_style.is_none() => {
+                        Some(word.value.to_lowercase())
+                    }
+                    literal_or_symbol => Some(literal_or_symbol.to_string()),
+                })
+                .collect::<Vec<_>>()
+                .join(" ");
+        }
+    }
     let mut normalized = String::with_capacity(sql.len());
     let mut quote = None;
     let mut pending_space = false;

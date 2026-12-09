@@ -6,3 +6,4 @@ rules:
     options:
       useSchemaCatalog: true
       schemaCatalogPath: index-drift.json
+      allowedIndexes: [disputed.disputed_idx]

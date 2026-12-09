@@ -1,0 +1,150 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "migration-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/read.sql",
+          "line": 10,
+          "message": "queries/read.sql:10: WHERE applies cast to UUID column accounts.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM accounts WHERE token::text = $1 LIMIT 1;",
+          "target": "accounts.token"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 11,
+          "message": "queries/read.sql:11: WHERE applies replace to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM accounts WHERE replace(id::text, $tag$a  b$tag$, '') = $1 LIMIT 1;",
+          "target": "accounts.id"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 7,
+          "message": "queries/read.sql:7: WHERE applies lower to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM accounts WHERE lower(id::text) = $1 LIMIT 1;",
+          "target": "accounts.id"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-bounded-statements",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-conflict-ordering",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-explicit-columns",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-grouping-not-aggregation",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-json-relation-ids",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-lock-ordering",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-redundant-index",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-required-predicates",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-sql-shape-policy",
+          "selector": "postgres-no-transformed-uuid-predicates"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "queries/uuid.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@fixture/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unobserved-expression-index-state"
+          ],
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "span": [
+            100,
+            198
+          ],
+          "status": "abstain",
+          "subcheck": "uuid-predicates"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "queries/uuid.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@fixture/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unobserved-expression-index-state"
+          ],
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "span": [
+            406,
+            442
+          ],
+          "status": "abstain",
+          "subcheck": "uuid-predicates"
+        }
+      ],
+      "warnings": [
+        "postgres-no-transformed-uuid-predicates skipped comparisons that may use unobserved expression indexes; set schemaCatalogPath or supply --connection-env"
+      ]
+    }
+  }
+}

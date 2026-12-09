@@ -18,7 +18,7 @@ fn catalog_requirements_follow_application_options() {
         ),
         (
             "postgres-sql-shape-policy",
-            "bannedShapes: [disjoint-target-or]\nschemaCatalogPath: schema.json",
+            "bannedShapes: [disjoint-target-or]\nexecutorNames: []\nschemaCatalogPath: schema.json",
             true,
         ),
         (

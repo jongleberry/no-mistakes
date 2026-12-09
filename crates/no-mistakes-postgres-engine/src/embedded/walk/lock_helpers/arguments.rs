@@ -130,16 +130,7 @@ pub(super) fn receiver_identity(
         Expression::StaticMemberExpression(member) if member.property.name == "query" => {
             &member.object
         }
-        Expression::ObjectExpression(_) => {
-            match super::super::transaction::options::receiver(
-                visitor,
-                expression,
-                &visitor.executor_options.executor_option_properties,
-            ) {
-                Some(Some(receiver)) => receiver,
-                _ => expression,
-            }
-        }
+        Expression::ObjectExpression(_) => expression,
         expression => expression,
     };
     super::super::transaction::identity(visitor, receiver)

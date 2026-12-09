@@ -59,19 +59,3 @@ fn local_helper_receiver_uses_identity_at_argument_evaluation() {
     assert!(!member.executor_transaction_known, "{member:?}");
     assert!(member.transaction_id.is_none(), "{member:?}");
 }
-
-#[test]
-fn immutable_local_promise_carries_await_proof() {
-    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
-        .join("awaited-local-promise.ts");
-    let source = std::fs::read_to_string(&path).unwrap();
-    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
-        .with_scoped_executors(&["transaction".into()], &[]);
-    options.track_transaction_helpers = true;
-    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
-    assert_eq!(calls.len(), 4, "{calls:?}");
-    assert!(calls[1].execution_awaited, "{calls:?}");
-    assert!(calls[1].execution_unconditional, "{calls:?}");
-    assert!(!calls[2].execution_awaited, "{calls:?}");
-    assert!(!calls[3].execution_awaited, "{calls:?}");
-}

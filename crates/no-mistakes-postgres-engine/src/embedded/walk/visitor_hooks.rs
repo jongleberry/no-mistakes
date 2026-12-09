@@ -1,7 +1,6 @@
 use super::{imported, resolve, ScopeVisitor};
 use oxc_ast::ast;
 use oxc_ast_visit::walk;
-mod promise;
 
 impl<'a> ScopeVisitor<'a> {
     pub(super) fn walk_variable_declaration_bindings(
@@ -44,7 +43,6 @@ impl<'a> ScopeVisitor<'a> {
             }
         }
         resolve::initialize_vars(declaration, self);
-        promise::note_declarations(self, declaration);
         walk::walk_variable_declaration(self, declaration);
         self.declaring_const = previous;
         self.declaring_plain_const = previous_plain;
@@ -77,7 +75,11 @@ impl<'a> ScopeVisitor<'a> {
         if self.executor_options.track_transaction_helpers
             || self.executor_options.track_lookup_key_bindings
         {
-            promise::note_awaited(self, awaited);
+            if let ast::Expression::CallExpression(call) =
+                no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&awaited.argument)
+            {
+                self.awaited_lock_helper_calls.insert(call.span.start);
+            }
         }
         walk::walk_await_expression(self, awaited);
     }

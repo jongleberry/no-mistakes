@@ -32,3 +32,11 @@ pub(super) fn declaration_names<'a: 'b, 'b>(
     }
     names
 }
+
+pub(super) fn static_block_names(block: &oxc_ast::ast::StaticBlock<'_>) -> Vec<String> {
+    let mut names = super::hoisted_names(&block.body)
+        .into_keys()
+        .collect::<Vec<_>>();
+    names.extend(declaration_names(block.body.iter()));
+    names
+}

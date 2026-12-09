@@ -9,7 +9,7 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 mod declarations;
 mod identifier;
-use declarations::declaration_names;
+use declarations::{declaration_names, static_block_names};
 use identifier::mutate_identifier;
 
 pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>) {
@@ -54,6 +54,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
     impl<'a> Visit<'a> for Escape<'_, '_> {
         fn visit_expression(&mut self, expr: &Expression<'a>) {
             match expr {
+                _ if self.deferred_depth > 0 => walk::walk_expression(self, expr),
                 Expression::BinaryExpression(_) | Expression::UnaryExpression(_) => {}
                 Expression::ConditionalExpression(cond) => {
                     self.visit_expression(&cond.consequent);
@@ -99,7 +100,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
         }
         fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
             self.function_frames.push(self.shadowed.len());
-            self.shadowed.push(declaration_names(block.body.iter()));
+            self.shadowed.push(static_block_names(block));
             walk::walk_static_block(self, block);
             self.shadowed.pop();
             self.function_frames.pop();

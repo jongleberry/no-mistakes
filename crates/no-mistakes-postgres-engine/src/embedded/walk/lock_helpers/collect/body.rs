@@ -1,5 +1,6 @@
 use super::super::{option_query, parameters, query, summary::Query};
 use super::{Candidate, LockHelpers};
+use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, Statement, VariableDeclarationKind};
 use std::collections::HashSet;
@@ -43,7 +44,7 @@ impl Context<'_> {
             }
             Body::Block(statements) => {
                 let mut returned = false;
-                let mut scalar_locals = HashSet::new();
+                let mut scalar_locals = FxHashSet::default();
                 for statement in statements {
                     if scalar_declaration(statement, &mut scalar_locals) {
                         continue;
@@ -129,7 +130,7 @@ impl Context<'_> {
     }
 }
 
-fn scalar_declaration(statement: &Statement<'_>, locals: &mut HashSet<String>) -> bool {
+fn scalar_declaration(statement: &Statement<'_>, locals: &mut FxHashSet<String>) -> bool {
     let Statement::VariableDeclaration(declaration) = statement else {
         return false;
     };

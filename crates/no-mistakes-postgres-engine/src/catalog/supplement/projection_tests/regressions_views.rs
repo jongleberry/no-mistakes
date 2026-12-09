@@ -240,3 +240,21 @@ fn projectable_view_definition_conflict_rejects_stale_column_evidence() {
     assert_eq!(view.definition, "SELECT id AS id FROM public.accounts");
     assert_eq!(view.columns.as_ref().unwrap()["id"].data_type, "text");
 }
+
+#[test]
+fn shadowed_cte_view_definition_conflict_rejects_column_evidence() {
+    let result = load("view-reconciliation.sql", "view-reconciliation.json");
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.object == "view:public.shadowed_account_ids")
+        .unwrap();
+    assert_eq!(conflict.field, "definition");
+    assert!(result
+        .project(CatalogTreatment::Sql)
+        .unwrap()
+        .view_relation("shadowed_account_ids")
+        .unwrap()
+        .columns
+        .is_none());
+}

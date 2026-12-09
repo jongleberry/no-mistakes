@@ -7,3 +7,4 @@ CREATE VIEW public.missing_account_ids AS SELECT id FROM public.accounts;
 CREATE VIEW public.projected_account_ids AS SELECT id FROM public.accounts;
 COMMENT ON VIEW public.projected_account_ids IS 'migration comment';
 CREATE VIEW public.reshaped_account_ids AS SELECT id FROM public.accounts WHERE id > 0;
+CREATE VIEW public.shadowed_account_ids AS WITH accounts AS (SELECT 1 AS id) SELECT id FROM public.accounts;

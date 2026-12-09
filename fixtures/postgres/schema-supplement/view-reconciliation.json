@@ -32,7 +32,16 @@
         "id": { "dataType": "text", "ordinalPosition": 1 }
       }
     },
-    "drifted_account_ids": {
+    "shadowed_account_ids": {
+    "definition": "WITH accounts AS (SELECT 1 AS id) SELECT id FROM accounts",
+    "columns": {
+      "id": {
+        "dataType": "text",
+        "ordinalPosition": 1
+      }
+    }
+  },
+  "drifted_account_ids": {
       "materialized": true,
       "definition": "SELECT abs(id) AS id FROM public.accounts",
       "columns": {

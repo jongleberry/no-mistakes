@@ -9,7 +9,7 @@ use std::{
 };
 mod policy;
 mod scan;
-pub(crate) use policy::requires_schema_catalog;
+pub(crate) use policy::{requires_schema_catalog, uses_migration_evidence};
 use policy::{Allow, Mode, WriteSet};
 pub const RULE_ID: &str = "postgres-lock-written-rows-only";
 pub(crate) const SHARE_LOCK_THEN_WRITE: &str = "share-lock-then-write";
@@ -160,7 +160,11 @@ pub(in crate::codebase::rules) fn compile(options: &Options) -> Result<CompiledO
     Ok(CompiledOptions {
         schema_catalog_path: (!options.schema_catalog_path.is_empty())
             .then(|| options.schema_catalog_path.clone()),
-        trigger_sql: if options.checks.get(TRIGGER_LOCK).is_some_and(|mode| *mode != Mode::Ignore) {
+        trigger_sql: if options
+            .checks
+            .get(TRIGGER_LOCK)
+            .is_some_and(|mode| *mode != Mode::Ignore)
+        {
             crate::codebase::postgres::compile_sql_include(
                 &crate::codebase::postgres::effective_sql_include(
                     &options.sql_include,

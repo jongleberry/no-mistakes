@@ -33,32 +33,20 @@ Findings use the object ref `table:<name>`.
 `CREATE TRIGGER trigger_orders_touch BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at()`.
 `order_events` has neither the column nor the trigger.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "updated_at": {
-          "dataType": "timestamp with time zone"
-        }
-      },
-      "triggers": {
-        "trigger_orders_touch": {
-          "definition": "CREATE TRIGGER trigger_orders_touch BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at()"
-        }
-      }
-    },
-    "order_events": {
-      "columns": {
-        "id": {
-          "dataType": "uuid"
-        }
-      }
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE TABLE orders (id uuid PRIMARY KEY, updated_at timestamptz);
+CREATE TABLE order_events (id uuid PRIMARY KEY);
+
+CREATE FUNCTION fn_touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trigger_orders_touch BEFORE UPDATE ON orders
+FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at();
 ```
 
 ## Counterexample
@@ -67,20 +55,9 @@ Findings use the object ref `table:<name>`.
 `fn_touch_updated_at()`. A trigger that only runs `BEFORE UPDATE OF status` is
 also reported when it is the only candidate.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "updated_at": {
-          "dataType": "timestamp with time zone"
-        }
-      }
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE TABLE orders (id uuid PRIMARY KEY, updated_at timestamptz);
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-column-requires-trigger.md).

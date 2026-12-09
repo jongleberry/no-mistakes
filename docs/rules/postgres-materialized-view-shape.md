@@ -123,67 +123,26 @@ CREATE MATERIALIZED VIEW all_orders AS SELECT id, score FROM orders;
 
 ## Valid example
 
-Compliant example: the generated catalog records the window and both indexes.
-Configure `windowFunctions: [fn_min_uuidv7]` and retain `orders.id` as a
-primary or unique key. A plain range on an indexed timestamp column is another
-supported window.
+The indexed order-number range bounds the base-table read. The materialized
+view has a unique index for concurrent refresh and an additional ranking index.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": { "id": { "dataType": "uuid" }, "score": { "dataType": "integer" } },
-      "primaryKey": { "columns": ["id"] }
-    }
-  },
-  "views": {
-    "recent_orders": {
-      "materialized": true,
-      "definition": "SELECT id, score FROM orders WHERE id >= fn_min_uuidv7(now() - interval '7 days')",
-      "indexes": {
-        "recent_orders_id": {
-          "unique": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "accessMethod": "btree",
-          "keys": [{ "column": "id", "expression": "id" }]
-        },
-        "recent_orders_score": {
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "accessMethod": "btree",
-          "keys": [{ "column": "score", "expression": "score" }]
-        }
-      }
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE TABLE orders (id uuid PRIMARY KEY, score integer, order_number bigint);
+CREATE INDEX orders_order_number ON orders (order_number);
+
+CREATE MATERIALIZED VIEW recent_orders AS
+SELECT id, score FROM orders WHERE order_number >= 1000;
+CREATE UNIQUE INDEX recent_orders_id ON recent_orders (id);
+CREATE INDEX recent_orders_score ON recent_orders (score);
 ```
 
 ## Counterexample
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": { "id": { "dataType": "uuid" }, "score": { "dataType": "integer" } },
-      "primaryKey": { "columns": ["id"] }
-    }
-  },
-  "views": {
-    "all_orders": {
-      "materialized": true,
-      "definition": "SELECT id, score FROM orders",
-      "indexes": {}
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE TABLE orders (id uuid PRIMARY KEY, score integer, order_number bigint);
+CREATE MATERIALIZED VIEW all_orders AS SELECT id, score FROM orders;
 ```
 
 This has no refresh index, no ranking index, and no bound on `orders`.

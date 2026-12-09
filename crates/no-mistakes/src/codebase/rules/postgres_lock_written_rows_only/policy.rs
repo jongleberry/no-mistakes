@@ -1,7 +1,7 @@
 use super::{is_opt_in_check, Options, CHECKS, REDUNDANT_PRELOCK, RULE_ID, TRIGGER_LOCK};
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
-use std::path::{Path, PathBuf};
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 pub(crate) fn requires_schema_catalog(
     root: &Path,
@@ -9,21 +9,43 @@ pub(crate) fn requires_schema_catalog(
     rule: &RuleDef,
     files: &[PathBuf],
 ) -> anyhow::Result<bool> {
-    use crate::codebase::{dependencies::extract::is_indexable, ts_source::relative_slash_path};
-    use crate::codebase::rules::{path_filter::RulePathFilter, selected_rule_files, RuleGlobFilter};
+    use crate::codebase::rules::path_filter::RulePathFilter;
 
     let options: Options = rule.try_rule_options()?;
     let path = &options.schema_catalog_path;
-    if path.is_empty()
-        || !embedded_checks_enabled(&options.checks)
-        || !RulePathFilter::matches_path(root, config, rule, path)?
-    {
-        return Ok(false);
-    }
+    Ok(!path.is_empty()
+        && embedded_checks_enabled(&options.checks)
+        && RulePathFilter::matches_path(root, config, rule, path)?
+        && selects_embedded_files(root, config, rule, files, &options)?)
+}
+
+pub(crate) fn uses_migration_evidence(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    files: &[PathBuf],
+) -> anyhow::Result<bool> {
+    let options: Options = rule.try_rule_options()?;
+    Ok(embedded_checks_enabled(&options.checks)
+        && selects_embedded_files(root, config, rule, files, &options)?)
+}
+
+fn selects_embedded_files(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    files: &[PathBuf],
+    options: &Options,
+) -> anyhow::Result<bool> {
+    use crate::codebase::rules::{selected_rule_files, RuleGlobFilter};
+    use crate::codebase::{dependencies::extract::is_indexable, ts_source::relative_slash_path};
+
     let options_filter = RuleGlobFilter::new(RULE_ID, &options.include, &options.exclude)?;
-    Ok(selected_rule_files(root, config, rule, files)?.iter().any(|path| {
-        is_indexable(path) && options_filter.includes(&relative_slash_path(root, path))
-    }))
+    Ok(selected_rule_files(root, config, rule, files)?
+        .iter()
+        .any(|path| {
+            is_indexable(path) && options_filter.includes(&relative_slash_path(root, path))
+        }))
 }
 
 pub(super) fn embedded_checks_enabled(checks: &BTreeMap<String, Mode>) -> bool {

@@ -93,10 +93,13 @@ pub(super) fn needs_saved_catalog(
     rule: &RuleDef,
     files: &[std::path::PathBuf],
 ) -> Result<bool> {
-    if rule.rule == "postgres-lock-written-rows-only" && !has_migration_scope(config, rule) {
-        return crate::codebase::rules::postgres_lock_written_rows_only::requires_schema_catalog(
-            root, config, rule, files,
-        );
+    if rule.rule == "postgres-lock-written-rows-only" {
+        use crate::codebase::rules::postgres_lock_written_rows_only as lock;
+        return if has_migration_scope(config, rule) {
+            lock::uses_migration_evidence(root, config, rule, files)
+        } else {
+            lock::requires_schema_catalog(root, config, rule, files)
+        };
     }
     Ok(true)
 }

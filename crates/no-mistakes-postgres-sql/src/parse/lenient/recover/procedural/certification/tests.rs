@@ -359,6 +359,18 @@ fn for_loop_constant_cte_stays_clean_while_base_table_cte_retains_uncertainty() 
 }
 
 #[test]
+fn select_alias_named_loop_does_not_hide_a_relation_read() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/loop-alias.sql"
+    ));
+    for line in sql.lines().filter(|line| !line.trim().is_empty()) {
+        let facts = crate::statements::extract_sql_statement_facts(line);
+        assert!(facts.parse_failed, "{line}: {facts:#?}");
+    }
+}
+
+#[test]
 fn runtime_execute_after_preceding_statement_keeps_uncertainty_marker() {
     let sql = std::fs::read_to_string(
         crate::test_support::rule_fixture_root("postgres-required-predicates")

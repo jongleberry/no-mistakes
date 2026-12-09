@@ -70,6 +70,13 @@ fn chunk_bounds(tokens: &[TokenWithSpan]) -> Option<((u64, u64), (u64, u64))> {
     Some(((first.line, first.column), (last.line, last.column)))
 }
 
+fn loop_query_start(code: &[&TokenWithSpan], at: usize) -> bool {
+    let Some(prev) = at.checked_sub(1) else {
+        return false;
+    };
+    word(&code[prev].token, "IN")
+}
+
 fn scan_chunk(
     code: &[&TokenWithSpan],
     recovered_sites: &FxHashSet<(usize, usize)>,
@@ -99,7 +106,7 @@ fn scan_chunk(
             at += 1;
             continue;
         }
-        let end = at + query_end(&code[at..]);
+        let end = at + query_end(&code[at..], loop_query_start(code, at));
         let parsed = if is_perform {
             parsed_perform(&code[at + 1..end])
         } else {

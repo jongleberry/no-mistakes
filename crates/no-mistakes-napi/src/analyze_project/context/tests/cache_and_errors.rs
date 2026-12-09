@@ -100,7 +100,7 @@ fn check_report_returns_a_rule_option_error() {
         .to_string();
     assert!(error.contains("broken.yml:4"), "{error}");
     assert!(error.contains("postgres-bounded-statements"), "{error}");
-    assert!(error.contains("schemaCatalogPath: required"), "{error}");
+    assert!(error.contains("unanalyzableSql must be"), "{error}");
 }
 
 #[test]

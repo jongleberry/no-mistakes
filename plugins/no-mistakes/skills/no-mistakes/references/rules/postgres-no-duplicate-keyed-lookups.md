@@ -17,14 +17,14 @@ for additional columns from an already-fetched relation.
 
 ## Optional whole-row view reads
 
-Configure a complete `schemaCatalogPath`, a live connection
-(`check --connection-env <NAME>` or the Node API `connectionEnv`), or explicit
-`views.plain` and `views.materialized` lists to check plain view joins and
-scalar subqueries (with a migration scope via `postgresCatalog.sqlInclude` and
-no catalog or explicit `views`, the check skips with a warning; with neither a
-catalog nor explicit `views` nor a migration scope, omitting `schemaCatalogPath`
-is a configuration error, exit 2; see the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)).
+The rule classifies plain and materialized views from replayed migration DDL.
+Select migrations with `postgresCatalog.sqlInclude` or project PostgreSQL
+`sqlInclude`. You can supplement the replay with a complete
+`schemaCatalogPath` or a live connection, or classify views explicitly with
+`views.plain` and `views.materialized`. Without view evidence, the rule can
+still report duplicate lookups.
+[Optional schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+
 The catalog takes precedence over the lists. An unqualified entry or SQL
 reference matches the same view in the catalog's declared schema, or in
 `public` when there is no declared schema. Qualified names retain their schema
@@ -244,8 +244,7 @@ first lookup.
 
 ## Options and defaults
 
-A project can configure `postgres.schemaCatalogPath` for other rules. This
-rule uses the project executor and SQL scope settings.
+The rule uses the project's configured migration, executor, and SQL scope.
 
 This rule is off by default and runs only when explicitly configured in
 `.no-mistakes.yml`. Unknown option keys fail early during configuration

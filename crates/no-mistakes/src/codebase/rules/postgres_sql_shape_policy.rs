@@ -135,11 +135,6 @@ pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<Comp
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     let shapes = banned_shapes(&opts.banned_shapes)?;
-    if shapes.requires_schema_catalog() && opts.schema_catalog_path.trim().is_empty() {
-        return Err(no_mistakes_postgres_engine::catalog::MissingCatalogPath::new(
-            format!("{RULE_ID}: catalog-backed shapes require schemaCatalogPath"),
-        ).into());
-    }
     let lookup_tables = lookup_inserts::compile(&opts.lookup_tables, shapes.lookup_insert_before_read)?;
     let mut embedded = EmbeddedSqlOptions::configured(&opts.import_specifier, &opts.executor_names)
         .with_extra_executor_names(opts.extra_executor_names.as_deref())

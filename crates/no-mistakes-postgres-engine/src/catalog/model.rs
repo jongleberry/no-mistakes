@@ -69,6 +69,8 @@ pub struct CatalogUnique {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogIndexInfo {
+    pub state_unobserved: bool,
+    pub static_uniqueness: bool,
     pub immediate: bool,
     pub valid: bool,
     pub ready: bool,
@@ -112,7 +114,6 @@ pub struct CatalogTrigger {
     pub when: Option<String>,
     pub definition: String,
 }
-
 impl CatalogTrigger {
     /// `events` matches when it is a subset of this trigger's events.
     pub fn matches(

@@ -21,10 +21,6 @@ pub struct RuleOptions {
 impl RuleOptions {
     pub fn validate(&self) -> anyhow::Result<()> {
         anyhow::ensure!(
-            !self.use_schema_catalog || !self.schema_catalog_path.is_empty(),
-            "{RULE_ID}: useSchemaCatalog requires schemaCatalogPath"
-        );
-        anyhow::ensure!(
             !self.advise_narrower_partial_twins || self.use_schema_catalog,
             "{RULE_ID}: adviseNarrowerPartialTwins requires useSchemaCatalog"
         );

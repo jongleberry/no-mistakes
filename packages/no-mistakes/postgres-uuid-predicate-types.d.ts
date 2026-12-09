@@ -5,7 +5,7 @@ export type PostgresUuidPredicateUnanalyzableSql = "fail" | "ignore" | "advise";
 
 /** Configuration for `postgres-no-transformed-uuid-predicates`. */
 export interface PostgresNoTransformedUuidPredicatesOptions {
-  /** Required unless inherited from the selected project PostgreSQL scope. */
+  /** Optional schema supplement for facts unavailable from migrations. */
   schemaCatalogPath?: string;
   include?: string[];
   exclude?: string[];

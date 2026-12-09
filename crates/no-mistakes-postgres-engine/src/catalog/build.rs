@@ -59,6 +59,7 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         view_fallback: Default::default(),
         locations: Default::default(),
         skipped: Default::default(),
+        unobserved_index_tables: Default::default(),
     };
     catalog.inheritance_parents = inheritance_parents(&catalog);
     Ok(catalog)

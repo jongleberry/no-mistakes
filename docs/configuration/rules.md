@@ -324,9 +324,9 @@ in the view definition.
 
 [`postgres-json-relation-ids`](../rules/postgres-json-relation-ids.md) is an
 opt-in advisory. It has no naming conventions enabled by default. Set
-`idKeyPattern` to inspect JSON identifier keys; set `fingerprintNamePattern`
-and `schemaCatalogPath` to inspect unique fingerprint columns. The schema
-catalog is also needed when `keyColumnMap` is configured.
+`idKeyPattern` to inspect JSON identifier keys and `fingerprintNamePattern`
+to inspect unique fingerprint columns. Mapping JSON keys to foreign keys with
+`keyColumnMap` uses replayed migrations or an optional schema supplement.
 
 Helper and callback tracing still checks every recovered leading prefix.
 Grouped advice, including a `target` that may list several checks, is described
@@ -847,8 +847,9 @@ unchanged. See [closed identifier construction](../postgres-facts/closed-identif
 For `postgres-require-query-annotation`, `options.sqlLiteralHelpers` accepts exact `module#export` identities (for example `pg-copy-streams#from`). It defaults to `[]`; only a direct configured runtime import wrapping one static string or interpolation-free template literal supplies an annotation proof, at low and max effort. See [the rule grammar and policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-require-query-annotation.md#copy-stream-wrappers-and-configured-single-literal-sql-helpers).
 
 [`postgres-no-transformed-uuid-predicates`](../rules/postgres-no-transformed-uuid-predicates.md)
-requires `schemaCatalogPath` and explicit executor selection (`importSpecifier`
-or `executorNames`; use `executorNames: []` for SQL files only).
+uses replayed column types and optional observed index evidence. It requires
+explicit executor selection (`importSpecifier` or `executorNames`). Use
+`executorNames: []` for SQL files only.
 It supports `effort: low` for literal SQL and the common `unanalyzable` policy.
 Set `options.checkTransformedJoins: true` to check comparisons whose operands
 wrap columns from different input relations. The option defaults to `false`.
@@ -1256,9 +1257,8 @@ dynamic read-only settings.
 
 [`postgres-grouping-not-aggregation`](../rules/postgres-grouping-not-aggregation.md)
 is opt-in and always advisory, even when severity is omitted. Explicit severity
-must be `advisory`; `error`, `fail`, and `options.fail` are rejected. Set
-`schemaCatalogPath` to enable all five shapes; without a catalog every shape
-stays silent. Its advisory `target` identifies the shape. Use ordinary disable
+must be `advisory`. It uses migration-derived key constraints and optional
+observed unique indexes. Its advisory `target` identifies the shape. Use ordinary disable
 comments for source exceptions supported by a plan and benchmark.
 
 [`postgres-no-duplicate-keyed-lookups`](../rules/postgres-no-duplicate-keyed-lookups.md)
@@ -1266,9 +1266,9 @@ is opt-in and off by default. It flags repeated joins and correlated scalar
 subqueries that look up the same relation on the same normalized key within one
 SQL statement. Use standard PostgreSQL executor selection for embedded TS/JS
 queries and `sqlInclude` for standalone `.sql` files; unanalyzable SQL follows
-the shared `unanalyzable` policy (default `report`). Configure `schemaCatalogPath`
-or explicit `views.plain` and `views.materialized` lists to require whole-row
-JSON embedding on ID for plain-view joins and scalar subqueries.
+the shared `unanalyzable` policy (default `report`). It uses replayed view
+definitions, an optional catalog supplement, or explicit `views.plain` and
+`views.materialized` lists to classify view reads.
 `views.namePattern` sends matching relations of unknown kind through `unanalyzable`.
 
 [`test-fixture-size-cap`](../rules/test-fixture-size-cap.md) caps literal

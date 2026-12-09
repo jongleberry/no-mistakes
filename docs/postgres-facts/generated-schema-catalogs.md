@@ -61,6 +61,28 @@ objects. [Catalog contents and exclusions](../cli/postgres-catalog.md#what-the-c
 Use `postgres catalog` or async `generatePostgresCatalog()` to inspect database
 metadata or save a supplement. `check --connection-env` uses the catalog directly.
 
+### Migration-backed query and index checks
+
+Configure `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude` to
+replay migration DDL. Rules also use `options.sqlInclude` where supported to
+select the SQL statements they inspect.
+
+- `postgres-bounded-statements`, `postgres-explicit-columns`,
+  `postgres-grouping-not-aggregation`, `postgres-json-relation-ids`,
+  `postgres-no-duplicate-keyed-lookups`, and `postgres-sql-shape-policy`
+  use replayed column, constraint, or view evidence.
+- `postgres-required-predicates` reads partition keys from replay.
+  `postgres-no-transformed-uuid-predicates` uses replayed column types and
+  expression index definitions.
+- `postgres-redundant-index` in schema mode can check predicates using
+  replay. Live index redundancy and canonical key checks in
+  `postgres-conflict-ordering` and `postgres-lock-ordering` use observed
+  index state. SQL-only lock checks still run with migrations alone.
+
+A saved catalog or live database supplements unknown facts. PostgreSQL
+enforces immediate primary and unique constraints, so those constraints can
+prove key bounds without observed index state.
+
 ### Generated catalog facts
 
 [`postgres catalog`](../cli/postgres.md) generates the tool-owned JSON directly from

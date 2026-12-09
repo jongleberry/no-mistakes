@@ -111,7 +111,6 @@ pub(crate) fn check_with_files_sources_and_facts(
         .finish())
 }
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    crate::codebase::postgres::require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
     GlobMatcher::new(&opts.sql_include, &format!("{RULE_ID} sqlInclude"))?;
     Ok(CompiledOptions {
         include: GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?,

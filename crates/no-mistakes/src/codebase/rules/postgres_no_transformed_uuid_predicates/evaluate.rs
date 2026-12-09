@@ -6,6 +6,7 @@ pub(super) mod view_columns;
 use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment};
 use std::collections::BTreeMap;
 use view_columns::ColumnUuid;
+pub(super) use expression_indexes::UNOBSERVED_EXPRESSION_INDEX;
 
 pub(super) struct Columns<'a> {
     catalog: &'a SchemaCatalog,
@@ -48,16 +49,7 @@ impl<'a> Columns<'a> {
         use_: &SqlTransformedColumnUseFact,
     ) -> Result<(&'a str, bool), &'static str> {
         if let Some(peer) = &use_.comparison_peer {
-            if !self.check_transformed_joins {
-                return Ok(("", false));
-            }
-            let table = self.resolve_expression_owner(use_)?;
-            let other_table = self.resolve_expression_owner(peer)?;
-            let supported = (use_.index_operand && self.anchored(use_))
-                || (peer.index_operand && self.anchored(peer))
-                || self.expression_indexed(use_, table)
-                || self.expression_indexed(peer, other_table);
-            return Ok((table, !supported));
+            return self.resolve_comparison(use_, peer);
         }
         let (table, col) =
             self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
@@ -83,7 +75,7 @@ impl<'a> Columns<'a> {
         if use_.outer_join_residual {
             return Err("outer-join-residual-filter");
         }
-        Ok((table, !self.expression_indexed(use_, table)))
+        self.expression_index(use_, table).rewrite_needed(table)
     }
     fn resolve_expression_owner(
         &self,

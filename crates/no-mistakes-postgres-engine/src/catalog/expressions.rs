@@ -5,6 +5,8 @@ use sqlparser::ast::Expr;
 use std::ops::ControlFlow;
 use std::sync::OnceLock;
 
+mod dollar_literals;
+
 pub fn order_prefix_matches(
     actual: &[CanonicalOrderKey],
     expected: &[CanonicalOrderKey],
@@ -69,6 +71,9 @@ pub fn normalize_expression(expression: &str) -> String {
 }
 pub use no_mistakes_postgres_sql::parse_postgres_expression;
 fn normalize_sql_display(sql: &str) -> String {
+    if let Some(normalized) = dollar_literals::normalize(sql) {
+        return normalized;
+    }
     let mut normalized = String::with_capacity(sql.len());
     let mut quote = None;
     let mut pending_space = false;
@@ -138,6 +143,9 @@ fn is_word_char(character: char) -> bool {
     character.is_alphanumeric() || matches!(character, '_' | '$')
 }
 fn strip_qualifiers(expression: &str) -> String {
+    if let Some(normalized) = dollar_literals::strip_column_qualifiers(expression) {
+        return normalized;
+    }
     static QUALIFIED_IDENTIFIER: OnceLock<Regex> = OnceLock::new();
     QUALIFIED_IDENTIFIER
         .get_or_init(|| {

@@ -1,0 +1,5 @@
+replace(input.id::text, $tag$first.value$tag$, '')
+replace(id::text, $tag$first.value$tag$, '')
+replace(id::text, $tag$second.value$tag$, '')
+"Forward".lock_key(input.id, $tag$first.value$tag$)
+"Reverse".lock_key(id, $tag$first.value$tag$)

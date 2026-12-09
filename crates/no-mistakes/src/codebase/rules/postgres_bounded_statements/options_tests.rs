@@ -11,12 +11,9 @@ fn error(yaml: &str) -> String {
 }
 
 #[test]
-fn the_catalog_path_is_required_and_every_statement_kind_is_judged_by_default() {
-    assert_eq!(
-        error("statements: [select]"),
-        "postgres-bounded-statements option schemaCatalogPath: required"
-    );
-    let compiled = compile("schemaCatalogPath: schema.json").unwrap();
+fn every_statement_kind_is_judged_by_default_without_a_catalog_path() {
+    let compiled = compile("{}").unwrap();
+    assert!(compiled.schema_catalog_path.is_empty());
     assert_eq!(
         compiled.statements,
         [

@@ -10,6 +10,8 @@ fn fixture_dir(scenario: &str) -> PathBuf {
 
 fn index_info(valid: bool, ready: bool, live: bool) -> CatalogIndexInfo {
     CatalogIndexInfo {
+        state_unobserved: false,
+        static_uniqueness: false,
         name: "idx_test".to_string(),
         access_method: "btree".to_string(),
         unique: true,

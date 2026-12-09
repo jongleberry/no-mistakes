@@ -6,3 +6,9 @@ rules:
     options:
       useSchemaCatalog: true
       schemaCatalogPath: index-drift.json
+      allowedIndexes:
+        - public.disputed.old.idx
+        - 'public.disputed."old.idx"'
+        - 'public.inventory."removed.idx"'
+        - public.empty_observed.removed_idx
+        - audit.unobserved.unseen_idx

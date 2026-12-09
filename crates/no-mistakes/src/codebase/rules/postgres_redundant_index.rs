@@ -41,7 +41,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         let Some(schema) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
             return Ok(Vec::new());
         };
-        let mut findings = if options.advise_narrower_partial_twins {
+        let mut findings = if options.advise_narrower_partial_twins && !schema.is_migration_only() {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
             advise_narrower_twins(root, path, schema, &files, sources, facts, &compiled)?
@@ -55,10 +55,11 @@ pub(crate) fn check_with_files_sources_and_facts(
                 facts.catalog_projection_path(path).is_some(),
             )?),
         };
-        findings.extend(catalog::findings(
+        findings.extend(catalog::findings_for_catalog(
             facts.catalog_report_path(path),
             redundant,
             &compiled.eval,
+            schema,
         ));
         Ok(findings)
     })

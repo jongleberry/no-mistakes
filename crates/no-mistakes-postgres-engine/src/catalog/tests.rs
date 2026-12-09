@@ -47,6 +47,38 @@ fn expressions_ignore_formatting_but_not_source_bindings() {
     ));
 }
 #[test]
+fn dollar_quoted_expressions_preserve_literal_contents_and_identifier_qualification() {
+    let expressions =
+        include_str!("../../../../fixtures/postgres/catalog/expression-dollar-qualified.sql");
+    let expressions: Vec<_> = expressions.lines().collect();
+    let [qualified, bare, other_literal, forward_key, reverse_key] = expressions.as_slice() else {
+        panic!("expected five saved PostgreSQL expressions");
+    };
+    assert!(normalize_expression(qualified).contains("input.id"));
+    assert!(!expression_matches(qualified, bare, false));
+    assert!(expression_matches(qualified, bare, true));
+    assert!(!expression_matches(qualified, other_literal, true));
+    let order_key = |expression: &str| CanonicalOrderKey {
+        expression: expression.to_owned(),
+        ascending: true,
+        nulls_first: false,
+    };
+    assert!(!order_prefix_matches(
+        &[order_key(forward_key)],
+        &[order_key(reverse_key)],
+        true
+    ));
+}
+
+#[test]
+fn incomplete_dollar_quoted_expressions_keep_literal_identity() {
+    let expressions =
+        include_str!("../../../../fixtures/postgres/catalog/expression-dollar-incomplete.sql");
+    for (expression, other) in expressions.lines().zip(expressions.lines().skip(1)) {
+        assert!(!expression_matches(expression, other, true));
+    }
+}
+#[test]
 fn expression_normalization_preserves_structural_parentheses() {
     assert_ne!(
         normalize_expression("(left_value + right_value) * multiplier"),

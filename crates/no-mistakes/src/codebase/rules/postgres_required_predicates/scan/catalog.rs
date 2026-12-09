@@ -23,14 +23,20 @@ pub(in super::super) fn catalog_findings(
             continue;
         }
         let object = CatalogObjectRef::Table(table.name.clone());
+        let location = catalog.migration_table_location(&table.name);
+        let finding = |message: &str| {
+            let file = location.map_or(path, |location| &location.file);
+            let mut finding = catalog_finding(RULE_ID, file, &object, message);
+            if let Some(location) = location {
+                finding.line = location.line;
+            }
+            finding
+        };
         let Some(key) = &table.partition_key else {
             if catalog.skipped().dropped_partition(&table.name) {
                 continue;
             }
-            findings.push(catalog_finding(
-                RULE_ID,
-                path,
-                &object,
+            findings.push(finding(
                 "partitioned table is missing physicalPartition.key; refresh the schema catalog",
             ));
             continue;
@@ -44,7 +50,7 @@ pub(in super::super) fn catalog_findings(
             })
             .collect();
         if !expression.is_empty() {
-            expressions.push(catalog_finding(RULE_ID, path, &object, &format!("cannot derive a column from partition key expression {}; add a partitionKeyExemptions entry for {}", expression.join(", "), table.name)));
+            expressions.push(finding(&format!("cannot derive a column from partition key expression {}; add a partitionKeyExemptions entry for {}", expression.join(", "), table.name)));
         }
     }
     findings.extend(

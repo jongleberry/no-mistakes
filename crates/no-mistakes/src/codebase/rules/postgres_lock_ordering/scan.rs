@@ -152,7 +152,7 @@ fn lock_findings(
             LOCK_ORDERING_TARGET,
         )];
     }
-    let Some(catalog) = catalog else {
+    let Some(catalog) = catalog.filter(|catalog| !catalog.is_migration_only()) else {
         return Vec::new();
     };
     let unordered: Vec<_> = locks

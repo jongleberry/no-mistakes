@@ -16,27 +16,27 @@ pub(super) struct RuleInput {
     key_column_map: Option<serde_yaml::Value>,
     fingerprint_name_pattern: Option<String>,
     partition_keys: String,
+    relations: Option<serde_yaml::Value>,
     banned_shapes: Vec<String>,
     sql_include: Option<Vec<String>>,
     sql_include_locked: bool,
 }
 
 impl RuleInput {
-    pub(super) fn uses_catalog(&self, rule: &str, live: bool) -> bool {
+    pub(super) fn uses_catalog(&self, rule: &str, live: bool, migrations: bool) -> bool {
+        let supplied = live || !self.schema_catalog_path.trim().is_empty();
         match rule {
             "postgres-redundant-index" => self.use_schema_catalog,
-            "postgres-grouping-not-aggregation" => {
-                live || !self.schema_catalog_path.trim().is_empty()
+            "postgres-grouping-not-aggregation" | "postgres-lock-ordering" => {
+                supplied || migrations
             }
             // These rules also have checks that work without a catalog.
             "postgres-column-check-constraints"
-            | "postgres-lock-ordering"
             | "postgres-lock-written-rows-only"
-            | "postgres-no-generated-column-writes" => {
-                live || !self.schema_catalog_path.trim().is_empty()
-            }
+            | "postgres-no-generated-column-writes" => supplied,
             "postgres-json-relation-ids" => {
-                live || !self.schema_catalog_path.trim().is_empty()
+                supplied
+                    || migrations
                     || self
                         .key_column_map
                         .as_ref()
@@ -45,8 +45,14 @@ impl RuleInput {
                     || self.fingerprint_name_pattern.is_some()
             }
             "postgres-required-predicates" => {
-                live || !self.schema_catalog_path.trim().is_empty()
+                supplied
                     || self.partition_keys == "require"
+                    || (migrations
+                        && self
+                            .relations
+                            .as_ref()
+                            .and_then(serde_yaml::Value::as_sequence)
+                            .is_some_and(|relations| !relations.is_empty()))
             }
             "postgres-sql-shape-policy" => {
                 !self.schema_catalog_path.trim().is_empty()
@@ -55,7 +61,8 @@ impl RuleInput {
                     )
             }
             "postgres-no-duplicate-keyed-lookups" => {
-                !self.schema_catalog_path.trim().is_empty()
+                migrations
+                    || !self.schema_catalog_path.trim().is_empty()
                     || self.views.as_ref().is_some_and(|views| {
                         live || (views
                             .get("plain")

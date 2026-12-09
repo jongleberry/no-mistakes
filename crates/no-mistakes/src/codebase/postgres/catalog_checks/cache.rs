@@ -147,7 +147,7 @@ fn can_bind(
             table
                 .indexes
                 .iter()
-                .any(|index| index.valid && index.ready && index.live)
+                .any(|index| index.state_unobserved || (index.valid && index.ready && index.live))
         });
         if has_usable_index {
             partial.insert(key.to_owned());
@@ -155,7 +155,9 @@ fn can_bind(
         return has_usable_index;
     }
     if spec.requires_database_indexes && !evidence.database_indexes_complete {
-        return false;
+        return rule.rule == "postgres-lock-ordering"
+            && catalog.is_migration_only()
+            && evidence.query_schema_complete;
     }
     match catalog.coverage() {
         CatalogCoverage::Complete => return true,
@@ -173,6 +175,9 @@ fn can_bind(
             evidence.columns_complete && evidence.partitions_complete
         }
         CatalogCoverageRequirement::SupplementalKeys => evidence.supplemental_keys_complete,
+        CatalogCoverageRequirement::CompleteColumns => evidence.query_columns_complete,
+        CatalogCoverageRequirement::CompletePartitions => evidence.partitions_complete,
+        CatalogCoverageRequirement::QuerySchema => evidence.query_schema_complete,
         CatalogCoverageRequirement::Complete
         | CatalogCoverageRequirement::Ordering
         | CatalogCoverageRequirement::UsableIndexes => false,

@@ -3,6 +3,7 @@ use no_mistakes_postgres_engine::catalog::supplement::{
     load_saved_projection, SavedCatalogProjection,
 };
 use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
+mod static_evidence;
 
 pub(super) fn observe_catalog(
     connection_env: Option<&str>,
@@ -58,6 +59,8 @@ pub(super) fn project(
                     evidence: Evidence {
                         columns_complete: complete,
                         partitions_complete: complete,
+                        query_columns_complete: complete,
+                        query_schema_complete: complete,
                         supplemental_keys_complete: complete,
                         database_indexes_complete: true,
                     },
@@ -75,12 +78,7 @@ pub(super) fn project(
             ),
             fallback: None,
             alternate: None,
-            evidence: Evidence {
-                columns_complete: static_category_complete(state, Category::Columns),
-                partitions_complete: static_category_complete(state, Category::Partitions),
-                supplemental_keys_complete: false,
-                database_indexes_complete: false,
-            },
+            evidence: static_evidence::for_queries(state, schema),
         }));
     };
     reports.conflicts(&supplement.conflicts, severity);
@@ -97,6 +95,10 @@ pub(super) fn project(
     let evidence = |selected| Evidence {
         columns_complete: complete_category(selected, Category::Columns),
         partitions_complete: complete_category(selected, Category::Partitions),
+        query_columns_complete: complete_category(selected, Category::Columns),
+        query_schema_complete: query_schema_complete(|category| {
+            complete_category(selected, category)
+        }),
         supplemental_keys_complete: [Category::Columns, Category::Constraints, Category::Indexes]
             .into_iter()
             .all(|category| complete_category(selected, category)),
@@ -120,6 +122,11 @@ pub(super) fn project(
                 columns_complete: supplement.has_complete_observed_category(Category::Columns),
                 partitions_complete: supplement
                     .has_complete_observed_category(Category::Partitions),
+                query_columns_complete: supplement
+                    .has_complete_observed_category(Category::Columns),
+                query_schema_complete: query_schema_complete(|category| {
+                    supplement.has_complete_observed_category(category)
+                }),
                 supplemental_keys_complete: [
                     Category::Columns,
                     Category::Constraints,
@@ -146,15 +153,15 @@ pub(super) fn project(
     }))
 }
 
-fn static_category_complete(state: &SchemaState, category: Category) -> bool {
-    state
-        .relations
-        .values()
-        .all(|relation| relation.coverage.category(category).is_proven())
-        && state
-            .opaque_statements
-            .iter()
-            .all(|statement| !statement.categories.contains(&category))
+fn query_schema_complete(proven: impl FnMut(Category) -> bool) -> bool {
+    [
+        Category::Columns,
+        Category::Constraints,
+        Category::Partitions,
+        Category::Indexes,
+    ]
+    .into_iter()
+    .all(proven)
 }
 
 #[derive(Clone, Copy)]

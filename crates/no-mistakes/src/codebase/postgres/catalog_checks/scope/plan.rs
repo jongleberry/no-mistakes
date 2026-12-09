@@ -8,16 +8,18 @@ pub fn configure_catalog_supplement_plan(
     plan: &mut CheckFactPlan,
     live_catalog: bool,
 ) -> Result<()> {
-    plan.postgres_grouping |=
-        live_catalog && config.rule_configured("postgres-grouping-not-aggregation");
     let mut supplemental_paths = std::collections::BTreeSet::new();
     let mut legacy_paths = std::collections::BTreeSet::new();
     for (_, rule) in applications(config) {
         let input: RuleInput = rule.try_rule_options()?;
-        if !input.uses_catalog(&rule.rule, true) {
+        let patterns = migration_scope(config, rule, &input);
+        if !input.uses_catalog(&rule.rule, true, !patterns.is_empty()) {
             continue;
         }
-        let patterns = migration_scope(config, rule, &input);
+        if live_catalog || !patterns.is_empty() {
+            plan.postgres_grouping |= rule.rule == "postgres-grouping-not-aggregation";
+            plan.postgres_view_uses |= rule.rule == "postgres-no-duplicate-keyed-lookups";
+        }
         if !input.schema_catalog_path.trim().is_empty() {
             let path = no_mistakes_invocation::RepoPath::slash_os_display(
                 &crate::codebase::postgres::normalize_schema_catalog_path(

@@ -15,7 +15,7 @@ export interface PostgresNoDuplicateKeyedLookupsOptions {
   include?: string[];
   exclude?: string[];
   sqlInclude?: string[];
-  /** Complete schema catalog used to distinguish plain views from materialized views. */
+  /** Optional schema supplement for facts unavailable from migrations. */
   schemaCatalogPath?: string;
   views?: PostgresNoDuplicateKeyedLookupsViews;
   importSpecifier?: string;

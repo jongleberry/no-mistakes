@@ -99,7 +99,6 @@ pub(crate) fn check_with_files_sources_and_facts(
 }
 
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    crate::codebase::postgres::require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
     Ok(CompiledOptions {
         schema: PostgresSchemaOptions {
             sql_include: opts.sql_include.clone(),

@@ -39,8 +39,8 @@ references retain their catalog facts.
 
 The rule analyzes selected raw SQL and statically recovered SQL passed to configured
 executors, including template literals and `.append` fragments. It borrows the
-request's prepared SQL, source locations, and catalog projection (from
-`schemaCatalogPath` or `check --connection-env`). See [catalog generation](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+request's prepared SQL, source locations, and migration-derived schema facts
+for every shape. See [catalog generation](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
 ### `all-of-candidate-pool`
 

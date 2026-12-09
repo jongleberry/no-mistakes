@@ -63,7 +63,7 @@ pub(super) fn scan(
     let allowed = |table: &str, column: &str| allows(&allow, table, column);
     let mut findings = PostgresFindings::default();
     if let Some(catalog) = catalog {
-        findings.extend(super::fingerprint::scan(opts, catalog, &allowed));
+        findings.extend(super::fingerprint::scan(opts, catalog, facts.catalog_report_path(&opts.schema_catalog_path), &allowed));
     }
     // Literal JSON documents give every key the same SQL token origin. Keep
     // separate key identities while still deduplicating repeated branch variants.

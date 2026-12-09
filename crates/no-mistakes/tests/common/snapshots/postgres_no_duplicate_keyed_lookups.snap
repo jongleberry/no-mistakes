@@ -8692,5 +8692,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "views_without_evidence": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-no-duplicate-keyed-lookups skipped migration-derived view classification because PostgreSQL evidence is unavailable"
+      ]
+    }
   }
 }

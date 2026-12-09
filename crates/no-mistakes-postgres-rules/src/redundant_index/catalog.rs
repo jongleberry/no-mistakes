@@ -1,6 +1,7 @@
 use super::findings::{finding, stale_allowlist};
 use super::{Options, RULE_ID};
 use no_mistakes_postgres_engine::{CatalogCoverage, RelationKind, SchemaCatalog};
+use no_mistakes_postgres_sql::idents::relation_suffix_key;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
@@ -13,6 +14,7 @@ pub struct Diagnostic {
     allow_target: Option<String>,
     raw_target: Option<String>,
     line: usize,
+    file: Option<String>,
     message: String,
 }
 
@@ -25,7 +27,9 @@ pub fn scan(catalog: &SchemaCatalog, prepared: bool) -> anyhow::Result<Vec<Diagn
     let mut diagnostics = Vec::new();
     for table in catalog.tables() {
         let line = catalog.table_line(&table.name);
-        if table.relation_kind == RelationKind::PartitionedTable {
+        if table.relation_kind == RelationKind::PartitionedTable
+            && catalog.migration_table_location(&table.name).is_none()
+        {
             if let Some(message) = partition_coverage(
                 table.omitted_partition_leaves,
                 catalog.has_descendants(&table.name),
@@ -36,7 +40,7 @@ pub fn scan(catalog: &SchemaCatalog, prepared: bool) -> anyhow::Result<Vec<Diagn
                 ));
             }
         }
-        diagnostics.extend(partial::vacuous_predicates(table, line));
+        diagnostics.extend(partial::vacuous_predicates(catalog, table, line));
         indexes::scan(
             &table.name,
             line,
@@ -87,6 +91,7 @@ impl Diagnostic {
             target: "unanalyzable".into(),
             allow_target: None,
             raw_target: None,
+            file: None,
             line,
             message,
         }
@@ -94,6 +99,56 @@ impl Diagnostic {
 }
 
 pub fn findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<RuleFinding> {
+    findings_with_audit(path, diagnostics, opts, |_| true)
+}
+
+pub fn findings_for_catalog(
+    path: &str,
+    diagnostics: &[Diagnostic],
+    opts: &Options,
+    catalog: &SchemaCatalog,
+) -> Vec<RuleFinding> {
+    if catalog.is_migration_only() {
+        return findings_with_audit(path, diagnostics, opts, |_| false);
+    }
+    let mut incomplete = BTreeSet::new();
+    let mut deferred_aliases: BTreeSet<_> = catalog
+        .indexes_with_unobserved_inventory()
+        .map(|(table, index)| indexes::raw_index_target(table, index))
+        .collect();
+    let relation_indexes = catalog
+        .tables()
+        .map(|table| (table.name.as_str(), &table.indexes))
+        .chain(
+            catalog
+                .views()
+                .filter_map(|view| Some((view.name.as_str(), view.indexes.as_ref()?))),
+        );
+    for (name, indexes) in relation_indexes {
+        if indexes.iter().any(|index| index.state_unobserved) {
+            incomplete.insert(name);
+            deferred_aliases.extend(
+                indexes
+                    .iter()
+                    .map(|index| indexes::raw_index_target(name, &index.name)),
+            );
+        }
+    }
+    findings_with_audit(path, diagnostics, opts, |entry| {
+        let prefix = &entry[..entry.len() - relation_suffix_key(entry).len()];
+        !deferred_aliases.contains(entry)
+            && prefix.strip_suffix('.').is_none_or(|table| {
+                !incomplete.contains(table) && !catalog.has_unobserved_index_inventory(table)
+            })
+    })
+}
+
+fn findings_with_audit(
+    path: &str,
+    diagnostics: &[Diagnostic],
+    opts: &Options,
+    audit: impl Fn(&str) -> bool,
+) -> Vec<RuleFinding> {
     let mut used = BTreeSet::new();
     let mut findings = Vec::new();
     for index in diagnostics {
@@ -109,12 +164,18 @@ pub fn findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<R
             continue;
         }
         findings.push(finding(
-            path,
+            index.file.as_deref().unwrap_or(path),
             index.line,
             index.message.clone(),
             &index.target,
         ));
     }
+    used.extend(
+        opts.allowed_indexes
+            .iter()
+            .filter(|entry| !audit(entry))
+            .cloned(),
+    );
     if diagnostics
         .iter()
         .all(|index| index.target != "unanalyzable")

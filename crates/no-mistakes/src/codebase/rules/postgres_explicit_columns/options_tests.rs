@@ -19,8 +19,9 @@ fn compiled(yaml: &str) -> Result<CompiledOptions> {
 }
 
 #[test]
-fn defaults_require_only_the_catalog_path() {
-    let opts = compiled("schemaCatalogPath: db/schema.json").unwrap();
+fn defaults_compile_without_a_catalog_path() {
+    let opts = compiled("{}").unwrap();
+    assert!(opts.schema_catalog_path.is_empty());
     assert_eq!(opts.policy.max_columns, 12);
     assert!(opts.policy.check_returning);
     assert!(opts.policy.relations.is_empty());
@@ -43,10 +44,6 @@ fn zero_max_columns_and_explicit_returning_are_kept() {
 #[test]
 fn config_errors_name_the_option() {
     let cases = [
-        (
-            "{}",
-            "postgres-explicit-columns option schemaCatalogPath: required",
-        ),
         (
             "schemaCatalogPath: db/schema.json\nmaxColumns: -1\n",
             "postgres-explicit-columns option maxColumns: must be zero or greater",

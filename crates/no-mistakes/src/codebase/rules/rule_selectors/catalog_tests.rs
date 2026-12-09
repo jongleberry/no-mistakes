@@ -1,0 +1,101 @@
+use crate::config::v2::schema::{NoMistakesConfig, RuleDef, RuleScope};
+use std::path::Path;
+
+#[test]
+fn catalog_requirements_follow_application_options() {
+    use super::application_requires_schema_catalog as requires;
+    let config = NoMistakesConfig::default();
+    let root = std::env::current_dir().unwrap();
+    let files = [crate::config::resolve(&root, Path::new("src/source.ts"))];
+    for (id, options, requires_catalog) in [
+        ("postgres-lock-ordering", "{}", false),
+        ("postgres-bounded-statements", "{}", false),
+        ("postgres-redundant-index", "useSchemaCatalog: true", false),
+        (
+            "postgres-redundant-index",
+            "useSchemaCatalog: true\nschemaCatalogPath: schema.json",
+            true,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [disjoint-target-or]\nexecutorNames: []\nschemaCatalogPath: schema.json",
+            true,
+        ),
+        (
+            "postgres-lock-written-rows-only",
+            "schemaCatalogPath: schema.json\nexecutorNames: []",
+            true,
+        ),
+        (
+            "postgres-required-predicates",
+            "partitionKeys: require",
+            false,
+        ),
+        (
+            "postgres-json-relation-ids",
+            "keyColumnMap: {items: id}",
+            false,
+        ),
+        (
+            "postgres-json-relation-ids",
+            "fingerprintNamePattern: '^id$'",
+            false,
+        ),
+        ("postgres-json-relation-ids", "{}", false),
+        ("postgres-no-generated-column-writes", "{}", false),
+        (
+            "postgres-no-generated-column-writes",
+            "schemaCatalogPath: schema.json",
+            true,
+        ),
+        (
+            "postgres-no-duplicate-keyed-lookups",
+            "schemaCatalogPath: '  '",
+            false,
+        ),
+        (
+            "postgres-no-duplicate-keyed-lookups",
+            "schemaCatalogPath: schema.json",
+            true,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [disjoint-target-or]\nexecutorNames: []",
+            false,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [not-in-subquery]\nexecutorNames: []",
+            false,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [unknown-shape]\nexecutorNames: []",
+            false,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: invalid\nexecutorNames: []",
+            false,
+        ),
+        (
+            "postgres-lock-written-rows-only",
+            "schemaCatalogPath: schema.json",
+            false,
+        ),
+        ("postgres-sql-shape-policy", "executorNames: []", false),
+    ] {
+        let mut rule = RuleDef {
+            scope: Some(RuleScope::Repository),
+            rule: id.to_owned(),
+            options: serde_yaml::from_str(options).unwrap(),
+            ..Default::default()
+        };
+        let actual = requires(&root, &config, &rule, &files);
+        assert_eq!(actual, requires_catalog, "{id}: {options}");
+        if id == "postgres-lock-written-rows-only" && requires_catalog {
+            rule.include = vec!["migrations/**/*.sql".to_owned(), "src/**/*.ts".to_owned()];
+            assert!(!requires(&root, &config, &rule, &files));
+        }
+    }
+}

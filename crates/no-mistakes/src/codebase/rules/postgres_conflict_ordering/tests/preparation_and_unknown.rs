@@ -1,10 +1,7 @@
 #[test]
-fn requires_a_catalog_path() {
-    let error = match compile_options(&Options::default()) {
-        Ok(_) => panic!("missing schemaCatalogPath should fail"),
-        Err(error) => error,
-    };
-    assert!(error.to_string().contains("schemaCatalogPath"));
+fn accepts_no_saved_catalog_path() {
+    let compiled = compile_options(&Options::default()).unwrap();
+    assert!(compiled.schema_catalog_path.is_empty());
 }
 
 #[test]

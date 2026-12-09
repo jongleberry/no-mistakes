@@ -1,0 +1,137 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "migration-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "migrations/001.sql:5: column accounts.fingerprint matches fingerprintNamePattern and is part of UNIQUE key accounts_fingerprint_key; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "fingerprint text UNIQUE,",
+          "target": "column:accounts.fingerprint"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 12,
+          "message": "queries/read.sql:12: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT handle FROM accounts LIMIT 1;",
+          "target": "distinct-over-unique-key"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 3,
+          "message": "queries/read.sql:3: [distinct-over-unique-key] catalog uniqueness and equality pins already identify each deduplication key; remove DISTINCT while preserving COUNT(expression), or remove grouping without aggregates (SQL column 1)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "SELECT DISTINCT id FROM accounts WHERE id = $1;",
+          "target": "distinct-over-unique-key"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 6,
+          "message": "queries/read.sql:6: postgres-sql-shape-policy application #0 reports an advisory violation for vacuous-not-null-or: accounts.id is NOT NULL. Remove its IS NULL arm from the OR predicate.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM accounts WHERE email = $1 OR id IS NULL LIMIT 1;",
+          "target": "vacuous-not-null-or"
+        },
+        {
+          "file": "queries/write.sql",
+          "line": 5,
+          "message": "queries/write.sql:5: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "VALUES (2026, '{\"accountId\":\"c95248da-139a-43ba-a057-1baefb4fc27c\"}'::jsonb, now());",
+          "target": "column:events.payload"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 20,
+          "message": "accounts.accounts_present_email_idx: vacuous-partial-predicate — email is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX accounts_present_email_idx ON accounts (email) WHERE email IS NOT NULL;",
+          "target": "accounts.accounts_present_email_idx"
+        },
+        {
+          "file": "queries/lock.ts",
+          "line": 4,
+          "message": "queries/lock.ts:4: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(\"SELECT id FROM accounts WHERE id = ANY($1) FOR UPDATE\", [ids]);",
+          "target": "lock-ordering"
+        },
+        {
+          "file": "queries/read.sql",
+          "import": "events.period",
+          "line": 5,
+          "message": "queries/read.sql:5: SELECT reads partitioned table events without constraining partition key column period; add a predicate on period or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT payload FROM events WHERE account_id = $1 LIMIT 1;",
+          "target": "events"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 1,
+          "message": "queries/read.sql:1: SELECT * reads every column of accounts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM accounts WHERE email = $1;",
+          "target": "accounts"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 10,
+          "message": "queries/read.sql:10: WHERE applies cast to UUID column accounts.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM accounts WHERE token::text = $1 LIMIT 1;",
+          "target": "accounts.token"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 11,
+          "message": "queries/read.sql:11: WHERE applies replace to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM accounts WHERE replace(id::text, $tag$a  b$tag$, '') = $1 LIMIT 1;",
+          "target": "accounts.id"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 4,
+          "message": "queries/read.sql:4: plain view `account_summary` must be embedded as a whole row with to_jsonb, row_to_json, or to_json through an equality on its ID. For other reads, join the base table directly with the required predicates.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "SELECT s.display_name FROM accounts AS a JOIN account_summary AS s ON s.id = a.id LIMIT 1;",
+          "target": "account_summary"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 7,
+          "message": "queries/read.sql:7: WHERE applies lower to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM accounts WHERE lower(id::text) = $1 LIMIT 1;",
+          "target": "accounts.id"
+        },
+        {
+          "file": "queries/read.sql",
+          "line": 8,
+          "message": "queries/read.sql:8: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM accounts;",
+          "target": "table:accounts"
+        }
+      ],
+      "warnings": [
+        "Skipped postgres-conflict-ordering: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks",
+        "postgres-no-transformed-uuid-predicates skipped comparisons that may use unobserved expression indexes; set schemaCatalogPath or supply --connection-env",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  }
+}

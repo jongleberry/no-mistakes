@@ -16,9 +16,7 @@ pub struct BoundedUniqueIndex {
 
 pub(super) fn from_snapshot(name: &str, index: &SnapshotIndex) -> Option<BoundedUniqueIndex> {
     let supported = (index.unique || index.primary)
-        && index.valid
-        && index.ready
-        && index.live.unwrap_or(true)
+        && (index.static_uniqueness || (index.valid && index.ready && index.live.unwrap_or(true)))
         && index.immediate.unwrap_or(true)
         && index.access_method.eq_ignore_ascii_case("btree")
         && index

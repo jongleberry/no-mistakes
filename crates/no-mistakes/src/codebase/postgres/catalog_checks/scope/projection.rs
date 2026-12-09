@@ -1,4 +1,4 @@
-use super::{migration_scope, RuleInput};
+use super::RuleInput;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
@@ -43,10 +43,10 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
     config: &NoMistakesConfig,
     rule: &RuleDef,
     options: &RuleInput,
+    migrations: Vec<String>,
     live: bool,
     facts: &CheckFactMap,
 ) -> Result<Option<Scope>> {
-    let migrations = migration_scope(config, rule, options);
     let path = options.schema_catalog_path.trim().to_owned();
     if !live && !path.is_empty() {
         if !selects_saved_catalog(root, config, rule, &path)? {

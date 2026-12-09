@@ -16,9 +16,8 @@ impl Columns<'_> {
             };
             let leading = |columns: &[String]| columns.first() == Some(&anchor.column);
             table.indexes.iter().any(|index| {
-                index.valid
-                    && index.ready
-                    && index.live
+                ((index.valid && index.ready && index.live)
+                    || (index.static_uniqueness && index.immediate))
                     && index.predicate.is_none()
                     && index.access_method.eq_ignore_ascii_case("btree")
                     && index.keys.first().is_some_and(|key| {

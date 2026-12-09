@@ -1,5 +1,7 @@
 use super::{bind_catalog, unbind_catalog, Projections, Reports};
-use crate::codebase::rules::catalog_rule::{catalog_rule_spec, OfflineOutcome};
+use crate::codebase::rules::catalog_rule::{
+    catalog_rule_spec, OfflineOutcome, LOCK_ORDERING_EVIDENCE_WARNING,
+};
 use crate::config::v2::schema::RuleDef;
 
 pub(super) fn apply_projection(
@@ -20,6 +22,7 @@ pub(super) fn apply_projection(
     if let Some(key) = primary_key {
         bind_catalog(effective_rule, key);
         projections.report_partial_evidence(key, rule, reports);
+        report_unobserved_index_checks(&projections.primary[key], rule, reports);
     } else if let Some(key) = fallback_key.as_deref() {
         bind_catalog(effective_rule, key);
         projections.report_partial_evidence(key, rule, reports);
@@ -52,6 +55,23 @@ pub(super) fn apply_projection(
     {
         reports.skipped_database_side(&rule.rule);
     }
+}
+
+fn report_unobserved_index_checks(
+    catalog: &super::SchemaCatalog,
+    rule: &RuleDef,
+    reports: &mut Reports,
+) {
+    let warning = match rule.rule.as_str() {
+        "postgres-lock-ordering" if catalog.is_migration_only() => LOCK_ORDERING_EVIDENCE_WARNING,
+        "postgres-no-transformed-uuid-predicates" if catalog.tables().any(|table| {
+            table.indexes.iter().any(|index| {
+                index.state_unobserved && index.keys.first().is_some_and(|key| key.column.is_none())
+            })
+        }) => "postgres-no-transformed-uuid-predicates skipped comparisons that may use unobserved expression indexes; set schemaCatalogPath or supply --connection-env",
+        _ => return,
+    };
+    reports.warnings.insert(warning.into());
 }
 
 #[cfg(test)]

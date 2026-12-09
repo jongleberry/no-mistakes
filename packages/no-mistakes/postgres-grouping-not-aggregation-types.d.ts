@@ -13,7 +13,7 @@ export type PostgresGroupingNotAggregationUnanalyzableSql = "fail" | "ignore" | 
 
 /** Options for the always-advisory postgres-grouping-not-aggregation rule. */
 export interface PostgresGroupingNotAggregationOptions {
-  /** Catalog of primary keys and unique indexes. Missing or empty disables all shapes. */
+  /** Optional schema supplement for facts unavailable from migrations. */
   schemaCatalogPath?: string;
   include?: string[];
   exclude?: string[];

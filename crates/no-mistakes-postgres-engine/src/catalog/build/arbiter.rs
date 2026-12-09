@@ -59,7 +59,7 @@ pub(super) fn arbiter_table(table: &SnapshotTable) -> ArbiterTable {
         .values()
         .filter(|index| {
             index.static_uniqueness
-                && index.primary
+                && index.constraint_backed
                 && index.immediate.unwrap_or(true)
                 && index.predicate.is_none()
                 && index.access_method.eq_ignore_ascii_case("btree")

@@ -1,10 +1,9 @@
-use super::snapshot::Snapshot;
 use super::{build, load, CatalogCoverage, SchemaCatalog};
 use anyhow::Result;
 use coverage::{static_snapshot, withhold_index_state};
-use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaState};
+use no_mistakes_postgres_sql::SchemaState;
 use no_mistakes_ts_analysis::source_access::SourceAccess;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 mod columns;
@@ -14,6 +13,7 @@ mod coverage_state;
 mod drops;
 mod indexes;
 mod merge;
+mod model;
 mod objects;
 mod partitions;
 mod queries;
@@ -21,43 +21,29 @@ mod skip;
 mod table;
 mod triggers;
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct CatalogConflict {
-    pub object: String,
-    pub relation: String,
-    pub category: Option<SchemaCoverageCategory>,
-    pub migration: no_mistakes_postgres_sql::SchemaProvenance,
-    pub field: &'static str,
-    pub migration_value: serde_json::Value,
-    pub catalog_value: serde_json::Value,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CatalogTreatment {
-    Sql,
-    Database,
-    Skip,
-}
-
-pub struct CatalogSupplement {
-    pub conflicts: Vec<CatalogConflict>,
-    reference: String,
-    sql: Snapshot,
-    database_conflicts: Snapshot,
-    skipped_objects: skip::SkippedObjects,
-    resolved: BTreeMap<(String, String), BTreeSet<SchemaCoverageCategory>>,
-    observed_untargeted: BTreeSet<SchemaCoverageCategory>,
-    locations: super::locations::CatalogLocations,
-    complete_categories: BTreeSet<SchemaCoverageCategory>,
-    observed_complete_categories: BTreeSet<SchemaCoverageCategory>,
-    skip_complete_categories: BTreeSet<SchemaCoverageCategory>,
-    uncatalogued_tables: BTreeSet<String>,
-    database_complete_categories: BTreeSet<SchemaCoverageCategory>,
-    database_index_tables: BTreeSet<String>,
-    complete_database_projection_index_state: bool,
-}
+pub use model::{CatalogConflict, CatalogSupplement, CatalogTreatment};
 
 impl CatalogSupplement {
+    fn record_unobserved_index_tables(
+        &self,
+        catalog: &mut SchemaCatalog,
+        observed: &BTreeSet<String>,
+    ) {
+        catalog.unobserved_index_tables = self
+            .sql
+            .tables
+            .iter()
+            .filter(|(name, _)| {
+                !observed.contains(*name)
+                    || catalog
+                        .skipped
+                        .tables
+                        .contains(&super::names::normalize_table_name(name))
+            })
+            .map(|(name, table)| (name.clone(), table.indexes.keys().cloned().collect()))
+            .collect();
+    }
+
     pub fn project(&self, treatment: CatalogTreatment) -> Result<SchemaCatalog> {
         let mut snapshot = match treatment {
             CatalogTreatment::Sql | CatalogTreatment::Skip => self.sql.clone(),
@@ -73,6 +59,11 @@ impl CatalogSupplement {
         let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
         catalog.locations = self.locations.clone();
         catalog.skipped = skipped;
+        let observed = match treatment {
+            CatalogTreatment::Sql | CatalogTreatment::Skip => &self.database_index_tables,
+            CatalogTreatment::Database => &self.observed_index_tables,
+        };
+        self.record_unobserved_index_tables(&mut catalog, observed);
         Ok(catalog)
     }
 
@@ -88,6 +79,7 @@ impl CatalogSupplement {
             build::from_snapshot(&self.reference, snapshot).map(|mut catalog| {
                 catalog.locations = self.locations.clone();
                 catalog.skipped = skipped;
+                self.record_unobserved_index_tables(&mut catalog, &self.database_index_tables);
                 catalog
             }),
         )
@@ -95,7 +87,9 @@ impl CatalogSupplement {
 }
 
 pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
-    build::from_snapshot("<static-schema>", static_snapshot(state, schema))
+    let mut catalog = build::from_snapshot("<static-schema>", static_snapshot(state, schema))?;
+    catalog.record_migration_locations(state);
+    Ok(catalog)
 }
 
 pub fn supplement_from_file(

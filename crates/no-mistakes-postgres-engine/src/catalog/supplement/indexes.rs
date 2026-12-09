@@ -1,7 +1,7 @@
 use super::{columns::expression, table::Comparison};
 use crate::catalog::names::split_key;
 use crate::catalog::snapshot::{SnapshotIndex, SnapshotTable};
-use crate::catalog::{bounded::nulls_not_distinct, normalize_expression};
+use crate::catalog::{bounded::nulls_not_distinct, expression_matches};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaIndex, SchemaRelation,
 };
@@ -62,6 +62,7 @@ pub(super) fn merge(
         known.ready = supplied.ready;
         known.live = supplied.live.or(known.live);
         known.static_uniqueness = false;
+        known.state_unobserved = false;
         known.attached_partition = known.attached_partition.or(supplied.attached_partition);
         for (left, right) in known.keys.iter_mut().zip(&supplied.keys) {
             left.ordering_supported = right.ordering_supported.or(left.ordering_supported);
@@ -113,8 +114,7 @@ fn equivalent(index: &SchemaIndex, known: &SnapshotIndex, supplied: &SnapshotInd
             .all(|((left, right), key)| {
                 left.column == right.column
                     && (left.column.is_some()
-                        || normalize_expression(&left.expression)
-                            == normalize_expression(&right.expression))
+                        || expression_matches(&left.expression, &right.expression, false))
                     && left.descending == right.descending
                     && left.nulls_first == right.nulls_first
                     && same_explicit_identity(left.opclass.as_deref(), right.opclass.as_deref())

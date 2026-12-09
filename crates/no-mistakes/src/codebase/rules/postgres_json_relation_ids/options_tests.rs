@@ -8,18 +8,6 @@ fn error(yaml: &str) -> String {
 }
 
 #[test]
-fn a_catalog_is_required_only_when_mapping_or_fingerprint_detection_is_set() {
-    let expected = format!("{RULE_ID} option schemaCatalogPath: required when keyColumnMap or fingerprintNamePattern is set");
-    for yaml in [
-        "keyColumnMap: {accountId: account_id}",
-        "fingerprintNamePattern: '_sha256$'",
-        "schemaCatalogPath: ' '\nkeyColumnMap: {accountId: account_id}",
-    ] {
-        assert_eq!(error(yaml), expected);
-    }
-}
-
-#[test]
 fn empty_and_invalid_patterns_have_option_specific_errors() {
     assert_eq!(
         error("idKeyPattern: ''"),

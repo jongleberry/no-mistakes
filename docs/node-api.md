@@ -363,7 +363,9 @@ warnings.
 registered rule IDs (for example `"postgres-object-naming"`), declared rule
 groups (`"group:<name>"`, see [Rule Groups](rules/README.md#rule-groups)), or
 `"requires:schemaCatalogPath"`, with `skip` taking precedence over `only`.
-Requirement selectors match effective configured applications. Entries reported
+Requirement selectors match effective configured applications. Migration-backed
+PostgreSQL query and index applications match `requires:schemaCatalogPath` when
+they use a configured saved catalog. Entries reported
 individually include the one-based `applicationIndex` for that rule.
 Unknown selectors reject early. Every configured, enabled rule skipped by
 selectors is reported under `CheckReport.skippedRules` (`SkippedRule[]`,

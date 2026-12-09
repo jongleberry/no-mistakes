@@ -1,5 +1,5 @@
 use super::super::cache;
-use super::{add_unknown, mark_reason, EvaluationContext, Outcome};
+use super::{add_unknown, mark_reason, EvaluationContext, Outcome, UNOBSERVED_EXPRESSION_INDEX};
 use crate::codebase::postgres::{
     sql_identifier_syntax::{helper_recovery::Recovered, literal_projection::ProjectedLiteral},
     RecoveredSql, SqlVerdictStatus,
@@ -84,7 +84,9 @@ fn project_alternatives(
                         }
                         Err(reason) => {
                             mark_reason(outcome, reason);
-                            add_unknown(relative, call.line as usize, options, findings);
+                            if reason != UNOBSERVED_EXPRESSION_INDEX {
+                                add_unknown(relative, call.line as usize, options, findings);
+                            }
                         }
                         _ => {}
                     }

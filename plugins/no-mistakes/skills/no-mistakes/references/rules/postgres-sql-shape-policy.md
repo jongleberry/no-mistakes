@@ -331,14 +331,12 @@ Source text this rule reads, including standalone SQL, is decoded lossily, so a 
 
 ## Catalog-backed predicates
 
-`schemaCatalogPath` or a live connection (`check --connection-env <NAME>` or the
-Node API `connectionEnv`) supplies complete catalog evidence when enabling any
-of these shapes in `bannedShapes`. With a migration scope
-(`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
-these catalog-backed shapes skip with a warning while syntax-only shapes still
-run; with neither a catalog nor a migration scope, enabling any of these shapes
-without `schemaCatalogPath` is a configuration error (exit 2). See the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+These shapes use nullability, foreign keys, and other schema facts from
+`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`.
+A saved `schemaCatalogPath` or a live connection can supplement unknown facts.
+When evidence is unavailable, the affected shapes skip with a warning and
+syntax-only shapes still run.
+[Optional schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 
 - `disjoint-target-or` flags a single-relation `WHERE` disjunction when
   every arm compares the same parameter with a distinct column and each

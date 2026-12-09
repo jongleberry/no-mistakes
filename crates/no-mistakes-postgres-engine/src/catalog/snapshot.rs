@@ -122,6 +122,8 @@ pub(super) struct SnapshotIndex {
     pub(super) definition: String,
     #[serde(skip)]
     pub(super) static_uniqueness: bool,
+    #[serde(skip)]
+    pub(super) state_unobserved: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, serde::Serialize, PartialEq)]

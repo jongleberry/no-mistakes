@@ -7,7 +7,7 @@ use std::path::Path;
 
 mod offline;
 mod specs;
-pub(crate) use offline::OfflineOutcome;
+pub(crate) use offline::{OfflineOutcome, LOCK_ORDERING_EVIDENCE_WARNING};
 pub(crate) use specs::{catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec};
 
 /// Compile each application before path filtering, then read its prepared catalog.

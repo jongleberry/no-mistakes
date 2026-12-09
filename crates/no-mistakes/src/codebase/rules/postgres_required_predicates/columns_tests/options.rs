@@ -37,10 +37,6 @@ fn new_options_reject_invalid_values() {
             "option partitionKeys: expected require or off",
         ),
         (
-            "partitionKeys: require\n",
-            "option schemaCatalogPath: required when partitionKeys is require",
-        ),
-        (
             "relations:\n  - {table: orders, requireColumns: ['']}\n",
             "option requireColumns: empty column name",
         ),

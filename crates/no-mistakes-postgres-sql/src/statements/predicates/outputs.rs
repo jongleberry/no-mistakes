@@ -1,3 +1,4 @@
+use super::output_labels::strict_derived_columns;
 use crate::idents::ident_key;
 use sqlparser::ast::TableFactor;
 
@@ -110,8 +111,11 @@ fn sole_output<'a>(outputs: &'a FromOutputs, column: &str) -> Option<&'a FromOut
 }
 
 fn factor_columns(factor: &TableFactor) -> Option<Vec<String>> {
-    if matches!(factor, TableFactor::Derived { .. }) {
-        return super::super::derived_columns(factor);
+    if let TableFactor::Derived {
+        subquery, alias, ..
+    } = factor
+    {
+        return strict_derived_columns(subquery, alias.as_ref());
     }
     let alias = super::super::factor_alias(factor)?;
     let columns: Vec<_> = alias
@@ -128,7 +132,9 @@ fn row_dependent(factor: &TableFactor) -> bool {
         TableFactor::Table { args: Some(_), .. }
         | TableFactor::Function { .. }
         | TableFactor::TableFunction { .. }
-        | TableFactor::UNNEST { .. } => true,
+        | TableFactor::UNNEST { .. }
+        | TableFactor::XmlTable { .. }
+        | TableFactor::JsonTable { .. } => true,
         _ => false,
     }
 }

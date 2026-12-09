@@ -1,4 +1,5 @@
 mod constrain;
+mod output_labels;
 mod outputs;
 mod projection;
 pub(crate) use projection::Identity;

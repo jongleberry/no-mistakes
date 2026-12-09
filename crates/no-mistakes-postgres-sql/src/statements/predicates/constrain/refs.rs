@@ -1,7 +1,9 @@
 use super::Ctx;
+use crate::erased_visit::VisitErased;
 use crate::idents::{unwrap_expr, visit_child_exprs};
-use sqlparser::ast::{Expr, Ident};
+use sqlparser::ast::{Expr, Ident, Visitor};
 use std::collections::BTreeSet;
+use std::ops::ControlFlow;
 
 pub(super) fn references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
     let expr = unwrap_expr(expr);
@@ -19,15 +21,30 @@ pub(super) fn row_dependent_references(
     expr: &Expr,
     ctx: &Ctx<'_, impl super::super::Projection>,
 ) -> bool {
-    let expr = unwrap_expr(expr);
-    if row_dependent_node(expr, ctx) {
-        return true;
+    let check = |expr: &Expr| row_dependent_node(unwrap_expr(expr), ctx);
+    let mut scan = RowDependentScan {
+        check: &check,
+        found: false,
+    };
+    let _: ControlFlow<()> = expr.visit_erased(&mut scan);
+    scan.found
+}
+
+struct RowDependentScan<'a> {
+    check: &'a dyn Fn(&Expr) -> bool,
+    found: bool,
+}
+
+impl Visitor for RowDependentScan<'_> {
+    type Break = ();
+
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<Self::Break> {
+        if (self.check)(expr) {
+            self.found = true;
+            return ControlFlow::Break(());
+        }
+        ControlFlow::Continue(())
     }
-    let mut found = false;
-    visit_child_exprs(expr, &mut |child| {
-        found = found || row_dependent_references(child, ctx);
-    });
-    found
 }
 
 fn row_dependent_node(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {

@@ -393,3 +393,42 @@ fn observed_table_replacing_replayed_view_conflicts_and_projects_database_table(
     assert!(database.view_relation("job_row_ids").is_none());
     assert!(database.table("job_row_ids").is_some());
 }
+
+#[test]
+fn scoped_observation_reconciles_objects_in_a_multischema_projection() {
+    let migration = "CREATE TYPE public.shared_state AS ENUM ('queued', 'done');
+        CREATE FUNCTION public.use_shared_state(state shared_state) RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 1 $$;
+        CREATE TABLE public.entries (state shared_state);
+        CREATE TABLE audit.entries (id bigint);";
+    let facts = extract_migration_facts(migration);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = super::supplement_from_value(
+        &state,
+        None,
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "entries": {
+                    "columns": { "state": { "dataType": "shared_state", "nullable": true, "ordinalPosition": 1 } },
+                    "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+                    "indexes": {}
+                }
+            },
+            "functions": {
+                "use_shared_state(shared_state)": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.use_shared_state(state shared_state)\n RETURNS integer\n LANGUAGE sql\n IMMUTABLE\nAS $function$ SELECT 1 $function$",
+                    "returnsSet": false
+                }
+            },
+            "enums": { "shared_state": { "values": ["queued", "done"] } },
+            "views": {}
+        }),
+    )
+    .unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+    let catalog = result.project(CatalogTreatment::Sql).unwrap();
+    assert_eq!(catalog.functions().count(), 1);
+    assert_eq!(catalog.enums().count(), 1);
+}

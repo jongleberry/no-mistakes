@@ -34,28 +34,6 @@ pub(super) fn qualify_unscoped_observed_keys(
             }
         }
     }
-    source.enums = std::mem::take(&mut source.enums)
-        .into_iter()
-        .map(|(key, value)| {
-            let (qualifier, bare) = names::split_key(&key);
-            (
-                format_relation_key(qualifier.as_deref().unwrap_or(observed), &bare, None),
-                value,
-            )
-        })
-        .collect();
-    source.functions = std::mem::take(&mut source.functions)
-        .into_iter()
-        .map(|(key, value)| {
-            (
-                format!(
-                    "{}.{key}",
-                    no_mistakes_postgres_sql::idents::pg_quote_ident(observed)
-                ),
-                value,
-            )
-        })
-        .collect();
     locations.tables = std::mem::take(&mut locations.tables)
         .into_iter()
         .map(|(table, line)| (output_key(&table, Some(observed), None), line))

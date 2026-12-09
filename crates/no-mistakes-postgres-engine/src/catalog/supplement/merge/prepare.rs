@@ -11,6 +11,7 @@ pub(super) struct PreparedMerge {
     pub(super) scope: Option<String>,
     pub(super) observed_index_tables: BTreeSet<String>,
     pub(super) parent_omitted_leaves: BTreeMap<String, u32>,
+    pub(super) pg_catalog_relations: Option<BTreeSet<String>>,
 }
 
 pub(super) fn prepare(
@@ -48,6 +49,11 @@ pub(super) fn prepare(
         .keys()
         .map(|key| output_key(key, scope.as_deref(), replay_schema))
         .collect();
+    let pg_catalog_relations = source
+        .search_path_evidence
+        .get("pg_catalog")
+        .cloned()
+        .flatten();
     let parent_omitted_leaves = super::super::coverage::parent_omitted_leaves(&source);
     Ok(PreparedMerge {
         source,
@@ -56,5 +62,6 @@ pub(super) fn prepare(
         scope,
         observed_index_tables,
         parent_omitted_leaves,
+        pg_catalog_relations,
     })
 }

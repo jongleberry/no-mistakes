@@ -377,3 +377,39 @@ fn legacy_system_namesake_conflicts_without_generated_pg_catalog_evidence() {
         .columns
         .is_none());
 }
+
+#[test]
+fn quoted_boolean_name_stays_distinct_from_a_boolean_literal() {
+    let result = load("view-reconciliation.sql", "view-reconciliation.json");
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.object == "view:public.boolean_literal_ids")
+        .unwrap();
+    assert_eq!(conflict.field, "definition");
+    assert!(result
+        .project(CatalogTreatment::Sql)
+        .unwrap()
+        .view_relation("boolean_literal_ids")
+        .unwrap()
+        .columns
+        .is_none());
+}
+
+#[test]
+fn unicode_case_distinct_names_do_not_reconcile_column_evidence() {
+    let result = load("view-reconciliation.sql", "view-reconciliation.json");
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.object == "view:public.unicode_key_ids")
+        .unwrap();
+    assert_eq!(conflict.field, "definition");
+    assert!(result
+        .project(CatalogTreatment::Sql)
+        .unwrap()
+        .view_relation("unicode_key_ids")
+        .unwrap()
+        .columns
+        .is_none());
+}

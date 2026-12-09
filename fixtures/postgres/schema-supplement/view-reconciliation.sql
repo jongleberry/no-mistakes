@@ -19,3 +19,7 @@ CREATE TABLE public.pg_pltemplate (tmplname text NOT NULL);
 CREATE VIEW public.legacy_system_shadow_names AS SELECT tmplname FROM public.pg_pltemplate;
 CREATE TABLE public.extension_counter (id integer NOT NULL);
 CREATE VIEW public.extension_counter_ids AS SELECT id FROM public.extension_counter;
+CREATE TABLE public.boolean_flags (id integer NOT NULL);
+CREATE VIEW public.boolean_literal_ids AS SELECT true FROM public.boolean_flags;
+CREATE TABLE public.unicode_keys ("k" integer NOT NULL, "K" integer);
+CREATE VIEW public.unicode_key_ids AS SELECT "k" FROM public.unicode_keys;

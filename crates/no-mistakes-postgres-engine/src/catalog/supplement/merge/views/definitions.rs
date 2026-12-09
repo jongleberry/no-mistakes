@@ -1,9 +1,7 @@
 use super::system_relations::is_pg_catalog_relation;
 use crate::catalog::snapshot::SnapshotView;
 use no_mistakes_postgres_sql::{erased_visit_mut::VisitMutErased, idents::ident_key};
-use sqlparser::ast::{
-    Expr, Ident, ObjectName, ObjectNamePart, Query, Select, SelectItem, VisitorMut,
-};
+use sqlparser::ast::{Ident, ObjectName, ObjectNamePart, Query, Select, VisitorMut};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
@@ -115,12 +113,15 @@ impl VisitorMut for StripSchema<'_> {
 
     fn pre_visit_select(&mut self, select: &mut Select) -> ControlFlow<()> {
         let projection = std::mem::take(&mut select.projection);
-        select.projection = projection.into_iter().map(normalize_select_item).collect();
+        select.projection = projection
+            .into_iter()
+            .map(super::identifiers::normalize_select_item)
+            .collect();
         ControlFlow::Continue(())
     }
 
     fn pre_visit_ident(&mut self, ident: &mut Ident) -> ControlFlow<()> {
-        normalize_ident(ident);
+        super::identifiers::normalize_ident(ident);
         ControlFlow::Continue(())
     }
 
@@ -153,39 +154,4 @@ impl StripSchema<'_> {
             |relations| relations.contains(name),
         )
     }
-}
-
-fn normalize_select_item(item: SelectItem) -> SelectItem {
-    match item {
-        SelectItem::ExprWithAlias { expr, alias } if redundant_alias(&expr, &alias) => {
-            SelectItem::UnnamedExpr(expr)
-        }
-        item => item,
-    }
-}
-
-fn redundant_alias(expr: &Expr, alias: &Ident) -> bool {
-    let column = match expr {
-        Expr::Identifier(ident) => Some(ident),
-        Expr::CompoundIdentifier(parts) => parts.last(),
-        _ => None,
-    };
-    column.is_some_and(|column| ident_key(column) == ident_key(alias))
-}
-
-fn normalize_ident(ident: &mut Ident) {
-    if ident.quote_style.is_none() {
-        ident.value = ident.value.to_lowercase();
-    } else if redundant_quotes(&ident.value) {
-        ident.quote_style = None;
-    }
-}
-
-fn redundant_quotes(value: &str) -> bool {
-    let mut chars = value.chars();
-    let valid_start = chars
-        .next()
-        .is_some_and(|c| c.is_ascii_lowercase() || c == '_');
-    valid_start
-        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '$')
 }

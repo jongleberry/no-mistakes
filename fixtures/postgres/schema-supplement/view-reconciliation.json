@@ -40,6 +40,21 @@
         "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
       },
       "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "boolean_flags": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "unicode_keys": {
+      "relationKind": "table",
+      "columns": {
+        "k": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 },
+        "K": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
     }
   },
   "views": {
@@ -109,6 +124,18 @@
       "definition": "SELECT id FROM extension_counter",
       "columns": {
         "id": { "dataType": "text", "ordinalPosition": 1 }
+      }
+    },
+    "boolean_literal_ids": {
+      "definition": "SELECT \"true\" FROM boolean_flags",
+      "columns": {
+        "flag": { "dataType": "text", "ordinalPosition": 1 }
+      }
+    },
+    "unicode_key_ids": {
+      "definition": "SELECT K FROM unicode_keys",
+      "columns": {
+        "k": { "dataType": "text", "ordinalPosition": 1 }
       }
     },
     "drifted_account_ids": {

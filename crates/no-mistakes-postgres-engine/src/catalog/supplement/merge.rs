@@ -23,6 +23,7 @@ pub(super) fn merge(
     let schema = prepared.schema.as_deref();
     let observed_index_tables = prepared.observed_index_tables;
     let parent_omitted_leaves = prepared.parent_omitted_leaves;
+    let pg_catalog_relations = prepared.pg_catalog_relations;
     let mut sql = super::static_snapshot(state, schema);
     let mut conflicts = Vec::new();
     let mut skipped_objects = super::skip::SkippedObjects::default();
@@ -32,11 +33,6 @@ pub(super) fn merge(
     let mut database_index_tables = BTreeSet::new();
     let mut coverage = super::coverage_state::SupplementCoverage::new(&source, schema);
     let observed_coverage = super::coverage::ObservedCoverage::from_snapshot(&source);
-    let pg_catalog_relations = source
-        .search_path_evidence
-        .get("pg_catalog")
-        .cloned()
-        .flatten();
     for ((relation_schema, name), relation) in &state.relations {
         if schema.is_some_and(|selected| relation_schema != selected) {
             continue;

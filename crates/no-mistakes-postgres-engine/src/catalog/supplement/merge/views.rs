@@ -1,6 +1,7 @@
 use super::super::{indexes, table::Comparison};
 use crate::catalog::snapshot::{Snapshot, SnapshotIndex, SnapshotTable, SnapshotView};
 mod definitions;
+mod identifiers;
 mod system_relations;
 
 use no_mistakes_postgres_sql::{

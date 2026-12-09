@@ -126,7 +126,7 @@ fn assert_type_spelling_matches(input: &str, output: &str) {
 #[test]
 fn local_composite_types_match_unqualified_generated_identities() {
     let sql = "CREATE TABLE payload (id bigint);
-        CREATE FUNCTION echo(payload_row public.payload) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;";
+        CREATE FUNCTION echo(payload_row payload) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;";
     let facts = extract_migration_facts(sql);
     let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
     let result = supplement_from_value(

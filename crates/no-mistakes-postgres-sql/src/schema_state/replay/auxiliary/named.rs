@@ -5,15 +5,17 @@ use crate::schema_state::{
 };
 use sqlparser::ast::{AlterTypeAddValue, AlterTypeAddValuePosition, AlterTypeRenameValue};
 
+mod canonical_arguments;
 mod comment;
 mod drop_function;
 mod expression_dependents;
 mod resolve_names;
-pub(super) use resolve_names::builtin_argument_display;
+pub(super) use canonical_arguments::builtin_argument_display;
+pub(super) use canonical_arguments::canonical_arguments;
+pub(super) use resolve_names::catalog_type_is_first;
 pub(in crate::schema_state::replay) use resolve_names::enum_key;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::function_keys;
 use resolve_names::known_type_dependencies;
-pub(super) use resolve_names::{canonical_arguments, catalog_type_is_first};
 pub(in crate::schema_state::replay) use resolve_names::{enum_reference, type_uses_search_path};
 mod routine_dependencies;
 pub(super) use routine_dependencies::{

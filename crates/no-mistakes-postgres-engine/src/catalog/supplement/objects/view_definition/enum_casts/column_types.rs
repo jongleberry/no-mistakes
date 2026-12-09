@@ -29,6 +29,32 @@ pub(super) fn column_enum_type<'a>(
     column_enum_type(state, &source_relation, &source_column, depth + 1)
 }
 
+pub(super) fn column_exists(
+    state: &SchemaState,
+    relation: &RelationKey,
+    column: &str,
+    depth: u8,
+) -> bool {
+    if depth >= 8 {
+        return false;
+    }
+    let Some(relation_object) = state.relations.get(relation) else {
+        return false;
+    };
+    if relation_object
+        .columns
+        .iter()
+        .any(|candidate| candidate.name == column)
+    {
+        return true;
+    }
+    view_output_source(state, relation_object, column).is_some_and(
+        |(source_relation, source_column)| {
+            column_exists(state, &source_relation, &source_column, depth + 1)
+        },
+    )
+}
+
 fn view_output_source(
     state: &SchemaState,
     relation: &SchemaRelation,

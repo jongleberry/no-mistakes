@@ -24,6 +24,7 @@ impl RelationBinding {
 #[derive(Default)]
 pub(super) struct SelectBindings {
     pub(super) names: BTreeMap<String, BTreeSet<RelationBinding>>,
+    pub(super) using: BTreeSet<super::using::UsingKey>,
 }
 
 pub(super) struct ScopedBindings {
@@ -70,11 +71,12 @@ struct TableBindings<'a> {
 impl Visitor for TableBindings<'_> {
     type Break = ();
 
-    fn pre_visit_select(&mut self, _select: &Select) -> ControlFlow<()> {
+    fn pre_visit_select(&mut self, select_ast: &Select) -> ControlFlow<()> {
         let select = self.next_select;
         self.next_select += 1;
         self.select_stack.push(select);
-        self.scoped.selects.entry(select).or_default();
+        self.scoped.selects.entry(select).or_default().using =
+            super::using::using_constraints(select_ast);
         ControlFlow::Continue(())
     }
 

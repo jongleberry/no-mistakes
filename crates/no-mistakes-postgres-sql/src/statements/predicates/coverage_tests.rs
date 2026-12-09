@@ -1,4 +1,6 @@
+use super::base_table;
 use crate::statements::extract_sql_statement_facts;
+use sqlparser::ast::{Ident, ObjectName, ObjectNamePart};
 
 fn has_table(sql: &str, table: &str) -> bool {
     let facts = extract_sql_statement_facts(sql);
@@ -193,4 +195,10 @@ fn table_function_output_ownership_uses_declared_column_aliases() {
         "{events:?}"
     );
     assert!(events.constrained_columns.is_empty(), "{events:?}");
+}
+
+#[test]
+fn empty_object_name_is_not_a_base_table() {
+    let name = ObjectName(vec![ObjectNamePart::Identifier(Ident::new(""))]);
+    assert!(base_table(&name, &[]).is_none());
 }

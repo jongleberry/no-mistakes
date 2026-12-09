@@ -52,13 +52,15 @@ impl Context<'_> {
             Body::Block(statements) => {
                 let mut returned = false;
                 let mut scalar_locals = FxHashSet::default();
+                let mut initialized_scalar_locals = FxHashSet::default();
                 for statement in statements {
                     if let Some(names) = scalar_declaration_names(statement) {
                         scalar_locals.extend(names);
                     }
                 }
                 for statement in statements {
-                    if scalar_declaration_names(statement).is_some() {
+                    if let Some(names) = scalar_declaration_names(statement) {
+                        initialized_scalar_locals.extend(names);
                         continue;
                     }
                     let (expression, is_return) = match statement {
@@ -70,7 +72,7 @@ impl Context<'_> {
                                 matches!(
                                     unwrap_ts_wrappers(expression),
                                     Expression::Identifier(id)
-                                        if scalar_locals.contains(id.name.as_str())
+                                        if initialized_scalar_locals.contains(id.name.as_str())
                                 )
                             }) {
                                 returned = true;

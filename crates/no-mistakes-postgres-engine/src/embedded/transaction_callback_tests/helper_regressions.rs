@@ -76,3 +76,19 @@ fn scalar_local_shadows_imported_executor_in_helper() {
         Some("SELECT id FROM shadowed_scalar_control")
     );
 }
+
+#[test]
+fn scalar_return_requires_earlier_declaration() {
+    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
+        .join("helper-late-scalar.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["transaction".into()], &[]);
+    options.track_transaction_helpers = true;
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert_eq!(
+        calls[0].sql_text.as_deref(),
+        Some("SELECT id FROM users WHERE id = 7 FOR UPDATE")
+    );
+}

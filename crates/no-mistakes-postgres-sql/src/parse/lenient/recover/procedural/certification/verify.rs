@@ -71,10 +71,22 @@ fn chunk_bounds(tokens: &[TokenWithSpan]) -> Option<((u64, u64), (u64, u64))> {
 }
 
 fn loop_query_start(code: &[&TokenWithSpan], at: usize) -> bool {
-    let Some(prev) = at.checked_sub(1) else {
-        return false;
-    };
-    word(&code[prev].token, "IN")
+    let mut depth = 0;
+    for idx in (0..at).rev() {
+        match &code[idx].token {
+            Token::RParen => depth += 1,
+            Token::LParen => {
+                if depth == 0 {
+                    return false;
+                }
+                depth -= 1;
+            }
+            token if depth == 0 && word(token, "IN") => return true,
+            token if depth == 0 && word(token, "LOOP") => return false,
+            _ => {}
+        }
+    }
+    false
 }
 
 fn scan_chunk(

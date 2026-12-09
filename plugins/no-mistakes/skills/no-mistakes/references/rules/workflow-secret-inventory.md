@@ -42,5 +42,5 @@ input or environment variable. Only actions reached through `uses: ./...`
 by remote callers, or invoked by a path in a script, are not scanned. Job and
 step `if:` keys are bare expressions; `with.if` is not.
 
-See the full configuration guide
-and the rule reference.
+See the [full configuration guide](../docs/configuration/workflow-topology-policy.md)
+and the [rule reference](workflow-topology-policy.md).

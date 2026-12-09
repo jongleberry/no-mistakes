@@ -24,5 +24,5 @@ Standard rule-level `message` and `no-mistakes-disable-file
 workflow-topology-policy` also apply. Async `check({ root, config })` and
 `analyzeProject()` check reports use the same configuration and findings.
 
-See the configuration reference
-and rule reference.
+See the [configuration reference](../docs/configuration/workflow-topology-policy-forbidden-events.md)
+and [rule reference](workflow-topology-policy.md).

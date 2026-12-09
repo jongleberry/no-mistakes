@@ -25,5 +25,5 @@ the `types` key, so put line/next-line suppressions there. Standard rule-level
 Async `check({ root, config })` and `analyzeProject()` check reports use the same
 configuration and findings.
 
-See the configuration reference
-and rule reference.
+See the [configuration reference](../docs/configuration/workflow-topology-policy-activity-types.md)
+and [rule reference](workflow-topology-policy.md).

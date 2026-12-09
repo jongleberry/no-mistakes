@@ -4,3 +4,305 @@ handles are live. Declare module exports under `transactions` for callback APIs,
 with a zero-based `callbackArgument`, and under `beginTransactions` for
 scoped handles. Declare the independently durable APIs under `publishers`. See
 the rule.
+
+## Full reference (copied from docs/rules/queue-no-enqueue-in-transaction.md)
+
+# `queue-no-enqueue-in-transaction`
+
+Reports a configured queue publish inside an inline transaction callback or
+while a scoped transaction handle is live.
+
+## Why and when
+
+A queue publish that persists independently of a database transaction can survive
+its rollback. A worker can then receive work that depends on data the transaction
+never committed. Enable this rule for transaction APIs that invoke their callbacks
+before committing or return a handle that stays open until it is closed.
+Configure publishers whose effects survive rollback.
+
+## What it catches
+
+The rule matches a transaction call and a publish by their resolved import specifier
+and export name, following named local re-exports (including renamed barrels such as
+`export { enqueue as send } from "@sample/jobs"`) to their source specifier. An
+imported alias such as `import { enqueue as publish } from "@sample/jobs"` retains
+the `enqueue` export identity. Configure each source module specifier and export the
+resolver exposes for your calls. Local functions that shadow an imported name, calls imported from unrelated
+modules, and local function, class, or static `const` declarations exported
+from relative modules stay outside the check.
+
+### Callback transactions
+
+The transaction call must use a direct import binding so its argument positions
+can be proved, and the configured argument must be an inline arrow or
+non-generator function expression. The rule checks direct calls owned by that
+callback, including expression bodies, without proving whether a particular
+branch runs. A helper reached from two transaction callbacks is checked under
+each of them. Calls on that transaction callback's own parameter (such as
+`query(...)`, `query<Row>(...)`, `tx.insertReceipt()`, `` tx.sql`...` ``, or
+`` tx`...` ``) are treated as transaction handles rather than publishers or
+unanalyzable targets. A nested transaction that reuses a helper closing over
+the outer handle reports the captured call as unanalyzable: the exemption
+belongs only to the transaction whose parameter the call uses. Built-in static methods (`Math.*`, `JSON.*`, `Number.*`,
+`String.*`, `Object.*`, `Array.*`, `Promise.*`, and similar global built-in
+objects when not shadowed) and standard `Array`, `String`, `Map`, `Set`, `Promise`, `Number`,
+`Date`, and `RegExp` prototype methods on locals are known not to publish.
+
+An untyped or structural `this.queue.push` is unanalyzable. Passing a leaf
+built-in such as `Math.abs` as a callback is clean, and passing a
+callback-invoking built-in such as `Promise.try` is unanalyzable. Callbacks passed
+to built-in methods such as `rows.map(...)`, `flatMap(...)`, `filter(...)`,
+`reduce(...)`, `forEach(...)`, `Array.from(...)`, and `.then(...)` are analyzed in
+the same transaction scope so an enqueue inside them is still flagged. An optional callback argument (`JSON.stringify` replacer, or the
+replacement passed to `replace` / `replaceAll`) is skipped when it is `null`,
+`undefined`, an array, or an object. A conditional argument is checked on each
+arm, so a configured publisher in one arm is still reported. Separate nested functions, deferred callbacks, and class instance field
+initializers have separate bodies and are outside the rule's direct-body
+analysis.
+
+The global `Promise` constructor runs its executor synchronously. The rule
+checks inline and statically resolved named executors for publishes. It
+applies `unanalyzable` to publishes
+after an `await` in an async executor, where settlement depends on when
+the executor calls `resolve` or `reject`. If another built-in calls the same
+function, the rule checks that invocation separately.
+
+### Class-field receivers
+
+A class-field method needs a statically named instance field with a matching
+built-in annotation and an initializer from this list.
+
+- Array, string, template, number, boolean, bigint, and regular-expression literals.
+- Global constructors `new Array`, `new Promise`, `new Map`, `new Set`, and
+  `new RegExp`. `ReadonlyMap` accepts `new Map` and `ReadonlySet` accepts
+  `new Set`.
+- Global methods `Array.from` and `Array.of`, plus `Promise.resolve` when
+  called without an argument or with a proven primitive argument. Local
+  bindings that shadow these names leave constructor and factory calls
+  unproven.
+- `split`, `replace`, or `replaceAll` on a proven string with a proven
+  primitive pattern or a regular-expression literal.
+- Unary `+`, `-`, `~`, `!`, `typeof`, and `delete` with a known result kind,
+  arithmetic on operands proven to have the same numeric kind, and `+` with a
+  proven string operand.
+- A conditional or logical expression whose possible results prove the same
+  array, primitive, or promise kind. Parentheses and TypeScript expression
+  wrappers preserve the inner evidence. An assertion alone supplies no evidence.
+
+`Map` and `Set` require a direct constructor call. `RegExp` requires a direct
+constructor call or a regular-expression literal.
+
+A union annotation leaves the concrete built-in constructor unproven. The
+rule checks uses of the field in the constructor, instance methods, and
+initializers. A field keeps its proof only for these direct method calls on `this.field`.
+
+- An expression statement can discard the result of array `push`, `pop`,
+  `shift`, `unshift`, `reverse`, `sort`, or `splice`, collection `set`,
+  `add`, `delete`, or `clear`. A concise arrow returns its expression result.
+- The result can be used for `toString`, primitive `valueOf`, number
+  `toFixed`, `toExponential`, and `toPrecision`, string `split`, `replace`,
+  `replaceAll`, `toUpperCase`, `toLowerCase`, and `trim`, array `flat`,
+  `slice`, and `join`, collection `get` and `has`, and regular-expression
+  `test` and `exec`. These results do not expose the original receiver.
+- Array `map`, `filter`, and `flatMap` also keep proof when the callback is an
+  inline arrow with at most two parameters and no rest parameter. The method
+  can pass the array itself as a third callback argument.
+
+Every other field use leaves it unproven. For example, storing or passing
+the result of `Map.set` exposes the original map. An escaping `this`, a
+computed `this` lookup, a computed member key, inheritance, or a decorator on
+the class or an instance member leaves the class's fields unproven. This check
+covers the class body. Code outside the class can still mutate a public field
+at runtime.
+
+### Scoped transaction handles
+
+A local helper called while a handle is live follows the `unanalyzable`
+policy if its call chain reaches a configured publisher. The finding points
+to the helper invocation inside the handle scope, including a publisher
+reached through a deferred callback passed to a recognized built-in method or
+global function. The rule traces an inline executor passed to the built-in
+`Promise` constructor from a local helper. A non-inline executor follows the
+`unanalyzable` policy at the helper invocation. It also follows conditional callbacks
+stored in immutable object members, including nested properties whose
+values can be tracked without intervening writes. In a scoped handle, passing a
+publisher or a callback that can publish to a call whose behavior is unproven follows the
+`unanalyzable` policy. The same policy applies to assignments and returns that
+carry a publisher out of the proven execution path, including `Object.assign`
+with an unresolved source shape. Keep the publisher out of arguments, shared
+state, and return values. Pass or return the job data and publish after commit.
+The rule follows named `Object.assign` sources through their bindings and
+allows a local alias whose call occurs after commit. A generator that can reach
+a publisher follows the `unanalyzable` policy when it can be consumed while
+the handle is live. A discarded generator with simple parameters stays clean
+because its body runs on iteration.
+
+Bind the result of a direct call to a configured begin API to one local
+`const`, `let`, or `await using` variable. Await the begin call if it returns
+a promise. The rule reports direct configured publisher calls while the handle
+is live. An awaited `tx.commit()` or `tx.rollback()` on the same binding, in
+the same statement list as the declaration, ends the transaction after the
+close completes when written as a standalone expression statement, as the
+right-hand side of a plain `=` assignment expression statement, or as an
+operand of a comma sequence inside either form; conditional and logical forms
+remain unproven. An `await using` handle also ends at the end of its
+declaration scope.
+
+The rule checks synchronous built-in callbacks called inside the live scope,
+including callbacks on recognized handle result chains. Direct handle method
+calls in those callbacks are treated as operations on the owned handle.
+
+The rule applies the `unanalyzable` policy to unsupported begin shapes,
+handles that escape or are captured by another function, and closes it cannot
+prove, such as a conditional commit or a commit without `await`. A `break`,
+`continue`, or `throw` that can skip the close makes it conditional. Unresolved publisher targets
+while a handle is live follow the same policy.
+
+### Unanalyzable calls
+
+Shapes the rule cannot soundly prove are recorded as `unanalyzable` (never
+silently passed) and routed through the rule's `unanalyzable` policy (`report`
+by default, or `advise` / `ignore`):
+
+- Unresolved or ambiguous transaction or publish targets (including unresolved
+  imports, dynamic callees, dynamic receivers, publisher-module factory returns,
+  nullish/alternative call targets, wildcard re-exports that reach a configured
+  module or a cycle, and unresolvable or cyclic local re-exports).
+- Unprovable, spread, or generator callbacks passed to built-in methods inside
+  a transaction callback.
+- Callbacks selected by a dynamic member key, such as `callbacks[key]` passed
+  to `Array.from` or `JSON.stringify`.
+- Reassigned callbacks passed to a built-in, including assignments inside a
+  helper declared before the callback binding. This also covers reassigned
+  names in optional callback slots such as JSON replacers.
+- Callback arguments that reference a nested member of the transaction handle,
+  such as `jobs.forEach(tx.jobs.enqueue)`.
+- Calls on loop elements whose receiver kind cannot be proved from the
+  element itself.
+- Bound, aliased, or factory-returned transaction calls, and tagged template
+  calls to a configured transaction.
+- Spread arguments at or before the configured callback argument slot.
+- Non-inline callbacks (identifier or expression references) and generator
+  callbacks.
+
+## Options and defaults
+
+The rule is off by default. Opt in with a repository-scoped application and
+supply a non-empty `publishers` list and at least one configured transaction
+API in `transactions` or `beginTransactions`. You can configure both
+transaction styles in one rule application. Module and export names must
+contain text. Each module and export pair may appear once across both transaction
+lists. Use `include` and `exclude` to select repository-relative paths.
+
+| Option              | Meaning                                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transactions`      | Transaction APIs, declared as `{ module, export, callbackArgument }`. The callback argument index is zero-based and has no default. Each listed API must call the callback before commit. |
+| `beginTransactions` | APIs that return a transaction handle, declared as `{ module, export }`.                                                                                                                  |
+| `publishers`        | Independently durable queue APIs, declared as `{ module, export }`. Leave transaction-bound outbox writers outside this list.                                                             |
+| `unanalyzable`      | `report` (default), `advise`, or `ignore` for shapes the rule cannot prove.                                                                                                               |
+
+```yaml
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      transactions:
+        - module: "@sample/database"
+          export: transaction
+          callbackArgument: 1
+      beginTransactions:
+        - module: "@sample/database"
+          export: beginTransaction
+      publishers:
+        - module: "@sample/jobs"
+          export: enqueue
+```
+
+## Valid example
+
+Return the data the publisher needs from the transaction callback. Call the
+publisher once the transaction resolves and the data has committed.
+
+```ts
+import { transaction } from "@sample/database";
+import { enqueue } from "@sample/jobs";
+
+const receiptId = await transaction("write", async (tx) => {
+  const id = await tx.insertReceipt();
+  await tx.appendAuditEntry(id);
+  return id;
+});
+
+await enqueue({ receiptId });
+```
+
+## Counterexample
+
+The enqueue can succeed before a later write fails and rolls back the receipt.
+
+```ts
+import { transaction } from "@sample/database";
+import { enqueue } from "@sample/jobs";
+
+await transaction("write", async (tx) => {
+  const receiptId = await tx.insertReceipt();
+  await enqueue({ receiptId });
+  await tx.appendAuditEntry(receiptId);
+});
+```
+
+This `await using` handle is still live when the enqueue runs. Its implicit
+disposal runs when the block exits.
+
+```ts
+import { beginTransaction } from "@sample/database";
+import { enqueue } from "@sample/jobs";
+
+{
+  await using tx = await beginTransaction();
+  const receiptId = await tx.insertReceipt();
+  await enqueue({ receiptId });
+}
+```
+
+## Fix
+
+Move the enqueue after the transaction commits. With a callback API, return
+the job data and enqueue it after the transaction call resolves. With a
+scoped handle, await the commit before calling the publisher.
+
+```ts
+import { beginTransaction } from "@sample/database";
+import { enqueue } from "@sample/jobs";
+
+const tx = await beginTransaction();
+const receiptId = await tx.insertReceipt();
+await tx.commit();
+await enqueue({ receiptId });
+```
+
+## Suppression
+
+A documented exception is an enqueue that provides the only durable handoff.
+Keep it inside that transaction so a failed enqueue rolls the row back. The
+enqueue must tolerate collisions, and the worker must be idempotent and treat a
+missing row as a retry.
+
+Use `no-mistakes-disable-next-line queue-no-enqueue-in-transaction` directly
+above the publish or `no-mistakes-disable-line queue-no-enqueue-in-transaction`
+on the publish line. Use `no-mistakes-disable-file queue-no-enqueue-in-transaction`
+for a reviewed file-wide exception. Record why the queue is the sole durable
+handoff.
+
+## Analysis
+
+The rule uses the prepared call graph at `max` effort. A request for `low`
+reports an effort warning and uses `max`. Unprovable shapes follow
+`options.unanalyzable` (`report`, `advise`, or `ignore`). Selected files with
+parse errors produce incomplete analysis through the check report.
+
+## Related rules
+
+`no-single-enqueue-in-loop` checks for
+per-item publishes that should use a bulk API.

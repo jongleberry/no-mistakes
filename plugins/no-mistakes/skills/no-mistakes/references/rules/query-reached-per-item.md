@@ -1,0 +1,587 @@
+<!-- cspell:ignore hget -->
+
+# `query-reached-per-item`
+
+Flag per-item calls that transitively reach an explicitly configured effect sink.
+This identifies repeated database or cache round trips hidden inside helpers,
+including concurrent array callbacks whose bodies contain no literal `await`.
+The rule uses prepared TypeScript/JavaScript facts and the canonical call graph.
+`options.languages` also projects the same per-item facts for the shipped
+language frontends named below. Omitting `languages` leaves the check
+TypeScript-only.
+
+## Why and when
+
+Enable this rule when repeated single-item queries should be replaced with a
+batch helper or folded into a parent query. Parallel promises can still make
+one round trip per item; transaction-client calls can execute serially even
+when the caller uses `Promise.all`.
+
+## What it catches/requires
+
+Calls inside open-ended `for`, `for...of`, `for...in`, `while`, and `do` bodies are per-item.
+Callbacks to `map`, `flatMap`, `forEach`, `filter`, `some`, `every`, `reduce`, and
+`find` are also per-item. Promise combiners (`all`, `allSettled`, `any`, `race`)
+do not make an ordinary fixed array per-item: iteration must supply its calls.
+Promises accumulated inside a loop are diagnosed at their per-item calls.
+
+A finding identifies the construct, callee, effect kind, and deterministic
+shortest resolved call path to its sink. Transaction sinks are marked separately
+and recommend merging statements rather than parallelizing one client.
+Unresolved dynamic targets cannot prove sink reachability and are not reported.
+The shared graph follows visible function-valued methods on `const` object
+literals and closed `const` arrays of literal stage objects, including named
+imports of exported arrays. Rows may contain several literal function properties.
+Calls assigned to `const` results, such as `const result = await stage.run(...)`,
+retain the same reachability. Read-only result guards followed by an early
+return also preserve the calls before and after the guard, including a checkpoint
+helper receiving ordinary identifier or literal arguments before that return.
+Conditions that call or mutate values, branches that fall through, stage/source
+arguments, and return expressions with calls or mutations prevent this proof. For example,
+`for (const stage of STAGES) await stage.run(query, id, size)` reaches queries
+inside the literal `run` functions, including calls through their executor
+parameters. Stage calls accept identifier, primitive literal, member-access
+(`candidate.id`), and template-literal arguments built from them, but not object
+literals or calls;
+passing the stage or its source array elsewhere, mutating or escaping the
+array in its exporter or any analyzed importer, using `this` in any row method,
+or mixing unresolved methods prevents
+this proof. Rewrite dynamic registries as closed literal stages with explicit
+executor arguments.
+
+Imported stage tables share one import-escape index per analysis. Distinct
+exported tables reuse that proof, while namespace exposure, unresolved export
+stars, and escapes through any analyzed importer retain the same conservative
+reachability limits. The index is built only when an eligible imported table
+needs the proof and is discarded after the analysis.
+
+Arrow and function arguments also retain reachability when the resolved helper
+invokes the corresponding parameter, such as
+`both(() => query(sqlA), () => query(sqlB))` where `both(a, b)` calls `a()` and
+`b()`. When a helper invokes a callback parameter inside a loop or array iterator
+(directly or through another forwarding helper such as `runOuter(rows, fn)`
+calling `runBatch(rows, fn)`), each caller's callback argument is resolved
+independently—even when multiple callers pass different callbacks to the same
+helper—and findings report at the call site where an effect-reaching callback is
+passed rather than inside the shared helper body. Merely passing, retaining, or
+storing a callback does not execute it. Unknown or dynamically computed callback
+arguments remain unresolved. Keep callback invocation statically visible, or
+call the query helper directly in the loop.
+
+A callback call inside a helper keeps the same exemptions as any other call:
+with `exemptCappedCursorPageReads: true`, a proven capped cursor page loop that
+calls `fn(token)` reports neither inside the helper nor at its callers. A helper
+parameter spelled like a configured sink function (for example a `query`
+parameter with `functions: [query]`) keeps its finding inside the helper body
+instead of moving to callers, because callers report only callbacks that visibly
+reach a sink and cannot account for an unresolved argument. Saved fixtures:
+`capped-page-helper-callbacks` and `param-callee-reported-at-callers`.
+
+With a configured `query` sink, both the loop calls and the shared per-item
+helper call sites below report:
+
+```ts
+const stages = [{ run: () => query("SELECT a") }];
+for (const stage of stages) await stage.run();
+
+async function both(a: () => Promise<unknown>, b: () => Promise<unknown>) {
+  await a();
+  await b();
+}
+for (const id of ids)
+  await both(
+    () => query("SELECT a"),
+    () => query("SELECT b"),
+  );
+
+async function runBatch(items: string[], fn: (id: string) => Promise<void>) {
+  await Promise.all(items.map((id) => fn(id)));
+}
+// Clean caller: does not reach an effect sink
+await runBatch(ids, (id) => log(id));
+// Flagged caller: reports here with trace runDirty → runBatch → anonymous → query
+await runBatch(ids, (id) => query("UPDATE items SET seen = true WHERE id = $1", [id]));
+```
+
+This callback is only stored, so the loop call does not report:
+
+```ts
+const callbacks: (() => Promise<unknown>)[] = [];
+function store(callback: () => Promise<unknown>) {
+  callbacks.push(callback);
+}
+for (const id of ids) store(() => query("SELECT a"));
+```
+
+To fix a per-item callback call site, pass a batch helper or replace the callback
+iteration with a single bulk query before `runBatch`. For an intentional
+per-item callback call, suppress at the call site with a reason:
+
+```ts
+// no-mistakes-disable-next-line query-reached-per-item -- bounded batch repair
+await runBatch(ids, (id) => query("UPDATE items SET seen = true WHERE id = $1", [id]));
+```
+
+Batch the queries behind the invoked stage or helper before applying it to the
+complete input, or use the rule's justified suppression for intentional calls.
+
+Imported receiver mutations remain visible through later object literals,
+identifier parameters, and destructured helper arguments or defaults. Replacing
+an imported method makes that method unresolved through those receivers; a
+method copied before replacement and an untouched method remain proven. Static
+nested receiver paths retain the same distinction, while dynamic member writes
+invalidate every matching path conservatively. Destructuring acquires a method
+at the helper invocation, even when its receiver object was created earlier;
+copying the method into that earlier object preserves the original snapshot.
+
+## Options and defaults
+
+The rule is opt-in. Configure effect families under top-level `effects` and
+select them with the rule's `options.effects`; no database conventions or sink
+names are inferred. Unknown effect kinds are configuration errors.
+
+```yaml
+effects:
+  postgres:
+    targets:
+      - { module: "@data-stores/psql", export: read, category: query }
+      - { module: "@data-stores/psql", export: write, category: query }
+    returnedExecutors:
+      - { module: "@vendor/database", export: "beginTransaction" }
+    typedExecutors:
+      - { module: "@vendor/database", export: "TransactionQuery" }
+    returnedMembers:
+      - { module: "@vendor/database", export: "writePool.connect", member: "query" }
+    transactionFunctions: [tx.query]
+    batchFunctions: [readMany]
+  valkey:
+    targets:
+      - { module: "@vendor/cache", export: valkey.hget, category: cache }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres, valkey]
+      allow: []
+```
+
+| Option                        | Default | Behavior                                                                                                                                                              |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `effects`                     | Empty   | Required non-empty list of configured effect family names.                                                                                                            |
+| `allow`                       | Empty   | Existing callsites to exempt by repository-relative `file`, optional `function`, optional `callee`, and optional one-based `line`. All supplied selectors must match. |
+| `exemptCappedCursorPageReads` | `false` | Exempt only proven sequential page reads in counted cursor loops.                                                                                                     |
+| `languages`                   | Empty   | Shipped frontends that also project per-item call-policy facts. TypeScript stays on when this is omitted. Each name needs its configured `tests` root.                |
+
+Effect `targets` match resolved module/export bindings, including aliased
+imports, namespace members, static lexical aliases, and named callbacks. The
+rule selects every target in a selected family, regardless of its category.
+For example, `import { valkey as cache } from '@vendor/cache'` followed by
+`items.map(item => cache.hget(item))` matches `valkey.hget`; a local parameter
+named `cache` does not. Calls such as `console.write()` and stream methods do
+not match a PostgreSQL target. Transitive helper paths use the same selectors. Visible factory returns and
+client parameter/default values, including static object and array parameter patterns, retain their bindings, including qualified
+named-client command lists. Unknown or conflicting
+client arguments stay unresolved. A configured cursor runner is an effect sink
+per invocation; its internal batch size does not exempt an outer loop.
+
+`typedExecutors` selects calls through parameters whose explicit callable type
+resolves to the configured imported type export. Explicit named and local type
+barrels preserve namespace members such as `Namespace.Query`, including renamed
+imports; unrelated local types and different module names remain unselected.
+Workspace package type barrels retain both their public module/export selector
+and the underlying type origin, so configured package aliases remain selectable.
+An unannotated parameter of a function written directly as a property of an
+annotated `const` array or object literal inherits the parameter type from the
+same-file alias's function-typed property (`const STAGES: readonly Stage[] = [{
+run: (query) => query(sql) }]` with `type Stage = { run: (query: Query) => ... }`),
+by position, so its `query(...)` call is selected even when other callers pass an
+untyped value. Aliases with type parameters, imported or non-literal property
+types, computed keys, defaulted parameters, and functions that are not literal
+properties do not contribute a type.
+Each imported stage invocation keeps its own caller location and callee in the
+report, including when several stages share the same executor annotation.
+Worker count does not change which invocations report. The saved
+`stage-import-index-workload` fixture locks all 48 `stage.run` and `stage.check`
+locations, their callback targets, and their configured executor provenance.
+File filters select per-item occurrences. Their call paths can reach configured
+sinks through helpers in other files.
+If the selected files contain no per-item candidates, the rule skips the sink
+scan. With `--verbose-timings`, `query_reached_per_item.sink_sites` records zero
+for that application. The mixed benchmark workload
+exercises this projection alongside other prepared checks.
+Static indexed property types, including `NonNullable<Options['query']>`, preserve
+the selected callable origin. Statically invoked async callbacks preserve returned
+executor metadata. A nullish choice between a typed executor and a configured
+export is selected only when every alternative belongs to the effect family.
+`returnedMembers` selects an exact member call on the receiver returned by the configured imported factory
+path. Both use binding provenance, so aliases and local variable names do not
+change the match and same-spelled unrelated local methods do not match. These
+selectors mark findings as transaction-client-only. They are also available to
+the `effects` query, with the configured category. Its callee display uses the
+configured type export for typed executors and the factory path plus returned
+member for returned members (for example, `writePool.connect().query`).
+Namespace-local classes, interfaces, type aliases, enums, and type parameters
+shadow imported types, including declarations later in the same lexical body.
+A value-only local binding does not shadow a type import. Leaving that scope
+restores the imported annotation; matching still requires the configured module
+and export identity.
+
+Effect `functions` and `categories` retain the spelling matching documented for
+`effects`, including unrelated bindings with matching names.
+Use targets instead of broad spelling lists to avoid those collisions. Adding
+targets does not restrict existing lists. `transactionFunctions` names additional sinks
+which carry the transaction marker; they require an exact source spelling and
+exclude known ordinary local functions for bare names. `returnedExecutors` selects
+callable factory results by import binding, regardless of local executor names. `batchFunctions` exempts paths through
+configured batch/pipeline builders; another path to a sink remains reportable. Eager query calls in builder
+arguments, such as `batch(items.map(item => lookup(item)))`, still report
+because they execute before the builder receives their results.
+See [effect configuration](../docs/configuration/effects.md).
+
+No type, factory method, or returned member name is inferred from a database
+library convention; configure exact exported type and factory/member paths.
+
+Use exact `{file, callee, line}` entries as a reviewed rollout baseline. Omit
+`line` to allow that callee throughout one file; omit `callee` to allow the file.
+Remove baseline entries as helpers gain batch equivalents.
+
+### Finite groups, batches, and keyset pages
+
+The rule excludes monotone `for` loops with one `let` counter
+when the initializer and bound are safe integer literals or visible `const`
+numbers and the body cannot change the counter, bound, or constant step.
+Increasing `<` / `<=` loops use `++` or `+= STEP`; decreasing `>` / `>=`
+loops use `--` or `-= STEP`, with a positive safe integer step.
+Nested open-ended loops still report their own calls; direct `eval` prevents
+the counter proof. Literal `as const`
+tuples and `Object.values()` over a visible enum are finite groups. An ordinary
+array remains per-item, including an array initialized with literals.
+`for...in` also recognizes finite enum, tuple, and closed Record keys.
+
+`Object.entries()`, `Object.keys()`, and `Object.values()` iteration over a
+`const` binding annotated as `Record<Key, Value>` is finite when `Key` is a
+literal union, a visible enum, or `typeof KEYS[number]` for a literal `as const`
+tuple. `Record<string, Value>` and unresolved or shadowed key types remain
+per-item. Container mutation, aliasing, unknown helper, constructor, or
+tagged-template escapes, and callback parameters that expose the source array
+prevent the exemption.
+
+A fixed chunk loop must start at zero, compare against the input array's
+`length`, and advance by a positive constant integer greater than one. Only
+calls receiving the matching `ids.slice(i, i + CHUNK)` batch are exempt;
+a call receiving `ids[i]` still reports. The slice may appear inside an SQL
+parameter array. An enclosing open-ended per-item loop still reports the batch
+call once per outer item.
+
+A chunk size read at runtime is also accepted when it is clamped to a constant
+with the global `Math.min(runtimeValue, CAP)`, where `CAP` is a constant integer
+greater than one. The clamp may be a `const` binding or written inline in both the
+loop update and the slice end; an inline clamp must repeat the same operands.
+The rule treats the cap as the chunk bound. It does not prove the runtime value is
+above one, so keep the cap and the configured size meaningful. An unclamped runtime
+size (`i += size`), a `let` binding, `Math.max`, a cap of one or less, a shadowed
+`Math`, a direct write to global `Math` anywhere in the file (writes through `globalThis` are not tracked), a sequence or call operand,
+and an operand the loop reassigns, rebinds, or passes to another call keep the call
+reported.
+
+A `while (cursor)` keyset loop exempts only a direct awaited page call followed
+immediately by `cursor = rows.at(-1)?.id`. The cursor must be an outer `let` /
+`var` binding or parameter with one unconditional advancement. The call must
+directly match a configured effect sink and receive a literal
+PostgreSQL `SELECT` and `[cursor]`, with `WHERE id > $1 ORDER BY id [ASC] LIMIT N`
+for a positive integer `N > 1`, and project the cursor key. Simple column
+projections, table aliases, and schema-qualified tables are supported. More
+complex SQL, additional cursor writes or escapes, and surrounding per-item
+loops keep the call reported. Transitive helpers remain per-item because their
+actual SQL may differ from the arguments supplied here. Other calls in the same
+page loop still report.
+
+With a configured `read` sink, these shapes are valid:
+
+```ts
+const MAX_PAGES = 3;
+for (let page = 0; page < MAX_PAGES; page++) await read(page);
+
+const CHUNK = 100;
+for (let i = 0; i < ids.length; i += CHUNK) {
+  await read("SELECT * FROM items WHERE id = ANY($1)", [ids.slice(i, i + CHUNK)]);
+}
+
+const MAX_CHUNK = 500;
+const chunk = Math.min(config.chunkSize, MAX_CHUNK); // runtime value clamped to a constant
+for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));
+
+type Kind = "post" | "comment";
+const grouped: Record<Kind, string[]> = groupByKind(items);
+await Promise.all(Object.entries(grouped).map(([kind, batch]) => read(kind, batch)));
+
+let cursor = initial;
+while (cursor) {
+  const rows = await read("SELECT id FROM items WHERE id > $1 ORDER BY id LIMIT 100", [cursor]);
+  cursor = rows.at(-1)?.id;
+}
+```
+
+These counterexamples still report:
+
+```ts
+for (const id of ids) await read(id);
+for (let i = 0; i < ids.length; i += CHUNK) await read(ids[i]);
+for (let i = 0; i < ids.length; i += size) await read(ids.slice(i, i + size)); // unclamped runtime size
+const open: Record<string, string[]> = groupByKind(items);
+await Promise.all(Object.entries(open).map(([kind, batch]) => read(kind, batch)));
+```
+
+Fix an individual-item query by passing the complete slice or key-group batch.
+Fix an unclamped runtime chunk size with `Math.min(size, MAX_CHUNK)`, bound once in a
+`const`.
+Keep key spaces explicitly closed when the domain is finite. A straight-line
+dependent await chain and `Promise.all([a(), b(), c()])` with distinct callees
+already require no exemption; neither construct introduces iteration.
+
+### Capped sequential page reads
+
+Set `options.exemptCappedCursorPageReads: true` when each page read needs the
+previous page's continuation value. The default is `false`; omitting the option
+or explicitly setting it to `false` retains findings for runtime-bounded page loops.
+Statically finite counters are excluded independently of this option.
+
+```yaml
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]
+      exemptCappedCursorPageReads: true
+```
+
+With a configured `postgres` effect family, this page read is exempt:
+
+```ts
+let continuation = initialToken;
+for (let attempt = 0; attempt < maxPages; attempt++) {
+  const result = await readPage({ after: continuation });
+  await handle(result.items);
+  continuation = result.next;
+  if (!continuation) break;
+}
+```
+
+The exemption requires a counted `for` with an explicit counter comparison
+against a bound, which may be non-literal. A call argument must read a variable
+declared outside that loop, and the same loop body must reassign that variable
+from that call's result. Names do not matter. Conditional object spreads such
+as `...(continuation ? { after: continuation } : {})` count as argument reads.
+
+The current proof accepts an increasing `let` counter with a finite numeric
+initializer, `<` or `<=` against a finite numeric literal or identifier, and `++`.
+The page result must be a direct awaited call assigned to one `const`, followed
+by an unconditional assignment from a static property of that result. Shadowing, extra writes,
+unknown spreads, result mutation or escape, and surrounding per-item contexts
+keep the call reported.
+The continuation must have a simple outer `let` or `var` declaration;
+parameters and destructured declarations remain reported.
+
+Only the proven page-read call is exempt. The handler still reports if it
+reaches an effect; effects in the page helper's own loops still report at those
+loops. `for...of`, `for...in`, callbacks, `while`, `do`, uncapped loops, offset
+arithmetic, and assignments from another call remain reportable. Aliases,
+destructuring, and spreads that do not prove this dependency remain reportable.
+
+## Valid example
+
+```yaml
+# .no-mistakes.yml
+effects:
+  postgres:
+    targets:
+      - { module: "@data-stores/psql", export: read, category: query }
+    batchFunctions: [readMany]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]
+```
+
+```ts
+// src/users.ts
+import { read } from "@data-stores/psql";
+async function readMany(ids: readonly string[]) {
+  return read(ids);
+}
+const ids = ["alice", "bob"];
+const users = await readMany(ids);
+```
+
+The helper makes one batch call rather than one call per item.
+
+## Counterexample
+
+```yaml
+# .no-mistakes.yml
+effects:
+  postgres:
+    targets:
+      - { module: "@data-stores/psql", export: read, category: query }
+    batchFunctions: [readMany]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]
+```
+
+```ts
+// src/users.ts
+import { read } from "@data-stores/psql";
+async function getUser(id: string) {
+  return read(id);
+}
+const ids = ["alice", "bob"];
+const users = await Promise.all(ids.map((id) => getUser(id)));
+```
+
+The report traces the callback's `getUser` call to the configured `read` sink.
+
+## Fix
+
+Use a batch twin of the helper, fold the lookup into the parent query, or add a
+reviewed allow entry or suppression when ordered writes or rate limits require
+the per-item behavior. For sequential paging, enable
+`exemptCappedCursorPageReads` when the capped loop proves the continuation
+dependency described above; otherwise use a reviewed allowance or suppression.
+For transaction-client sinks, merge the statements or batch them on that client.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
+### Other languages
+
+`options.languages` accepts `python`, `go`, `rust`, `rails`, `php`, `java`,
+`kotlin`, `elixir`, `dart`, `swift`, and `dotnet`. An unknown name fails
+configuration. Each name requires a non-empty tests root:
+`tests.python.packages`, `tests.go.modules`, `tests.rust.packages`,
+`tests.rails.apps`, `tests.php.apps`, `tests.java.packages`,
+`tests.kotlin.packages`, `tests.elixir.apps`, `tests.dart.packages`,
+`tests.swift.packages`, or a non-empty `tests.dotnet.projects.*.project`.
+Selected files are visible sources under that root matching the language's
+source extensions, after the rule's include and exclude filters.
+
+Python uses Ruff, Rust uses syn, and the other nine languages use Tree-sitter
+grammars. The frontends extract supported loops and calls from the syntax tree,
+including parenthesis-free Ruby and Elixir calls with arguments. Parse errors
+produce a file-level unanalyzable result, including when a parser recovers part
+of the syntax tree. Rust macro invocations are unanalyzable because their
+expansions are unavailable. Inline callbacks to recognized collection
+operations, such as Elixir `Enum.each` and `Enum.map`, Ruby `map`, Java
+`map`, C# `Select`, and Rust `map`, are per-item positions. A finding in a
+lazy adapter describes a call that can run per item if consumed. A callback
+value whose body cannot be inspected, or a call whose callee cannot be
+identified, follows `options.unanalyzable`. Calls outside the modeled iterator
+set also follow that policy when their arguments contain an identifiable
+function value. Python models callback positions in `map`, `filter`, and
+`reduce`. Bare helper proof requires a unique definition in the indexed
+scope. A name that could have another binding follows the unanalyzable
+policy. In Elixir, Kotlin, Ruby, and Swift, helper proof treats calls in defaults
+as potential calls at every invocation, including when the caller supplies an
+argument. Python defaults are analyzed at definition time. A bare Ruby
+identifier used as an expression in a loop or in a local helper body follows the
+unanalyzable policy when the parser cannot establish a local binding, so a
+helper that calls an unknown bare method is unproven rather than clean. Swift
+`do { } catch { }` is not a loop; `repeat { } while` is.
+All eleven languages match `effects.<family>.targets` only; `returnedExecutors`,
+`typedExecutors`, `returnedMembers`, transaction markers, and batch exemptions
+stay on the TypeScript path.
+
+- **Proven**: an explicit qualified call whose normalized path (converting `::`,
+  `\`, and `/` to `.`) matches a configured target `module` followed by `.` and
+  `export` (including dotted exports such as `client.query`, reported as
+  `enclosing → export`), or one bare local function hop whose body reaches such
+  a sink (`enclosing → local → export`), with `<module>` at file scope.
+- **Silent**: a qualified call on a configured target `module` whose export
+  does not match a configured sink, or a bare local helper proven clean.
+- **Unproven**: a member call on a receiver that is not a configured module (`item.fetch`,
+  `$item->fetch`), a bare call with a possible shadowing binding, a second hop, a
+  duplicate local function name, or an unreadable or unparseable file. Unproven
+  calls route through `options.unanalyzable` instead of passing silently. A
+  file-only `allow` entry suppresses unreadable-source findings as well as
+  per-item calls in that file; selector-narrowed entries (`callee`, `function`,
+  `line`) apply only to matching calls.
+
+See the saved fixtures in
+`test-cases/rules/query-reached-per-item/language-call-policy/` and the unit
+suite under `crates/no-mistakes/src/codebase/rules/query_reached_per_item/languages/tests/`
+for the covered language syntax shapes. The `call-sites` query stays
+TypeScript-only. No shipped language is declined.
+
+### Unanalyzable inputs
+
+Following recall over precision, nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` does not change them. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+
+A custom rule `message` prefixes proven findings only.
+
+## Suppression
+
+Prefer a function-scoped allowance for a reviewed exception:
+
+```yaml
+allow:
+  - file: src/tasks.ts
+    function: backfillPage
+    callee: query
+```
+
+`function` matches the exact enclosing caller name from the canonical call
+graph, as shown at the start of the finding's call path. It must be non-empty.
+It selects the per-item call being reported, rather than a helper or effect sink
+later in the path. Calls in another function in the same file still report.
+Callers without a name cannot match this selector. If multiple callers have
+the same reported name, also supply `line` to disambiguate them.
+Adding or removing lines before a named function does not change its selector.
+An optional `line` further narrows the allowance to that one-based call line.
+Existing file-only entries keep exempting every matching call in the file.
+
+Use `no-mistakes-disable-next-line query-reached-per-item` or
+`no-mistakes-disable-line query-reached-per-item` at the reported callsite, or
+`no-mistakes-disable-file query-reached-per-item` for a justified file exception.
+
+## Related rules
+
+`forbidden-calls` bans configured call paths regardless of
+iteration. `postgres-require-query-annotation`
+requires operation names on executed SQL.
+
+CLI: `no-mistakes check --root . --format json`. Node API: the asynchronous
+`check({root, config})` and `analyzeProject()` check query expose the same rule.
+
+Unused `allow` entries are non-failing `unused-allow-entry` advisories by default at the
+configuration entry's file and line. For an existing file, the application must
+actually check that file, and supporting graph facts must be usable. Entries for
+existing excluded or unchecked files stay silent. Overlapping selectors that
+match a finding all count as used. A function selector that matches no finding
+is unused even when another function in that file has a finding. File-only
+entries are also reported when unused. Remove obsolete entries or correct their
+selectors; see allow-entry hygiene.
+
+Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
+`ignore` omits them. See allow-entry hygiene.
+
+With `reportUnusedAllowEntries: report` or `advise`, `allow[].file` also
+produce `unused-allow-entry` when the literal path is absent from both the
+request inventory and disk, within the application's configured scope. Remove
+the entry or fix its path. Existing excluded or ignored files and empty glob
+matches stay silent; narrowed runs do not audit paths outside their scope.
+See allow-entry hygiene.
+
+Callee-qualified entries such as `{ file: src/deleted.mts, callee: query }`
+use the same missing-file proof, including when the rule excludes
+`**/*.test.*`. Only matching excluded paths stay silent; the exclude list does
+not disable the audit. Default and configured skipped directories are omitted
+from the expected analysis scope, while explicitly reopened project roots remain
+included. Missing-file proof needs complete requested file membership, not
+successful parsing of unrelated files. Existing-file staleness still requires
+usable graph facts; narrowed primary or graph requests stay conservative.

@@ -12,7 +12,7 @@ literal heads at the executor call or in one local const, trusted
 `sql-template-strings` append prefixes, finite all-named conditional arms,
 and fixed-return helpers (including total finite returns and one safe returned tagged local) in the same
 file or through one direct source import. See the
-bounded syntax shapes.
+[bounded syntax shapes](docs/postgres-query-annotation/low-effort.md).
 Low also accepts a literal string `const` name inside the first comment and a
 closed `as const` literal table member passed directly to an executor. Table
 writes, aliases, exports, and dynamic reads keep the unanalyzable policy.
@@ -65,12 +65,12 @@ command that does not classify is `unknown`, including an empty command
 IF/ELSIF/ELSE branches expose typed conditions and nested statements;
 inspect every branch without assuming its condition is true. PostgreSQL 18 virtual generated columns retain their declared or
 default storage. Unrecognized procedural forms remain explicit. UTF-8 offsets are zero-based; Unicode line/columns are one-based,
-with exclusive span ends. See the source API
+with exclusive span ends. See [the source API](docs/postgres-source-api.md)
 for exported types, structural index identity, and grammar boundaries.
 For PL/pgSQL `EXECUTE`, distinguish a source occurrence from a typed
 statement. Inspect the containing block's `complete` and `diagnostics`
 fields before relying on the recovered facts. See
-literal EXECUTE placement
+[literal EXECUTE placement](docs/postgres-source-api.md#literal-execute-placement)
 for the projection and completeness rules, including `INTO`, loops, and
 `CASE` arms.
 
@@ -181,9 +181,9 @@ fact or evaluate array contents. An otherwise supported `INSERT ... SELECT`
 with `x = ANY(t.aliases)` can therefore be complete.
 
 Grouped residual advice, including a `target` that may list several checks, is described in
-SQL verdicts.
+[SQL verdicts](docs/postgres-sql-verdicts.md).
 
-For `postgres-no-unbounded-sql-identifier`, low effort checks direct SQL literals and templates, one lexical const, and bounded helpers that forward SQL, a configured executor, or executor options. Keep relations literal and bind external values. Unsupported shapes follow `report`, `advise`, or `ignore`. Direct global `process.env` relation inputs remain violations.
+For `postgres-no-unbounded-sql-identifier`, [low effort](rules/postgres-no-unbounded-sql-identifier.md#effort) checks direct SQL literals and templates, one lexical const, and bounded helpers that forward SQL, a configured executor, or executor options. Keep relations literal and bind external values. Unsupported shapes follow `report`, `advise`, or `ignore`. Direct global `process.env` relation inputs remain violations.
 
 At max effort, configure `identifierValidators: [{module: "@example/sql-identifiers", name: "assertIdentifier", argument: 0}]` for a trusted throwing helper enforcing an allow-list or identifier grammar plus length limit. A completed call proves the argument at later uses and its returned value, including `const table = assertIdentifier(input)`. The body is not inspected. Module identity matches either the call-site import or canonical resolved origin through named/`export *` barrels and npm re-exports. Validate each property before SQL interpolation; a schema assertion does not validate the table. Existing `finiteDomainAssertions` remains supported. Closed `includes`/`has` guards may throw or return, including guards over imported literal `as const` arrays with plain string parameters; a catalog-derived parameter type alone is not runtime validation. Static metadata-array `.find` lookups need a dominating presence guard.
 
@@ -200,7 +200,7 @@ A private ESM helper may return a guarded metadata row when every call result is
 `postgres-no-mutable-sql-registry` also supports `effort: low`. Use it when SQL
 relations are literal: the syntax tier skips cross-file mutation and call-graph
 analysis. Bounded local helpers can recover static SQL at low effort. See
-the supported helper shapes.
+[the supported helper shapes](docs/postgres-facts/low-helper-recovery.md).
 Imported registry relations and unsupported indirect SQL produce
 an unanalyzable diagnostic under `report` (or an advisory under `advise`).
 `as const` does not freeze runtime registry members. Choose `max` when the
@@ -223,7 +223,7 @@ intentionally, use `excludeExecutorNames: [query]`; it removes names after
 replacement or defaults plus extras and suppresses omitted-default warnings.
 Remove exclusions flagged as unused: they either are not default names or are
 never imported from the selected module and called in scoped files. See
-executor selection.
+[executor selection](docs/configuration/rules.md#postgresql-executor-selection).
 
 Use opt-in `postgres-lock-written-rows-only` to audit configured transaction
 executors. Start with its default advisory checks, then set individual check
@@ -262,7 +262,7 @@ transaction, including a guard-relation read between the lock and DDL. Optional
 Keep `allow` reasons and `writeSets` assertions
 narrow. Unknown SQL, helper execution, or transaction membership follows the
 unanalyzable policy and never proves a safe lock. See
-the rule
+[the rule](rules/postgres-lock-written-rows-only.md)
 for limits and rewrites.
 
 For catalog column bounds, use `postgres-column-check-constraints` with
@@ -316,7 +316,7 @@ as `acceptedBounds` (`rule`, `file`, `line`, `rows`, `justification`) and do not
 fail the check. A disable directive that covers the declaration or the statement
 omits that entry. A missing limit, `rows<=0`, a missing justification, or a
 declaration on an already bounded statement is a finding. See
-declared statement bounds.
+[declared statement bounds](rules/postgres-bounded-statements.md#declared-statement-bounds).
 
 `postgres-bounded-statements.options.maxDomainRows` accepts a unique-key lookup
 whose free columns each have a proven finite domain when the product of those

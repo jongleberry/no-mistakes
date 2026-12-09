@@ -45,4 +45,203 @@ repeated in-process inventory queries. Ordinary `check()` and
 `analyzeProject({ reports: [{ type: "check" }] })` expose the rule findings.
 
 See the rule contract
-and CLI options.
+and [CLI options](../docs/cli/postgres-lock-inventory.md).
+
+## Full reference (copied from docs/rules/postgres-lock-inventory.md)
+
+# `postgres-lock-inventory`
+
+Opt-in inventory of configured PostgreSQL lock sites. It counts lock syntax at
+configured executors and configured TypeScript/SQL helper functions, including
+row-lock strengths, `NOWAIT`, `SKIP LOCKED`, advisory-lock calls, and `LOCK
+TABLE`. It reports configured SQL that could not be analyzed as unresolved;
+unresolved SQL is never counted as lock-free.
+
+## Why and when
+
+Use this rule to record the lock surface of selected code and review changes to
+that surface over time. The baseline makes new lock sites visible for review;
+it does not assert that an existing lock is safe or that a project has no locks.
+
+A supported executor helper can contribute a lock site for each statically
+resolved invocation. Two awaited calls to the same helper can add two keys to
+an existing baseline. Review each reported site and its lock purpose before
+accepting the updated baseline.
+
+## What it catches
+
+The inventory reports physical lock sites in the configured scope and compares
+their stable keys with an optional baseline. A SQL lock-statement key includes
+its root-relative file, category, token-normalized statement, and an ordinal for
+duplicate identical statements in one file. SQL helper keys use the qualified
+function name and duplicate ordinal.
+
+For SQL lock statements, comment-only, whitespace-only, and line-movement
+changes within a file preserve keys. LF and CRLF line endings inside ordinary
+and dollar-quoted multiline string literals are treated alike. Regenerate and
+review baselines fingerprinted from a CRLF checkout for statements with affected
+multiline literals, since their keys change. The full statement supplies the
+locking context.
+A token edit anywhere in that statement, including an added lock clause, creates
+replacement keys for every lock site in it. A file rename also creates new
+keys. The previous keys are reported as stale. Duplicate ordinals distinguish
+identical statements without using line numbers.
+Configured TypeScript helper calls use the callee, argument count and static
+argument shapes, plus the duplicate ordinal; changing argument values within
+the same shape does not create a new helper site. SQL helper calls use only the
+qualified function name and duplicate ordinal, so changes to their argument
+tokens do not change the helper key.
+Imported SQL sites are located at each configured executor call, so directives
+at that call remain applicable. Distinct imported helper definitions in complete
+alternatives retain separate sites, even when their function names match.
+
+Counts cover the four row-lock strengths (`FOR UPDATE`, `FOR NO KEY UPDATE`,
+`FOR SHARE`, and `FOR KEY SHARE`), the `NOWAIT` and `SKIP LOCKED` modifiers,
+all recognized advisory-lock function prefixes, table locks, and sites found
+through configured helpers. The report preserves the configured scope and
+lists each unresolved SQL input separately. A stored function or procedure body remains unresolved. Top-level executable
+statements in the same source still contribute their sites. Configure helper
+names for calls into stored routines.
+
+## Options
+
+`baselineFile` selects the JSON baseline and defaults to
+`.no-mistakes/postgres-locks.json`; `baseline` is its alias. Automatic
+configuration discovery reserves that default path for the baseline. Place a
+custom baseline outside the `.no-mistakes/` fragment directory.
+`baselineUnanalyzed` is an opt-in boolean (default `false`) that also baselines
+counts of unresolved inputs per source site alongside resolved lock-site
+keys so a count ratchet can begin before every dynamic query is statically
+resolved. Configure helper TypeScript/SQL function names with `helpers`.
+TypeScript matches case exactly. PostgreSQL folds unquoted names to lowercase.
+Quoted SQL names containing uppercase letters require an exact configured
+spelling. Executor selection uses the standard PostgreSQL options, including
+`importSpecifier`, `executorNames`, `executorFactoryNames`, `executorTypeNames`,
+`executorOptionProperties`, and `executorOptions`. Rule-level `include` and
+`exclude` select source files; `sqlInclude` selects SQL files.
+Direct executor calls and `.query()` calls inside configured transaction
+callbacks are included.
+Reassigning `.query` leaves an unresolved site instead of a counted lock.
+
+The inventory uses its sole analysis mode at either effort
+setting. By default (`baselineUnanalyzed: false`),
+it always reports every incomplete SQL site and refuses baseline creation or
+pruning while SQL is unresolved. Omit `unanalyzable` and `unanalyzableSql` from
+its rule options.
+
+The baseline is compared with an empty inventory when it is missing, so every
+current site is reported as added. With a baseline, newly added sites are
+diagnostics. When `baselineUnanalyzed: false`, stale-entry diagnostics are
+deferred while any SQL is unresolved, because incomplete inventory cannot
+establish which baseline entries were removed.
+
+When `baselineUnanalyzed: true`, the baseline records resolved site keys in
+`sites` and unresolved allowances keyed by a stable fingerprint plus duplicate
+ordinal in `unanalyzed`, keeping line numbers for diagnostics only. Line-only
+edits preserve unresolved keys and pass without baseline changes. Added
+resolved sites and new or grown unresolved inputs fail. Unused unresolved
+allowances are reported as stale (`stale-baseline`) once no unresolved growth
+or scan failure remains, so a resolved call's allowance cannot be silently
+reused by a new unresolved call. Reasons remain available in the baseline and
+the inventory report. Legacy baselines keyed by line number or per-file total
+remain readable and are converted to fingerprint-keyed entries on the next
+`--write-baseline`. Whole-file scan failures prevent a baseline rewrite. A
+native or embedded SQL parse error also blocks a rewrite when a reviewed lock
+from that file disappears. Fix the parse error and rerun to verify which
+reviewed locks remain.
+When unresolved counts stay within their allowances and `failedScans` is empty,
+stale-entry diagnostics report both removed resolved sites and unused
+unresolved allowances. `--write-baseline` tightens removed sites and unused
+unresolved allowances while unresolved inputs exist. It still refuses additions
+or unresolved growth. The structured inventory report groups unresolved inputs
+in `unanalyzedByReason` and `unanalyzedByDirectory`. Malformed baseline
+contents produce an `invalid-baseline` finding at the baseline path during
+`check`. Repair the file before running the standalone inventory.
+
+Set `requireReasonComment` to a comment prefix such as `"lock-reason:"` to
+require a reason at every inventoried lock site. `reasonCommentWindow` sets the
+number of preceding physical lines to search, including comments on the lock
+line. It defaults to `1`. A site already in the baseline still needs a marker.
+The `NOWAIT` and `SKIP LOCKED` modifier counts use the marker belonging to their
+row lock. For example, set `requireReasonComment: "deadlock-safe:"` and use the
+same prefix in `postgres-lock-ordering.options.safeDirective` to share a comment.
+Leading whitespace in the configured prefix is ignored. A comment containing
+only the prefix satisfies the check. The standalone inventory report lists
+violations in `unmarked`.
+
+## Valid example
+
+This configuration scopes the inventory to application and migration SQL,
+recognizes the configured executor, and follows the named helper:
+
+```yaml
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    include: ["src/**/*.ts", "db/**/*.sql"]
+    exclude: ["**/*.test.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      executorFactoryNames: [beginTransaction]
+      helpers: [reserveJob]
+      sqlInclude: ["db/**/*.sql"]
+      baselineFile: .no-mistakes/postgres-locks.json
+```
+
+```ts
+import { query } from "@example/db";
+
+void query("SELECT id FROM jobs WHERE id = $1", [1]);
+```
+
+The canonical option is `baselineFile`; `baseline` names the same setting.
+Both the inventory and its counts include suppressed physical sites, so adding
+a suppression cannot make a new site disappear from baseline comparison.
+
+## Counterexample
+
+Suppose the tracked baseline contains a statement locking `jobs`, and the
+configured code adds a distinct lock on `accounts`:
+
+```ts
+import { query } from "@example/db";
+
+void query("SELECT id FROM jobs WHERE id = $1 FOR UPDATE", [1]);
+void query("SELECT id FROM accounts WHERE id = $1 FOR SHARE", [2]);
+```
+
+The `accounts` site is reported as added. A nearby line suppression does not
+remove it from the inventory or make the baseline comparison pass.
+
+## Fix
+
+Review the lock and its scope. For an intentional change, run
+`no-mistakes postgres lock-inventory --root .` and copy the reviewed site's
+`file`, `category`, and `key` from `added` into the baseline's `sites`
+array. Commit the baseline change with the SQL change. Review stale entries,
+then run with `--write-baseline` to prune them. Restore a deleted tracked
+baseline before rewriting it.
+
+Use `--write-baseline` to initialize a missing baseline and add the file to Git.
+For incremental adoption, start with application directories or specific TS and
+SQL files whose executor SQL is statically analyzable. Narrow the rule's
+`include` and `exclude` and keep `sqlInclude` aligned with the selected native
+SQL files. Expand the scope as you resolve the remaining sources.
+
+## Suppression
+
+Standard file, line, and next-line `no-mistakes-disable` directives suppress
+ordinary rule findings. Inventory counts and baseline membership always include
+the physical sites, even when their findings are suppressed. Suppression cannot
+hide an added site from the structured inventory or make a baseline update
+acceptable.
+
+## Related rules
+
+Combine this inventory with
+[`postgres-lock-reason`](postgres-lock-reason.md) to require a `lock-reason:`
+comment on every lock site,
+[`postgres-lock-written-rows-only`](postgres-lock-written-rows-only.md) to review
+row-lock targets and transaction ownership, and
+`postgres-lock-ordering` to check acquisition order.

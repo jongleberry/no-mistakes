@@ -16,20 +16,20 @@ keep a database. Static literals produce edges; dynamic values are skipped.
 
 ## If you skip this
 
-| Mistake | Use |
-| --- | --- |
-| Recreate an export grep found in one file | `unique-exports`, `dead-exports`, `symbols` |
-| Run every Vitest or Playwright suite | `tests plan`, `playwright related` |
-| Ship an App Router page with no test | `playwright check` |
-| Treat an empty plan as complete | inspect `warnings`, `incomplete`, and `fallback_triggered` |
-| Dynamic fetch URLs or test IDs | keep literals; `nextjs-static-fetch-url`, `playwright-literals` |
-| Miss callers behind aliases | `dependents` (omit `--tsconfig` in monorepos) |
-| Move a file and leave broken imports | `resolve-check` |
-| Change a signature and miss callers | `symbols --mode signature-impact`, `call-sites` |
-| Rename a queue job and miss the worker | `queues check`, `queues related` |
-| Rate-limit one job on a shared queue | `queues check` |
-| Mix priority 0 and a higher priority on one queue | `queues check` |
-| Parse human CLI output | `--format json` |
+| Mistake                                           | Use                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------- |
+| Recreate an export grep found in one file         | `unique-exports`, `dead-exports`, `symbols`                     |
+| Run every Vitest or Playwright suite              | `tests plan`, `playwright related`                              |
+| Ship an App Router page with no test              | `playwright check`                                              |
+| Treat an empty plan as complete                   | inspect `warnings`, `incomplete`, and `fallback_triggered`      |
+| Dynamic fetch URLs or test IDs                    | keep literals; `nextjs-static-fetch-url`, `playwright-literals` |
+| Miss callers behind aliases                       | `dependents` (omit `--tsconfig` in monorepos)                   |
+| Move a file and leave broken imports              | `resolve-check`                                                 |
+| Change a signature and miss callers               | `symbols --mode signature-impact`, `call-sites`                 |
+| Rename a queue job and miss the worker            | `queues check`, `queues related`                                |
+| Rate-limit one job on a shared queue              | `queues check`                                                  |
+| Mix priority 0 and a higher priority on one queue | `queues check`                                                  |
+| Parse human CLI output                            | `--format json`                                                 |
 
 Configured Python, Go, Rust, and other language graphs use
 `dependents --relationship <lang>` first. Use `rg` for dynamic forms those

@@ -65,7 +65,7 @@ For directory imports (no file suffix), it appends `/index.<ext>` in the same or
 1. Relative path with extension fallback
 2. tsconfig `paths` alias (longest match first)
 3. npm workspace package by `name`
-4. Non-workspace bare npm specifier → **terminal module node**. An edge *is*
+4. Non-workspace bare npm specifier → **terminal module node**. An edge _is_
    created, so the dependency shows up; the node is terminal because
    `node_modules` is never traversed. Node built-ins (`node:*`) and subpath
    imports (`#*`) produce no node at all.
@@ -73,6 +73,7 @@ For directory imports (no file suffix), it appends `/index.<ext>` in the same or
 ## Common patterns
 
 **Per-package tsconfig with aliases:**
+
 ```bash
 # Force the package config to debug this package in single-config mode
 no-mistakes dependents backend/services/auth.mts \
@@ -86,6 +87,7 @@ packages. Use explicit `--tsconfig` only when you intentionally want the old
 single-config behavior.
 
 **Workspace entrypoints:**
+
 ```bash
 # Who imports the @scope/core package (via workspace)?
 no-mistakes dependents packages/core/src/index.mts --root /project --relationship workspace

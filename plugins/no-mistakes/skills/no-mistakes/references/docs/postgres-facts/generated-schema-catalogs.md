@@ -1,0 +1,136 @@
+<!-- cspell:ignore functiondef viewdef constraintdef triggerdef -->
+
+## Generated schema catalogs
+
+### Optional schema supplements
+
+Schema preparation replays the configured migration SQL. A live database passed
+with `check --connection-env <NAME>` or a saved `schemaCatalogPath` provides
+additional evidence for categories that remain unknown. Known migration facts
+retain their source provenance when a supplement disagrees with them.
+
+The live input generates a catalog in-process for the request. A saved catalog
+must match the format expected by the installed no-mistakes version. An older
+format causes a fatal error that names the file and gives the command to
+regenerate it. The diagnostic shows the catalog path and escaped schema name
+separately, and uses the fixed template
+`no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`.
+Inspect the displayed schema name and path and single-quote both arguments for
+your shell (escaping any embedded `'`) so spaces or special shell characters
+such as `$(...)` are not interpreted by the shell.
+Set `DATABASE_URL` to the database whose schema you want to capture before
+running the command. Invalid catalogs also fail to load.
+Catalog generation
+
+Rule-level `include` and `exclude` filters select saved catalog paths before
+they are loaded. A catalog path excluded by an application is not prepared for
+that rule, so a missing or malformed excluded file does not abort unrelated
+checks.
+
+Conflicts name the object, migration file and line, and supplied catalog value.
+`check --catalog-conflicts warn` is the default. `error` fails a check with
+conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.
+
+| Treatment       | Rule behavior for a conflicted object                 |
+| --------------- | ----------------------------------------------------- |
+| `skip`          | Skip the object and retain the conflict diagnostic.   |
+| `both`          | Judge each source and tag findings with their source. |
+| `sql` (default) | Keep judging proven migration facts.                  |
+| `database`      | Judge the supplied database or saved catalog facts.   |
+
+Known, justified conflicts can use `postgresCatalog.allow` entries with an exact
+object ref and a required reason. Allowed conflicts remain listed with that
+reason. The report marks unmatched entries as stale. The treatment option applies
+to allowed conflicts and conflicts permitted by `warn`. See
+configuration.
+
+Checks skip work that requires unavailable database facts. Each affected check
+emits one warning naming the input that would enable it. This includes index validity and readiness or row-security
+state that cannot be proved from the selected SQL. A supplement can resolve only
+facts included in its coverage. Generated catalogs exclude extension-owned
+objects. Catalog contents and exclusions
+
+Use `postgres catalog` or async `generatePostgresCatalog()` to inspect database
+metadata or save a supplement. `check --connection-env` uses the catalog directly.
+
+### Generated catalog facts
+
+[`postgres catalog`](../cli/postgres.md) generates the tool-owned JSON directly from
+PostgreSQL, without an application snapshot producer. Complete coverage is accepted
+by every catalog check. Explicit ordering coverage is accepted by conflict/lock
+ordering checks, `postgres-lock-written-rows-only`, and
+`postgres-no-generated-column-writes`; full-schema checks reject it.
+The written-row lock check uses only the relationships present in that catalog.
+For one database, conflict and lock ordering report identical findings from
+either coverage.
+
+Prepared row-bound facts are explicit demand. `CheckFactPlan.postgres_bounds` is
+requested by `postgres-bounded-statements` and retained when plans are merged.
+Other statement consumers and unexecuted builder fragments skip this projection;
+adding bound demand preserves all existing statement fields. SQL parsing and source
+reads remain owned by the same request-scoped preparation pass. Direct public
+statement extraction retains its complete bound facts.
+
+Temporary tables and views created earlier in the same SQL source shadow unqualified
+catalog relations until `DROP TABLE` or `DROP VIEW`. This includes `SELECT INTO TEMP`.
+Temporary relations are unknown and bound no joined items; qualified permanent
+relations retain their catalog identity. State resets for every SQL source.
+Bare-column ownership candidates for possible temporary sources also lose their
+permanent catalog identity. Their unknown column layout cannot prove an inner
+reference local, so correlated pins and lateral inputs retain conservative outer
+row dependence; explicit permanent qualification and DROP restoration still work.
+
+Rejecting `HAVING` (constant false or SQL NULL, including an AND conjunct)
+removes SELECT-list expansion evidence because the group never reaches that
+projection. Physical FROM items retain their original bounds; this does not
+turn an uncapped relation read into a capped query.
+
+An executable PostgreSQL `CASE` expression has scalar cardinality: PostgreSQL
+rejects set-returning functions in its conditions and arms. This boundary does
+not prove caller-owned values or remove reads from physical source tables.
+Unknown calls outside `CASE` remain conservative, including a custom function
+that wraps the entire `CASE` expression.
+
+An explicit caller-sized `LIMIT` or finite `FETCH` in a parenthesized SELECT
+continues to cap its rows when an outer `ORDER BY` expands an expression.
+This proof follows only that SELECT wrapper: it does not cap unrelated set
+operation arms, NULL or data-derived limits, or a query with no explicit cap.
+
+A legacy catalog with exactly one physical column can map that column to its
+sole positional alias without ordinal metadata. Unique-key evaluation uses the
+visible alias and retains the physical column’s nullability. Multi-column
+legacy catalogs remain conservative; an alias named `ctid` does not prove the
+physical system column’s uniqueness. Stored array leaves remain unbounded.
+
+`SqlBoundQuery.input_mode` is a Rust fact contract exported as `SqlBoundInputMode`:
+`Streaming` permits an outer row cap to suppress ordinary input findings,
+`Blocking` identifies set operations that require complete inputs, `Returning`
+identifies a data-modifying CTE that emits one row per changed target row,
+`ReturningSource` marks the source rows of `INSERT ... RETURNING` (a second
+reference of that source is not a join proof), and
+`Skipped` identifies input work excluded by an empty-row proof. Compaction
+folds `ReturningSource` back to `Streaming`. The input policy is separate
+from `capped`: a derived or CTE wrapper may return one row while its blocking set
+inputs remain unbounded. Compaction retains mandatory inputs as nested canonical
+bound queries, including their locations and key facts; no alternate graph or
+catalog inference is introduced. CLI and async Node findings keep their existing
+JSON shape; these raw bound-query types are Rust-only.
+
+Correlated `IN` and `= ANY` subqueries retain their nested relation reads even
+when they cannot bound an outer key. The Rust `SqlPinSource::ReadQuery` variant
+records that read-only evidence separately from key-eligible `Query` pins.
+Oversized CTE summaries and temporary-source shadowing preserve uncapped
+nested reads; capped inner queries retain their existing bounded behavior.
+Original source locations and normal `no-mistakes` suppression still apply.
+
+Same-file helper SQL keeps its literal byte and line origins when conditional
+appends produce finite alternatives. Diagnostics on repeated clauses remain
+separate at their authored locations, rather than being rebased to the helper
+call.
+
+Import-aware executed SQL evaluation recovers JavaScript `true` and `false` text
+from finite joins, plain templates, and string concatenation. Mixed finite arrays
+retain string and number spelling. Trusted SQL-tag interpolations keep generated
+value-bind provenance; unknown values and object coercions remain incomplete.
+
+PostgreSQL fact sources

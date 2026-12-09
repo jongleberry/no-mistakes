@@ -36,5 +36,5 @@ on that call. Other unverifiable calls follow `options.unanalyzable`:
 diagnostics. `requireExplicitWorkflowCallBindings: false` reports nothing
 for that option.
 
-See the configuration reference
-and rule reference.
+See the [configuration reference](../docs/configuration/workflow-topology-policy-secrets-inherit.md)
+and [rule reference](workflow-topology-policy.md).

@@ -153,6 +153,8 @@ function check(manifest, io) {
   const targets = new Set(
     manifest.filter((entry) => io.readDoc(entry.doc) !== null).map((entry) => entry.doc),
   );
+  const copies = io.listCopyFiles();
+  const copyFiles = new Set(copies.map(([file]) => file));
   const problems = [];
   for (const { doc, kind } of manifest) {
     const file = copyPath(doc);
@@ -166,7 +168,7 @@ function check(manifest, io) {
     }
     const current = io.readCopy(file);
     const body = rewriteDocCopy(doc, source, targets, (target) =>
-      io.readCopy(copyPath(target)) !== null,
+      copyFiles.has(copyPath(target)),
     );
     let expected = header(doc) + body;
     if (current === null) {
@@ -197,7 +199,7 @@ function check(manifest, io) {
     /^<!-- Copied from (docs\/\S+) by scripts\/skill-references\.cjs/,
     /\n## Full reference \(copied from (docs\/\S+)\)\n/,
   ];
-  for (const [file, text] of io.listCopyFiles()) {
+  for (const [file, text] of copies) {
     const hit = named.map((re) => re.exec(text)).find(Boolean);
     if (hit && !listed.has(copyPath(hit[1]))) {
       problems.push({ file, problem: `copies ${hit[1]} but is not listed in ${MANIFEST}` });

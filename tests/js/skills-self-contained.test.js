@@ -154,6 +154,22 @@ test("bundled copies keep links to canonical rule references", () => {
   assert.deepEqual(check([{ doc: "docs/a.md", kind: "pure" }], io), []);
 });
 
+test("bundled copy links to directories are not probed as files", () => {
+  const { check } = require("../../scripts/skill-references.cjs");
+  const directory = "plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/";
+  const io = {
+    readDoc: (doc) =>
+      doc === "docs/a.md" ? "# Title\n\nSee [the guides](./configuration/).\n" : null,
+    readCopy: (file) => {
+      if (file === directory) throw new Error("EISDIR: illegal operation on a directory");
+      return null;
+    },
+    listCopyFiles: () => [],
+  };
+
+  assert.doesNotThrow(() => check([{ doc: "docs/a.md", kind: "pure" }], io));
+});
+
 test("the copy check flags a title edit, a missing source, a missing copy, and an unlisted copy", () => {
   const { check, header } = require("../../scripts/skill-references.cjs");
   const copyFile = (doc) =>

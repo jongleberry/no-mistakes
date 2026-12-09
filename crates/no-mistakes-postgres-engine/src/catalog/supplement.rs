@@ -1,10 +1,9 @@
-use super::snapshot::Snapshot;
 use super::{build, load, CatalogCoverage, SchemaCatalog};
 use anyhow::Result;
 use coverage::{static_snapshot, withhold_index_state};
-use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaState};
+use no_mistakes_postgres_sql::SchemaState;
 use no_mistakes_ts_analysis::source_access::SourceAccess;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 mod columns;
@@ -14,6 +13,7 @@ mod coverage_state;
 mod drops;
 mod indexes;
 mod merge;
+mod model;
 mod objects;
 mod partitions;
 mod queries;
@@ -21,42 +21,7 @@ mod skip;
 mod table;
 mod triggers;
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct CatalogConflict {
-    pub object: String,
-    pub relation: String,
-    pub category: Option<SchemaCoverageCategory>,
-    pub migration: no_mistakes_postgres_sql::SchemaProvenance,
-    pub field: &'static str,
-    pub migration_value: serde_json::Value,
-    pub catalog_value: serde_json::Value,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CatalogTreatment {
-    Sql,
-    Database,
-    Skip,
-}
-
-pub struct CatalogSupplement {
-    pub conflicts: Vec<CatalogConflict>,
-    reference: String,
-    sql: Snapshot,
-    database_conflicts: Snapshot,
-    skipped_objects: skip::SkippedObjects,
-    resolved: BTreeMap<(String, String), BTreeSet<SchemaCoverageCategory>>,
-    observed_untargeted: BTreeSet<SchemaCoverageCategory>,
-    locations: super::locations::CatalogLocations,
-    complete_categories: BTreeSet<SchemaCoverageCategory>,
-    observed_complete_categories: BTreeSet<SchemaCoverageCategory>,
-    skip_complete_categories: BTreeSet<SchemaCoverageCategory>,
-    uncatalogued_tables: BTreeSet<String>,
-    database_complete_categories: BTreeSet<SchemaCoverageCategory>,
-    database_index_tables: BTreeSet<String>,
-    observed_index_tables: BTreeSet<String>,
-    complete_database_projection_index_state: bool,
-}
+pub use model::{CatalogConflict, CatalogSupplement, CatalogTreatment};
 
 impl CatalogSupplement {
     fn record_unobserved_index_tables(

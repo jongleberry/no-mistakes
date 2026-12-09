@@ -124,9 +124,12 @@ CLI is silent by default; `--diagnose-empty` opts into the exact stderr note
 all configured test frameworks. When no `checks.commands` entry configures
 `entrypoints` (or no files changed), it also bypasses the test-plan finish
 step. When `entrypoints` are configured, it runs that step during `prepare`
-only if a changed file needs reverse traversal: a file that is excluded, or
-matched directly by `include` or an `entrypoints` glob, short-circuits without
-preparing the graph. A framework-less run without `--generic-only` follows the
+only if a changed file needs reverse traversal for some check: a file that is
+excluded, or matched directly by `include` or an `entrypoints` glob, short-circuits
+for that check. The graph is skipped only when every check short-circuits for
+every changed file, so a file matching one check's `include` can still need
+traversal for another check's `entrypoints`. Preparing it can fail on an invalid
+explicit `--tsconfig`, which a fully short-circuited run never reaches. A framework-less run without `--generic-only` follows the
 same rule. When the step runs, the shared request resolves `entrypoints`
 against the canonical graph lazily. Its report contains only `generic` checks,
 an empty `warnings` array, and `fallback_triggered: false`. With timings enabled, its

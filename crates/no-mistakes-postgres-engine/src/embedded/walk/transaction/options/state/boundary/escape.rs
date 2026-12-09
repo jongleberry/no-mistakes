@@ -1,20 +1,23 @@
 use super::{unwrap_ts_wrappers, Expression, ScopeVisitor};
 use crate::embedded::walk::resolve::{for_each_bound_name, hoisted_names};
 use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, BlockStatement, CatchClause, ForInStatement,
+    ArrowFunctionBody, ArrowFunctionExpression, BlockStatement, CatchClause, Class, ForInStatement,
     ForOfStatement, ForStatement, FormalParameters, Function, IdentifierReference, ObjectProperty,
-    SwitchStatement, VariableDeclaration,
+    Statement, StaticBlock, SwitchStatement, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 mod declarations;
-use declarations::declaration_names;
+mod identifier;
+use declarations::{class_binding_names, declaration_names, static_block_names};
+use identifier::mutate_identifier;
 
 pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>) {
     struct Escape<'a, 'b> {
         visitor: &'a mut ScopeVisitor<'b>,
         shadowed: Vec<Vec<String>>,
         function_frames: Vec<usize>,
+        deferred_depth: usize,
     }
     impl Escape<'_, '_> {
         fn is_shadowed(&self, name: &str) -> bool {
@@ -37,6 +40,11 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
             self.shadowed.pop();
             self.function_frames.pop();
         }
+        fn predeclare_body(&mut self, statements: &[Statement<'_>]) {
+            let scope = self.shadowed.last_mut().unwrap();
+            scope.extend(hoisted_names(statements).into_keys());
+            scope.extend(declaration_names(statements.iter()));
+        }
         fn with_lexical_scope(&mut self, names: Vec<String>, walk: impl FnOnce(&mut Self)) {
             self.shadowed.push(names);
             walk(self);
@@ -46,6 +54,14 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
     impl<'a> Visit<'a> for Escape<'_, '_> {
         fn visit_expression(&mut self, expr: &Expression<'a>) {
             match expr {
+                Expression::UnaryExpression(unary)
+                    if self.deferred_depth > 0
+                        && unary.operator == oxc_ast::ast::UnaryOperator::Typeof
+                        && matches!(
+                            unwrap_ts_wrappers(&unary.argument),
+                            Expression::Identifier(_)
+                        ) => {}
+                _ if self.deferred_depth > 0 => walk::walk_expression(self, expr),
                 Expression::BinaryExpression(_) | Expression::UnaryExpression(_) => {}
                 Expression::ConditionalExpression(cond) => {
                     self.visit_expression(&cond.consequent);
@@ -74,7 +90,20 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
         fn visit_object_property(&mut self, prop: &ObjectProperty<'a>) {
             self.visit_expression(&prop.value);
         }
+        fn visit_class(&mut self, class: &Class<'a>) {
+            self.with_lexical_scope(class_binding_names(class), |this| {
+                walk::walk_class(this, class);
+            });
+        }
+        fn visit_static_block(&mut self, block: &StaticBlock<'a>) {
+            self.function_frames.push(self.shadowed.len());
+            self.shadowed.push(static_block_names(block));
+            walk::walk_static_block(self, block);
+            self.shadowed.pop();
+            self.function_frames.pop();
+        }
         fn visit_function(&mut self, func: &Function<'a>, _flags: ScopeFlags) {
+            self.deferred_depth += 1;
             self.push_function_frame(&func.params);
             if let Some(name) = &func.id {
                 self.shadowed
@@ -84,33 +113,22 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
             }
             self.visit_formal_parameters(&func.params);
             if let Some(body) = &func.body {
-                self.shadowed
-                    .last_mut()
-                    .unwrap()
-                    .extend(hoisted_names(&body.statements).into_keys());
-                self.shadowed
-                    .last_mut()
-                    .unwrap()
-                    .extend(declaration_names(body.statements.iter()));
+                self.predeclare_body(&body.statements);
                 self.visit_function_body(body);
             }
             self.pop_function_frame();
+            self.deferred_depth -= 1;
         }
         fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+            self.deferred_depth += 1;
             self.push_function_frame(&arrow.params);
             self.visit_formal_parameters(&arrow.params);
             if let ArrowFunctionBody::FunctionBody(body) = &arrow.body {
-                self.shadowed
-                    .last_mut()
-                    .unwrap()
-                    .extend(hoisted_names(&body.statements).into_keys());
-                self.shadowed
-                    .last_mut()
-                    .unwrap()
-                    .extend(declaration_names(body.statements.iter()));
+                self.predeclare_body(&body.statements);
             }
             self.visit_arrow_function_body(&arrow.body);
             self.pop_function_frame();
+            self.deferred_depth -= 1;
         }
         fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
             self.with_lexical_scope(declaration_names(block.body.iter()), |this| {
@@ -164,7 +182,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
         }
         fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
             if !self.is_shadowed(id.name.as_str()) {
-                mutate_identifier(self.visitor, id);
+                mutate_identifier(self.visitor, id, self.deferred_depth == 0);
             }
         }
     }
@@ -172,30 +190,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
         visitor,
         shadowed: Vec::new(),
         function_frames: Vec::new(),
+        deferred_depth: 0,
     }
     .visit_expression(expression);
-}
-
-fn mutate_identifier(visitor: &mut ScopeVisitor<'_>, id: &IdentifierReference<'_>) {
-    if visitor
-        .transaction_options
-        .option_receiver_reads
-        .get_mut()
-        .remove(&id.span.start)
-    {
-        return;
-    }
-    let Some(identity) = visitor
-        .lookup(id.name.as_str())
-        .and_then(|binding| binding.value_identity)
-    else {
-        return;
-    };
-    let origin = visitor
-        .transaction_options
-        .aliases
-        .get(&identity)
-        .map(|captured| captured.identity)
-        .unwrap_or(identity);
-    visitor.transaction_options.mutated.insert(origin);
 }

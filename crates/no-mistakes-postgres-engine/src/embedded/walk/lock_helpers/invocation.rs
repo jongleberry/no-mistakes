@@ -21,10 +21,7 @@ impl<'a> ScopeVisitor<'a> {
             if self.lock_helper_access(expression).is_none() {
                 continue;
             }
-            let receiver = match unwrap_ts_wrappers(expression) {
-                Expression::StaticMemberExpression(member) => &member.object,
-                expression => expression,
-            };
+            let receiver = self.lock_helper_receiver(expression);
             let mut fact = EmbeddedSqlCall::default();
             super::super::transaction::annotate_receiver(
                 self,
@@ -75,6 +72,8 @@ impl<'a> ScopeVisitor<'a> {
                         .all(|argument| argument.as_expression().is_some()),
                 name: name.to_owned(),
                 executor,
+                receiver: super::arguments::receiver_identity(self, expression)
+                    .map(|identity| (executor, identity)),
                 arguments: Vec::new(),
                 call: fact,
                 span: (call.span.start, call.span.end),

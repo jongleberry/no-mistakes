@@ -138,7 +138,7 @@ impl<'a> ScopeVisitor<'a> {
                     call.arguments
                         .get(query.executor)
                         .and_then(|argument| argument.as_expression())
-                        .and_then(|expression| super::transaction::identity(self, expression))
+                        .and_then(|expression| arguments::receiver_identity(self, expression))
                         .map(|identity| (query.executor, identity))
                 })
                 .flatten();

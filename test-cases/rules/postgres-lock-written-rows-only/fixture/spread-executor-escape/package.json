@@ -1,0 +1,5 @@
+{
+  "name": "postgres-spread-executor-escape-fixture",
+  "private": true,
+  "workspaces": ["db"]
+}

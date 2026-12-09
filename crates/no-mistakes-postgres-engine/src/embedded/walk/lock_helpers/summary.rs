@@ -28,6 +28,7 @@ pub struct Invocation {
     pub relative_owners: Vec<u32>,
     pub name: String,
     pub executor: usize,
+    pub receiver: Option<(usize, String)>,
     pub arguments: Vec<Option<String>>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
@@ -74,6 +75,16 @@ impl ScopeVisitor<'_> {
                 Some(ExecutorAccess::Callable)
             }
             _ => None,
+        }
+    }
+
+    pub(super) fn lock_helper_receiver<'a>(
+        &self,
+        expression: &'a Expression<'a>,
+    ) -> &'a Expression<'a> {
+        match unwrap_ts_wrappers(expression) {
+            Expression::StaticMemberExpression(member) => &member.object,
+            expression => expression,
         }
     }
 }

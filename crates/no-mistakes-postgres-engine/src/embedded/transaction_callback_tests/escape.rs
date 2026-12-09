@@ -7,7 +7,8 @@ fn non_escaping_and_shadowed_constructor_arguments_preserve_transaction() {
     let source = std::fs::read_to_string(&path).expect("fixture");
     let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
         .with_scoped_executors(&["beginTransaction".into()], &[])
-        .with_transaction_executor_types(&["TransactionQuery".into()]);
+        .with_transaction_executor_types(&["TransactionQuery".into()])
+        .with_executor_option_properties(&["transaction".into()]);
     options.track_transaction_helpers = true;
 
     let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
@@ -44,6 +45,21 @@ fn non_escaping_and_shadowed_constructor_arguments_preserve_transaction() {
         (320, true),
         (335, true),
         (345, true),
+        (356, true),
+        (371, false),
+        (386, true),
+        (397, true),
+        (408, false),
+        (414, false),
+        (415, false),
+        (421, true),
+        (422, true),
+        (428, false),
+        (429, false),
+        (436, false),
+        (438, false),
+        (450, true),
+        (457, true),
     ];
     assert_eq!(calls.len(), expected.len() + 1, "{calls:?}");
     assert_eq!(calls[0].sql_text.as_deref(), Some("SELECT 1"));

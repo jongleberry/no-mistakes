@@ -32,12 +32,13 @@ pub(super) fn alias_findings(
     raw: &BTreeMap<String, RawColumn>,
     shaped: &BTreeSet<String>,
     path: &str,
+    audit_allowances: bool,
 ) -> Vec<RuleFinding> {
     compiled
         .aliases
         .iter()
         .filter(|object| !shaped.contains(*object))
-        .map(|object| alias_finding(compiled, raw, path, object))
+        .filter_map(|object| alias_finding(compiled, raw, path, object, audit_allowances))
         .collect()
 }
 
@@ -88,13 +89,14 @@ fn alias_finding(
     raw: &BTreeMap<String, RawColumn>,
     path: &str,
     object: &str,
-) -> RuleFinding {
+    audit_allowances: bool,
+) -> Option<RuleFinding> {
     let still_reported = raw.get(object).is_some_and(|column| {
         matches!(column.policy, Policy::Identifier(_))
             && !compiled.opaque_ids.iter().any(|entry| entry == object)
     });
     if !still_reported {
-        return stale_finding(path, "aliases", object);
+        return audit_allowances.then(|| stale_finding(path, "aliases", object));
     }
     let column = &raw[object];
     let mut finding = catalog_finding(
@@ -104,7 +106,7 @@ fn alias_finding(
         &mismatch_text(object),
     );
     finding.line = column.line;
-    finding
+    Some(finding)
 }
 
 fn stale_finding(path: &str, list: &str, object: &str) -> RuleFinding {

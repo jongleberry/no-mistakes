@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [known.sql, partial.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      aliases:
+        - object: column:orders.owner_id
+          reason: Intended to copy the order owner.
+        - object: column:dependent.aliased_id
+          reason: Intended to copy an identifier from the parent row.

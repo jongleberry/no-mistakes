@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 use std::process::Command;
 
 const RULE: &str = "postgres-relational-storage";
@@ -64,6 +64,37 @@ fn postgres_relational_storage_reports_policy_columns_and_honors_line_suppressio
         .any(|message| message.contains("column:orders.note")));
     let file = check_json("file-disable", "catalog.yml");
     assert!(file["rules"].as_array().unwrap().is_empty(), "{file:#?}");
+}
+
+#[test]
+fn postgres_relational_storage_defers_stale_aliases_on_partial_replay() {
+    let root = rules_path(RULE, "fixture", "migration-alias-audit");
+    let cases = [
+        ("complete", root.clone(), root.join("complete.yml")),
+        ("partial", root.clone(), root.join("partial.yml")),
+    ];
+    let reports =
+        assert_saved_fixture_report("postgres_relational_storage_alias_audit", &cases, &[], &[]);
+    for mode in ["complete", "partial"] {
+        let rules = reports[mode]["report"]["rules"].as_array().unwrap();
+        assert!(rules
+            .iter()
+            .any(|finding| finding["target"] == "column:orders.owner_id"
+                && finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("is not a generated")));
+        assert_eq!(
+            rules
+                .iter()
+                .any(|finding| finding["target"] == "column:dependent.aliased_id"
+                    && finding["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("stale postgres-relational-storage aliases entry")),
+            mode == "complete",
+        );
+    }
 }
 
 fn check_json(fixture: &str, config: &str) -> serde_json::Value {

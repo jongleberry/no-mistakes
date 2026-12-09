@@ -172,8 +172,10 @@ fn standalone_schema_rules_replay_migrations_without_a_saved_catalog() {
         postgres_lock_written_rows_only, postgres_materialized_view_shape,
     };
 
-    let root = crate::test_support::rule_fixture_root("postgres-lock-written-rows-only")
-        .join("schema-replay");
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &crate::test_support::rule_fixture_root("postgres-lock-written-rows-only")
+            .join("schema-replay"),
+    );
     let config =
         crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
     let files =

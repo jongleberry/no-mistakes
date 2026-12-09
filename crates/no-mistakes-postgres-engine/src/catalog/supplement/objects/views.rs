@@ -1,13 +1,12 @@
 use super::super::table::Comparison;
 use super::super::CatalogConflict;
-use super::ObjectOverlay;
+use super::{view_definition::ViewDefinition, ObjectOverlay};
 use crate::catalog::from_state::format_relation_key;
 use crate::catalog::snapshot::{Snapshot, SnapshotTable, SnapshotView};
 use no_mistakes_postgres_sql::{
-    idents::{ident_key, pg_quote_ident},
-    SchemaRelation, SchemaRelationKind, SchemaState,
+    idents::pg_quote_ident, SchemaRelation, SchemaRelationKind, SchemaState,
 };
-use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
+use std::collections::BTreeSet;
 
 pub(super) fn reconcile(
     state: &SchemaState,
@@ -18,6 +17,7 @@ pub(super) fn reconcile(
     skipped_objects: &mut super::super::skip::SkippedObjects,
     overlay: &mut ObjectOverlay,
 ) {
+    let enum_types = state.enums.keys().cloned().collect::<BTreeSet<_>>();
     for ((relation_schema, name), relation) in &state.relations {
         if !matches!(
             relation.kind,
@@ -69,7 +69,7 @@ pub(super) fn reconcile(
             );
         }
         if let Some(candidate) = candidate_view.as_ref() {
-            reconcile_view(relation, baseline, candidate, &mut context);
+            reconcile_view(relation, baseline, candidate, &enum_types, &mut context);
         }
         if start != context.conflicts_len() {
             skipped_objects.record_object("views", &key);
@@ -83,6 +83,7 @@ fn reconcile_view(
     relation: &SchemaRelation,
     baseline: &mut SnapshotView,
     candidate: &SnapshotView,
+    enum_types: &BTreeSet<(String, String)>,
     context: &mut Comparison<'_>,
 ) {
     let migration_kind = view_kind(baseline.materialized);
@@ -114,8 +115,16 @@ fn reconcile_view(
         None,
         &relation.provenance,
         "definition",
-        &ViewDefinition(&baseline.definition, &relation.schema),
-        &ViewDefinition(&candidate.definition, &relation.schema),
+        &ViewDefinition {
+            definition: &baseline.definition,
+            schema: &relation.schema,
+            enum_types,
+        },
+        &ViewDefinition {
+            definition: &candidate.definition,
+            schema: &relation.schema,
+            enum_types,
+        },
     );
     if baseline.columns.is_none() {
         baseline.columns.clone_from(&candidate.columns);
@@ -159,42 +168,4 @@ fn view_kind(materialized: bool) -> &'static str {
     } else {
         "view"
     }
-}
-
-struct ViewDefinition<'a>(&'a str, &'a str);
-
-impl PartialEq for ViewDefinition<'_> {
-    fn eq(&self, other: &Self) -> bool {
-        canonical_definition(self.0, self.1) == canonical_definition(other.0, other.1)
-    }
-}
-
-impl serde::Serialize for ViewDefinition<'_> {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.0)
-    }
-}
-
-fn canonical_definition(definition: &str, schema: &str) -> String {
-    let dialect = PostgreSqlDialect {};
-    let Ok(mut statements) = Parser::parse_sql(&dialect, definition) else {
-        return definition.trim().to_string();
-    };
-    if statements.len() != 1 {
-        return definition.trim().to_string();
-    }
-    let _: std::ops::ControlFlow<()> =
-        no_mistakes_postgres_sql::erased_visit_fn::visit_relations_mut(&mut statements, |name| {
-            if name.0.len() > 1
-                && name
-                    .0
-                    .first()
-                    .and_then(|part| part.as_ident())
-                    .is_some_and(|part| ident_key(part) == schema)
-            {
-                name.0.remove(0);
-            }
-            std::ops::ControlFlow::Continue(())
-        });
-    statements[0].to_string()
 }

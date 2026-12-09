@@ -47,7 +47,16 @@ fn reconciles_generated_text_membership_check() {
         "{:?}",
         result.conflicts
     );
+    assert!(
+        !result
+            .conflicts
+            .iter()
+            .any(|conflict| conflict.object == "view:catalog_demo.open_orders"),
+        "{:?}",
+        result.conflicts
+    );
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
+    assert!(catalog.view_relation("open_orders").is_some());
     assert_eq!(
         catalog.table("invoices").unwrap().check_constraints[0].name,
         "invoices_status_check"
@@ -431,4 +440,61 @@ fn scoped_observation_reconciles_objects_in_a_multischema_projection() {
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
     assert_eq!(catalog.functions().count(), 1);
     assert_eq!(catalog.enums().count(), 1);
+}
+
+#[test]
+fn observed_function_keys_with_argument_names_match_by_identity() {
+    let state = object_replay_state();
+    let result = super::supplement_from_value(
+        &state,
+        Some("public"),
+        object_catalog_extra(
+            serde_json::json!({
+                "rank_job_state(state job_state)": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.rank_job_state(state job_state)\n RETURNS integer\n LANGUAGE sql\n IMMUTABLE\nAS $function$ SELECT 1 $function$",
+                    "returnsSet": false
+                }
+            }),
+            serde_json::json!({}),
+            serde_json::json!({}),
+        ),
+    )
+    .unwrap();
+    assert!(
+        !result
+            .conflicts
+            .iter()
+            .any(|conflict| conflict.object.starts_with("function:")),
+        "{:?}",
+        result.conflicts
+    );
+}
+
+#[test]
+fn changed_enum_literal_casts_in_a_view_still_conflict() {
+    let sql = "CREATE TYPE row_state_a AS ENUM ('queued');
+        CREATE TYPE row_state_b AS ENUM ('queued');
+        CREATE TABLE rows_tbl (id bigint, state row_state_a);
+        CREATE VIEW open_rows AS SELECT id FROM rows_tbl WHERE state <> 'queued'::row_state_a;";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = super::supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "views": {
+                "open_rows": {
+                    "materialized": false,
+                    "definition": " SELECT id FROM rows_tbl WHERE state <> 'queued'::row_state_b"
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(result.conflicts.iter().any(|conflict| {
+        conflict.object == "view:public.open_rows" && conflict.field == "definition"
+    }));
 }

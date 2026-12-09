@@ -29,6 +29,8 @@ pub use objects::{
     SchemaCheckConstraint, SchemaColumn, SchemaForeignKey, SchemaIndex, SchemaIndexKey,
     SchemaPrimaryKey, SchemaRelation, SchemaSequence, SchemaUniqueConstraint,
 };
+#[doc(hidden)]
+pub use pg_type::format_function_type;
 
 /// Replayed PostgreSQL schema state across ordered migration files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

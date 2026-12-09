@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 mod enums;
 mod function_definition;
 mod functions;
+mod view_definition;
 mod views;
 
 #[derive(Default)]

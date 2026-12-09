@@ -3,7 +3,7 @@ use crate::idents::{ident_key, pg_quote_ident};
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo, TimezoneInfo};
 
 mod function;
-pub(super) use function::format_function_type;
+pub use function::format_function_type;
 mod lookup;
 pub(super) use lookup::lookup_name;
 

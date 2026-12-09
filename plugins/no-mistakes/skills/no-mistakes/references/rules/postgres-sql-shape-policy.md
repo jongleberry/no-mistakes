@@ -120,11 +120,11 @@ into the caller or a suitable `STABLE` helper.
 
 ## Banned function calls
 
-See Banned function calls.
+See [Banned function calls](postgres-sql-shape-policy-banned-functions.md).
 
 ## Correlated EXISTS examples
 
-See Correlated EXISTS examples.
+See [Correlated EXISTS examples](postgres-sql-shape-policy-correlated-exists.md).
 
 ## Why and when
 
@@ -189,11 +189,11 @@ other values are a configuration error). `importSpecifier` has no default. `exec
 
 ### Executor configuration
 
-See Executor configuration.
+See [Executor configuration](postgres-sql-shape-policy-executors.md).
 
 ## Bounded iteration shapes
 
-See Bounded iteration shapes.
+See [Bounded iteration shapes](postgres-sql-shape-policy-bounded-iteration.md).
 
 ## Valid example
 
@@ -318,7 +318,7 @@ SQL recovered from an imported helper is reported in the helper's module at the 
 relation filters; `postgres-idempotent-insert`
 covers replay-safe INSERT.
 
-See additional shape coverage.
+See [additional shape coverage](postgres-sql-shape-policy-coverage.md).
 
 `shapeOptions.keysetOnlySweep.ignoreTables` entries count as used only when they
 suppress a `keyset-only-sweep` finding. Every matching spelling counts, including

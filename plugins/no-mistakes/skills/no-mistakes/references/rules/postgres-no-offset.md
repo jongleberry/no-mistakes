@@ -263,7 +263,7 @@ asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
 ### Unanalyzable SQL
 
-See Unanalyzable SQL and
+See [Unanalyzable SQL](postgres-no-offset-dynamic.md) and
 mutable SQL builder recovery.
 
 ## Options and defaults
@@ -294,7 +294,7 @@ message.
 
 ### Executor configuration
 
-See Executor configuration and
+See [Executor configuration](postgres-no-offset-executors.md) and
 mutable SQL builder recovery.
 
 ## Valid example
@@ -360,7 +360,7 @@ keeps executed SQL identifiable in logs.
 
 ## Statement coverage and locations
 
-See statement coverage and locations.
+See [statement coverage and locations](postgres-no-offset-coverage.md).
 
 ## Invalid UTF-8
 

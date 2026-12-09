@@ -137,10 +137,10 @@ no requirement. `secretInventory` is separately opt-in:
 - `forbidReusableWorkflowConcurrency`: `false` by default. When enabled, ban
   workflow-level locks on workflows triggered by `workflow_call`, including
   inherited triggers and workflows with additional triggers. Job-level locks
-  remain allowed. See the concurrency reference
+  remain allowed. See the [concurrency reference](../docs/configuration/workflow-topology-policy-concurrency.md#forbidreusableworkflowconcurrency)
   for counterexamples, rewrites, suppression, and analysis limits.
 - `concurrencyPolicy`: owner id to the intended pending, cancellation, and
-  scope behavior of that lock. See concurrency configuration.
+  scope behavior of that lock. See [concurrency configuration](../docs/configuration/workflow-topology-policy-concurrency.md#concurrencypolicy).
 - `forbidConcurrencyGroupCollisions`: when `true`, report workflows and jobs
   that share one concurrency group. `false` reports nothing.
 
@@ -238,12 +238,12 @@ See the
 
 Move workflow-level concurrency in a reusable workflow to its caller or to a
 job. Findings point to `concurrency`, irrespective of group text or cancellation.
-See the configuration guide.
+See the [configuration guide](../docs/configuration/workflow-topology-policy-concurrency.md#forbidreusableworkflowconcurrency).
 
 ### `concurrencyPolicy`
 
 For required fields, scope classification, and validation messages, see the
-concurrency configuration reference.
+[concurrency configuration reference](../docs/configuration/workflow-topology-policy-concurrency.md#concurrencypolicy).
 
 ### `forbidConcurrencyGroupCollisions`
 

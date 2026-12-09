@@ -68,7 +68,7 @@ See the shared page for examples, counterexamples, suppression, and contracts.
 
 ## Why and when
 
-See rationale.
+See [rationale](postgres-bounded-statements-rationale.md).
 
 ## Independent candidate bodies
 
@@ -167,7 +167,7 @@ policy prevents capped queries from constructing unbounded intermediate pools.
 
 ## What it catches/requires
 
-See proof cases.
+See [proof cases](postgres-bounded-statements-proof.md).
 
 ## Options and defaults
 
@@ -1115,7 +1115,7 @@ that statement-start directive.
 
 ## Related rules
 
-See related behavior and continued cases.
+See [related behavior](postgres-bounded-statements-related.md) and [continued cases](postgres-bounded-statements-related-more.md).
 
 Stale allow reporting retains this rule's established diagnostic messages and
 severity for checked inputs. Entries outside the checked scope stay silent;

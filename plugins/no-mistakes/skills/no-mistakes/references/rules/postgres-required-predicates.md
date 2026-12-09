@@ -240,7 +240,7 @@ their existing scopes. See the migration notes.
 
 ### Executor SQL built by helpers
 
-See Executor SQL built by helpers and
+See [Executor SQL built by helpers](postgres-required-predicates-helpers.md) and
 mutable SQL builder recovery.
 
 ## Valid example

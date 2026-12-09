@@ -6,6 +6,8 @@ pub(crate) use projection::Identity;
 pub use projection::Projection;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod coverage_soundness_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod coverage_tests;
 #[cfg(test)]
 mod tests;

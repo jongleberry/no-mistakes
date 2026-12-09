@@ -48,14 +48,16 @@ pub(super) fn merge(
     if let Some(view) = sql.as_mut() {
         if let Some(observed) = observed_view.as_ref() {
             if let Some(migration_definition) = projected_definition.as_ref() {
-                context.record(
-                    ("view", None),
-                    None,
-                    &relation.provenance,
-                    "definition",
-                    migration_definition,
-                    &observed.definition,
-                );
+                if !definitions_match(migration_definition, &observed.definition) {
+                    context.record(
+                        ("view", None),
+                        None,
+                        &relation.provenance,
+                        "definition",
+                        migration_definition,
+                        &observed.definition,
+                    );
+                }
             }
             if columns_reconciled(projected_definition.as_ref(), observed) {
                 view.columns.clone_from(&observed.columns);
@@ -108,7 +110,23 @@ pub(super) fn merge(
 }
 
 fn columns_reconciled(projected_definition: Option<&String>, observed: &SnapshotView) -> bool {
-    projected_definition.is_none_or(|definition| definition == &observed.definition)
+    projected_definition
+        .is_none_or(|definition| definitions_match(definition, &observed.definition))
+}
+
+fn definitions_match(migration: &str, observed: &str) -> bool {
+    migration == observed
+        || canonical_definition(migration)
+            .zip(canonical_definition(observed))
+            .is_some_and(|(migration, observed)| migration == observed)
+}
+
+fn canonical_definition(definition: &str) -> Option<String> {
+    let mut statements = crate::parse_postgres_sql(definition).ok()?.into_iter();
+    match (statements.next(), statements.next()) {
+        (Some(sqlparser::ast::Statement::Query(query)), None) => Some(query.to_string()),
+        _ => None,
+    }
 }
 
 fn merge_indexes(

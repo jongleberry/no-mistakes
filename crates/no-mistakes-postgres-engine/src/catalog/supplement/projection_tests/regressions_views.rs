@@ -152,6 +152,14 @@ fn projectable_view_comment_conflict_keeps_the_replayed_comment() {
     assert_eq!(conflict.field, "comment");
     assert_eq!(conflict.migration_value, "migration comment");
     assert_eq!(conflict.catalog_value, "catalog comment");
+    assert!(!result.conflicts.iter().any(|conflict| {
+        conflict.object == "view:public.projected_account_ids" && conflict.field == "definition"
+    }));
+    assert!(result
+        .resolved
+        .get(&("public".into(), "projected_account_ids".into()))
+        .unwrap()
+        .contains(&Category::Columns));
     assert_eq!(
         result
             .project(CatalogTreatment::Sql)

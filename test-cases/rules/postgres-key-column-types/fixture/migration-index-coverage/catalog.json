@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "archive": {
+      "columns": { "id": { "dataType": "text", "nullable": false, "ordinalPosition": 1 } },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": { "archive_pkey": { "primary": true } }
+    }
+  }
+}

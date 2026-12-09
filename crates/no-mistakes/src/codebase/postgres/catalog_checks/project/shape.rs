@@ -9,13 +9,6 @@ pub(super) fn project_shape(
     input: ProjectInput<'_>,
     reports: &mut Reports,
 ) -> Result<Option<Projection>> {
-    if state.migration_order.is_empty() {
-        reports.warnings.insert(format!(
-            "PostgreSQL sqlInclude matched no migration files: {:?}",
-            scope.migrations
-        ));
-        return Ok(None);
-    }
     let supplement = if let Some(live) = input.live {
         Some(supplement_from_value(state, input.schema, live.clone())?)
     } else if scope.path.is_empty() {

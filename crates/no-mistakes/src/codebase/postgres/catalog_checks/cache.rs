@@ -44,8 +44,10 @@ impl Projections {
                 ".no-mistakes/catalog-projections/{}.json",
                 self.primary.len()
             );
-            let path = (!scope.shape && input.live.is_none() && !scope.path.is_empty())
-                .then(|| scope.path.clone());
+            let path = (projection.source.migration_anchor().is_none()
+                && input.live.is_none()
+                && !scope.path.is_empty())
+            .then(|| scope.path.clone());
             self.paths.insert(key.clone(), path.clone());
             self.evidence.insert(key.clone(), projection.evidence);
             self.primary.insert(key.clone(), projection.source);

@@ -8,6 +8,9 @@ Schema preparation replays the configured migration SQL. A live database passed
 with `check --connection-env <NAME>` or a saved `schemaCatalogPath` provides
 additional evidence for categories that remain unknown. Known migration facts
 retain their source provenance when a supplement disagrees with them.
+For migration-backed shape and naming rules, an unmatched migration scope
+produces a warning. A configured catalog can still supply the schema in that
+case.
 
 The live input generates a catalog in-process for the request. A saved catalog
 must match the format expected by the installed no-mistakes version. An older

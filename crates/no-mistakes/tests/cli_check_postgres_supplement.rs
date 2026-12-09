@@ -41,6 +41,18 @@ fn postgres_supplement_check_json_snapshot() {
         finding["rule"] == "postgres-column-naming"
             && finding["target"] == "column:accounts.sqlName"
     }));
+    let unmatched = &reports["unmatched_scope"]["report"];
+    assert!(unmatched["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| {
+            finding["rule"] == "postgres-column-naming" && finding["file"] == "catalog.json"
+        }));
+    assert!(unmatched["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("matched no migration files"));
 }
 
 #[test]

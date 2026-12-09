@@ -161,3 +161,32 @@ fn postgres_group_a_preserves_named_objects_and_defers_incomplete_absence_claims
         );
     }
 }
+
+#[test]
+fn postgres_group_a_checks_known_keys_with_partial_index_or_column_evidence() {
+    let root = super::check_json_snapshot::rules_path(
+        "postgres-key-column-types",
+        "fixture",
+        "migration-index-coverage",
+    );
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_group_a_key_evidence",
+        &[
+            ("foreign", root.clone(), root.join("foreign.yml")),
+            ("primary", root.clone(), root.join("primary.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (case, target, line) in [
+        ("foreign", "constraint:child.child_parent_fk", 4),
+        ("primary", "constraint:archive.archive_pkey", 2),
+    ] {
+        let result = &reports[case];
+        assert_eq!(result["exitCode"], 1);
+        let rules = result["report"]["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 1, "{rules:?}");
+        assert_eq!(rules[0]["target"], target);
+        assert_eq!(rules[0]["line"], line);
+    }
+}

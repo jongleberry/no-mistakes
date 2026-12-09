@@ -121,17 +121,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "unmatched_scope": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 10,
+          "message": "catalog.json: column:accounts.dbName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"dbName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:accounts.dbName"
+        },
+        {
+          "file": "catalog.json",
+          "line": 17,
+          "message": "catalog.json: column:account_archive.archiveName: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"archiveName\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 }",
+          "target": "column:account_archive.archiveName"
+        }
+      ],
       "warnings": [
-        "PostgreSQL sqlInclude matched no migration files: [\"missing/*.sql\"]",
-        "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "PostgreSQL sqlInclude matched no migration files: [\"missing/*.sql\"]; the supplement could not be compared with migration evidence"
       ]
     }
   },

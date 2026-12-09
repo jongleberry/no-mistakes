@@ -75,6 +75,13 @@ connection supplies unknown facts. With no migration scope, a complete saved
 catalog or live connection can supply the schema.
 See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
+- `allowedTypes` is required and must contain at least one distinct type name.
+- `allowEnumTypes` defaults to `false`.
+- `checkPrimaryKeys` and `checkForeignKeys` both default to `true`. At least one
+  must stay enabled.
+- `allow` defaults to `[]` and accepts `constraint:<table>.<constraint>` entries
+  with a reason.
+
 ## Valid example
 
 ```json

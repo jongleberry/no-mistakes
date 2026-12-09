@@ -1,0 +1,8 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [foreign.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [bigint]

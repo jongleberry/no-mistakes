@@ -17,29 +17,27 @@ pub fn evaluate(
     }) {
         if compiled.check_primary_keys {
             if let Some(columns) = &table.primary_key {
-                let Some(name) = table
+                let name = table
                     .indexes
                     .iter()
                     .find(|index| index.primary)
-                    .map(|index| index.name.as_str())
-                else {
-                    if !catalog.shape_category_known(&table.name, Category::Indexes) {
-                        continue;
+                    .map(|index| index.name.as_str());
+                if let Some(name) = name {
+                    if columns.is_empty() {
+                        bail!("schemaCatalogPath {path}: primary key {}.{} has no columns; regenerate the schema catalog", table.name, name);
                     }
+                    add_key_finding(
+                        catalog,
+                        compiled,
+                        path,
+                        table,
+                        columns,
+                        KeyKind::Primary(name),
+                        &mut findings,
+                    );
+                } else if catalog.shape_category_known(&table.name, Category::Indexes) {
                     bail!("schemaCatalogPath {path}: table {} has a primary key but no primary index name; regenerate the schema catalog", table.name);
-                };
-                if columns.is_empty() {
-                    bail!("schemaCatalogPath {path}: primary key {}.{} has no columns; regenerate the schema catalog", table.name, name);
                 }
-                add_key_finding(
-                    catalog,
-                    compiled,
-                    path,
-                    table,
-                    columns,
-                    KeyKind::Primary(name),
-                    &mut findings,
-                );
             }
         }
         if compiled.check_foreign_keys {

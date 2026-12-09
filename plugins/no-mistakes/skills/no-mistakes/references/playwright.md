@@ -1,7 +1,7 @@
 # `playwright` command reference
 
 For explicitly scoped route tests in Vitest, configure
-[`tests.playwright.routeCoverageSources`](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/integration-route-coverage.md).
+`tests.playwright.routeCoverageSources`.
 Use imported helper ownership, exact routes, and the real runner project.
 Do not add synthetic browser navigation or classify integration tests as
 Playwright tests to satisfy the route gate.
@@ -139,8 +139,6 @@ Set it when your Playwright config builds its options through a helper (e.g.
 statically readable; otherwise coverage falls back to `selectors.testIds`. Without
 either, `getByTestId`-based assertions against a non-`data-testid` attribute are
 reported as uncovered.
-Consult https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/tests.md
-for the full schema.
 
 ## Frontend app resolution
 
@@ -209,5 +207,5 @@ and mixed arrays. Regexes match absolute paths within `testDir`. Inspect aggrega
 `check` warnings for unsupported matchers: they name the config and property line,
 and coverage remains uncertain until those matchers use supported literals.
 
-Configure static client calls with [HTTP client helpers](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/tests.md#http-client-helpers) so Playwright impact can follow backend route dependencies.
+Configure static client calls with HTTP client helpers so Playwright impact can follow backend route dependencies.
 When a plan reports `playwright-http-helper-skipped`, check the call's file and line for its URL extraction reason.

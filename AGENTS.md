@@ -2,6 +2,12 @@
 
 Goal: AI-powered AST-based codebase intelligence for AI Agents.
 
+- This repository is for agents. `docs/` explains why a feature or rule exists
+  and the outcome it gives, for humans. How to use, configure, fix or suppress
+  it belongs in the agent skill (`plugins/no-mistakes/skills/no-mistakes`, in
+  `SKILL.md` or its bundled `references/`). Skills bundle every reference to this
+  repository's own docs and never send an agent to a web page for them.
+
 - Determinism + Heuristics over Probabilistic AI
 - CPUs are cheaper than GPUs
 - Local over Remote
@@ -124,14 +130,15 @@ in that PR.
   `packages/no-mistakes/*.d.ts`. New or widened unions, option fields, and
   report types that callers need to name must be `export`ed. Do not leave a
   public contract only as `SomeType['field']`.
-- **Docs (required, not optional)** — `docs/cli/*` for commands,
-  `docs/node-api.md` (CLI mapping and runtime export table) for any
-  programmatic API, `docs/rules/*` for check rules (example, counterexample,
-  fix, suppression, new options), `docs/eslint-rules/*` for lint rules,
-  `docs/graph-edges.md` for new edge kinds or filters, `docs/configuration/*`
-  for new config knobs, `docs/feature-parity.md` when language or framework
-  surface changes, and `plugins/no-mistakes/skills/no-mistakes` references
-  for agent-facing commands.
+- **Docs (required, not optional)** — `docs/rules/*` says what a rule
+  catches, why, with an example and counterexample; the skill's
+  `references/rules/<id>.md` carries configuration, new options, fix and
+  suppression. `docs/cli/*`, `docs/configuration/*` and `docs/node-api.md`
+  (CLI mapping and runtime export table) give purpose and outcome; usage goes
+  in the skill references. Also `docs/eslint-rules/*` for lint rules,
+  `docs/graph-edges.md` for new edge kinds or filters, `docs/feature-parity.md`
+  when language or framework surface changes, and the skill's `SKILL.md` and
+  `references/` for agent-facing commands.
 - **Tests** — fixture-backed behavior, plus declaration locks in
   `packages/no-mistakes/scripts/api.test.js` when `.d.ts` contracts change,
   plus `crates/no-mistakes/tests/docs_coverage.rs` when adding a CLI command

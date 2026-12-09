@@ -51,117 +51,17 @@ Before using selectors, confirm `no-mistakes check --help` lists both `--only` a
 that implement it; adoption is rule-specific and documented in each rule's
 Effort section. Examples include PostgreSQL SQL checks, Next.js checks, and
 Playwright checks. `max` is the default and preserves current analysis.
-`test-no-unmocked-dynamic-imports` at `low` accepts only a top-level static
-import, a `vi.mock` or `jest.mock` call, or a literal `require()` in setup
-files; other setup-reachability shapes follow `unanalyzable`.
-`playwright-unique-test-ids` and `playwright-coverage` at `low` accept a
-string literal test id, including JSX `data-testid={"save"}`, or a prop with a
-literal default; other selector shapes follow `unanalyzable`.
-`playwright-unique-html-ids` at `low` accepts a string literal HTML id,
-including JSX `id={"save"}`, or a prop with a literal default; other id
-expressions follow `unanalyzable`.
-`nextjs-no-caching` at `low` checks literal fetch options, route segment exports,
-and direct configuration objects; indirect settings follow `unanalyzable`.
-`require-storybook-stories` at `low` keeps direct story and configured colocated
-test coverage; coverage requiring render-chain or dynamic/mock boundary analysis
-follows `unanalyzable`.
-`postgres-no-offset` at `low` supports literal SQL and bounded helper/builder
-recovery; SQL-template interpolations in configured bind templates are values,
-not SQL text. Unsupported shapes follow `unanalyzable`, and selected `.sql`
-files retain their existing checks. See the
-[bounded helper contract](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-facts/low-helper-recovery.md).
-`postgres-no-test-state-mutation` supports `low` for configured test SQL,
-bounded source helpers, and finite inline Vitest row selections;
-complete banned statements before opaque SQL remain findings, while unknown
-tails follow `unanalyzable`. See its
-[Effort section](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-no-test-state-mutation.md#effort).
-`postgres-explicit-columns` and `postgres-required-predicates` also support
-`low` for literal SQL and the bounded helper subset; unsupported or residual
-inputs follow `unanalyzable`. See the
-[explicit-columns](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-explicit-columns.md#effort) and
-[required-predicates](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-required-predicates.md#effort)
-Effort sections and the
-[bounded helper contract](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-facts/low-helper-recovery.md).
 If a low-effort rule's required partner check is missing or outside its
 configured scope, the check warns and falls back to `max` for that rule.
 JSON reports include `analysisFallbacks` for these partner fallbacks and omit
 the field when none occurred. A rule without a low implementation emits a
 named, non-failing warning when low was requested and stays at `max`.
-[`github-actions-job-timeouts`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-job-timeouts.md#effort)
-is the example: `low` needs a covering `github-actions-step-timeouts` partner,
-and otherwise warns and falls back to `max`.
-
-For `github-actions-checkout-credentials`, uncertain persistence, permissions,
-custom tokens (including `secrets.GITHUB_TOKEN`), and invalid workflow YAML
-follow `unanalyzable: report | advise | ignore` (default `report`). Set
-`with.persist-credentials: false` or use the default token with literal
-read-only permissions. Reusable declarations are known upper bounds; unsafe
-write bounds stay failing under every policy. Job permissions override workflow
-defaults, and valid workflows without checkout have no finding. Inspect advisories before
-treating a run as clean. For `pull_request_target`, a PR-head ref is a definite
-risk even with false persistence; unresolved refs/repositories follow the policy.
-Use the base repository, a base-side ref, AND literal false. Declare YAML
-`options.defaultBranch` for a literal default-branch name; no name is guessed.
-Credential/ref risks can produce separate rows on the same checkout.
 
 Repository and rule settings use `effort` and `unanalyzable`; the older
 SQL-specific `unanalyzableSql` setting remains an alias.
-Use `bash-empty-array-nounset` with `options.files` for scripts targeting Bash
-before 4.4. Use `zsh-readonly-parameter` to catch assignments to `status` in
-zsh scripts, and add `options.files` for sourced files without a zsh shebang or
-`.zsh` extension. Both rules run in `no-mistakes check` without ShellCheck.
-
-For `shellcheck-runner`, the shared policy handles a missing executable or a
-failed invocation with no recognized diagnostics. If an abnormal exit has
-some recognized diagnostics, those findings remain and the policy handles
-selected scripts without recognized diagnostics. Use `unanalyzable: report`
-(the default), `advise`, or `ignore` to choose whether incomplete analysis
-fails, advises, or is skipped; install ShellCheck and repair failed
-invocations. Other launcher errors, such as permission denied, are hard errors.
-
-For `unconstructed-error-class`, unresolved constructor targets and otherwise-unused
-classes with unresolved constructors or base ancestry produce non-failing
-advisories even with `options.unanalyzable: report` (the default).
-`advise` also advises; `ignore` omits these diagnostics. Namespace-escape-only
-uncertainty keeps the shared policy: `report` fails, `advise` advises, and
-`ignore` omits it. Definite unused Error classes remain failures under every
-policy. Known constructor targets reuse the prepared resolver, including
-path aliases, workspace root/wildcard exports and re-exports, and usable package
-declarations, and credit the actual class even outside the rule include.
-Immutable constructor aliases and declaration members typed `typeof NamedClass`
-retain the concrete class identity. Included ambient module declarations and
-tsconfig-visible ambient modules, including `export =` namespaces, can prove a
-non-Error base; a bare constructor signature cannot. Unset `types` does not
-scan installed packages. A relative `extends` path, including one that omits
-its json suffix, resolves the same way as the catalog. Known non-Error
-globals are quiet; shadowed names resolve independently.
-Typed constant facades follow the immutable initializer through export barrels.
-Declarations use the re-exporting package's dependency context. Static imports
-and re-exports in `.mts`/`.mjs` select conditional `import` declarations;
-`.cts`/`.cjs` select `require`. Ambiguous contexts retain branch-agreement checks.
-Non-Error targets are silent; otherwise-unused Error subclasses still fail under
-every policy.
-Ordinary import/call query results remain unchanged. Suppressions apply at the
-construction or class line in both report channels. The rule remains `max`
-only; a requested `low` warns and runs `max`.
-
-For `version-pin-consistency`, a missing, unreadable, or malformed declared
-comparison source outside the selected file set for a selected anchor, or a
-selected anchor that cannot be read as UTF-8, follows `unanalyzable` (`report`
-by default, `advise`, or `ignore`). This includes actual read failures on the
-selected anchor. A valid comparison source outside the selected file set still
-supplies the pin; definite mismatches remain failures.
-
-For `github-actions-script-expressions`, a selected workflow or composite
-action that cannot be read (including invalid UTF-8) follows `unanalyzable`:
-`report` by default, `advise`, or `ignore`. Invalid YAML and inputs whose
-source locations or expression shape cannot be analyzed remain definite
-findings under every policy. Invalid UTF-8 diagnostics point to the first
-invalid byte's line, and cached bytes preserve suppression directives. Other
-read failures use line 1; configure exclusions when the file is unavailable.
 
 Grouped residual advice, including a `target` that may list several checks, is described in
-[SQL verdicts](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-sql-verdicts.md).
+SQL verdicts.
 
 For Next.js routes, pages, selectors, or Playwright tests, also run
 `no-mistakes tests plan playwright --changed-file <file> --format json` and
@@ -184,8 +84,8 @@ context, option propagation, and safe command execution.
 - `--verbose-timings` adds Unix resource samples for sequential top-level phases
   and bounded expensive-file summaries. RSS is a process-lifetime high-water
   mark; elapsed rankings can vary between runs. See
-  [diagnostics](https://github.com/jongleberry/no-mistakes/blob/main/docs/cli/diagnostics.md) and
-  [heap profiling](https://github.com/jongleberry/no-mistakes/blob/main/docs/development/heap-profiling.md).
+  diagnostics and
+  heap profiling.
 - `--timings` and `--verbose-timings` write diagnostics to stderr, leaving
   successful stdout machine-readable. Add `--progress` for flushed live phase
   snapshots in long or externally killed jobs; `--progress-interval <ms>`
@@ -210,7 +110,7 @@ API calls rebuild analysis; see the upstream Node API documentation linked from
 the repository docs. `analyzeProject` batches about 50 report types (see the
 `AnalyzeProjectReportType` export in `analyze-project-types.d.ts`), which covers
 almost every CLI command; see
-[getting started](https://github.com/jongleberry/no-mistakes/blob/main/docs/node-api/getting-started.md).
+getting started.
 
 ## Quick command selection
 
@@ -232,7 +132,7 @@ almost every CLI command; see
 | Playwright coverage or related tests                   | `no-mistakes playwright check --json`; `no-mistakes playwright related <file> --json`                                                                                                                                                                                         |
 | React callers and component traits                     | `no-mistakes react usages <file>#Component --format json`; `no-mistakes react analyze <glob> --format json`                                                                                                                                                                   |
 | Next.js page-to-API coupling                           | `no-mistakes fetches <route-or-file> --format json`                                                                                                                                                                                                                           |
-| Queue/server graph                                     | `no-mistakes queues related <file> --format json`; `no-mistakes server related <file> --format json`; `no-mistakes server contracts --format json`. `no-mistakes queues check --config <path>` can select queue policy. `no-mistakes queues check` reports `missing-job-option` for configured `queues.requiredJobOptions`; an empty list changes nothing. A known flow-object spread is judged, and an unresolved `.add` receiver abstains ([queues check](https://github.com/jongleberry/no-mistakes/blob/main/docs/cli/queues-check.md)). |
+| Queue/server graph                                     | `no-mistakes queues related <file> --format json`; `no-mistakes server related <file> --format json`; `no-mistakes server contracts --format json`. `no-mistakes queues check --config <path>` can select queue policy. `no-mistakes queues check` reports `missing-job-option` for configured `queues.requiredJobOptions`; an empty list changes nothing. A known flow-object spread is judged, and an unresolved `.add` receiver abstains (queues check). |
 | CI or workflow impact                                  | `no-mistakes ci impact <file> --format json`; `no-mistakes ci env <NAME> --format json`; `no-mistakes ci topology --format json`; `no-mistakes ci topology-impact --root . --base "$BASE_SHA" --head "$HEAD_SHA" --entry-workflow ci.yml`                                     |
 | Private CI planning artifacts (npm package)            | `no-mistakes planning-impact --changed-files <manifest> --output-dir <directory>`                                                                                                                                                                                             |
 | Terraform/OpenTofu or Swift                            | `no-mistakes infra resource-refs <type.name> --format json`; `no-mistakes infra outputs <module-dir> --format json`; `no-mistakes infra test-for <file.tf> --format json`; `no-mistakes swift importers <file> --format json`; `no-mistakes swift test-targets <file> --json` |
@@ -263,33 +163,22 @@ groups, limits, diffs, and deleted-file behavior.
   explain output, and runner commands.
 - [playwright.md](references/playwright.md): selector, route, and assertion
   coverage commands.
-- [postgres-lock-inventory.md](references/postgres-lock-inventory.md): review
+- [postgres-lock-inventory.md](references/rules/postgres-lock-inventory.md): review
   added lock sites and tighten an opt-in baseline.
-- [postgres-lock-reason.md](references/postgres-lock-reason.md): require
+- [postgres-lock-reason.md](references/rules/postgres-lock-reason.md): require
   `lock-reason:` comments (`prevents:` and `writer:`) on production locks.
 - [postgres-source.md](references/postgres-source.md): pure async SQL source
   facts, partial diagnostics, and dependency completeness.
 - [impact-recipes.md](references/impact-recipes.md): selector, API shape,
   package-entrypoint, workflow, test-deletion, and queue recipes.
-- [workflow-activity-types.md](references/workflow-activity-types.md): ban explicit trigger activity types with optional event filters.
-- [workflow-forbidden-events.md](references/workflow-forbidden-events.md): ban named trigger events across scalar, sequence, and mapping `on` forms.
-- [workflow-secrets-inherit.md](references/workflow-secrets-inherit.md): ban `secrets: inherit` on reusable workflow calls.
-- [workflow-secret-inventory.md](references/workflow-secret-inventory.md): configure and interpret opt-in workflow secret-name checks.
+- [workflow-activity-types.md](references/rules/workflow-activity-types.md): ban explicit trigger activity types with optional event filters.
+- [workflow-forbidden-events.md](references/rules/workflow-forbidden-events.md): ban named trigger events across scalar, sequence, and mapping `on` forms.
+- [workflow-secrets-inherit.md](references/rules/workflow-secrets-inherit.md): ban `secrets: inherit` on reusable workflow calls.
+- [workflow-secret-inventory.md](references/rules/workflow-secret-inventory.md): configure and interpret opt-in workflow secret-name checks.
 - [monorepo-resolution.md](references/monorepo-resolution.md): workspace
   aliases and resolver ownership.
 - [limits-and-fallbacks.md](references/limits-and-fallbacks.md): unsupported
   forms, confidence limits, and `rg` fallbacks.
-
-For Rust SQLx, configure `postgres-bounded-statements`, `postgres-explicit-columns`,
-`postgres-no-offset`, or `postgres-no-transformed-uuid-predicates` at max effort.
-Use a qualified SQLx path or explicit import for the configured function or macro.
-`postgres-sql-statement-policy` only scans embedded SQL in TypeScript and
-JavaScript. See the
-[Rust executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#rust-sqlx-executors).
-
-For Python PostgreSQL statement checks, configure the driver import, select
-`executorNames: [execute]`, and include the intended Python sources. See the
-[Python executor configuration](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/rules.md#python-psycopg-executors).
 
 PostgreSQL schema preparation starts from configured migration SQL. Use
 `no-mistakes check --root . --connection-env DATABASE_URL --format json` to
@@ -300,16 +189,9 @@ The async equivalent is `check({ root, connectionEnv: "DATABASE_URL" })`.
 (`catalogConflictTreatment`) defaults to `sql` and preserves proven migration
 facts. Inspect named skip warnings when database-only facts are unavailable. An incompatible saved catalog is an
 error: regenerate it with the installed version. See
-[schema supplements](https://github.com/jongleberry/no-mistakes/blob/main/docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+schema supplements.
 
 For a saved supplement or human inspection, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; complete catalogs include view output columns and types. Use `--coverage ordering` only with `postgres-conflict-ordering`, `postgres-lock-ordering`, `postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes`. Other catalog rules reject an ordering catalog, so use the default complete coverage for them. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
-
-To enforce primary-key and foreign-key column types, configure the
-`postgres-key-column-types` rule with a nonempty `allowedTypes` list and supply
-live evidence (`--connection-env` / `connectionEnv`) or `schemaCatalogPath`. Add
-`allowEnumTypes: true` only when enum keys are intentional. Exceptions use
-reasoned allow entries for the exact `constraint:<table>.<constraint>` target;
-stale targets are reported.
 
 When SQL searches schemas before `pg_temp`, request their complete relation-name
 inventories explicitly with repeated `--search-path-schema` options. Include
@@ -325,199 +207,52 @@ Generate the catalog with the role that executes the analyzed SQL. An absent
 was missing or the role lacked `USAGE`. If a required inventory is unavailable,
 retain the rule's conservative findings and regenerate with appropriate schema
 access rather than treating unavailable evidence as an empty schema. Schema
-inventories remain explicit opt-in. See [catalog options](https://github.com/jongleberry/no-mistakes/blob/main/docs/cli/postgres.md).
+inventories remain explicit opt-in. See catalog options.
 
 Generated catalogs also record the exact connected database in `currentDatabase`.
 Older catalogs omit that evidence, so database qualification stays conservative.
 
-To keep test SQL from changing shared PostgreSQL state, enable
-`postgres-no-test-state-mutation` with explicit `testGlobs`, optional
-`helperRoots`, and an executor `importSpecifier` (or inherit one from the
-selected project's `postgres` block). It bans schema DDL, `TRUNCATE`,
-`ALTER SYSTEM`, replication-role changes, and `pg_sleep` in executed test SQL.
-Move schema setup into migrations and inject a throwing executor for failure
-tests. See [test state mutation](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-no-test-state-mutation.md).
-For other statement policies, configure `postgres-sql-statement-policy` with
-`bannedStatements`, `bannedSettings`, or `bannedClauses`. Use
-`bannedClauses: [create-extension-version, drop-cascade]` to ban version pins
-and cascading drops. `sqlInclude` selects raw SQL files.
-See the [statement policy](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-sql-statement-policy.md).
+## Rule setup routing
 
-To catch cross-file SQL identifier registries and unbounded env/config/parameter
-sources, enable `postgres-no-mutable-sql-registry` and
-`postgres-no-unbounded-sql-identifier`. Inherit `importSpecifier` from
-`projects.<name>.postgres` instead of restating it on the rule. They use
-prepared import, value-flow, and embedded-SQL facts. Unknown provenance stays
-silent.
-See [mutable SQL registries](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-no-mutable-sql-registry.md)
-and [unbounded SQL identifiers](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-no-unbounded-sql-identifier.md).
-`postgres-sql-fragment-escape` reports cross-file writes, rebinds, and namespace
-escapes of exported trusted SQL const fragments and does not change the registry
-rule. See [SQL fragment escapes](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-sql-fragment-escape.md).
+Setup and low-effort behavior for each rule is in the matching file under `references/rules/`.
+Read it before configuring the rule.
 
-To ban SQL sleeps or another configured function family, enable
-`postgres-sql-shape-policy` with `bannedShapes: [banned-function-call]` and a
-nonempty `shapeOptions.bannedFunctionCall.functions` list. Calls in expressions,
-CTEs, subqueries, and recoverable PL/pgSQL bodies use the same prepared facts.
-Configure `trustedSqlTags` for custom named SQL tag imports. See
-[shape policy](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-sql-shape-policy.md).
-
-To keep catalog-resolved UUID columns bare in WHERE, JOIN ON, and HAVING, use
-`postgres-no-transformed-uuid-predicates` with `schemaCatalogPath`. It rejects
-column-side casts and functions while allowing parameter casts and precomputed
-bounds. Literal SQL supports `effort: low`; see the rule's
-[analysis contract](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-no-transformed-uuid-predicates.md#analysis).
-
-To review row identifiers stored in top-level JSON keys or unique fingerprint
-columns, configure the advisory
-[`postgres-json-relation-ids`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-json-relation-ids.md)
-rule. It is silent with no configured patterns; use `schemaCatalogPath` when
-you configure `keyColumnMap` or `fingerprintNamePattern`.
-
-For test files that must always run in CI, enable the ESLint/Oxlint
-`no-mistakes/test-no-skips` rule in explicit flat-config `files` globs.
-It checks Vitest/Playwright modifiers and bound Vitest context `skip()` calls;
-`allow` permits named exceptions such as `todo`. Same-file `.extend()` wrappers
-stay bound; `testModules` names Playwright fixture modules whose exported
-`test` should be checked. See
-[the plugin options reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/eslint-plugin.md#test-no-skips). This is a
-single-file plugin rule, so invoke the configured linter rather than a
-`no-mistakes check` catalog scan.
-
-Enable ESLint/Oxlint `no-mistakes/vitest-timeout-cap` with explicit test and
-Vitest config/project `files` globs to cap defaults (`defaultMax`, `5000` ms)
-and test/hook/suite overrides (`overrideMax`, `30000` ms). Same-module numeric
-constants resolve; `unknownValues: "finding"` reports unresolved values.
-See [plugin options](https://github.com/jongleberry/no-mistakes/blob/main/docs/eslint-plugin.md#vitest-timeout-cap).
-This file-specific capability uses the configured linter rather than a
-repository catalog scan.
-
-For `github-actions-max-inline-script-lines`, `maxLines` (default 10) counts non-blank
-body lines, joining backslash continuations, in workflow/composite `run` and `actions/github-script` scripts.
-Move oversized scripts into files and invoke them; see the
-[rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-max-inline-script-lines.md).
-
-For `github-actions-cache-setup-policy`, configure action families and literal
-paths with ordered `keyPattern` templates, or set per-family `setup` deadline
-caps. [Rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-cache-setup-policy.md)
-
-For `github-actions-cache-key-policy`, list each portable cache path with its lockfile and
-required key fragments such as `runner.os`, or list paths to ban entirely in `forbiddenPaths`
-(with optional `forbiddenPathsMessage`). `rejectRestoreKeys` defaults to true and
-`allowHashFiles` defaults to false. Set `forbidBroadHashFiles: true` to report broad literal
-patterns in `key` and `restore-keys` on configured `actions/cache` steps (`setup-*`
-`cache-dependency-path` and other actions are out of scope), and list intentional arguments
-exactly in `allowedHashFilesPatterns`. A glob such as `**/widgets.lock` is allowed for the
-basename of any configured cache's lockfile. `matrix.os` and `${{ 'runner.os' }}` do not satisfy
-`runner.os`. The output named by the key must be a hash of the lockfile. The checksum command
-must name that lockfile in the same simple command. A redirect after the closing `}` or `)` of
-a brace group or parenthesized command applies to every command in the group that does not already redirect
-standard output. `{ echo "digest=$digest"; } >& "$GITHUB_OUTPUT"` and
-`{ echo "digest=$digest"; } &> "$GITHUB_OUTPUT"` count. Bash `{fd}>` and `{fd}>>` redirect an
-allocated descriptor. A command with one of those redirects can still inherit the group's
-standard output. `>&$fd` and numeric-fd duplications such as `>&3` are judged as before. A group with no redirect, or a redirect to another file, does not count.
-The redirect is fixed before the body runs. Assignments inside a parenthesized command do not
-affect later commands. A command after `;` on the same line is separate. A `;` inside a
-nested group stays in that group. The closing `)` may share a line with the last command,
-while `}` must be its own command. A later pipe discards
-the group unless standard output is redirected to a file first. A pipe inside `$(...)` or
-backticks stays in that substitution, and a standard-error redirect does not write the digest.
-The last standard-output redirect is the destination. A digit run is a descriptor only as its
-own word. `>=` sends standard output to a file named `=`. An unquoted heredoc counts only when
-the command's last standard-output redirect, or the group's, is the output file.
-A standalone `&` splits commands; an `&` in
-`2>&1`, `>&2`, `&>`, `&>>`, or `<&` does not. A digit prefix and a quoted suffix are one word,
-so `>&1"widgets.lock"` is the file `1widgets.lock`, not fd 1. A command ending in `&`, `>&`, `&>`, `2>&`, or `>`
-has no redirect target, so that ending does not hide the lockfile. Reassignment
-drops the proof unless the whole new value is a parameter expansion of that same variable.
-Mixing that expansion with other text drops the proof. A `>`, `>>`, or non-numeric `>&` redirect
-is required. `>&2`, `>& 2`, and `2>&1` are not writes. Single quotes do not expand. A suffix on the redirect word is part of the
-filename, an escaped `$` is literal, and empty quotes do not make a single-quoted `$OUT`
-expand. Joining `"$"` to a name is not an expansion. A local
-composite `uses: ./...` counts when its declared output reads that proof. See the
-[rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-cache-key-policy.md).
-
-Use `test-no-retries` and `playwright-no-serial` through `no-mistakes check --root <root>
---format json` to detect flaky-test workarounds. Set `testCommands` to the literal
-command prefixes that identify tests in workflow scripts. Document a deliberate
-exception in `allowlist` with a `path` or `project` and a `reason`. See the
-[retry rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/test-no-retries.md)
-and [serial rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/playwright-no-serial.md).
-
-For `test-fixture-size-cap`, set `threshold` to cap literal `Array.from` lengths
-and single-argument `Array` and `new Array` lengths in `scopes.tests` and
-`scopes.helpers`. `eachCalls` defaults to `[]`. When it lists a callee, numeric
-elements are cardinalities for scale or size tables. `eachTableMode` defaults
-to `per-element`. Use `all-elements` to report once for a flat numeric array or
-an array of all-numeric row tuples when it contains at least one numeric cell
-and every cell is a non-exempt integer greater than the threshold. Holes are
-skipped. Omitting `threshold` reports nothing. See the
-[rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/test-fixture-size-cap.md).
-
-Enable `queue-no-enqueue-in-transaction` in `check` to report independently
-durable publishes in inline transaction callbacks or while transaction
-handles are live. Declare module exports under `transactions` for callback APIs,
-with a zero-based `callbackArgument`, and under `beginTransactions` for
-scoped handles. Declare the independently durable APIs under `publishers`. See
-[the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/queue-no-enqueue-in-transaction.md).
-
-Enable `postgres-held-client-imported-calls` in `check` to report imported
-repository helpers that query or connect on a held node-postgres pool inside a
-configured transaction callback. Declare transaction callbacks under
-`transactionHelpers` (`module`, `export`, `poolArgument`, `callbackArgument`)
-and optional `extraModules`. See
-[the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-held-client-imported-calls.md).
-
-For `vite-optimize-deps-nested-imports`, set required `configFiles` and `packages`.
-Optional `includeSources` reads a static `parent > child` array from a named export,
-including an `as const` or `satisfies` wrapper and `export { name }` of a top-level
-const. A subpath import matches that
-exact specifier. A Node built-in still matches by package name.
-Optional `ignorePackages` skips uncovered imports of those package names. A chain
-`a > b > c` is checked one step at a time. See the
-[rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/vite-optimize-deps-nested-imports.md).
-
-Use `postgres-column-check-constraints` with live evidence or a catalog path
-and explicit column globs, integer types, and `require: non-negative` to check
-schema lower bounds. Use application-level `severity: advisory` for adoption;
-the default error severity enforces failures. Exceptions need an exact
-`table.column` and reason. See
-[the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-column-check-constraints.md).
-
-Use `postgres-polymorphic-target` with live evidence or a catalog path to flag
-`<x>_type` / `<x>_id` (or configured `typeSuffix` / `idSuffix`) column pairs
-whose id column lacks a foreign key. Exceptions need an exact `table.column`
-and reason. See
-[the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-polymorphic-target.md).
-
-Use `postgres-relational-storage` with live evidence or a catalog path to flag
-unknown column types, `uuid[]` columns, UUID or encoded-id columns without a
-foreign key, and `json` / `jsonb` columns that have not been reviewed.
-Exceptions need an exact `column:<table>.<column>` object and a reason. See
-[the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-relational-storage.md).
-
-Use `postgres-materialized-view-shape` to require refresh and read indexes and
-bounded base-table reads. Adopt with application-level `severity: advisory`;
-the default severity is `error`. See the catalog configuration and examples in
-[PostgreSQL source analysis](references/postgres-source.md).
-
-For catalog-backed grouping review, configure
-[`postgres-grouping-not-aggregation`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/postgres-grouping-not-aggregation.md)
-and run `no-mistakes check --root <root> --format json`. Read `advisories` and
-filter their `target` by the five shape codes. No catalog means no findings.
-The rule is always advisory; use normal source disable directives for measured
-exceptions and async `check()` / `analyzeProject()` for repeated in-process work.
-
-For `github-actions-pinned-hash`, enable `options.images: true` to require
-SHA-256 digests on service images, job containers, and `docker://` action
-steps. Expression-valued images follow `unanalyzable`. See the
-[rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-pinned-hash.md).
-
-For `github-actions-download-integrity`, use `shellSourceInclude` root-relative
-globs to opt into Git-tracked shell-source scanning and `strictSequencing: true` to require
-a checksum after each payload and before the next unrelated download. Literal
-step `env` URL bindings resolve at max effort, as do independent uppercase
-assignments and partly literal URL values with a fixed host. Use
-`skipAnnotationScope: line` for one-line exceptions; the default remains
-whole-step / whole-selected-file. See the
-[rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-download-integrity.md).
+- [`test-no-unmocked-dynamic-imports`](references/rules/test-no-unmocked-dynamic-imports.md)
+- [`playwright-unique-test-ids`](references/rules/playwright-unique-test-ids.md) (also `playwright-coverage`)
+- [`playwright-unique-html-ids`](references/rules/playwright-unique-html-ids.md)
+- [`nextjs-no-caching`](references/rules/nextjs-no-caching.md)
+- [`require-storybook-stories`](references/rules/require-storybook-stories.md)
+- [`postgres-no-offset`](references/rules/postgres-no-offset.md)
+- [`postgres-no-test-state-mutation`](references/rules/postgres-no-test-state-mutation.md)
+- [`postgres-explicit-columns`](references/rules/postgres-explicit-columns.md) (also `postgres-required-predicates`)
+- [`github-actions-job-timeouts`](references/rules/github-actions-job-timeouts.md)
+- [`github-actions-checkout-credentials`](references/rules/github-actions-checkout-credentials.md)
+- [`bash-empty-array-nounset`](references/rules/bash-empty-array-nounset.md) (also `zsh-readonly-parameter`)
+- [`shellcheck-runner`](references/rules/shellcheck-runner.md)
+- [`unconstructed-error-class`](references/rules/unconstructed-error-class.md)
+- [`version-pin-consistency`](references/rules/version-pin-consistency.md)
+- [`github-actions-script-expressions`](references/rules/github-actions-script-expressions.md)
+- [`postgres-statement-executors`](references/rules/postgres-statement-executors.md): Rust SQLx and Python psycopg executor setup
+- [`postgres-key-column-types`](references/rules/postgres-key-column-types.md)
+- [`postgres-sql-statement-policy`](references/rules/postgres-sql-statement-policy.md)
+- [`postgres-no-mutable-sql-registry`](references/rules/postgres-no-mutable-sql-registry.md) (also `postgres-no-unbounded-sql-identifier`, `postgres-sql-fragment-escape`)
+- [`postgres-sql-shape-policy`](references/rules/postgres-sql-shape-policy.md)
+- [`postgres-no-transformed-uuid-predicates`](references/rules/postgres-no-transformed-uuid-predicates.md)
+- [`postgres-json-relation-ids`](references/rules/postgres-json-relation-ids.md)
+- [`test-no-skips`](references/rules/test-no-skips.md)
+- [`vitest-timeout-cap`](references/rules/vitest-timeout-cap.md)
+- [`github-actions-max-inline-script-lines`](references/rules/github-actions-max-inline-script-lines.md)
+- [`github-actions-cache-setup-policy`](references/rules/github-actions-cache-setup-policy.md)
+- [`github-actions-cache-key-policy`](references/rules/github-actions-cache-key-policy.md)
+- [`test-no-retries`](references/rules/test-no-retries.md) (also `playwright-no-serial`)
+- [`test-fixture-size-cap`](references/rules/test-fixture-size-cap.md)
+- [`queue-no-enqueue-in-transaction`](references/rules/queue-no-enqueue-in-transaction.md)
+- [`postgres-held-client-imported-calls`](references/rules/postgres-held-client-imported-calls.md)
+- [`vite-optimize-deps-nested-imports`](references/rules/vite-optimize-deps-nested-imports.md)
+- [`postgres-column-check-constraints`](references/rules/postgres-column-check-constraints.md)
+- [`postgres-polymorphic-target`](references/rules/postgres-polymorphic-target.md)
+- [`postgres-relational-storage`](references/rules/postgres-relational-storage.md)
+- [`postgres-materialized-view-shape`](references/rules/postgres-materialized-view-shape.md)
+- [`postgres-grouping-not-aggregation`](references/rules/postgres-grouping-not-aggregation.md)
+- [`github-actions-pinned-hash`](references/rules/github-actions-pinned-hash.md)
+- [`github-actions-download-integrity`](references/rules/github-actions-download-integrity.md)

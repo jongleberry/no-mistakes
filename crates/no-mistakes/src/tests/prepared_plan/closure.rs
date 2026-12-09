@@ -120,11 +120,13 @@ fn build_scoped_graph(
                 &fact_context,
                 &discovery_lookup,
                 &resolver,
-                &explicit_set,
-                &mut included_set,
-                &mut final_files,
-                &mut closure_count,
-                frontier,
+                super::closure_facts::ClosureWave {
+                    explicit_set: &explicit_set,
+                    included_set: &mut included_set,
+                    final_files: &mut final_files,
+                    closure_count: &mut closure_count,
+                    frontier,
+                },
             );
             Ok(ScopedFacts {
                 graph_files: build_final_graph_files(request, final_files),

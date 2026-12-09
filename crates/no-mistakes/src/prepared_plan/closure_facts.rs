@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::closure_edges::advance_frontier;
 use super::PreparedTestPlanRequest;
 use crate::codebase::dependencies::extract::is_indexable;
@@ -10,22 +9,29 @@ use crate::codebase::ts_source::facts::{
 use crate::fx::PathSet;
 use std::path::PathBuf;
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "wave closure collection shares the prepared resolver, discovery lookup, and closure counters"
-)]
+pub(super) struct ClosureWave<'a> {
+    pub(super) explicit_set: &'a PathSet,
+    pub(super) included_set: &'a mut PathSet,
+    pub(super) final_files: &'a mut Vec<PathBuf>,
+    pub(super) closure_count: &'a mut usize,
+    pub(super) frontier: Vec<PathBuf>,
+}
+
 pub(super) fn collect_ts_closure_facts(
     request: &PreparedTestPlanRequest,
     fact_plan: TsFactPlan,
     fact_context: &TsFactContext,
     discovery_lookup: &GraphFiles,
     resolver: &ScopedImportResolver<'_>,
-    explicit_set: &PathSet,
-    included_set: &mut PathSet,
-    final_files: &mut Vec<PathBuf>,
-    closure_count: &mut usize,
-    mut frontier: Vec<PathBuf>,
+    wave: ClosureWave<'_>,
 ) -> Box<dyn TsFactLookup> {
+    let ClosureWave {
+        explicit_set,
+        included_set,
+        final_files,
+        closure_count,
+        mut frontier,
+    } = wave;
     let mut ts_facts = request.prepared_test_projects.graph_facts().clone();
     let indexable_seeds = request
         .seed_inventory
@@ -74,3 +80,7 @@ pub(super) fn collect_ts_closure_facts(
     }
     Box::new(ts_facts)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "closure_facts_tests.rs"]
+mod tests;

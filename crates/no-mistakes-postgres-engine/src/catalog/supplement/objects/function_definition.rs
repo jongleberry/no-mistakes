@@ -1,7 +1,7 @@
 use no_mistakes_postgres_sql::idents::ident_key;
 use sqlparser::ast::{
-    ArrayElemTypeDef, CreateFunctionBody, DataType, Expr, FunctionReturnType, ObjectName,
-    Statement, Value,
+    ArgMode, ArrayElemTypeDef, CreateFunctionBody, DataType, Expr, FunctionReturnType, Ident,
+    ObjectName, ObjectNamePart, Statement, Value,
 };
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 
@@ -31,6 +31,9 @@ fn canonical_definition(definition: &str, schema: &str) -> String {
         return definition.trim().to_string();
     };
     function.name = ObjectName(vec![]);
+    if let Some(language) = function.language.as_mut() {
+        normalize_ident(language);
+    }
     normalize_signature_types(function, schema);
     normalize_body(function.function_body.as_mut());
     function.or_replace = false;
@@ -41,6 +44,12 @@ fn canonical_definition(definition: &str, schema: &str) -> String {
 fn normalize_signature_types(function: &mut sqlparser::ast::CreateFunction, schema: &str) {
     if let Some(args) = function.args.as_mut() {
         for arg in args {
+            if arg.mode == Some(ArgMode::In) {
+                arg.mode = None;
+            }
+            if let Some(name) = arg.name.as_mut() {
+                normalize_ident(name);
+            }
             normalize_type(&mut arg.data_type, schema);
         }
     }
@@ -53,7 +62,17 @@ fn normalize_signature_types(function: &mut sqlparser::ast::CreateFunction, sche
 
 fn normalize_type(data_type: &mut DataType, schema: &str) {
     match data_type {
-        DataType::Custom(name, _) => strip_schema(name, schema),
+        DataType::Int2(length) => *data_type = DataType::SmallInt(*length),
+        DataType::Int(length) | DataType::Int4(length) => *data_type = DataType::Integer(*length),
+        DataType::Int8(length) => *data_type = DataType::BigInt(*length),
+        DataType::Bool => *data_type = DataType::Boolean,
+        _ => {}
+    }
+    match data_type {
+        DataType::Custom(name, _) => {
+            normalize_object_name(name);
+            strip_schema(name, schema);
+        }
         DataType::Array(ArrayElemTypeDef::AngleBracket(inner))
         | DataType::Array(ArrayElemTypeDef::SquareBracket(inner, _))
         | DataType::Array(ArrayElemTypeDef::Parenthesis(inner))
@@ -65,6 +84,20 @@ fn normalize_type(data_type: &mut DataType, schema: &str) {
             }
         }
         _ => {}
+    }
+}
+
+fn normalize_object_name(name: &mut ObjectName) {
+    for part in &mut name.0 {
+        if let ObjectNamePart::Identifier(ident) = part {
+            normalize_ident(ident);
+        }
+    }
+}
+
+fn normalize_ident(ident: &mut Ident) {
+    if ident.quote_style.is_none() {
+        ident.value = ident.value.to_ascii_lowercase();
     }
 }
 

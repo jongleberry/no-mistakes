@@ -29,3 +29,96 @@ fn builtin_and_application_types_with_the_same_name_stay_distinct_overloads() {
     let catalog = result.project(CatalogTreatment::Sql).unwrap();
     assert_eq!(catalog.functions().count(), 2);
 }
+
+#[test]
+fn generated_definition_spellings_and_omitted_returns_set_match() {
+    let sql = "CREATE FUNCTION normalize_case(IN X int) RETURNS int LANGUAGE SQL IMMUTABLE AS $$ SELECT 1 $$;";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "functions": {
+                "normalize_case(x integer)": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.normalize_case(x integer)\n RETURNS integer\n LANGUAGE sql\n IMMUTABLE\nAS $function$ SELECT 1 $function$"
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+}
+
+#[test]
+fn explicit_returns_set_metadata_still_conflicts() {
+    let sql = "CREATE FUNCTION many_rows() RETURNS SETOF integer LANGUAGE sql AS $$ SELECT 1 $$;";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "functions": {
+                "many_rows()": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.many_rows()\n RETURNS SETOF integer\n LANGUAGE sql\nAS $function$ SELECT 1 $function$",
+                    "returnsSet": false
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(result.conflicts.iter().any(|conflict| {
+        conflict.object == "function:public.many_rows()" && conflict.field == "returnsSet"
+    }));
+}
+
+#[test]
+fn postgres_type_alias_spellings_match_generated_definitions() {
+    for (input, output) in [
+        ("int2", "smallint"),
+        ("int4", "integer"),
+        ("int8", "bigint"),
+        ("bool", "boolean"),
+    ] {
+        assert_type_spelling_matches(input, output);
+    }
+}
+
+fn assert_type_spelling_matches(input: &str, output: &str) {
+    let name = format!("type_{input}");
+    let sql = format!(
+        "CREATE FUNCTION {name}(x {input}) RETURNS {input} LANGUAGE sql AS $$ SELECT NULL $$;"
+    );
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let mut functions = serde_json::Map::new();
+    functions.insert(
+        format!("{name}(x {output})"),
+        serde_json::json!({
+            "definition": format!("CREATE OR REPLACE FUNCTION public.{name}(x {output})\n RETURNS {output}\n LANGUAGE sql\nAS $function$ SELECT NULL $function$")
+        }),
+    );
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "functions": functions
+        }),
+    )
+    .unwrap();
+    assert!(
+        result.conflicts.is_empty(),
+        "{input}: {:?}",
+        result.conflicts
+    );
+}

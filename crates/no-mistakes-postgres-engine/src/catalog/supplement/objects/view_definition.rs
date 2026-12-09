@@ -1,8 +1,9 @@
 use no_mistakes_postgres_sql::{
-    erased_visit::VisitErased, erased_visit_fn, idents::ident_key, SchemaState,
+    erased_visit::VisitErased, erased_visit_fn, erased_visit_mut::VisitMutErased,
+    idents::ident_key, SchemaState,
 };
 use sqlparser::{
-    ast::{Query, Statement, Visitor},
+    ast::{Expr, Query, SetExpr, Statement, TableFactor, Visitor, VisitorMut},
     dialect::PostgreSqlDialect,
     parser::Parser,
 };
@@ -46,6 +47,7 @@ impl Canonical {
         };
         let cte_names = cte_names(&statements);
         strip_schema_relations(&mut statements, schema, &cte_names);
+        normalize_single_source_columns(&mut statements);
         let exact = statements[0].to_string();
         let mut stripped = statements.clone();
         let enum_literal_casts =
@@ -89,6 +91,77 @@ fn cte_names(statements: &[Statement]) -> BTreeSet<String> {
         let _: ControlFlow<()> = statement.visit_erased(&mut names);
     }
     names.0
+}
+
+fn normalize_single_source_columns(statements: &mut [Statement]) {
+    struct Columns {
+        sources: Vec<Option<String>>,
+    }
+
+    impl Columns {
+        fn source(query: &Query) -> Option<String> {
+            let SetExpr::Select(select) = query.body.as_ref() else {
+                return None;
+            };
+            let [source] = select.from.as_slice() else {
+                return None;
+            };
+            if !source.joins.is_empty() {
+                return None;
+            }
+            let TableFactor::Table { name, alias, .. } = &source.relation else {
+                return None;
+            };
+            alias
+                .as_ref()
+                .map(|alias| ident_key(&alias.name))
+                .or_else(|| {
+                    name.0
+                        .last()
+                        .and_then(|part| part.as_ident())
+                        .map(ident_key)
+                })
+        }
+    }
+
+    impl VisitorMut for Columns {
+        type Break = ();
+
+        fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
+            self.sources.push(Self::source(query));
+            ControlFlow::Continue(())
+        }
+
+        fn post_visit_query(&mut self, _query: &mut Query) -> ControlFlow<()> {
+            self.sources.pop();
+            ControlFlow::Continue(())
+        }
+
+        fn post_visit_expr(&mut self, expr: &mut Expr) -> ControlFlow<()> {
+            let Some(source) = self.sources.last().and_then(Option::as_ref).cloned() else {
+                return ControlFlow::Continue(());
+            };
+            let column = match expr {
+                Expr::CompoundIdentifier(parts)
+                    if parts.len() == 2
+                        && ident_key(&parts[0]) == source
+                        && ident_key(&parts[1]) != source =>
+                {
+                    Some(parts[1].clone())
+                }
+                _ => None,
+            };
+            if let Some(column) = column {
+                *expr = Expr::Identifier(column);
+            }
+            ControlFlow::Continue(())
+        }
+    }
+
+    let mut columns = Columns { sources: vec![] };
+    for statement in statements {
+        let _: ControlFlow<()> = statement.visit_mut_erased(&mut columns);
+    }
 }
 
 fn strip_schema_relations(

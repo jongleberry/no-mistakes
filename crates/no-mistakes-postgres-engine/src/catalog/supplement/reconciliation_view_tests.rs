@@ -132,3 +132,62 @@ fn comparison_evidence_matches_generated_enum_literal_casts() {
         result.conflicts
     );
 }
+
+#[test]
+fn single_source_column_qualifier_spelling_matches() {
+    let sql = "CREATE TABLE jobs (id bigint);
+        CREATE VIEW job_ids AS SELECT jobs.id FROM jobs;";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "views": {
+                "job_ids": {
+                    "materialized": false,
+                    "definition": " SELECT id FROM jobs"
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(
+        !result.conflicts.iter().any(|conflict| {
+            conflict.object == "view:public.job_ids" && conflict.field == "definition"
+        }),
+        "{:?}",
+        result.conflicts
+    );
+}
+
+#[test]
+fn joined_column_qualifiers_still_conflict() {
+    let sql = "CREATE TABLE jobs (id bigint, account_id bigint);
+        CREATE TABLE accounts (id bigint);
+        CREATE VIEW joined_ids AS SELECT jobs.id FROM jobs JOIN accounts ON accounts.id = jobs.account_id;";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "views": {
+                "joined_ids": {
+                    "materialized": false,
+                    "definition": " SELECT id FROM jobs JOIN accounts ON accounts.id = jobs.account_id"
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(result.conflicts.iter().any(|conflict| {
+        conflict.object == "view:public.joined_ids" && conflict.field == "definition"
+    }));
+}

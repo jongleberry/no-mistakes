@@ -2,7 +2,8 @@ use super::super::table::Comparison;
 use super::super::CatalogConflict;
 use super::{function_definition::FunctionDefinition, ObjectOverlay};
 use crate::catalog::from_state::{format_data_type, format_relation_key};
-use crate::catalog::snapshot::Snapshot;
+use crate::catalog::function::function_from_definition;
+use crate::catalog::snapshot::{Snapshot, SnapshotFunction};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaFunction, SchemaFunctionKey, SchemaState,
 };
@@ -57,8 +58,8 @@ pub(super) fn reconcile(
                 None,
                 &function.provenance,
                 "returnsSet",
-                &baseline.returns_set,
-                &candidate.returns_set,
+                &resolved_returns_set(&snapshot_key, baseline, scope),
+                &resolved_returns_set(&observed_key, candidate, scope),
             );
         }
         if start != context.conflicts_len() {
@@ -71,6 +72,23 @@ pub(super) fn reconcile(
 mod identity;
 
 use identity::{identity_key, take_candidate};
+
+fn resolved_returns_set(
+    key: &str,
+    function: &SnapshotFunction,
+    schema: Option<&str>,
+) -> Option<bool> {
+    let parsed = function_from_definition(key, &function.definition);
+    function.returns_set.or_else(|| {
+        crate::catalog::function_cardinality::resolve(
+            None,
+            &function.definition,
+            &parsed.name,
+            &parsed.return_contract,
+            schema,
+        )
+    })
+}
 
 fn snapshot_key(
     key: &SchemaFunctionKey,

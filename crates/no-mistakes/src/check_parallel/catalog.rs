@@ -2,7 +2,9 @@ use super::{run_domain_checks, DomainCheckInputs, DomainResults};
 use crate::check_runner::AnalysisOptions;
 use crate::check_tasks::CheckTask;
 use anyhow::Result;
-use no_mistakes::codebase::postgres::{catalog_checks, CatalogCheckInputs, CatalogCheckRequest};
+use no_mistakes::codebase::postgres::{
+    catalog_checks, CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest,
+};
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::config::v2::NoMistakesConfig;
 
@@ -84,8 +86,16 @@ fn append_alternate(
             return;
         }
     };
-    merge_findings(&mut primary_task.findings, alternate.findings, config);
-    merge_findings(&mut primary_task.advisories, alternate.advisories, config);
+    CatalogCheckProjection::merge_alternate_findings(
+        &mut primary_task.findings,
+        alternate.findings,
+        config,
+    );
+    CatalogCheckProjection::merge_alternate_findings(
+        &mut primary_task.advisories,
+        alternate.advisories,
+        config,
+    );
     primary_task
         .suppression_sources
         .extend(alternate.suppression_sources);
@@ -104,29 +114,6 @@ fn append_alternate(
                 .join("\n"),
         );
     }
-}
-
-fn merge_findings(
-    primary: &mut Vec<RuleFinding>,
-    mut alternate: Vec<RuleFinding>,
-    config: &NoMistakesConfig,
-) {
-    let observed: std::collections::BTreeSet<_> = alternate.iter().collect();
-    let shared: std::collections::BTreeSet<_> = primary
-        .iter()
-        .filter(|finding| observed.contains(finding))
-        .cloned()
-        .collect();
-    alternate.retain(|finding| !shared.contains(finding));
-    for finding in primary.iter_mut() {
-        if config.rule_configured(&finding.rule) && !shared.contains(finding) {
-            finding.message.insert_str(0, "[sql] ");
-        }
-    }
-    for finding in &mut alternate {
-        finding.message.insert_str(0, "[database] ");
-    }
-    primary.extend(alternate);
 }
 
 #[cfg(test)]

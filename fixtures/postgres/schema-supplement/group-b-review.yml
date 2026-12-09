@@ -1,0 +1,10 @@
+version: 2
+postgresCatalog:
+  sqlInclude: [group-b-review.sql]
+  conflicts: warn
+  conflictTreatment: both
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository
+    options:
+      schemaCatalogPath: group-b-review.json

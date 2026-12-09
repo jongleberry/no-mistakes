@@ -229,9 +229,18 @@ fn postgres_lock_written_rows_share_key_updates_check_json_snapshot() {
         &[
             ("catalog", "key-share-key-writes", "share-key-writes.yml"),
             ("no_catalog", "key-share-key-writes", "share-advise.yml"),
+            (
+                "migration",
+                "key-share-key-writes",
+                "share-key-writes-migration.yml",
+            ),
         ],
     );
-    for (case, expected) in [("catalog", &[5, 23, 35, 41][..]), ("no_catalog", &[41][..])] {
+    for (case, expected) in [
+        ("catalog", &[5, 23, 35, 41][..]),
+        ("no_catalog", &[41][..]),
+        ("migration", &[5, 23, 35, 41][..]),
+    ] {
         let report = &reports[case]["report"];
         assert_eq!(
             lines(report, "advisories", "share-lock-then-write"),

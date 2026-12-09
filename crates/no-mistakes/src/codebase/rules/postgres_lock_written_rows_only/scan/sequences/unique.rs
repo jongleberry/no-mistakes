@@ -19,7 +19,7 @@ pub(super) fn key(
     CatalogInvalidations::for_lock(context, call, Some(relation), unresolved).is_some_and(
         |catalog| {
             super::super::has_schema_proofs(catalog)
-                && catalog.columns_pin_one_row_for_scan(
+                && catalog.columns_pin_one_row_for_lock(
                     relation,
                     std::slice::from_ref(column),
                     true,

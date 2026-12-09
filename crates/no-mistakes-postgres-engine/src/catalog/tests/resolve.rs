@@ -32,6 +32,7 @@ fn catalog() -> SchemaCatalog {
         ArbiterTable {
             bounded_indexes: Vec::new(),
             static_unique_keys: Vec::new(),
+            migration_lock_keys: Vec::new(),
             indexes: vec![
                 index("users_id_key", &["id"], true),
                 index("users_email_index", &["email"], true),
@@ -51,6 +52,7 @@ fn catalog() -> SchemaCatalog {
         ArbiterTable {
             bounded_indexes: Vec::new(),
             static_unique_keys: Vec::new(),
+            migration_lock_keys: Vec::new(),
             indexes: vec![CanonicalIndex {
                 ordering_supported: true,
                 predicate: Some("is_live".to_owned()),

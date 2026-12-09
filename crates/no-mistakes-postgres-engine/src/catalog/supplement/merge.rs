@@ -182,14 +182,14 @@ pub(super) fn merge(
         &observed_coverage,
         scope.as_deref(),
     );
-    let sql_schema = result.sql.schema.clone();
-    super::coverage_state::SupplementCoverage::finish_opaque(
-        state,
-        &mut result,
-        sql_schema.as_deref(),
-    );
+    finish_opaque(state, &mut result);
     result.sql.coverage = super::coverage::level(&result.complete_categories);
     result.database_conflicts.coverage =
         super::coverage::level(&result.database_complete_categories);
     Ok(result)
+}
+
+fn finish_opaque(state: &SchemaState, result: &mut CatalogSupplement) {
+    let schema = result.sql.schema.clone();
+    super::coverage_state::SupplementCoverage::finish_opaque(state, result, schema.as_deref());
 }

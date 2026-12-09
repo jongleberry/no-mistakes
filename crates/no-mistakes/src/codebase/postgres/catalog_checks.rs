@@ -16,6 +16,7 @@ use std::{
 
 mod bind;
 mod cache;
+mod findings;
 mod project;
 mod report;
 use cache::Projections;

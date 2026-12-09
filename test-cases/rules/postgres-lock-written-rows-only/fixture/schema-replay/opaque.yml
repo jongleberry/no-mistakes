@@ -7,6 +7,9 @@ rules:
     include: [migrations/*.sql]
     options:
       schemaCatalogPath: excluded.json
+      allow:
+        - object: table:public.subscriptions
+          reason: Trigger management is temporarily delegated to the service.
       requirements:
         - column: updated_at
           function: touch_timestamp

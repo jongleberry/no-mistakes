@@ -1,0 +1,48 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": { "mood": { "values": ["calm", "busy"] } },
+  "functions": {
+    "rank_mood(value mood)": { "definition": "CREATE FUNCTION public.rank_mood(value mood) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;" },
+    "other_rank()": { "definition": "CREATE FUNCTION public.other_rank() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;" }
+  },
+  "tables": {
+    "entries": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "score": { "dataType": "integer", "ordinalPosition": 2 },
+        "label": { "dataType": "text", "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "indexes": {
+        "entries_pkey": {
+          "accessMethod": "btree", "unique": true, "primary": true,
+          "constraintBacked": true, "immediate": true, "valid": true, "ready": true,
+          "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "entries_score_idx": {
+          "accessMethod": "btree", "immediate": true, "valid": false, "ready": false,
+          "keys": [{ "column": "score", "expression": "score" }]
+        },
+        "entries_label_idx": {
+          "accessMethod": "btree", "unique": true, "immediate": true, "valid": true, "ready": true,
+          "keys": [{ "column": "label", "expression": "label" }]
+        }
+      }
+    }
+  },
+  "views": {
+    "scoreboard": {
+      "materialized": true,
+      "definition": "SELECT id, score FROM entries WHERE score >= 20",
+      "indexes": {
+        "scoreboard_id_idx": {
+          "accessMethod": "btree", "unique": true, "immediate": true, "valid": false, "ready": false,
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    }
+  }
+}

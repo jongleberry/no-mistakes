@@ -35,7 +35,7 @@ pub(crate) fn check_prepared_schema_rule(
     all_files: &[PathBuf],
     sources: &Arc<SourceStore>,
     rule_id: &str,
-    check: impl FnOnce(
+    check: impl Fn(
         &Path,
         &NoMistakesConfig,
         &[PathBuf],
@@ -56,7 +56,7 @@ pub(crate) fn check_prepared_sql_rule(
     all_files: &[PathBuf],
     sources: &Arc<SourceStore>,
     rule_id: &str,
-    check: impl FnOnce(
+    check: impl Fn(
         &Path,
         &NoMistakesConfig,
         &[PathBuf],

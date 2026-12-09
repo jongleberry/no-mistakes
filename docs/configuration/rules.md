@@ -312,10 +312,13 @@ See
 [finite unique-key domains](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements.md#finite-unique-key-domains).
 
 [`postgres-materialized-view-shape`](../rules/postgres-materialized-view-shape.md),
-`postgres-duplicate-function-body`, `postgres-column-requires-trigger`, and
-`postgres-lock-written-rows-only` use migration SQL selected by rule, project,
-or repository `sqlInclude`. The optional `schemaCatalogPath` supplies saved
-evidence. Set `severity: advisory` on the materialized-view rule for a non-failing
+`postgres-duplicate-function-body`, and `postgres-column-requires-trigger` use
+migration SQL selected by rule, project, or repository `sqlInclude`.
+`postgres-lock-written-rows-only` reads migrations from project PostgreSQL
+`sqlInclude` or `postgresCatalog.sqlInclude`. Its repository-scoped
+`options.sqlInclude` selects SQL files for the trigger-function lock check.
+The optional `schemaCatalogPath` supplies saved evidence. Set
+`severity: advisory` on the materialized-view rule for a non-failing
 rollout. That rule checks for a
 concurrent-refresh unique index and `minAdditionalIndexes` other indexes
 (default `1`). `windowFunctions` defaults to `[]`; `allowBaseTables` defaults

@@ -97,6 +97,7 @@ impl Projections {
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
         report_partial_for_evidence(self.evidence[key], rule, reports);
         super::report::lock_evidence(&self.primary[key], rule, reports);
+        super::report::view_evidence(reports, &self.primary[key], rule);
     }
 
     pub(super) fn report_alternate_partial_evidence(
@@ -107,6 +108,7 @@ impl Projections {
     ) {
         report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
         super::report::lock_evidence(&self.alternate[key], rule, reports);
+        super::report::view_evidence(reports, &self.alternate[key], rule);
     }
 
     pub(super) fn has_alternate(&self, key: &str) -> bool {

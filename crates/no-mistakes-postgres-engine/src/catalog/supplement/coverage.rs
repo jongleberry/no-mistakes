@@ -160,17 +160,15 @@ pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snap
             if relation.row_security_provenance.is_none() {
                 table.row_security = None;
             }
-        }
-    }
-    for table in snapshot.tables.values_mut() {
-        for index in table.indexes.values_mut() {
-            withhold_index_state(index);
-            index.static_uniqueness = index.constraint_backed;
-        }
-    }
-    for view in snapshot.views.values_mut() {
-        if let Some(indexes) = &mut view.indexes {
-            for index in indexes.values_mut() {
+            for (name, source) in &relation.indexes {
+                let name = no_mistakes_postgres_sql::idents::pg_quote_ident(name);
+                let Some(index) = table.indexes.get_mut(&name) else {
+                    continue;
+                };
+                index.migration_ordering = relation.coverage.indexes.is_proven()
+                    && relation.coverage.columns.is_proven()
+                    && migration_ordering(source);
+                index.static_uniqueness = index.constraint_backed;
                 withhold_index_state(index);
             }
         }
@@ -183,6 +181,14 @@ pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snap
         }
     }
     snapshot
+}
+
+fn migration_ordering(index: &no_mistakes_postgres_sql::SchemaIndex) -> bool {
+    index.proven
+        && index.predicate.is_none()
+        && index.access_method.eq_ignore_ascii_case("btree")
+        && index.ast.as_ref().is_none_or(|ast| !ast.concurrently)
+        && index.keys.first().is_some_and(|key| key.ordering_supported)
 }
 
 pub(super) fn withhold_index_state(index: &mut SnapshotIndex) {

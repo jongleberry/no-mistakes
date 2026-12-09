@@ -63,6 +63,7 @@ pub(super) fn merge(
         known.live = supplied.live.or(known.live);
         known.static_uniqueness = false;
         known.state_unobserved = false;
+        known.migration_ordering = false;
         known.attached_partition = known.attached_partition.or(supplied.attached_partition);
         for (left, right) in known.keys.iter_mut().zip(&supplied.keys) {
             left.ordering_supported = right.ordering_supported.or(left.ordering_supported);
@@ -92,7 +93,11 @@ pub(super) fn merge(
     }
 }
 
-fn equivalent(index: &SchemaIndex, known: &SnapshotIndex, supplied: &SnapshotIndex) -> bool {
+pub(super) fn equivalent(
+    index: &SchemaIndex,
+    known: &SnapshotIndex,
+    supplied: &SnapshotIndex,
+) -> bool {
     known.access_method == supplied.access_method
         && known.unique == supplied.unique
         && known.primary == supplied.primary

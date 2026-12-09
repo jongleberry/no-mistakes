@@ -27,3 +27,5 @@ CREATE UNIQUE INDEX recent_account_audits_id ON recent_account_audits (id);
 
 -- no-mistakes-disable-next-line postgres-column-requires-trigger
 CREATE TABLE historical_subscriptions (id integer PRIMARY KEY, updated_at timestamptz);
+
+CREATE MATERIALIZED VIEW report_clock AS SELECT now() AS refreshed_at;

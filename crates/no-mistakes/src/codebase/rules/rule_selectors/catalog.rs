@@ -8,15 +8,20 @@ pub(super) fn application_requires_schema_catalog(
     rule: &RuleDef,
     files: &[PathBuf],
 ) -> bool {
+    use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
+
     let options = &rule.options;
     let path = options
         .get("schemaCatalogPath")
         .and_then(Value::as_str)
         .unwrap_or_default();
-    if crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
+    if catalog_rule_spec(&rule.rule).coverage == CatalogCoverageRequirement::MigrationObjects
         && crate::codebase::postgres::has_migration_scope(config, rule)
     {
-        return false;
+        let path = path.trim();
+        return !path.is_empty()
+            && super::super::path_filter::RulePathFilter::matches_path(root, config, rule, path)
+                .unwrap_or(false);
     }
     match rule.rule.as_str() {
         "postgres-redundant-index" => {

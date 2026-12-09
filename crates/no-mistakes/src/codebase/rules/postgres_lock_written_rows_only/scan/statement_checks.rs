@@ -90,7 +90,7 @@ fn proves_key(
     super::has_schema_proofs(catalog)
         && row_security_disabled(catalog, relation)
         && rows::upsert_lock_scope(only, Some(catalog), relation)
-        && catalog.columns_pin_one_row_for_scan(relation, std::slice::from_ref(&quoted), only)
+        && catalog.columns_pin_one_row_for_lock(relation, std::slice::from_ref(&quoted), only)
         && (!requires_non_null || catalog.column_is_not_null(relation, column))
 }
 

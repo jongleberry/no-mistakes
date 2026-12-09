@@ -19,6 +19,12 @@ export async function rewrite(id: number) {
 
 export async function rebuild() {
   const tx = await beginTransaction();
+  await tx.query("LOCK TABLE public.accounts IN SHARE MODE");
+  await tx.query("ALTER TABLE public.account_events ADD COLUMN note text");
+}
+
+export async function rebuildWithoutSchemaEvidence() {
+  const tx = await beginTransaction();
   await tx.query("LOCK TABLE accounts IN SHARE MODE");
-  await tx.query("ALTER TABLE account_events ADD COLUMN note text");
+  await tx.query("ALTER TABLE public.account_events ADD COLUMN note text");
 }

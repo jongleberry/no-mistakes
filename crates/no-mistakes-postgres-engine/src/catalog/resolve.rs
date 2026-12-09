@@ -157,7 +157,7 @@ impl SchemaCatalog {
             .and_then(|relation| self.arbiter_table(&relation.name))
             .map_or(&[], |table| table.bounded_indexes.as_slice())
     }
-    fn arbiter_table(&self, table: &str) -> Option<&ArbiterTable> {
+    pub(super) fn arbiter_table(&self, table: &str) -> Option<&ArbiterTable> {
         let key = normalize_table_name(table);
         self.tables.get(&key).or_else(|| {
             let schema = self.schema.as_ref()?;

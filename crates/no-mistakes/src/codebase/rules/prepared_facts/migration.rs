@@ -1,6 +1,7 @@
 use super::*;
 use crate::codebase::postgres::{
-    catalog_checks, has_migration_scope, CatalogCheckInputs, CatalogCheckRequest,
+    catalog_checks, has_migration_scope, CatalogCheckInputs, CatalogCheckProjection,
+    CatalogCheckRequest,
 };
 
 pub(super) fn requested(config: &NoMistakesConfig, rule_id: &str) -> bool {
@@ -17,7 +18,7 @@ pub(super) fn check(
     files: &[PathBuf],
     sources: &Arc<SourceStore>,
     rule_id: &str,
-    run: impl FnOnce(
+    run: impl Fn(
         &Path,
         &NoMistakesConfig,
         &[PathBuf],
@@ -48,7 +49,12 @@ pub(super) fn check(
             "{}",
             projected.errors.join("\n")
         );
-        run(root, &projected.config, files, sources, &projected.facts)
+        let mut findings = run(root, &projected.config, files, sources, &projected.facts)?;
+        if let Some((config, facts)) = projected.alternate {
+            let alternate = run(root, &config, files, sources, &facts)?;
+            CatalogCheckProjection::merge_alternate_findings(&mut findings, alternate, &config);
+        }
+        Ok(findings)
     } else {
         run(root, &config, files, sources, &facts)
     }

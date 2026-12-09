@@ -24,6 +24,32 @@ struct MigrationLocations {
     indexes: BTreeMap<String, BTreeMap<String, SchemaProvenance>>,
 }
 
+impl CatalogLocations {
+    pub(super) fn record_migration_indexes(&mut self, snapshot: &super::snapshot::Snapshot) {
+        for (table, definition) in &snapshot.tables {
+            for index in definition
+                .indexes
+                .values()
+                .filter(|index| index.migration_ordering)
+            {
+                let Some(column) = index.keys.first().and_then(|key| key.column.as_ref()) else {
+                    continue;
+                };
+                self.indexed_columns
+                    .entry(table.clone())
+                    .or_default()
+                    .insert(column.clone());
+                if index.unique && index.immediate == Some(true) {
+                    self.unique_indexed_columns
+                        .entry(table.clone())
+                        .or_default()
+                        .insert(column.clone());
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn catalog_locations(
     value: &jsonc_parser::ast::Value<'_>,
     source: &str,

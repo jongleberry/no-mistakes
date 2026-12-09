@@ -6,10 +6,22 @@ use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
-    for table in catalog
-        .logical_tables()
-        .filter(|table| catalog.has_trigger_inventory(&table.name))
-    {
+    let mut deferred = Vec::new();
+    for table in catalog.logical_tables() {
+        if !catalog.has_trigger_inventory(&table.name) || !catalog.has_column_inventory(&table.name)
+        {
+            let object = CatalogObjectRef::Table(table.name.clone());
+            deferred.extend(
+                compiled
+                    .allow
+                    .matching_objects([&object])
+                    .enumerate()
+                    .filter_map(|(index, matched)| matched.then_some(index)),
+            );
+        }
+        if !catalog.has_trigger_inventory(&table.name) {
+            continue;
+        }
         for requirement in &compiled.requirements {
             findings.extend(findings_for(
                 catalog,
@@ -20,10 +32,13 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
             ));
         }
     }
-    let mut findings = compiled
-        .allow
-        .clone()
-        .apply(&compiled.schema_catalog_path, findings);
+    let mut findings = compiled.allow.clone().apply_with(
+        &compiled.schema_catalog_path,
+        findings,
+        |finding| finding,
+        |finding| finding,
+        &deferred,
+    );
     sort_findings(&mut findings);
     findings
 }

@@ -38,6 +38,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/01_accounts.sql",
+          "line": 31,
+          "message": "migrations/01_accounts.sql: materialized-view:public.report_clock: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW report_clock AS SELECT now() AS refreshed_at;",
+          "target": "materialized-view:public.report_clock"
+        },
+        {
+          "file": "migrations/01_accounts.sql",
           "line": 5,
           "message": "migrations/01_accounts.sql: function:public.account_label(): function body duplicates 1 other function(s) after normalizing names and literals: public.subscription_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
           "rule": "postgres-duplicate-function-body",
@@ -59,10 +67,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"SELECT id FROM subscriptions WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "query.ts",
+          "line": 28,
+          "message": "query.ts:28: table-lock: LOCK TABLE widens contention; lock only the row being written",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"LOCK TABLE accounts IN SHARE MODE\");",
+          "target": "table-lock"
         }
       ],
       "warnings": [
-        "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath"
+        "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath",
+        "postgres-materialized-view-shape: materialized-view:public.report_clock at migrations/01_accounts.sql:31 has no proven definition; supply a complete schema catalog or a live database to check it"
       ]
     }
   },
@@ -75,14 +92,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "migrations/01_accounts.sql",
-          "line": 3,
-          "message": "migrations/01_accounts.sql: table:public.subscriptions: table has column updated_at but no BEFORE UPDATE FOR EACH ROW trigger executing touch_timestamp()",
-          "rule": "postgres-column-requires-trigger",
-          "sourceLine": "CREATE TABLE subscriptions (id integer PRIMARY KEY, updated_at timestamptz);",
-          "target": "table:public.subscriptions"
-        },
         {
           "file": "migrations/01_accounts.sql",
           "line": 5,
@@ -101,6 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
+        "PostgreSQL schema evidence unavailable at migrations/99_unknown_trigger.sql:1: trigger function cannot be resolved",
         "PostgreSQL schema evidence unavailable at unknown.sql:1: DROP TYPE CASCADE on an unknown type"
       ]
     }

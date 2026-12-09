@@ -83,10 +83,16 @@ pub(super) fn enums(
 }
 
 pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {
+    let materialized = rel.kind == SchemaRelationKind::MaterializedView;
     let view = rel
         .view
         .as_ref()
-        .filter(|view| view.has_proven_definition())?;
+        .filter(|view| materialized || view.has_proven_definition())?;
+    let definition = if view.has_proven_definition() {
+        view.definition.clone()
+    } else {
+        String::new()
+    };
     let indexes = rel.coverage.indexes.is_proven().then(|| {
         rel.indexes
             .values()
@@ -95,8 +101,8 @@ pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {
     });
     Some(SnapshotView {
         columns: None,
-        materialized: rel.kind == SchemaRelationKind::MaterializedView,
-        definition: view.definition.clone(),
+        materialized,
+        definition,
         indexes,
         comment: rel.comment.clone(),
     })

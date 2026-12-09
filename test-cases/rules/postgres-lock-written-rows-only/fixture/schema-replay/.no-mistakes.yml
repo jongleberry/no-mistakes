@@ -1,6 +1,6 @@
 version: 2
 postgresCatalog:
-  sqlInclude: [migrations/*.sql]
+  sqlInclude: [migrations/01_accounts.sql]
 rules:
   - rule: postgres-duplicate-function-body
     scope: repository

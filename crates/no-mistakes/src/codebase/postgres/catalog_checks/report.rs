@@ -1,3 +1,6 @@
+mod view;
+pub(super) use view::view_evidence;
+
 use crate::config::v2::schema::{CatalogConflictAllowance, CatalogConflicts};
 use anyhow::{ensure, Result};
 use no_mistakes_postgres_engine::catalog::supplement::CatalogConflict;

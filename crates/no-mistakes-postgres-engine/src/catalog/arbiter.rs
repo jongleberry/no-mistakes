@@ -24,5 +24,6 @@ pub(super) struct ArbiterTable {
     pub(super) indexes: Vec<CanonicalIndex>,
     pub(super) bounded_indexes: Vec<BoundedUniqueIndex>,
     pub(super) static_unique_keys: Vec<Vec<String>>,
+    pub(super) migration_lock_keys: Vec<Vec<String>>,
     pub(super) unique_constraints: BTreeMap<String, Vec<String>>,
 }

@@ -210,13 +210,35 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
             "{rule}: {checked}"
         );
     }
+    assert!(
+        rules.iter().any(|finding| {
+            finding["target"] == "materialized-view:public.report_clock"
+                && finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("usable, nonpartial unique index")
+        }),
+        "{checked}"
+    );
+    assert!(
+        checked["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| { warning.as_str().unwrap().contains("public.report_clock") }),
+        "{checked}"
+    );
     let lock_findings: Vec<_> = rules
         .iter()
         .filter(|finding| finding["rule"] == "postgres-lock-written-rows-only")
         .collect();
-    assert_eq!(lock_findings.len(), 1, "{checked}");
-    assert_eq!(lock_findings[0]["line"], 11);
-    assert_eq!(lock_findings[0]["target"], "row-lock-unwritten-relation");
+    assert_eq!(lock_findings.len(), 2, "{checked}");
+    assert!(lock_findings.iter().any(|finding| {
+        finding["line"] == 11 && finding["target"] == "row-lock-unwritten-relation"
+    }));
+    assert!(lock_findings
+        .iter()
+        .any(|finding| { finding["line"] == 28 && finding["target"] == "table-lock" }));
     let advisories = checked["advisories"].as_array().unwrap();
     assert_eq!(advisories.len(), 1, "{checked}");
     assert!(advisories[0]["target"]
@@ -225,10 +247,32 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
         .contains("guard-exists-lock"));
     let opaque_report = &report["opaque_and_excluded_catalog"]["report"];
     assert!(opaque_report.get("incomplete").is_none(), "{opaque_report}");
-    let warnings = opaque_report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1, "{opaque_report}");
     assert!(
-        warnings[0].as_str().unwrap().contains("unknown.sql:1"),
+        !opaque_report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|finding| {
+                finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("stale allow entry")
+            }),
+        "{opaque_report}"
+    );
+    let warnings = opaque_report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 2, "{opaque_report}");
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("unknown.sql:1")),
+        "{opaque_report}"
+    );
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .unwrap()
+            .contains("trigger function cannot be resolved")),
         "{opaque_report}"
     );
 }

@@ -214,3 +214,25 @@ fn standalone_schema_rules_replay_migrations_without_a_saved_catalog() {
         );
     }
 }
+
+#[test]
+fn standalone_routine_rule_checks_both_definition_projections() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-supplement"),
+    );
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join("group-b-review.yml"))).unwrap();
+    let files =
+        crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+    let findings = crate::codebase::rules::postgres_duplicate_function_body::check_with_files(
+        &root, &config, &files,
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding.message.starts_with("[database] ")),
+        "{findings:?}"
+    );
+}

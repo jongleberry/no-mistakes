@@ -56,8 +56,10 @@ impl CatalogSupplement {
         } else {
             Default::default()
         };
+        let mut locations = self.locations.clone();
+        locations.record_migration_indexes(&snapshot);
         let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
-        catalog.locations = self.locations.clone();
+        catalog.locations = locations;
         catalog.skipped = skipped;
         let observed = match treatment {
             CatalogTreatment::Sql | CatalogTreatment::Skip => &self.database_index_tables,
@@ -75,9 +77,11 @@ impl CatalogSupplement {
         let skipped = skip::SkippedObjects::from_tables(self.uncatalogued_tables.clone())
             .apply(&mut snapshot);
         snapshot.coverage = coverage::level(&self.observed_complete_categories);
+        let mut locations = self.locations.clone();
+        locations.record_migration_indexes(&snapshot);
         Some(
             build::from_snapshot(&self.reference, snapshot).map(|mut catalog| {
-                catalog.locations = self.locations.clone();
+                catalog.locations = locations;
                 catalog.skipped = skipped;
                 self.record_unobserved_index_tables(&mut catalog, &self.database_index_tables);
                 catalog
@@ -87,7 +91,11 @@ impl CatalogSupplement {
 }
 
 pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
-    let mut catalog = build::from_snapshot("<static-schema>", static_snapshot(state, schema))?;
+    let snapshot = static_snapshot(state, schema);
+    let mut locations = super::locations::CatalogLocations::default();
+    locations.record_migration_indexes(&snapshot);
+    let mut catalog = build::from_snapshot("<static-schema>", snapshot)?;
+    catalog.locations = locations;
     catalog.record_migration_locations(state);
     super::from_state::migration_locations(&mut catalog.locations, state, schema);
     Ok(catalog)
@@ -148,6 +156,8 @@ pub fn supplement_from_value(
 mod generated_drift_tests;
 #[cfg(test)]
 mod index_drift_tests;
+#[cfg(test)]
+mod object_tests;
 #[cfg(test)]
 mod projection_tests;
 #[cfg(test)]

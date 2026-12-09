@@ -78,25 +78,40 @@ fn standalone_and_prepared_dispatch_preserve_real_postgres_findings() {
 
 #[test]
 fn standalone_catalog_count_dispatch_matches_prepared_facts() {
+    use crate::codebase::postgres::{catalog_checks, CatalogCheckInputs};
+    use crate::codebase::rules::filesystem_dispatch::call_site_facts::prepare_call_site_facts;
+
     let root = fixture("test-cases/rules/postgres-catalog-counts/fixture");
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let files = [root.join("schema.json"), root.join("baseline.json")];
+    let files = [root.join("schema.sql"), root.join("baseline.json")];
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let rule = POSTGRES_CATALOG_COUNTS;
     let standalone = run(rule, &root, &config, &files, &sources, None)
         .unwrap()
         .unwrap();
     assert_eq!(standalone.len(), 5);
-    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
-        &root,
-        &files,
-        sources.clone(),
-        &config,
-        &[rule],
-    )
-    .unwrap();
-    let prepared = run(rule, &root, &config, &files, &sources, Some(&facts))
+    let facts = prepare_call_site_facts(&root, &config, &files, &sources, None)
         .unwrap()
         .unwrap();
+    let projection = catalog_checks(CatalogCheckInputs {
+        root: &root,
+        config: &config,
+        facts: &facts,
+        files: &files,
+        sources: &sources,
+        request: Default::default(),
+    })
+    .unwrap()
+    .unwrap();
+    let prepared = run(
+        rule,
+        &root,
+        &projection.config,
+        &files,
+        &sources,
+        Some(&projection.facts),
+    )
+    .unwrap()
+    .unwrap();
     assert_eq!(standalone, prepared);
 }

@@ -98,14 +98,14 @@ configs participate via their own edge kinds (`md`, `ci`, `workflow`,
 `terraform`, `process`) and are not walked for TS/JS import-style edges.
 
 For GitHub Actions, configure
-[`github-actions-job-timeouts`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-job-timeouts.md)
+[`github-actions-job-timeouts`](rules/github-actions-job-timeouts.md)
 with `rejectJobAtOrAboveStepSum: true` to keep the job deadline below the sum
 of at least two steps' supported literal timeout bounds. Every step needs a
 supported literal bound for that comparison; conditional and matrix steps
 count, while reusable-workflow calls and composite internals are not expanded.
 `allow` entries only adjust caps and cannot bypass the sum check.
 
-Use [`github-actions-job-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-job-permissions.md)
+Use [`github-actions-job-permissions`](rules/github-actions-job-permissions.md)
 to find jobs that inherit explicit workflow-level token write permissions,
 including `id-token: write` and reusable-workflow callers. Set
 `options.requireWorkflowPermissions: true` to require an explicit workflow
@@ -113,7 +113,7 @@ permissions declaration even when every job declares one. The rule does not
 guess repository or organization defaults; unresolved permission declarations
 follow the shared `unanalyzable` policy.
 
-Use [`github-actions-secret-allowlist`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-secret-allowlist.md)
+Use [`github-actions-secret-allowlist`](rules/github-actions-secret-allowlist.md)
 to restrict `${{ secrets.* }}` references and `secrets: inherit` per workflow
 or `workflow#job`. Only YAML secret expressions (and local composite actions
 called by governed jobs) are checked; secrets read from an inherited process
@@ -205,7 +205,7 @@ Use `no-mistakes` instead when the question needs the dependency graph
 "which files contain this syntactic shape?"
 
 For repeated query or cache calls hidden in helpers, enable
-[`query-reached-per-item`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/query-reached-per-item.md) with
+[`query-reached-per-item`](rules/query-reached-per-item.md) with
 explicit effect families. It traces resolved per-item calls; dynamic targets
 cannot prove sink reachability. Use configured batch exemptions and reviewed
 callsite allowlists for rollout. For proven sequential page reads in counted,
@@ -230,19 +230,19 @@ properties, primitive enums, and nested objects/arrays. Unsupported keywords and
 missing declarations are unproven findings. A passing declaration check does
 not prove runtime endpoints adopt the schemas.
 
-Use [`container-image-policy`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/container-image-policy.md)
+Use [`container-image-policy`](rules/container-image-policy.md)
 to enforce `options.allowedRegistries` and optional `@sha256` digest pinning
 across workflows, composite actions, and configured Dockerfiles. Unlisted
 `${{ ... }}` workflow expressions and unresolved Dockerfile `ARG` expansions
 follow `options.unanalyzable`.
 
-Use [`dependency-license-policy`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/dependency-license-policy.md)
+Use [`dependency-license-policy`](rules/dependency-license-policy.md)
 to audit local `pnpm licenses list --json` output at `options.inputPath` against
 denied SPDX IDs/prefixes, `options.licenseAliases`, and reasoned
 `options.exceptions` with no network lookups. Missing or malformed JSON input
 follows `options.unanalyzable`.
 
-Use [`docker-build-secrets`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/docker-build-secrets.md)
+Use [`docker-build-secrets`](rules/docker-build-secrets.md)
 to report secrets reaching Docker image layers through `build-args:`,
 `--build-arg`, or Dockerfile `ARG`/`ENV`. Secret files copied into an image via
 `COPY` are out of scope. Direct workflow and script inspection covers POSIX
@@ -251,11 +251,11 @@ shells only (non-POSIX shells such as `pwsh` may be skipped). Only configured
 unlisted names such as `TOKEN` without a `${{ secrets.* }}` expression are
 not reported.
 
-Use [`github-actions-reusable-workflow-permissions`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-reusable-workflow-permissions.md)
+Use [`github-actions-reusable-workflow-permissions`](rules/github-actions-reusable-workflow-permissions.md)
 to compare local reusable workflow requests against the grant on each calling
 job. Declare caller grants explicitly when repository defaults are unresolved.
 
-Use [`github-actions-runner-policy`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-runner-policy.md)
+Use [`github-actions-runner-policy`](rules/github-actions-runner-policy.md)
 to enforce exact runner label allowlists, per-workflow `exactLabelJobs`,
 `requiredJobs`, and `restrictedLabels`. Static `strategy.matrix` `runs-on`
 candidates are resolved; dynamic `runs-on` expressions follow `unanalyzable`.
@@ -265,11 +265,11 @@ checkout of the current repository before each unprepared local `uses: ./path`.
 Readiness is per action path and per job; an unconditional foreign root checkout
 invalidates every path. Conditional, nonroot, and noncovering self checkouts
 preserve the previous state. Use `check()` or an `analyzeProject()` check report for repeated
-in-process queries. See the [rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-local-action-checkout.md).
+in-process queries. See the [rule reference](rules/github-actions-local-action-checkout.md).
 
 For `github-actions-no-required-pr-path-filters`, declare the workflows that supply
 required PR checks in `options.workflows` and select work inside those workflows.
-See [the rule](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-no-required-pr-path-filters.md).
+See [the rule](rules/github-actions-no-required-pr-path-filters.md).
 
 For `github-actions-run-command-policy`, declare `options.commands` with the
 exact command tokens, `valueFlags`, `whenAnyArgs`, `requireArgs`,
@@ -278,26 +278,26 @@ script parser cannot analyze statically include dynamic commands, unterminated
 shell constructs, and bodies beyond the shell nesting limit. The same
 unanalyzable policy handles unreadable selected workflow files and invalid YAML.
 The default is `advise`. Set `options.unanalyzable: report` for findings or
-`ignore` to omit these diagnostics. See the [rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-run-command-policy.md).
+`ignore` to omit these diagnostics. See the [rule reference](rules/github-actions-run-command-policy.md).
 
 For `github-actions-workflow-script-paths`, declare `options.scriptDirs` with
 the literal repository-relative script directories to require inside each
 path-filtered workflow's `paths` / `paths-ignore` filters. Unprovable triggers,
 dynamic commands or script paths, and unreadable local composite actions abstain
 with an advisory diagnostic unless `options.unanalyzable: report` is set. See
-the [rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/github-actions-workflow-script-paths.md).
+the [rule reference](rules/github-actions-workflow-script-paths.md).
 
 For `dependabot-cooldown-policy`, set `options.minimumDays` and run
 `check --root <root> --format json`. Add `cooldown.default-days` and raise
 any explicit SemVer cooldown below the floor in `.github/dependabot.yml`.
 Repair YAML when the rule appears in `incomplete`, then rerun the check.
-See the [rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/dependabot-cooldown-policy.md).
+See the [rule reference](rules/dependabot-cooldown-policy.md).
 
 For `terraform-iam-no-undocumented-wildcards`, scope `check` to the
 Terraform or OpenTofu files that declare AWS IAM policy documents. Replace
 wildcard grants with explicit resource ARNs or explain a required wildcard in
 a suppression beside the `resources` attribute.
-See the [rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/terraform-iam-no-undocumented-wildcards.md).
+See the [rule reference](rules/terraform-iam-no-undocumented-wildcards.md).
 
 For `no-cross-package-relative-imports`, scope the rule to the importing files
 that belong to declared workspace packages. Use `options.allow` to specify
@@ -307,7 +307,7 @@ specifier. Same-package relative paths are decided from their normalized path
 before resolution. Computed and unresolved cross-package relative imports follow
 the shared `unanalyzable` policy (`advise` by default, `report`, or `ignore`);
 make the specifier literal or use `resolve-check` to diagnose resolution.
-See the [rule reference](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/no-cross-package-relative-imports.md).
+See the [rule reference](rules/no-cross-package-relative-imports.md).
 
 ## Fact extraction failures
 

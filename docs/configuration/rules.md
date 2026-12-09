@@ -1200,7 +1200,6 @@ the transaction client. Local, unexported helpers can forward an options paramet
 and select SQL with a literal boolean argument at each caller. Unknown callers
 and flags do not establish safe transaction membership. A helper with no resolved
 callers cannot establish that proof either.
-See the rule page for helper summaries and supported proof limits.
 
 [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 uses an optional `schemaCatalogPath`, explicit `columns` entries with `pattern`,

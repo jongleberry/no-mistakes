@@ -313,7 +313,7 @@ fn postgres_lock_reason_is_in_the_public_rule_inventory() {
     assert!(root.join(format!("docs/rules/{rule}.md")).is_file());
     assert!(root
         .join(format!(
-            "plugins/no-mistakes/skills/no-mistakes/references/{rule}.md"
+            "plugins/no-mistakes/skills/no-mistakes/references/rules/{rule}.md"
         ))
         .is_file());
     for entry in [

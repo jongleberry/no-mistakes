@@ -46,6 +46,26 @@ function extractMarkdownRefs(content) {
   return refs;
 }
 
+test("skill markdown has no link-less 'See <label>.' pointers", () => {
+  const dead = [];
+  for (const skillsDir of skillsDirs) {
+    for (const file of walkMarkdown(skillsDir)) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, index) => {
+          if (/^[Ss]ee [^[(`]*\.$/.test(line)) {
+            dead.push(`${relative(repoRoot, file)}:${index + 1}: ${line}`);
+          }
+        });
+    }
+  }
+  assert.deepEqual(
+    dead,
+    [],
+    `A pointer without a link sends an agent nowhere; bundle the target and link it, or delete the sentence:\n${dead.join("\n")}`,
+  );
+});
+
 test("skill markdown only references documents inside its own skill directory", () => {
   const violations = [];
 
@@ -75,4 +95,44 @@ test("skill markdown only references documents inside its own skill directory", 
     `Skill docs must be self-contained so they survive \`npx skills\` sync; ` +
       `use an absolute URL for upstream docs instead:\n${violations.join("\n")}`,
   );
+});
+test("bundled copies of docs pages match docs/", () => {
+  const { checkRepository } = require("../../scripts/skill-references.cjs");
+  const { problems } = checkRepository();
+  const lines = problems.map((problem) => `${problem.file}: ${problem.problem}`);
+  assert.deepEqual(
+    lines,
+    [],
+    `Bundled copies must match docs/. Regenerate them with \`node scripts/skill-references.cjs --write\`, do not hand-edit them:\n${lines.join("\n")}`,
+  );
+});
+
+test("the copy check flags a title edit, a missing source, a missing copy, and an unlisted copy", () => {
+  const { check, header } = require("../../scripts/skill-references.cjs");
+  const copyFile = (doc) =>
+    `plugins/no-mistakes/skills/no-mistakes/references/docs/${doc.slice("docs/".length)}`;
+  const manifest = [{ doc: "docs/a.md", kind: "pure" }];
+  const io = (docs, copies) => ({
+    readDoc: (doc) => docs[doc] ?? null,
+    readCopy: (file) => copies[file] ?? null,
+    listCopyFiles: () => Object.entries(copies),
+  });
+  const current = { [copyFile("docs/a.md")]: `${header("docs/a.md")}# Title\n\nBody.\n` };
+
+  assert.deepEqual(check(manifest, io({ "docs/a.md": "# Title\n\nBody.\n" }, current)), []);
+
+  const edited = check(manifest, io({ "docs/a.md": "# New title\n\nBody.\n" }, current));
+  assert.deepEqual(
+    edited.map((problem) => problem.problem),
+    ["differs from docs/a.md"],
+  );
+
+  const missingSource = check(manifest, io({}, current));
+  assert.match(missingSource[0].problem, /names docs\/a\.md, which no longer exists/);
+
+  const missingCopy = check(manifest, io({ "docs/a.md": "# Title\n\nBody.\n" }, {}));
+  assert.match(missingCopy[0].problem, /listed in scripts\/skill-references\.json but missing/);
+
+  const unlisted = check([], io({}, current));
+  assert.match(unlisted[0].problem, /copies docs\/a\.md but is not listed/);
 });

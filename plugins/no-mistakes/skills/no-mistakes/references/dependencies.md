@@ -3,7 +3,7 @@
 Find every file that the given file(s) transitively import.
 
 For a persistent production-to-test boundary, configure
-[`forbidden-dependencies`](https://github.com/jongleberry/no-mistakes/blob/main/docs/rules/forbidden-dependencies.md#glob-semantics)
+[`forbidden-dependencies`](rules/forbidden-dependencies.md#glob-semantics)
 and run `no-mistakes check --root /path/to/project --format json`. Its glob
 `roots` and `excludeRoots` select origins, `forbiddenFiles` matches transitive
 targets, and `exceptions: [{ roots, allowedFiles }]` permits file targets only
@@ -66,44 +66,45 @@ no-mistakes dependencies src/main.mts --root /path/to/project --tsconfig tsconfi
 
 ## Flags
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--root <PATH>` | cwd | Project root |
-| `--tsconfig <FILE>` | discovered config, else root | Force one tsconfig. Omit it to use the config that owns each file among the discovered configs; otherwise the root tsconfig |
-| `--depth <N>` | unlimited | Max traversal depth |
-| `--filter <GLOB>` | none | Include only matching files (repeatable, OR). Post-traversal. |
-| `--candidate-include <GLOB>` | all visible | Initial import-only inventory (repeatable, OR). Not `--filter`. |
-| `--candidate-exclude <GLOB>` | none | Subtract from the initial inventory. Reachable imports still escape. |
-| `--projection <KIND>` | `graph` | `graph` keeps the full JSON node list. `paths` with JSON is `{ files, diagnostics }`. |
-| `--target-module <GLOB>` | none | Include only matching external module nodes (repeatable, OR) |
-| `--test <FRAMEWORK>` | none | Expand to well-known test globs: `vitest`, `playwright`, `cargo`, `dotnet`, `swift` (repeatable) |
-| `--relationship <KIND>` | all | Follow only edges of this kind (repeatable, OR). Values: `call`, `assertion-owner`, `import`, `import-static`, `import-dynamic`, `import-type`, `import-require`, `route-import`, `workspace`, `package`, `test`, `route`, `queue`, `md`, `ci`, `workflow`, `workflow-job`, `workflow-step`, `workflow-needs`, `workflow-uses`, `workflow-run`, `workflow-artifact`, `http`, `process`, `asset`, `react`, `dotnet`, `swift`, `terraform`, `python`, `go`, `rust`, `ruby`, `php`, `java`, `kotlin`, `elixir`, `dart`, `resource`, `trpc`, `all` |
-| `--symbols` | false | Include exported symbol nodes. Not valid together with `--candidate-include` or `--candidate-exclude`. |
-| `--format <FORMAT>` | human (TTY) / json (pipe) | Output format: `json`, `md`, `yml`, `paths`, `human` |
-| `--json` | false | Shorthand for `--format json` |
-| `-j / --jobs <N>` | all cores | Worker threads. `0` or omitted = all cores. Honors `RAYON_NUM_THREADS`. |
+| Flag                         | Default                      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--root <PATH>`              | cwd                          | Project root                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `--tsconfig <FILE>`          | discovered config, else root | Force one tsconfig. Omit it to use the config that owns each file among the discovered configs; otherwise the root tsconfig                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--depth <N>`                | unlimited                    | Max traversal depth                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `--filter <GLOB>`            | none                         | Include only matching files (repeatable, OR). Post-traversal.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `--candidate-include <GLOB>` | all visible                  | Initial import-only inventory (repeatable, OR). Not `--filter`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `--candidate-exclude <GLOB>` | none                         | Subtract from the initial inventory. Reachable imports still escape.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `--projection <KIND>`        | `graph`                      | `graph` keeps the full JSON node list. `paths` with JSON is `{ files, diagnostics }`.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `--target-module <GLOB>`     | none                         | Include only matching external module nodes (repeatable, OR)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `--test <FRAMEWORK>`         | none                         | Expand to well-known test globs: `vitest`, `playwright`, `cargo`, `dotnet`, `swift` (repeatable)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `--relationship <KIND>`      | all                          | Follow only edges of this kind (repeatable, OR). Values: `call`, `assertion-owner`, `import`, `import-static`, `import-dynamic`, `import-type`, `import-require`, `route-import`, `workspace`, `package`, `test`, `route`, `queue`, `md`, `ci`, `workflow`, `workflow-job`, `workflow-step`, `workflow-needs`, `workflow-uses`, `workflow-run`, `workflow-artifact`, `http`, `process`, `asset`, `react`, `dotnet`, `swift`, `terraform`, `python`, `go`, `rust`, `ruby`, `php`, `java`, `kotlin`, `elixir`, `dart`, `resource`, `trpc`, `all` |
+| `--symbols`                  | false                        | Include exported symbol nodes. Not valid together with `--candidate-include` or `--candidate-exclude`.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `--format <FORMAT>`          | human (TTY) / json (pipe)    | Output format: `json`, `md`, `yml`, `paths`, `human`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `--json`                     | false                        | Shorthand for `--format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `-j / --jobs <N>`            | all cores                    | Worker threads. `0` or omitted = all cores. Honors `RAYON_NUM_THREADS`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 Discovery is git-aware: tracked files plus untracked non-ignored files are considered, and `.gitignore`d files are skipped. `--relationship import` uses a lazy traversal that parses only reachable static imports. Invalid relationship values fail at argument parsing.
 
 ## Output
 
 JSON (`--format json` or `--json` or non-TTY):
+
 ```json
 {
   "roots": ["src/main.mts"],
-  "files": [
-    { "path": "src/utils.mts", "depth": 1, "via": ["import"] }
-  ]
+  "files": [{ "path": "src/utils.mts", "depth": 1, "via": ["import"] }]
 }
 ```
 
 Paths (`--format paths`, for shell `$()`):
+
 ```
 src/utils.mts
 src/helpers.mts
 ```
 
 Human (TTY default):
+
 ```
 src/main.mts
   src/utils.mts

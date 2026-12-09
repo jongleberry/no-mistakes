@@ -1,0 +1,280 @@
+Enable `postgres-held-client-imported-calls` in `check` to report imported
+repository helpers that query or connect on a held node-postgres pool inside a
+configured transaction callback. Declare transaction callbacks under
+`transactionHelpers` (`module`, `export`, `poolArgument`, `callbackArgument`)
+and optional `extraModules`.
+
+## Full reference (copied from docs/rules/postgres-held-client-imported-calls.md)
+
+# `postgres-held-client-imported-calls`
+
+Reports calls to helpers in other repository modules that query or connect on
+a node-postgres `Pool` or perform an awaited external call while a client from
+a pool is already held inside a configured transaction callback or a
+straight-line `pool.connect()` / `client.release()` checkout.
+
+This rule is off by default.
+
+## Why and when
+
+A node-postgres `Pool` lends one client at a time from a fixed set of
+connections. Calling `pool.query` or `pool.connect` while a client from that
+same pool is already checked out asks the pool for a second connection. Under
+load, when every connection is already held, each holder waits for a connection
+that another holder will not return, and the pool deadlocks.
+
+Similarly, awaiting an external call (`fetch`, Redis, BullMQ, S3, OpenAI, or a
+custom external module) while a pooled client is checked out holds that
+connection for the entire network round trip and exhausts the pool under load.
+
+The single-file ESLint rules
+`postgres-no-pool-query-while-holding-client`
+and
+`postgres-no-external-call-while-holding-client`
+catch same-file queries and external calls without parsing across imports.
+Enable `postgres-held-client-imported-calls` in `no-mistakes check` to catch
+cross-module chains where an imported helper queries the held pool (through a
+parameter or a closed-over module pool binding) or performs an external call.
+
+## What it catches
+
+While inside either:
+
+- the inline callback of a configured `transactionHelpers` entry, or
+- a straight-line `const client = await pool.connect()` checkout released by
+  `try { ... } finally { client.release(); }` or a top-level `client.release()`
+  statement in the same statement list,
+
+the rule reports a call whose resolved callee lives in another repository module
+when:
+
+- **Held pool query (`target: "held-pool-query"`)**:
+  - The call passes the held pool to a parameter on which the helper (directly
+    or transitively through other repository helpers) calls `.query` or
+    `.connect`.
+  - The helper (directly or transitively) calls `.query` or `.connect` on that
+    same held pool through a closure (for example a shared `export const pool =
+    new Pool(...)` imported by both modules).
+- **External call (`target: "external-call"`)**:
+  - The call is awaited (including inside `Promise.all`, `Promise.allSettled`,
+    `Promise.any`, or `Promise.race` array literals) and the imported helper
+    (directly or transitively) calls global `fetch` / `globalThis.fetch`, an
+    export from an external module, or a method on a receiver constructed or
+    imported from an external module.
+
+Pool identity tracks `const p = new Pool(...)` bindings where `Pool` comes from
+`pg` or a module listed in `extraModules`, as well as calls to repository pool
+factory functions (including across imports and re-exports) that return
+`new Pool(...)` (distinct pool per call site) or a closed-over module pool.
+
+## What stays quiet
+
+- Callees defined in the same file (owned by the single-file ESLint rules).
+- Callees in external packages, unresolved calls, dynamic or computed callees,
+  and ambiguous call targets (no `unanalyzable` noise).
+- Helpers given a different pool (including a separate `createPool()` call) or
+  closing over a different pool.
+- Helpers given the transaction callback's client parameter (`tx`).
+- Calls after the transaction callback finishes or after `client.release()`.
+- Non-straight-line `pool.connect()` checkouts (for example conditional release,
+  release in a loop, or missing release).
+- Calls to imported external helpers that are not awaited (for example `notify(id)` without
+  `await`).
+- External modules listed in `allowModules` (as well as `pg` and
+  `extraModules`).
+- Calls inside transaction helpers not listed in `transactionHelpers`.
+- Recursive helper cycles that do not query the held pool or perform an external
+  call.
+
+## Counterexample
+
+```ts
+// src/db.ts
+import { Pool } from "pg";
+export const pool = new Pool({ host: "example.invalid" });
+```
+
+```ts
+// src/tx.ts
+import type { Pool, PoolClient } from "pg";
+export async function withTransaction<T>(
+  pool: Pool,
+  fn: (tx: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    return await fn(client);
+  } finally {
+    client.release();
+  }
+}
+```
+
+```ts
+// src/order-lines.ts
+import type { Pool } from "pg";
+export async function loadLines(db: Pool, id: string) {
+  return db.query("select id from order_lines where order_id = $1", [id]);
+}
+```
+
+```ts
+// src/notify.ts
+export async function notify(id: string) {
+  return fetch("https://example.invalid/orders/" + id);
+}
+```
+
+```ts
+// src/orders.ts
+import { pool } from "./db";
+import { notify } from "./notify";
+import { loadLines } from "./order-lines";
+import { withTransaction } from "./tx";
+
+export async function loadOrder(id: string) {
+  return withTransaction(pool, async (tx) => {
+    await tx.query("select id from orders where id = $1", [id]);
+    await notify(id); // reported: external-call
+    return loadLines(pool, id); // reported: held-pool-query
+  });
+}
+```
+
+## Valid example
+
+Pass the transaction client (`tx`) into the helper, and run external calls or
+pool queries after the transaction finishes or after `client.release()`:
+
+```ts
+// src/db.ts
+import { Pool } from "pg";
+export const pool = new Pool({ host: "example.invalid" });
+```
+
+```ts
+// src/tx.ts
+import type { Pool, PoolClient } from "pg";
+export async function withTransaction<T>(
+  pool: Pool,
+  fn: (tx: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    return await fn(client);
+  } finally {
+    client.release();
+  }
+}
+```
+
+```ts
+// src/order-lines.ts
+import type { PoolClient } from "pg";
+export async function loadLines(db: PoolClient, id: string) {
+  return db.query("select id from order_lines where order_id = $1", [id]);
+}
+```
+
+```ts
+// src/notify.ts
+export async function notify(id: string) {
+  return fetch("https://example.invalid/orders/" + id);
+}
+```
+
+```ts
+// src/orders.ts
+import { pool } from "./db";
+import { notify } from "./notify";
+import { loadLines } from "./order-lines";
+import { withTransaction } from "./tx";
+
+export async function loadOrder(id: string) {
+  const lines = await withTransaction(pool, async (tx) => {
+    await tx.query("select id from orders where id = $1", [id]);
+    return loadLines(tx, id);
+  });
+  await notify(id);
+  return lines;
+}
+```
+
+## Options and defaults
+
+```yaml
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include: ["src/**/*.ts"]
+    exclude: ["src/**/*.test.ts"]
+    options:
+      transactionHelpers:
+        - module: src/tx.ts
+          export: withTransaction
+          poolArgument: 0
+          callbackArgument: 1
+      extraModules:
+        - "@example/pg"
+      externalModules:
+        - "@example/metrics"
+      allowModules:
+        - "openai"
+```
+
+- `transactionHelpers` (default `[]`): array of `{ module, export,
+  callbackArgument, poolArgument }` entries. `module` may be a package specifier
+  (for example `"@example/tx"`) or a repository-relative file path (for example
+  `"src/tx.ts"`), resolved through the import graph and re-exports.
+  `callbackArgument` and `poolArgument` are distinct zero-based argument
+  positions. Straight-line `pool.connect()` / `client.release()` checkouts are
+  tracked even when `transactionHelpers` is empty.
+- `extraModules` (default `[]`): additional module specifiers whose `Pool`
+  export counts like `"pg"`. Modules listed here (and `"pg"`) are never treated
+  as external modules.
+- `externalModules` (default `[]`): additional module specifiers added to the
+  built-in external module list (`bullmq`, `ioredis`, `redis`,
+  `@valkey/valkey-glide`, `@aws-sdk/client-s3`, `openai`). Global `fetch` and
+  `globalThis.fetch` are always external.
+- `allowModules` (default `[]`): module specifiers removed from the external
+  module list.
+
+Unknown option keys, empty `module`/`export`/`extraModules`/`externalModules`/
+`allowModules` entries, duplicate `module`+`export` pairs, or equal
+`callbackArgument` and `poolArgument` values fail configuration validation.
+
+## Fix
+
+Pass the held transaction client (`tx`) into the imported helper so it runs on
+the already checked-out connection, or move the helper call (especially awaited
+external calls) outside the transaction callback or after `client.release()`.
+
+## Suppression
+
+Use standard `no-mistakes` suppression directives with the rule ID:
+
+```ts
+// no-mistakes-disable-next-line postgres-held-client-imported-calls
+await loadLines(pool, id);
+
+return loadLines(pool, id); // no-mistakes-disable-line postgres-held-client-imported-calls
+```
+
+Or suppress an entire file:
+
+```ts
+// no-mistakes-disable-file postgres-held-client-imported-calls
+```
+
+## Effort and analysis
+
+Enabling `postgres-held-client-imported-calls` adds cross-module call and
+value-flow facts to the shared request-scoped dependency graph. Per-callable
+summaries are computed once bottom-up and memoized across the request.
+
+## Related rules
+
+  covers same-file pool queries and checkouts in ESLint.
+  covers same-file awaited external calls while holding a client in ESLint.
+- [`queue-no-enqueue-in-transaction`](queue-no-enqueue-in-transaction.md)
+  rejects durable queue publishes inside a transaction callback.

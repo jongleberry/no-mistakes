@@ -119,49 +119,49 @@ What are you trying to find?
 
 ## Choosing a --relationship flag
 
-| Flag value | What edges it follows |
-|---|---|
-| `call` | Statically resolved lexical call edges (opt-in; excluded from `all`) |
-| `assertion-owner` | Coverage dispatch to assertion-owner callable (opt-in; excluded from `all`) |
-| `import` | Static TS/JS imports, `import type`, string-literal dynamic `import()`, and string-literal `require()` |
-| `import-static` | Static TS/JS value imports only |
-| `import-type` | Type-only imports only |
-| `import-dynamic` | String-literal dynamic `import()` only |
-| `import-require` | String-literal CommonJS `require()` only |
-| `route-import` | Runtime static imports/re-exports and literal dynamic imports, conservatively including function-scoped imports for Playwright route reachability; excludes type-only imports and `require()` |
-| `workspace` | Cross-package npm workspace imports |
-| `package` | `package.json` dependency declarations to workspace entries or external module nodes |
-| `test` | source/test correspondence, Playwright route tests, Next layouts, and selector coverage |
-| `route` | route refs, Playwright route tests, and Next layouts |
-| `queue` | Queue enqueue/worker relationship → virtual queue job |
-| `trpc` | tRPC client call → virtual procedure → configured router file (opt-in; omitted from `all`) |
-| `md` | Markdown link → linked source file |
-| `ci` | CI workflow YAML → binary entry point |
-| `workflow` | GitHub Actions workflow → virtual job → virtual step, `needs`, local uses, static run targets, and same-run artifacts |
-| `workflow-job` | Workflow file → virtual job only |
-| `workflow-step` | Job/step structural path |
-| `workflow-needs` | Job structural path plus `needs` |
-| `workflow-uses` | Job/step structural path plus local reusable workflow/action use |
-| `workflow-run` | Job/step structural path plus static run/package-script targets |
-| `workflow-artifact` | Job/step structural path plus same-run artifact upload → download |
-| `resource` | TS/JS consumer to a tracked file read by a literal filesystem or static glob call (included in `all`) |
-| `http` | HTTP client call with a static path → backend route definition |
-| `process` | `spawn`/`exec`/Playwright `webServer` → spawned entry file |
-| `asset` | Explicit non-code asset import |
-| `react` | React component render relationship |
-| `dotnet` | C# `using`/type reference/project reference edges |
-| `swift` | Swift import/type reference/SwiftPM target dependency edges |
-| `python` | Python import and reference edges in configured packages |
-| `go` | Go import and reference edges in configured modules |
-| `rust` | Rust `use`/`mod` and path-dep edges in configured packages |
-| `ruby` | Ruby require and configured constant edges |
-| `php` | PHP `use` / Composer edges |
-| `java` | Java import and reference edges |
-| `kotlin` | Kotlin import and reference edges |
-| `elixir` | Elixir import and reference edges |
-| `dart` | Dart import and reference edges |
-| `terraform` | Terraform/OpenTofu resource, module, and output reference edges |
-| `all` | All standard relationships, including `workflow`, except the opt-in `call`, `assertion-owner`, `route-import`, and `trpc` relationships (default) |
+| Flag value          | What edges it follows                                                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `call`              | Statically resolved lexical call edges (opt-in; excluded from `all`)                                                                                                                          |
+| `assertion-owner`   | Coverage dispatch to assertion-owner callable (opt-in; excluded from `all`)                                                                                                                   |
+| `import`            | Static TS/JS imports, `import type`, string-literal dynamic `import()`, and string-literal `require()`                                                                                        |
+| `import-static`     | Static TS/JS value imports only                                                                                                                                                               |
+| `import-type`       | Type-only imports only                                                                                                                                                                        |
+| `import-dynamic`    | String-literal dynamic `import()` only                                                                                                                                                        |
+| `import-require`    | String-literal CommonJS `require()` only                                                                                                                                                      |
+| `route-import`      | Runtime static imports/re-exports and literal dynamic imports, conservatively including function-scoped imports for Playwright route reachability; excludes type-only imports and `require()` |
+| `workspace`         | Cross-package npm workspace imports                                                                                                                                                           |
+| `package`           | `package.json` dependency declarations to workspace entries or external module nodes                                                                                                          |
+| `test`              | source/test correspondence, Playwright route tests, Next layouts, and selector coverage                                                                                                       |
+| `route`             | route refs, Playwright route tests, and Next layouts                                                                                                                                          |
+| `queue`             | Queue enqueue/worker relationship → virtual queue job                                                                                                                                         |
+| `trpc`              | tRPC client call → virtual procedure → configured router file (opt-in; omitted from `all`)                                                                                                    |
+| `md`                | Markdown link → linked source file                                                                                                                                                            |
+| `ci`                | CI workflow YAML → binary entry point                                                                                                                                                         |
+| `workflow`          | GitHub Actions workflow → virtual job → virtual step, `needs`, local uses, static run targets, and same-run artifacts                                                                         |
+| `workflow-job`      | Workflow file → virtual job only                                                                                                                                                              |
+| `workflow-step`     | Job/step structural path                                                                                                                                                                      |
+| `workflow-needs`    | Job structural path plus `needs`                                                                                                                                                              |
+| `workflow-uses`     | Job/step structural path plus local reusable workflow/action use                                                                                                                              |
+| `workflow-run`      | Job/step structural path plus static run/package-script targets                                                                                                                               |
+| `workflow-artifact` | Job/step structural path plus same-run artifact upload → download                                                                                                                             |
+| `resource`          | TS/JS consumer to a tracked file read by a literal filesystem or static glob call (included in `all`)                                                                                         |
+| `http`              | HTTP client call with a static path → backend route definition                                                                                                                                |
+| `process`           | `spawn`/`exec`/Playwright `webServer` → spawned entry file                                                                                                                                    |
+| `asset`             | Explicit non-code asset import                                                                                                                                                                |
+| `react`             | React component render relationship                                                                                                                                                           |
+| `dotnet`            | C# `using`/type reference/project reference edges                                                                                                                                             |
+| `swift`             | Swift import/type reference/SwiftPM target dependency edges                                                                                                                                   |
+| `python`            | Python import and reference edges in configured packages                                                                                                                                      |
+| `go`                | Go import and reference edges in configured modules                                                                                                                                           |
+| `rust`              | Rust `use`/`mod` and path-dep edges in configured packages                                                                                                                                    |
+| `ruby`              | Ruby require and configured constant edges                                                                                                                                                    |
+| `php`               | PHP `use` / Composer edges                                                                                                                                                                    |
+| `java`              | Java import and reference edges                                                                                                                                                               |
+| `kotlin`            | Kotlin import and reference edges                                                                                                                                                             |
+| `elixir`            | Elixir import and reference edges                                                                                                                                                             |
+| `dart`              | Dart import and reference edges                                                                                                                                                               |
+| `terraform`         | Terraform/OpenTofu resource, module, and output reference edges                                                                                                                               |
+| `all`               | All standard relationships, including `workflow`, except the opt-in `call`, `assertion-owner`, `route-import`, and `trpc` relationships (default)                                             |
 
 Repeatable — `--relationship import --relationship workspace` follows both kinds.
 
@@ -186,17 +186,17 @@ no-mistakes flow src/api/users.mts#handler --direction both --depth 2 --format j
 no-mistakes flow .github/workflows/ci.yml --direction deps --relationship workflow --format json
 ```
 
-See [flow](https://github.com/jongleberry/no-mistakes/blob/main/docs/cli/flow.md).
+See [flow](docs/cli/flow.md).
 
 ## Output format selection
 
-| Format | When to use |
-|---|---|
+| Format                     | When to use                            |
+| -------------------------- | -------------------------------------- |
 | `--format json` / `--json` | Feeding to another tool, agent parsing |
-| `--format paths` | Shell `$()` substitution, xargs |
-| `--format md` | Writing to a document |
-| `--format human` | Debugging interactively on a TTY |
-| `--format yml` | YAML pipelines |
+| `--format paths`           | Shell `$()` substitution, xargs        |
+| `--format md`              | Writing to a document                  |
+| `--format human`           | Debugging interactively on a TTY       |
+| `--format yml`             | YAML pipelines                         |
 
 Default for commands that share the TTY switch (`dependencies`, `dependents`,
 `symbols`, `importers`, `exports-of`, `dead-exports`, `call-sites`,
@@ -228,6 +228,7 @@ no-mistakes dependents src/auth.mts --filter 'backend/**' --filter 'integration-
 `no-mistakes dependents` answers "who imports this file/symbol" with resolution-correct graph traversal. Use `rg` when you need the specific line of code where a symbol is called, or when a pattern may appear in non-import contexts (template strings, comments, dynamic lookups).
 
 **Payoff threshold — when does `no-mistakes` beat `rg`?**
+
 - ✅ Use `no-mistakes` when: the question spans >2 workspace directories,
   involves >5 import hops, or requires transitive test-impact across a large
   graph.
@@ -251,7 +252,7 @@ each source uses its owning package config.
 Check if the import uses a bare external specifier, a non-literal dynamic `import()` / `require()` (those are unresolved in `resolve-check` but are not graph edges), or an alias that requires a specific package `tsconfig`. See `limits-and-fallbacks.md` for workarounds.
 
 **Graph edge caveats:**
-See https://github.com/jongleberry/no-mistakes/blob/main/docs/graph-edges.md for
+See [graph-edges.md](docs/graph-edges.md) for
 every edge kind. Dynamic route paths, fetch URLs,
 queue names, process commands, and selector values are not guessed. Text-based
 selector coverage is approximate; exact configured test ID edges are stronger.
@@ -271,7 +272,6 @@ For configured coverage producers, enable `coverage-producer-assertion-owner` wi
 For production exports retained only by tests, configure `production-exports-only-used-by-tests` with explicit `productionRoots` and `testGlobs`/`testHelperRoots`, then run `check --root <root> --format json`. Set `ignoreExportsUsedInFile: true` when same-file value/type uses should count as production use (default `false`). For platform-consumed exports the graph cannot establish, set `platformConsumedExports` with exact root-relative file paths and exported names (`default` is explicit). Entries apply only to non-forwarded exports declared in that file; a configured export can settle a namespace consumer without inferring what the platform reads. Sibling exports and their uncertainty advisories remain in scope. Follow reported symbols through aliases/re-exports before removing exports or moving implementations to test helpers.
 
 For tests that enumerate the live repository (module-scope or test-body `readdirSync`/`glob` over workflow, config, or source trees), configure `test-no-live-repository-scan` with `severity: advisory` first, then run `check --root <root> --format json`. Move the repository-wide check to a static CI command and keep Vitest for bounded fixtures or `mkdtemp` roots; findings labelled `unresolved root` need a bounded root or a suppression, never silence. When the root is a parameter, the advisory names the blocking caller or route: fix that caller so it passes a const fixture path or an owned `mkdtemp` root, or replace the namespace, default, dynamic, `require`, `vi.mock`, non-direct, unnamed, or reassigned route. Do not build the root inside a production helper that takes it as a parameter. For `module.require` or imported `createRequire` loader fallbacks, rewrite to a statically named import so the bounded path can be proven. An env var or defaulted parameter the test sets to an owned root resolves on its own; shipped asset directories production reads at runtime are declared in `options.runtimeAssets` (with a `reason`) and listed as `runtime asset` advisories. Opt-in `options.analyzers` entries (`command` plus leading `args`) report `exec`, `execFile`, `execFileSync`, `execSync`, `fork`, `spawn`, and `spawnSync` launches of that command, including a static shell string with a leading `cd <dir> &&` or `NAME=value` prefix, `spawn` or `spawnSync` with boolean `shell: true`, a `.js`, `.mjs`, or `.cjs` module path, repeated `pnpm exec`, `pnpm dlx`, `npm exec`, `npx`, `bunx`, `yarn`, `yarn run`, and `yarn dlx` wrappers (including `pnpm --reporter <value>` and `yarn --cwd <dir>`), and `node_modules/.bin` basenames, when `cwd` is the live working directory (target `analyzer subprocess`). An owned `mkdtemp` or fixture `cwd` is allowed. Subprocess commands that `analyzers` does not name stay out of scope.
-
 
 For two caller-prepared local trees, use `changes diff --base-root before
 --head-root after` instead of a Git comparison. Feed its JSON to `tests plan

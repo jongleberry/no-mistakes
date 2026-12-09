@@ -40,41 +40,59 @@ no-mistakes symbols src/api.mts --symbol handler --mode signature-impact --json
 
 ## Flags
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--root <PATH>` | cwd | Project root |
-| `--tsconfig <FILE>` | discovered config, else root | Force one tsconfig. Omit it to use the config that owns each file among the discovered configs; otherwise the root tsconfig |
-| `--kind <KIND>` | all | Only include exports of this kind (repeatable). Values: `function`, `class`, `const`, `let`, `var`, `type`, `interface`, `enum`, `default`, `re-export` |
-| `--include <SECTION>` | `exports` | What to emit: `exports`, `imports`, or `both` |
-| `--mode <MODE>` | `list` | `list` keeps the normal symbol listing; `signature-impact` reports definition, exports, callers, and suggested tests for one symbol |
-| `--symbol <SYMBOL>` | none | Required with `--mode signature-impact` |
-| `--config <FILE>` | auto-discovered | no-mistakes config used to classify tests in `signature-impact` |
-| `--format <FORMAT>` | human (TTY) / json (pipe) | Output format: `json`, `md`, `yml`, `paths`, `human` |
-| `--json` | false | Shorthand for `--format json` |
-| `-j / --jobs <N>` | all cores | Worker threads. Honors `RAYON_NUM_THREADS`. |
+| Flag                  | Default                      | Description                                                                                                                                             |
+| --------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--root <PATH>`       | cwd                          | Project root                                                                                                                                            |
+| `--tsconfig <FILE>`   | discovered config, else root | Force one tsconfig. Omit it to use the config that owns each file among the discovered configs; otherwise the root tsconfig                             |
+| `--kind <KIND>`       | all                          | Only include exports of this kind (repeatable). Values: `function`, `class`, `const`, `let`, `var`, `type`, `interface`, `enum`, `default`, `re-export` |
+| `--include <SECTION>` | `exports`                    | What to emit: `exports`, `imports`, or `both`                                                                                                           |
+| `--mode <MODE>`       | `list`                       | `list` keeps the normal symbol listing; `signature-impact` reports definition, exports, callers, and suggested tests for one symbol                     |
+| `--symbol <SYMBOL>`   | none                         | Required with `--mode signature-impact`                                                                                                                 |
+| `--config <FILE>`     | auto-discovered              | no-mistakes config used to classify tests in `signature-impact`                                                                                         |
+| `--format <FORMAT>`   | human (TTY) / json (pipe)    | Output format: `json`, `md`, `yml`, `paths`, `human`                                                                                                    |
+| `--json`              | false                        | Shorthand for `--format json`                                                                                                                           |
+| `-j / --jobs <N>`     | all cores                    | Worker threads. Honors `RAYON_NUM_THREADS`.                                                                                                             |
 
 ## Output
 
 JSON (`--format json` or `--json` or non-TTY):
+
 ```json
 {
   "roots": ["src/queues.mts"],
-  "files": [{
-    "path": "src/queues.mts",
-    "exports": [
-      { "name": "sendEmail", "kind": "function", "line": 42 },
-      { "name": "withRetry", "kind": "re-export", "line": 3,
-        "reExport": { "source": "./retry.mts", "imported": "withRetry", "resolved": "src/retry.mts" } }
-    ],
-    "imports": [
-      { "source": "@systems/_shared", "imported": "createQueue", "local": "createQueue",
-        "line": 1, "typeOnly": false, "resolved": "packages/_shared/index.mts" }
-    ]
-  }]
+  "files": [
+    {
+      "path": "src/queues.mts",
+      "exports": [
+        { "name": "sendEmail", "kind": "function", "line": 42 },
+        {
+          "name": "withRetry",
+          "kind": "re-export",
+          "line": 3,
+          "reExport": {
+            "source": "./retry.mts",
+            "imported": "withRetry",
+            "resolved": "src/retry.mts"
+          }
+        }
+      ],
+      "imports": [
+        {
+          "source": "@systems/_shared",
+          "imported": "createQueue",
+          "local": "createQueue",
+          "line": 1,
+          "typeOnly": false,
+          "resolved": "packages/_shared/index.mts"
+        }
+      ]
+    }
+  ]
 }
 ```
 
 Paths (one entry per line, `path:line:name` — ripgrep `--vimgrep` style):
+
 ```
 src/queues.mts:42:sendEmail
 src/queues.mts:3:withRetry

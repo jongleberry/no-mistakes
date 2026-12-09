@@ -1,0 +1,279 @@
+# PostgreSQL lock reason
+
+Enable `postgres-lock-reason` to require a reason comment on every configured
+PostgreSQL row lock, table lock, advisory lock, and lock helper call in
+production SQL.
+
+The rule is off by default and defaults to `severity: advisory` (non-failing).
+Raise a rule application to `severity: error` once existing production locks
+are documented. Exclude test files and test helpers via `include` / `exclude`
+or the referenced project's `postgres` scope.
+
+Each lock site needs a comment in the same SQL statement or on contiguous lines
+directly above the statement or executor/helper call. Begin the reason with
+the configured marker, which defaults to `lock-reason`, followed by a colon and
+two non-empty labelled parts.
+
+```sql
+-- lock-reason: prevents: double refund; writer: refund worker retry
+SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
+```
+
+- `prevents:` names the race or invariant failure the lock prevents.
+- `writer:` names the competing writer the lock serializes against.
+- `no-mistakes: deadlock-safe -- ...` does not satisfy `postgres-lock-reason`.
+
+Use `category: ux` for locks that avoid user-facing contention. A waiting
+`SERIALIZABLE` transaction can still abort with `40001`. Use
+`READ COMMITTED` with `lock_timeout` for these locks. When isolation is
+unknown, the configured `unanalyzable` policy applies.
+
+Use `marker` to set the comment prefix and `maxUnmarked` to set the maximum
+number of unsuppressed lock sites without a marker. Lower the ceiling when the
+rule reports a lower count.
+
+Configure executor selection (`importSpecifier`, `executorNames`,
+`executorFactoryNames`, `executorTypeNames`, `executorOptionProperties`,
+`executorOptions`, `trustedSqlTags`), `sqlInclude`, `helpers`, and
+`unanalyzable` (`report`, `advise`, or `ignore`; default `advise`). Unresolved
+SQL, parse failures, stored routine bodies, truncated alternatives, and
+unresolved executor receivers never pass as reasoned even when a comment is
+nearby.
+
+When `postgres-lock-reason` shares executor configuration with
+`postgres-lock-inventory`, both rules reuse one prepared SQL and lock-site
+projection. Ordinary `check --format json`, `check()`, and
+`analyzeProject({ reports: [{ type: "check" }] })` expose findings and
+advisories.
+
+## Full reference (copied from docs/rules/postgres-lock-reason.md)
+
+<!-- cspell:ignore xact -->
+
+# `postgres-lock-reason`
+
+Opt-in check that requires a reason comment on every configured
+PostgreSQL row lock, table lock, advisory lock, and configured lock helper call
+in production SQL.
+
+## Why and when
+
+Row, table, and advisory locks serialize concurrent writers and can stall
+unrelated requests when misused or left behind after a refactor. Requiring a
+short reason comment beside each lock forces the author to state both
+the race outcome the lock prevents and the competing writer it serializes
+against, so reviewers can judge whether the lock is necessary or replaceable
+with a guarded write or `SERIALIZABLE` retry.
+
+The rule is off by default and defaults to `severity: advisory`, so enabling it
+reports missing or incomplete reasons without failing `check`. Set
+`severity: error` on a rule application once existing production locks are
+documented.
+
+## Options and defaults
+
+The rule is disabled until configured. Exclude tests and test helpers through
+the rule's `include` / `exclude` filters or the referenced project's `postgres`
+scope (never inferred from hardcoded test globs).
+
+- `severity`: defaults to `advisory` (non-failing). Set `severity: error` to
+  fail `check` on missing or incomplete reason comments.
+- Executor selection uses the standard PostgreSQL options: `importSpecifier`,
+  `executorNames` (use `[]` to scan SQL files only), `extraExecutorNames`,
+  `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`,
+  `executorOptionProperties`, `executorOptions`, and `trustedSqlTags`.
+- `marker`: the comment marker before the colon. Defaults to `lock-reason`.
+  Use a non-empty string with no whitespace.
+- `maxUnmarked`: optional nonnegative integer ceiling per rule application.
+  Counts each physical unsuppressed lock site missing the configured marker once.
+  If the count
+  exceeds the ceiling, the rule reports the count and the unmarked locks at the
+  configured severity. If it falls below the ceiling, an advisory gives the
+  new value. An incomplete reason still produces a finding.
+- `sqlInclude`: SQL file globs for native `.sql` files.
+- `helpers`: configured TypeScript or SQL helper function names that acquire
+  locks (case-sensitive in TypeScript; unquoted SQL names fold to lowercase).
+  TypeScript matching inspects statically named callees (matching
+  `postgres-lock-inventory`); dynamically invoked call-of-call expressions such
+  as `getHelper()()` are not matched.
+- `schemaCatalogPath`: ignored when inherited from a referenced project's
+  `postgres` scope (this rule does not load a schema catalog).
+- `unanalyzable` (`report`, `advise`, or `ignore`; default `advise`): policy
+  for dynamic executor SQL, unparseable SQL or TypeScript, stored routine
+  bodies (`CREATE FUNCTION` / `CREATE PROCEDURE`), truncated SQL alternatives,
+  unresolved executor receivers, and unknown transaction isolation for UX locks. Unresolved SQL and helpers are never
+  treated as reasoned, even when a `lock-reason:` comment appears nearby.
+  Legacy `unanalyzableSql` is also accepted (`fail` maps to `report`).
+- `reportUnmatchedExecutorNames`: report configured `executorFactoryNames` or
+  `executorTypeNames` not imported in any scanned file.
+
+Invalid options (unknown keys, empty `helpers` entries, invalid globs, or
+invalid `unanalyzable` values) fail at config load with exit code 2.
+
+```yaml
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    include: ["src/**/*.ts", "db/**/*.sql"]
+    exclude: ["**/*.test.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      executorFactoryNames: [beginTransaction]
+      helpers: [reserveJob]
+      sqlInclude: ["db/**/*.sql"]
+```
+
+## What it catches/requires
+
+The rule checks every lock site produced by the shared PostgreSQL lock
+inventory projection:
+
+- Row locks: `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, and
+  `FOR KEY SHARE`, including `OF <table>`, `NOWAIT`, and `SKIP LOCKED` forms.
+- Table locks: `LOCK TABLE` (including `NOWAIT`).
+- Advisory locks: recognized `pg_advisory_*` and `pg_try_advisory_*` calls.
+- Configured helpers listed in `options.helpers` (TypeScript and SQL calls).
+
+Each lock site passes when a comment in the same statement or on the line
+directly above the SQL statement or executor/helper call contains
+the configured marker and two non-empty labelled parts. The examples use the
+default marker `lock-reason:`.
+
+- `prevents:` — the race or invariant failure the lock prevents.
+- `writer:` — the competing writer the lock serializes against.
+
+Both `--` / `/* ... */` SQL comments and `//` / `/* ... */` TypeScript comments
+are recognized; string literals are ignored. Contiguous comment lines directly
+above the statement or call (with no blank line or code line between them) are
+checked together, so a reason may be stacked with other comments or
+wrapped across two comment lines. When the marker matches a field name
+(`prevents`, `writer`, or `category`), put that field on the same line as the marker, as in
+`prevents: prevents: double refund; writer: refund worker`.
+A new line beginning with the marker starts a separate reason.
+TypeScript and TSX use parser spans for comment boundaries and call extents.
+
+A reason comment missing `prevents:`, missing `writer:`, or missing
+both is reported with a diagnostic naming the missing part.
+`no-mistakes: deadlock-safe -- ...` comments explain lock ordering, not why the
+lock exists, and do not satisfy this rule.
+
+Add `category: ux` to a reason that exists to avoid user-facing contention,
+such as repeated HTTP 409 responses. The rule reports these locks under
+`SERIALIZABLE` because waiting for a lock can still end in serialization failure
+(`40001`). Use `READ COMMITTED` with a `lock_timeout` for these locks.
+
+The isolation check recognizes `BEGIN ISOLATION LEVEL` and `SET TRANSACTION
+ISOLATION LEVEL` within one SQL file or recovered executor call. It also tracks
+session defaults, including literal calls to `pg_catalog.set_config` inside
+executing `EXPLAIN ANALYZE` and `CREATE TABLE AS` queries. PostgreSQL restores
+the previous settings after ordinary materialized-view creation. An
+`EXPLAIN ANALYZE CREATE MATERIALIZED VIEW` that requests data runs the query
+directly and can change the session default. For commands that can change the
+default, `WITH NO DATA` leaves it in place and `IF NOT EXISTS` can make the
+outcome uncertain.
+A volatile default on `ALTER TABLE ... ADD COLUMN` is evaluated for existing
+rows and can also make the session default uncertain.
+An unqualified `set_config` call, a database-qualified `pg_catalog.set_config`
+call without a known database identity, an unresolved setting name, or an
+update to `pg_settings` can make the default uncertain. The check restores the
+isolation recorded at a savepoint when `ROLLBACK TO SAVEPOINT` resolves within
+the same SQL text. For configured TypeScript executor factories it recognizes
+a literal `isolationLevel` property in the first options argument or after a
+transaction callback. Imported lock helpers carry the factory's transaction
+context when a relative re-export resolves to the configured factory. A literal
+`isolationLevel` after a spread determines the setting. A subsequent spread
+can make it uncertain.
+A proven, awaited `SET TRANSACTION` call on the same transaction handle can
+establish isolation for later calls in that function. An isolation-changing
+call on an unproven handle makes the tracked isolation uncertain for later
+calls in the same scope. If the same handle can change isolation in multiple
+functions, calls with uncertain ordering follow `unanalyzable`. A newly started
+transaction uses the session default unless
+it sets its own isolation level. A session-default change inside a batch takes
+effect for future transactions. A bare `BEGIN` inside that batch can promote
+its implicit transaction and retain the current isolation.
+In an active transaction, the current isolation level carries forward. On a
+straight-line `try` path, an awaited isolation change applies to later calls in
+that body. The handler and following code can see an uncertain level when the
+change might have failed. A loop that can change the handle's isolation makes
+inherited isolation uncertain even
+for locks before the change, since those locks can run again. When the lock's
+isolation cannot be determined locally, `unanalyzable` governs the diagnostic.
+Recovered locks in stored routine bodies use that policy because isolation
+depends on the caller's transaction.
+
+## Valid example
+
+```sql
+-- lock-reason: prevents: double refund; writer: refund worker retry
+SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
+
+-- lock-reason: prevents: overlapping payout batch; writer: scheduled payout cron
+SELECT pg_advisory_xact_lock($1);
+```
+
+```ts
+import { query } from "@example/db";
+
+export async function claimRefund(id: number) {
+  // lock-reason: prevents: double refund; writer: refund worker retry
+  await query("SELECT id FROM refunds WHERE id = $1 FOR UPDATE", [id]);
+}
+```
+
+## Counterexample
+
+```sql
+-- Missing lock-reason:
+SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
+
+-- deadlock-safe does not satisfy lock-reason:
+-- no-mistakes: deadlock-safe -- ordered by account_id
+SELECT id FROM accounts WHERE id = $1 FOR UPDATE;
+
+-- Missing writer:
+-- lock-reason: prevents: double refund
+SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
+
+-- Advisory lock without lock-reason:
+SELECT pg_advisory_lock(42);
+```
+
+## Fix
+
+If the lock is unnecessary, replace it with an atomic guarded write or
+`SERIALIZABLE` retry. Otherwise add a comment with the configured marker directly above
+the SQL statement or executor/helper call (or inside the same SQL statement) naming
+both `prevents:` and `writer:`:
+
+```sql
+-- lock-reason: prevents: double refund; writer: refund worker retry
+SELECT id FROM refunds WHERE id = $1 FOR UPDATE;
+```
+
+## Suppression
+
+Standard `no-mistakes-disable-file postgres-lock-reason`,
+`no-mistakes-disable-line postgres-lock-reason`, and
+`no-mistakes-disable-next-line postgres-lock-reason` directives suppress
+findings and advisories on reviewed exceptions.
+
+## Analysis
+
+The rule reuses the prepared `postgres-lock-inventory` statement projection and
+`EmbeddedSqlOptions` profile with no cross-function reachability pass and no
+`effort` mode. When `postgres-lock-inventory` and `postgres-lock-reason` share
+the same executor configuration (for example through a project's `postgres`
+block), `no-mistakes` runs the SQL extraction and lock-site projection once for
+both rules and performs only a local comment lookup on files that contain lock
+sites.
+
+## Related rules
+
+- [`postgres-lock-inventory`](postgres-lock-inventory.md) tracks the lock
+  surface against a committed baseline and shares the same lock-site projection.
+- [`postgres-lock-written-rows-only`](postgres-lock-written-rows-only.md)
+  checks row-lock targets and transaction ownership.
+- `postgres-lock-ordering` checks acquisition order
+  and uses `no-mistakes: deadlock-safe` annotations.

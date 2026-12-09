@@ -251,9 +251,8 @@ grader from every score it prints.
 ## What the control cost to get right, and the trap it exposed
 
 The obvious way to run this control is to point it at
-`evals/variants/register-plus-validate/`, the stored variant holding the
-pre-clause description. **That would have measured the wrong thing.** The
-stored variants are frozen copies of `SKILL.md` *and* its `references/`, so
+a stored copy of the skill that holds the pre-clause description. **That would
+have measured the wrong thing.** Stored variants are frozen copies of `SKILL.md` *and* its `references/`, so
 every one of them rots the moment the skill body changes — and the body had
 changed under them (#1001, #1007, #1008 edited `SKILL.md` and
 `references/dependencies.md`). A control run against a stale variant differs
@@ -274,21 +273,21 @@ python3 evals/generate.py --variant <name>
 
 The two `diff`s are the point: [screening
 discipline](HISTORY.md#candidate-screening) says "verify only line 3 differs", and that
-check is what catches the rot. The variants committed in this repo are correct
-*as of the run that produced them* and must not be reused for a later
+check is what catches the rot. A variant is correct
+*as of the run that produced it* and must not be reused for a later
 comparison without re-verifying both diffs.
 
 ## Adding or rebuilding a variant
 
-To add another variant: create `evals/variants/<name>/` (copy the skill, change
+To add a variant: create `evals/variants/<name>/` (copy the skill, change
 only the frontmatter), then `python3 evals/generate.py --variant <name>` and run
 with `--eval-dir evals-variants/<name>`. The plugin under `skills/` is never
 modified to run a comparison.
 
-Screened candidates are kept under `evals/variants/` so their comparison can be
-re-run. Replicas of *past shipped* descriptions are not — they live in git
-history, and checking each one in permanently would double the diff of every
-description change for no added information. To rebuild one (this is exactly
+Variants are not committed: `evals/variants/` is git-ignored and created for a
+run. Every past description lives in git history, and checking each one in
+permanently would double the diff of every description change for no added
+information. To rebuild one (this is exactly
 how the `#979` and `#981` columns in [HISTORY](HISTORY.md#trigger-rate-by-description) were produced):
 
 ```sh

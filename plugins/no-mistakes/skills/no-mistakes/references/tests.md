@@ -12,7 +12,7 @@ Opaque roots retain a failure diagnostic, while aliases without mutation proof
 retain uncertainty. Ordinary findings and errors are unchanged. Node callers
 use `check({ includeRunnerConfigDeadlines: true })` or the same option on an
 `analyzeProject()` check report. See the
-[evidence contract](https://github.com/jongleberry/no-mistakes/blob/main/docs/cli/check.md#declared-runner-config-evidence).
+[evidence contract](docs/cli/check.md#declared-runner-config-evidence).
 This does not enforce runtime registrations or a universal timeout cap.
 
 Use `tests plan` for all test selection — it is the preferred replacement for
@@ -69,6 +69,7 @@ recovered projects. Non-code dependencies still count—static Markdown or
 workflow resources referenced by a Vitest test remain valid impact paths.
 
 Key flags:
+
 - `--changed-file <FILE>` — explicit changed file path; repeatable.
 - `--changed-files <FILE>` — path to a file containing one changed path per line.
 - `--base <REF>` / `--head <REF>` — compute changed files from a git diff.
@@ -160,7 +161,7 @@ normal global-config fallback.
 
 CI path filters for config-dependent validation should include the four root
 config filenames and `.no-mistakes/**`, so edits to fragments run those jobs.
-See the [split-config migration guide](https://github.com/jongleberry/no-mistakes/blob/main/docs/migrations/split-no-mistakes-config.md)
+See the [split-config migration guide](docs/migrations/split-no-mistakes-config.md)
 for a filter example and for replacing direct config readers with the merged
 declared view.
 
@@ -271,6 +272,7 @@ no-mistakes tests why tests/users.test.mts --changed src/api.mts --format json
 ```
 
 Key flags:
+
 - `--plan <FILE>` — path to a previously generated `tests plan` JSON file.
 - `--changed <FILE>` — changed file to compute the path from (without a prior plan).
 - `--format text|json`.
@@ -372,9 +374,8 @@ Group types: `direct`, `dependencies`, `sample` — for `vitest`;
 `direct` is changed tests plus tests one reverse import/`TestOf` hop from a
 changed file; it runs before `dependencies` so a tight limit cannot drop a
 direct importer in favor of a longer markdown or resource path.
-Consult https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/test-plan.md
+Consult [test-plan.md](docs/configuration/test-plan.md)
 for the full schema.
-
 
 ## `tests audit`
 
@@ -382,7 +383,7 @@ Use `no-mistakes tests audit --plan audit-plan.json --observations audit-run.jso
 to compare a targeted plan with full-suite per-test-file execution observations.
 The plan needs a versioned envelope with explicit changed files/symbols and
 caller-recorded checkout/source/scope identities matching the observations.
-See [the artifact contract and producer recipe](https://github.com/jongleberry/no-mistakes/blob/main/docs/cli/tests-audit.md)
+See [the artifact contract and producer recipe](docs/cli/tests-audit.md)
 before collecting traces. Whole-suite aggregate coverage is unsupported.
 `missed_observed_tests` is positive evidence of missed selection; complete traces
 without changed-code hits are investigation candidates. Missing or incomplete
@@ -395,7 +396,6 @@ have empty `targets`. Package-wide fallback requires `tests.rust.packages`.
 Visible exact external Cargo target entries retain their selected declaring
 packages; shared entries can return several deterministic target selectors.
 This does not assign neighboring helper files to those packages.
-
 
 To preserve Vitest's discovery exclusions in literal `test.exclude` arrays,
 configure `vitest-default-excludes` with an explicit `options.config`,
@@ -421,7 +421,6 @@ policies do not report dynamic projects as incomplete. For effective policies,
 inspect `incomplete` as well as findings: unresolved values require a static
 rewrite. This policy never executes config or discovers additional source files.
 
-
 ### Keyed changes from local trees
 
 Use `changes diff --base-root before --head-root after --config changes.yml`
@@ -443,5 +442,5 @@ returns parsed JSON unchanged) and an explicit loader call such as
 `loadFixture("{id}")`, `attributePaths` narrows selection to reads of changed
 fields and keeps any test with uncertain reads or loader uses. A trusted report
 can supersede a path trigger marked `supersededByChanges`; without the flag that
-trigger is unchanged. See [the shared changes schema](https://github.com/jongleberry/no-mistakes/blob/main/docs/configuration/changes.md) for the shared schema.
+trigger is unchanged. See [the shared changes schema](docs/configuration/changes.md) for the shared schema.
 The async APIs are `changesDiff(options)` and `testsPlan({ changes, ...options })`.

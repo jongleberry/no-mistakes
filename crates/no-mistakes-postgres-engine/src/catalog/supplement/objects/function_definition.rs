@@ -108,3 +108,6 @@ fn normalize_body(body: Option<&mut CreateFunctionBody>) {
         }
     }
 }
+
+#[cfg(test)]
+mod coverage_tests;

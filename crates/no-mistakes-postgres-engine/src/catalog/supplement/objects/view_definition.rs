@@ -121,3 +121,6 @@ fn strip_schema_relations(
         });
     }
 }
+
+#[cfg(test)]
+mod coverage_tests;

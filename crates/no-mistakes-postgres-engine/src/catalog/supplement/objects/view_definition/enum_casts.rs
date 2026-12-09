@@ -106,3 +106,6 @@ impl VisitorMut for StripCasts<'_> {
         ControlFlow::Continue(())
     }
 }
+
+#[cfg(test)]
+mod coverage_tests;

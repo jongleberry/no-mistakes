@@ -2,7 +2,7 @@ use super::{array_element, format_custom, format_pg_type, format_temporal, TYPE_
 use crate::idents::ident_key;
 use sqlparser::ast::DataType;
 
-pub(in crate::schema_state) fn format_function_type(data_type: &DataType) -> String {
+pub fn format_function_type(data_type: &DataType) -> String {
     if let Some(mut inner) = array_element(data_type) {
         while let Some(nested) = array_element(inner) {
             inner = nested;

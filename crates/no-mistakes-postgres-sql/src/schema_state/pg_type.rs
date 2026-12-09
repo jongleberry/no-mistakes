@@ -3,7 +3,12 @@ use crate::idents::{ident_key, pg_quote_ident};
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo, TimezoneInfo};
 
 mod function;
-pub(super) use function::format_function_type;
+pub use function::format_function_type;
+
+#[doc(hidden)]
+pub fn is_catalog_builtin_type_name(name: &str) -> bool {
+    crate::migration::pg_catalog_type_alias(name).is_some()
+}
 mod lookup;
 pub(super) use lookup::lookup_name;
 

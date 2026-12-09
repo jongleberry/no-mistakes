@@ -27,6 +27,14 @@ they are loaded. A catalog path excluded by an application is not prepared for
 that rule, so a missing or malformed excluded file does not abort unrelated
 checks.
 
+Replayed views, materialized views, functions, and enums are reconciled with
+the supplied catalog by identity in the same way as tables. A complete catalog
+that omits a replayed object is evidence that the object is absent, not a reason
+to replace the replayed inventory wholesale; object shape differences produce
+conflicts and follow the configured treatment. Catalog-only objects remain
+catalog facts because migrations are not a complete inventory of objects created
+outside the migration source.
+
 Conflicts name the object, migration file and line, and supplied catalog value.
 `check --catalog-conflicts warn` is the default. `error` fails a check with
 conflicting evidence. `--catalog-conflict-treatment` controls rule evaluation.

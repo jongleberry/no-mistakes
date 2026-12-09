@@ -65,6 +65,13 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                     create.target.argument_types.as_deref().unwrap_or(&[]),
                 ),
             };
+            let signature_type_identities = create
+                .argument_and_result_types
+                .iter()
+                .map(|data_type| {
+                    crate::schema_state::object_type_identity(data_type, state, &state.search_path)
+                })
+                .collect();
             let previous = state.functions.get(&key);
             if previous.is_none() || create.replace {
                 let comment = previous
@@ -88,6 +95,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                         relation_dependencies: routine_dependencies::bind_relations(state, create),
                         identity_uncertain: false,
                         definition_stale: false,
+                        signature_type_identities,
                         definition: create.definition.clone(),
                         arguments: create
                             .arguments

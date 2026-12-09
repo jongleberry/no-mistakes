@@ -56,12 +56,21 @@ pub(in crate::catalog) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
     }
 }
 
-pub(super) fn format_data_type(
+fn format_data_type(
     rendered: &str,
     enum_type: Option<&(String, String)>,
     schema: Option<&str>,
 ) -> String {
-    match enum_type {
+    format_signature_data_type(rendered, enum_type, None, schema)
+}
+
+pub(in crate::catalog) fn format_signature_data_type(
+    rendered: &str,
+    enum_type: Option<&(String, String)>,
+    object_type: Option<&(String, String)>,
+    schema: Option<&str>,
+) -> String {
+    match object_type.or(enum_type) {
         Some((owner, name)) => {
             let array = if rendered.ends_with("[]") { "[]" } else { "" };
             format!(

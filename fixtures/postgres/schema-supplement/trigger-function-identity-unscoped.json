@@ -32,5 +32,11 @@
         }
       }
     }
+  },
+  "functions": {
+    "public.\"AuditFn\"()": {
+      "definition": "CREATE OR REPLACE FUNCTION public.\"AuditFn\"() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN RETURN NEW; END; $function$",
+      "returnsSet": false
+    }
   }
 }

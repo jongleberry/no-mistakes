@@ -5,7 +5,7 @@ use crate::catalog::CatalogCoverage;
 use no_mistakes_postgres_sql::{
     OpaqueSchemaStatement, SchemaCoverageCategory as Category, SchemaRelation, SchemaState,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn opaque_in_scope(
     statement: &OpaqueSchemaStatement,
@@ -159,6 +159,13 @@ pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snap
             }
         }
     }
+    for view in snapshot.views.values_mut() {
+        if let Some(indexes) = view.indexes.as_mut() {
+            for index in indexes.values_mut() {
+                withhold_index_state(index);
+            }
+        }
+    }
     snapshot
 }
 
@@ -166,6 +173,18 @@ pub(super) fn withhold_index_state(index: &mut SnapshotIndex) {
     index.valid = false;
     index.ready = false;
     index.live = Some(false);
+}
+
+pub(super) fn parent_omitted_leaves(source: &Snapshot) -> BTreeMap<String, u32> {
+    source
+        .tables
+        .iter()
+        .filter_map(|(key, table)| {
+            table
+                .omitted_partition_leaves
+                .map(|count| (key.clone(), count))
+        })
+        .collect()
 }
 
 #[cfg(test)]

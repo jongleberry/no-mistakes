@@ -12,7 +12,7 @@ pub(in crate::catalog) fn format_relation_key(
     }
 }
 
-pub(super) fn format_reference(
+pub(in crate::catalog) fn format_reference(
     ref_schema: &str,
     ref_name: &str,
     selected_schema: Option<&str>,

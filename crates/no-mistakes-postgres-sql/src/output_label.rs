@@ -77,7 +77,7 @@ fn numeric_type_label(data_type: &DataType) -> Option<&'static str> {
 }
 
 /// The output name PostgreSQL gives an unaliased select item.
-pub(crate) fn implicit_output_label(expr: &Expr) -> Option<String> {
+pub fn implicit_output_label(expr: &Expr) -> Option<String> {
     output_label(expr, None).map(|(name, _)| name)
 }
 

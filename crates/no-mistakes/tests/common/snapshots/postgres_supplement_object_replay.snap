@@ -1,0 +1,55 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "object_replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: enum:\"jobState\": enum name does not match pattern ^[a-z][a-z0-9_]*$",
+          "rule": "postgres-object-naming",
+          "sourceLine": "{",
+          "target": "enum:\"jobState\""
+        },
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: function:\"rankJobState\"(state \"jobState\"): function name does not match pattern ^fn_[a-z0-9_]+$",
+          "rule": "postgres-object-naming",
+          "sourceLine": "{",
+          "target": "function:\"rankJobState\"(state \"jobState\")"
+        },
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: materialized-view:\"JobRowSummary\": materialized view name does not match pattern ^mv_[a-z0-9_]+$",
+          "rule": "postgres-object-naming",
+          "sourceLine": "{",
+          "target": "materialized-view:\"JobRowSummary\""
+        },
+        {
+          "file": "catalog.json",
+          "line": 1,
+          "message": "catalog.json: view:\"JobRowIds\": view name does not match pattern ^view_[a-z0-9_]+$",
+          "rule": "postgres-object-naming",
+          "sourceLine": "{",
+          "target": "view:\"JobRowIds\""
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict enum:public.\"jobState\" (presence), object-replay.sql:1: migration value true, catalog value false",
+        "PostgreSQL catalog conflict function:public.\"rankJobState\"(public.\"jobState\") (presence), object-replay.sql:2: migration value true, catalog value false",
+        "PostgreSQL catalog conflict view:public.\"JobRowIds\" (presence), object-replay.sql:7: migration value true, catalog value false",
+        "PostgreSQL catalog conflict view:public.\"JobRowSummary\" (presence), object-replay.sql:8: migration value true, catalog value false"
+      ]
+    }
+  }
+}

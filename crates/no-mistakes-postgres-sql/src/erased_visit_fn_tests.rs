@@ -144,6 +144,14 @@ fn direct_walker_function_value_is_disallowed() {
 }
 
 #[test]
+fn mutable_relation_walker_propagates_break_values() {
+    let mut statements = statements();
+    let flow =
+        erased_visit_fn::visit_relations_mut(&mut statements, |_| ControlFlow::Break("stop"));
+    assert_eq!(flow, ControlFlow::Break("stop"));
+}
+
+#[test]
 fn unrelated_visit_is_allowed() {
     struct Other;
     impl Other {

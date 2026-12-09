@@ -12,11 +12,30 @@ pub struct SkippedCatalogObjects {
     pub(super) dropped_check_columns: BTreeMap<String, BTreeSet<String>>,
     pub(super) dropped_all_checks: BTreeSet<String>,
     pub(super) dropped_partitions: BTreeSet<String>,
+    pub(super) views: BTreeSet<String>,
+    pub(super) functions: BTreeSet<String>,
+    pub(super) enums: BTreeSet<String>,
 }
 
 impl SkippedCatalogObjects {
     pub fn is_empty(&self) -> bool {
-        self.tables.is_empty() && self.columns.is_empty()
+        self.tables.is_empty()
+            && self.columns.is_empty()
+            && self.views.is_empty()
+            && self.functions.is_empty()
+            && self.enums.is_empty()
+    }
+
+    pub fn omits_tables(&self) -> bool {
+        !self.tables.is_empty()
+    }
+
+    pub fn omits_columns(&self) -> bool {
+        !self.columns.is_empty()
+    }
+
+    pub fn omits_functions(&self) -> bool {
+        !self.functions.is_empty()
     }
 
     pub fn has_column(&self, table: &str, column: &str) -> bool {

@@ -4,7 +4,9 @@
 
 use crate::erased_visit::{Flow, VisitErased};
 use crate::erased_visit_mut::VisitMutErased;
-use sqlparser::ast::{Expr, Statement, TableFactor, Visit, VisitMut, Visitor, VisitorMut};
+use sqlparser::ast::{
+    Expr, ObjectName, Statement, TableFactor, Visit, VisitMut, Visitor, VisitorMut,
+};
 use std::ops::ControlFlow;
 
 struct ExprHook<'a>(&'a mut dyn FnMut(&Expr) -> Flow);
@@ -22,6 +24,15 @@ impl VisitorMut for ExprHookMut<'_> {
     type Break = ();
     fn post_visit_expr(&mut self, expr: &mut Expr) -> Flow {
         (self.0)(expr)
+    }
+}
+
+struct RelationHookMut<'a>(&'a mut dyn FnMut(&mut ObjectName) -> Flow);
+
+impl VisitorMut for RelationHookMut<'_> {
+    type Break = ();
+    fn pre_visit_relation(&mut self, relation: &mut ObjectName) -> Flow {
+        (self.0)(relation)
     }
 }
 
@@ -92,5 +103,21 @@ pub fn visit_expressions_mut<N: VisitMut + ?Sized, E>(
         ControlFlow::Continue(()) => ControlFlow::Continue(()),
     };
     let _ = node.visit_mut_erased(&mut ExprHookMut(&mut hook));
+    broke.map_or(ControlFlow::Continue(()), ControlFlow::Break)
+}
+
+pub fn visit_relations_mut<N: VisitMut + ?Sized, E>(
+    node: &mut N,
+    mut f: impl FnMut(&mut ObjectName) -> ControlFlow<E>,
+) -> ControlFlow<E> {
+    let mut broke = None;
+    let mut hook = |relation: &mut ObjectName| match f(relation) {
+        ControlFlow::Break(value) => {
+            broke = Some(value);
+            ControlFlow::Break(())
+        }
+        ControlFlow::Continue(()) => ControlFlow::Continue(()),
+    };
+    let _ = node.visit_mut_erased(&mut RelationHookMut(&mut hook));
     broke.map_or(ControlFlow::Continue(()), ControlFlow::Break)
 }

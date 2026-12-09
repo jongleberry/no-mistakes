@@ -151,28 +151,29 @@ pub(in crate::schema_state::replay::auxiliary) fn canonical_arguments(
     arguments
         .iter()
         .map(|data_type| {
-            enum_reference(state, data_type).map_or_else(
-                || {
-                    let builtin = builtin_argument_display(data_type).filter(|_| {
-                        catalog_type_is_first(
-                            state,
-                            &SqlQualifiedName {
-                                schema: None,
-                                name: "bpchar".into(),
-                            },
+            crate::schema_state::object_type_identity(data_type, state, &state.search_path)
+                .map_or_else(
+                    || {
+                        let builtin = builtin_argument_display(data_type).filter(|_| {
+                            catalog_type_is_first(
+                                state,
+                                &SqlQualifiedName {
+                                    schema: None,
+                                    name: "bpchar".into(),
+                                },
+                            )
+                        });
+                        builtin.map_or_else(|| data_type.clone(), str::to_string)
+                    },
+                    |(schema, name)| {
+                        let array = if data_type.ends_with("[]") { "[]" } else { "" };
+                        format!(
+                            "{}.{}{array}",
+                            pg_quote_ident(&schema),
+                            pg_quote_ident(&name)
                         )
-                    });
-                    builtin.map_or_else(|| data_type.clone(), str::to_string)
-                },
-                |(schema, name)| {
-                    let array = if data_type.ends_with("[]") { "[]" } else { "" };
-                    format!(
-                        "{}.{}{array}",
-                        pg_quote_ident(&schema),
-                        pg_quote_ident(&name)
-                    )
-                },
-            )
+                    },
+                )
         })
         .collect()
 }

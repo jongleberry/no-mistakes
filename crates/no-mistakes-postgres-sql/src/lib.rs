@@ -68,6 +68,8 @@ pub use offset::{
     sql_file_offset_uses, sql_has_offset_clause, sql_offset_uses, OffsetUse, SqlOffsetFact,
 };
 pub use order::{canonical_order_keys, order_by_ascending, CanonicalOrderKey};
+#[doc(hidden)]
+pub use output_label::implicit_output_label;
 pub use parse::{
     parse_postgres_expression, parse_postgres_sql, separate_trailing_sign_operators,
     PostgresParseError,

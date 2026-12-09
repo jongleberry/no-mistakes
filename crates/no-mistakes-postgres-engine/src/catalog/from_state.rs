@@ -14,11 +14,13 @@ mod auxiliary;
 mod objects;
 mod partitions;
 mod quote;
+pub(in crate::catalog) use auxiliary::format_function_arguments;
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
 use objects::convert_column;
 pub(super) use objects::convert_index;
 use partitions::PartitionFacts;
 use quote::format_reference;
+pub(in crate::catalog) use quote::format_reference as format_scoped_reference;
 pub(super) use quote::format_relation_key;
 
 /// Build a `SchemaCatalog` from `SchemaState`, marking coverage `Partial` when any fact is unknown.

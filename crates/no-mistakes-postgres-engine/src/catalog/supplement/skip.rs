@@ -12,6 +12,9 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(in super::super) struct SkippedObjects {
     tables: BTreeSet<String>,
     columns: BTreeMap<String, BTreeSet<String>>,
+    views: BTreeSet<String>,
+    functions: BTreeSet<String>,
+    enums: BTreeSet<String>,
 }
 
 impl SkippedObjects {
@@ -19,6 +22,9 @@ impl SkippedObjects {
         Self {
             tables,
             columns: BTreeMap::new(),
+            views: BTreeSet::new(),
+            functions: BTreeSet::new(),
+            enums: BTreeSet::new(),
         }
     }
 
@@ -38,15 +44,41 @@ impl SkippedObjects {
         self.columns.insert(key.to_string(), columns);
     }
 
+    pub(in super::super) fn record_object(&mut self, kind: &str, key: &str) {
+        match kind {
+            "views" => self.views.insert(key.to_string()),
+            "functions" => self.functions.insert(key.to_string()),
+            "enums" => self.enums.insert(key.to_string()),
+            _ => false,
+        };
+    }
+
     pub(in super::super) fn apply(&self, snapshot: &mut Snapshot) -> SkippedCatalogObjects {
         let mut skipped = SkippedCatalogObjects::default();
-        if self.tables.is_empty() && self.columns.is_empty() {
+        if self.tables.is_empty()
+            && self.columns.is_empty()
+            && self.views.is_empty()
+            && self.functions.is_empty()
+            && self.enums.is_empty()
+        {
             return skipped;
         }
         for key in &self.tables {
             skipped.tables.insert(normalize_table_name(key));
             snapshot.tables.remove(key);
             snapshot.views.remove(key);
+        }
+        for key in &self.views {
+            skipped.views.insert(key.clone());
+            snapshot.views.remove(key);
+        }
+        for key in &self.functions {
+            skipped.functions.insert(key.clone());
+            snapshot.functions.remove(key);
+        }
+        for key in &self.enums {
+            skipped.enums.insert(key.clone());
+            snapshot.enums.remove(key);
         }
         let schema = snapshot.schema.as_deref();
         let mut skipped_tables: BTreeSet<_> = self

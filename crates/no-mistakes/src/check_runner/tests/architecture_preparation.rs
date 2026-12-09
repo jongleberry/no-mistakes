@@ -39,7 +39,7 @@ fn aggregate_check_injects_prepared_config_into_every_domain() {
         "queue::analyze_project_with_prepared_facts_and_catalog_and_session",
         "integration_tests::check_with_prepared_facts_catalog_and_session",
         "unique_exports::analyze_project_with_prepared_facts_catalog_and_inferred_and_session_for_check",
-        "run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts",
+        "run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppression",
     ] {
         assert!(
             tasks.contains(shared_entrypoint),
@@ -72,6 +72,7 @@ fn aggregate_check_injects_prepared_config_into_every_domain() {
     assert!(!tasks.contains("queue::analyze_project_with_prepared_facts("));
     assert!(!tasks.contains("integration_tests::check_with_prepared_facts("));
     assert!(!tasks.contains("unique_exports::analyze_project_with_prepared_facts("));
+    assert!(!tasks.contains("run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts("));
     assert!(!tasks.contains("load_v2_config"));
     assert!(!tasks.contains("discover_visible_paths"));
 }

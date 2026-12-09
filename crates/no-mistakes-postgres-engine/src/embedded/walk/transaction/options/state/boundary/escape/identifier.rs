@@ -1,12 +1,17 @@
 use super::ScopeVisitor;
 use oxc_ast::ast::IdentifierReference;
 
-pub(super) fn mutate_identifier(visitor: &mut ScopeVisitor<'_>, id: &IdentifierReference<'_>) {
-    if visitor
-        .transaction_options
-        .option_receiver_reads
-        .get_mut()
-        .contains(&id.span.start)
+pub(super) fn mutate_identifier(
+    visitor: &mut ScopeVisitor<'_>,
+    id: &IdentifierReference<'_>,
+    honor_receiver_exemption: bool,
+) {
+    if honor_receiver_exemption
+        && visitor
+            .transaction_options
+            .option_receiver_reads
+            .get_mut()
+            .contains(&id.span.start)
     {
         return;
     }

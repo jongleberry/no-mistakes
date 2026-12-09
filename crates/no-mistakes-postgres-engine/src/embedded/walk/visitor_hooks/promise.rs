@@ -20,7 +20,13 @@ pub(super) fn note_declarations(
                 .lookup(name.name.as_str())
                 .and_then(|binding| binding.value_identity)
             {
-                visitor.promise_calls.insert(identity, call.span.start);
+                visitor.promise_calls.insert(
+                    identity,
+                    (
+                        call.span.start,
+                        super::super::transaction::execution_scope(visitor),
+                    ),
+                );
             }
         }
     }
@@ -37,11 +43,12 @@ pub(super) fn note_awaited(visitor: &mut ScopeVisitor<'_>, awaited: &ast::AwaitE
                 super::super::transaction::execution_scope(visitor),
             ) =>
         {
-            if let Some(call) = visitor
+            if let Some((call, _)) = visitor
                 .lookup(id.name.as_str())
                 .and_then(|binding| binding.value_identity)
                 .and_then(|identity| visitor.promise_calls.get(&identity))
                 .copied()
+                .filter(|(_, scope)| *scope == super::super::transaction::execution_scope(visitor))
             {
                 visitor.awaited_lock_helper_calls.insert(call);
                 for fact in &mut visitor.calls {

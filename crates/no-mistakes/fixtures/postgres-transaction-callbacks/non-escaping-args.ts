@@ -422,3 +422,10 @@ export async function eagerMemberReceiverDoesNotEscape() {
     await tx.query('SELECT id FROM eager_member_receiver');
   });
 }
+
+export async function escapingCallbackOptionReceiverInvalidates() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => tx.query('SELECT 1', { transaction: tx }));
+    await tx.query('SELECT id FROM escaping_option_callback');
+  });
+}

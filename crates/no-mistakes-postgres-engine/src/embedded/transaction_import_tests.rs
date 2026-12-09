@@ -102,24 +102,6 @@ fn imported_helper_shares_the_callers_execution_order() {
 }
 
 #[test]
-fn imported_lock_helper_records_inline_transaction_options() {
-    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
-        .join("imported-inline-options.ts");
-    let source = std::fs::read_to_string(&path).unwrap();
-    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
-        .with_scoped_executors(&["beginTransaction".into()], &["TransactionQuery".into()])
-        .with_executor_option_properties(&["transaction".into()]);
-    options.track_transaction_helpers = true;
-    let facts = extract_embedded_sql_from_source(&path, &source, &options);
-
-    assert_eq!(facts.imported_lock_helpers.len(), 1);
-    let invocation = &facts.imported_lock_helpers[0];
-    assert!(invocation.call.executor_transaction_known);
-    assert!(invocation.call.transaction_id.is_some());
-    assert!(invocation.resolve_helper);
-}
-
-#[test]
 fn imported_helper_receiver_uses_identity_at_argument_evaluation() {
     let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
         .join("helper-receiver-reassignment.ts");

@@ -184,7 +184,7 @@ pub(super) fn mutate(visitor: &mut ScopeVisitor<'_>, expression: &Expression<'_>
         }
         fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
             if !self.is_shadowed(id.name.as_str()) {
-                mutate_identifier(self.visitor, id);
+                mutate_identifier(self.visitor, id, self.deferred_depth == 0);
             }
         }
     }

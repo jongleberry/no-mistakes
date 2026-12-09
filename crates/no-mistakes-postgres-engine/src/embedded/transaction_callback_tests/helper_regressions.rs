@@ -69,8 +69,9 @@ fn immutable_local_promise_carries_await_proof() {
         .with_scoped_executors(&["transaction".into()], &[]);
     options.track_transaction_helpers = true;
     let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
-    assert_eq!(calls.len(), 3, "{calls:?}");
+    assert_eq!(calls.len(), 4, "{calls:?}");
     assert!(calls[1].execution_awaited, "{calls:?}");
     assert!(calls[1].execution_unconditional, "{calls:?}");
     assert!(!calls[2].execution_awaited, "{calls:?}");
+    assert!(!calls[3].execution_awaited, "{calls:?}");
 }

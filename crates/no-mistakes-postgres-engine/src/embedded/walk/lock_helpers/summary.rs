@@ -74,18 +74,6 @@ impl ScopeVisitor<'_> {
             {
                 Some(ExecutorAccess::Callable)
             }
-            Expression::ObjectExpression(_)
-                if matches!(
-                    super::super::transaction::options::receiver(
-                        self,
-                        expression,
-                        &self.executor_options.executor_option_properties,
-                    ),
-                    Some(Some(_))
-                ) =>
-            {
-                Some(ExecutorAccess::Object)
-            }
             _ => None,
         }
     }
@@ -96,14 +84,6 @@ impl ScopeVisitor<'_> {
     ) -> Option<&'a Expression<'a>> {
         match unwrap_ts_wrappers(expression) {
             Expression::StaticMemberExpression(member) => Some(&member.object),
-            Expression::ObjectExpression(_) => match super::super::transaction::options::receiver(
-                self,
-                expression,
-                &self.executor_options.executor_option_properties,
-            ) {
-                Some(Some(receiver)) => Some(receiver),
-                _ => None,
-            },
             expression => Some(expression),
         }
     }

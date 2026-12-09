@@ -16,3 +16,12 @@ export async function conditional() {
     }
   });
 }
+
+export async function deferredOnly() {
+  await transaction(async (execute) => {
+    const write = execute('UPDATE items SET qty = 3 WHERE id = 1');
+    void (async () => {
+      await write;
+    });
+  });
+}

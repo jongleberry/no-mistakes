@@ -289,3 +289,29 @@ class RetryTimeoutTestMixin:
         self.assertEqual(len(processes), 2)
         self.assertIn("--continue-at", processes[1].argv)
         self.assertEqual(archive.read_bytes(), b"partial-rest")
+
+    def test_fresh_retry_clears_partial_bytes_before_restart(self):
+        download = self.download
+        archive = Path("fresh-runtime.zip")
+
+        def behavior(process):
+            if process.index == 0:
+                process.archive.write_bytes(b"x" * 4096)
+                return 18
+            self.assertFalse(process.archive.exists())
+            process.archive.write_bytes(b"short")
+            return 0
+
+        processes, factory = self.fake_popen(behavior)
+        with (
+            patch.object(download.subprocess, "run",
+                         side_effect=AssertionError("download must not use subprocess.run")),
+            patch.object(download.subprocess, "Popen", side_effect=factory),
+            patch.object(download.time, "sleep"),
+        ):
+            with redirect_stderr(io.StringIO()):
+                download.transfer("https://example.invalid/runtime.zip", archive, "",
+                                  download.Deadline(), resume=False)
+        self.assertEqual(len(processes), 2)
+        self.assertNotIn("--continue-at", processes[1].argv)
+        self.assertEqual(archive.read_bytes(), b"short")

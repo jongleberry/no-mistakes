@@ -171,6 +171,9 @@ def transfer(url, archive, config, deadline, resume, progress=None, artifact_nam
     for attempt in range(DOWNLOAD_ATTEMPTS):
         if progress is not None:
             progress["attempts"] += 1
+        if not resume:
+            with suppress(FileNotFoundError):
+                archive.unlink()
         try:
             run_transfer_process(download_command(url, archive, resume), config, archive, deadline)
             return

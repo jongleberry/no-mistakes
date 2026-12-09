@@ -1,3 +1,4 @@
+use super::super::outputs::{bare_binding, BareBinding};
 use super::*;
 use std::collections::BTreeSet;
 
@@ -82,10 +83,19 @@ pub(super) fn column_hit(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
         }
         Expr::Identifier(ident) => {
             let column = crate::idents::ident_key(ident);
+            let binding = if ctx.top_selection {
+                bare_binding(ctx.outputs, &column, ctx.index)
+            } else {
+                BareBinding::Unknown
+            };
+            if matches!(binding, BareBinding::Other) {
+                return None;
+            }
+            let current = matches!(binding, BareBinding::Current);
             Some(Hit {
                 column,
-                proven: ctx.from_items <= 1,
-                all_base: ctx.all_base,
+                proven: ctx.from_items <= 1 || current,
+                all_base: ctx.all_base || current,
                 join_peers: None,
             })
         }

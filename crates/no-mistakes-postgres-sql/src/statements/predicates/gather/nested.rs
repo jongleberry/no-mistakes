@@ -4,7 +4,7 @@ use crate::idents::ident_key;
 use crate::statements::select;
 use sqlparser::ast::{JoinConstraint, JoinOperator, TableAlias, TableWithJoins};
 
-fn join_changes_layout(op: &JoinOperator) -> bool {
+pub(in crate::statements::predicates) fn join_changes_layout(op: &JoinOperator) -> bool {
     let (JoinOperator::Join(c)
     | JoinOperator::Inner(c)
     | JoinOperator::Left(c)
@@ -52,6 +52,7 @@ pub(super) fn walk_nested<'a>(
     projection: &impl super::Projection,
 ) {
     let start = gathered.instances.len();
+    let output_start = gathered.outputs.item_count();
     let saved_all_base = gathered.all_base;
     let saved_nested_col_aliases = std::mem::take(&mut gathered.nested_col_aliases);
     let saved_nested_using = std::mem::replace(&mut gathered.nested_using_layout, false);
@@ -82,7 +83,10 @@ pub(super) fn walk_nested<'a>(
     let mut inner_col_aliases = std::mem::take(&mut gathered.nested_col_aliases);
     let mut inner_using_layout = std::mem::replace(&mut gathered.nested_using_layout, false);
     for join in &table_with_joins.joins {
-        inner_using_layout |= join_changes_layout(&join.join_operator);
+        if join_changes_layout(&join.join_operator) {
+            inner_using_layout = true;
+            gathered.outputs.opaque();
+        }
         walk_relation(
             &join.relation,
             WalkScope {
@@ -119,6 +123,8 @@ pub(super) fn walk_nested<'a>(
     gathered.nested_using_layout = saved_nested_using || inner_using_layout;
     if let Some(own_alias) = alias {
         let end = gathered.instances.len();
+        gathered.outputs.truncate(output_start);
+        gathered.outputs.opaque();
         let group_all_base = gathered.all_base;
         gathered.all_base = saved_all_base && group_all_base;
         let members: Vec<usize> = (start..end).collect();

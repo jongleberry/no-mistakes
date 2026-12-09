@@ -14,6 +14,7 @@ mod scope;
 mod select_exprs;
 mod subquery;
 mod table;
+pub(in crate::statements) use table::derived_columns;
 mod view_uses;
 pub(crate) use view_uses::using_columns;
 mod windows;

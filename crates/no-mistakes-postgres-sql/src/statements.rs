@@ -18,6 +18,7 @@ mod insert;
 mod insert_source;
 mod json_writes;
 mod keyed_lookups;
+pub(in crate::statements) use keyed_lookups::derived_columns;
 pub(crate) use keyed_lookups::{join::join_constraint, reachable_ctes, using_columns};
 mod limit;
 pub(crate) use limit::is_zero_limited;

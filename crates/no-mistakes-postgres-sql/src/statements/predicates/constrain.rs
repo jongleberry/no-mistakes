@@ -9,7 +9,7 @@ mod tests;
 use crate::idents::unwrap_expr;
 use hits::{absorb, column_hit, from_hit};
 use sqlparser::ast::{BinaryOperator, Expr, InTarget};
-use types::{Cols, Ctx, MAX_DEFERRED_CLAUSES};
+use types::{collect_pending, Cols, Ctx, MAX_DEFERRED_CLAUSES};
 pub(super) use types::{ExtraOn, Instance, ProjectedColumns};
 
 pub(super) fn constrain_projected(
@@ -17,6 +17,7 @@ pub(super) fn constrain_projected(
     selection: Option<&Expr>,
     from_items: usize,
     all_base: bool,
+    outputs: &super::outputs::FromOutputs,
     positions: super::super::value::PlaceholderPositions<'_>,
     projection: &impl super::Projection,
 ) -> Vec<ProjectedColumns> {
@@ -29,6 +30,8 @@ pub(super) fn constrain_projected(
                 index,
                 from_items,
                 all_base,
+                outputs,
+                top_selection: false,
                 positions,
                 projection,
                 outer_scope: false,
@@ -40,6 +43,7 @@ pub(super) fn constrain_projected(
             };
             let outer_ctx = Ctx {
                 outer_scope: true,
+                top_selection: true,
                 alias_hidden: instance.outer_alias_hidden,
                 join_alias: instance.outer_join_alias.as_deref(),
                 join_members: &instance.outer_join_members,
@@ -92,22 +96,6 @@ pub(super) fn constrain_projected(
                 inner_scope,
                 uncertain_unqualified: cols.uncertain_unqualified.into_iter().collect(),
             }
-        })
-        .collect()
-}
-
-fn collect_pending(
-    deferred: std::collections::BTreeMap<
-        String,
-        std::collections::BTreeSet<(bool, std::collections::BTreeSet<String>)>,
-    >,
-) -> Vec<(String, bool, Vec<String>)> {
-    deferred
-        .into_iter()
-        .flat_map(|(column, clauses)| {
-            clauses.into_iter().map(move |(qualified, idents)| {
-                (column.clone(), qualified, idents.into_iter().collect())
-            })
         })
         .collect()
 }

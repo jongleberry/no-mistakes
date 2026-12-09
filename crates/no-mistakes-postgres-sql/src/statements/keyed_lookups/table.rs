@@ -2,7 +2,8 @@ mod derived;
 
 use crate::idents::{ident_key, relation_part_key, unwrap_expr};
 use crate::output_label::implicit_label_in_from;
-pub(super) use derived::{derived_columns, query_columns};
+pub(in crate::statements) use derived::derived_columns;
+pub(super) use derived::query_columns;
 use sqlparser::ast::{
     Expr, Ident, ObjectName, Query, SelectItem, SetExpr, TableAlias, TableFactor, TableInheritance,
     TableWithJoins,

@@ -55,6 +55,8 @@ pub(super) struct Ctx<'a, P> {
     pub index: usize,
     pub from_items: usize,
     pub all_base: bool,
+    pub outputs: &'a super::super::outputs::FromOutputs,
+    pub top_selection: bool,
     pub positions: Option<&'a [(u32, u32)]>,
     pub projection: &'a P,
     pub outer_scope: bool,
@@ -63,4 +65,20 @@ pub(super) struct Ctx<'a, P> {
     pub join_members: &'a [usize],
     pub join_all_base: bool,
     pub join_has_column_aliases: bool,
+}
+
+pub(super) fn collect_pending(
+    deferred: std::collections::BTreeMap<
+        String,
+        std::collections::BTreeSet<(bool, std::collections::BTreeSet<String>)>,
+    >,
+) -> Vec<(String, bool, Vec<String>)> {
+    deferred
+        .into_iter()
+        .flat_map(|(column, clauses)| {
+            clauses.into_iter().map(move |(qualified, idents)| {
+                (column.clone(), qualified, idents.into_iter().collect())
+            })
+        })
+        .collect()
 }

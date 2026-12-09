@@ -1145,6 +1145,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "peer_projection_no_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/query.sql",
+          "import": "e.account_id",
+          "line": 12,
+          "message": "sql/query.sql:12: could not prove which relation the predicate constrains for relation:events:column:account_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "FROM events AS e(event_id, tenant)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/query.sql",
+          "import": "e.account_id",
+          "line": 17,
+          "message": "sql/query.sql:17: could not prove which relation the predicate constrains for relation:events:column:account_id (unknown-relation-owner)",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "FROM events AS e(event_id, tenant)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/query.sql",
+          "import": "e.account_id",
+          "line": 2,
+          "message": "sql/query.sql:2: SELECT on events does not constrain required column account_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "FROM events AS e(event_id, tenant)",
+          "target": "events"
+        },
+        {
+          "file": "sql/query.sql",
+          "import": "e.account_id",
+          "line": 7,
+          "message": "sql/query.sql:7: SELECT on events does not constrain required column account_id",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "FROM events AS e(event_id, tenant)",
+          "target": "events"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "prepared_plain_clause": {
     "exitCode": 1,
     "report": {

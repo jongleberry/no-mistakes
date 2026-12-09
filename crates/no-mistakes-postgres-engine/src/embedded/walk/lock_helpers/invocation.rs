@@ -21,9 +21,7 @@ impl<'a> ScopeVisitor<'a> {
             if self.lock_helper_access(expression).is_none() {
                 continue;
             }
-            let Some(receiver) = self.lock_helper_receiver(expression) else {
-                continue;
-            };
+            let receiver = self.lock_helper_receiver(expression);
             let mut fact = EmbeddedSqlCall::default();
             super::super::transaction::annotate_receiver(
                 self,

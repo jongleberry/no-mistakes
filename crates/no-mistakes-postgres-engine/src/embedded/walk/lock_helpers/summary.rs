@@ -81,10 +81,10 @@ impl ScopeVisitor<'_> {
     pub(super) fn lock_helper_receiver<'a>(
         &self,
         expression: &'a Expression<'a>,
-    ) -> Option<&'a Expression<'a>> {
+    ) -> &'a Expression<'a> {
         match unwrap_ts_wrappers(expression) {
-            Expression::StaticMemberExpression(member) => Some(&member.object),
-            expression => Some(expression),
+            Expression::StaticMemberExpression(member) => &member.object,
+            expression => expression,
         }
     }
 }

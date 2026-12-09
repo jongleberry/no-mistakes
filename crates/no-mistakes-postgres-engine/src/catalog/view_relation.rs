@@ -1,6 +1,17 @@
 use super::{fallback, names, CatalogTable, CatalogView, SchemaCatalog};
 
 impl SchemaCatalog {
+    pub fn has_unobserved_index_inventory(&self, name: &str) -> bool {
+        self.unobserved_index_tables
+            .contains_key(&names::normalize_table_name(name))
+    }
+
+    pub fn indexes_with_unobserved_inventory(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.unobserved_index_tables
+            .iter()
+            .flat_map(|(name, indexes)| indexes.iter().map(|index| (name.as_str(), index.as_str())))
+    }
+
     pub fn has_exact_relation(&self, name: &str) -> bool {
         let key = names::normalize_table_name(name);
         self.model_tables.contains_key(&key) || self.views.contains_key(&key)

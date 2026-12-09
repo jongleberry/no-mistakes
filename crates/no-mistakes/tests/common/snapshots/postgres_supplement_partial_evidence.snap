@@ -14,21 +14,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "index-drift.json",
           "line": 37,
-          "message": "inventory.inventory_present_idx: vacuous-partial-predicate — id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "message": "public.inventory.inventory_present_idx: vacuous-partial-predicate — id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
           "rule": "postgres-redundant-index",
           "sourceLine": "\"inventory\": {",
-          "target": "inventory.inventory_present_idx"
+          "target": "public.inventory.inventory_present_idx"
         },
         {
-          "file": "inventory.\"removed.idx\"",
+          "file": "public.empty_observed.removed_idx",
           "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: inventory.\"removed.idx\"",
+          "message": "stale postgres-redundant-index allowedIndexes entry: public.empty_observed.removed_idx",
           "rule": "postgres-redundant-index",
-          "target": "inventory.\"removed.idx\""
+          "target": "public.empty_observed.removed_idx"
+        },
+        {
+          "file": "public.inventory.\"removed.idx\"",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"",
+          "rule": "postgres-redundant-index",
+          "target": "public.inventory.\"removed.idx\""
         }
       ],
       "warnings": [
-        "PostgreSQL catalog conflict index:public.disputed.disputed_idx (structure), index-drift.sql:2: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict index:public.disputed.\"old.idx\" (structure), index-drift.sql:2: migration value [redacted], catalog value [redacted]",
         "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
       ]
     }
@@ -86,6 +93,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "skip_index_drift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "index-drift.json",
+          "line": 37,
+          "message": "public.inventory.inventory_present_idx: vacuous-partial-predicate — id is NOT NULL; remove its IS NOT NULL conjunct from the index predicate",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"inventory\": {",
+          "target": "public.inventory.inventory_present_idx"
+        },
+        {
+          "file": "public.empty_observed.removed_idx",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: public.empty_observed.removed_idx",
+          "rule": "postgres-redundant-index",
+          "target": "public.empty_observed.removed_idx"
+        },
+        {
+          "file": "public.inventory.\"removed.idx\"",
+          "line": 1,
+          "message": "stale postgres-redundant-index allowedIndexes entry: public.inventory.\"removed.idx\"",
+          "rule": "postgres-redundant-index",
+          "target": "public.inventory.\"removed.idx\""
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict index:public.disputed.\"old.idx\" (structure), index-drift.sql:2: migration value [redacted], catalog value [redacted]",
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
       ]
     }
   }

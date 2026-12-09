@@ -17,9 +17,9 @@
         "policies": {}
       },
       "indexes": {
-        "disputed_idx": {
+        "\"old.idx\"": {
           "accessMethod": "btree",
-          "definition": "CREATE INDEX disputed_idx ON disputed USING btree (id)",
+          "definition": "CREATE INDEX \"old.idx\" ON disputed USING btree (id)",
           "keys": [
             {
               "column": "id",
@@ -64,6 +64,21 @@
           "live": true
         }
       }
+    },
+    "empty_observed": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "indexes": {}
     }
   }
 }

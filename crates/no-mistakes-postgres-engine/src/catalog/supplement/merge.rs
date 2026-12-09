@@ -166,6 +166,7 @@ pub(super) fn merge(
         uncatalogued_tables: coverage.uncatalogued_tables,
         database_complete_categories: BTreeSet::new(),
         database_index_tables,
+        observed_index_tables,
         complete_database_projection_index_state: false,
     };
     super::objects::apply_table_overlay(&mut result.database_conflicts, database_conflicts);
@@ -181,7 +182,7 @@ pub(super) fn merge(
         .database_conflicts
         .tables
         .keys()
-        .all(|key| observed_index_tables.contains(key));
+        .all(|key| result.observed_index_tables.contains(key));
     let sql_schema = result.sql.schema.clone();
     super::coverage_state::SupplementCoverage::finish_opaque(
         state,

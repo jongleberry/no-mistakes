@@ -113,8 +113,8 @@ pub struct SchemaCatalog {
     view_fallback: std::sync::OnceLock<fallback::RelationFallback>,
     locations: locations::CatalogLocations,
     skipped: SkippedCatalogObjects,
+    unobserved_index_tables: BTreeMap<String, Vec<String>>,
 }
-
 impl SchemaCatalog {
     pub fn coverage(&self) -> CatalogCoverage {
         self.coverage

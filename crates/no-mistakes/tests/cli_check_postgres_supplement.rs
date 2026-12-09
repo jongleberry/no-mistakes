@@ -275,6 +275,11 @@ fn postgres_supplement_keeps_findings_when_other_facts_are_unavailable() {
                 root.join("ordering-with-migrations.yml"),
             ),
             ("index_drift", root.clone(), root.join("index-drift.yml")),
+            (
+                "skip_index_drift",
+                root.clone(),
+                root.join("skip-index-drift.yml"),
+            ),
         ],
         &[],
         &[],
@@ -293,7 +298,7 @@ fn postgres_supplement_keeps_findings_when_other_facts_are_unavailable() {
         .unwrap();
     assert!(indexes
         .iter()
-        .any(|finding| finding["target"] == "inventory.inventory_present_idx"));
+        .any(|finding| finding["target"] == "public.inventory.inventory_present_idx"));
     let ordering = reports["ordering"]["report"]["advisories"]
         .as_array()
         .unwrap();

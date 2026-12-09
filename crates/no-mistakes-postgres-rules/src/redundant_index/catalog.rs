@@ -111,22 +111,35 @@ pub fn findings_for_catalog(
     if catalog.is_migration_only() {
         return findings_with_audit(path, diagnostics, opts, |_| false);
     }
-    let incomplete: BTreeSet<_> = catalog
+    let mut incomplete = BTreeSet::new();
+    let mut deferred_aliases: BTreeSet<_> = catalog
+        .indexes_with_unobserved_inventory()
+        .map(|(table, index)| indexes::raw_index_target(table, index))
+        .collect();
+    let relation_indexes = catalog
         .tables()
         .map(|table| (table.name.as_str(), &table.indexes))
         .chain(
             catalog
                 .views()
                 .filter_map(|view| Some((view.name.as_str(), view.indexes.as_ref()?))),
-        )
-        .filter(|(_, indexes)| indexes.iter().any(|index| index.state_unobserved))
-        .map(|(name, _)| name)
-        .collect();
+        );
+    for (name, indexes) in relation_indexes {
+        if indexes.iter().any(|index| index.state_unobserved) {
+            incomplete.insert(name);
+            deferred_aliases.extend(
+                indexes
+                    .iter()
+                    .map(|index| indexes::raw_index_target(name, &index.name)),
+            );
+        }
+    }
     findings_with_audit(path, diagnostics, opts, |entry| {
         let prefix = &entry[..entry.len() - relation_suffix_key(entry).len()];
-        prefix
-            .strip_suffix('.')
-            .is_none_or(|table| !incomplete.contains(table))
+        !deferred_aliases.contains(entry)
+            && prefix.strip_suffix('.').is_none_or(|table| {
+                !incomplete.contains(table) && !catalog.has_unobserved_index_inventory(table)
+            })
     })
 }
 

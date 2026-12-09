@@ -140,6 +140,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "invalid_pattern": {
     "exitCode": 2,
-    "stderr": "error: postgresCatalog.runtimeTables[0].pattern is not a valid regular expression: regex parse error:\n    /A(?:[)/z\n         ^\nerror: unclosed character class\n"
+    "stderr": "error: postgresCatalog.runtimeTables[0].pattern is not a valid regular expression: regex parse error:\n    [\n    ^\nerror: unclosed character class\n"
   }
 }

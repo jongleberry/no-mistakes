@@ -25,10 +25,9 @@ impl RuntimeTablePatterns {
                     !declaration.pattern.trim().is_empty(),
                     "{field}.pattern is empty"
                 );
-                let pattern = Regex::new(&format!(r"\A(?:{})\z", declaration.pattern))
-                    .with_context(|| {
-                        format!("{field}.pattern is not a valid regular expression")
-                    })?;
+                let pattern = compile_pattern(&declaration.pattern).with_context(|| {
+                    format!("{field}.pattern is not a valid regular expression")
+                })?;
                 let template = parse_relation_identity(&declaration.template)
                     .filter(|name| matches!(names::parts(name).len(), 1 | 2))
                     .with_context(|| format!("{field}.template must name a PostgreSQL table"))?;
@@ -37,6 +36,14 @@ impl RuntimeTablePatterns {
             .collect::<Result<Vec<_>>>()
             .map(Self)
     }
+}
+
+fn compile_pattern(pattern: &str) -> Result<Regex, regex::Error> {
+    Regex::new(pattern)?;
+    Regex::new(&format!(r"\A(?:{pattern})\z")).or_else(|_| {
+        // A trailing free-spacing comment consumes the wrapper until the next newline.
+        Regex::new(&format!("\\A(?:{pattern}\n)\\z"))
+    })
 }
 
 #[derive(Debug, Clone, Default)]
@@ -51,7 +58,9 @@ impl SchemaCatalog {
                 .map(|(pattern, template)| {
                     let key = self.bounded_relation(template).and_then(|table| {
                         let key = names::normalize_table_name(&table.name);
-                        (!self.unknown_columns.contains(&key)).then_some(key)
+                        (!self.unknown_columns.contains(&key)
+                            && self.skipped.columns(&table.name).is_none())
+                        .then_some(key)
                     });
                     (pattern.clone(), key)
                 })
@@ -65,6 +74,7 @@ impl SchemaCatalog {
             return Some(&table.columns);
         }
         if self.runtime_tables.0.is_empty()
+            || self.has_skipped_table(name)
             || self.view_relation(name).is_some()
             || self.builtin_relation(name).is_some()
         {

@@ -180,8 +180,10 @@ template when migrations define the same table name in several schemas.
 
 The explicit-columns check uses the template's columns for a reference that
 matches exactly one declaration and has no physical relation in the schema.
-References that cannot be resolved continue through the rule's existing
-`unanalyzable` policy. Declare only tables that share the template's columns.
+Conflict treatment can exclude a relation or leave a template without a
+complete column inventory. References that cannot be resolved continue through
+the rule's existing `unanalyzable` policy. Declare only tables that share the
+template's columns.
 The declaration provides column shape. Checks that depend on generated table
 indexes, constraints, triggers, or database state still need that evidence.
 

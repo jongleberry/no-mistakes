@@ -1,0 +1,5 @@
+[
+  { "pattern": "part_child", "template": "kept_parent" },
+  { "pattern": "generated_target", "template": "col_target" },
+  { "pattern": "(?x) kept_month | kept_monthly # monthly tables", "template": "kept_parent" }
+]

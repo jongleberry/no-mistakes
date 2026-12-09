@@ -364,14 +364,16 @@ fn union_arm_loop_queries_keep_their_loop_terminator() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/loop-union-arms.sql"
     ));
-    for line in sql.lines().filter(|line| !line.trim().is_empty()) {
+    let lines: Vec<_> = sql.lines().filter(|line| !line.trim().is_empty()).collect();
+    assert!(!lines.is_empty());
+    for line in lines {
         let facts = crate::statements::extract_sql_statement_facts(line);
         assert!(!facts.parse_failed, "{line}: {facts:#?}");
     }
 }
 
 #[test]
-fn deeply_nested_union_arms_scan_in_linear_time() {
+fn deeply_nested_union_arms_stay_unanalyzable() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-perf/nested-union-arms-large.sql"
@@ -386,7 +388,9 @@ fn select_alias_named_loop_does_not_hide_a_relation_read() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/source/ddl-compat/body-recovery/loop-alias.sql"
     ));
-    for line in sql.lines().filter(|line| !line.trim().is_empty()) {
+    let lines: Vec<_> = sql.lines().filter(|line| !line.trim().is_empty()).collect();
+    assert!(!lines.is_empty());
+    for line in lines {
         let facts = crate::statements::extract_sql_statement_facts(line);
         assert!(facts.parse_failed, "{line}: {facts:#?}");
     }

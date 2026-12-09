@@ -16,7 +16,7 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
             "changed_file": "backend/orders.ts",
             "path": [
               "backend/orders.ts",
-              "web/http/orders.ts",
+              "web/http/orders.ts#getOrder",
               "web/app/orders/page.tsx",
               "e2e/orders.spec.ts"
             ],
@@ -136,7 +136,7 @@ expression: "serde_json::to_string_pretty(&snapshot).unwrap()"
             "changed_file": "backend/catalog.ts",
             "path": [
               "backend/catalog.ts",
-              "web/http/catalog.ts",
+              "web/http/catalog.ts#getCatalog",
               "web/app/catalog/page.tsx",
               "e2e/catalog.spec.ts"
             ],

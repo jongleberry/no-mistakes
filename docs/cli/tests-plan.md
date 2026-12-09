@@ -477,6 +477,10 @@ can connect a spec's page to a server route handler. Changes to the handler
 or an imported service then select the spec through the coverage group.
 Barrel modules re-exporting API clients are traced by the export each page or
 spec imports rather than fanning out to every consumer of the barrel.
+An ordinary client module whose helper call sits in an exported function is
+narrowed the same way: the plan selects only importers of that export and keeps
+every importer it cannot narrow (namespace, dynamic, or side-effect imports).
+Reason paths name the export as `file#export`.
 
 `playwright-backend-unreachable` means a changed runtime server source file
 (an analyzable JS/TS module still present on disk) in scope of a configured

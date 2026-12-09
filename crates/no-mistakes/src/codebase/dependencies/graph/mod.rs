@@ -20,9 +20,11 @@ use crate::edge_index::{CanonicalEdge, EdgeIndex};
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 
 mod barrel_bfs;
+mod barrel_import_edge;
 mod barrel_index;
 mod rust_test_facts;
-pub use barrel_index::{is_barrel_import_edge, BarrelReexportIndex};
+pub use barrel_import_edge::is_barrel_import_edge;
+pub use barrel_index::BarrelReexportIndex;
 
 include!("types.rs");
 include!("build_plan.rs");
@@ -108,6 +110,7 @@ include!("edge_symbols.rs");
 include!("edge_symbol_import_selectors.rs");
 include!("edge_barrel_selectors.rs");
 include!("edge_barrel_selectors_consumer.rs");
+include!("edge_http_owner_selectors.rs");
 include!("edge_symbol_import_selectors_external.rs");
 include!("edge_symbol_import_selectors_external_demand.rs");
 include!("edge_symbol_import_selectors_assets.rs");

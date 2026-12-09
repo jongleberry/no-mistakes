@@ -83,16 +83,17 @@ fn collect_and_merge_all_edges(
         class_declarations.extend(pass.classes);
     }
 
+    let resolver = resolution.resolver;
     collect_remaining_edges(
         edge_inputs,
         playwright_snapshot,
         facts,
         resolution,
         EdgeMaps {
-            forward,
-            reverse,
+            forward: &mut *forward,
+            reverse: &mut *reverse,
             resource_edge_details,
-            selector_import_sites,
+            selector_import_sites: &mut *selector_import_sites,
             resource_diagnostics,
             callable_export_resolutions,
             module_files,
@@ -103,6 +104,7 @@ fn collect_and_merge_all_edges(
             class_declarations,
         },
     )?;
+    merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, (forward, reverse), selector_import_sites);
     Ok(import_targets)
 }
 

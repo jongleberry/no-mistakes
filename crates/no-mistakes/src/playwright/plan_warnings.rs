@@ -70,7 +70,13 @@ pub fn push_edge_warning(
             )
         }
         EdgeKind::HttpCall => {
-            let file = plan::slash_node_name(curr, root);
+            // An export-level caller (`file#export`) still warns on its file.
+            let file = match curr {
+                NodeId::Symbol { file, .. } => {
+                    crate::codebase::ts_source::relative_slash_path(root, file)
+                }
+                _ => plan::slash_node_name(curr, root),
+            };
             (
                 "http-call",
                 format!(

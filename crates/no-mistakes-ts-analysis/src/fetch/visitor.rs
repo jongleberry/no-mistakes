@@ -1,5 +1,7 @@
 use crate::fetch::cache_opts::cache_wrapper_name;
-use crate::fetch::visit_helpers::{enter_cache_wrapper, leave_cache_wrapper, try_extract_fetch};
+use crate::fetch::visit_helpers::{
+    enter_cache_wrapper, is_promise_all_call, leave_cache_wrapper, try_extract_fetch,
+};
 use oxc_ast::ast::{CallExpression, Expression, FunctionType, ImportDeclarationSpecifier};
 use oxc_ast_visit::{walk, Visit};
 
@@ -49,6 +51,13 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
                 self.mark_identifier_shadowed_in_var_scope(id.name.as_ref());
             }
         }
+        let owner_symbol = match function.r#type {
+            FunctionType::FunctionDeclaration => {
+                function.id.as_ref().and_then(|id| id.symbol_id.get())
+            }
+            FunctionType::FunctionExpression if function.id.is_none() => self.pending_var_symbol,
+            _ => None,
+        };
         let name = if let Some(id) = function.id.as_ref() {
             self.pending_var_name = None;
             Some(id.name.to_string())
@@ -57,11 +66,12 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
         } else {
             None
         };
-        self.function_name_stack.push(name);
+        self.pending_var_symbol = None;
+        self.enter_function(name, owner_symbol);
         self.enter_fetch_scope(true);
         walk::walk_function(self, function, flags);
         self.leave_fetch_scope();
-        self.function_name_stack.pop();
+        self.leave_function();
     }
 
     fn visit_arrow_function_expression(
@@ -69,11 +79,12 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
         arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
     ) {
         let name = self.pending_var_name.take();
-        self.function_name_stack.push(name);
+        let owner_symbol = self.pending_var_symbol.take();
+        self.enter_function(name, owner_symbol);
         self.enter_fetch_scope(false);
         walk::walk_arrow_function_expression(self, arrow);
         self.leave_fetch_scope();
-        self.function_name_stack.pop();
+        self.leave_function();
     }
 
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
@@ -85,10 +96,12 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
                 )
             }) {
                 self.pending_var_name = Some(id.name.to_string());
+                self.pending_var_symbol = id.symbol_id.get();
             }
         }
         walk::walk_variable_declarator(self, decl);
         self.pending_var_name = None;
+        self.pending_var_symbol = None;
     }
 
     fn visit_if_statement(&mut self, statement: &oxc_ast::ast::IfStatement<'a>) {
@@ -175,22 +188,11 @@ impl<'a> Visit<'a> for FetchVisitor<'a> {
             if let Some(occurrence) = try_extract_fetch(expr, self) {
                 self.fetch_spans.push(expr.span);
                 self.fetches.push(occurrence);
+                self.fetch_outer_functions.push(self.outer_function.clone());
             }
         }
         walk::walk_call_expression(self, expr);
     }
-}
-
-fn is_promise_all_call(expr: &CallExpression<'_>) -> bool {
-    if let Expression::StaticMemberExpression(member) = &expr.callee {
-        if let Expression::Identifier(obj) = &member.object {
-            if obj.name.as_ref() == "Promise" {
-                let method = member.property.name.as_ref();
-                return method == "all" || method == "allSettled";
-            }
-        }
-    }
-    false
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

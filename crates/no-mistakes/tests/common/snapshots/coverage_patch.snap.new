@@ -1,0 +1,310 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
+---
+{
+  "baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "deletion": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "duplicate-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: duplicate baseline entry for `uncovered-lines` in `src/main.ts`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "empty-base": {
+    "exitCode": 2,
+    "stderr": "error: ../../../..empty-base.yml:5: coverage-patch: base must be a Git revision\n"
+  },
+  "empty-inputs": {
+    "exitCode": 2,
+    "stderr": "error: ../../../..empty-inputs.yml:5: coverage-patch: lcovFiles must name at least one report\n"
+  },
+  "invalid-base": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "resolve coverage-patch diff base: revspec 'missing-revision' not found; class=Reference (4); code=NotFound (-3)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid-exception": {
+    "exitCode": 2,
+    "stderr": "error: ../../../..invalid-exception.yml:5: coverage-patch baseline entry `file` must be a non-empty repository-relative path\n"
+  },
+  "invalid-threshold": {
+    "exitCode": 2,
+    "stderr": "error: ../../../..invalid-threshold.yml:5: coverage-patch: min must be between 0 and 100\n"
+  },
+  "invalid-utf8": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: read invalid-utf8.lcov: invalid utf-8 sequence of 1 bytes from index 0"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "malformed.lcov",
+          "line": 1,
+          "message": "invalid LCOV report: record outside SF..end_of_record: DA:2,1",
+          "rule": "coverage-patch",
+          "sourceLine": "DA:2,1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "malformed-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "read coverage-patch baseline `malformed-baseline.json`: invalid baseline contents: coverage-patch: unsupported baseline version 0 (expected 1)"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "Cover this change.",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/no-report.ts",
+          "line": 1,
+          "message": "no LCOV record for this changed file; include it in the coverage run",
+          "rule": "coverage-patch",
+          "sourceLine": "export const fallback = 42;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing-input": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-patch",
+          "message": "coverage-patch: LCOV report missing.lcov is missing or outside the repository"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "outside": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "outside-baseline": {
+    "exitCode": 2,
+    "stderr": "error: ../../../..outside-baseline.yml:9: coverage-patch options.baselineFile must be a non-empty repository-relative path\n"
+  },
+  "outside-input": {
+    "exitCode": 2,
+    "stderr": "error: ../../../..outside-input.yml:7: coverage-patch options.lcovFiles must be a non-empty repository-relative path\n"
+  },
+  "strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 3,
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return Math.max(0, doubled);",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "threshold": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tight-baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.ts",
+          "line": 2,
+          "message": "test lines 2-3: 0/2 instrumented changed lines are covered; at least 100% required",
+          "rule": "coverage-patch",
+          "sourceLine": "const doubled = input * 2;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            2,
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown-option": {
+    "exitCode": 2,
+    "stderr": "error: ../../../..unknown-option.yml:9: invalid options for rule `coverage-patch` at options.bogusOption: unknown field `bogusOption`, expected one of `base`, `head`, `ignoreWhitespaceEol`, `lcovFiles`, `min`, `baselineFile`, `exceptions`, `stripPrefixes`\n"
+  }
+}

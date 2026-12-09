@@ -13,6 +13,7 @@ pub struct BarrelReexportIndex {
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
     star_relay_edges: FxHashSet<(FileNode, FileNode)>,
     pure_barrel_files: Option<FxHashSet<FileNode>>,
+    has_http_owners: bool,
 }
 
 impl BarrelReexportIndex {
@@ -23,6 +24,7 @@ impl BarrelReexportIndex {
         let mut symbol_intermediate_barrels: FxHashMap<NodeId, Vec<FileNode>> = fx_map();
         let mut non_barrel_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
         let mut unknown_edges: FxHashSet<(FileNode, FileNode)> = fx_set();
+        let mut has_http_owners = false;
 
         let pure_barrel_files = graph.pure_barrel_files().cloned();
         let is_pure_barrel = |file: &FileNode| {
@@ -59,6 +61,17 @@ impl BarrelReexportIndex {
                         (&edge.from, &edge.to)
                     {
                         non_barrel_edges.insert((importer.clone(), target.clone()));
+                    }
+                }
+                EdgeKind::HttpCall => {
+                    // `Symbol --HttpCall--> route`: a client module narrowed to
+                    // the exported function that makes the call.
+                    if let NodeId::Symbol { file, .. } = &edge.from {
+                        has_http_owners = true;
+                        barrel_symbols
+                            .entry(file.clone())
+                            .or_default()
+                            .push(edge.from.clone());
                     }
                 }
                 EdgeKind::SymbolImportUnknown => {
@@ -112,11 +125,14 @@ impl BarrelReexportIndex {
             side_effect_imports: graph.side_effect_imports().clone(),
             star_relay_edges: graph.star_reexport_relays().clone(),
             pure_barrel_files,
+            has_http_owners,
         }
     }
 
+    /// True when no traversal needs narrowing: no pure barrel re-exports and
+    /// no export-level `HttpCall` owners.
     pub fn is_empty(&self) -> bool {
-        self.reexports.is_empty()
+        self.reexports.is_empty() && !self.has_http_owners
     }
     pub fn is_pure_reexport(&self, barrel: &FileNode, target: &FileNode) -> bool {
         if self
@@ -172,22 +188,6 @@ impl BarrelReexportIndex {
             .get(barrel)
             .map(Vec::as_slice)
             .unwrap_or_default()
-    }
-}
-
-pub fn is_barrel_import_edge(kind: EdgeKind) -> bool {
-    matches!(
-        kind,
-        EdgeKind::Import
-            | EdgeKind::TypeImport
-            | EdgeKind::WorkspaceImport
-            | EdgeKind::WorkspaceTypeImport
-    )
-}
-
-impl DepGraph {
-    pub fn barrel_reexport_index(&self) -> BarrelReexportIndex {
-        BarrelReexportIndex::from_graph(self)
     }
 }
 

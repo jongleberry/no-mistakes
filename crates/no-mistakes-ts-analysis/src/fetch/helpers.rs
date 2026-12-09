@@ -10,13 +10,18 @@ pub struct HttpClientHelper {
     pub url_argument: usize,
 }
 
+/// True when `program` has a value import from a configured helper module.
+pub fn imports_helper_module(program: &Program<'_>, helpers: &[HttpClientHelper]) -> bool {
+    program.body.iter().any(|statement| {
+        matches!(statement, Statement::ImportDeclaration(import)
+            if import.import_kind != ImportOrExportKind::Type
+                && helpers.iter().any(|helper| import.source.value.as_str() == Some(helper.module.as_str())))
+    })
+}
+
 impl FetchVisitor<'_> {
     pub fn configure_helpers(&mut self, program: &Program<'_>, helpers: &[HttpClientHelper]) {
-        if !program.body.iter().any(|statement| {
-            matches!(statement, Statement::ImportDeclaration(import)
-                if import.import_kind != ImportOrExportKind::Type
-                    && helpers.iter().any(|helper| import.source.value.as_str() == Some(helper.module.as_str())))
-        }) {
+        if !imports_helper_module(program, helpers) {
             return;
         }
         let built = SemanticBuilder::new().build(program);

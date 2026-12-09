@@ -4,6 +4,7 @@ fn collect_project_http_edges(
     facts: Option<&dyn TsFactLookup>,
     routes: &[crate::server_routes::ServerRoute],
     interner: &PathInterner,
+    symbol_owners: bool,
 ) -> Vec<Edge> {
     use crate::codebase::ts_routes::matcher;
 
@@ -40,15 +41,28 @@ fn collect_project_http_edges(
     files
         .par_iter()
         .filter_map(|caller| {
-            let calls = &facts.get_ts_facts(caller)?.project_http_calls;
+            let file_facts = facts.get_ts_facts(caller)?;
+            let calls = &file_facts.project_http_calls;
             if calls.is_empty() {
                 return None;
             }
             let mut edges = Vec::new();
             for call in calls {
-                let ProjectHttpCall::Route { method, path } = call else {
+                let ProjectHttpCall::Route {
+                    method,
+                    path,
+                    owner,
+                } = call
+                else {
                     continue;
                 };
+                let from = owner
+                    .as_deref()
+                    .filter(|owner| symbol_owners && exports_directly(file_facts, owner))
+                    .map_or_else(
+                        || NodeId::file_in(interner, caller),
+                        |owner| NodeId::symbol_in(interner, caller, owner),
+                    );
                 let path = path.split(['?', '#']).next().unwrap_or(path);
                 let path = if path == "/" {
                     path
@@ -66,7 +80,7 @@ fn collect_project_http_edges(
                     });
                     for file in exact.chain(patterns).filter(|file| *file != caller) {
                         edges.push((
-                            NodeId::file_in(interner, caller),
+                            from.clone(),
                             NodeId::file_in(interner, file),
                             EdgeKind::HttpCall,
                         ));
@@ -83,4 +97,15 @@ fn collect_project_http_edges(
 struct ProjectHttpRoutes {
     exact: HashMap<String, Vec<PathBuf>>,
     patterns: Vec<(String, PathBuf)>,
+}
+
+/// True when `name` is declared in place with `export function` / `export const`.
+fn exports_directly(file_facts: &crate::codebase::ts_source::facts::TsFileFacts, name: &str) -> bool {
+    file_facts.symbols.as_ref().is_some_and(|symbols| {
+        symbols.exports.iter().any(|export| {
+            export.name == name
+                && export.local.is_none()
+                && matches!(export.kind, ExportKind::Function | ExportKind::Const)
+        })
+    })
 }

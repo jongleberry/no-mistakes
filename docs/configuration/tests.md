@@ -555,6 +555,19 @@ Barrel modules that re-export API clients are traced by the export each page or
 spec actually imports, so changing one backend route selects only specs that
 use the client calling that route.
 
+The same holds for an ordinary client module. When a helper call sits inside
+an exported top-level `function` or `const` that nothing else in the module
+references, the `http-call` edge starts at that export (`client.ts#getUser`)
+rather than at the whole module. A backend change then selects only importers
+of that export. Importers that cannot be narrowed keep the whole module:
+namespace imports, dynamic imports, and side-effect imports. A module with
+local code that re-exports the export passes the selection on to its own
+importers. Calls at module top level, inside a class or object member, or
+inside a function that another declaration references (an internal helper, or
+`export { fn }`) also keep the whole-module edge. Other module edges stay
+whole-module; only a module that holds an http-linked export gains export
+nodes.
+
 Matching ignores query strings and fragments on request URLs. A `:name?`
 in a server route accepts zero or one path segment. A final
 `:name*` accepts zero or more segments, and `:name+` accepts one or more.

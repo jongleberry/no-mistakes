@@ -287,5 +287,5 @@ fn aggregate_classification_preserves_unknown_operator_result_types() {
             }
         })
         .collect();
-    assert_eq!(eager, [true, false, false, false]);
+    assert_eq!(eager, [true, false, false, false, false, false, false]);
 }

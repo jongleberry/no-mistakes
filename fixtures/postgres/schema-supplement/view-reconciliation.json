@@ -138,6 +138,12 @@
         "k": { "dataType": "text", "ordinalPosition": 1 }
       }
     },
+    "keyword_alias_account_ids": {
+      "definition": "SELECT id AS \"true\" FROM accounts",
+      "columns": {
+        "true": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
     "drifted_account_ids": {
       "materialized": true,
       "definition": "SELECT abs(id) AS id FROM public.accounts",

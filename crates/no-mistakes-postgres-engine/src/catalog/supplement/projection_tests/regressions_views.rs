@@ -413,3 +413,23 @@ fn unicode_case_distinct_names_do_not_reconcile_column_evidence() {
         .columns
         .is_none());
 }
+
+#[test]
+fn keyword_output_alias_quotes_reconcile_column_evidence() {
+    let result = load("view-reconciliation.sql", "view-reconciliation.json");
+    assert!(!result.conflicts.iter().any(|conflict| {
+        conflict.object == "view:public.keyword_alias_account_ids" && conflict.field == "definition"
+    }));
+    assert_eq!(
+        result
+            .project(CatalogTreatment::Sql)
+            .unwrap()
+            .view_relation("keyword_alias_account_ids")
+            .unwrap()
+            .columns
+            .as_ref()
+            .unwrap()["true"]
+            .data_type,
+        "integer"
+    );
+}

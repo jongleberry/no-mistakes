@@ -22,37 +22,6 @@ fn redundant_alias(expr: &Expr, alias: &Ident) -> bool {
 pub(super) fn normalize_ident(ident: &mut Ident) {
     if ident.quote_style.is_none() {
         ident.value.make_ascii_lowercase();
-    } else if redundant_quotes(&ident.value) {
-        ident.quote_style = None;
+        ident.quote_style = Some('"');
     }
-}
-
-fn redundant_quotes(value: &str) -> bool {
-    let mut chars = value.chars();
-    let valid_start = chars
-        .next()
-        .is_some_and(|c| c.is_ascii_lowercase() || c == '_');
-    valid_start
-        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '$')
-        && unquoted_identifier_is_stable(value)
-}
-
-fn unquoted_identifier_is_stable(value: &str) -> bool {
-    let Ok(statements) = crate::parse_postgres_sql(&format!("SELECT {value}")) else {
-        return false;
-    };
-    let mut statements = statements.into_iter();
-    let Some(sqlparser::ast::Statement::Query(query)) = statements.next() else {
-        return false;
-    };
-    if statements.next().is_some() {
-        return false;
-    }
-    let sqlparser::ast::SetExpr::Select(select) = query.body.as_ref() else {
-        return false;
-    };
-    matches!(
-        select.projection.as_slice(),
-        [SelectItem::UnnamedExpr(Expr::Identifier(ident))] if ident.quote_style.is_none()
-    )
 }

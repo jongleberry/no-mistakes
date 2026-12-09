@@ -23,3 +23,4 @@ CREATE TABLE public.boolean_flags (id integer NOT NULL);
 CREATE VIEW public.boolean_literal_ids AS SELECT true FROM public.boolean_flags;
 CREATE TABLE public.unicode_keys ("k" integer NOT NULL, "K" integer);
 CREATE VIEW public.unicode_key_ids AS SELECT "k" FROM public.unicode_keys;
+CREATE VIEW public.keyword_alias_account_ids AS SELECT id AS true FROM public.accounts;

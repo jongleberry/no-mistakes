@@ -37,7 +37,7 @@ mod relation_identity;
 mod resolve;
 mod row_security;
 mod runtime_tables;
-pub use runtime_tables::{RuntimeTableDeclaration, RuntimeTablePatterns};
+pub use runtime_tables::{is_placeholder_relation, RuntimeTableDeclaration, RuntimeTablePatterns};
 mod scalar_functions;
 mod search_path;
 mod skipped;

@@ -141,5 +141,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "invalid_pattern": {
     "exitCode": 2,
     "stderr": "error: postgresCatalog.runtimeTables[0].pattern is not a valid regular expression: regex parse error:\n    [\n    ^\nerror: unclosed character class\n"
+  },
+  "placeholder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "placeholders.ts",
+          "line": 13,
+          "message": "placeholders.ts:13: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"SELECT * FROM sql_placeholder_1 WHERE event_id > 0\");",
+          "target": "select-star"
+        },
+        {
+          "file": "placeholders.ts",
+          "line": 13,
+          "message": "placeholders.ts:13: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved interpolated relation for SELECT *; use a closed union of table-name literals or list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"SELECT * FROM sql_placeholder_1 WHERE event_id > 0\");",
+          "target": "select-star"
+        },
+        {
+          "file": "placeholders.ts",
+          "line": 8,
+          "message": "placeholders.ts:8: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: opaque-sql-tail; known SQL prefix \"SELECT * FROM sql_placeholder_1 WHERE event_id > 0\"",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(`SELECT * FROM ${table} WHERE event_id > 0`);",
+          "target": "returning-star, select-star"
+        },
+        {
+          "file": "placeholders.ts",
+          "line": 8,
+          "message": "placeholders.ts:8: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved interpolated relation for SELECT * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(`SELECT * FROM ${table} WHERE event_id > 0`);",
+          "target": "select-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "placeholders.ts",
+          "line": 4,
+          "message": "placeholders.ts:4: SELECT * reads all 3 columns of public.events_202601 (limit 1); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"SELECT * FROM public.events_202601\");",
+          "target": "public.events_202601"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

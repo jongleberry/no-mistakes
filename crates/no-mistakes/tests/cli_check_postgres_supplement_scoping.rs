@@ -78,6 +78,7 @@ fn postgres_runtime_table_shapes_check_json_snapshot() {
             ("control", root.clone(), root.join("control.yml")),
             ("ignore", root.clone(), root.join("ignore.yml")),
             ("invalid_pattern", root.clone(), root.join("invalid.yml")),
+            ("placeholder", root.clone(), root.join("placeholders.yml")),
         ],
         &[],
         &[],
@@ -102,4 +103,21 @@ fn postgres_runtime_table_shapes_check_json_snapshot() {
         serde_json::json!([])
     );
     assert_eq!(reports["invalid_pattern"]["exitCode"], 2);
+
+    let placeholder = &reports["placeholder"]["report"];
+    let findings = placeholder["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "public.events_202601");
+    assert!(placeholder["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| {
+            finding["sourceLine"]
+                == "return query(\"SELECT * FROM sql_placeholder_1 WHERE event_id > 0\");"
+                && finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("unresolved interpolated relation")
+        }));
 }

@@ -49,6 +49,15 @@ fn compile_pattern(pattern: &str) -> Result<Regex, regex::Error> {
 #[derive(Debug, Clone, Default)]
 pub(super) struct RuntimeTableShapes(Vec<(Regex, Option<String>)>);
 
+/// Whether a published SQL interpolation marker stands in for a relation.
+pub fn is_placeholder_relation(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower == "sql_dynamic_outer.column"
+        || lower
+            .strip_prefix("sql_placeholder_")
+            .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
+}
+
 impl SchemaCatalog {
     pub fn bind_runtime_tables(&mut self, patterns: &RuntimeTablePatterns) {
         self.runtime_tables = RuntimeTableShapes(
@@ -82,6 +91,9 @@ impl SchemaCatalog {
         }
 
         let name = names::normalize_table_name(name);
+        if is_placeholder_relation(&name) {
+            return None;
+        }
         let (schema, bare) = names::split_key(&name);
         if schema.as_deref().is_some_and(is_temporary_schema) {
             return None;

@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fixture": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/orders/place.mts",
+          "line": 6,
+          "message": "backend/orders/place.mts:6: multi-row FOR UPDATE without ORDER BY or SKIP LOCKED can deadlock (ABBA); add ORDER BY, use SKIP LOCKED, or add a `deadlock-safe` comment",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await db.query('SELECT id FROM orders WHERE id = ANY($1) FOR UPDATE', [ids]);",
+          "target": "lock-ordering"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-json-relation-ids",
+          "selector": "postgres-lock-ordering"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "selector": "postgres-lock-ordering"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,29 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fixture": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-lock-ordering",
+          "selector": "postgres-json-relation-ids"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "selector": "postgres-json-relation-ids"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

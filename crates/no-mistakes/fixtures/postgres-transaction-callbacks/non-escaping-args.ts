@@ -429,3 +429,24 @@ export async function escapingCallbackOptionReceiverInvalidates() {
     await tx.query('SELECT id FROM escaping_option_callback');
   });
 }
+
+export async function unaryWrappedDeferredReceiverEscapes() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      void tx.query('SELECT 1');
+    });
+    await tx.query('SELECT id FROM unary_wrapped_receiver');
+  });
+}
+
+export async function classStaticBlockHoistedVarStaysLocal() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(class {
+      static {
+        void tx;
+        var tx = 0;
+      }
+    });
+    await tx.query('SELECT id FROM static_block_hoisted_local');
+  });
+}

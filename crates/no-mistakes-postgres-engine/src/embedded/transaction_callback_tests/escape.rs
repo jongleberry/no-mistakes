@@ -56,6 +56,9 @@ fn non_escaping_and_shadowed_constructor_arguments_preserve_transaction() {
         (422, true),
         (428, false),
         (429, false),
+        (436, false),
+        (438, false),
+        (450, true),
     ];
     assert_eq!(calls.len(), expected.len() + 1, "{calls:?}");
     assert_eq!(calls[0].sql_text.as_deref(), Some("SELECT 1"));

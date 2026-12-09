@@ -40,13 +40,23 @@ impl Context<'_> {
         let mut calls = Vec::new();
         match candidate.body {
             Body::Expression(expression) => {
-                calls.extend(self.expression(expression, true, &params, helpers)?);
+                let scalar_locals = FxHashSet::default();
+                calls.extend(self.expression(
+                    expression,
+                    true,
+                    &params,
+                    helpers,
+                    &scalar_locals,
+                )?);
             }
             Body::Block(statements) => {
                 let mut returned = false;
                 let mut scalar_locals = FxHashSet::default();
                 for statement in statements {
-                    if scalar_declaration(statement, &mut scalar_locals) {
+                    scalar_declaration(statement, &mut scalar_locals);
+                }
+                for statement in statements {
+                    if is_scalar_declaration(statement) {
                         continue;
                     }
                     let (expression, is_return) = match statement {
@@ -72,7 +82,13 @@ impl Context<'_> {
                     };
                     if !returned {
                         if let Some(expression) = expression {
-                            calls.extend(self.expression(expression, is_return, &params, helpers)?);
+                            calls.extend(self.expression(
+                                expression,
+                                is_return,
+                                &params,
+                                helpers,
+                                &scalar_locals,
+                            )?);
                         }
                         returned = is_return;
                     }
@@ -91,6 +107,7 @@ impl Context<'_> {
         returned: bool,
         params: &[&str],
         helpers: &LockHelpers,
+        scalar_locals: &FxHashSet<String>,
     ) -> Option<Vec<Query>> {
         let expression = unwrap_ts_wrappers(expression);
         let expression = match expression {
@@ -114,6 +131,9 @@ impl Context<'_> {
         }
         if let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) {
             let name = id.name.as_str();
+            if scalar_locals.contains(name) {
+                return None;
+            }
             if !params.contains(&name) && !self.bindings.contains(name) {
                 return parameters::compose(helpers.get(name)?, call, params);
             }
@@ -130,22 +150,28 @@ impl Context<'_> {
     }
 }
 
-fn scalar_declaration(statement: &Statement<'_>, locals: &mut FxHashSet<String>) -> bool {
+fn is_scalar_declaration(statement: &Statement<'_>) -> bool {
     let Statement::VariableDeclaration(declaration) = statement else {
         return false;
     };
-    if declaration.kind != VariableDeclarationKind::Const
-        || declaration.declarations.is_empty()
-        || !declaration.declarations.iter().all(|declarator| {
+    declaration.kind == VariableDeclarationKind::Const
+        && !declaration.declarations.is_empty()
+        && declaration.declarations.iter().all(|declarator| {
             matches!(&declarator.id, BindingPattern::BindingIdentifier(_))
                 && declarator
                     .init
                     .as_ref()
                     .is_some_and(|init| unwrap_ts_wrappers(init).is_literal())
         })
-    {
+}
+
+fn scalar_declaration(statement: &Statement<'_>, locals: &mut FxHashSet<String>) -> bool {
+    if !is_scalar_declaration(statement) {
         return false;
     }
+    let Statement::VariableDeclaration(declaration) = statement else {
+        return false;
+    };
     for declarator in &declaration.declarations {
         let BindingPattern::BindingIdentifier(id) = &declarator.id else {
             continue;

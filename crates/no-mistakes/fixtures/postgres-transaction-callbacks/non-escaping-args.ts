@@ -378,7 +378,7 @@ export async function classStaticBlockVarStaysLocal() {
       class Local {
         static {
           var tx = 0;
-          return tx;
+          void tx;
         }
       }
       return null;

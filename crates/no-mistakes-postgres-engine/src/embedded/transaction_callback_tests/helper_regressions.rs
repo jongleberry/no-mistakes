@@ -59,3 +59,20 @@ fn local_helper_receiver_uses_identity_at_argument_evaluation() {
     assert!(!member.executor_transaction_known, "{member:?}");
     assert!(member.transaction_id.is_none(), "{member:?}");
 }
+
+#[test]
+fn scalar_local_shadows_imported_executor_in_helper() {
+    let path = crate::test_support::fixture_root("postgres-transaction-callbacks")
+        .join("helper-shadowed-scalar.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["transaction".into()], &[])
+        .with_executor_option_properties(&["transaction".into()]);
+    options.track_transaction_helpers = true;
+    let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert_eq!(
+        calls[0].sql_text.as_deref(),
+        Some("SELECT id FROM shadowed_scalar_control")
+    );
+}

@@ -4,9 +4,10 @@
 
 Require a validated CHECK proof for configured integer columns. This keeps values
 that represent non-negative quantities from becoming negative through another
-writer or a migration. The rule reads validated constraints replayed from configured migration SQL;
-a saved catalog or live connection can supply facts that replay leaves unknown. It does not infer column conventions. Stored function
-bodies are not inputs to this catalog-only rule and cannot produce schema SQL
+writer or a migration. The rule reads validated constraints replayed from
+configured migration SQL; a saved catalog or live connection can supply facts
+that replay leaves unknown. It does not infer column conventions. Stored function
+bodies are not inputs to this schema rule and cannot produce schema SQL
 parse advisories.
 
 ## Valid example

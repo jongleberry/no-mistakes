@@ -1,4 +1,4 @@
-use super::{Ctes, SingleOutput};
+use super::{ActiveCte, Ctes, SingleOutput};
 use crate::fx::FxHashMap;
 use sqlparser::ast::{Cte, TableFactor, TableWithJoins};
 use std::cell::{Cell, RefCell};
@@ -9,6 +9,7 @@ const MAX_LAYOUT_VISITS: usize = 512;
 pub(in crate::output_label::scalar) struct LayoutKey {
     definition: LayoutDefinition,
     enclosing: Vec<ScopeKey>,
+    active: Vec<*const Cte>,
 }
 
 #[derive(Hash, PartialEq, Eq)]
@@ -31,7 +32,7 @@ pub(in crate::output_label::scalar) type Layouts<T> = RefCell<FxHashMap<LayoutKe
 pub(in crate::output_label) struct LayoutCache {
     visits: Cell<usize>,
     pub(in crate::output_label::scalar) output: Layouts<SingleOutput>,
-    pub(in crate::output_label::scalar) columns: Layouts<Vec<String>>,
+    pub(in crate::output_label::scalar) columns: Layouts<Vec<Option<String>>>,
 }
 
 impl LayoutCache {
@@ -68,33 +69,39 @@ impl LayoutCache {
 }
 
 impl LayoutKey {
-    pub(super) fn cte(definition: &Cte, owner: &Ctes<'_>) -> Option<Self> {
-        if owner.recursive {
-            return None;
-        }
-        Self::nonrecursive(LayoutDefinition::Cte(definition), owner.parent)
+    pub(super) fn cte(definition: &Cte, owner: &Ctes<'_>, reference: &Ctes<'_>) -> Option<Self> {
+        Self::scoped(
+            LayoutDefinition::Cte(definition),
+            owner.parent,
+            reference.active,
+        )
     }
 
     pub(in crate::output_label::scalar) fn derived(
         factor: &TableFactor,
         visible: &Ctes<'_>,
     ) -> Option<Self> {
-        Self::nonrecursive(LayoutDefinition::Derived(factor), Some(visible))
+        Self::scoped(
+            LayoutDefinition::Derived(factor),
+            Some(visible),
+            visible.active,
+        )
     }
 
     pub(in crate::output_label::scalar) fn join(
         table: &TableWithJoins,
         visible: &Ctes<'_>,
     ) -> Option<Self> {
-        Self::nonrecursive(LayoutDefinition::Join(table), Some(visible))
+        Self::scoped(LayoutDefinition::Join(table), Some(visible), visible.active)
     }
 
-    fn nonrecursive(definition: LayoutDefinition, visible: Option<&Ctes<'_>>) -> Option<Self> {
+    fn scoped(
+        definition: LayoutDefinition,
+        visible: Option<&Ctes<'_>>,
+        active: Option<&ActiveCte<'_>>,
+    ) -> Option<Self> {
         let mut enclosing = Vec::new();
         for scope in std::iter::successors(visible, |scope| scope.parent) {
-            if scope.recursive {
-                return None;
-            }
             enclosing.push(ScopeKey {
                 local: std::ptr::from_ref(scope.local),
                 relations: std::ptr::from_ref(scope.relations),
@@ -104,6 +111,9 @@ impl LayoutKey {
         Some(Self {
             definition,
             enclosing,
+            active: std::iter::successors(active, |active| active.previous)
+                .map(|active| std::ptr::from_ref(active.definition))
+                .collect(),
         })
     }
 }

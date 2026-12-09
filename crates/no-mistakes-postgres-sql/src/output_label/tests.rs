@@ -372,3 +372,61 @@ fn nested_joins_ctes_and_using_aliases_resolve_only_proven_output_labels() {
         ]
     );
 }
+
+#[test]
+fn cte_reference_aliases_complete_a_known_width_join_layout() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-label-correlation/queries/cte-reference-alias.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected one saved SELECT");
+    };
+    assert_eq!(
+        query_projection_labels_with_ctes(query, None, None),
+        Some(vec![Some("k".into())])
+    );
+}
+
+#[test]
+fn table_queries_over_proven_one_column_ctes_keep_their_scalar_label() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-label-correlation/queries/table-cte-labels.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let labels: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            let [SelectItem::UnnamedExpr(expr)] =
+                query.body.as_select().unwrap().projection.as_slice()
+            else {
+                panic!("expected one scalar expression");
+            };
+            implicit_output_label(expr)
+        })
+        .collect();
+    assert_eq!(labels, [Some("score".into()), None, None]);
+}
+
+#[test]
+fn an_exhausted_scalar_label_does_not_fall_back_to_the_cast_type() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-label-correlation/queries/output-label-budget.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected one saved SELECT");
+    };
+    let labels = query_projection_labels_with_ctes(query, None, None).unwrap();
+    assert_eq!(labels.len(), 514);
+    assert_eq!(labels[0], Some("text".into()));
+    assert_eq!(labels[1], Some("k0".into()));
+    assert_eq!(labels[512], Some("k511".into()));
+    assert_eq!(labels[513], None);
+}

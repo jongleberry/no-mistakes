@@ -37,6 +37,11 @@ fn postgres_no_duplicate_keyed_lookups_check_json_snapshot() {
             "review-aggregate-demand",
             "enabled-sql.yml",
         ),
+        (
+            "review_label_correlation",
+            "review-label-correlation",
+            "enabled-sql.yml",
+        ),
         ("embedded_view_advice", "view-uses", "views-embedded.yml"),
         (
             "review_operator_filter",

@@ -80,24 +80,25 @@ impl<'a> Ctes<'a> {
         {
             return None;
         }
-        self.cache.infer(layouts, LayoutKey::cte(cte, owner), || {
-            let active = ActiveCte {
-                definition: cte,
-                previous: self.active,
-            };
-            let visible = Ctes {
-                local: if owner.recursive {
-                    owner.local
-                } else {
-                    &owner.local[..index]
-                },
-                relations: &[],
-                before: None,
-                active: Some(&active),
-                ..*owner
-            };
-            visit(&visible, cte)
-        })
+        self.cache
+            .infer(layouts, LayoutKey::cte(cte, owner, self), || {
+                let active = ActiveCte {
+                    definition: cte,
+                    previous: self.active,
+                };
+                let visible = Ctes {
+                    local: if owner.recursive {
+                        owner.local
+                    } else {
+                        &owner.local[..index]
+                    },
+                    relations: &[],
+                    before: None,
+                    active: Some(&active),
+                    ..*owner
+                };
+                visit(&visible, cte)
+            })
     }
 
     pub(in crate::output_label::scalar) fn output(&self, name: &str) -> Option<SingleOutput> {
@@ -112,14 +113,17 @@ impl<'a> Ctes<'a> {
         )
     }
 
-    pub(in crate::output_label::scalar) fn columns(&self, name: &str) -> Option<Vec<String>> {
+    pub(in crate::output_label::scalar) fn columns(
+        &self,
+        name: &str,
+    ) -> Option<Vec<Option<String>>> {
         self.with_cte(
             name,
             &self.cache.columns,
             |visible, cte| super::relation::query_columns(&cte.query, Some(&cte.alias), visible),
             |external| match external? {
-                SingleOutput::Named(column) => Some(vec![column]),
-                SingleOutput::Unnamed => None,
+                SingleOutput::Named(column) => Some(vec![Some(column)]),
+                SingleOutput::Unnamed => Some(vec![None]),
             },
         )
     }
@@ -132,7 +136,7 @@ pub(super) fn query_scope<'a>(query: &'a Query, parent: &'a Ctes<'a>) -> Ctes<'a
     scope.with_query(query)
 }
 
-pub(super) fn root_scope<'a>(
+pub(in crate::output_label) fn root_scope<'a>(
     query: &'a Query,
     external_ctes: Option<OuterCteOutputs<'a>>,
     cache: &'a LayoutCache,

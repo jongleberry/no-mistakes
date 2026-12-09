@@ -57,3 +57,29 @@ fn shared_lateral_layouts_expand_once_per_lexical_scope() {
     }
     assert_eq!(calls.get(), 1);
 }
+
+#[test]
+fn unrelated_recursive_ctes_do_not_disable_shared_lateral_layout_reuse() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-label-correlation/queries/recursive-shared-lateral.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let [Statement::Query(query)] = statements.as_slice() else {
+        panic!("expected a saved SELECT");
+    };
+    let calls = std::cell::Cell::new(0);
+    let supplied = |name: &str| {
+        assert_eq!(name, "supplied");
+        calls.set(calls.get() + 1);
+        Some(SingleOutput::Named("k".into()))
+    };
+    let cache = LayoutCache::default();
+    let scope = super::super::root_scope(query, Some(&supplied), &cache);
+    assert_eq!(
+        projection_labels(&query.body, &scope),
+        Some(vec![Some("k".into())])
+    );
+    assert_eq!(calls.get(), 1);
+    assert_eq!(cache.visits.get(), 37);
+}

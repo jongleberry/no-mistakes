@@ -1,5 +1,6 @@
 use crate::idents::unwrap_expr;
-use sqlparser::ast::{BinaryOperator, DataType, Expr, Value};
+use crate::statements::keyed_lookups::expr_norm::is_proven_boolean;
+use sqlparser::ast::{DataType, Expr, Value};
 
 pub(super) fn incompatible_aggregate_argument(name: &str, expr: &Expr) -> bool {
     if !matches!(name, "sum" | "min" | "max") {
@@ -14,16 +15,7 @@ pub(super) fn incompatible_aggregate_argument(name: &str, expr: &Expr) -> bool {
             | DataType::Varchar(_) => name == "sum",
             _ => false,
         },
-        Expr::BinaryOp {
-            op:
-                BinaryOperator::Eq
-                | BinaryOperator::NotEq
-                | BinaryOperator::Gt
-                | BinaryOperator::Lt
-                | BinaryOperator::GtEq
-                | BinaryOperator::LtEq,
-            ..
-        } => true,
+        expr @ Expr::BinaryOp { .. } => is_proven_boolean(expr),
         Expr::Value(value) => matches!(value.value, Value::Boolean(_)),
         _ => false,
     }

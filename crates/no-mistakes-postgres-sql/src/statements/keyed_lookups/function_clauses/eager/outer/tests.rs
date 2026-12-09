@@ -162,7 +162,7 @@ fn table_factor_named_arguments_and_root_aggregate_scope_respect_depth() {
             _ => panic!("expected function projection"),
         }
     }
-    assert!(!super::super::super::is_eager(fn_of(cmp_agg)));
+    assert!(super::super::super::is_eager(fn_of(cmp_agg)));
     assert!(super::super::super::is_eager(fn_of(id_agg)));
 }
 
@@ -264,4 +264,28 @@ fn outer_cte_order_group_labels_and_nested_wildcards_scope_correctly() {
     exists_owners.enter_query(child);
     exists_owners.enter_select(child_select);
     assert!(super::belongs_to_root_select(having_fn, &exists_owners));
+}
+
+#[test]
+fn aggregate_classification_preserves_unknown_operator_result_types() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-duplicate-keyed-lookups/fixture/review-label-correlation/queries/aggregate-operator-result-types.sql"
+    ));
+    let statements = Parser::parse_sql(&PostgreSqlDialect {}, sql).unwrap();
+    let eager: Vec<_> = statements
+        .iter()
+        .map(|statement| {
+            let Statement::Query(query) = statement else {
+                panic!("expected a saved SELECT");
+            };
+            match &query.body.as_select().unwrap().projection[0] {
+                SelectItem::UnnamedExpr(Expr::Function(function)) => {
+                    super::super::super::is_eager(function)
+                }
+                _ => panic!("expected an aggregate projection"),
+            }
+        })
+        .collect();
+    assert_eq!(eager, [true, false, false]);
 }

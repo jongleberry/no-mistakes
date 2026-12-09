@@ -1,4 +1,9 @@
+mod composite;
 mod signatures;
+
+pub(in crate::statements) use composite::{
+    explicit_composite_array, explicit_composite_unnest_array,
+};
 
 use crate::idents::{function_arg_expr, ident_key, object_name_ident, unwrap_expr};
 use sqlparser::ast::{

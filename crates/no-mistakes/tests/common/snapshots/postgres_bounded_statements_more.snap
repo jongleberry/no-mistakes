@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
-assertion_line: 108
 ---
 {
   "aggregates_inside_inline_and_named_windows_survive_false_where_window_aggregate": {
@@ -15401,6 +15400,27 @@ assertion_line: 108
           "message": "sql/temporary-view-table-function.sql:6: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT * FROM accounts;",
+          "target": "table:accounts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "table_function_unknown_layout_aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/table-function-unknown-layout-aliases.sql",
+          "line": 13,
+          "message": "queries/table-function-unknown-layout-aliases.sql:13: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts;",
           "target": "table:accounts"
         }
       ],

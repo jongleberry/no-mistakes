@@ -1,7 +1,7 @@
 use crate::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
     AccessExpr, ArrayElemTypeDef, DataType, ExactNumberInfo, Expr, Function, FunctionArguments,
-    TableWithJoins, TimezoneInfo,
+    Query, TableWithJoins, TimezoneInfo,
 };
 mod syntax;
 
@@ -94,13 +94,23 @@ pub(crate) fn implicit_label_in_visible_from(
     output_label(expr, Some(&Ctes::for_from(from, external, None, &cache))).map(|(name, _)| name)
 }
 
+pub(crate) fn implicit_label_in_query_scope(
+    expr: &Expr,
+    query: &Query,
+    from: &[TableWithJoins],
+    external: Option<EnclosingColumnName<'_>>,
+) -> Option<String> {
+    scalar::label_in_query_scope(expr, query, from, external)
+}
+
 fn output_label(expr: &Expr, ctes: Option<&Ctes<'_>>) -> Option<(String, bool)> {
     match unwrap_expr(expr) {
         Expr::Cast {
             expr, data_type, ..
-        } => output_label(expr, ctes)
-            .filter(|(_, strong)| *strong)
-            .or_else(|| type_label(data_type).map(|name| (name, false))),
+        } => match output_label(expr, ctes)? {
+            (name, true) => Some((name, true)),
+            (_, false) => type_label(data_type).map(|name| (name, false)),
+        },
         Expr::TypedString(typed) => type_label(&typed.data_type).map(|name| (name, false)),
         Expr::Interval(_) => Some(("interval".into(), false)),
         Expr::Function(function) => function_label(function).map(|name| (name, true)),

@@ -99,8 +99,9 @@ proof uses the receiving parameter at that argument position, including
 resolved imported helpers. The helper's SQL
 calls and unsupported uses are still checked independently. Untyped parameters,
 unrelated types, unresolved or mutated callees, and executor values nested in
-containers retain uncertainty. A configured type on the argument alone is
-insufficient.
+containers retain uncertainty unless bounded helper recovery analyzes the
+helper's executor uses at that invocation. A configured type on the argument
+alone is insufficient.
 
 The shared low SQL syntax projection resolves local type aliases referring to a
 configured executor type, `typeof` a proven executor value, or

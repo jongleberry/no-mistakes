@@ -1,7 +1,7 @@
 use super::super::{option_query, parameters, query, summary::Query};
 use super::{Candidate, LockHelpers};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, Statement};
+use oxc_ast::ast::{BindingPattern, Expression, Statement, VariableDeclarationKind};
 use std::collections::HashSet;
 
 pub(super) enum Body<'a> {
@@ -43,12 +43,26 @@ impl Context<'_> {
             }
             Body::Block(statements) => {
                 let mut returned = false;
+                let mut scalar_locals = HashSet::new();
                 for statement in statements {
+                    if scalar_declaration(statement, &mut scalar_locals) {
+                        continue;
+                    }
                     let (expression, is_return) = match statement {
                         Statement::ExpressionStatement(statement) => {
                             (Some(&statement.expression), false)
                         }
                         Statement::ReturnStatement(statement) => {
+                            if statement.argument.as_ref().is_some_and(|expression| {
+                                matches!(
+                                    unwrap_ts_wrappers(expression),
+                                    Expression::Identifier(id)
+                                        if scalar_locals.contains(id.name.as_str())
+                                )
+                            }) {
+                                returned = true;
+                                continue;
+                            }
                             (statement.argument.as_ref(), true)
                         }
                         Statement::EmptyStatement(_) => continue,
@@ -113,4 +127,29 @@ impl Context<'_> {
         )
         .or_else(|| query::summarize(call, params, self.source).map(|query| vec![query]))
     }
+}
+
+fn scalar_declaration(statement: &Statement<'_>, locals: &mut HashSet<String>) -> bool {
+    let Statement::VariableDeclaration(declaration) = statement else {
+        return false;
+    };
+    if declaration.kind != VariableDeclarationKind::Const
+        || declaration.declarations.is_empty()
+        || !declaration.declarations.iter().all(|declarator| {
+            matches!(&declarator.id, BindingPattern::BindingIdentifier(_))
+                && declarator
+                    .init
+                    .as_ref()
+                    .is_some_and(|init| unwrap_ts_wrappers(init).is_literal())
+        })
+    {
+        return false;
+    }
+    for declarator in &declaration.declarations {
+        let BindingPattern::BindingIdentifier(id) = &declarator.id else {
+            continue;
+        };
+        locals.insert(id.name.to_string());
+    }
+    true
 }

@@ -28,6 +28,9 @@ mod cli_postgres_snapshot_plain_helper_location;
 #[path = "cli_postgres_snapshot_transported_executors.rs"]
 mod cli_postgres_snapshot_transported_executors;
 
+#[path = "cli_postgres_snapshot_spread_executor_escape.rs"]
+mod cli_postgres_snapshot_spread_executor_escape;
+
 #[path = "cli_postgres_snapshot_indexed_identifier.rs"]
 mod cli_postgres_snapshot_indexed_identifier;
 

@@ -345,3 +345,80 @@ export async function classDeclarationShadowsTransaction() {
     await tx.query('SELECT id FROM class_declaration_shadow');
   });
 }
+
+export async function lexicalShadowBeforeDeclaration() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      const read = () => tx;
+      const tx = 0;
+      return read;
+    });
+    await tx.query('SELECT id FROM lexical_predeclare');
+  });
+}
+
+export async function classStaticBlockVarDoesNotShadowCallback() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      class Local {
+        static {
+          var tx = 0;
+          void tx;
+        }
+      }
+      return tx;
+    });
+    await tx.query('SELECT id FROM static_block_outer');
+  });
+}
+
+export async function classStaticBlockVarStaysLocal() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => {
+      class Local {
+        static {
+          var tx = 0;
+          return tx;
+        }
+      }
+      return null;
+    });
+    await tx.query('SELECT id FROM static_block_local');
+  });
+}
+
+export async function namedClassExpressionStaysLocal() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(class tx {
+      read() {
+        return tx;
+      }
+    });
+    await tx.query('SELECT id FROM class_expression_local');
+  });
+}
+
+export async function anonymousClassExpressionEscapes() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(class {
+      read() {
+        return tx;
+      }
+    });
+    await tx.query('SELECT id FROM class_expression_outer');
+  });
+}
+
+export async function deferredMemberReceiverEscapes() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(() => tx.query('SELECT 1'));
+    await tx.query('SELECT id FROM deferred_member_receiver');
+  });
+}
+
+export async function eagerMemberReceiverDoesNotEscape() {
+  await beginTransaction(async (tx: TransactionQuery) => {
+    new Holder(tx.query('SELECT 1'));
+    await tx.query('SELECT id FROM eager_member_receiver');
+  });
+}

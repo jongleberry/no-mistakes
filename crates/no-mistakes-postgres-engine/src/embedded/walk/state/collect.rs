@@ -37,6 +37,7 @@ pub(crate) fn collect_calls<'a>(
         lock_summary_passes: 0,
         lock_helper_applications: Default::default(),
         awaited_lock_helper_calls: Default::default(),
+        promise_calls: Default::default(),
         adjacent_discarded_queries: Default::default(),
         helper_argument_capture: None,
         imported_lock_helpers: Vec::new(),

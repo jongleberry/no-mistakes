@@ -42,7 +42,11 @@ impl ScopeVisitor<'_> {
             return;
         }
         for (index, argument) in arguments.iter().enumerate() {
-            if let Some(expression) = argument.as_expression() {
+            let expression = match argument {
+                Argument::SpreadElement(spread) => Some(&spread.argument),
+                _ => argument.as_expression(),
+            };
+            if let Some(expression) = expression {
                 self.revoke_namespace_expression(
                     callee,
                     index,

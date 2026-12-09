@@ -97,9 +97,11 @@ fn object_escaped_callback_invalidates_callback_transaction() {
     options.track_transaction_helpers = true;
 
     let calls = extract_embedded_sql_from_source(&path, &source, &options).calls;
-    assert_eq!(calls.len(), 2, "{calls:?}");
+    assert_eq!(calls.len(), 4, "{calls:?}");
     assert!(!calls[0].executor_transaction_known, "{calls:?}");
     assert!(!calls[1].executor_transaction_known, "{calls:?}");
+    assert!(!calls[2].executor_transaction_known, "{calls:?}");
+    assert!(!calls[3].executor_transaction_known, "{calls:?}");
 }
 
 #[test]
@@ -155,6 +157,8 @@ fn direct_transaction_end_in_helper_argument_invalidates_helper_only() {
 }
 
 mod escape;
+
+mod helper_regressions;
 
 mod local_scalar;
 

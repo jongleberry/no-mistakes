@@ -1,15 +1,34 @@
-use oxc_ast::ast::Statement;
+use crate::embedded::walk::resolve::for_each_bound_name;
+use oxc_ast::ast::{Statement, VariableDeclarationKind};
 
 pub(super) fn declaration_names<'a: 'b, 'b>(
     statements: impl Iterator<Item = &'b Statement<'a>>,
 ) -> Vec<String> {
-    statements
-        .filter_map(|statement| match statement {
+    let mut names = Vec::new();
+    for statement in statements {
+        match statement {
             Statement::FunctionDeclaration(function) => {
-                function.id.as_ref().map(|id| id.name.to_string())
+                if let Some(id) = &function.id {
+                    names.push(id.name.to_string());
+                }
             }
-            Statement::ClassDeclaration(class) => class.id.as_ref().map(|id| id.name.to_string()),
-            _ => None,
-        })
-        .collect()
+            Statement::ClassDeclaration(class) => {
+                if let Some(id) = &class.id {
+                    names.push(id.name.to_string());
+                }
+            }
+            Statement::VariableDeclaration(declaration)
+                if matches!(
+                    declaration.kind,
+                    VariableDeclarationKind::Let | VariableDeclarationKind::Const
+                ) =>
+            {
+                for declarator in &declaration.declarations {
+                    for_each_bound_name(&declarator.id, &mut |name| names.push(name.to_owned()));
+                }
+            }
+            _ => {}
+        }
+    }
+    names
 }

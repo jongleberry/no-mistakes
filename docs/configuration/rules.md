@@ -832,8 +832,10 @@ at that config item, under the shared `reportUnusedAllowEntries` policy.
 
 [`postgres-no-mutable-sql-registry`](../rules/postgres-no-mutable-sql-registry.md#effort)
 also supports `effort: low`. Literal SQL and templates without relation-name
-interpolation are decidable; imported registry relations and helper SQL use
-`unanalyzable`. The low tier does not infer cross-file mutation provenance.
+interpolation are decidable, and bounded recovery can clear a local immutable
+helper whose static SQL is fully analyzed. Unsupported helper SQL and imported
+registry relations use `unanalyzable`. The low tier does not infer cross-file
+mutation provenance.
 
 For `postgres-no-test-state-mutation` and `postgres-bounded-statements`,
 `options.sqlIdentifierAssertions` names exact imported assertion functions and

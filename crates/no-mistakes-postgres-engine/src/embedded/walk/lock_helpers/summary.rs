@@ -28,6 +28,7 @@ pub struct Invocation {
     pub relative_owners: Vec<u32>,
     pub name: String,
     pub executor: usize,
+    pub receiver: Option<(usize, String)>,
     pub arguments: Vec<Option<String>>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
@@ -73,7 +74,37 @@ impl ScopeVisitor<'_> {
             {
                 Some(ExecutorAccess::Callable)
             }
+            Expression::ObjectExpression(_)
+                if matches!(
+                    super::super::transaction::options::receiver(
+                        self,
+                        expression,
+                        &self.executor_options.executor_option_properties,
+                    ),
+                    Some(Some(_))
+                ) =>
+            {
+                Some(ExecutorAccess::Object)
+            }
             _ => None,
+        }
+    }
+
+    pub(super) fn lock_helper_receiver<'a>(
+        &self,
+        expression: &'a Expression<'a>,
+    ) -> Option<&'a Expression<'a>> {
+        match unwrap_ts_wrappers(expression) {
+            Expression::StaticMemberExpression(member) => Some(&member.object),
+            Expression::ObjectExpression(_) => match super::super::transaction::options::receiver(
+                self,
+                expression,
+                &self.executor_options.executor_option_properties,
+            ) {
+                Some(Some(receiver)) => Some(receiver),
+                _ => None,
+            },
+            expression => Some(expression),
         }
     }
 }

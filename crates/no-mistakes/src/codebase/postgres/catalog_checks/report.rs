@@ -1,5 +1,5 @@
 mod view;
-pub(super) use view::view_evidence;
+pub(super) use view::schema_evidence;
 
 use crate::config::v2::schema::{CatalogConflictAllowance, CatalogConflicts};
 use anyhow::{ensure, Result};
@@ -166,7 +166,7 @@ pub(super) fn warn_missing_function_inventory(
     }
 }
 
-pub(super) fn lock_evidence(
+fn lock_evidence(
     catalog: &no_mistakes_postgres_engine::SchemaCatalog,
     rule: &crate::config::v2::schema::RuleDef,
     reports: &mut Reports,

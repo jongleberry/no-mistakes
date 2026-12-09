@@ -3,7 +3,6 @@ use crate::codebase::rules::catalog_rule::{
     catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec,
 };
 use std::collections::btree_map::Entry;
-
 #[derive(Default)]
 pub(super) struct Projections {
     pub(super) primary: Catalogs,
@@ -96,8 +95,7 @@ impl Projections {
 
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
         report_partial_for_evidence(self.evidence[key], rule, reports);
-        super::report::lock_evidence(&self.primary[key], rule, reports);
-        super::report::view_evidence(reports, &self.primary[key], rule);
+        super::report::schema_evidence(&self.primary[key], rule, reports);
     }
 
     pub(super) fn report_alternate_partial_evidence(
@@ -107,8 +105,7 @@ impl Projections {
         reports: &mut Reports,
     ) {
         report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
-        super::report::lock_evidence(&self.alternate[key], rule, reports);
-        super::report::view_evidence(reports, &self.alternate[key], rule);
+        super::report::schema_evidence(&self.alternate[key], rule, reports);
     }
 
     pub(super) fn has_alternate(&self, key: &str) -> bool {
@@ -203,7 +200,6 @@ fn can_bind(
     };
     if satisfied {
         partial.insert(key.to_owned());
-        return true;
     }
-    false
+    satisfied
 }

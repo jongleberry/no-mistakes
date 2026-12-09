@@ -213,6 +213,19 @@ fn standalone_schema_rules_replay_migrations_without_a_saved_catalog() {
             "missing finding at {file}:{line}: {findings:?}"
         );
     }
+    let shared =
+        crate::codebase::rules::run_filesystem_rules_with_config(&root, &config, &files).unwrap();
+    for rule in [
+        "postgres-column-requires-trigger",
+        "postgres-duplicate-function-body",
+        "postgres-lock-written-rows-only",
+        "postgres-materialized-view-shape",
+    ] {
+        assert!(
+            shared.iter().any(|finding| finding.rule == rule),
+            "{rule}: {shared:?}"
+        );
+    }
 }
 
 #[test]
@@ -235,4 +248,7 @@ fn standalone_routine_rule_checks_both_definition_projections() {
             .all(|finding| finding.message.starts_with("[database] ")),
         "{findings:?}"
     );
+    let shared =
+        crate::codebase::rules::run_filesystem_rules_with_config(&root, &config, &files).unwrap();
+    assert_eq!(shared, findings);
 }

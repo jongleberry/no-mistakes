@@ -87,7 +87,7 @@ pub(super) fn arbiter_table(table: &SnapshotTable) -> ArbiterTable {
             .collect(),
         static_unique_keys: raw_keys(|index| index.static_uniqueness && index.constraint_backed),
         migration_lock_keys: raw_keys(|index| {
-            index.migration_ordering && index.unique && !index.primary
+            index.migration_index_proof && index.unique && !index.primary
         }),
         unique_constraints,
     }

@@ -5,7 +5,9 @@
   "enums": { "mood": { "values": ["calm", "busy"] } },
   "functions": {
     "rank_mood(value mood)": { "definition": "CREATE FUNCTION public.rank_mood(value mood) RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;" },
-    "other_rank()": { "definition": "CREATE FUNCTION public.other_rank() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;" }
+    "other_rank()": { "definition": "CREATE FUNCTION public.other_rank() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;" },
+    "default_score(value integer)": { "definition": "CREATE FUNCTION public.default_score(value integer DEFAULT 2) RETURNS integer LANGUAGE sql AS $$ SELECT value * 10 $$;" },
+    "session_label(value text)": { "definition": "CREATE FUNCTION public.session_label(value text) RETURNS text LANGUAGE sql SET search_path TO audit AS $$ SELECT value || '!' $$;" }
   },
   "tables": {
     "entries": {
@@ -13,7 +15,8 @@
       "columns": {
         "id": { "dataType": "integer", "ordinalPosition": 1 },
         "score": { "dataType": "integer", "ordinalPosition": 2 },
-        "label": { "dataType": "text", "ordinalPosition": 3 }
+        "label": { "dataType": "text", "ordinalPosition": 3 },
+        "run_id": { "dataType": "integer", "ordinalPosition": 4 }
       },
       "primaryKey": { "columns": ["id"] },
       "indexes": {
@@ -29,11 +32,30 @@
         "entries_label_idx": {
           "accessMethod": "btree", "unique": true, "immediate": true, "valid": true, "ready": true,
           "keys": [{ "column": "label", "expression": "label" }]
+        },
+        "entries_run_id_idx": {
+          "accessMethod": "btree", "immediate": true, "valid": true, "ready": true,
+          "keys": [{ "column": "run_id", "expression": "run_id" }]
         }
       }
     }
   },
   "views": {
+    "activity_clock": {
+      "materialized": true,
+      "definition": "SELECT now() AS refreshed_at",
+      "indexes": {
+        "activity_clock_refresh_idx": {
+          "accessMethod": "btree", "unique": true, "immediate": true, "valid": true, "ready": true,
+          "keys": [{ "column": "refreshed_at", "expression": "refreshed_at" }]
+        }
+      }
+    },
+    "obsolete_refresh": {
+      "materialized": true,
+      "definition": "SELECT entries.id FROM public.entries",
+      "indexes": {}
+    },
     "scoreboard": {
       "materialized": true,
       "definition": "SELECT id, score FROM entries WHERE score >= 20",

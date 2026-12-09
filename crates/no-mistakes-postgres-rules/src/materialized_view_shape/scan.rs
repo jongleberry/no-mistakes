@@ -20,7 +20,7 @@ pub fn evaluate(
     let findings_by_view: Vec<Vec<RuleFinding>> = views
         .par_iter()
         .map(|view| {
-            let mut messages = index_problems(view, compiled.additional);
+            let mut messages = index_problems(catalog, view, compiled.additional);
             expand(
                 &view.name,
                 catalog,
@@ -71,12 +71,17 @@ pub fn usable(index: &CatalogIndexInfo) -> bool {
     index.valid && index.ready && index.live
 }
 
-fn index_problems(view: &CatalogView, minimum: u64) -> BTreeSet<String> {
+fn index_problems(catalog: &SchemaCatalog, view: &CatalogView, minimum: u64) -> BTreeSet<String> {
     let mut messages = BTreeSet::new();
     let Some(indexes) = &view.indexes else {
         return messages;
     };
-    let indexes: Vec<_> = indexes.iter().filter(|index| usable(index)).collect();
+    let indexes: Vec<_> = indexes
+        .iter()
+        .filter(|index| {
+            usable(index) || catalog.migration_view_index_usable(&view.name, &index.name)
+        })
+        .collect();
     let unique = indexes.iter().any(|index| {
         index.unique
             && index.immediate

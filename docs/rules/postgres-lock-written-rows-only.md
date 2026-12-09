@@ -17,7 +17,7 @@ check already acquires the required parent KEY SHARE lock.
 | `table-lock` | `LOCK TABLE` in any mode without a proven later DDL purpose in the same transaction. | Use a bounded row lock, or make the DDL ordering explicit. |
 | `constant-advisory-lock` | Literal or constant keys (including builtin `hashtext` / `hashtextextended` of constants) to `pg_advisory_lock`, `pg_advisory_xact_lock`, their `try_` forms, and two-key variants. | Use a key derived from the written entity. |
 | `row-lock-outside-transaction` | A row lock on a known non-transaction executor, unless the same SQL statement writes the locked relation. | Move the lock and write into one transaction. |
-| `share-lock-then-write` | A known `FOR SHARE` followed by an update or delete, or `FOR KEY SHARE` followed by a delete or catalog-proven key-column update, on the same row in the same transaction. | Choose a lock mode that matches the write, or use the conditional write directly. |
+| `share-lock-then-write` | A known `FOR SHARE` followed by an update or delete, or `FOR KEY SHARE` followed by a delete or an update to a schema-proven key column, on the same row in the same transaction. | Choose a lock mode that matches the write, or use the conditional write directly. |
 | `redundant-prelock` | Advisory-only: a discarded `SELECT 1 FOR UPDATE` immediately precedes a conditional write with the same provable key. | Remove the unused pre-lock and let the conditional write decide the race. |
 
 The four established checks default to `advise`. The two sequence checks are
@@ -26,7 +26,7 @@ finding for `share-lock-then-write`; `redundant-prelock` accepts only `advise`
 or `ignore`, and configuration with `fail` is invalid. `ignore` disables a
 check. Never interpret an unresolved statement as a proven write.
 
-With a complete schema catalog, trigger write evidence includes `MERGE` actions
+With schema evidence from migrations or an optional complete catalog, trigger write evidence includes `MERGE` actions
 on the target table. The `USING` relation supplies rows to the merge.
 
 ## Valid example
@@ -49,7 +49,7 @@ in that transaction can also satisfy a row lock when all of the following hold:
 
 - The lock targets the same relation, column, and key value. The select list
   does not affect write-set membership. `FROM ONLY` establishes the physical
-  scope directly. A lock without `ONLY` requires a complete catalog with
+  scope directly. A lock without `ONLY` requires schema evidence with
   `hasDescendants: false` on that relation. Wider or unknown physical scope
   produces an `unanalyzable` diagnostic.
 - The `ON CONFLICT` clause targets a single plain column (no expressions,

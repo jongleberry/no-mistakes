@@ -1,6 +1,6 @@
-use super::{escape_controls, CatalogObjectRef, Reports};
+use super::{escape_controls, lock_evidence, CatalogObjectRef, Reports};
 
-pub(in crate::codebase::postgres::catalog_checks) fn view_evidence(
+fn view_evidence(
     reports: &mut Reports,
     catalog: &no_mistakes_postgres_engine::SchemaCatalog,
     rule: &crate::config::v2::schema::RuleDef,
@@ -24,4 +24,13 @@ pub(in crate::codebase::postgres::catalog_checks) fn view_evidence(
             "postgres-materialized-view-shape: {object}{location} has no proven {missing}; supply a complete schema catalog or a live database to check it"
         )));
     }
+}
+
+pub(in crate::codebase::postgres::catalog_checks) fn schema_evidence(
+    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    rule: &crate::config::v2::schema::RuleDef,
+    reports: &mut Reports,
+) {
+    view_evidence(reports, catalog, rule);
+    lock_evidence(catalog, rule, reports);
 }

@@ -5,11 +5,9 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 A column that must be maintained by a trigger is reported when that trigger is
 missing, fires only for `UPDATE OF` a column list, or is left behind after the
 column is dropped. With an empty `requirements` list the rule reports nothing.
-`schemaCatalogPath` or a live connection (`check --connection-env <NAME>` or
-the Node API `connectionEnv`) supplies the catalog evidence; with a migration
-scope (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no
-catalog, the rule skips with a warning; with neither a catalog nor a migration
-scope, omitting `schemaCatalogPath` is a configuration error (exit 2). See the
+The rule replays the SQL selected by `options.sqlInclude`, project PostgreSQL
+`sqlInclude`, or `postgresCatalog.sqlInclude`. A saved catalog or live
+connection can supply additional evidence. See the
 [schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
 ```yaml
@@ -17,7 +15,7 @@ rules:
   - rule: postgres-column-requires-trigger
     scope: repository
     options:
-      schemaCatalogPath: db/schema.json
+      sqlInclude: [migrations/*.sql]
       requirements:
         - column: updated_at
           function: fn_touch_updated_at
@@ -37,7 +35,7 @@ dropped and fail at runtime.
 ## What it catches/requires
 
 For every table or partitioned table, each requirement is checked against the
-schema catalog:
+replayed schema.
 
 - If the table has `column`, at least one trigger must match `function`
   (unqualified), `timing`, `events` (a subset), and `forEachRow`.
@@ -59,22 +57,16 @@ Findings use the object ref `table:<name>`.
 The loader rejects unknown keys in `requirements` entries. Use `forEachRow` to
 configure trigger granularity.
 
-`schemaCatalogPath` is optional when a live connection (`--connection-env`) or
-migration scope (`postgresCatalog.sqlInclude` or project `sqlInclude`) is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md)
-(with only a migration scope and no catalog, the rule skips with a warning; with
-neither a catalog nor a migration scope, omitting `schemaCatalogPath` is a
-configuration error). `requirements` defaults to `[]`, and with that
+Use `schemaCatalogPath` or `--connection-env` (`connectionEnv` in the Node API)
+for supplemental evidence. `requirements` defaults to `[]`, and with that
 default the rule reports nothing. Each requirement's `column` and `function`
 are required and non-empty. `timing` defaults to `before` (`before`, `after`,
 or `instead-of`). `events` defaults to `[update]` and must be a non-empty list
 of `insert`, `update`, `delete`, or `truncate`. `forEachRow` defaults to
 `true`. `allowColumnList` defaults to `false`. `allow` defaults to `[]`.
-`include`, `exclude`, and `projects` apply to the schema catalog path. An
-application whose filters miss that path reports nothing for it.
+`include`, `exclude`, and `projects` scope reported files. Findings use the owning table's defining migration line where available.
 
-An unknown timing or event, an empty required string, omitting
-`schemaCatalogPath` without a migration scope, `truncate` combined with `forEachRow: true`, an allow
+An unknown timing or event, an empty required string, `truncate` combined with `forEachRow: true`, an allow
 entry with an empty reason, an invalid object ref, or a duplicate allow object
 fails configuration.
 
@@ -84,32 +76,20 @@ fails configuration.
 `CREATE TRIGGER trigger_orders_touch BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at()`.
 `order_events` has neither the column nor the trigger.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "updated_at": {
-          "dataType": "timestamp with time zone"
-        }
-      },
-      "triggers": {
-        "trigger_orders_touch": {
-          "definition": "CREATE TRIGGER trigger_orders_touch BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at()"
-        }
-      }
-    },
-    "order_events": {
-      "columns": {
-        "id": {
-          "dataType": "uuid"
-        }
-      }
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE TABLE orders (id uuid PRIMARY KEY, updated_at timestamptz);
+CREATE TABLE order_events (id uuid PRIMARY KEY);
+
+CREATE FUNCTION fn_touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trigger_orders_touch BEFORE UPDATE ON orders
+FOR EACH ROW EXECUTE FUNCTION fn_touch_updated_at();
 ```
 
 ## Counterexample
@@ -118,20 +98,9 @@ fails configuration.
 `fn_touch_updated_at()`. A trigger that only runs `BEFORE UPDATE OF status` is
 also reported when it is the only candidate.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "updated_at": {
-          "dataType": "timestamp with time zone"
-        }
-      }
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE TABLE orders (id uuid PRIMARY KEY, updated_at timestamptz);
 ```
 
 ## Fix
@@ -144,11 +113,14 @@ not maintain it. Drop a leftover trigger after dropping the column. Set
 
 ### Effort
 
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges columns and triggers from migrations and optional catalog evidence.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+A missing column or trigger can be reported when replay proves the relevant
+inventory. Use the finding's table reference in `allow`, or put a
+`no-mistakes-disable-next-line postgres-column-requires-trigger` comment above
+the reported SQL definition.
 
 ## Suppression
 
@@ -160,18 +132,14 @@ allow:
     reason: updated_at is written explicitly by the importer
 ```
 
-Snapshot JSON cannot carry `no-mistakes-disable` comments. Suppress a table
+For findings located in a saved catalog, suppress a table
 with `allow: [{object, reason}]`, where `object` is `table:<name>` and `reason`
 is non-empty. One entry covers every finding for that table. An entry that
-matches nothing is reported as a stale allow entry.
+matches nothing is reported as stale when the replay can establish whether it is needed.
 
 ## Related rules
 
-`postgres-conflict-ordering` and `postgres-lock-ordering` read the same schema
-catalog for indexes. This rule reads columns and trigger definitions from that
-catalog instead.
-
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
-[allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
+[`postgres-no-generated-column-writes`](postgres-no-generated-column-writes.md)
+checks writes to columns that PostgreSQL computes itself.
+[`postgres-lock-written-rows-only`](postgres-lock-written-rows-only.md) uses
+trigger writes when checking transaction lock scope.

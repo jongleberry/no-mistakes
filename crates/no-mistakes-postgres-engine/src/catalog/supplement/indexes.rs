@@ -63,7 +63,9 @@ pub(super) fn merge(
         known.live = supplied.live.or(known.live);
         known.static_uniqueness = false;
         known.state_unobserved = false;
-        known.migration_ordering = false;
+        // A legacy supplement can leave liveness unknown. Preserve replay's ordering evidence
+        // when the supplied flags do not contradict it.
+        known.migration_index_proof &= supplied.valid && supplied.ready && supplied.live.is_none();
         known.attached_partition = known.attached_partition.or(supplied.attached_partition);
         for (left, right) in known.keys.iter_mut().zip(&supplied.keys) {
             left.ordering_supported = right.ordering_supported.or(left.ordering_supported);

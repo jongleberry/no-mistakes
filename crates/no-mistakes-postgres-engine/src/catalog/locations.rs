@@ -9,6 +9,7 @@ pub(super) struct CatalogLocations {
     pub(super) from_migrations: bool,
     pub(super) indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,
     pub(super) unique_indexed_columns: BTreeMap<String, std::collections::BTreeSet<String>>,
+    migration_view_indexes: BTreeMap<String, std::collections::BTreeSet<String>>,
     pub(super) unknown_columns: std::collections::BTreeSet<String>,
     pub(super) unknown_triggers: std::collections::BTreeSet<String>,
     pub(super) views: BTreeMap<String, usize>,
@@ -30,7 +31,7 @@ impl CatalogLocations {
             for index in definition
                 .indexes
                 .values()
-                .filter(|index| index.migration_ordering)
+                .filter(|index| index.migration_index_proof)
             {
                 let Some(column) = index.keys.first().and_then(|key| key.column.as_ref()) else {
                     continue;
@@ -45,6 +46,18 @@ impl CatalogLocations {
                         .or_default()
                         .insert(column.clone());
                 }
+            }
+        }
+        for (name, view) in &snapshot.views {
+            let proven = view
+                .indexes
+                .iter()
+                .flatten()
+                .filter(|(_, index)| index.migration_index_proof)
+                .map(|(name, _)| name.clone())
+                .collect::<std::collections::BTreeSet<_>>();
+            if !proven.is_empty() {
+                self.migration_view_indexes.insert(name.clone(), proven);
             }
         }
     }
@@ -214,6 +227,14 @@ impl super::SchemaCatalog {
 }
 
 impl super::SchemaCatalog {
+    /// Whether replay proves this materialized-view index was installed.
+    pub fn migration_view_index_usable(&self, view: &str, index: &str) -> bool {
+        self.locations
+            .migration_view_indexes
+            .get(view)
+            .is_some_and(|indexes| indexes.contains(index))
+    }
+
     pub(crate) fn migration_index_covers(&self, table: &str, column: &str, unique: bool) -> bool {
         let columns = if unique {
             &self.locations.unique_indexed_columns

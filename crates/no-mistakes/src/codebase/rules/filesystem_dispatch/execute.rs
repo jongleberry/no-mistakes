@@ -8,6 +8,7 @@ mod finalize;
 mod next_config;
 mod outcomes;
 mod parallel;
+mod projection;
 mod source_demand;
 mod special;
 mod sql_demand;
@@ -36,6 +37,7 @@ pub(super) struct RuleRunInputs<'a> {
     acc: &'a ResultAccumulator,
 }
 #[doc(hidden)]
+#[derive(Clone)]
 pub struct PreparedFilesystemRuleInputs<'a> {
     pub session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
     pub next_config_resolver: Option<&'a nextjs_redirect_destinations::PreparedConfigResolver<'a>>,
@@ -76,13 +78,12 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts(
     } else {
         None
     };
-    next_config::run(
+    projection::run(
         root,
         config,
         files,
         prepared,
         facts.or(owned_facts.as_ref()),
-        false,
     )
 }
 fn run_prepared_filesystem_rules(

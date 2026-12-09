@@ -70,23 +70,28 @@ fn chunk_bounds(tokens: &[TokenWithSpan]) -> Option<((u64, u64), (u64, u64))> {
     Some(((first.line, first.column), (last.line, last.column)))
 }
 
-fn loop_query_start(code: &[&TokenWithSpan], at: usize) -> bool {
+fn loop_query_flags(code: &[&TokenWithSpan]) -> Vec<bool> {
+    let mut flags = vec![false; code.len()];
+    let mut states: Vec<Option<bool>> = vec![None];
     let mut depth = 0;
-    for idx in (0..at).rev() {
-        match &code[idx].token {
-            Token::RParen => depth += 1,
+    for (idx, item) in code.iter().enumerate() {
+        flags[idx] = states.get(depth).copied().flatten().unwrap_or(false);
+        match &item.token {
             Token::LParen => {
-                if depth == 0 {
-                    return false;
+                depth += 1;
+                if states.len() <= depth {
+                    states.push(None);
+                } else {
+                    states[depth] = None;
                 }
-                depth -= 1;
             }
-            token if depth == 0 && word(token, "LOOP") => return false,
-            token if depth == 0 && word(token, "IN") => return for_header(code, idx),
+            Token::RParen => depth = depth.saturating_sub(1),
+            token if word(token, "IN") => states[depth] = Some(for_header(code, idx)),
+            token if word(token, "LOOP") => states[depth] = Some(false),
             _ => {}
         }
     }
-    false
+    flags
 }
 
 fn for_header(code: &[&TokenWithSpan], in_idx: usize) -> bool {
@@ -129,6 +134,7 @@ fn scan_chunk(
     code: &[&TokenWithSpan],
     recovered_sites: &FxHashSet<(usize, usize)>,
 ) -> (bool, bool) {
+    let loop_flags = loop_query_flags(code);
     let (mut safe, mut has_set_config) = (true, false);
     let mut at = 0;
     while at < code.len() {
@@ -154,7 +160,7 @@ fn scan_chunk(
             at += 1;
             continue;
         }
-        let end = at + query_end(&code[at..], loop_query_start(code, at));
+        let end = at + query_end(&code[at..], loop_flags[at]);
         let parsed = if is_perform {
             parsed_perform(&code[at + 1..end])
         } else {

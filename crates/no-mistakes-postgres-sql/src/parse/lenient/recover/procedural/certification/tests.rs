@@ -371,6 +371,16 @@ fn union_arm_loop_queries_keep_their_loop_terminator() {
 }
 
 #[test]
+fn deeply_nested_union_arms_scan_in_linear_time() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-perf/nested-union-arms-large.sql"
+    ));
+    let facts = crate::statements::extract_sql_statement_facts(sql);
+    assert!(facts.parse_failed, "{facts:#?}");
+}
+
+#[test]
 fn select_alias_named_loop_does_not_hide_a_relation_read() {
     let sql = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),

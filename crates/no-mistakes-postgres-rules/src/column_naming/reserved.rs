@@ -1,6 +1,6 @@
 use super::compile::lists_type;
 use super::compiled::{Compiled, ReservedCheck};
-use super::follow::leads_to;
+use super::follow::{leads_to, FollowEvidence};
 use super::singular::join_or;
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogForeignKey, CatalogTable, SchemaCatalog};
 
@@ -41,7 +41,11 @@ fn satisfied(
                 .iter()
                 .any(|name| name == &foreign_key.referenced_table)
     });
-    sole || (compiled.follow && leads_to(catalog, &table.name, &column.name, &entry.tables))
+    sole || (compiled.follow
+        && !matches!(
+            leads_to(catalog, &table.name, &column.name, &entry.tables),
+            FollowEvidence::DeadEnd
+        ))
 }
 
 fn text(

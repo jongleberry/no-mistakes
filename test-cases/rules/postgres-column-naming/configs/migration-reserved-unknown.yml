@@ -1,0 +1,14 @@
+reportUnusedDisableDirectives: ignore
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      foreignKeys:
+        followCompositeForeignKeys: true
+        reservedSuffixes:
+          - suffix: _user_id
+            types: [uuid]
+            tables: [users]

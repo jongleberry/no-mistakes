@@ -12,36 +12,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "catalog.json",
+          "file": "object-replay.sql",
           "line": 1,
-          "message": "catalog.json: enum:\"jobState\": enum name does not match pattern ^[a-z][a-z0-9_]*$",
+          "message": "object-replay.sql: enum:\"jobState\": enum name does not match pattern ^[a-z][a-z0-9_]*$",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TYPE \"jobState\" AS ENUM ('queued', 'done');",
           "target": "enum:\"jobState\""
         },
         {
-          "file": "catalog.json",
-          "line": 1,
-          "message": "catalog.json: function:\"rankJobState\"(state \"jobState\"): function name does not match pattern ^fn_[a-z0-9_]+$",
+          "file": "object-replay.sql",
+          "line": 2,
+          "message": "object-replay.sql: function:\"rankJobState\"(state \"jobState\"): function name does not match pattern ^fn_[a-z0-9_]+$",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
+          "sourceLine": "CREATE FUNCTION \"rankJobState\"(state \"jobState\") RETURNS integer LANGUAGE sql IMMUTABLE AS $$ SELECT 1 $$;",
           "target": "function:\"rankJobState\"(state \"jobState\")"
         },
         {
-          "file": "catalog.json",
-          "line": 1,
-          "message": "catalog.json: materialized-view:\"JobRowSummary\": materialized view name does not match pattern ^mv_[a-z0-9_]+$",
+          "file": "object-replay.sql",
+          "line": 7,
+          "message": "object-replay.sql: view:\"JobRowIds\": view name does not match pattern ^view_[a-z0-9_]+$",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
-          "target": "materialized-view:\"JobRowSummary\""
+          "sourceLine": "CREATE VIEW \"JobRowIds\" AS SELECT id FROM job_rows;",
+          "target": "view:\"JobRowIds\""
         },
         {
-          "file": "catalog.json",
-          "line": 1,
-          "message": "catalog.json: view:\"JobRowIds\": view name does not match pattern ^view_[a-z0-9_]+$",
+          "file": "object-replay.sql",
+          "line": 8,
+          "message": "object-replay.sql: materialized-view:\"JobRowSummary\": materialized view name does not match pattern ^mv_[a-z0-9_]+$",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
-          "target": "view:\"JobRowIds\""
+          "sourceLine": "CREATE MATERIALIZED VIEW \"JobRowSummary\" AS SELECT id FROM job_rows;",
+          "target": "materialized-view:\"JobRowSummary\""
         }
       ],
       "warnings": [

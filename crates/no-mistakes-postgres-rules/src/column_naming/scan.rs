@@ -51,11 +51,7 @@ fn column_texts(
     if !catalog.shape_category_known(&table.name, Category::Constraints) {
         return texts;
     }
-    let reserved = if compiled.follow && !catalog.shape_inventory_complete(Category::Constraints) {
-        Vec::new()
-    } else {
-        reserved_texts(column, table, catalog, compiled)
-    };
+    let reserved = reserved_texts(column, table, catalog, compiled);
     let reserved_hit = !reserved.is_empty();
     texts.extend(reserved);
     if !reserved_hit {

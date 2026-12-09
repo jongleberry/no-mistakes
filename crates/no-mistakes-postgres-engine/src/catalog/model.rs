@@ -114,7 +114,6 @@ pub struct CatalogTrigger {
     pub when: Option<String>,
     pub definition: String,
 }
-
 impl CatalogTrigger {
     /// `events` matches when it is a subset of this trigger's events.
     pub fn matches(

@@ -12,7 +12,16 @@ Cargo publication depends on validation, but does not consume native artifacts.
 It therefore runs independently of the native builds and npm publication. It
 retains the existing version-resume checks. Cargo's package verification runs
 before it, in its own `Validate Cargo packages` job beside the Rust and
-JavaScript suites; the `Validate` gate requires all three.
+JavaScript suites; the `Validate` gate requires all three. The publish job
+therefore invokes `cargo publish --locked --workspace --no-verify` against the
+same release commit: verification is not repeated, while Cargo still packages
+the workspace and uploads independent crates in dependency-order batches.
+Before invoking Cargo, the publish helper reads the sparse index entry for each
+publishable workspace crate and excludes versions already present there. A
+rerun after a partial publish selects only the missing crates, and a fully
+published version exits without an upload. The sparse index, rather than the
+crates.io version API, is the state Cargo needs when resolving dependencies
+between workspace crates.
 The root npm package waits until all four platform packages have been installed
 and have loaded their addons. That keeps `latest` off a version whose platform
 packages are unverified. ESLint plugin publication then waits for the root
@@ -186,6 +195,18 @@ registry read and write. Resume the original tag to repair a partial release;
 this does not promote a backfill to latest.
 
 ## Timing evidence
+
+In release run `48188207002` (version `0.109.134`), the former serial Cargo
+publish loop spent 605.8 seconds from its first crate packaging line to the
+last publish confirmation and timed out at its 600-second step bound. Summed
+per-crate phases were 3.2 seconds of packaging, 569.2 seconds of verification
+compilation, 13.5 seconds of uploads, and 14.8 seconds of sparse-index
+confirmation waits. `no-mistakes` alone accounted for 281.9 seconds of
+verification compilation. In the same run's `Validate Cargo packages` job,
+`cargo publish --dry-run --locked --workspace` ran for 298.9 seconds because
+multi-package verification reused the shared package target tree. The publish
+job does not repeat that verification: the same prepared source had already
+passed the verified workspace dry run required by the `Validate` gate.
 
 In release run 38311606218 (since expired from GitHub Actions; release source `df841544b515984395cb5f349ae5fc5cb1f84d97`, version `0.87.3`),
 validation finished at

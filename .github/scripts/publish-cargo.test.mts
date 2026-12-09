@@ -1,0 +1,217 @@
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+import { cargo, curl, main, publishCargo, sparseIndexPath } from "./publish-cargo.mts";
+import { readWorkflow } from "./workflow-contract.mts";
+
+const root = path.resolve(import.meta.dirname, "../..");
+const metadataFixture = readFileSync(
+  path.join(root, ".github/scripts/fixtures/publish-cargo/metadata-partial.json"),
+  "utf8",
+);
+
+function harness(metadata, index) {
+  const cargo = [];
+  const urls = [];
+  return {
+    cargo,
+    urls,
+    runCargo(args) {
+      cargo.push(args);
+      if (args[0] === "metadata") return { status: 0, stdout: metadata, stderr: "" };
+      return { status: index.publishStatus ?? 0, stdout: "", stderr: "" };
+    },
+    runCurl(args) {
+      const url = args.at(-1);
+      urls.push(url);
+      const crate = url.split("/").at(-1);
+      const output = args[args.indexOf("--output") + 1];
+      const versions = index.versions?.[crate] ?? [];
+      const body = versions.map((vers) => JSON.stringify({ vers })).join("\n");
+      writeFileSync(output, body ? `${body}\n` : "");
+      return { status: 0, stdout: String(index.status?.[crate] ?? 200), stderr: "" };
+    },
+  };
+}
+
+function publishWithFixture(index) {
+  const mocks = harness(metadataFixture, index);
+  const result = publishCargo("1.2.3", mocks);
+  return { result, ...mocks };
+}
+
+test("excludes indexed versions and publishes the remaining workspace in one cargo command", () => {
+  const { result, cargo, urls } = publishWithFixture({
+    versions: { alpha: ["1.2.2", "1.2.3"], restricted: ["1.2.3"] },
+    status: { gamma: 404 },
+  });
+
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(cargo, [
+    ["metadata", "--locked", "--no-deps", "--format-version", "1"],
+    [
+      "publish",
+      "--locked",
+      "--workspace",
+      "--no-verify",
+      "--exclude",
+      "alpha",
+      "--exclude",
+      "restricted",
+    ],
+  ]);
+  assert.deepEqual(result.pending, ["beta", "gamma"]);
+  assert.deepEqual(result.excluded, ["alpha", "restricted"]);
+  assert.equal(urls.length, 4);
+  assert.ok(urls.every((url) => !url.endsWith("unpublishable") && !url.endsWith("other-registry")));
+});
+
+test("does not invoke cargo publish when every version is already indexed", () => {
+  const { result, cargo } = publishWithFixture({
+    versions: {
+      alpha: ["1.2.3"],
+      beta: ["1.2.3"],
+      gamma: ["1.2.3"],
+      restricted: ["1.2.3"],
+    },
+  });
+
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(cargo, [["metadata", "--locked", "--no-deps", "--format-version", "1"]]);
+  assert.deepEqual(result.pending, []);
+  assert.deepEqual(result.excluded, ["alpha", "beta", "gamma", "restricted"]);
+});
+
+test("uses the Cargo sparse-index layout for short and long crate names", () => {
+  assert.deepEqual(["a", "bb", "ccc", "dddd", "no-mistakes", "LongName"].map(sparseIndexPath), [
+    "1/a",
+    "2/bb",
+    "3/c/ccc",
+    "dd/dd/dddd",
+    "no/-m/no-mistakes",
+    "lo/ng/longname",
+  ]);
+});
+
+test("fails closed on an index lookup error before publishing", () => {
+  const mocks = harness(metadataFixture, { status: { alpha: 500 } });
+  assert.throws(
+    () => publishCargo("1.2.3", mocks),
+    /crates\.io index lookup for alpha returned HTTP 500/,
+  );
+  assert.deepEqual(mocks.cargo, [["metadata", "--locked", "--no-deps", "--format-version", "1"]]);
+});
+
+test("fails closed on a malformed index response before publishing", () => {
+  const mocks = harness(metadataFixture, {});
+  mocks.runCurl = (args) => {
+    writeFileSync(args[args.indexOf("--output") + 1], "not json\n");
+    return { status: 0, stdout: "200", stderr: "" };
+  };
+  assert.throws(
+    () => publishCargo("1.2.3", mocks),
+    /Could not parse the crates\.io index response/,
+  );
+  assert.deepEqual(mocks.cargo, [["metadata", "--locked", "--no-deps", "--format-version", "1"]]);
+});
+
+test("propagates a cargo publish failure", () => {
+  const { result, cargo } = publishWithFixture({ publishStatus: 23 });
+
+  assert.equal(result.exitCode, 23);
+  assert.deepEqual(cargo, [
+    ["metadata", "--locked", "--no-deps", "--format-version", "1"],
+    ["publish", "--locked", "--workspace", "--no-verify"],
+  ]);
+});
+
+test("process wrappers use bounded UTF-8 output and propagate spawn errors", () => {
+  const calls = [];
+  const spawn = (command, args, options) => {
+    calls.push([command, args, options]);
+    return { status: 0, stdout: "", stderr: "" };
+  };
+
+  assert.equal(cargo(["metadata"], { spawn }).status, 0);
+  assert.equal(curl(["--version"], { spawn }).status, 0);
+  assert.equal(calls[0][0], "cargo");
+  assert.equal(calls[0][2].maxBuffer, 64 * 1024 * 1024);
+  assert.equal(calls[1][0], "curl");
+  assert.equal(calls[1][2].encoding, "utf8");
+  const missing = new Error("missing executable");
+  assert.throws(() => curl([], { spawn: () => ({ error: missing }) }), /missing executable/);
+});
+
+test("fails when cargo metadata fails", () => {
+  const mocks = harness(metadataFixture, {});
+  mocks.runCargo = () => ({ status: 2, stdout: "", stderr: "lockfile would change" });
+
+  assert.throws(() => publishCargo("1.2.3", mocks), /cargo metadata failed: lockfile would change/);
+  assert.equal(mocks.urls.length, 0);
+});
+
+test("fails when no workspace crate is publishable", () => {
+  const mocks = harness(JSON.stringify({ packages: [{ name: "alpha", publish: [] }] }), {});
+
+  assert.throws(() => publishCargo("1.2.3", mocks), /No crates\.io-publishable/);
+  assert.equal(mocks.urls.length, 0);
+});
+
+test("fails closed when curl cannot reach the index", () => {
+  const mocks = harness(metadataFixture, {});
+  mocks.runCurl = () => ({ status: 7, stdout: "", stderr: "connection refused" });
+
+  assert.throws(
+    () => publishCargo("1.2.3", mocks),
+    /Could not read the crates\.io index for alpha .*connection refused/,
+  );
+  assert.deepEqual(mocks.cargo, [["metadata", "--locked", "--no-deps", "--format-version", "1"]]);
+});
+
+test("main validates arguments and maps failures to exit codes", () => {
+  const errors = [];
+  const originalError = console.error;
+  console.error = (...args) => errors.push(args.join(" "));
+  try {
+    assert.equal(main(["node", "publish-cargo.mts"]), 2);
+    assert.equal(main(["node", "publish-cargo.mts", "1.2.3"], harness(metadataFixture, {})), 0);
+    const failing = harness(metadataFixture, {});
+    failing.runCargo = () => ({ status: 2, stdout: "", stderr: "metadata failed" });
+    assert.equal(main(["node", "publish-cargo.mts", "1.2.3"], failing), 1);
+  } finally {
+    console.error = originalError;
+  }
+  assert.deepEqual(errors, [
+    "Usage: publish-cargo.mts <version>",
+    "cargo metadata failed: metadata failed",
+  ]);
+});
+
+test("the release workflow runs current publish tooling against the validated release commit", () => {
+  const workflow = readWorkflow(path.join(root, ".github/workflows/release.yml"));
+  const job = workflow.jobs["publish-cargo"];
+  assert.ok(job.needs.includes("validate"));
+  const publish = job.steps.find((step) => step.name === "Publish Cargo crates");
+  assert.ok(
+    publish.run ===
+      'node "$RUNNER_TEMP/cargo-publish-tools/.github/scripts/publish-cargo.mts" "${{ needs.prepare.outputs.version }}"',
+    "publish step must run the workflow-owned publish-cargo.mts against the release version",
+  );
+  assert.equal(publish["timeout-minutes"], 10);
+  const tooling = job.steps.find((step) => step.name === "Checkout Cargo publish tooling");
+  assert.equal(tooling.with.ref, "${{ github.workflow_sha }}");
+  assert.equal(tooling.with["persist-credentials"], false);
+  const release = job.steps.find((step) => step.name === "Checkout release commit");
+  assert.equal(release.with.ref, "${{ needs.prepare.outputs.release-sha }}");
+  const node = job.steps.find((step) => step.name === "Install Node.js");
+  assert.match(node.uses, /^actions\/setup-node@[a-f0-9]{40}$/);
+  assert.equal(node.with["node-version"], 24);
+  const stepNames = job.steps.map((step) => step.name);
+  assert.ok(
+    stepNames.indexOf("Isolate Cargo publish tooling") <
+      stepNames.indexOf("Checkout release commit"),
+  );
+  assert.ok(stepNames.indexOf("Install Node.js") < stepNames.indexOf("Publish Cargo crates"));
+  assert.equal(job["timeout-minutes"], 15);
+});

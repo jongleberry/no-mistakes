@@ -156,6 +156,8 @@ mod index_drift_tests;
 #[cfg(test)]
 mod projection_tests;
 #[cfg(test)]
+mod reconciliation_function_binding_tests;
+#[cfg(test)]
 mod reconciliation_function_tests;
 #[cfg(test)]
 mod reconciliation_function_type_tests;

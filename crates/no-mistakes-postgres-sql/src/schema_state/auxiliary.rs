@@ -25,6 +25,8 @@ pub struct SchemaFunction {
     pub(crate) identity_uncertain: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) definition_stale: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) signature_type_identities: Vec<Option<(String, String)>>,
     pub definition: String,
     pub arguments: Vec<SchemaFunctionArgument>,
     pub body: Option<String>,
@@ -41,6 +43,11 @@ impl SchemaFunction {
 
     pub fn has_proven_definition(&self) -> bool {
         self.has_proven_identity() && !self.definition_stale
+    }
+
+    #[doc(hidden)]
+    pub fn signature_type_identities(&self) -> &[Option<(String, String)>] {
+        &self.signature_type_identities
     }
 }
 

@@ -1,6 +1,19 @@
-use no_mistakes_postgres_sql::{schema_state::is_catalog_builtin_type_name, SchemaState};
+use super::SchemaState;
+use crate::schema_state::pg_type::is_catalog_builtin_type_name;
 
-pub(super) fn object_type_identity(
+/// Resolve an application type spelling through an explicit PostgreSQL search path.
+#[doc(hidden)]
+pub fn object_type_identity(
+    data_type: &str,
+    state: &SchemaState,
+    search_path: &[String],
+) -> Option<(String, String)> {
+    let bare = data_type.strip_suffix("[]").unwrap_or(data_type);
+    object_type_identity_parts(&crate::decoded_parts(bare), state, search_path)
+}
+
+#[doc(hidden)]
+pub fn object_type_identity_parts(
     parts: &[String],
     state: &SchemaState,
     search_path: &[String],
@@ -34,6 +47,9 @@ fn unqualified_type_identity(
             if is_catalog_builtin_type_name(name) {
                 return None;
             }
+            continue;
+        }
+        if candidate == "pg_temp" {
             continue;
         }
         let key = (candidate.clone(), name.to_string());

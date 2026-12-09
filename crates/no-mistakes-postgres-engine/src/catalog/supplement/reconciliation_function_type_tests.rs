@@ -106,8 +106,11 @@ AS $function$ SELECT 1 $function$",
 fn search_path_composite_types_match_generated_identities() {
     let sql = "CREATE SCHEMA extras;
         CREATE TABLE extras.payload (id bigint);
+        CREATE SCHEMA audit;
+        CREATE TABLE audit.payload (id bigint);
         SET search_path TO extras, public;
-        CREATE FUNCTION public.echo_payload(payload_row payload) RETURNS payload LANGUAGE sql AS $$ SELECT 1 $$;";
+        CREATE FUNCTION public.echo_payload(payload_row payload) RETURNS payload LANGUAGE sql AS $$ SELECT 1 $$;
+        SET search_path TO audit, public;";
     let facts = extract_migration_facts(sql);
     let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
     let result = supplement_from_value(

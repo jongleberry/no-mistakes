@@ -13,6 +13,7 @@ mod oid_literals;
 mod pg_type;
 mod regclass;
 mod replay;
+mod type_identity;
 
 pub use auxiliary::*;
 pub use events::auxiliary::*;
@@ -31,6 +32,8 @@ pub use objects::{
 };
 #[doc(hidden)]
 pub use pg_type::{format_function_type, is_catalog_builtin_type_name};
+#[doc(hidden)]
+pub use type_identity::{object_type_identity, object_type_identity_parts};
 
 /// Replayed PostgreSQL schema state across ordered migration files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

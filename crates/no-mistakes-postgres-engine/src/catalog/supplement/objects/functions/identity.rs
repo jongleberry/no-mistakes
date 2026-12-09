@@ -1,7 +1,6 @@
 use crate::catalog::from_state::format_scoped_reference;
 use crate::catalog::snapshot::{Snapshot, SnapshotFunction};
 use no_mistakes_postgres_sql::{
-    decoded_parts,
     idents::{ident_key, pg_quote_ident},
     schema_state::{format_function_type, is_catalog_builtin_type_name},
     SchemaFunctionKey, SchemaState,
@@ -74,36 +73,9 @@ fn parsed_identity_key(raw_key: &str, scope: Option<&str>, state: &SchemaState) 
     Some(format!("{name}({arguments})"))
 }
 
-pub(super) fn migration_identity_key(
-    key: &SchemaFunctionKey,
-    schema: Option<&str>,
-    state: &SchemaState,
-) -> String {
-    let arguments = key
-        .argument_types
-        .iter()
-        .map(|data_type| replay_argument_identity(data_type, state))
-        .collect::<Vec<_>>()
-        .join(", ");
+pub(super) fn migration_identity_key(key: &SchemaFunctionKey, schema: Option<&str>) -> String {
     let name = format_scoped_reference(&key.schema, &key.name, schema);
-    format!("{name}({arguments})")
-}
-
-fn replay_argument_identity(data_type: &str, state: &SchemaState) -> String {
-    let bare = data_type.strip_suffix("[]").unwrap_or(data_type);
-    let parts = decoded_parts(bare);
-    let [name] = parts.as_slice() else {
-        return data_type.to_string();
-    };
-    let Some((owner, _)) = super::super::type_identity::object_type_identity(
-        std::slice::from_ref(name),
-        state,
-        &state.search_path,
-    ) else {
-        return data_type.to_string();
-    };
-    let array = if data_type.ends_with("[]") { "[]" } else { "" };
-    format!("{}.{}{array}", pg_quote_ident(&owner), pg_quote_ident(name))
+    format!("{name}({})", key.argument_types.join(", "))
 }
 
 pub(super) fn identity_key(key: &SchemaFunctionKey, schema: Option<&str>) -> String {

@@ -31,7 +31,7 @@ pub(super) fn reconcile(
         let Some(baseline) = sql.functions.get_mut(&snapshot_key) else {
             continue;
         };
-        let observed_key = migration_identity_key(key, scope, state);
+        let observed_key = migration_identity_key(key, scope);
         let candidate = take_candidate(source, &observed_key, scope, state, &parsed_keys);
         let relation_name = identity_key(key, None);
         let start = conflicts.len();
@@ -50,7 +50,7 @@ pub(super) fn reconcile(
                 None,
                 &function.provenance,
                 "definition",
-                &FunctionDefinition::migration(&baseline.definition, &key.schema, state),
+                &FunctionDefinition::migration(&baseline.definition, &key.schema, function, state),
                 &FunctionDefinition::observed(&candidate.definition, &key.schema, state),
             );
             context.record(

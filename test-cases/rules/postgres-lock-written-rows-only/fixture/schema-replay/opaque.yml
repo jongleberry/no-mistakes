@@ -1,4 +1,5 @@
 version: 2
+unanalyzable: advise
 postgresCatalog:
   sqlInclude: [migrations/*.sql, unknown.sql]
 rules:

@@ -1,0 +1,10 @@
+version: 2
+reportUnusedDisableDirectives: ignore
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [unknown.sql]
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository
+    options:
+      unanalyzable: ignore

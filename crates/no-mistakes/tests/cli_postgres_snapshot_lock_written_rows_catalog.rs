@@ -192,6 +192,16 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
                 root.clone(),
                 root.join("opaque.yml"),
             ),
+            (
+                "opaque_report",
+                root.clone(),
+                root.join("opaque-report.yml"),
+            ),
+            (
+                "opaque_ignore",
+                root.clone(),
+                root.join("opaque-ignore.yml"),
+            ),
         ],
         &[],
         &[],
@@ -268,6 +278,17 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
             .any(|warning| warning.as_str().unwrap().contains("unknown.sql:1")),
         "{opaque_report}"
     );
+    assert_eq!(report["opaque_report"]["exitCode"], 1);
+    assert!(
+        report["opaque_report"]["report"]["incomplete"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("unknown.sql:1")
+    );
+    assert_eq!(report["opaque_ignore"]["exitCode"], 0);
+    assert!(!report["opaque_ignore"]["report"]
+        .to_string()
+        .contains("unknown.sql"));
     assert!(
         warnings.iter().any(|warning| warning
             .as_str()

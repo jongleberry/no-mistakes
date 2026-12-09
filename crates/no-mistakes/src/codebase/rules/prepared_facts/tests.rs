@@ -166,6 +166,28 @@ fn coverage_gap_prepared_rule_errors() {
 }
 
 #[test]
+fn standalone_migration_check_honors_unanalyzable_policy() {
+    use crate::codebase::rules::postgres_duplicate_function_body::check_with_files;
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &crate::test_support::rule_fixture_root("postgres-lock-written-rows-only")
+            .join("schema-replay"),
+    );
+    for options in ["opaque.yml", "opaque-ignore.yml", "opaque-report.yml"] {
+        let config = crate::config::v2::load_v2_config(&root, Some(&root.join(options))).unwrap();
+        let files =
+            crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+        let checked = check_with_files(&root, &config, &files);
+        if options == "opaque-report.yml" {
+            let error = detail(checked.expect_err("report must fail on opaque evidence"));
+            assert!(error.contains("unknown.sql:1"), "{error}");
+        } else {
+            assert!(checked.is_ok(), "{options}: {checked:?}");
+        }
+    }
+}
+
+#[test]
 fn standalone_schema_rules_replay_migrations_without_a_saved_catalog() {
     use crate::codebase::rules::{
         postgres_column_requires_trigger, postgres_duplicate_function_body,

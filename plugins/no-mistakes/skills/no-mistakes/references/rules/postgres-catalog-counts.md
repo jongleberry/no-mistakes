@@ -149,8 +149,9 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-catalog
 `-- no-mistakes-disable-next-line postgres-catalog-counts`. A file-level directive
 suppresses findings anchored to that migration.
 
-An increased count points to the first added object's defining migration line when available. Normal rule file and
-same-line suppression directives apply. Prefer a targeted `exclude` for a
+An increased count points to an added object's defining migration line when
+available. A count change with no added object points to line 1 of the first
+migration. Use the reported line for a line directive. Prefer a targeted `exclude` for a
 generated object family that should stay outside the count.
 
 ## Analysis

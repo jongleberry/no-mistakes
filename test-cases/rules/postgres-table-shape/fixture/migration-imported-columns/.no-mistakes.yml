@@ -1,0 +1,18 @@
+postgresCatalog:
+  schema: app
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      patterns:
+        table: '^tbl_'
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      shapes:
+        - name: require-id
+          tablePattern: '^t$'
+          requiredColumns: [{name: id}]

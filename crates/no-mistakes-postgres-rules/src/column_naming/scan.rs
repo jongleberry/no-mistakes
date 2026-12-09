@@ -48,12 +48,14 @@ fn column_texts(
         texts.push(text);
     }
     texts.extend(foreign_key_texts(column, table, compiled));
-    if !catalog.shape_category_known(&table.name, Category::Constraints)
-        || (compiled.follow && !catalog.shape_inventory_complete(Category::Constraints))
-    {
+    if !catalog.shape_category_known(&table.name, Category::Constraints) {
         return texts;
     }
-    let reserved = reserved_texts(column, table, catalog, compiled);
+    let reserved = if compiled.follow && !catalog.shape_inventory_complete(Category::Constraints) {
+        Vec::new()
+    } else {
+        reserved_texts(column, table, catalog, compiled)
+    };
     let reserved_hit = !reserved.is_empty();
     texts.extend(reserved);
     if !reserved_hit {

@@ -13,9 +13,11 @@ produces a warning. A configured catalog can still supply the schema in that
 case.
 
 The live input generates a catalog in-process for the request. A saved catalog
-must match the format expected by the installed no-mistakes version. An older
-format causes a fatal error that names the file and gives the command to
-regenerate it. The diagnostic shows the catalog path and escaped schema name
+must match the format expected by the installed no-mistakes version. For an
+older format, the diagnostic names the file and gives the command to regenerate
+it. Migration-backed shape and naming rules treat an unusable supplement as a
+warning and continue with available migration facts. Checks that need the
+catalog as their sole schema source fail to load it. The diagnostic shows the catalog path and escaped schema name
 separately, and uses the fixed template
 `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`.
 Inspect the displayed schema name and path and single-quote both arguments for
@@ -27,8 +29,9 @@ running the command. Invalid catalogs also fail to load.
 
 Rule-level `include` and `exclude` filters select saved catalog paths before
 they are loaded. A catalog path excluded by an application is not prepared for
-that rule, so a missing or malformed excluded file does not abort unrelated
-checks.
+that rule. Migration-backed rules also apply these filters to migration finding
+locations. If the filters exclude a supplement, any checks that depend on its
+unknown facts are skipped.
 
 Replayed views, materialized views, functions, and enums are reconciled with
 the supplied catalog by identity in the same way as tables. A complete catalog

@@ -157,7 +157,8 @@ Findings identify `table.column` and the required `column >= 0` proof.
 ## Fix
 
 Add `CHECK (item_count >= 0)` to the table, correct existing negative values,
-and validate the constraint. Rerun the check. There is no automatic
+and validate the constraint. If the check uses a saved catalog alone, regenerate
+the catalog before rerunning the check. There is no automatic
 fix because the rule cannot decide how to repair stored data.
 
 ## Analysis
@@ -189,7 +190,7 @@ errors; unused entries are reported as stale so exceptions stay current.
 
 Catalog JSONC supports `no-mistakes-disable-file`, `no-mistakes-disable-line`,
 and `no-mistakes-disable-next-line` for this rule. Line directives apply to the
-column's defining migration line. See [suppressions](../docs/configuration/suppressions.md).
+column's line in the saved catalog. See [suppressions](../docs/configuration/suppressions.md).
 
 ## Related rules
 

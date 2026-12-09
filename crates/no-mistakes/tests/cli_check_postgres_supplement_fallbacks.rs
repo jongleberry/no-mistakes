@@ -133,23 +133,38 @@ fn postgres_group_a_preserves_named_objects_and_defers_incomplete_absence_claims
     );
     for mode in ["static", "supplement"] {
         let rules = reports[mode]["report"]["rules"].as_array().unwrap();
-        let naming: Vec<_> = rules
+        let mut naming: Vec<_> = rules
             .iter()
             .filter(|f| f["rule"] == "postgres-object-naming")
             .map(|f| (f["target"].as_str().unwrap(), f["line"].as_u64().unwrap()))
             .collect();
+        naming.sort_unstable_by_key(|(_, line)| *line);
         assert_eq!(
             naming,
             [
                 ("index:archived_orders.archive_key", 3),
-                ("view:legacy_view", 5)
+                ("view:legacy_view", 5),
+                ("index:named_indexes.badname", 13)
             ]
         );
         assert!(
             rules
                 .iter()
-                .all(|f| f["rule"] == "postgres-object-naming"
-                    || f["rule"] == "postgres-array-columns"),
+                .any(|f| f["target"] == "column:local_items.owner_id"),
+            "{rules:?}"
+        );
+        let shape_targets: Vec<_> = rules
+            .iter()
+            .filter(|f| f["rule"] == "postgres-table-shape")
+            .map(|f| f["target"].as_str().unwrap())
+            .collect();
+        if mode == "supplement" {
+            assert_eq!(shape_targets, ["table:range_events"]);
+        } else {
+            assert!(shape_targets.is_empty(), "{rules:?}");
+        }
+        assert!(
+            !rules.iter().any(|f| f["rule"] == "postgres-catalog-counts"),
             "{rules:?}"
         );
         assert_eq!(
@@ -189,4 +204,35 @@ fn postgres_group_a_checks_known_keys_with_partial_index_or_column_evidence() {
         assert_eq!(rules[0]["target"], target);
         assert_eq!(rules[0]["line"], line);
     }
+}
+
+#[test]
+fn postgres_group_a_keeps_imported_column_inventory_unknown_when_omitted() {
+    let root = super::check_json_snapshot::rules_path(
+        "postgres-table-shape",
+        "fixture",
+        "migration-imported-columns",
+    );
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_group_a_imported_columns",
+        &[("imported", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["imported"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{rules:?}");
+    assert_eq!(rules[0]["rule"], "postgres-object-naming");
+    assert_eq!(rules[0]["target"], "table:t");
+    assert_eq!(rules[0]["line"], 3);
+    assert!(report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| {
+            warning
+                .as_str()
+                .unwrap()
+                .contains("postgres-table-shape skipped checks")
+        }));
 }

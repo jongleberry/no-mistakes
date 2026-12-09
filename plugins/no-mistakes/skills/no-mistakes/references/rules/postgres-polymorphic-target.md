@@ -171,7 +171,7 @@ entries are reported as stale so exceptions stay current.
 
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.
-Line directives apply to the table's defining migration line. See
+For a catalog-only finding, place the directive at the table's key in the saved JSONC catalog. See
 [suppressions](../docs/configuration/suppressions.md).
 
 ## Related rules

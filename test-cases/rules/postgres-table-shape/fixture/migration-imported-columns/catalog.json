@@ -1,0 +1,6 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "app",
+  "tables": { "t": { "relationKind": "table" } }
+}

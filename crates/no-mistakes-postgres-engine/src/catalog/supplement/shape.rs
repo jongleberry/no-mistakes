@@ -29,23 +29,27 @@ pub fn migration_shape_projection(
             auxiliary::restore_view(&mut shape.views, relation, name, supplement);
             continue;
         };
-        if !relation.coverage.columns.is_proven() && relation.coverage.indexes.is_proven() {
-            table.indexes = relation
-                .indexes
-                .values()
-                .map(|index| {
-                    (
-                        no_mistakes_postgres_sql::idents::pg_quote_ident(&index.name),
-                        convert_index(index),
-                    )
-                })
-                .collect();
-        }
         if let Some(observed) = supplement.and_then(|input| input.sql.tables.get(&name)) {
             for category in resolved.get(key).into_iter().flatten().copied() {
                 if !relation.coverage.category(category).is_proven() {
                     fill(table, observed, category);
                 }
+            }
+            if let Some((known, supplied)) = table
+                .physical_partition
+                .as_mut()
+                .zip(observed.physical_partition.as_ref())
+            {
+                known.default_only = known.default_only.or(supplied.default_only);
+            }
+        }
+        if !relation.coverage.columns.is_proven() || !relation.coverage.indexes.is_proven() {
+            for index in relation.indexes.values().filter(|index| index.proven) {
+                let name = no_mistakes_postgres_sql::idents::pg_quote_ident(&index.name);
+                table
+                    .indexes
+                    .entry(name)
+                    .or_insert_with(|| convert_index(index));
             }
         }
     }
@@ -75,13 +79,16 @@ pub fn migration_shape_projection(
                 shape.tables.insert(name.clone(), table.clone());
                 supplemental_tables.insert(
                     name.clone(),
-                    SchemaProvenance::new(&statement.file, statement.line),
+                    (
+                        SchemaProvenance::new(&statement.file, statement.line),
+                        table.columns.is_some(),
+                    ),
                 );
             }
         }
     }
 
-    let incomplete = Category::ALL
+    let mut incomplete = Category::ALL
         .into_iter()
         .filter(|category| {
             state.opaque_statements.iter().any(|statement| {
@@ -100,6 +107,12 @@ pub fn migration_shape_projection(
             })
         })
         .collect::<BTreeSet<_>>();
+    if supplemental_tables
+        .values()
+        .any(|(_, columns_known)| !columns_known)
+    {
+        incomplete.insert(Category::Columns);
+    }
     if !incomplete.is_empty() {
         shape.coverage = super::CatalogCoverage::Partial;
     }

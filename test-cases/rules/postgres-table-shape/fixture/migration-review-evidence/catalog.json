@@ -10,6 +10,11 @@
     "archived_orders": {
       "columns": { "labels": { "dataType": "order_label[]", "nullable": true, "ordinalPosition": 1 } },
       "indexes": { "archive_key": { "keys": [{ "column": "labels", "expression": "labels" }] } }
+    },
+    "range_events": {
+      "relationKind": "partitioned table",
+      "columns": { "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 } },
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": true }
     }
   },
   "views": {

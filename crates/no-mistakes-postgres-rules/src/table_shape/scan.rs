@@ -70,7 +70,8 @@ fn scan(
         for shape in &compiled.shapes {
             if matches_shape(shape, table)
                 && (!shape.match_default_only_range_partition
-                    || catalog.shape_inventory_complete(Category::Partitions))
+                    || catalog.shape_inventory_complete(Category::Partitions)
+                    || partitions::selection(shape, table).is_some())
                 && partitions::matches(
                     &mut findings,
                     &compiled.schema_catalog_path,

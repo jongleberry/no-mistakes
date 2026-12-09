@@ -15,6 +15,13 @@ rules:
     options:
       schemaCatalogPath: catalog.json
       allowEnumElements: true
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      foreignKeys:
+        followCompositeForeignKeys: true
+        requireForeignKey: {namePattern: '^owner_id$', types: [uuid]}
   - rule: postgres-required-comments
     scope: repository
     options:
@@ -27,6 +34,10 @@ rules:
       shapes:
         - name: archive
           tablePattern: '^archived_orders$'
+          requiredColumns: [{name: created_at}]
+        - name: retention
+          tablePattern: '^range_events$'
+          matchDefaultOnlyRangePartition: true
           requiredColumns: [{name: created_at}]
       allow:
         - object: table:archived_orders

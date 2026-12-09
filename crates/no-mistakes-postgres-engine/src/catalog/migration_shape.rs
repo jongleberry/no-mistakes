@@ -23,7 +23,7 @@ impl SchemaCatalog {
         state: &SchemaState,
         resolved: &BTreeMap<(String, String), BTreeSet<Category>>,
         incomplete: BTreeSet<Category>,
-        supplemental_tables: &BTreeMap<String, SchemaProvenance>,
+        supplemental_tables: &BTreeMap<String, (SchemaProvenance, bool)>,
         supplemental_enums: &BTreeMap<String, SchemaProvenance>,
     ) -> Self {
         let schema = self.schema.as_deref();
@@ -86,8 +86,15 @@ impl SchemaCatalog {
             let key = format_relation_key(owner, name, schema.filter(|scope| *scope == owner));
             locations.add(CatalogObjectRef::Enum(key), &entry.provenance);
         }
-        for (name, origin) in supplemental_tables {
+        for (name, (origin, columns_known)) in supplemental_tables {
             if let Some(table) = self.relation(name) {
+                if !columns_known {
+                    locations
+                        .unknown
+                        .entry(name.clone())
+                        .or_default()
+                        .insert(Category::Columns);
+                }
                 locations.add(CatalogObjectRef::Table(name.clone()), origin);
                 for category in Category::ALL {
                     locations.add_supplement_members(table, category, origin);

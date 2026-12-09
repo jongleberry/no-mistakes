@@ -77,7 +77,7 @@ def resolve_artifact(repo, run_id, name, token, deadline):
 def download_command(url, archive, resume):
     command = [
         "curl", "--config", "-", "--fail", "--location", "--silent", "--show-error",
-        "--ssl-revoke-best-effort", "--connect-timeout", "10",
+        "--no-buffer", "--ssl-revoke-best-effort", "--connect-timeout", "10",
     ]
     # Each attempt is a new process so resume works before curl 8.17.
     if resume:

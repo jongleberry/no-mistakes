@@ -156,6 +156,7 @@ class NativeRuntimeDownloadTests(RetryTimeoutTestMixin, unittest.TestCase):
         for option, value in (("--connect-timeout", "10"),
                               ("--continue-at", "-"), ("--write-out", "%{http_code}")):
             self.assertEqual(argv[argv.index(option) + 1], value)
+        self.assertIn("--no-buffer", argv)
         self.assertNotIn("--speed-limit", argv)
         self.assertNotIn("--speed-time", argv)
         self.assertNotIn("--max-time", argv)

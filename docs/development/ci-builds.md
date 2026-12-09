@@ -168,12 +168,15 @@ responses up to `DOWNLOAD_ATTEMPTS` with exponential backoff inside the shared
 The Python supervisor polls the output file and kills an attempt after
 `STALL_SECONDS` without new bytes. A slow attempt has no separate wall-clock cap:
 it may continue while bytes arrive, with the shared overall deadline as the backstop.
-Retries use `--continue-at -`, so a degraded stream aborts and resumes from the partial
-bytes on a fresh connection instead of consuming the full budget on attempt one. Range
-rejections (`RANGE_UNSUPPORTED` or HTTP 416 with partial bytes) first verify whether the
-bytes on disk already form the complete artifact. Otherwise they preserve the partial
-archive as a `.partial` file, report why resume is impossible, and restart fresh once;
-other HTTP 4xx responses and digest mismatches fail immediately. The downloader reports
+Retries before a range rejection use `--continue-at -`, so a degraded stream aborts and
+resumes from the partial bytes on a fresh connection instead of consuming the full budget
+on attempt one. Range rejections (`RANGE_UNSUPPORTED` or HTTP 416 with partial bytes)
+first verify whether the bytes on disk already form the complete artifact. Otherwise they
+preserve the partial archive as a `.partial` file, report why resume is impossible, and
+restart fresh once. Those fresh retries do not use `--continue-at -`; before each one
+starts, the downloader removes bytes left by the previous fresh attempt so file-size
+progress is measured against the replacement stream rather than the discarded stream.
+Other HTTP 4xx responses and digest mismatches fail immediately. The downloader reports
 metadata, transfer, checksum, extraction, and total timings—plus active artifact,
 attempt count, and partial bytes on failure—to distinguish network stalls from completion
 stalls. Its internal deadline leaves room before the workflow step deadline; an exhausted

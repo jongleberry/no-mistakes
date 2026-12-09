@@ -124,3 +124,7 @@ fn empty_result(report: &ImpactedChecksReport) -> Option<ImpactedChecksEmptyResu
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "generate/tests.rs"]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "generate/short_circuit_tests.rs"]
+mod short_circuit_tests;

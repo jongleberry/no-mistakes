@@ -1,0 +1,1 @@
+{"changed_files":["ignored/skip.ts","scripts/entry.ts","src/lint/rule.ts"],"checks":[{"name":"lint","kind":"generic","command":["eslint","scripts/entry.ts","src/lint/rule.ts"],"files":["scripts/entry.ts","src/lint/rule.ts"]}],"warnings":[],"fallback_triggered":false}

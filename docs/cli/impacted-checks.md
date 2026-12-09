@@ -123,11 +123,13 @@ CLI is silent by default; `--diagnose-empty` opts into the exact stderr note
 `--generic-only` still collects and normalizes changed files, while bypassing
 all configured test frameworks. When no `checks.commands` entry configures
 `entrypoints` (or no files changed), it also bypasses the test-plan finish
-step. When `entrypoints` are configured and at least one file changed, it runs
-the test-plan finish step during `prepare` so the shared request can resolve
-`entrypoints` against the canonical graph lazily if a changed file needs
-reverse traversal. Its report contains only `generic` checks, an empty
-`warnings` array, and `fallback_triggered: false`. With timings enabled, its
+step. When `entrypoints` are configured, it runs that step during `prepare`
+only if a changed file needs reverse traversal: a file that is excluded, or
+matched directly by `include` or an `entrypoints` glob, short-circuits without
+preparing the graph. A framework-less run without `--generic-only` follows the
+same rule. When the step runs, the shared request resolves `entrypoints`
+against the canonical graph lazily. Its report contains only `generic` checks,
+an empty `warnings` array, and `fallback_triggered: false`. With timings enabled, its
 stable phases are `prepare`, `generic-checks` (which includes any lazy graph
 build for `entrypoints`), and `total`.
 

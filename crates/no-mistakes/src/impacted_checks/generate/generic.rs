@@ -117,7 +117,7 @@ pub(in crate::tests::impacted_checks) fn merge_generic_checks(
     dedupe_checks(preferred.into_iter().chain(test_checks).chain(ordinary))
 }
 
-fn build_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
+pub(super) fn build_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
     if patterns.is_empty() {
         return Ok(None);
     }

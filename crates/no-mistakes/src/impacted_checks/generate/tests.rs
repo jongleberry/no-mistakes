@@ -9,7 +9,11 @@ fn grouped_targets_fixture() -> PathBuf {
     )
 }
 
-fn request(root: PathBuf, config: Option<PathBuf>, files: &[&str]) -> ImpactedChecksArgs {
+pub(super) fn request(
+    root: PathBuf,
+    config: Option<PathBuf>,
+    files: &[&str],
+) -> ImpactedChecksArgs {
     ImpactedChecksArgs {
         files: files.iter().map(PathBuf::from).collect(),
         root,

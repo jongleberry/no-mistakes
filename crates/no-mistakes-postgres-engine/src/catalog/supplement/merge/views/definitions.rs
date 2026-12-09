@@ -11,18 +11,32 @@ pub(super) fn columns_reconciled(
     projected_definition: Option<&String>,
     observed: &SnapshotView,
     schema: &str,
+    pg_catalog_relations: Option<&BTreeSet<String>>,
 ) -> bool {
-    projected_definition
-        .is_none_or(|definition| definitions_match(definition, &observed.definition, schema))
+    projected_definition.is_none_or(|definition| {
+        definitions_match(
+            definition,
+            &observed.definition,
+            schema,
+            pg_catalog_relations,
+        )
+    })
 }
 
-pub(super) fn definitions_match(migration: &str, observed: &str, schema: &str) -> bool {
+pub(super) fn definitions_match(
+    migration: &str,
+    observed: &str,
+    schema: &str,
+    pg_catalog_relations: Option<&BTreeSet<String>>,
+) -> bool {
     migration == observed
         || parse_query(migration)
             .zip(parse_query(observed))
             .is_some_and(|(mut migration, mut observed)| {
-                let _ = migration.visit_mut_erased(&mut StripSchema::new(schema));
-                let _ = observed.visit_mut_erased(&mut StripSchema::new(schema));
+                let _ =
+                    migration.visit_mut_erased(&mut StripSchema::new(schema, pg_catalog_relations));
+                let _ =
+                    observed.visit_mut_erased(&mut StripSchema::new(schema, pg_catalog_relations));
                 migration.to_string() == observed.to_string()
             })
 }
@@ -45,13 +59,15 @@ struct Scope {
 
 struct StripSchema<'a> {
     schema: &'a str,
+    pg_catalog_relations: Option<&'a BTreeSet<String>>,
     cte_scopes: Vec<Scope>,
 }
 
 impl<'a> StripSchema<'a> {
-    fn new(schema: &'a str) -> Self {
+    fn new(schema: &'a str, pg_catalog_relations: Option<&'a BTreeSet<String>>) -> Self {
         Self {
             schema,
+            pg_catalog_relations,
             cte_scopes: Vec::new(),
         }
     }
@@ -124,11 +140,18 @@ impl StripSchema<'_> {
             _ => return false,
         };
         schema_matches
-            && !is_pg_catalog_relation(&bare)
+            && !self.is_pg_catalog_relation(&bare)
             && !self
                 .cte_scopes
                 .iter()
                 .any(|scope| scope.bindings.contains(&bare))
+    }
+
+    fn is_pg_catalog_relation(&self, name: &str) -> bool {
+        self.pg_catalog_relations.map_or_else(
+            || is_pg_catalog_relation(name),
+            |relations| relations.contains(name),
+        )
     }
 }
 

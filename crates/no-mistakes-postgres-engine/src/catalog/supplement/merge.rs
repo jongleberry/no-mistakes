@@ -32,6 +32,11 @@ pub(super) fn merge(
     let mut database_index_tables = BTreeSet::new();
     let mut coverage = super::coverage_state::SupplementCoverage::new(&source, schema);
     let observed_coverage = super::coverage::ObservedCoverage::from_snapshot(&source);
+    let pg_catalog_relations = source
+        .search_path_evidence
+        .get("pg_catalog")
+        .cloned()
+        .flatten();
     for ((relation_schema, name), relation) in &state.relations {
         if schema.is_some_and(|selected| relation_schema != selected) {
             continue;
@@ -60,6 +65,7 @@ pub(super) fn merge(
                     projected,
                     &mut source,
                     &observed_key,
+                    pg_catalog_relations.as_ref(),
                     &mut conflicts,
                 );
                 if let Some(view) = merged.sql {

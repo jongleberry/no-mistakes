@@ -22,6 +22,7 @@ pub(super) fn merge(
     projected: Option<SnapshotView>,
     source: &mut Snapshot,
     observed_key: &str,
+    pg_catalog_relations: Option<&BTreeSet<String>>,
     conflicts: &mut Vec<super::super::CatalogConflict>,
 ) -> MergedView {
     let observed_table = source.tables.remove(observed_key);
@@ -55,6 +56,7 @@ pub(super) fn merge(
                     migration_definition,
                     &observed.definition,
                     &relation.schema,
+                    pg_catalog_relations,
                 ) {
                     context.record(
                         ("view", None),
@@ -70,6 +72,7 @@ pub(super) fn merge(
                 projected_definition.as_ref(),
                 observed,
                 &relation.schema,
+                pg_catalog_relations,
             ) {
                 view.columns.clone_from(&observed.columns);
             }
@@ -105,6 +108,7 @@ pub(super) fn merge(
                     projected_definition.as_ref(),
                     observed,
                     &relation.schema,
+                    pg_catalog_relations,
                 )
         }) {
             available.insert(Category::Columns);

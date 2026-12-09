@@ -1,4 +1,4 @@
-use super::super::{supplement_from_file, CatalogTreatment};
+use super::super::{supplement_from_file, supplement_from_value, CatalogTreatment};
 use crate::test_support::FsSources;
 use crate::SchemaState;
 use no_mistakes_invocation::RepoPath;
@@ -329,4 +329,51 @@ fn redundant_output_alias_and_quotes_reconcile_column_evidence() {
         .get(&("public".into(), "redundant_alias_account_ids".into()))
         .unwrap()
         .contains(&Category::Columns));
+}
+
+#[test]
+fn generated_pg_catalog_evidence_rejects_extension_namesake_column_evidence() {
+    let result = load("view-reconciliation.sql", "view-reconciliation.json");
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.object == "view:public.extension_counter_ids")
+        .unwrap();
+    assert_eq!(conflict.field, "definition");
+    assert!(result
+        .project(CatalogTreatment::Sql)
+        .unwrap()
+        .view_relation("extension_counter_ids")
+        .unwrap()
+        .columns
+        .is_none());
+}
+
+#[test]
+fn legacy_system_namesake_conflicts_without_generated_pg_catalog_evidence() {
+    let dir = fixture_root();
+    let sql = "view-reconciliation.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(dir.join(sql)).unwrap());
+    let state = SchemaState::from_named_files(&[(sql, &facts)]);
+    let mut catalog: serde_json::Value =
+        serde_json::from_reader(std::fs::File::open(dir.join("view-reconciliation.json")).unwrap())
+            .unwrap();
+    catalog
+        .as_object_mut()
+        .unwrap()
+        .remove("searchPathEvidence");
+    let result = supplement_from_value(&state, Some("public"), catalog).unwrap();
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.object == "view:public.legacy_system_shadow_names")
+        .unwrap();
+    assert_eq!(conflict.field, "definition");
+    assert!(result
+        .project(CatalogTreatment::Sql)
+        .unwrap()
+        .view_relation("legacy_system_shadow_names")
+        .unwrap()
+        .columns
+        .is_none());
 }

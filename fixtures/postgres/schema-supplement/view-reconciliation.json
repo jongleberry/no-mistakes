@@ -2,6 +2,9 @@
   "formatVersion": 2,
   "coverage": "complete",
   "schema": "public",
+  "searchPathEvidence": {
+    "pg_catalog": ["extension_counter", "pg_class"]
+  },
   "tables": {
     "accounts": {
       "relationKind": "table",
@@ -18,6 +21,20 @@
       "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
     },
     "pg_class": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "pg_pltemplate": {
+      "relationKind": "table",
+      "columns": {
+        "tmplname": { "dataType": "text", "nullable": false, "ordinalPosition": 1 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} }
+    },
+    "extension_counter": {
       "relationKind": "table",
       "columns": {
         "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1 }
@@ -80,6 +97,18 @@
       "definition": "SELECT id FROM accounts",
       "columns": {
         "id": { "dataType": "integer", "ordinalPosition": 1 }
+      }
+    },
+    "legacy_system_shadow_names": {
+      "definition": "SELECT tmplname FROM pg_pltemplate",
+      "columns": {
+        "tmplname": { "dataType": "name", "ordinalPosition": 1 }
+      }
+    },
+    "extension_counter_ids": {
+      "definition": "SELECT id FROM extension_counter",
+      "columns": {
+        "id": { "dataType": "text", "ordinalPosition": 1 }
       }
     },
     "drifted_account_ids": {

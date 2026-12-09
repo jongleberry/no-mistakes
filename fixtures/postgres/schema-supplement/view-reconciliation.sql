@@ -15,3 +15,7 @@ CREATE VIEW public.system_shadow_ids AS SELECT id FROM public.pg_class;
 CREATE VIEW public.cte_body_account_ids AS WITH accounts AS (SELECT id FROM public.accounts) SELECT id FROM accounts;
 CREATE VIEW public.recursive_shadowed_account_ids AS WITH RECURSIVE accounts AS (SELECT id FROM public.accounts UNION ALL SELECT id FROM accounts) SELECT id FROM accounts;
 CREATE VIEW public.redundant_alias_account_ids AS SELECT "id" AS "id" FROM public.accounts;
+CREATE TABLE public.pg_pltemplate (tmplname text NOT NULL);
+CREATE VIEW public.legacy_system_shadow_names AS SELECT tmplname FROM public.pg_pltemplate;
+CREATE TABLE public.extension_counter (id integer NOT NULL);
+CREATE VIEW public.extension_counter_ids AS SELECT id FROM public.extension_counter;

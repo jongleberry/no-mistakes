@@ -52,6 +52,7 @@ const PG_CATALOG_RELATIONS: &[&str] = &[
     "pg_opfamily",
     "pg_parameter_acl",
     "pg_partitioned_table",
+    "pg_pltemplate",
     "pg_policies",
     "pg_policy",
     "pg_prepared_statements",

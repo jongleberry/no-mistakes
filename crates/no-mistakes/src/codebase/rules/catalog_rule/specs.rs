@@ -1,7 +1,7 @@
 use super::offline::{
-    json_relation_ids_offline, lock_ordering_offline, lock_rewrite_evidence_warning,
-    lock_written_rows_offline, no_warning, required_predicates_offline, skip_offline,
-    sql_shape_policy_offline, OfflineOutcome,
+    duplicate_keyed_lookups_offline, json_relation_ids_offline, lock_ordering_offline,
+    lock_rewrite_evidence_warning, lock_written_rows_offline, no_warning,
+    required_predicates_offline, skip_offline, sql_shape_policy_offline, OfflineOutcome,
 };
 use crate::config::v2::schema::RuleDef;
 
@@ -13,11 +13,14 @@ pub(crate) enum CatalogCoverageRequirement {
     CompleteColumnsAndPartitions,
     SupplementalKeys,
     UsableIndexes,
+    CompleteColumns,
+    CompletePartitions,
+    QuerySchema,
 }
 
 use CatalogCoverageRequirement::{
-    Complete, CompleteColumnsAndPartitions, LocalColumnsUnlessForeignKeys, Ordering,
-    SupplementalKeys, UsableIndexes,
+    Complete, CompleteColumns, CompleteColumnsAndPartitions, CompletePartitions,
+    LocalColumnsUnlessForeignKeys, Ordering, QuerySchema, SupplementalKeys, UsableIndexes,
 };
 
 #[derive(Clone, Copy)]
@@ -46,11 +49,12 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
     db_spec("postgres-conflict-ordering", Ordering, true),
     CatalogRuleSpec {
         prepare_offline: lock_ordering_offline,
-        ..db_spec("postgres-lock-ordering", Ordering, true)
+        requires_database_indexes: true,
+        ..spec("postgres-lock-ordering", Ordering)
     },
     spec("postgres-required-comments", Complete),
     db_spec("postgres-materialized-view-shape", Complete, false),
-    db_spec("postgres-redundant-index", UsableIndexes, true),
+    spec("postgres-redundant-index", UsableIndexes),
     db_spec("postgres-duplicate-function-body", Complete, false),
     spec("postgres-table-shape", Complete),
     spec(
@@ -62,24 +66,27 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
     spec("postgres-finite-text-columns", Complete),
     CatalogRuleSpec {
         prepare_offline: sql_shape_policy_offline,
-        ..spec("postgres-sql-shape-policy", Complete)
+        ..spec("postgres-sql-shape-policy", QuerySchema)
     },
     spec("postgres-array-columns", Complete),
     spec("postgres-key-column-types", SupplementalKeys),
-    spec("postgres-no-transformed-uuid-predicates", Complete),
+    spec("postgres-no-transformed-uuid-predicates", QuerySchema),
     CatalogRuleSpec {
         prepare_offline: required_predicates_offline,
-        ..spec("postgres-required-predicates", Complete)
+        ..spec("postgres-required-predicates", CompletePartitions)
     },
-    spec("postgres-explicit-columns", Complete),
+    spec("postgres-explicit-columns", CompleteColumns),
     spec("postgres-no-generated-column-writes", Ordering),
-    spec("postgres-bounded-statements", Complete),
+    spec("postgres-bounded-statements", QuerySchema),
     CatalogRuleSpec {
         prepare_offline: json_relation_ids_offline,
-        ..spec("postgres-json-relation-ids", Complete)
+        ..spec("postgres-json-relation-ids", QuerySchema)
     },
-    spec("postgres-grouping-not-aggregation", Complete),
-    spec("postgres-no-duplicate-keyed-lookups", Complete),
+    spec("postgres-grouping-not-aggregation", QuerySchema),
+    CatalogRuleSpec {
+        prepare_offline: duplicate_keyed_lookups_offline,
+        ..spec("postgres-no-duplicate-keyed-lookups", QuerySchema)
+    },
 ];
 
 pub(crate) fn catalog_rule_spec(rule_id: &str) -> CatalogRuleSpec {

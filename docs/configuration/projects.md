@@ -125,7 +125,10 @@ requested per invocation with `check --connection-env <NAME>`. Conflicts follow
 the check's conflict level and treatment; see
 [optional schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 Regenerate an incompatible catalog with `postgres catalog` rather than editing
-its format by hand.
+its format by hand. A project with migration SQL can run the PostgreSQL
+query, predicate, index, and ordering rules with the catalog path omitted.
+Checks that need observed index state skip that work and warn.
+[Migration-backed checks](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks)
 
 `sqlInclude` and `schemaCatalogPath` are project-root-relative, same as
 `include`. Config load prefixes `root` when it copies them onto a rule, because

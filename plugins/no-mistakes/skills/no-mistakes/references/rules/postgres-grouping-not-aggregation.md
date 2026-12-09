@@ -43,12 +43,11 @@ Messages include a column to distinguish separate SELECT sites on one source lin
 For embedded SQL, this is the source column when provenance is available.
 This does not add a separate severity or suppression syntax per shape.
 
-All shapes require catalog evidence from `schemaCatalogPath` or a live
-connection (`check --connection-env <NAME>` or the Node API `connectionEnv`).
-With neither configured, the rule stays silent for every shape (when a
-migration scope is also absent, omitting `schemaCatalogPath` is valid and the
-rule stays silent offline). It uses primary keys, unique constraints,
-and unique indexes. Partial indexes require an exact normalized predicate
+The rule uses primary and unique constraints from migration replay. Select
+migrations with `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`.
+A saved `schemaCatalogPath` or a live connection (`--connection-env` on the CLI,
+`connectionEnv` in Node) supplies observed index state. The rule skips shapes
+whose schema evidence is unavailable. Partial indexes require an exact normalized predicate
 conjunct in the query (with the supported equality/non-null evidence); this is
 not a general predicate-implication solver. For example, `WHERE deleted_at IS
 NULL` can prove that partial predicate, while `WHERE deleted_at IS NULL OR
@@ -61,8 +60,7 @@ references retain their catalog facts.
 
 The rule analyzes selected raw SQL and statically recovered SQL passed to configured
 executors, including template literals and `.append` fragments. It borrows the
-request's prepared SQL, source locations, and catalog projection (from
-`schemaCatalogPath` or `check --connection-env`). See [catalog generation](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+request's prepared SQL, source locations, and migration-derived schema facts. See [catalog generation](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
 ### `all-of-candidate-pool`
 
@@ -407,7 +405,7 @@ largest in-flight statement.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `schemaCatalogPath` | unset | Optional catalog JSON path relative to root; when neither it nor `--connection-env` is supplied, every shape stays off. |
+| `schemaCatalogPath` | unset | Optional saved schema supplement relative to the repository root. |
 | `include`, `exclude` | `[]` | Additional source include and exclude globs inside the selected application scope. |
 | `sqlInclude` | shared PostgreSQL scope | Explicit SQL paths/globs; project PostgreSQL scope can supply these. An empty list uses the shared PostgreSQL fallback within the selected application scope. |
 | `importSpecifier` | empty | Module exporting configured executors. |

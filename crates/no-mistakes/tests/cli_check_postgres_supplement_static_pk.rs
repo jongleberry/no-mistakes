@@ -46,3 +46,33 @@ fn postgres_supplement_offline_bounded_proves_immediate_primary_key_only() {
         ]
     );
 }
+
+#[test]
+fn postgres_migration_query_rules_run_without_a_catalog() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-migration-query-rules/fixture");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_migration_query_rules",
+        &[("migration-only", root, PathBuf::new())],
+        &[],
+        &[],
+    );
+    let result = &report["migration-only"];
+    assert_eq!(result["exitCode"], 1, "{result}");
+    let checked = &result["report"];
+    let rules = checked["rules"].as_array().unwrap();
+    for rule in [
+        "postgres-bounded-statements",
+        "postgres-explicit-columns",
+        "postgres-lock-ordering",
+        "postgres-no-duplicate-keyed-lookups",
+        "postgres-no-transformed-uuid-predicates",
+        "postgres-redundant-index",
+        "postgres-required-predicates",
+    ] {
+        assert!(
+            rules.iter().any(|finding| finding["rule"] == rule),
+            "{rule}: {checked}"
+        );
+    }
+}

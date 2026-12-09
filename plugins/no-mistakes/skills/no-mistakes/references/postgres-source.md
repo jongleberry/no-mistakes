@@ -259,6 +259,12 @@ scope paths. The names are `pg_advisory_lock`, `pg_advisory_lock_shared`,
 `pg_try_advisory_xact_lock_shared`. Table locks can order later DDL in the same
 transaction, including a guard-relation read between the lock and DDL. Optional
 `schemaCatalogPath` supplies known schema relationships for DDL targets.
+For migration-backed PostgreSQL query, index, predicate, and ordering rules,
+set `postgresCatalog.sqlInclude` or the project's PostgreSQL `sqlInclude` to
+the migration files. A saved catalog or `--connection-env` supplies observed
+index validity and readiness. Without observed state, canonical index
+ordering checks warn and skip while SQL-only lock checks continue.
+
 Keep `allow` reasons and `writeSets` assertions
 narrow. Unknown SQL, helper execution, or transaction membership follows the
 unanalyzable policy and never proves a safe lock. See

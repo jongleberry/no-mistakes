@@ -26,6 +26,7 @@ export interface PostgresColumnBound {
 
 /** Configuration for the `postgres-bounded-statements` check rule. */
 export interface PostgresBoundedStatementsOptions {
+  /** Optional schema supplement for facts unavailable from migrations. */
   schemaCatalogPath?: string;
   include?: string[];
   exclude?: string[];

@@ -55,8 +55,8 @@ impl<'a> Columns<'a> {
             let other_table = self.resolve_expression_owner(peer)?;
             let supported = (use_.index_operand && self.anchored(use_))
                 || (peer.index_operand && self.anchored(peer))
-                || self.expression_indexed(use_, table)
-                || self.expression_indexed(peer, other_table);
+                || self.may_use_expression_index(use_, table)
+                || self.may_use_expression_index(peer, other_table);
             return Ok((table, !supported));
         }
         let (table, col) =
@@ -83,7 +83,7 @@ impl<'a> Columns<'a> {
         if use_.outer_join_residual {
             return Err("outer-join-residual-filter");
         }
-        Ok((table, !self.expression_indexed(use_, table)))
+        Ok((table, !self.may_use_expression_index(use_, table)))
     }
     fn resolve_expression_owner(
         &self,

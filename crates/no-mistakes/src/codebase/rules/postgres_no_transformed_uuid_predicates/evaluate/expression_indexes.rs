@@ -18,7 +18,7 @@ pub(super) type IndexCache =
     dashmap::DashMap<(usize, String), (std::sync::Arc<Expr>, bool), rustc_hash::FxBuildHasher>;
 
 impl Columns<'_> {
-    pub(super) fn expression_indexed(
+    pub(super) fn may_use_expression_index(
         &self,
         use_: &SqlTransformedColumnUseFact,
         table: &str,
@@ -53,19 +53,20 @@ impl Columns<'_> {
             return false;
         }
         expression_index_nesting::strip_redundant_nesting(&mut expression);
-        let Some(expression) = tokens(&expression.to_string()) else {
-            return false;
-        };
+        let expression = expression.to_string();
+        let expression_tokens = tokens(&expression);
         table.indexes.iter().any(|index| {
-            index.valid
-                && index.ready
-                && index.live
+            (index.state_unobserved || (index.valid && index.ready && index.live))
                 && index.predicate.is_none()
                 && index.access_method.eq_ignore_ascii_case("btree")
                 && index.keys.first().is_some_and(|key| {
-                    key.ordering_supported
+                    (index.state_unobserved || key.ordering_supported)
                         && key.column.is_none()
-                        && catalog_tokens(&key.expression).as_ref() == Some(&expression)
+                        && (crate::codebase::postgres::expression_matches(
+                            &key.expression, &expression, false,
+                        ) || expression_tokens.as_ref().is_some_and(|tokens| {
+                            catalog_tokens(&key.expression).as_ref() == Some(tokens)
+                        }))
                 })
         })
     }

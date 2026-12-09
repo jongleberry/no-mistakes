@@ -23,7 +23,7 @@ pub(super) fn record(
     let prepared = statements
         .map(crate::codebase::rules::index_sql_variants)
         .unwrap_or_default();
-    let checks = if catalog.is_some() {
+    let checks = if catalog.is_some_and(|catalog| !catalog.is_migration_only()) {
         &["row-lock-order", "catalog-key-order"][..]
     } else {
         &["row-lock-order"][..]
@@ -172,7 +172,7 @@ fn judge(
                 !tables.is_empty() && tables.iter().all(|table| catalog.relation(table).is_some())
             })
         });
-        if catalog.is_some() && !known {
+        if catalog.is_some_and(|catalog| !catalog.is_migration_only()) && !known {
             unknown = true;
             continue;
         }

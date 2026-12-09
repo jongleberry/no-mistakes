@@ -9,12 +9,13 @@ use std::ops::ControlFlow;
 pub(super) fn scan(
     opts: &CompiledOptions,
     catalog: &SchemaCatalog,
+    path: &str,
     allows: &impl Fn(&str, &str) -> bool,
 ) -> Vec<RuleFinding> {
     let Some(pattern) = &opts.fingerprint_name_pattern else {
         return Vec::new();
     };
-    let file = opts.schema_catalog_path.replace('\\', "/");
+    let path = path.replace('\\', "/");
     let mut findings = Vec::new();
     for table in catalog.tables() {
         for column in &table.columns {
@@ -29,10 +30,15 @@ pub(super) fn scan(
                 if allows(&table.name, &column.name) {
                     continue;
                 }
-                let line = catalog.column_line(&table.name, &column.name);
+                let (file, line) = catalog
+                    .migration_column_location(&table.name, &column.name)
+                    .map_or_else(
+                        || (path.as_str(), catalog.column_line(&table.name, &column.name)),
+                        |location| (location.file.as_str(), location.line),
+                    );
                 findings.push(RuleFinding { causes: Vec::new(),
                     rule: RULE_ID.to_string(),
-                    file: file.clone(),
+                    file: file.to_owned(),
                     line,
                     message: format!("{file}:{line}: column {}.{} matches fingerprintNamePattern and is part of UNIQUE key {key}; confirm a relational key exists, or allow the column with a reason", table.name, column.name),
                     import: None,

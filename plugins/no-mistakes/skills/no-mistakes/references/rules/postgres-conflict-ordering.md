@@ -73,16 +73,14 @@ accompany `executorNames`; only combining `executorNames` with
 files never import and call `read`, because it would produce an unused-entry
 warning.
 
-`schemaCatalogPath` or a live connection (`check --connection-env <NAME>` or
-the Node API `connectionEnv`) supplies the catalog evidence and must name a
-repository-relative catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md)
-when set. With a migration scope (`postgresCatalog.sqlInclude` or project
-PostgreSQL `sqlInclude`) and no catalog, the rule skips with a warning; with
-neither a catalog nor a migration scope, omitting `schemaCatalogPath` is a
-configuration error (exit 2). See the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-The catalog, not a
-lexical sort, supplies an index's expression and key order. `sqlInclude` is
+The rule uses key definitions and order from migration replay when configured.
+Set `schemaCatalogPath` to a repository-relative catalog or use a live
+connection (`--connection-env` on the CLI, `connectionEnv` in Node) to supply
+index validity and readiness. Without observed index state, the rule skips the
+canonical ordering check with a warning.
+[Optional schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
+
+`sqlInclude` is
 opt-in (default `[]`) and adds static `.sql` query files. Typed executor calls
 require an explicit `importSpecifier` or `executorNames`. Trusted tags recover SQL
 text only after the executor has been selected.

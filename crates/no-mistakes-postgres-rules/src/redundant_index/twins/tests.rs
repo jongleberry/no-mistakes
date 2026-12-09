@@ -56,11 +56,7 @@ fn rule_options_validate_checks_mode_combinations_and_reasons() {
         use_schema_catalog: true,
         ..RuleOptions::default()
     };
-    assert!(missing_path
-        .validate()
-        .unwrap_err()
-        .to_string()
-        .contains("useSchemaCatalog requires schemaCatalogPath"));
+    missing_path.validate().expect("migration-only options");
 
     let twins_without_catalog = RuleOptions {
         advise_narrower_partial_twins: true,

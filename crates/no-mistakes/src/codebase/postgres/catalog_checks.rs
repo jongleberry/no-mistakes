@@ -42,6 +42,8 @@ struct Projection {
 struct Evidence {
     columns_complete: bool,
     partitions_complete: bool,
+    query_columns_complete: bool,
+    query_schema_complete: bool,
     supplemental_keys_complete: bool,
     database_indexes_complete: bool,
 }
@@ -96,7 +98,8 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     for (index, rule) in applications(config) {
         let options: RuleInput = rule.try_rule_options()?;
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
-        if !options.uses_catalog(&rule.rule, live.is_some()) {
+        let migrations = scope::migration_scope(config, rule, &options);
+        if !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty()) {
             if let Some(warning) = (spec.warning_without_catalog)(rule) {
                 reports.warnings.insert(warning.into());
             }
@@ -105,7 +108,15 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         if live.is_none() && !scope::needs_saved_catalog(root, config, rule, files)? {
             continue;
         }
-        let Some(scope) = projection_scope(root, config, rule, &options, live.is_some(), facts)?
+        let Some(scope) = projection_scope(
+            root,
+            config,
+            rule,
+            &options,
+            migrations,
+            live.is_some(),
+            facts,
+        )?
         else {
             continue;
         };

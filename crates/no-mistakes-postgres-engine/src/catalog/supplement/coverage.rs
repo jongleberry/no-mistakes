@@ -154,8 +154,13 @@ pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snap
     for table in snapshot.tables.values_mut() {
         for index in table.indexes.values_mut() {
             withhold_index_state(index);
-            if index.primary {
-                index.static_uniqueness = true;
+            index.static_uniqueness = index.constraint_backed;
+        }
+    }
+    for view in snapshot.views.values_mut() {
+        if let Some(indexes) = &mut view.indexes {
+            for index in indexes.values_mut() {
+                withhold_index_state(index);
             }
         }
     }
@@ -170,6 +175,7 @@ pub(super) fn static_snapshot(state: &SchemaState, schema: Option<&str>) -> Snap
 }
 
 pub(super) fn withhold_index_state(index: &mut SnapshotIndex) {
+    index.state_unobserved = true;
     index.valid = false;
     index.ready = false;
     index.live = Some(false);

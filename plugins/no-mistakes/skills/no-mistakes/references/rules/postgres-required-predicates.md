@@ -155,18 +155,15 @@ configured. Each `relations` entry accepts only `table`, `require`, and
 `sqlInclude` defaults to `**/*.sql`. `relations` defaults to `[]`. Each
 relation's `require` and `requireColumns` default to `[]`. An empty
 `requireColumns` string is a configuration error.
-`schemaCatalogPath` defaults to unset; `schemaCatalogPath` or a live connection
-(`check --connection-env <NAME>` or the Node API `connectionEnv`) supplies
-optional index evidence for bounded probes and required evidence when
-`partitionKeys` is `require` (with a migration scope via
-`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude` and no catalog,
-`partitionKeys: require` runs on sufficient migration evidence or skips with a
-warning, and explicit `relations` checks still run with a warning when
-`partitionKeys` is `off`; with neither a catalog nor a migration scope,
-`partitionKeys: require` without `schemaCatalogPath` is a configuration error,
-exit 2; see the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)).
-Generate the catalog with [`no-mistakes postgres catalog`](../docs/cli/postgres.md). `partitionKeys` defaults to `off` (`require` or `off`; any other
+Set `partitionKeys: require` to check keys from migration replay. Configure
+`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude` for migration
+DDL. `schemaCatalogPath` and a live connection (`--connection-env` on the CLI,
+`connectionEnv` in Node) are optional sources of evidence. The bounded-probe
+exception needs observed index validity. If partition evidence is unavailable,
+the rule warns and still checks any configured `relations` requirements.
+See [optional schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+`partitionKeys` defaults to `off` (`require` or `off`; any other
 value is a configuration error). `partitionKeyExemptions` defaults to `[]`;
 an empty table, an empty reason, or a duplicate table is a configuration
 error. `allow` defaults to `[]` and suppresses catalog findings by object ref

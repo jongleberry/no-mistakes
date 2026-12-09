@@ -95,7 +95,9 @@ impl CatalogSupplement {
 }
 
 pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
-    build::from_snapshot("<static-schema>", static_snapshot(state, schema))
+    let mut catalog = build::from_snapshot("<static-schema>", static_snapshot(state, schema))?;
+    catalog.record_migration_locations(state);
+    Ok(catalog)
 }
 
 pub fn supplement_from_file(

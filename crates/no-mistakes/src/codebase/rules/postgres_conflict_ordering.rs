@@ -103,9 +103,6 @@ pub(crate) fn check_with_files_sources_and_facts(
 }
 
 pub(in crate::codebase::rules) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    if opts.schema_catalog_path.is_empty() {
-        return Err(no_mistakes_postgres_engine::catalog::MissingCatalogPath::new(format!("{RULE_ID} requires options.schemaCatalogPath")).into());
-    }
     let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
     let exclude = GlobMatcher::new(&opts.exclude, &format!("{RULE_ID} exclude"))?;
     Ok(CompiledOptions {

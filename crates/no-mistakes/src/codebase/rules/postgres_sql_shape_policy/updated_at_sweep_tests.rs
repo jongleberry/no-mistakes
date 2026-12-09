@@ -28,14 +28,10 @@ fn updated_at_sweep_validates_columns_and_custom_column_names() {
         "{findings:#?}"
     );
 
-    let err_missing_catalog = config_yaml(
+    let missing_evidence = config_yaml(
         "sqlInclude: ['sweeps/**/*.sql']\nbannedShapes: [updated-at-sweep]",
     );
-    let catalog_err = check_with_files(&root, &err_missing_catalog, &files).unwrap_err();
-    assert!(
-        catalog_err.to_string().contains("schemaCatalogPath"),
-        "{catalog_err}"
-    );
+    assert!(check_with_files(&root, &missing_evidence, &files).unwrap().is_empty());
 }
 
 #[test]

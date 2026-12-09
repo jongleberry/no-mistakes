@@ -1,5 +1,7 @@
 use crate::config::v2::schema::RuleDef;
 
+pub(crate) const LOCK_ORDERING_EVIDENCE_WARNING: &str = "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks";
+
 const LOCK_EVIDENCE_WARNING: &str = "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -71,9 +73,7 @@ pub(super) fn sql_shape_policy_offline(effective: &mut RuleDef, _rule: &RuleDef)
 
 pub(super) fn lock_ordering_offline(_effective: &mut RuleDef, _rule: &RuleDef) -> OfflineOutcome {
     OfflineOutcome::Continue {
-        warning: Some(
-            "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks",
-        ),
+        warning: Some(LOCK_ORDERING_EVIDENCE_WARNING),
     }
 }
 
@@ -106,6 +106,15 @@ pub(super) fn required_predicates_offline(
         }
     } else {
         OfflineOutcome::Skip
+    }
+}
+
+pub(super) fn duplicate_keyed_lookups_offline(
+    _effective: &mut RuleDef,
+    _rule: &RuleDef,
+) -> OfflineOutcome {
+    OfflineOutcome::Continue {
+        warning: Some("postgres-no-duplicate-keyed-lookups skipped migration-derived view classification because PostgreSQL evidence is unavailable"),
     }
 }
 

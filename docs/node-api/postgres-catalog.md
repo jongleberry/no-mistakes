@@ -23,7 +23,10 @@ with `"warn"` as the default. `catalogConflictTreatment` uses the exported
 with `"sql"` as the default. These match the CLI check flags. A configured
 `schemaCatalogPath` supplies saved evidence instead. Both sources supplement
 unknown migration facts and report disagreements with proven facts. By default,
-checks keep judging the proven migration facts.
+checks keep judging the proven migration facts. PostgreSQL query, predicate,
+index, and ordering rules can run with only a migration scope configured.
+Checks that need observed index state skip that work and warn.
+[Migration-backed checks](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks)
 
 Conflicts retain migration provenance and the supplied value. Missing
 database-only evidence causes a named skip warning. A saved catalog with an

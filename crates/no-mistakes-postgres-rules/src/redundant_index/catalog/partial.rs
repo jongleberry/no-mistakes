@@ -1,12 +1,16 @@
 use super::{indexes::usable, Diagnostic};
-use no_mistakes_postgres_engine::CatalogTable;
+use no_mistakes_postgres_engine::{CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::bound_expr::conjuncts_of;
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
 use no_mistakes_postgres_sql::parse_postgres_expression;
 use sqlparser::ast::Expr;
 use std::collections::BTreeSet;
 
-pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagnostic> {
+pub(super) fn vacuous_predicates(
+    catalog: &SchemaCatalog,
+    table: &CatalogTable,
+    line: usize,
+) -> Vec<Diagnostic> {
     let nonnull: BTreeSet<_> = table
         .columns
         .iter()
@@ -14,11 +18,9 @@ pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagn
         .map(|column| column.name.as_str())
         .collect();
     let mut diagnostics = Vec::new();
-    for index in table
-        .indexes
-        .iter()
-        .filter(|index| usable(index) && index.attached_partition != Some(true))
-    {
+    for index in table.indexes.iter().filter(|index| {
+        (index.state_unobserved || usable(index)) && index.attached_partition != Some(true)
+    }) {
         let Some(predicate) = index.predicate.as_deref() else {
             continue;
         };
@@ -42,9 +44,11 @@ pub(super) fn vacuous_predicates(table: &CatalogTable, line: usize) -> Vec<Diagn
             })
             .filter(|column| nonnull.contains(column.as_str()))
             .collect();
+        let location = catalog.migration_index_location(&table.name, &index.name);
         for column in vacuous {
             diagnostics.push(Diagnostic {
-                line,
+                line: location.map_or(line, |location| location.line),
+                file: location.map(|location| location.file.clone()),
                 message: format!(
                     "{target}: vacuous-partial-predicate — {column} is NOT NULL; remove its IS NOT NULL conjunct from the index predicate"
                 ),

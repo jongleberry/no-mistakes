@@ -54,7 +54,7 @@ pub(super) fn scan(
     if let Some(catalog) = &catalog {
         if opts.partition_keys {
             if let Some(path) = &opts.schema_catalog_path {
-                findings.extend(catalog::catalog_findings(path, catalog, opts));
+                findings.extend(catalog::catalog_findings(prepared.catalog_report_path(path), catalog, opts));
             }
         }
     }

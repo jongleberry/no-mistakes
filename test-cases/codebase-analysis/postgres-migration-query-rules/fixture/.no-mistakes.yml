@@ -1,0 +1,65 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ["migrations/*.sql"]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/read.sql"]
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/read.sql"]
+      partitionKeys: require
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/read.sql"]
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/read.sql"]
+      maxColumns: 0
+  - rule: postgres-grouping-not-aggregation
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/read.sql"]
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/read.sql"]
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/write.sql"]
+      idKeyPattern: "Id$"
+      keyColumnMap:
+        accountId: account_id
+      fingerprintNamePattern: "^fingerprint$"
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/read.sql"]
+      bannedShapes: [vacuous-not-null-or]
+  - rule: postgres-conflict-ordering
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/write.sql"]
+  - rule: postgres-lock-ordering
+    scope: repository
+    options:
+      include: ["queries/lock.ts"]
+      importSpecifier: "@fixture/db"

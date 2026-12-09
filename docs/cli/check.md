@@ -205,7 +205,9 @@ cannot silently select nothing.
 Requirement selectors match effective rule applications, including inherited catalog
 options and explicit catalog opt-ins. For example, a SQL-file application of
 `postgres-redundant-index` stays in the static run while its catalog application
-uses the catalog run. A `postgres-lock-written-rows-only` application stays
+uses the catalog run when it sets a path. Migration-backed query, index,
+predicate, and ordering applications match `requires:schemaCatalogPath` only
+when they use a configured saved catalog. A `postgres-lock-written-rows-only` application stays
 in the static run when its project, rule, and option filters leave only SQL files
 or when its configured catalog is outside the application scope.
 

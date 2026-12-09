@@ -13,6 +13,7 @@ pub struct Diagnostic {
     allow_target: Option<String>,
     raw_target: Option<String>,
     line: usize,
+    file: Option<String>,
     message: String,
 }
 
@@ -25,7 +26,9 @@ pub fn scan(catalog: &SchemaCatalog, prepared: bool) -> anyhow::Result<Vec<Diagn
     let mut diagnostics = Vec::new();
     for table in catalog.tables() {
         let line = catalog.table_line(&table.name);
-        if table.relation_kind == RelationKind::PartitionedTable {
+        if table.relation_kind == RelationKind::PartitionedTable
+            && catalog.migration_table_location(&table.name).is_none()
+        {
             if let Some(message) = partition_coverage(
                 table.omitted_partition_leaves,
                 catalog.has_descendants(&table.name),
@@ -36,7 +39,7 @@ pub fn scan(catalog: &SchemaCatalog, prepared: bool) -> anyhow::Result<Vec<Diagn
                 ));
             }
         }
-        diagnostics.extend(partial::vacuous_predicates(table, line));
+        diagnostics.extend(partial::vacuous_predicates(catalog, table, line));
         indexes::scan(
             &table.name,
             line,
@@ -87,6 +90,7 @@ impl Diagnostic {
             target: "unanalyzable".into(),
             allow_target: None,
             raw_target: None,
+            file: None,
             line,
             message,
         }
@@ -94,6 +98,15 @@ impl Diagnostic {
 }
 
 pub fn findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<RuleFinding> {
+    findings_with_index_state(path, diagnostics, opts, true)
+}
+
+pub fn findings_with_index_state(
+    path: &str,
+    diagnostics: &[Diagnostic],
+    opts: &Options,
+    complete_index_state: bool,
+) -> Vec<RuleFinding> {
     let mut used = BTreeSet::new();
     let mut findings = Vec::new();
     for index in diagnostics {
@@ -109,11 +122,14 @@ pub fn findings(path: &str, diagnostics: &[Diagnostic], opts: &Options) -> Vec<R
             continue;
         }
         findings.push(finding(
-            path,
+            index.file.as_deref().unwrap_or(path),
             index.line,
             index.message.clone(),
             &index.target,
         ));
+    }
+    if !complete_index_state {
+        return findings;
     }
     if diagnostics
         .iter()

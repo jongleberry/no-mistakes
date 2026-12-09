@@ -253,6 +253,7 @@ struct IndexExpect<'a> {
 
 fn index(expect: IndexExpect<'_>) -> CatalogIndexInfo {
     CatalogIndexInfo {
+        state_unobserved: false,
         attached_partition: None,
         immediate: true,
         valid: true,

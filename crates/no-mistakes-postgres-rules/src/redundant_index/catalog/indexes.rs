@@ -54,6 +54,7 @@ pub(super) fn scan(
             };
             diagnostics.push(Diagnostic {
                 line,
+                file: None,
                 message: format!(
                     "{target}: redundant index — {relation} {} with the same predicate; drop it",
                     covering.catalog.name,
@@ -123,7 +124,10 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str
                 .map(|column| column.value.clone())
                 .collect(),
             unique: catalog.unique,
-            predicate_key: catalog.predicate.clone(),
+            predicate_key: catalog
+                .predicate
+                .as_deref()
+                .map(no_mistakes_postgres_engine::catalog::normalize_expression),
             ..SqlCreateIndexMetadata::default()
         },
     }))

@@ -38,12 +38,6 @@ impl Classification {
         }
         let defaults = Options::default();
         let options = options.unwrap_or(&defaults);
-        if catalog.is_empty() && options.plain.is_empty() && options.materialized.is_empty() {
-            return Err(no_mistakes_postgres_engine::catalog::MissingCatalogPath::new(
-                format!("{RULE_ID} option views: provide schemaCatalogPath or a plain or materialized view list"),
-            )
-            .into());
-        }
         if !catalog.is_empty() {
             crate::codebase::postgres::require_catalog_path(RULE_ID, catalog)?;
         }

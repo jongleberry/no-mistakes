@@ -8,7 +8,7 @@ export interface PostgresJsonRelationIdsAllowEntry {
 
 /** Options for the advisory `postgres-json-relation-ids` check rule. */
 export interface PostgresJsonRelationIdsOptions {
-  /** Required when `keyColumnMap` or `fingerprintNamePattern` is configured. */
+  /** Optional schema supplement for facts unavailable from migrations. */
   schemaCatalogPath?: string;
   /** Regex for top-level JSON object keys that look like row identifiers; unset disables this check. */
   idKeyPattern?: string;

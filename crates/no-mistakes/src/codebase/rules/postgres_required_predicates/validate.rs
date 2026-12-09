@@ -7,14 +7,7 @@ pub(super) fn check(opts: &Options) -> Result<()> {
     crate::codebase::postgres::compile_sql_include(&opts.sql_include)
         .with_context(|| format!("{RULE_ID}: options.sqlInclude"))?;
     match opts.partition_keys.as_str() {
-        "" | "off" => {}
-        "require" => {
-            if opts.schema_catalog_path.trim().is_empty() {
-                return Err(no_mistakes_postgres_engine::catalog::MissingCatalogPath::new(
-                    format!("{RULE_ID} option schemaCatalogPath: required when partitionKeys is require"),
-                ).into());
-            }
-        }
+        "" | "off" | "require" => {}
         _ => bail!("{RULE_ID} option partitionKeys: expected require or off"),
     }
     distinct_tables(&opts.partition_key_exemptions)?;

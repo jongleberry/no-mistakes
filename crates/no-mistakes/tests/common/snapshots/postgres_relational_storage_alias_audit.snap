@@ -68,5 +68,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "postgres-relational-storage skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }
+  },
+  "unknown_index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "known.sql",
+          "line": 2,
+          "message": "known.sql: stale postgres-relational-storage aliases entry: column:orders.owner_id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid",
+          "target": "column:orders.owner_id"
+        }
+      ],
+      "warnings": [
+        "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
   }
 }

@@ -1,0 +1,14 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [known.sql, zz-index.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      patterns: {index: '^idx_'}
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      aliases:
+        - object: column:orders.owner_id
+          reason: Previously intended to copy the order owner.

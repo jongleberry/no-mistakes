@@ -72,6 +72,7 @@ fn postgres_relational_storage_defers_stale_aliases_on_partial_replay() {
     let cases = [
         ("complete", root.clone(), root.join("complete.yml")),
         ("partial", root.clone(), root.join("partial.yml")),
+        ("unknown_index", root.clone(), root.join("index.yml")),
     ];
     let reports =
         assert_saved_fixture_report("postgres_relational_storage_alias_audit", &cases, &[], &[]);
@@ -95,6 +96,20 @@ fn postgres_relational_storage_defers_stale_aliases_on_partial_replay() {
             mode == "complete",
         );
     }
+    let index_report = &reports["unknown_index"]["report"];
+    let index_findings = index_report["rules"].as_array().unwrap();
+    assert_eq!(index_findings.len(), 1);
+    assert_eq!(index_findings[0]["target"], "column:orders.owner_id");
+    assert!(index_findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("stale postgres-relational-storage aliases entry"));
+    let warnings = index_report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0]
+        .as_str()
+        .unwrap()
+        .starts_with("postgres-object-naming skipped checks"));
 }
 
 fn check_json(fixture: &str, config: &str) -> serde_json::Value {

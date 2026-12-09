@@ -13,16 +13,22 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
     let path = path.replace('\\', "/");
     let raw = raw_columns(compiled, catalog);
     let shaped = shaped_aliases(compiled, catalog, &raw);
-    let audit_allowances = catalog.can_audit_shape_allowances();
+    let audit_aliases = [
+        Category::Columns,
+        Category::Constraints,
+        Category::Partitions,
+    ]
+    .into_iter()
+    .all(|category| catalog.shape_inventory_complete(category));
     let mut findings = findings::policy_findings(compiled, &raw, &shaped, &path);
     findings.extend(findings::alias_findings(
         compiled,
         &raw,
         &shaped,
         &path,
-        audit_allowances,
+        audit_aliases,
     ));
-    if audit_allowances {
+    if catalog.can_audit_shape_allowances() {
         findings.extend(findings::stale_entries(
             "opaqueIds",
             &compiled.opaque_ids,

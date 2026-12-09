@@ -458,3 +458,38 @@ fn join_on_does_not_bind_later_from_outputs() {
         "{events:?}"
     );
 }
+
+#[test]
+fn lateral_output_copies_do_not_prove_positional_alias_constraints() {
+    let lateral = relation_fact(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = d.copied_id",
+        "events",
+        Some("e"),
+    );
+    assert!(!has(&lateral.constrained_columns, "aid"), "{lateral:?}");
+    assert!(
+        has(&lateral.uncertain_unqualified_columns, "aid"),
+        "{lateral:?}"
+    );
+
+    let bare_rhs = relation_fact(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = copied_id",
+        "events",
+        Some("e"),
+    );
+    assert!(
+        has(&bare_rhs.uncertain_unqualified_columns, "aid"),
+        "{bare_rhs:?}"
+    );
+
+    let control = relation_fact(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT e.aid AS copied_id) AS d WHERE aid = $1",
+        "events",
+        Some("e"),
+    );
+    assert!(has(&control.constrained_columns, "aid"), "{control:?}");
+    assert!(
+        control.uncertain_unqualified_columns.is_empty(),
+        "{control:?}"
+    );
+}

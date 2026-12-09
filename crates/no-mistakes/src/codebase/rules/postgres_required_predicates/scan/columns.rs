@@ -23,7 +23,7 @@ pub(in super::super) fn effective_columns(
 ) -> EffectiveColumns {
     let relation = &relations[index];
     let target = Occurrence::with_join(relations, index, catalog);
-    let mut uncertain = BTreeSet::new();
+    let mut uncertain = aliases::uncertain_physical_names(&target);
     let unresolved_alias =
         aliases::record_unresolved_aliases(relation, catalog, &target, &mut uncertain);
     let mut columns = EffectiveColumns {

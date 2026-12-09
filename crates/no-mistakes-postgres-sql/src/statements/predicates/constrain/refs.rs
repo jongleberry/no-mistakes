@@ -15,6 +15,33 @@ pub(super) fn references(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projectio
     found
 }
 
+pub(super) fn row_dependent_references(
+    expr: &Expr,
+    ctx: &Ctx<'_, impl super::super::Projection>,
+) -> bool {
+    let expr = unwrap_expr(expr);
+    if row_dependent_node(expr, ctx) {
+        return true;
+    }
+    let mut found = false;
+    visit_child_exprs(expr, &mut |child| {
+        found = found || row_dependent_references(child, ctx);
+    });
+    found
+}
+
+fn row_dependent_node(expr: &Expr, ctx: &Ctx<'_, impl super::super::Projection>) -> bool {
+    match expr {
+        Expr::Identifier(ident) if is_placeholder(ident, ctx.positions) => false,
+        Expr::Identifier(ident) => ctx
+            .outputs
+            .row_dependent_bare(&crate::idents::ident_key(ident)),
+        Expr::CompoundIdentifier(parts) => qualifier_and_column(parts)
+            .is_some_and(|(qualifier, _)| ctx.outputs.row_dependent_qualifier(&qualifier)),
+        _ => false,
+    }
+}
+
 pub(super) fn collect_deferred_identifiers(
     expr: &Expr,
     ctx: &Ctx<'_, impl super::super::Projection>,

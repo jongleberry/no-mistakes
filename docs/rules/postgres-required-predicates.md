@@ -117,10 +117,12 @@ conjunct is an equality, comparison, `IN`, `= ANY`, or `BETWEEN` on that
 column. Self-referential `IN` lists do not constrain a column. `OR` counts only when every branch constrains it. `IS NULL`,
 `IS NOT NULL`, `<>`, and `LIKE` do not. Before catalog resolution,
 determinable derived-table projections and declared positional aliases can
-prove that a bare column belongs to a peer FROM item. A predicate with that
-ownership is not unknown-owner uncertainty. Otherwise an unqualified name in a
-join counts only when the schema catalog shows no other FROM relation has that
-column.
+prove that a bare column in a top-level WHERE predicate belongs to a peer FROM
+item. A predicate with that ownership is not unknown-owner uncertainty; bare
+JOIN ... ON columns remain conservative. A comparison whose other side may be
+row-dependent, such as a lateral output, also remains uncertain. Otherwise an
+unqualified name in a join counts only when the schema catalog shows no other
+FROM relation has that column.
 `requireColumns` matches identifiers case-sensitively: write lowercase names
 unquoted (such as `key`) and mixed-case or uppercase names double-quoted (such
 as `'"Key"'` or `'"tenantId"'`). Unquoted entries containing uppercase letters

@@ -33,6 +33,13 @@ fn record_hit(
     let Some(name) = project_hit(predicate, other, hit, ctx) else {
         return;
     };
+    if rhs_exprs
+        .iter()
+        .any(|expr| refs::row_dependent_references(expr, ctx))
+    {
+        cols.uncertain_unqualified.insert(name.column);
+        return;
+    }
     if !name.all_base {
         cols.uncertain_unqualified.insert(name.column);
         return;

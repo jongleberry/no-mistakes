@@ -53,7 +53,7 @@ pub(super) fn lookup_table(factor: &TableFactor) -> Option<(&ObjectName, Option<
     }
 }
 
-pub(super) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
+pub(in crate::statements) fn factor_alias(factor: &TableFactor) -> Option<&TableAlias> {
     match factor {
         TableFactor::Table { alias, .. }
         | TableFactor::Derived { alias, .. }
@@ -112,7 +112,7 @@ fn values_shape<'a>(
     Some((row.len(), alias))
 }
 
-pub(super) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
+pub(in crate::statements) fn factor_qualifier(factor: &TableFactor) -> Option<String> {
     if let Some(alias) = factor_alias(factor) {
         return Some(crate::idents::ident_key(&alias.name));
     }

@@ -108,16 +108,18 @@ fn postgres_runtime_table_shapes_check_json_snapshot() {
     let findings = placeholder["rules"].as_array().unwrap();
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0]["target"], "public.events_202601");
-    assert!(placeholder["advisories"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|finding| {
-            finding["sourceLine"]
-                == "return query(\"SELECT * FROM sql_placeholder_1 WHERE event_id > 0\");"
-                && finding["message"]
-                    .as_str()
-                    .unwrap()
-                    .contains("unresolved interpolated relation")
-        }));
+    let advisories = placeholder["advisories"].as_array().unwrap();
+    for line in [13, 17, 21] {
+        assert!(
+            advisories.iter().any(|finding| {
+                finding["line"] == line
+                    && finding["target"] == "select-star"
+                    && finding["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("unresolved interpolated relation")
+            }),
+            "missing interpolation advisory on line {line}"
+        );
+    }
 }

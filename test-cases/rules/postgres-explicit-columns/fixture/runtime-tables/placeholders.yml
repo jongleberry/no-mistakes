@@ -1,7 +1,7 @@
 postgresCatalog:
   sqlInclude: [schema.sql]
   runtimeTables:
-    - pattern: 'public\.events_[0-9]{6}|sql_placeholder_[0-9]+'
+    - pattern: 'public\..*|sql_placeholder_[0-9]+'
       template: public.events
 rules:
   - rule: postgres-explicit-columns

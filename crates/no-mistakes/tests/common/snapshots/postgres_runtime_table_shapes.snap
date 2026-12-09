@@ -164,6 +164,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "placeholders.ts",
+          "line": 17,
+          "message": "placeholders.ts:17: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"SELECT * FROM public.sql_placeholder_1 WHERE event_id > 0\");",
+          "target": "select-star"
+        },
+        {
+          "file": "placeholders.ts",
+          "line": 17,
+          "message": "placeholders.ts:17: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved interpolated relation for SELECT *; use a closed union of table-name literals or list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"SELECT * FROM public.sql_placeholder_1 WHERE event_id > 0\");",
+          "target": "select-star"
+        },
+        {
+          "file": "placeholders.ts",
+          "line": 21,
+          "message": "placeholders.ts:21: postgres-explicit-columns application #0 has unresolved SQL for select-star: unknown-relation",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"SELECT * FROM public.events_sql_placeholder_1 WHERE event_id > 0\");",
+          "target": "select-star"
+        },
+        {
+          "file": "placeholders.ts",
+          "line": 21,
+          "message": "placeholders.ts:21: postgres-explicit-columns application #0 has unresolved SQL for select-star: unresolved interpolated relation for SELECT *; use a closed union of table-name literals or list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(\"SELECT * FROM public.events_sql_placeholder_1 WHERE event_id > 0\");",
+          "target": "select-star"
+        },
+        {
+          "file": "placeholders.ts",
           "line": 8,
           "message": "placeholders.ts:8: postgres-explicit-columns application #0 has unresolved SQL for returning-star, select-star: opaque-sql-tail; known SQL prefix \"SELECT * FROM sql_placeholder_1 WHERE event_id > 0\"",
           "rule": "postgres-explicit-columns",

@@ -51,11 +51,16 @@ pub(super) struct RuntimeTableShapes(Vec<(Regex, Option<String>)>);
 
 /// Whether a published SQL interpolation marker stands in for a relation.
 pub fn is_placeholder_relation(name: &str) -> bool {
+    const MARKER: &str = "sql_placeholder_";
     let lower = name.to_ascii_lowercase();
     lower == "sql_dynamic_outer.column"
-        || lower
-            .strip_prefix("sql_placeholder_")
-            .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
+        || (lower.contains(MARKER)
+            && names::parts(&lower).iter().any(|component| {
+                component
+                    .split(MARKER)
+                    .skip(1)
+                    .any(|suffix| suffix.as_bytes().first().is_some_and(u8::is_ascii_digit))
+            }))
 }
 
 impl SchemaCatalog {

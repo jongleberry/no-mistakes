@@ -8,8 +8,15 @@ use super::{FragmentContext, FragmentStar, SqlStarProjectionFact};
 fn placeholder_and_resolved_relations_cover_all_branches() {
     assert!(is_placeholder_relation("sql_dynamic_outer.column"));
     assert!(is_placeholder_relation("SQL_PLACEHOLDER_12"));
+    assert!(is_placeholder_relation("sql_placeholder_1.events"));
+    assert!(is_placeholder_relation(
+        "public.events_sql_placeholder_1_archive"
+    ));
     assert!(!is_placeholder_relation("sql_placeholder_"));
     assert!(!is_placeholder_relation("sql_placeholder_x"));
+    assert!(!is_placeholder_relation(
+        "public.events_sql_placeholder_archive"
+    ));
     assert!(!is_placeholder_relation("wide"));
 
     let ctx = FragmentContext {

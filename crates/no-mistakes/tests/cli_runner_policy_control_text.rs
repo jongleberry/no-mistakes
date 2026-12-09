@@ -1,6 +1,49 @@
 use std::process::Command;
 
 #[test]
+fn validation_error_output_is_inert_in_human_and_json_modes() {
+    let root = crate::check_json_snapshot::rules_path(
+        "options-audit",
+        "fixture",
+        "github-actions-validation",
+    );
+    let lock_dir = tempfile::tempdir().unwrap();
+    for format in ["human", "json"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--format", format, "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(root.join("5683.yml"))
+            .env("NO_MISTAKES_LOCK_DIR", lock_dir.path())
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(
+            output.stdout.is_empty(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(
+            stderr,
+            concat!(
+                "error: 5683.yml:8: invalid options for rule `github-actions-runner-policy` at ",
+                "options.requiredJobs.ci.yml:build\n",
+                r"\u{3a}:error::injected\u{1b}[31m: ",
+                "conflicts with another selector for the same job (`fleet-large` vs `fleet-small`)\n"
+            ),
+            "{format}"
+        );
+        assert!(!stderr.contains("::error"));
+        assert!(!stderr.contains('\u{1b}'));
+        assert!(stderr
+            .lines()
+            .all(|line| !line.trim_start().starts_with("::")));
+        assert_eq!(stderr.lines().count(), 2);
+    }
+}
+
+#[test]
 fn text_formats_escape_runner_controls_and_json_preserves_them() {
     let root = crate::check_json_snapshot::rules_path(
         "github-actions-runner-policy",

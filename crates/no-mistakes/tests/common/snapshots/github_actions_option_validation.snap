@@ -178,6 +178,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 2,
     "stderr": "error: 4568.yml:7: invalid options for rule `workflow-topology-policy` at options.forbiddenJobs[0]: must be nonblank\n"
   },
+  "5683": {
+    "exitCode": 2,
+    "stderr": "error: 5683.yml:8: invalid options for rule `github-actions-runner-policy` at options.requiredJobs.ci.yml:build\n/u{3a}:error::injected/u{1b}[31m: conflicts with another selector for the same job (`fleet-large` vs `fleet-small`)\n"
+  },
   "valid": {
     "exitCode": 0,
     "report": {

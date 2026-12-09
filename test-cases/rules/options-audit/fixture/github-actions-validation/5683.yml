@@ -1,0 +1,8 @@
+version: 2
+rules:
+- rule: github-actions-runner-policy
+  scope: repository
+  options:
+    requiredJobs:
+      ".github/workflows/ci.yml:build\n::error::injected\e[31m": fleet-large
+      "ci.yml:build\n::error::injected\e[31m": fleet-small

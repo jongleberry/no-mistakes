@@ -43,4 +43,5 @@ sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 
 [dev-dependencies]
 insta = "1.49.0"
+no-mistakes-invocation.workspace = true
 oxc_parser = "0.161.0"

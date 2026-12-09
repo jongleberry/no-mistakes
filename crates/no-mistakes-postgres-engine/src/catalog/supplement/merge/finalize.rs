@@ -1,0 +1,72 @@
+use super::super::coverage::{output_key, ObservedCoverage};
+use super::super::objects::ObjectOverlay;
+use super::super::CatalogSupplement;
+use crate::catalog::snapshot::{Snapshot, SnapshotTable, SnapshotView};
+use no_mistakes_postgres_sql::SchemaState;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) fn absorb_catalog_only(
+    sql: &mut Snapshot,
+    mut source: Snapshot,
+    observed_schema: Option<&str>,
+    replay_schema: Option<&str>,
+    coverage: &mut super::super::coverage_state::SupplementCoverage,
+    database_index_tables: &mut BTreeSet<String>,
+) {
+    for (key, table) in &source.tables {
+        database_index_tables.insert(output_key(key, observed_schema, replay_schema));
+        coverage.record_catalog_only(table);
+    }
+    sql.tables.extend(
+        source
+            .tables
+            .into_iter()
+            .map(|(key, table)| (output_key(&key, observed_schema, replay_schema), table)),
+    );
+    super::super::objects::extend_catalog_only(
+        sql,
+        std::mem::take(&mut source.functions),
+        std::mem::take(&mut source.enums),
+        std::mem::take(&mut source.views),
+        observed_schema,
+        replay_schema,
+    );
+    sql.search_path_evidence = source.search_path_evidence;
+    sql.current_database = source.current_database;
+}
+
+pub(super) fn apply_database_conflicts(
+    snapshot: &mut Snapshot,
+    tables: BTreeMap<String, Option<SnapshotTable>>,
+    views: BTreeMap<String, Option<SnapshotView>>,
+) {
+    super::super::objects::apply_table_overlay(snapshot, tables);
+    for (key, view) in views {
+        if let Some(view) = view {
+            snapshot.views.insert(key, view);
+        } else {
+            snapshot.views.remove(&key);
+        }
+    }
+}
+
+pub(super) fn finish_database_projection(
+    result: &mut CatalogSupplement,
+    state: &SchemaState,
+    tables: BTreeMap<String, Option<SnapshotTable>>,
+    views: BTreeMap<String, Option<SnapshotView>>,
+    objects: ObjectOverlay,
+    observed: &ObservedCoverage,
+    observed_index_tables: &BTreeSet<String>,
+    scope: Option<&str>,
+) {
+    apply_database_conflicts(&mut result.database_conflicts, tables, views);
+    objects.apply(&mut result.database_conflicts);
+    result.database_complete_categories =
+        super::super::coverage::database(state, &result.database_conflicts, observed, scope);
+    result.complete_database_projection_index_state = result
+        .database_conflicts
+        .tables
+        .keys()
+        .all(|key| observed_index_tables.contains(key));
+}

@@ -1,0 +1,9 @@
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [unprojected-view-comment.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: unprojected-view-comment.json
+      objects: [view]

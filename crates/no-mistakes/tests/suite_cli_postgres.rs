@@ -4,6 +4,9 @@ include!("suite_cli_postgres_part1.rs");
 
 include!("suite_cli_postgres_part2.rs");
 
+#[path = "cli_check_postgres_supplement_views.rs"]
+mod cli_check_postgres_supplement_views;
+
 #[path = "cli_postgres_snapshot_identifier_issue_3501.rs"]
 mod cli_postgres_snapshot_identifier_issue_3501;
 

@@ -70,17 +70,20 @@ pub(super) fn reconcile(
     source: &mut Snapshot,
     conflicts: &mut Vec<CatalogConflict>,
     skipped_objects: &mut super::skip::SkippedObjects,
+    include_views: bool,
 ) -> ObjectOverlay {
     let mut overlay = ObjectOverlay::default();
-    views::reconcile(
-        state,
-        scope,
-        sql,
-        source,
-        conflicts,
-        skipped_objects,
-        &mut overlay,
-    );
+    if include_views {
+        views::reconcile(
+            state,
+            scope,
+            sql,
+            source,
+            conflicts,
+            skipped_objects,
+            &mut overlay,
+        );
+    }
     functions::reconcile(
         state,
         scope,

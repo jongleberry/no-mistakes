@@ -1,43 +1,28 @@
-use super::coverage::output_key;
 use super::CatalogSupplement;
-use crate::catalog::{build, from_state::format_relation_key, snapshot::Snapshot, CatalogCoverage};
-use anyhow::{ensure, Result};
-use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaState};
+use crate::catalog::{from_state::format_relation_key, snapshot::Snapshot};
+use anyhow::Result;
+use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaRelationKind, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod finalize;
+mod prepare;
 mod qualify;
+mod views;
 
 pub(super) fn merge(
     state: &SchemaState,
     schema: Option<&str>,
     reference: String,
-    mut source: Snapshot,
+    source: Snapshot,
     mut locations: crate::catalog::locations::CatalogLocations,
 ) -> Result<CatalogSupplement> {
-    ensure!(
-        source.coverage == CatalogCoverage::Complete
-            && schema.is_none_or(|expected| source.schema.as_deref() == Some(expected)),
-        "schema catalog {reference} has incompatible coverage or schema scope; regenerate it with `no-mistakes postgres catalog`"
-    );
-    // Validate the entire supplied projection before a conflict policy can hide any row.
-    build::from_snapshot(&reference, source.clone())?;
-    let scope = source.schema.clone();
-    let schema = schema.or_else(|| {
-        scope.as_deref().filter(|selected| {
-            state
-                .relations
-                .values()
-                .all(|relation| relation.temporary || relation.schema == *selected)
-        })
-    });
-    if let Some(observed) = scope.as_deref().filter(|_| schema.is_none()) {
-        qualify::qualify_unscoped_observed_keys(&mut source, &mut locations, observed);
-    }
-    let observed_index_tables = source
-        .tables
-        .keys()
-        .map(|key| output_key(key, scope.as_deref(), schema))
-        .collect::<BTreeSet<_>>();
+    let prepared = prepare::prepare(state, schema, &reference, source, locations)?;
+    let mut source = prepared.source;
+    locations = prepared.locations;
+    let scope = prepared.scope;
+    let schema = prepared.schema.as_deref();
+    let observed_index_tables = prepared.observed_index_tables;
+    let parent_omitted_leaves = prepared.parent_omitted_leaves;
     let mut sql = super::static_snapshot(state, schema);
     let mut conflicts = Vec::new();
     let mut skipped_objects = super::skip::SkippedObjects::default();
@@ -47,7 +32,6 @@ pub(super) fn merge(
     let mut database_index_tables = BTreeSet::new();
     let mut coverage = super::coverage_state::SupplementCoverage::new(&source, schema);
     let observed_coverage = super::coverage::ObservedCoverage::from_snapshot(&source);
-    let parent_omitted_leaves = super::coverage::parent_omitted_leaves(&source);
     for ((relation_schema, name), relation) in &state.relations {
         if schema.is_some_and(|selected| relation_schema != selected) {
             continue;
@@ -63,34 +47,73 @@ pub(super) fn merge(
             continue;
         }
         let observed_key = format_relation_key(relation_schema, name, scope.as_deref());
-        let Some(baseline) = sql.tables.get_mut(&key) else {
-            continue;
-        };
         let start = conflicts.len();
-        let candidate = source.tables.remove(&observed_key);
-        let view = source.views.remove(&observed_key);
-        let parent_omits = relation
-            .partition_of
-            .as_ref()
-            .filter(|(ps, _)| scope.as_deref().is_none_or(|selected| ps == selected))
-            .and_then(|(ps, pn)| {
-                parent_omitted_leaves
-                    .get(&format_relation_key(ps, pn, scope.as_deref()))
-                    .copied()
-            });
-        let omitted_partition_leaf = candidate.is_none()
-            && view.is_none()
-            && super::table::catalog_omits_partition_leaf(relation, parent_omits);
-        let available = super::table::merge(
-            relation,
-            baseline,
-            candidate.as_ref(),
-            view.as_ref(),
-            scope.as_deref(),
-            parent_omits,
-            &mut conflicts,
+        let is_view = matches!(
+            relation.kind,
+            SchemaRelationKind::View | SchemaRelationKind::MaterializedView
         );
-        if candidate.is_some()
+        let (available, observed, omitted_partition_leaf, table_override, view_override) =
+            if is_view {
+                let projected = sql.views.remove(&key);
+                let merged = views::merge(
+                    relation,
+                    projected,
+                    &mut source,
+                    &observed_key,
+                    &mut conflicts,
+                );
+                if let Some(view) = merged.sql {
+                    sql.views.insert(key.clone(), view);
+                }
+                let view_override = if merged.remove_database_view {
+                    Some(None)
+                } else {
+                    merged.database_view.map(Some)
+                };
+                (
+                    merged.available,
+                    merged.observed,
+                    false,
+                    merged.database_table.map(Some),
+                    view_override,
+                )
+            } else {
+                let Some(baseline) = sql.tables.get_mut(&key) else {
+                    continue;
+                };
+                let candidate = source.tables.remove(&observed_key);
+                let view = source.views.remove(&observed_key);
+                let parent_omits = relation
+                    .partition_of
+                    .as_ref()
+                    .filter(|(ps, _)| scope.as_deref().is_none_or(|selected| ps == selected))
+                    .and_then(|(ps, pn)| {
+                        parent_omitted_leaves
+                            .get(&format_relation_key(ps, pn, scope.as_deref()))
+                            .copied()
+                    });
+                let omitted_partition_leaf = candidate.is_none()
+                    && view.is_none()
+                    && super::table::catalog_omits_partition_leaf(relation, parent_omits);
+                let available = super::table::merge(
+                    relation,
+                    baseline,
+                    candidate.as_ref(),
+                    view.as_ref(),
+                    scope.as_deref(),
+                    parent_omits,
+                    &mut conflicts,
+                );
+                (
+                    available,
+                    candidate.is_some() || view.is_some(),
+                    omitted_partition_leaf,
+                    Some(candidate.clone()),
+                    view.clone().map(Some),
+                )
+            };
+        if !is_view
+            && observed
             && available.contains(&SchemaCoverageCategory::Indexes)
             && !conflicts[start..].iter().any(|conflict| {
                 conflict.category == Some(SchemaCoverageCategory::Indexes)
@@ -102,16 +125,18 @@ pub(super) fn merge(
         resolved.insert((relation_schema.clone(), name.clone()), available.clone());
         if conflicts.len() != start {
             skipped_objects.record(&key, &conflicts[start..]);
-            database_conflicts.insert(key.clone(), candidate.clone());
-            if let Some(view) = view.as_ref() {
-                database_views.insert(key.clone(), view.clone());
+            if let Some(override_value) = table_override {
+                database_conflicts.insert(key.clone(), override_value);
+            }
+            if let Some(override_value) = view_override {
+                database_views.insert(key.clone(), override_value);
             }
         }
         if !omitted_partition_leaf {
             coverage.record_in_scope(
                 &key,
                 relation,
-                candidate.is_some() || view.is_some(),
+                observed,
                 &available,
                 skipped_objects.contains_table(&key),
             );
@@ -124,6 +149,7 @@ pub(super) fn merge(
         &mut source,
         &mut conflicts,
         &mut skipped_objects,
+        false,
     );
     database_conflicts.extend(super::drops::reconcile(
         state,
@@ -131,25 +157,13 @@ pub(super) fn merge(
         &mut source,
         &mut conflicts,
     ));
-    for (key, table) in &source.tables {
-        database_index_tables.insert(output_key(key, scope.as_deref(), schema));
-        coverage.record_catalog_only(table);
-    }
-    sql.search_path_evidence = source.search_path_evidence.clone();
-    sql.current_database = source.current_database.clone();
-    super::objects::extend_catalog_only(
+    finalize::absorb_catalog_only(
         &mut sql,
-        std::mem::take(&mut source.functions),
-        std::mem::take(&mut source.enums),
-        std::mem::take(&mut source.views),
+        source,
         scope.as_deref(),
         schema,
-    );
-    sql.tables.extend(
-        source
-            .tables
-            .into_iter()
-            .map(|(key, table)| (output_key(&key, scope.as_deref(), schema), table)),
+        &mut coverage,
+        &mut database_index_tables,
     );
     let mut result = CatalogSupplement {
         conflicts,
@@ -169,20 +183,16 @@ pub(super) fn merge(
         observed_index_tables,
         complete_database_projection_index_state: false,
     };
-    super::objects::apply_table_overlay(&mut result.database_conflicts, database_conflicts);
-    result.database_conflicts.views.extend(database_views);
-    object_overlay.apply(&mut result.database_conflicts);
-    result.database_complete_categories = super::coverage::database(
+    finalize::finish_database_projection(
+        &mut result,
         state,
-        &result.database_conflicts,
+        database_conflicts,
+        database_views,
+        object_overlay,
         &observed_coverage,
+        &observed_index_tables,
         scope.as_deref(),
     );
-    result.complete_database_projection_index_state = result
-        .database_conflicts
-        .tables
-        .keys()
-        .all(|key| result.observed_index_tables.contains(key));
     let sql_schema = result.sql.schema.clone();
     super::coverage_state::SupplementCoverage::finish_opaque(
         state,

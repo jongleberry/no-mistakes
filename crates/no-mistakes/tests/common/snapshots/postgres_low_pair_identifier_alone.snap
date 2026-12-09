@@ -1,0 +1,37 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fixture": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/orders/place.mts",
+          "line": 10,
+          "message": "SQL identifier provenance is unanalyzable at effort low; pass a literal SQL string or template directly to the imported executor, or through one local const; keep relation names literal and pass external data as bind values",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "await db.query(`SELECT id FROM ${table}`);"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-json-relation-ids",
+          "selector": "postgres-no-unbounded-sql-identifier"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "postgres-lock-ordering",
+          "selector": "postgres-no-unbounded-sql-identifier"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -107,6 +107,11 @@ pub(super) fn requires_parse(
         || plan.imports
         || plan.query_annotation
         || plan.query_annotation_heads
+        // A low-effort identifier rule sets `raw_source`, which would otherwise
+        // skip every file outside its own scan. Embedded SQL profiles are read
+        // by other rules and imported helpers, so each file needs its projection.
+        || plan.embedded_sql
+        || !plan.embedded_sql_options.is_empty()
         || crate::codebase::postgres_analysis::identifier_plan::selected(root, path, plan)
         || plan.symbols
         || plan.react

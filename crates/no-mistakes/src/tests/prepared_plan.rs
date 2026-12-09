@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 mod closure;
 mod closure_edges;
+mod closure_facts;
 mod closure_playwright;
 mod closure_repo;
 mod closure_server;

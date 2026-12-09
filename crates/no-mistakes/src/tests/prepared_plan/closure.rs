@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-use super::closure_edges::{advance_frontier, initial_frontier};
+use super::closure_edges::initial_frontier;
 use super::closure_playwright::collect_playwright_closure;
 use super::closure_repo::{build_dep_graph, build_final_graph_files, build_repository_graph};
 use super::closure_server::collect_server_route_closures;
@@ -9,13 +9,10 @@ use crate::codebase::dependencies::graph::{
     ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles, TsFactLookup,
 };
 use crate::codebase::ts_resolver::{ImportResolutionCache, ScopedImportResolver};
-use crate::codebase::ts_source::facts::{
-    collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
-};
+use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::fx::{FxHashMap, PathSet};
 use crate::tests::PlanInventory;
-use std::path::PathBuf;
 
 struct ScopedFacts {
     graph_files: GraphFiles,
@@ -90,7 +87,7 @@ fn build_scoped_graph(
     let mut included_set: PathSet = request.seed_inventory.seed_files.iter().cloned().collect();
     let mut final_files = request.seed_inventory.seed_files.clone();
     let mut closure_count = 0usize;
-    let mut frontier = initial_frontier(&final_files, &explicit_set, &request.excluded_configs);
+    let frontier = initial_frontier(&final_files, &explicit_set, &request.excluded_configs);
 
     let ScopedFacts {
         graph_files: final_graph_files,
@@ -117,38 +114,22 @@ fn build_scoped_graph(
                 facts,
             })
         } else {
-            let mut ts_facts = request.prepared_test_projects.graph_facts().clone();
-            while !frontier.is_empty() {
-                let to_parse: Vec<PathBuf> = frontier
-                    .iter()
-                    .filter(|path| !ts_facts.contains_key(path))
-                    .cloned()
-                    .collect();
-                if !to_parse.is_empty() {
-                    ts_facts.extend(collect_ts_facts_with_context_and_sources(
-                        &to_parse,
-                        fact_plan,
-                        &fact_context,
-                        &request.sources,
-                    ));
-                }
-                frontier = advance_frontier(
-                    &frontier,
-                    |path| ts_facts.get(path),
-                    &resolver,
-                    request.prepared_graph_config.workspace(),
-                    &discovery_lookup,
-                    &explicit_set,
-                    &request.excluded_configs,
-                    &mut included_set,
-                    &mut final_files,
-                    &mut closure_count,
-                );
-            }
+            let facts = super::closure_facts::collect_ts_closure_facts(
+                request,
+                fact_plan,
+                &fact_context,
+                &discovery_lookup,
+                &resolver,
+                &explicit_set,
+                &mut included_set,
+                &mut final_files,
+                &mut closure_count,
+                frontier,
+            );
             Ok(ScopedFacts {
                 graph_files: build_final_graph_files(request, final_files),
                 visible_paths: None,
-                facts: Box::new(ts_facts) as Box<dyn TsFactLookup>,
+                facts,
             })
         }
     })?;

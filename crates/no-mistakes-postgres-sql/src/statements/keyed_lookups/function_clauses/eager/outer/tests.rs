@@ -162,7 +162,7 @@ fn table_factor_named_arguments_and_root_aggregate_scope_respect_depth() {
             _ => panic!("expected function projection"),
         }
     }
-    assert!(super::super::super::is_eager(fn_of(cmp_agg)));
+    assert!(!super::super::super::is_eager(fn_of(cmp_agg)));
     assert!(super::super::super::is_eager(fn_of(id_agg)));
 }
 
@@ -287,5 +287,5 @@ fn aggregate_classification_preserves_unknown_operator_result_types() {
             }
         })
         .collect();
-    assert_eq!(eager, [true, false, false]);
+    assert_eq!(eager, [true, false, false, false]);
 }

@@ -92,7 +92,10 @@ fn catalog_inputs_skipped(catalog: &SchemaCatalog, shape: &options::Shape) -> bo
         options::Kind::TriggerCrossTableWrite | options::Kind::TriggerRowLock => {
             skipped.omits_tables() || skipped.omits_functions()
         }
-        options::Kind::TableColumns { .. } | options::Kind::ColumnName { .. } => {
+        options::Kind::TableColumns { .. }
+        | options::Kind::ColumnName { .. }
+        | options::Kind::Indexes
+        | options::Kind::TableIndexCount { .. } => {
             skipped.omits_tables() || skipped.omits_columns()
         }
         _ => skipped.omits_tables(),

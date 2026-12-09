@@ -84,8 +84,9 @@ fn argument_identity(data_type: &DataType, schema: &str, state: &SchemaState) ->
         return rendered;
     };
     let name = ident_key(ident);
+    let key = (schema.to_string(), name.clone());
     if is_catalog_builtin_type_name(&name)
-        || !state.enums.contains_key(&(schema.into(), name.clone()))
+        || !(state.enums.contains_key(&key) || state.relations.contains_key(&key))
     {
         return rendered;
     }

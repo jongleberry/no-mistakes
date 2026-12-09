@@ -81,6 +81,14 @@ fn skipped_objects_suppress_only_the_count_inputs_they_affect() {
             pattern: "state".into()
         })
     ));
+    assert!(catalog_inputs_skipped(
+        &column_skipped,
+        &shape(options::Kind::Indexes)
+    ));
+    assert!(catalog_inputs_skipped(
+        &column_skipped,
+        &shape(options::Kind::TableIndexCount { above: 1 })
+    ));
     assert!(!catalog_inputs_skipped(
         &column_skipped,
         &shape(options::Kind::TriggerRowLock)

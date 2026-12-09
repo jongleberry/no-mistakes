@@ -122,3 +122,34 @@ fn assert_type_spelling_matches(input: &str, output: &str) {
         result.conflicts
     );
 }
+
+#[test]
+fn local_composite_types_match_unqualified_generated_identities() {
+    let sql = "CREATE TABLE payload (id bigint);
+        CREATE FUNCTION echo(payload_row public.payload) RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;";
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
+    let result = supplement_from_value(
+        &state,
+        Some("public"),
+        serde_json::json!({
+            "formatVersion": 2,
+            "coverage": "complete",
+            "schema": "public",
+            "tables": {
+                "payload": {
+                    "columns": { "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 } },
+                    "indexes": {}
+                }
+            },
+            "functions": {
+                "echo(payload_row payload)": {
+                    "definition": "CREATE OR REPLACE FUNCTION public.echo(payload_row payload)\n RETURNS integer\n LANGUAGE sql\nAS $function$ SELECT 1 $function$",
+                    "returnsSet": false
+                }
+            }
+        }),
+    )
+    .unwrap();
+    assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
+}

@@ -1,4 +1,12 @@
+use super::base_table;
 use crate::statements::extract_sql_statement_facts;
+use sqlparser::ast::{Ident, ObjectName, ObjectNamePart};
+
+#[test]
+fn an_empty_table_name_is_not_a_base_table() {
+    let name = ObjectName(vec![ObjectNamePart::Identifier(Ident::new(""))]);
+    assert!(base_table(&name, &[]).is_none());
+}
 
 #[test]
 fn scalar_subquery_reads_of_lateral_outputs_keep_comparisons_uncertain() {

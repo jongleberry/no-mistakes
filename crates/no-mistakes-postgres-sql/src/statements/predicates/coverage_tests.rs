@@ -1,6 +1,4 @@
-use super::base_table;
 use crate::statements::extract_sql_statement_facts;
-use sqlparser::ast::{Ident, ObjectName, ObjectNamePart};
 
 fn has_table(sql: &str, table: &str) -> bool {
     let facts = extract_sql_statement_facts(sql);
@@ -143,12 +141,6 @@ fn mixed_proof_or_and_subquery_from_keep_pending_columns() {
     assert!(mismatched.selects[0].relations[0]
         .uncertain_unqualified_columns
         .is_empty());
-}
-
-#[test]
-fn an_empty_table_name_is_not_a_base_table() {
-    let name = ObjectName(vec![ObjectNamePart::Identifier(Ident::new(""))]);
-    assert!(base_table(&name, &[]).is_none());
 }
 
 #[test]

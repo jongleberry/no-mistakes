@@ -105,3 +105,21 @@ fn in_subquery_reads_of_lateral_outputs_keep_comparisons_uncertain() {
         .iter()
         .any(|c| c == "aid"));
 }
+
+#[test]
+fn wildcard_derived_widths_stay_opaque_before_positional_aliases() {
+    let facts = extract_sql_statement_facts(
+        "SELECT e.aid FROM events AS e(aid) CROSS JOIN LATERAL (SELECT v.*, e.aid AS copied_id FROM (VALUES (1, 2)) AS v(x, y)) AS d(x, y) WHERE aid IN (SELECT copied_id)",
+    );
+    let events = facts
+        .selects
+        .iter()
+        .flat_map(|select| &select.relations)
+        .find(|relation| relation.table == "events")
+        .expect("events");
+    assert!(!events.constrained_columns.iter().any(|c| c == "aid"));
+    assert!(events
+        .uncertain_unqualified_columns
+        .iter()
+        .any(|c| c == "aid"));
+}

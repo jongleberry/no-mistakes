@@ -24,13 +24,23 @@ fn strict_query_labels(query: &Query) -> Option<Vec<Option<String>>> {
 
 fn strict_set_labels(body: &SetExpr) -> Option<Vec<Option<String>>> {
     match body {
-        SetExpr::Select(select) => Some(
-            select
-                .projection
-                .iter()
-                .map(strict_projection_label)
-                .collect(),
-        ),
+        SetExpr::Select(select) => {
+            if select.projection.iter().any(|item| {
+                matches!(
+                    item,
+                    SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..)
+                )
+            }) {
+                return None;
+            }
+            Some(
+                select
+                    .projection
+                    .iter()
+                    .map(strict_projection_label)
+                    .collect(),
+            )
+        }
         SetExpr::Query(query) => strict_query_labels(query),
         SetExpr::SetOperation { left, .. } => strict_set_labels(left),
         SetExpr::Values(values) => {

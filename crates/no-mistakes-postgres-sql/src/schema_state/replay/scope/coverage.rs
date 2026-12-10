@@ -25,6 +25,7 @@ pub(in crate::schema_state::replay) fn mark_index_change(
     state: &mut SchemaState,
     table: &SqlQualifiedName,
     only: bool,
+    reason: &str,
     provenance: &SchemaProvenance,
 ) {
     mark_change(
@@ -32,7 +33,7 @@ pub(in crate::schema_state::replay) fn mark_index_change(
         table,
         Descendants::new(only, false),
         &[Cat::Indexes],
-        "index existence guard may read a shadowed catalog",
+        reason,
         provenance,
     );
 }

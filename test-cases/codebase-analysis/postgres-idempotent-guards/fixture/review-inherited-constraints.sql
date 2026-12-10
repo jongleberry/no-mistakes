@@ -42,3 +42,14 @@ DO $$ BEGIN
     ALTER TABLE replay_names.dropped_child ADD CONSTRAINT removed_required UNIQUE (id);
   END IF;
 END $$;
+
+CREATE TABLE replay_names.colliding_child (CONSTRAINT inherited_required CHECK (id > 0))
+  INHERITS (replay_names.optional_value, replay_names.required_value);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
+      WHERE conname = 'colliding_child_id_not_null'
+        AND conrelid = 'replay_names.colliding_child'::regclass) THEN
+    ALTER TABLE replay_names.colliding_child
+      ADD CONSTRAINT colliding_child_id_not_null UNIQUE (id);
+  END IF;
+END $$;

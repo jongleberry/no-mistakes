@@ -46,6 +46,17 @@ pub(super) fn create_index(
     };
     let conditional = index.if_not_exists || index.catalog_guard.is_some();
     if conditional && resolve::schema_name_taken(state, &key.0, &name) {
+        if index.catalog_guard.is_some()
+            && !super::guards::proven_occupied_name(state, &key.0, &name)
+        {
+            super::scope::mark_index_change(
+                state,
+                &index.table,
+                index.only,
+                "guarded index creation may reuse a name freed by an uncertain migration",
+                provenance,
+            );
+        }
         return;
     }
     let creation_order = state.allocate_index_order();

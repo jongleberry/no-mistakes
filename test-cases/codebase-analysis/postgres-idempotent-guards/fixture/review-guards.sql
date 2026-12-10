@@ -102,3 +102,37 @@ DO $$ BEGIN
   END IF;
 END $$;
 CREATE TABLE public.restored (id integer PRIMARY KEY);
+
+SET search_path TO public, pg_catalog;
+CREATE TABLE public.recreation_parent (id integer PRIMARY KEY);
+CREATE TABLE public.recreation_child (id integer);
+CREATE TABLE public.recreation_index_owner (id integer);
+CREATE INDEX recreation_index ON public.recreation_index_owner (id);
+CREATE TABLE public.recreation_index_target (id integer);
+CREATE TABLE public.qualified_recreation_target (id integer);
+DO $$ BEGIN
+  IF current_setting('migration.drop_recreation_inputs', true) = 'on' THEN
+    DROP TABLE public.recreation_child;
+    DROP TABLE public.recreation_index_owner;
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_class
+      WHERE relname = 'recreation_child' AND relnamespace = 'public'::regnamespace) THEN
+    CREATE TABLE IF NOT EXISTS public.recreation_child () INHERITS (public.recreation_parent);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes
+      WHERE indexname = 'recreation_index' AND tablename = 'recreation_index_target'
+        AND schemaname = 'public') THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS recreation_index ON public.recreation_index_target (id);
+  END IF;
+END $$;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_indexes
+      WHERE indexname = 'recreation_index' AND tablename = 'qualified_recreation_target'
+        AND schemaname = 'public') THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS recreation_index ON public.qualified_recreation_target (id);
+  END IF;
+END $$;

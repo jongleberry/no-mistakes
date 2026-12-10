@@ -189,3 +189,26 @@ fn postgres_replacement_tables_do_not_reuse_retired_possible_bindings() {
         assert!(restored.coverage.all_proven(), "{table}");
     }
 }
+
+#[test]
+fn postgres_guards_withhold_uniqueness_for_colliding_inherited_names() {
+    let state = replay_review_fixture("review-inherited-constraints.sql");
+    let table = state.relation("replay_names", "colliding_child").unwrap();
+    assert!(!table.columns[0].nullable);
+    assert!(table.check_constraints.contains_key("inherited_required"));
+    assert!(table.unique_constraints.is_empty());
+    assert!(!table.coverage.constraints.is_proven());
+}
+
+#[test]
+fn postgres_guards_keep_possible_edges_when_conditional_drops_free_names() {
+    let state = replay_review_fixture("review-guards.sql");
+    assert!(state
+        .possible_inheritance_parents()
+        .any(|(schema, table)| { schema == "public" && table == "recreation_parent" }));
+    for table in ["recreation_index_target", "qualified_recreation_target"] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(!relation.coverage.indexes.is_proven(), "{table}");
+        assert!(relation.indexes.is_empty(), "{table}");
+    }
+}

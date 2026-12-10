@@ -12,6 +12,7 @@ mod additions;
 mod copies;
 mod drop;
 mod empty;
+mod inherited_constraint_names;
 pub(super) use additions::{add_column, add_constraint};
 pub(super) use drop::{
     drop_resolved_key, drop_resolved_keys, drop_table, handle_opaque_rename,
@@ -39,13 +40,18 @@ pub(super) fn create_table(
     let shadowed_guard = create.catalog_guard == Some(CatalogGuardBinding::SearchPath)
         && (tx.unknown_path || !super::guards::bare_catalog_is_visible(state, "pg_class"));
     let conditional = create.if_not_exists || create.conditional || create.catalog_guard.is_some();
-    if (create.if_not_exists || (conditional && !shadowed_guard))
-        && resolve::schema_name_taken(state, &schema, &create.table.name)
-    {
+    let occupied = conditional && resolve::schema_name_taken(state, &schema, &create.table.name);
+    let uncertain_occupant = occupied
+        && create.catalog_guard.is_some()
+        && !super::guards::proven_occupied_name(state, &schema, &create.table.name);
+    if occupied && !uncertain_occupant && (create.if_not_exists || !shadowed_guard) {
         record_same_name_replacement(state, &key, create);
         return;
     }
-    if shadowed_guard || (conditional && state.possible_tables.contains_key(&key)) {
+    if shadowed_guard
+        || uncertain_occupant
+        || (conditional && state.possible_tables.contains_key(&key))
+    {
         let target = crate::schema_state::SqlQualifiedName {
             schema: Some(schema),
             name: create.table.name.clone(),
@@ -144,6 +150,7 @@ pub(super) fn create_table(
             relation.mark_unknown(category, reason, provenance);
         }
     }
+    inherited_constraint_names::clear_collisions(state.relations.get_mut(&key).expect("new table"));
     if create.on_commit_drop {
         if tx.is_active() {
             tx.record_commit_drop(key, provenance.clone());

@@ -24,16 +24,34 @@ pub(super) fn skip_event(
             let native_noop = index.if_not_exists
                 && resolve::relation_key(state, &index.table)
                     .zip(index.name.as_ref())
-                    .is_some_and(|(key, name)| {
-                        resolve::schema_name_taken(state, &key.0, &name.name)
-                    });
+                    .is_some_and(|(key, name)| proven_occupied_name(state, &key.0, &name.name));
             if !native_noop {
-                scope::mark_index_change(state, &index.table, index.only, provenance);
+                scope::mark_index_change(
+                    state,
+                    &index.table,
+                    index.only,
+                    "index existence guard may read a shadowed catalog",
+                    provenance,
+                );
             }
             true
         }
         _ => false,
     }
+}
+
+pub(super) fn proven_occupied_name(state: &SchemaState, schema: &str, name: &str) -> bool {
+    let key = (schema.to_owned(), name.to_owned());
+    if state.relations.get(&key).is_some_and(|relation| {
+        relation.coverage.columns.is_proven() || relation.coverage.partitions.is_proven()
+    }) {
+        return true;
+    }
+    state.relations.iter().any(|((owner, _), relation)| {
+        owner == schema
+            && relation.coverage.indexes.is_proven()
+            && relation.indexes.get(name).is_some_and(|index| index.proven)
+    })
 }
 
 pub(super) fn constraint_missing(

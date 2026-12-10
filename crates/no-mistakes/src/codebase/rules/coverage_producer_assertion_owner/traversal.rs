@@ -1,8 +1,7 @@
 use super::*;
-use std::collections::{BTreeSet, VecDeque};
 #[path = "forwarded_traversal.rs"]
 mod forwarded;
-use forwarded::{Entry, Frontier, Targets, Visit};
+use forwarded::{Entry, Frontier, RequiredFrontier, Targets, Visit};
 pub(super) use uncertainty::Outcome;
 struct Context<'a, 'f> {
     options: &'a Options,
@@ -33,14 +32,14 @@ pub(super) fn analyze<'f>(
         table_paths,
     };
     let mut remaining = options.max_nodes.unwrap_or(10000) - 1;
-    let mut required = VecDeque::new();
+    let mut required = RequiredFrontier::default();
     let root = Visit {
         node: root.clone(),
         depth: 0,
         entry: Entry::root(&[]),
     };
     let mut out = walk(&cx, sites, root, &mut remaining, &mut required);
-    while let Some(visit) = required.pop_front() {
+    while let Some(visit) = required.pop(options, &mut remaining, &mut out) {
         let member = visit.node.clone();
         let proof = walk(&cx, sites, visit, &mut remaining, &mut required);
         if !proof.assertion {
@@ -61,7 +60,7 @@ fn walk<'a>(
     sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
     visit: Visit<'a>,
     remaining: &mut usize,
-    required: &mut VecDeque<Visit<'a>>,
+    required: &mut RequiredFrontier<'a>,
 ) -> Outcome {
     let mut out = Outcome::default();
     let mut frontier = Frontier::new(visit);
@@ -114,7 +113,9 @@ fn visit_node<'a>(
                 out,
             );
         } else {
-            if projection.is_some() { targets.retain_proven_targets(site); }
+            if projection.is_some() {
+                targets.retain_proven_targets(site);
+            }
             visit_site(cx, scope, (site, false), (&mut targets, &mut live_fs), out);
         }
     }
@@ -167,9 +168,7 @@ fn visit_site<'a>(
             targets.add(target, entry.for_call(cx.graph, site));
         }
     }
-    // External calls are opaque boundaries unless explicitly modeled. Node `fs`
-    // is modeled I/O; known globals remain syntactically classified, while
-    // dynamic targets abstain.
+    // External calls remain opaque unless an ownership model or a built-in applies.
     if let Some(callbacks) = builtins::classify(site, node_sites, cx.calls, cx.facts) {
         for callback in callbacks.executed {
             visit_site(

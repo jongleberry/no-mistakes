@@ -70,8 +70,11 @@ pub(crate) fn check(
         }
         sites.entry(caller).or_default().push(site);
     }
-    let table_paths = table_paths::executable_dependents(graph, facts, &sites, table_roots)?;
     let call_index = builtins::CallIndex::new(&sites, facts);
+    let table_paths = table_paths::executable_dependents(graph, facts, table_roots, |caller| {
+        let occurrences = sites.get(caller).map_or(&[][..], Vec::as_slice);
+        table_paths::executable_targets(facts, occurrences, &call_index)
+    })?;
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;

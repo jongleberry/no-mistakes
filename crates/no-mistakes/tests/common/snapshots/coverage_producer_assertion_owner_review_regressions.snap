@@ -40,7 +40,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "coverage-producer-assertion-owner",
           "file": "initializer-broken-source.mts",
-          "message": "source failure in initializer-broken-source.mts: parsing initializer-broken-source.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 22, end: 23 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "source failure in initializer-broken-source.mts"
         }
       ],
       "integration": [],
@@ -186,6 +186,58 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function factoryTable(key: keyof typeof factories) {",
           "target": "factoryTable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "review-table-proofs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "detail": "maxDepth=4; last module review-table-proofs.mts#invoke",
+              "file": "review-table-proofs.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "review-table-proofs.mts",
+          "line": 75,
+          "message": "unanalyzable coverage producer: traversal limit maxDepth=4; last module review-table-proofs.mts#invoke; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-table-proofs.mts#tooDeepMemberProof",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function tooDeepMemberProof() {",
+          "target": "tooDeepMemberProof"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module review-table-proofs.mts#boundedTimerTable",
+              "file": "review-table-proofs.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "review-table-proofs.mts",
+          "line": 46,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module review-table-proofs.mts#boundedTimerTable; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-table-proofs.mts#boundedTimerTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundedTimerTable() {",
+          "target": "boundedTimerTable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-table-proofs.mts",
+          "line": 36,
+          "message": "runner table members have no reachable assertion owner (runner-factory.mts#runWithDefault); call an assertion-bearing helper from each member: review-table-proofs.mts#reboundFactoryRunner",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function reboundFactoryRunner() {",
+          "target": "reboundFactoryRunner"
         }
       ],
       "warnings": []

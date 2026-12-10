@@ -1,0 +1,32 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 6
+      producers: [{ file: review-table-proofs.mts, symbol: equivalentMemberProofs }]
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: review-table-proofs.mts, symbol: negativeConstantKey }
+        - { file: review-table-proofs.mts, symbol: reboundFactoryRunner }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 1
+      producers:
+        - { file: review-table-proofs.mts, symbol: boundedTimerTable }
+        - { file: review-table-proofs.mts, symbol: boundedDeadFanout }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 4
+      producers:
+        - { file: review-table-proofs.mts, symbol: shallowerMemberProof }
+        - { file: review-table-proofs.mts, symbol: tooDeepMemberProof }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

@@ -84,6 +84,14 @@ fn fixed_runner_key(expression: &Expression<'_>) -> Option<String> {
     match expression.get_inner_expression() {
         Expression::StringLiteral(key) => Some(crate::ast::js_literal(key).into_owned()),
         Expression::NumericLiteral(key) => Some(key.value.to_js_string()),
+        Expression::UnaryExpression(unary)
+            if unary.operator == oxc_ast::ast::UnaryOperator::UnaryNegation =>
+        {
+            let Expression::NumericLiteral(key) = unary.argument.get_inner_expression() else {
+                return None;
+            };
+            Some((-key.value).to_js_string())
+        }
         _ => None,
     }
 }

@@ -23,7 +23,7 @@ impl ValueFlowResolution<'_, '_> {
         let callee = self.value(caller, &call.callee);
         self.default_origins = origins;
         let index = {
-            match bound_argument(preset_arguments(&callee), index) {
+            match bound_argument(&callee, index) {
                 BoundArgument::Known(file, argument) => {
                     return Some(evaluate(self, file, None, argument));
                 }
@@ -40,23 +40,23 @@ impl ValueFlowResolution<'_, '_> {
     }
 }
 
-pub(super) fn preset_arguments(mut value: &FlowValue) -> &[BoundArguments] {
-    loop {
-        match value.executor() {
-            FlowValue::Returned { executor, .. } => value = executor,
-            FlowValue::Bound { arguments, .. } => return arguments,
-            _ => return &[],
-        }
-    }
-}
-
 pub(super) enum BoundArgument<'a> {
     Known(&'a std::path::Path, &'a ValueExpression),
     Unknown,
     Written(usize),
 }
 
-pub(super) fn bound_argument(arguments: &[BoundArguments], mut index: usize) -> BoundArgument<'_> {
+pub(super) fn bound_argument(value: &FlowValue, index: usize) -> BoundArgument<'_> {
+    let (target, arguments) = match value.executor() {
+        FlowValue::Returned { executor, .. } => return bound_argument(executor, index),
+        FlowValue::Bound { target, arguments } => (target, arguments),
+        _ => return BoundArgument::Written(index),
+    };
+    // Earlier binds supply the leading arguments, even across a factory return.
+    let mut index = match bound_argument(target, index) {
+        BoundArgument::Written(index) => index,
+        preset => return preset,
+    };
     for bound in arguments {
         if bound.spread_at.is_some_and(|spread| index >= spread) {
             return BoundArgument::Unknown;

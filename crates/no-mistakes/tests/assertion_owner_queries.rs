@@ -208,7 +208,7 @@ fn assertion_owner_mixed_queries_stop_at_discarded_generators() {
 fn assertion_owner_review_regressions_check_json_snapshot() {
     let root = forwarded_fixture();
     let failure = root.with_file_name("source-failure");
-    crate::check_json_snapshot::assert_saved_fixture(
+    crate::check_json_snapshot::assert_saved_fixture_checked(
         "coverage_producer_assertion_owner_review_regressions",
         &[
             (
@@ -226,6 +226,21 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
                 failure.clone(),
                 failure.join("initializer-source-failure.yml"),
             ),
+            (
+                "review-table-proofs",
+                root.clone(),
+                root.join("review-table-proofs.yml"),
+            ),
         ],
+        &[],
+        false,
+        &[],
+        &mut |document| {
+            let message =
+                &mut document["initializer-source-failure"]["report"]["incomplete"][0]["message"];
+            let (prefix, detail) = message.as_str().unwrap().split_once(": ").unwrap();
+            assert!(!detail.is_empty());
+            *message = serde_json::Value::String(prefix.to_owned());
+        },
     );
 }

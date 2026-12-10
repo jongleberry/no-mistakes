@@ -1,8 +1,12 @@
 use super::*;
 use crate::codebase::dependencies::graph::ForwardedAssertionSite;
+use std::collections::{BTreeSet, VecDeque};
 #[path = "forwarded_entries.rs"]
 mod entries;
-pub(super) use entries::{Entry, handle_conditional_dispatch};
+pub(super) use entries::{handle_conditional_dispatch, Entry};
+#[path = "required_frontier.rs"]
+mod required_frontier;
+pub(super) use required_frontier::RequiredFrontier;
 
 #[derive(Default)]
 pub(super) struct Targets<'a> {
@@ -94,7 +98,7 @@ impl<'a> Frontier<'a> {
         cx: &Context<'_, '_>,
         (node, depth): (&NodeId, usize),
         targets: Targets<'a>,
-        (required, remaining): (&mut VecDeque<Visit<'a>>, &mut usize),
+        (required, remaining): (&mut RequiredFrontier<'a>, &mut usize),
         out: &mut Outcome,
     ) {
         let max_depth = cx.options.max_depth.unwrap_or(64);
@@ -112,15 +116,17 @@ impl<'a> Frontier<'a> {
         );
         for target in &reachable {
             for projections in members.remove(target).into_iter().flatten() {
-                if admit(node, depth, (max_depth, max_nodes), remaining, out) {
-                    required.push_back(Visit {
+                required.enqueue(
+                    Visit {
                         node: target.clone(),
                         depth: depth + 1,
                         entry: Entry::root(projections),
-                    });
-                } else {
-                    out.unresolved_members = true;
-                }
+                    },
+                    node,
+                    (max_depth, max_nodes),
+                    remaining,
+                    out,
+                );
             }
             for entry in ordinary.remove(target).into_iter().flatten() {
                 let key = (target.clone(), entry.key());
@@ -128,7 +134,8 @@ impl<'a> Frontier<'a> {
                     continue;
                 }
                 if !admit(node, depth, (max_depth, max_nodes), remaining, out) {
-                    out.unresolved_members |= entry.has_required_members() || cx.table_paths.contains(target);
+                    out.unresolved_members |=
+                        entry.has_required_members() || cx.table_paths.contains(target);
                     continue;
                 }
                 self.seen.insert(key);

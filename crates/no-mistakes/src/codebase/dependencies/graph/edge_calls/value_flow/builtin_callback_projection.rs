@@ -110,6 +110,6 @@ pub(in super::super) fn project_builtin_callbacks(
             ));
         }
     }
-    pass.assertion_sites.sites = sites;
+    pass.assertion_sites.sites.extend(sites);
     project_forwarded_callbacks(inputs, facts, resolver, &owner_indexes, pass);
 }

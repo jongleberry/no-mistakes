@@ -4,6 +4,35 @@ impl DepGraph {
     }
 }
 
+impl ResolvedCallSite {
+    fn unresolved_inline_getter(
+        path: &Path,
+        call: &crate::codebase::dependencies::extract::UnknownCall,
+    ) -> Self {
+        Self {
+            file: path.to_path_buf(),
+            caller: call.caller.clone(),
+            caller_id: call.caller_id,
+            line: call.line,
+            offset: call.offset,
+            invocation: call.invocation,
+            source_callee: Self::INLINE_GETTER.to_string(),
+            target: ResolvedCallTarget::Unknown,
+            alternatives: Vec::new(),
+            returned_from: Vec::new(),
+            typed_from: Vec::new(),
+            returned_member_from: Vec::new(),
+            target_node: None,
+        }
+    }
+
+    const INLINE_GETTER: &str = "<inline getter>";
+
+    pub(crate) fn is_unresolved_inline_getter(&self) -> bool {
+        self.invocation == InvocationKind::Get && self.source_callee == Self::INLINE_GETTER
+    }
+}
+
 #[derive(Default)]
 struct AssertionCallSites {
     sites: Vec<ResolvedCallSite>,

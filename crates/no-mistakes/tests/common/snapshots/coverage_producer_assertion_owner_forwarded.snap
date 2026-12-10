@@ -366,6 +366,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 182,
+              "sourceLine": "return ({ get [0]() { assert.equal(1, 1); return 1 } })[0]"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 181,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:182 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#readInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function readInlineGetter() {",
+          "target": "readInlineGetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 194,
+              "sourceLine": "return ({ get [0]() { assert.equal(1, 1); return 1 } })[key]"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 193,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:194 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#readDynamicInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function readDynamicInlineGetter(key: number) {",
+          "target": "readDynamicInlineGetter"
+        },
+        {
+          "causes": [
+            {
               "callee": "callback",
               "detail": "callee target is unknown",
               "file": "boundaries.mts",
@@ -502,6 +538,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function uninvokedComputedDefault() { uninvokedComputedMethod(scenario) }",
           "target": "uninvokedComputedDefault"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 185,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#skipInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function skipInlineGetter() {",
+          "target": "skipInlineGetter"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 189,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#overwriteInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function overwriteInlineGetter() {",
+          "target": "overwriteInlineGetter"
         },
         {
           "file": "final-review.mts",

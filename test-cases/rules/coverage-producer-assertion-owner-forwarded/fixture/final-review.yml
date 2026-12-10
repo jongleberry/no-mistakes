@@ -17,6 +17,10 @@ rules:
         - { file: boundaries.mts, symbol: explicitInitializerOverride }
         - { file: boundaries.mts, symbol: uninvokedComputedDefault }
         - { file: boundaries.mts, symbol: evaluatedComputedKey }
+        - { file: boundaries.mts, symbol: readInlineGetter }
+        - { file: boundaries.mts, symbol: skipInlineGetter }
+        - { file: boundaries.mts, symbol: overwriteInlineGetter }
+        - { file: boundaries.mts, symbol: readDynamicInlineGetter }
         - { file: final-review.mts, symbol: withContract }
         - { file: final-review.mts, symbol: unknownDispatch }
         - { file: final-review.mts, symbol: knownConstructor }

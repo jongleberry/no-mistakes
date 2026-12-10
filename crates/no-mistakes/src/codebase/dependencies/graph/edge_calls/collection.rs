@@ -65,6 +65,10 @@ fn collect_call_edges_for_core(
                     output.sites.push(site);
                 }
                 output.sites.extend(resolution.unknown_sites(file));
+                if plan.assertion_owners {
+                    output.assertion_sites.sites.extend(file.value_flow.inline_getter_reads.iter()
+                        .map(|call| ResolvedCallSite::unresolved_inline_getter(path, call)));
+                }
             } else if plan.extends && namespaces_in_repo {
                 // No call edge is wanted, but a construction that cannot be
                 // followed into a namespace still keeps its classes quiet.

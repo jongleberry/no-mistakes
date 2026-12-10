@@ -16,6 +16,7 @@ fn visit_computed_member_expression_with_getters<'a>(
     collector: &mut ImportCollector,
     member: &ComputedMemberExpression<'a>,
 ) {
+    record_inline_computed_getter_read(collector, member);
     let property = if let Expression::StringLiteral(property) =
         crate::syntax_helpers::unwrap_ts_wrappers(&member.expression)
     {

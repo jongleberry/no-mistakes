@@ -33,6 +33,7 @@ fn merge_call_passes(parts: Vec<CallPass>) -> CallPass {
         all.modules.extend(part.modules);
         all.edges.extend(part.edges);
         all.sites.extend(part.sites);
+        all.assertion_sites.sites.extend(part.assertion_sites.sites);
         all.opaque_external_members.extend(part.opaque_external_members);
         all.call_prerequisites.extend(part.call_prerequisites);
         all.replacement_files.extend(part.replacement_files);

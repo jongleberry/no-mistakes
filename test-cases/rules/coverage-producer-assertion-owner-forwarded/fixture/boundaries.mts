@@ -177,3 +177,19 @@ export function uninvokedComputedDefault() { uninvokedComputedMethod(scenario) }
 function computedKeyProof() { assert.equal(1, 1); return 'method' }
 function createComputedMethod(callback: () => string) { void ({ [callback()]() {} }) }
 export function evaluatedComputedKey() { createComputedMethod(computedKeyProof) }
+
+export function readInlineGetter() {
+  return ({ get [0]() { assert.equal(1, 1); return 1 } })[0]
+}
+
+export function skipInlineGetter() {
+  return ({ get [0]() { assert.equal(1, 1); return 1 }, 1: false })[1]
+}
+
+export function overwriteInlineGetter() {
+  return ({ get [0]() { assert.equal(1, 1); return 1 }, [0]: false })['0']
+}
+
+export function readDynamicInlineGetter(key: number) {
+  return ({ get [0]() { assert.equal(1, 1); return 1 } })[key]
+}

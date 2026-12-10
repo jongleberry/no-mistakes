@@ -1,3 +1,51 @@
+fn record_inline_computed_getter_read(
+    collector: &mut ImportCollector,
+    member: &ComputedMemberExpression<'_>,
+) {
+    use crate::{ast, syntax_helpers::unwrap_ts_wrappers};
+    if !collector.collect_call_eligibility {
+        return;
+    }
+    let Expression::ObjectExpression(object) = unwrap_ts_wrappers(&member.object) else {
+        return;
+    };
+    let name = match unwrap_ts_wrappers(&member.expression) {
+        Expression::StringLiteral(key) => Some(ast::js_literal(key)),
+        Expression::NumericLiteral(key) => Some(key.value.to_string().into()),
+        _ => None,
+    };
+    // Inline getter bodies have no modeled receiver. Keep uncertainty at
+    // the read, where the getter can execute, rather than at its definition.
+    if could_read_inline_getter(object, name.as_deref()) {
+        collector.value_flow.inline_getter_reads.push(UnknownCall {
+            caller: collector.current_function(),
+            caller_id: collector.current_function_id(),
+            line: import_line_at(&collector.line_starts, member.span.start as usize),
+            offset: member.span.start,
+            invocation: InvocationKind::Get,
+        });
+    }
+}
+
+fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -> bool {
+    use crate::ast::property_key_name;
+    object.properties.iter().rev().find_map(|property| {
+        let (key, getter) = match property {
+            ObjectPropertyKind::ObjectProperty(property) => (&property.key, false),
+            // A setter preserves a previously declared getter for the same key.
+            ObjectPropertyKind::MethodProperty(method) if method.kind != ObjectMethodKind::Set => {
+                (&method.key, method.kind == ObjectMethodKind::Get)
+            }
+            _ => return None,
+        };
+        match name.zip(property_key_name(key).as_deref()) {
+            Some((read, key)) if read == key => Some(getter),
+            None if getter => Some(true),
+            _ => None,
+        }
+    }).unwrap_or(false)
+}
+
 fn record_object_getter_read(
     collector: &mut ImportCollector,
     member: &StaticMemberExpression<'_>,

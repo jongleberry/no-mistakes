@@ -25,7 +25,6 @@ pub struct SqlSchemaEvent {
     pub source_order: Vec<usize>,
     pub kind: SqlSchemaEventKind,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaEventKind {
     Auxiliary(Box<auxiliary::SqlSchemaAuxiliaryEvent>),
@@ -158,6 +157,7 @@ pub enum SqlSchemaEventKind {
         reason: String,
         table_presence: OpaqueTablePresence,
     },
+    ConditionalDropIndex(SqlQualifiedName),
     OpaqueIndex {
         name: SqlQualifiedName,
         reason: String,

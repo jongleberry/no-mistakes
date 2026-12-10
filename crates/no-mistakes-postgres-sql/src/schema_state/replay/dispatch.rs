@@ -179,6 +179,9 @@ pub(super) fn apply_object_event(
                 resolve::poison_all_defined(state, categories, reason, provenance);
             }
         }
+        Kind::ConditionalDropIndex(name) => {
+            indexes_sequences::conditional_drop_index(state, name, provenance)
+        }
         Kind::OpaqueIndex { name, reason } => {
             indexes_sequences::opaque_index(state, name, reason, provenance)
         }

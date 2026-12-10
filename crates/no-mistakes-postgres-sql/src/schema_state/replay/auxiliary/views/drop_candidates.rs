@@ -66,3 +66,27 @@ pub(super) fn retire_possible_qualified_view(
         state.retain_opaque_statements(|gap| gap.target.as_ref() != Some(&key));
     }
 }
+
+pub(super) fn retire_replaced_view_definition(
+    state: &mut SchemaState,
+    create: &crate::schema_state::SqlSchemaCreateView,
+    key: &(String, String),
+) {
+    use crate::schema_state::SchemaCoverageCategory as Cat;
+
+    if create.replace
+        && create.name.schema.is_some()
+        && state.possible_creation_kinds.get(key).map(Vec::as_slice)
+            == Some(&[SchemaRelationKind::View])
+        && state.possible_tables.remove(key).is_some()
+    {
+        state.possible_creation_kinds.remove(key);
+        state.retain_opaque_statements(|gap| {
+            gap.target.as_ref() != Some(key)
+                || gap
+                    .categories
+                    .iter()
+                    .any(|cat| !matches!(cat, Cat::Columns | Cat::Indexes))
+        });
+    }
+}

@@ -27,6 +27,25 @@ pub(in crate::schema_state::replay) fn opaque_index(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
+    let owner = index_owner(state, name).map(|(schema, name)| SqlQualifiedName {
+        schema: Some(schema),
+        name,
+    });
+    resolve::apply_opaque(
+        state,
+        owner.as_ref(),
+        &[SchemaCoverageCategory::Indexes],
+        reason,
+        provenance,
+    );
+}
+
+pub(in crate::schema_state::replay) fn conditional_drop_index(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    provenance: &SchemaProvenance,
+) {
+    let reason = "conditional DROP INDEX may execute";
     if let Some(owner) = index_owner(state, name).filter(|key| {
         let relation = &state.relations[key];
         relation.kind == crate::schema_state::SchemaRelationKind::Table
@@ -45,6 +64,35 @@ pub(in crate::schema_state::replay) fn opaque_index(
     } else {
         resolve::poison_all_defined(state, &SchemaCoverageCategory::ALL, reason, provenance);
     }
+}
+
+pub(super) fn mark_uncertain_drop(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    owner: Option<&(String, String)>,
+    cascade: bool,
+    provenance: &SchemaProvenance,
+) -> bool {
+    if name.schema.is_some()
+        || !owner.is_some_and(|key| !state.relations[key].indexes[&name.name].proven)
+    {
+        return false;
+    }
+    let categories: &[SchemaCoverageCategory] = if cascade {
+        &[
+            SchemaCoverageCategory::Indexes,
+            SchemaCoverageCategory::Constraints,
+        ]
+    } else {
+        &[SchemaCoverageCategory::Indexes]
+    };
+    resolve::poison_all_defined(
+        state,
+        categories,
+        "DROP INDEX may reach a later search-path binding",
+        provenance,
+    );
+    true
 }
 
 fn unshadowed_index_name(state: &SchemaState, name: &SqlQualifiedName, owner: &str) -> bool {

@@ -44,6 +44,7 @@ pub enum SqlSchemaAuxiliaryEvent {
         if_exists: bool,
         cascade: bool,
         conditional: bool,
+        handler_free: bool,
     },
     CreateEnum {
         name: SqlQualifiedName,

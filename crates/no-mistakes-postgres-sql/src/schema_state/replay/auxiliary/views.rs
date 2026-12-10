@@ -29,7 +29,6 @@ pub(in crate::schema_state::replay::auxiliary) use skipped::{
 };
 
 type RelationKey = (String, String);
-
 pub(in crate::schema_state::replay) fn create(
     state: &mut SchemaState,
     create: &SqlSchemaCreateView,
@@ -101,6 +100,7 @@ pub(in crate::schema_state::replay) fn create(
         coverage.triggers.clone_from(&old.coverage.triggers);
     }
     coverage.mark_unknown(Cat::Columns, "view output types require query analysis", at);
+    drop_candidates::retire_replaced_view_definition(state, create, &key);
     state.relations.insert(
         key,
         SchemaRelation {
@@ -165,10 +165,10 @@ pub(in crate::schema_state::replay) fn drop(
     if_exists: bool,
     cascade: bool,
     at: &SchemaProvenance,
-    top_level: bool,
+    can_retire_possible_binding: bool,
 ) {
     let kind = view_kind(materialized);
-    if top_level && !cascade {
+    if can_retire_possible_binding && !cascade {
         drop_candidates::retire_possible_qualified_view(state, name, kind);
     }
     if name.schema.is_none() && drop_candidates::mark_ambiguous_drop(state, name, kind, cascade, at)

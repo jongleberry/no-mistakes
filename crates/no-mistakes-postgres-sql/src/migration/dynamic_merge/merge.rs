@@ -113,9 +113,19 @@ pub(super) fn scope_nested(
             conditional::record_uncertainty(&mut facts.schema_events);
         }
     }
-    if source.rollbackable {
-        for event in &mut facts.schema_events {
+    for event in &mut facts.schema_events {
+        if source.rollbackable {
             conditional::record_possible_partition_rollback(event);
+        }
+        use crate::schema_state::{
+            SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEventKind as Kind,
+        };
+        if let Kind::Auxiliary(auxiliary) = &mut event.kind {
+            if let Auxiliary::DropView { handler_free, .. } = auxiliary.as_mut() {
+                *handler_free = source.executed
+                    && source.handler_free
+                    && (event.source_order.len() == 1 || *handler_free);
+            }
         }
     }
     if let Some(ddl) = &mut facts.ddl_projection {

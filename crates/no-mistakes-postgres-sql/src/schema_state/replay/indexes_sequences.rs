@@ -7,7 +7,7 @@ use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind};
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
-pub(super) use index_names::{index_owner, opaque_index};
+pub(super) use index_names::{conditional_drop_index, index_owner, opaque_index};
 pub(super) use sequence_names::has_uncertain_sequence_names;
 
 pub(super) fn create_index(
@@ -156,6 +156,9 @@ pub(super) fn drop_index(
         None => resolve::effective_search_path(state),
     };
     let dropped_owner = index_owner(state, name);
+    if index_names::mark_uncertain_drop(state, name, dropped_owner.as_ref(), cascade, provenance) {
+        return;
+    }
     if let Some(owner) = &dropped_owner {
         state
             .relations

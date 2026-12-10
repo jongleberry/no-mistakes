@@ -4,7 +4,6 @@ use crate::schema_state::{
 };
 use sqlparser::ast::CommentObject;
 use std::collections::{BTreeMap, BTreeSet};
-
 mod named;
 pub(super) use named::{enum_key, type_uses_search_path};
 mod relations;
@@ -72,6 +71,7 @@ pub(super) fn apply(
             materialized,
             if_exists,
             cascade,
+            handler_free,
             ..
         } => {
             views::drop(
@@ -81,7 +81,7 @@ pub(super) fn apply(
                 *if_exists,
                 *cascade,
                 at,
-                top_level,
+                top_level || *handler_free,
             );
         }
         Event::ConditionalEnumMutation { .. } | Event::ConditionalRoutineMutation { .. } => {

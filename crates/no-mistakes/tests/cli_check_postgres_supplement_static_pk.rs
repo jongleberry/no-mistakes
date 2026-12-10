@@ -219,7 +219,9 @@ fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
         "final-partition-drop",
         "final-search-path-drop",
         "final-variable-guard",
+        "final-view-drop-do",
         "final-view-rename",
+        "final-view-replacement",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
     let result = super::check_json_snapshot::assert_saved_fixture_report(
@@ -229,10 +231,11 @@ fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
         &[],
     );
     for (case, _, _) in cases {
-        let target = if case == "final-search-path-drop" {
-            "table:items"
-        } else {
-            "table:readers"
+        let target = match case {
+            "final-search-path-drop" => "table:items",
+            "final-view-drop-do" => "table:reader_view",
+            "final-view-replacement" => "view:renamed_readers",
+            _ => "table:readers",
         };
         let findings = result[case]["report"]["rules"]
             .as_array()

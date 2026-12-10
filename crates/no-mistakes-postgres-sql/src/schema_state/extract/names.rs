@@ -1,6 +1,30 @@
 use crate::idents::ident_key;
-use crate::schema_state::events::SqlQualifiedName;
-use sqlparser::ast::ObjectName;
+use crate::schema_state::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
+use sqlparser::ast::{ObjectName, SchemaName};
+
+pub(super) fn record_schema_creation(
+    schema: &SchemaName,
+    line: usize,
+    source_order: Vec<usize>,
+    out: &mut Vec<SqlSchemaEvent>,
+) {
+    let name = match schema {
+        SchemaName::Simple(name) | SchemaName::NamedAuthorization(name, _) => {
+            let [part] = name.0.as_slice() else { return };
+            let Some(ident) = part.as_ident() else { return };
+            ident_key(ident)
+        }
+        SchemaName::UnnamedAuthorization(_) => return,
+    };
+    out.push(SqlSchemaEvent::at(
+        line,
+        source_order,
+        SqlSchemaEventKind::CreateSchema {
+            name,
+            conditional: false,
+        },
+    ));
+}
 
 pub(in crate::schema_state) fn ident_parts(name: &ObjectName) -> Vec<String> {
     name.0

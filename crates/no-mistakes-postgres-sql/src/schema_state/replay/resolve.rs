@@ -16,8 +16,11 @@ pub(super) fn apply_unanalyzable(
     file: &str,
     stmt: &SqlUnanalyzableStatement,
 ) {
-    let Some(categories) = unanalyzable_categories(stmt) else {
-        return;
+    let routine_drop = drops_routine_inventory(stmt);
+    let categories = match unanalyzable_categories(stmt) {
+        Some(categories) => categories,
+        None if routine_drop => Vec::new(),
+        None => return,
     };
     if categories.contains(&SchemaCoverageCategory::Columns) && !stmt.preserves_table_presence {
         state.has_unmodeled_temp_tables = true;
@@ -26,6 +29,9 @@ pub(super) fn apply_unanalyzable(
     let provenance = SchemaProvenance::new(file, stmt.line);
     let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
     poison_all_defined(state, &categories, &reason, &provenance);
+    if routine_drop {
+        super::auxiliary::record_routine_inventory_drop(state);
+    }
 }
 
 pub(super) fn apply_opaque(

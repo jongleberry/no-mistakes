@@ -8,6 +8,22 @@ fn coverage_scoping_root() -> PathBuf {
 }
 
 #[test]
+fn postgres_routine_drop_scope_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope");
+    let cases = [
+        ("later-schema", "later-schema", "check.yml"),
+        ("existing-schema", "existing-schema", "check.yml"),
+        ("mixed-rules", "existing-schema", "mixed-rules.yml"),
+    ]
+    .map(|(name, case, config)| {
+        let fixture = root.join(case);
+        (name, fixture.clone(), fixture.join(config))
+    });
+    assert_saved_fixture("postgres_routine_drop_scope", &cases);
+}
+
+#[test]
 fn postgres_supplement_preserves_multischema_tables_when_catalog_schema_is_narrower() {
     let root = coverage_scoping_root();
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))

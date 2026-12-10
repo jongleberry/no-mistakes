@@ -1,0 +1,78 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "existing-schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_version(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_version(`"
+      ]
+    }
+  },
+  "later-schema": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "strict-existing-schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 4,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE IF EXISTS app.legacy() RESTRICT;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "replay.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_version(`. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE IF EXISTS app.old_version();",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "strict-later-schema": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

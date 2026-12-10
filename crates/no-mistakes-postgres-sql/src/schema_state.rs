@@ -59,6 +59,11 @@ pub struct SchemaState {
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     opaque_routine_statements: BTreeMap<usize, OpaqueRoutineScope>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_routine_inventory_drop: Option<usize>,
+    /// For each proven new schema, the last routine drop before it was created.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    routine_schema_start: BTreeMap<String, usize>,
     #[doc(hidden)]
     #[serde(default)]
     pub next_index_order: usize,
@@ -72,9 +77,10 @@ impl SchemaState {
     /// Whether a routine statement leaves unresolved evidence in the selected schema.
     /// Returns `None` for statements without a dedicated routine scope.
     pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {
-        self.opaque_routine_statements
-            .get(&index)
-            .map(|scope| scope.applies(&self.functions, schema))
+        self.opaque_routine_statements.get(&index).map(|scope| {
+            let schema_start = schema.and_then(|schema| self.routine_schema_start.get(schema));
+            scope.applies(&self.functions, schema, schema_start.copied())
+        })
     }
 
     fn allocate_index_order(&mut self) -> usize {

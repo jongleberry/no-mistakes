@@ -9,6 +9,11 @@ pub(super) fn apply(
     known_path: bool,
     at: &SchemaProvenance,
 ) {
+    if let Some(schema) = &new.schema {
+        if target.name.schema.as_ref() != Some(schema) {
+            state.routine_schema_start.remove(schema);
+        }
+    }
     let keys = uncertain::routine_targets(state, target, false, known_path);
     let exact = known_path
         && !conditional

@@ -62,6 +62,12 @@ fn record_inner(
         return;
     }
     match statement {
+        Statement::CreateSchema {
+            schema_name,
+            if_not_exists: false,
+            or_replace: false,
+            ..
+        } => names::record_schema_creation(schema_name, line, source_order, out),
         Statement::StartTransaction { .. } => out.push(SqlSchemaEvent::at(
             line,
             source_order,

@@ -109,6 +109,14 @@ fn apply_event<'a>(
         return;
     }
     match &event.kind {
+        Kind::CreateSchema {
+            name,
+            conditional: false,
+        } => {
+            if let Some(order) = state.last_routine_inventory_drop {
+                state.routine_schema_start.insert(name.clone(), order);
+            }
+        }
         Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),

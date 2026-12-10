@@ -24,6 +24,19 @@ pub(super) fn unanalyzable_categories(
     ))
 }
 
+/// Whether a recognized unsupported statement can change which routines exist.
+pub(super) fn drops_routine_inventory(stmt: &SqlUnanalyzableStatement) -> bool {
+    if !stmt.valid_unsupported {
+        return false;
+    }
+    let mut words = stmt.head.split_whitespace();
+    let (Some(first), Some(second)) = (words.next(), words.next()) else {
+        return false;
+    };
+    first.eq_ignore_ascii_case("DROP")
+        && (second.eq_ignore_ascii_case("OWNED") || second.eq_ignore_ascii_case("ROUTINE"))
+}
+
 fn unsupported_ddl_categories(
     head: (&str, Option<&str>, Option<&str>),
 ) -> Option<Vec<SchemaCoverageCategory>> {

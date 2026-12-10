@@ -50,6 +50,7 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             | Kind::OpaqueIndex { .. }
             | Kind::UnknownSearchPath { .. } => {}
             Kind::DiscardTemp { conditional } => *conditional = true,
+            Kind::CreateSchema { conditional, .. } => *conditional = true,
             Kind::SearchPath { local, .. } => {
                 event.kind = Kind::UnknownSearchPath {
                     local: Some(*local),

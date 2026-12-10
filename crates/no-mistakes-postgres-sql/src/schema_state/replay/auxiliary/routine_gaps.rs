@@ -40,6 +40,12 @@ pub(super) fn opaque_routine_scope(
     })
 }
 
+pub(in crate::schema_state::replay) fn record_routine_inventory_drop(state: &mut SchemaState) {
+    let order = state.last_routine_inventory_drop.unwrap_or_default() + 1;
+    state.last_routine_inventory_drop = Some(order);
+    record_scope(state, Some(OpaqueRoutineScope::InventoryDrop(order)));
+}
+
 pub(super) fn record_scope(state: &mut SchemaState, scope: Option<OpaqueRoutineScope>) {
     if let Some(scope) = scope {
         state

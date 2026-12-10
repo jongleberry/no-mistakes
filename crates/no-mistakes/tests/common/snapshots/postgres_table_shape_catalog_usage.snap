@@ -48,16 +48,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
+          "file": "migration.sql",
           "line": 1,
-          "message": "<postgres-schema>: materialized-view:grouped_widget_totals: write-only columns cannot be checked because replay could not prove this view definition",
-          "rule": "postgres-table-shape"
-        },
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: view:grouped_widgets: write-only columns cannot be checked because replay could not prove this view definition",
-          "rule": "postgres-table-shape"
+          "message": "migration.sql: column:widgets.payload: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.widgets (id integer, payload text);",
+          "target": "column:widgets.payload"
         },
         {
           "file": "migration.sql",
@@ -81,16 +77,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
+          "file": "migration.sql",
           "line": 1,
-          "message": "<postgres-schema>: materialized-view:grouped_widget_totals: write-only columns cannot be checked because replay could not prove this view definition",
-          "rule": "postgres-table-shape"
-        },
-        {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: view:grouped_widgets: write-only columns cannot be checked because replay could not prove this view definition",
-          "rule": "postgres-table-shape"
+          "message": "migration.sql: column:widgets.payload: Review database policy",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.widgets (id integer, payload text);",
+          "target": "column:widgets.payload"
         }
       ],
       "warnings": []

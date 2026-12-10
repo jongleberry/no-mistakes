@@ -108,11 +108,33 @@ fn live_catalog_matches_common_column_defaults_without_conflicts() {
 fn scoped_write_only_view_evidence_check_json_snapshot() {
     use crate::check_json_snapshot::{assert_saved_fixture, rules_path};
 
-    let root = rules_path("postgres-table-shape", "fixture", "write-only-view-evidence");
+    let replay = rules_path("postgres-table-shape", "fixture", "possibly-surviving-view");
+    let saved = rules_path("postgres-table-shape", "fixture", "write-only-view-evidence");
     assert_saved_fixture(
         "postgres_scoped_write_only_view_evidence",
-        &[("outside_rule_scope", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("outside_rule_scope", replay.clone(), replay.join(".no-mistakes.yml")),
+            ("saved_catalog", saved.clone(), saved.join(".no-mistakes.yml")),
+        ],
     );
+}
+
+#[test]
+fn write_only_view_evidence_escapes_delimiters_in_human_output() {
+    use crate::check_json_snapshot::rules_path;
+
+    let root = rules_path("postgres-table-shape", "fixture", "possibly-surviving-view");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--format", "human", "--lock-timeout", "0"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains(r"retained\u{23}#[literal]\u{3a}:name"), "{stdout}");
+    assert!(!stdout.contains("##["), "{stdout}");
+    assert!(!stdout.contains("::"), "{stdout}");
 }
 
 #[test]

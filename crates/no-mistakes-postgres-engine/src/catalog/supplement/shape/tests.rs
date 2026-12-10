@@ -4,7 +4,7 @@ use crate::test_support::FsSources;
 use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
 
 #[test]
-fn migration_shape_restores_unproven_view_definitions_from_live_evidence() {
+fn migration_shape_restores_unproven_view_definitions_from_catalog_evidence() {
     let root = fixture_root();
     let migration = "view-enum-types.sql";
     let source = std::fs::read_to_string(root.join(migration)).unwrap();
@@ -19,19 +19,46 @@ fn migration_shape_restores_unproven_view_definitions_from_live_evidence() {
     let live = migration_shape_projection(&state, schema, Some(&live)).unwrap();
     let saved = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
 
-    assert!(saved
-        .view_relation("grouped_widgets")
-        .unwrap()
-        .definition
-        .is_empty());
-    assert_eq!(
-        live.try_view_query("grouped_widgets").unwrap().to_string(),
-        "SELECT id AS widget_id FROM public.widgets GROUP BY id"
-    );
+    for projection in [&saved, &live] {
+        assert_eq!(
+            projection
+                .try_view_query("grouped_widgets")
+                .unwrap()
+                .to_string(),
+            "SELECT id AS widget_id FROM public.widgets GROUP BY id"
+        );
+    }
     let proven = saved.view_relation("widget_states").unwrap();
     assert!(!proven.definition.is_empty());
     assert_eq!(
         live.view_relation("widget_states").unwrap().definition,
         proven.definition
     );
+}
+
+#[test]
+fn migration_shape_keeps_uncertain_views_until_catalog_evidence_excludes_them() {
+    let root = fixture_root();
+    let migration = "uncatalogued-cascaded-view.sql";
+    let source = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&source);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let schema = Some("public");
+    let replay = migration_shape_projection(&state, schema, None).unwrap();
+    assert!(replay
+        .view_relation("legacy_ids")
+        .unwrap()
+        .definition
+        .is_empty());
+
+    let saved = supplement_from_file(
+        &state,
+        schema,
+        &root,
+        "uncatalogued-cascaded-view.json",
+        &FsSources,
+    )
+    .unwrap();
+    let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
+    assert!(observed.view_relation("legacy_ids").is_none());
 }

@@ -1,4 +1,5 @@
 use super::bindings::{RelationBinding, ScopedBindings, SelectBindings};
+use super::casts::{is_text_literal, text_cast_operand};
 use super::column_types::{column_exists, column_literal_type};
 use super::LiteralType;
 use no_mistakes_postgres_sql::{
@@ -9,12 +10,12 @@ use sqlparser::ast::{BinaryOperator, Expr};
 use std::collections::BTreeSet;
 
 pub(super) fn comparison_evidence(
-    expr: &Expr,
+    expr: &mut Expr,
     bindings: &ScopedBindings,
     select_stack: &[usize],
     state: &SchemaState,
-) -> BTreeSet<LiteralType> {
-    let operands: Option<[&Expr; 2]> = match expr {
+) -> (BTreeSet<LiteralType>, bool) {
+    let (left, right) = match expr {
         Expr::BinaryOp {
             left,
             op:
@@ -25,24 +26,63 @@ pub(super) fn comparison_evidence(
                 | BinaryOperator::Gt
                 | BinaryOperator::GtEq,
             right,
-        } => Some([left, right]),
-        Expr::IsDistinctFrom(left, right) | Expr::IsNotDistinctFrom(left, right) => {
-            Some([left, right])
         }
-        _ => None,
+        | Expr::IsDistinctFrom(left, right)
+        | Expr::IsNotDistinctFrom(left, right) => (left, right),
+        _ => return (BTreeSet::new(), false),
     };
-    operands
-        .into_iter()
-        .flatten()
-        .filter_map(|operand| literal_operand_type(operand, bindings, select_stack, state))
-        .filter(|kind| {
-            *kind != LiteralType::Text
-                || select_stack
-                    .last()
-                    .and_then(|index| bindings.select(*index))
-                    .is_some_and(|select| select.single_source && select.names.len() == 1)
-        })
-        .collect()
+    let single_source = select_stack
+        .last()
+        .and_then(|index| bindings.select(*index))
+        .is_some_and(|select| select.single_source && select.names.len() == 1);
+    let bound_type = |operand: &Expr| literal_operand_type(operand, bindings, select_stack, state);
+    let mut types = BTreeSet::new();
+    let mut removed_text_cast = false;
+    inspect_comparison(
+        left,
+        right,
+        single_source,
+        &bound_type,
+        &mut types,
+        &mut removed_text_cast,
+    );
+    inspect_comparison(
+        right,
+        left,
+        single_source,
+        &bound_type,
+        &mut types,
+        &mut removed_text_cast,
+    );
+    (types, removed_text_cast)
+}
+
+fn inspect_comparison(
+    column: &mut Expr,
+    other: &Expr,
+    single_source: bool,
+    bound_type: &impl Fn(&Expr) -> Option<LiteralType>,
+    types: &mut BTreeSet<LiteralType>,
+    removed_text_cast: &mut bool,
+) {
+    let original = text_cast_operand(column);
+    let kind = bound_type(original.unwrap_or(column));
+    match kind {
+        Some(kind @ LiteralType::Enum(..)) if original.is_none() => {
+            types.insert(kind);
+        }
+        Some(LiteralType::Text) if single_source && original.is_none() => {
+            types.insert(LiteralType::Text);
+        }
+        Some(LiteralType::Varchar) if single_source && is_text_literal(other) => {
+            types.insert(LiteralType::Text);
+            if let Some(original) = original {
+                *column = original.clone();
+                *removed_text_cast = true;
+            }
+        }
+        _ => {}
+    }
 }
 
 fn literal_operand_type(

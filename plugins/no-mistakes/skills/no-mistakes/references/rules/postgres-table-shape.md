@@ -534,8 +534,11 @@ the application’s repository or project file inventory. Use
   could read selected columns even if its migration is outside the rule's
   `include` or `exclude` scope. The finding keeps its diagnostic text under
   a custom `message` and fails the check at error severity. Rewrite the view
-  so its definition can be replayed, or supply the matching live database
-  with `--connection-env`.
+  so its definition can be replayed, supply a matching saved
+  `schemaCatalogPath`, or connect to the matching database with
+  `--connection-env`. A possibly surviving view after a cascade remains an
+  evidence gap until the catalog provides its definition or establishes its
+  absence.
 
 Both checks count references and writes to a partition toward all of its
 logical partition ancestors. Wildcard reads also cover all of those ancestors.

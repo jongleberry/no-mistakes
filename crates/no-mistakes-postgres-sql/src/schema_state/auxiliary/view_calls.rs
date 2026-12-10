@@ -1,5 +1,6 @@
 use super::super::SqlQualifiedName;
 use super::SchemaFunctionKey;
+use crate::idents::pg_quote_ident;
 use std::collections::BTreeSet;
 
 pub(crate) fn unbound_call<'a>(
@@ -15,4 +16,13 @@ pub(crate) fn unbound_call<'a>(
         Some("pg_catalog") => false,
         Some(schema) => !names.contains(&(schema, call.name.as_str())),
     })
+}
+
+pub(super) fn unbound_call_message(call: &SqlQualifiedName) -> String {
+    let name = pg_quote_ident(&call.name);
+    let qualified = match &call.schema {
+        Some(schema) => format!("{}.{name}", pg_quote_ident(schema)),
+        None => name,
+    };
+    format!("unbound function call {qualified}")
 }

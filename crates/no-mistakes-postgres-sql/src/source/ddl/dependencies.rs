@@ -4,10 +4,9 @@ use super::super::{
 };
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use crate::schema_state::call_arguments::known_argument_types;
+use crate::schema_state::call_arguments::{count_star, known_argument_types};
 use crate::statements::TableTokenIndex;
 use sqlparser::ast::{Expr, ObjectName, Query, Spanned, Statement, TableFactor, Visitor};
-use sqlparser::tokenizer::Span;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
@@ -105,7 +104,13 @@ pub(super) fn collect(
         fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
             if let Expr::Function(function) = expr {
                 let signature = self.signatures.expression(function, self.scopes.is_empty());
-                self.function(&function.name, expr.span(), signature);
+                self.functions.push(DdlFunctionReference::new(
+                    &function.name,
+                    expr.span(),
+                    self.locations,
+                    signature,
+                    matches!(self.signatures, Signatures::View) && count_star(function).is_some(),
+                ));
             }
             ControlFlow::Continue(())
         }
@@ -147,17 +152,13 @@ pub(super) fn collect(
                 .enabled()
                 .then(|| known_argument_types(args, &BTreeMap::new()))
                 .flatten();
-            self.function(name, name.span(), signature);
-        }
-
-        fn function(&mut self, name: &ObjectName, span: Span, argument_types: Option<Vec<String>>) {
-            self.functions.push(DdlFunctionReference {
-                reference: PostgresSqlFunctionReference {
-                    name: expressions::name(name),
-                    span: self.locations.and_then(|locations| locations.span(span)),
-                },
-                argument_types,
-            });
+            self.functions.push(DdlFunctionReference::new(
+                name,
+                name.span(),
+                self.locations,
+                signature,
+                false,
+            ));
         }
 
         fn relation(&mut self, fact: PostgresSqlName) {

@@ -18,8 +18,6 @@ pub(super) fn restore_view(
     };
     let materialized = relation.kind == SchemaRelationKind::MaterializedView;
     if !view.has_proven_presence() {
-        // The SQL projection can retain a placeholder after an unresolved drop.
-        // Only the observed projection can confirm that it remains present.
         let observed = supplement
             .and_then(|input| input.database_conflicts.views.get(&key))
             .filter(|entry| entry.materialized == materialized);
@@ -27,13 +25,20 @@ pub(super) fn restore_view(
             let mut restored = observed.clone();
             restored.comment.clone_from(&relation.comment);
             views.insert(key, restored);
-        } else {
+        } else if supplement.is_some_and(|input| input.skipped_objects.contains_relation(&key)) {
             views.remove(&key);
+        } else {
+            views.insert(
+                key,
+                SnapshotView {
+                    materialized,
+                    ..SnapshotView::default()
+                },
+            );
         }
         return;
     }
     let observed = supplement
-        .filter(|input| input.live)
         .and_then(|input| input.sql.views.get(&key))
         .filter(|entry| entry.materialized == materialized);
     if let Some((entry, observed)) = views.get_mut(&key).zip(observed) {

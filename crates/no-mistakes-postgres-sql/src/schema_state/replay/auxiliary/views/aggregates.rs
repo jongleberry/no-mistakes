@@ -14,12 +14,6 @@ pub(super) fn catalog_is_first(state: &SchemaState) -> bool {
         })
 }
 
-fn is_unqualified_count(call: &SqlSchemaFunctionRef) -> bool {
-    call.name.schema.is_none()
-        && call.name.name == "count"
-        && call.argument_types.as_deref() == Some(&[])
-}
-
 pub(super) fn remaining_calls<'a>(
     state: &SchemaState,
     calls: &'a [SqlSchemaFunctionRef],
@@ -27,7 +21,7 @@ pub(super) fn remaining_calls<'a>(
 ) -> impl Iterator<Item = &'a SqlSchemaFunctionRef> {
     // Retain the authored call spelling so replay and pg_get_viewdef agree.
     let catalog_count = known_path && catalog_is_first(state);
-    calls
-        .iter()
-        .filter(move |call| !(catalog_count && is_unqualified_count(call)))
+    calls.iter().filter(move |call| {
+        !(call.count_star && (catalog_count || call.name.schema.as_deref() == Some("pg_catalog")))
+    })
 }

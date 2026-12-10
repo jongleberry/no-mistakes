@@ -107,6 +107,8 @@ pub struct SchemaView {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) identity_uncertain: bool,
     pub function_candidates: BTreeSet<SchemaFunctionKey>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) unbound_function_signature: Option<super::SqlQualifiedName>,
     #[serde(default)]
     pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
     #[serde(default)]
@@ -134,16 +136,10 @@ impl SchemaView {
         if !self.dependencies_complete {
             return Some("unresolved relation or object reference".into());
         }
-        if let Some(call) =
+        if let Some(call) = self.unbound_function_signature.as_ref().or_else(|| {
             view_calls::unbound_call(&self.function_call_candidates, &self.function_candidates)
-        {
-            use crate::idents::pg_quote_ident;
-            let name = pg_quote_ident(&call.name);
-            let qualified = match &call.schema {
-                Some(schema) => format!("{}.{name}", pg_quote_ident(schema)),
-                None => name,
-            };
-            return Some(format!("unbound function call {qualified}"));
+        }) {
+            return Some(view_calls::unbound_call_message(call));
         }
         Some("view definition could not be bound or preserved during replay".into())
     }

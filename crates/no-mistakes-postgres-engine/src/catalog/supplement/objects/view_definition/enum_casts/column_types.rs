@@ -25,13 +25,25 @@ pub(super) fn column_literal_type(
         if let Some((schema, name)) = &column_object.enum_type {
             return Some(LiteralType::Enum(schema.clone(), name.clone()));
         }
-        return (relation_object.coverage.columns.is_proven()
-            && matches!(column_object.data_type.as_str(), "text" | "pg_catalog.text"))
-        .then_some(LiteralType::Text);
+        if !relation_object.coverage.columns.is_proven() {
+            return None;
+        }
+        let data_type = column_object.data_type.as_str();
+        if matches!(data_type, "text" | "pg_catalog.text") {
+            return Some(LiteralType::Text);
+        }
+        // The renderer quotes application types with spaces and qualifies
+        // explicitly scoped types. A trailing array suffix is significant.
+        let base = data_type
+            .split_once('(')
+            .filter(|(_, modifier)| modifier.ends_with(')'))
+            .map_or(data_type, |(base, _)| base);
+        return matches!(base, "character varying" | "pg_catalog.varchar")
+            .then_some(LiteralType::Varchar);
     }
     let (source_relation, source_column) = view_output_source(state, relation_object, column)?;
     column_literal_type(state, &source_relation, &source_column, depth + 1)
-        .filter(|kind| *kind != LiteralType::Text)
+        .filter(|kind| matches!(kind, LiteralType::Enum(..)))
 }
 
 pub(super) fn column_exists(

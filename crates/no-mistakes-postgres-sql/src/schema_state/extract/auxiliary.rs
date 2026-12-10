@@ -81,6 +81,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 target: SqlSchemaFunctionRef {
                     name,
                     argument_types: Some(argument_types(function.args.as_deref().unwrap_or(&[]))),
+                    count_star: false,
                 },
                 definition: function.to_string(),
                 arguments: project_arguments(function.args.as_deref().unwrap_or(&[])),
@@ -125,6 +126,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                         target: SqlSchemaFunctionRef {
                             name: qualified_name(&target.name)?,
                             argument_types: target.args.as_deref().map(argument_types),
+                            count_star: false,
                         },
                         if_exists: drop.if_exists,
                         cascade: drop.drop_behavior == Some(DropBehavior::Cascade),

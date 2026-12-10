@@ -26,6 +26,7 @@ pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
         let target = SqlSchemaFunctionRef {
             name: name.clone(),
             argument_types: argument_types.clone(),
+            count_star: false,
         };
         for key in routine_targets(state, &target, false, false) {
             state

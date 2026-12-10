@@ -1,5 +1,8 @@
 use super::LiteralType;
-use no_mistakes_postgres_sql::{idents::ident_key, SchemaState};
+use no_mistakes_postgres_sql::{
+    idents::{ident_key, unwrap_expr},
+    SchemaState,
+};
 use sqlparser::ast::{DataType, Expr, Value};
 
 pub(super) fn literal_cast(expr: &Expr, schema: &str, state: &SchemaState) -> Option<LiteralType> {
@@ -47,4 +50,23 @@ pub(super) fn remove_cast(expr: &mut Expr) {
     if let Expr::Cast { expr: inner, .. } = original {
         *expr = *inner;
     }
+}
+
+pub(super) fn text_cast_operand(expr: &Expr) -> Option<&Expr> {
+    match unwrap_expr(expr) {
+        Expr::Cast {
+            expr,
+            data_type: DataType::Text,
+            ..
+        } => Some(expr),
+        _ => None,
+    }
+}
+
+pub(super) fn is_text_literal(expr: &Expr) -> bool {
+    let literal = text_cast_operand(expr).unwrap_or(expr);
+    matches!(
+        unwrap_expr(literal),
+        Expr::Value(value) if matches!(value.value, Value::SingleQuotedString(_))
+    )
 }

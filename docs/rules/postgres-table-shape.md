@@ -19,8 +19,9 @@ produces a finding at the catalog path naming the view, including views outside
 the rule's file scope. Write-only analysis needs those definitions to rule out
 reads. The other table-shape checks still run.
 These evidence findings keep their own text and name the missing views.
-A matching live catalog supplied through `check --connection-env` can
-provide the unavailable definition.
+A matching saved catalog or live database can provide the unavailable
+definition. Replay also reports a gap when a view may have survived a cascade
+and the available catalog evidence cannot establish its absence.
 
 Use `commentReasonTokens` to require evidence in the catalog's table comment.
 A matching table passes when its comment contains any configured token as a

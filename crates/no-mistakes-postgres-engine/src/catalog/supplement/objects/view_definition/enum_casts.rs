@@ -7,6 +7,7 @@ use std::ops::ControlFlow;
 pub(super) enum LiteralType {
     Enum(String, String),
     Text,
+    Varchar,
 }
 
 mod bindings;
@@ -113,12 +114,12 @@ impl VisitorMut for StripCasts<'_> {
         } else {
             BTreeSet::new()
         };
-        current.extend(comparison_evidence(
-            expr,
-            self.bindings,
-            &self.select_stack,
-            self.state,
-        ));
+        let (comparison_types, removed_text_cast) =
+            comparison_evidence(expr, self.bindings, &self.select_stack, self.state);
+        if removed_text_cast {
+            self.found.insert(LiteralType::Text);
+        }
+        current.extend(comparison_types);
         self.contexts.push(current);
         ControlFlow::Continue(())
     }

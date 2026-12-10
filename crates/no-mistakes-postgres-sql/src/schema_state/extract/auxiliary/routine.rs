@@ -138,6 +138,7 @@ pub(super) fn rename(
     let target = SqlSchemaFunctionRef {
         name: super::qualified_name(&alter.function.name)?,
         argument_types: alter.function.args.as_deref().map(argument_types),
+        count_star: false,
     };
     let new = match &alter.operation {
         AlterFunctionOperation::RenameTo { new_name } => SqlQualifiedName {
@@ -167,6 +168,7 @@ pub(super) fn function_refs(
             Some(SqlSchemaFunctionRef {
                 name: super::qualified_fact(function.reference.name)?,
                 argument_types: function.argument_types,
+                count_star: function.count_star,
             })
         })
         .collect()

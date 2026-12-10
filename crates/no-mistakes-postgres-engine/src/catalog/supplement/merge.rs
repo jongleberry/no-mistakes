@@ -155,7 +155,6 @@ pub(super) fn merge(
     locations.record_schema_locations(state, schema, false);
     objects::fill_relation_coverage(&mut locations, &resolved, schema);
     let mut result = CatalogSupplement {
-        live: false,
         conflicts,
         reference,
         database_conflicts: sql.clone(),

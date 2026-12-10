@@ -14,10 +14,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<postgres-schema>",
           "line": 1,
-          "message": "<postgres-schema>: view:event_magnitudes: write-only columns cannot be checked because replay could not prove this view definition",
+          "message": "<postgres-schema>: view:\"retained##[literal]::name\": write-only columns cannot be checked because replay could not prove this view definition",
           "rule": "postgres-table-shape"
         }
       ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "saved_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

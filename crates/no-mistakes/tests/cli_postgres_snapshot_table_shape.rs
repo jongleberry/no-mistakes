@@ -371,7 +371,13 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
         assert_eq!(report[case]["report"]["advisories"], serde_json::json!([]));
     }
     assert!(report["renamed"]["report"]["incomplete"].is_null());
-    assert_eq!(report["renamed"]["report"]["rules"].as_array().unwrap().len(), 3);
+    let renamed_targets: Vec<_> = report["renamed"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(renamed_targets, ["column:widgets.payload", "table:widgets"]);
     assert_eq!(report["renamed_scoped"]["exitCode"], 1);
 }
 

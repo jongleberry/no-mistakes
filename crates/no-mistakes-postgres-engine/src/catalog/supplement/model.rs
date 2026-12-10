@@ -24,7 +24,6 @@ pub enum CatalogTreatment {
 pub struct CatalogSupplement {
     pub conflicts: Vec<CatalogConflict>,
     pub(super) reference: String,
-    pub(super) live: bool,
     pub(super) sql: Snapshot,
     pub(super) database_conflicts: Snapshot,
     pub(super) skipped_objects: skip::SkippedObjects,

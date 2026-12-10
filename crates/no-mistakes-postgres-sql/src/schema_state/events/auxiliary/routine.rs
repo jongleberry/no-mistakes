@@ -4,6 +4,8 @@ use super::SqlQualifiedName;
 pub struct SqlSchemaFunctionRef {
     pub name: SqlQualifiedName,
     pub argument_types: Option<Vec<String>>,
+    /// The extracted call is a syntactic `count(*)` in a view definition.
+    pub count_star: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

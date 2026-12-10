@@ -2,6 +2,31 @@ use super::{fixture_dir, load_sql_files, SchemaState};
 use std::path::Path;
 
 #[test]
+fn materialized_view_proof_requires_a_compatible_routine_signature() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-auxiliary-replay"),
+        &["materialized-view-routine-signatures.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    for (view, routine) in [
+        ("incompatible_overload", "extensions.is_active"),
+        ("no_count_argument", "count"),
+        ("no_qualified_count_argument", "pg_catalog.count"),
+    ] {
+        let relation = state.relation("public", view).unwrap();
+        assert_eq!(
+            relation.view.as_ref().unwrap().definition_gap(),
+            Some(format!("unbound function call {routine}")),
+            "{view}"
+        );
+        assert!(!relation.coverage.columns.is_proven(), "{view}");
+    }
+    let matching = state.relation("public", "matching_overload").unwrap();
+    assert!(matching.view.as_ref().unwrap().has_proven_definition());
+    assert_eq!(matching.columns[0].data_type, "bigint");
+}
+
+#[test]
 fn materialized_view_definitions_preserve_output_names_and_types() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/rules/postgres-materialized-view-shape/fixture/migration-replay/migrations",

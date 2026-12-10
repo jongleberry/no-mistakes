@@ -1,6 +1,7 @@
-use super::{PostgresSqlFunctionReference, PostgresSqlName};
-use crate::schema_state::call_arguments::{count_star, known_signature};
+use super::{expressions, Locations, PostgresSqlFunctionReference, PostgresSqlName};
+use crate::schema_state::call_arguments::known_signature;
 use sqlparser::ast::{ObjectName, Statement, TableFactor, TableObject};
+use sqlparser::tokenizer::Span;
 use std::collections::BTreeMap;
 
 pub(in crate::source::ddl) enum Signatures<'a> {
@@ -21,7 +22,6 @@ impl Signatures<'_> {
     ) -> Option<Vec<String>> {
         match self {
             Self::None => None,
-            Self::View if count_star(function) == Some(None) => Some(Vec::new()),
             Self::Routine(columns) if outside_query => known_signature(function, columns),
             _ => known_signature(function, &BTreeMap::new()),
         }
@@ -59,6 +59,26 @@ pub(crate) struct DdlDependencies {
 pub(crate) struct DdlFunctionReference {
     pub(crate) reference: PostgresSqlFunctionReference,
     pub(crate) argument_types: Option<Vec<String>>,
+    pub(crate) count_star: bool,
+}
+
+impl DdlFunctionReference {
+    pub(super) fn new(
+        name: &ObjectName,
+        span: Span,
+        locations: Option<&Locations<'_>>,
+        argument_types: Option<Vec<String>>,
+        count_star: bool,
+    ) -> Self {
+        Self {
+            reference: PostgresSqlFunctionReference {
+                name: expressions::name(name),
+                span: locations.and_then(|locations| locations.span(span)),
+            },
+            argument_types,
+            count_star,
+        }
+    }
 }
 
 pub(super) fn sort_calls(functions: &mut Vec<DdlFunctionReference>) {
@@ -77,6 +97,7 @@ pub(super) fn sort_calls(functions: &mut Vec<DdlFunctionReference>) {
             .cmp(names(right))
             .then_with(|| offset(left).cmp(&offset(right)))
             .then_with(|| left.argument_types.cmp(&right.argument_types))
+            .then_with(|| left.count_star.cmp(&right.count_star))
     });
     functions.dedup();
 }

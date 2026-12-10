@@ -5,7 +5,6 @@ use crate::schema_state::{
     SchemaRelationKind, SchemaState, SchemaView, SqlQualifiedName, SqlSchemaCreateView,
 };
 use std::collections::{BTreeMap, BTreeSet};
-
 mod aggregates;
 mod binding;
 mod columns;
@@ -162,6 +161,7 @@ pub(in crate::schema_state::replay) fn create(
                 identity_uncertain: false,
                 function_candidates: function_calls.candidates,
                 function_call_candidates: function_calls.names,
+                unbound_function_signature: function_calls.unbound_signature,
                 function_dependencies: function_calls.exact,
                 dependencies_complete,
             }),

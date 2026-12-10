@@ -112,6 +112,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "loop-getter-targets.mts",
+          "line": 31,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeTemplateKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function writeTemplateKey() {",
+          "target": "writeTemplateKey"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 35,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeQuotedKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function writeQuotedKey() {",
+          "target": "writeQuotedKey"
+        },
+        {
+          "file": "loop-getter-targets.mts",
           "line": 7,
           "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeKey",
           "rule": "coverage-producer-assertion-owner",

@@ -9,6 +9,8 @@ rules:
         - { file: loop-getter-targets.mts, symbol: staticSetter }
         - { file: loop-getter-targets.mts, symbol: writeValue }
         - { file: loop-getter-targets.mts, symbol: writeKey }
+        - { file: loop-getter-targets.mts, symbol: writeTemplateKey }
+        - { file: loop-getter-targets.mts, symbol: writeQuotedKey }
         - { file: loop-getter-targets.mts, symbol: readTargetKey }
         - { file: loop-getter-targets.mts, symbol: readTargetReceiver }
         - { file: loop-getter-targets.mts, symbol: updateValue }

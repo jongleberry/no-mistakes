@@ -27,3 +27,11 @@ export function computedSetter(key: "value") {
 export function staticSetter() {
   for (({ set value(next: string) { equal(next, "slot") } }).value in { slot: true }) {}
 }
+
+export function writeTemplateKey() {
+  for (({ set value(next: number) {}, slot: 0 })[`slo\u0074`] of [1]) {}
+}
+
+export function writeQuotedKey() {
+  for (({ set value(next: number) {}, slot: 0 })["slot"] of [1]) {}
+}

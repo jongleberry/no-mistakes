@@ -9,6 +9,11 @@ fn record_inline_computed_accessor(
         match unwrap_ts_wrappers(&member.expression) {
             Expression::StringLiteral(key) => Some(ast::js_literal(key)),
             Expression::NumericLiteral(key) => Some(key.value.to_js_string().into()),
+            Expression::TemplateLiteral(key) if key.expressions.is_empty() => {
+                let quasi = key.quasis.first()?;
+                quasi.value.cooked?;
+                Some(ast::template_quasi_text(quasi))
+            }
             _ => None,
         }
     });

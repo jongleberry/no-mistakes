@@ -32,6 +32,10 @@ impl SkippedObjects {
         self.tables.contains(key)
     }
 
+    pub(in super::super) fn contains_relation(&self, key: &str) -> bool {
+        self.tables.contains(key) || self.views.contains(key)
+    }
+
     pub(in super::super) fn record(&mut self, key: &str, conflicts: &[CatalogConflict]) {
         let mut columns = BTreeSet::new();
         for conflict in conflicts {

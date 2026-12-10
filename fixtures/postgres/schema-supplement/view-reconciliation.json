@@ -1,0 +1,279 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "searchPathEvidence": {
+    "pg_catalog": [
+      "extension_counter",
+      "pg_class"
+    ]
+  },
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    },
+    "pg_jobs": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    },
+    "pg_class": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    },
+    "pg_pltemplate": {
+      "relationKind": "table",
+      "columns": {
+        "tmplname": {
+          "dataType": "text",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    },
+    "extension_counter": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    },
+    "boolean_flags": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    },
+    "unicode_keys": {
+      "relationKind": "table",
+      "columns": {
+        "k": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "\u212a": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    }
+  },
+  "views": {
+    "cached_account_ids": {
+      "materialized": true,
+      "definition": "SELECT abs(id) AS id FROM public.accounts",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "projected_account_ids": {
+      "definition": "select id\nfrom accounts",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": "catalog comment"
+    },
+    "reshaped_account_ids": {
+      "definition": "SELECT id AS id FROM public.accounts",
+      "columns": {
+        "id": {
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "shadowed_account_ids": {
+      "definition": "WITH accounts AS (SELECT 1 AS id) SELECT id FROM accounts",
+      "columns": {
+        "id": {
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "pg_job_ids": {
+      "definition": "SELECT id FROM pg_jobs",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "system_shadow_ids": {
+      "definition": "SELECT id FROM pg_class",
+      "columns": {
+        "id": {
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "cte_body_account_ids": {
+      "definition": "WITH accounts AS (SELECT id FROM accounts) SELECT id FROM accounts",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "recursive_shadowed_account_ids": {
+      "definition": "WITH RECURSIVE accounts AS (SELECT id FROM accounts UNION ALL SELECT id FROM accounts) SELECT id FROM accounts",
+      "columns": {
+        "id": {
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "redundant_alias_account_ids": {
+      "definition": "SELECT id FROM accounts",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "legacy_system_shadow_names": {
+      "definition": "SELECT tmplname FROM pg_pltemplate",
+      "columns": {
+        "tmplname": {
+          "dataType": "name",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "extension_counter_ids": {
+      "definition": "SELECT id FROM extension_counter",
+      "columns": {
+        "id": {
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "boolean_literal_ids": {
+      "definition": "SELECT \"true\" FROM boolean_flags",
+      "columns": {
+        "flag": {
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "unicode_key_ids": {
+      "definition": "SELECT \u212a FROM unicode_keys",
+      "columns": {
+        "k": {
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "keyword_alias_account_ids": {
+      "definition": "SELECT id AS \"true\" FROM accounts",
+      "columns": {
+        "true": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      }
+    },
+    "drifted_account_ids": {
+      "materialized": true,
+      "definition": "SELECT abs(id) AS id FROM public.accounts",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "database_only_idx": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

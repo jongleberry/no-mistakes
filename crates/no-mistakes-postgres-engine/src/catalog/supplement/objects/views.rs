@@ -1,11 +1,12 @@
 use super::super::table::Comparison;
 use super::super::CatalogConflict;
-use super::{view_definition::ViewDefinition, ObjectOverlay};
+use super::{ReconciledObjects, ReconciledView};
 use crate::catalog::from_state::format_relation_key;
-use crate::catalog::snapshot::{Snapshot, SnapshotTable, SnapshotView};
-use no_mistakes_postgres_sql::{
-    idents::pg_quote_ident, SchemaRelation, SchemaRelationKind, SchemaState,
-};
+use crate::catalog::snapshot::Snapshot;
+use no_mistakes_postgres_sql::{idents::pg_quote_ident, SchemaRelationKind, SchemaState};
+use std::collections::BTreeSet;
+
+mod merge;
 
 pub(super) fn reconcile(
     state: &SchemaState,
@@ -14,9 +15,13 @@ pub(super) fn reconcile(
     source: &mut Snapshot,
     conflicts: &mut Vec<CatalogConflict>,
     skipped_objects: &mut super::super::skip::SkippedObjects,
-    overlay: &mut ObjectOverlay,
-) {
+    pg_catalog_relations: Option<&BTreeSet<String>>,
+) -> ReconciledObjects {
+    let mut reconciled = ReconciledObjects::default();
     for ((relation_schema, name), relation) in &state.relations {
+        if relation.temporary || relation_schema == "pg_temp" {
+            continue;
+        }
         if !matches!(
             relation.kind,
             SchemaRelationKind::View | SchemaRelationKind::MaterializedView
@@ -29,10 +34,11 @@ pub(super) fn reconcile(
             continue;
         }
         let key = format_relation_key(relation_schema, name, sql.schema.as_deref());
-        let Some(baseline) = sql.views.get_mut(&key) else {
-            continue;
-        };
         let observed_key = format_relation_key(relation_schema, name, scope);
+        let projected = sql.views.remove(&key);
+        let projected_definition = projected
+            .as_ref()
+            .map(|baseline| baseline.definition.clone());
         let candidate_view = source.views.remove(&observed_key);
         let candidate_table = source.tables.remove(&observed_key);
         let relation_name = format!(
@@ -62,108 +68,53 @@ pub(super) fn reconcile(
                 None,
                 &relation.provenance,
                 "relationKind",
-                &Some(view_kind(baseline.materialized)),
+                &Some(merge::migration_kind(relation)),
                 &Some(kind),
             );
         }
-        if let Some(candidate) = candidate_view.as_ref() {
-            reconcile_view(relation, baseline, candidate, state, &mut context);
+        let mut baseline = projected.or_else(|| candidate_view.clone());
+        let columns_reconciled = if let (Some(baseline), Some(candidate)) =
+            (baseline.as_mut(), candidate_view.as_ref())
+        {
+            merge::reconcile_view(
+                relation,
+                baseline,
+                candidate,
+                projected_definition.as_deref(),
+                state,
+                pg_catalog_relations,
+                &mut context,
+            )
+        } else {
+            false
+        };
+        if let Some(view) = baseline.as_mut() {
+            view.comment.clone_from(&relation.comment);
+            view.materialized = relation.kind == SchemaRelationKind::MaterializedView;
+        }
+        if let Some(view) = baseline {
+            sql.views.insert(key.clone(), view);
         }
         if start != context.conflicts_len() {
             skipped_objects.record_object("views", &key);
-            overlay.tables.insert(key.clone(), candidate_table);
-            overlay.views.insert(key.clone(), candidate_view);
         }
+        reconciled
+            .overlay
+            .tables
+            .insert(key.clone(), candidate_table);
+        reconciled.overlay.views.insert(key.clone(), candidate_view);
+        reconciled.views.insert(
+            (relation_schema.clone(), name.clone()),
+            ReconciledView {
+                available: merge::availability(
+                    relation,
+                    present,
+                    columns_reconciled,
+                    sql.views.get(&key),
+                ),
+                observed: present,
+            },
+        );
     }
-}
-
-fn reconcile_view(
-    relation: &SchemaRelation,
-    baseline: &mut SnapshotView,
-    candidate: &SnapshotView,
-    state: &SchemaState,
-    context: &mut Comparison<'_>,
-) {
-    let migration_kind = view_kind(baseline.materialized);
-    context.record(
-        ("view", None),
-        None,
-        &relation.provenance,
-        "relationKind",
-        &Some(migration_kind),
-        &Some(view_kind(candidate.materialized)),
-    );
-    if migration_kind != view_kind(candidate.materialized) {
-        return;
-    }
-    let provenance = relation
-        .comment_provenance
-        .as_ref()
-        .unwrap_or(&relation.provenance);
-    context.record(
-        ("view", None),
-        None,
-        provenance,
-        "comment",
-        &baseline.comment,
-        &candidate.comment,
-    );
-    context.record(
-        ("view", None),
-        None,
-        &relation.provenance,
-        "definition",
-        &ViewDefinition {
-            definition: &baseline.definition,
-            schema: &relation.schema,
-            state,
-        },
-        &ViewDefinition {
-            definition: &candidate.definition,
-            schema: &relation.schema,
-            state,
-        },
-    );
-    if baseline.columns.is_none() {
-        baseline.columns.clone_from(&candidate.columns);
-    }
-    merge_indexes(relation, baseline, candidate, context);
-}
-
-fn merge_indexes(
-    relation: &SchemaRelation,
-    baseline: &mut SnapshotView,
-    candidate: &SnapshotView,
-    context: &mut Comparison<'_>,
-) {
-    let Some(candidate_indexes) = candidate.indexes.clone() else {
-        baseline.indexes = None;
-        return;
-    };
-    let Some(baseline_indexes) = baseline.indexes.take() else {
-        baseline.indexes = Some(candidate_indexes);
-        return;
-    };
-    if !relation.coverage.indexes.is_proven() {
-        baseline.indexes = Some(candidate_indexes);
-        return;
-    }
-    let mut baseline_table = SnapshotTable {
-        indexes: baseline_indexes,
-        ..Default::default()
-    };
-    let candidate_table = SnapshotTable {
-        indexes: candidate_indexes,
-        ..Default::default()
-    };
-    super::super::indexes::merge(relation, &mut baseline_table, &candidate_table, context);
-    baseline.indexes = Some(baseline_table.indexes);
-}
-
-fn view_kind(materialized: bool) -> &'static str {
-    if materialized {
-        "materialized view"
-    } else {
-        "view"
-    }
+    reconciled
 }

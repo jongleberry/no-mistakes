@@ -123,6 +123,22 @@ fn index_included_columns_are_separate_from_key_columns() {
 }
 
 #[test]
+fn hash_index_keys_report_no_ordering_support() {
+    let Some((_database, catalog)) = generated("facts_hash") else {
+        return;
+    };
+    let indexes = &catalog["tables"]["accounts"]["indexes"];
+    assert_eq!(
+        indexes["accounts_hash"]["keys"][0]["orderingSupported"],
+        json!(false)
+    );
+    assert_eq!(
+        indexes["accounts_lookup"]["keys"][0]["orderingSupported"],
+        json!(true)
+    );
+}
+
+#[test]
 fn generated_facts_match_the_committed_fixture() {
     let Some((database, _)) = generated("facts_fixture") else {
         return;

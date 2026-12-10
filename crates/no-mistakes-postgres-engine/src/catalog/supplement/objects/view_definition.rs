@@ -1,6 +1,4 @@
-use no_mistakes_postgres_sql::{
-    erased_visit::VisitErased, erased_visit_fn, idents::ident_key, SchemaState,
-};
+use no_mistakes_postgres_sql::{erased_visit::VisitErased, idents::ident_key, SchemaState};
 use sqlparser::{
     ast::{Query, Statement, Visitor},
     dialect::PostgreSqlDialect,
@@ -11,17 +9,29 @@ use std::ops::ControlFlow;
 
 mod column_qualifiers;
 mod enum_casts;
+mod relations;
 
 pub(super) struct ViewDefinition<'a> {
     pub(super) definition: &'a str,
     pub(super) schema: &'a str,
     pub(super) state: &'a SchemaState,
+    pub(super) pg_catalog_relations: Option<&'a BTreeSet<String>>,
 }
 
 impl PartialEq for ViewDefinition<'_> {
     fn eq(&self, other: &Self) -> bool {
-        let left = Canonical::parse(self.definition, self.schema, self.state);
-        let right = Canonical::parse(other.definition, other.schema, other.state);
+        let left = Canonical::parse(
+            self.definition,
+            self.schema,
+            self.state,
+            self.pg_catalog_relations,
+        );
+        let right = Canonical::parse(
+            other.definition,
+            other.schema,
+            other.state,
+            other.pg_catalog_relations,
+        );
         left.exact == right.exact
             || (left.enum_literal_casts.is_empty() != right.enum_literal_casts.is_empty()
                 && left.without_enum_literal_casts == right.without_enum_literal_casts)
@@ -41,12 +51,17 @@ struct Canonical {
 }
 
 impl Canonical {
-    fn parse(definition: &str, schema: &str, state: &SchemaState) -> Self {
+    fn parse(
+        definition: &str,
+        schema: &str,
+        state: &SchemaState,
+        pg_catalog_relations: Option<&BTreeSet<String>>,
+    ) -> Self {
         let Some(mut statements) = parse_one(definition) else {
             return Self::unparsed(definition);
         };
         let cte_names = cte_names(&statements);
-        strip_schema_relations(&mut statements, schema, &cte_names);
+        relations::normalize(&mut statements, schema, pg_catalog_relations);
         let mut exact_statements = statements.clone();
         column_qualifiers::normalize(&mut exact_statements);
         let exact = exact_statements[0].to_string();
@@ -93,33 +108,6 @@ fn cte_names(statements: &[Statement]) -> BTreeSet<String> {
         let _: ControlFlow<()> = statement.visit_erased(&mut names);
     }
     names.0
-}
-
-fn strip_schema_relations(
-    statements: &mut [Statement],
-    schema: &str,
-    cte_names: &BTreeSet<String>,
-) {
-    for statement in statements {
-        let _: ControlFlow<()> = erased_visit_fn::visit_relations_mut(statement, |name| {
-            let shadowed = name
-                .0
-                .last()
-                .and_then(|part| part.as_ident())
-                .is_some_and(|part| cte_names.contains(&ident_key(part)));
-            if !shadowed
-                && name.0.len() > 1
-                && name
-                    .0
-                    .first()
-                    .and_then(|part| part.as_ident())
-                    .is_some_and(|part| ident_key(part) == schema)
-            {
-                name.0.remove(0);
-            }
-            ControlFlow::Continue(())
-        });
-    }
 }
 
 #[cfg(test)]

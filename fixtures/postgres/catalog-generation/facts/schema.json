@@ -139,6 +139,30 @@
           "unique": true,
           "valid": true
         },
+        "accounts_hash": {
+          "accessMethod": "hash",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX accounts_hash ON facts_demo.accounts USING hash (tenant_id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "tenant_id",
+              "descending": false,
+              "expression": "tenant_id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": false
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "accounts_lookup": {
           "accessMethod": "btree",
           "constraintBacked": false,

@@ -2,14 +2,25 @@ use super::CatalogConflict;
 use crate::catalog::snapshot::{
     Snapshot, SnapshotEnum, SnapshotFunction, SnapshotTable, SnapshotView,
 };
-use no_mistakes_postgres_sql::SchemaState;
-use std::collections::BTreeMap;
+use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaState};
+use std::collections::{BTreeMap, BTreeSet};
 
 mod enums;
 mod function_definition;
 mod functions;
 mod view_definition;
 mod views;
+
+pub(super) struct ReconciledView {
+    pub(super) available: BTreeSet<SchemaCoverageCategory>,
+    pub(super) observed: bool,
+}
+
+#[derive(Default)]
+pub(super) struct ReconciledObjects {
+    pub(super) overlay: ObjectOverlay,
+    pub(super) views: BTreeMap<(String, String), ReconciledView>,
+}
 
 #[derive(Default)]
 pub(super) struct ObjectOverlay {
@@ -70,16 +81,16 @@ pub(super) fn reconcile(
     source: &mut Snapshot,
     conflicts: &mut Vec<CatalogConflict>,
     skipped_objects: &mut super::skip::SkippedObjects,
-) -> ObjectOverlay {
-    let mut overlay = ObjectOverlay::default();
-    views::reconcile(
+    pg_catalog_relations: Option<&BTreeSet<String>>,
+) -> ReconciledObjects {
+    let mut reconciled = views::reconcile(
         state,
         scope,
         sql,
         source,
         conflicts,
         skipped_objects,
-        &mut overlay,
+        pg_catalog_relations,
     );
     functions::reconcile(
         state,
@@ -88,7 +99,7 @@ pub(super) fn reconcile(
         source,
         conflicts,
         skipped_objects,
-        &mut overlay,
+        &mut reconciled.overlay,
     );
     enums::reconcile(
         state,
@@ -97,9 +108,9 @@ pub(super) fn reconcile(
         source,
         conflicts,
         skipped_objects,
-        &mut overlay,
+        &mut reconciled.overlay,
     );
-    overlay
+    reconciled
 }
 
 pub(super) fn output_key(

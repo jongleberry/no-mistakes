@@ -1,23 +1,26 @@
 use no_mistakes_postgres_sql::{
     erased_visit_mut::VisitMutErased,
     idents::{ident_key, unwrap_expr},
-    implicit_output_label,
 };
 use sqlparser::ast::{
-    Distinct, Expr, OrderBy, OrderByKind, Query, Select, SelectItem, SetExpr, Statement,
-    TableFactor, VisitorMut,
+    Distinct, Expr, OrderBy, OrderByKind, Query, Select, SetExpr, Statement, VisitorMut,
 };
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
+mod bindings;
+mod outputs;
+
 pub(super) fn normalize(statements: &mut [Statement]) {
-    let mut columns = Columns::default();
+    let mut columns = Columns {
+        shapes: Vec::new(),
+        protected_roots: BTreeSet::new(),
+    };
     for statement in statements {
         let _: ControlFlow<()> = statement.visit_mut_erased(&mut columns);
     }
 }
 
-#[derive(Default)]
 struct Columns {
     shapes: Vec<QueryShape>,
     protected_roots: BTreeSet<usize>,
@@ -25,44 +28,37 @@ struct Columns {
 
 #[derive(Default)]
 struct QueryShape {
-    source: Option<String>,
-    outputs: Vec<OutputColumn>,
+    sources: Vec<String>,
+    unknown_sources: usize,
+    outputs: Vec<outputs::OutputColumn>,
+    top_level: bool,
 }
 
-struct OutputColumn {
-    name: String,
-    direct_source_column: Option<String>,
+impl QueryShape {
+    // Sound only without column evidence: one source, no outer query, no unknown
+    // inputs — the qualifier cannot change resolution, so it is always redundant.
+    fn can_strip(&self, qualifier: &str) -> bool {
+        self.top_level
+            && self.unknown_sources == 0
+            && self.sources.len() == 1
+            && self.sources[0] == qualifier
+    }
 }
 
 impl Columns {
-    fn shape(query: &Query) -> QueryShape {
+    fn shape(&self, query: &Query) -> QueryShape {
         let SetExpr::Select(select) = query.body.as_ref() else {
             return QueryShape::default();
         };
-        let [source] = select.from.as_slice() else {
-            return QueryShape::default();
-        };
-        if !source.joins.is_empty() {
+        let (sources, unknown_sources) = bindings::collect(select);
+        if sources.is_empty() {
             return QueryShape::default();
         }
-        let TableFactor::Table { name, alias, .. } = &source.relation else {
-            return QueryShape::default();
-        };
-        let Some(qualifier) = alias
-            .as_ref()
-            .map(|alias| ident_key(&alias.name))
-            .or_else(|| {
-                name.0
-                    .last()
-                    .and_then(|part| part.as_ident())
-                    .map(ident_key)
-            })
-        else {
-            return QueryShape::default();
-        };
         QueryShape {
-            outputs: output_columns(select, &qualifier),
-            source: Some(qualifier),
+            sources,
+            unknown_sources,
+            outputs: outputs::collect(select),
+            top_level: false,
         }
     }
 
@@ -70,16 +66,13 @@ impl Columns {
         let Some(shape) = self.shapes.last() else {
             return;
         };
-        let Some(source) = shape.source.as_ref() else {
-            return;
-        };
         let Expr::CompoundIdentifier(parts) = unwrap_expr(expr) else {
             return;
         };
-        let [table, column] = parts.as_slice() else {
+        let [_, column] = parts.as_slice() else {
             return;
         };
-        if ident_key(table) == *source && output_shadows(&shape.outputs, &ident_key(column)) {
+        if outputs::shadows(&shape.outputs, &ident_key(column)) {
             self.protected_roots
                 .insert(std::ptr::from_ref(unwrap_expr(expr)) as usize);
         }
@@ -90,7 +83,9 @@ impl VisitorMut for Columns {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
-        self.shapes.push(Self::shape(query));
+        let mut shape = self.shape(query);
+        shape.top_level = self.shapes.is_empty();
+        self.shapes.push(shape);
         ControlFlow::Continue(())
     }
 
@@ -121,16 +116,31 @@ impl VisitorMut for Columns {
         let Some(shape) = self.shapes.last() else {
             return ControlFlow::Continue(());
         };
-        let Some(source) = shape.source.as_ref() else {
-            return ControlFlow::Continue(());
-        };
         let column = match expr {
-            Expr::CompoundIdentifier(parts)
-                if parts.len() == 2
-                    && ident_key(&parts[0]) == *source
-                    && ident_key(&parts[1]) != *source =>
-            {
-                Some(parts[1].clone())
+            Expr::CompoundIdentifier(parts) if parts.len() == 2 => {
+                // An unquoted keyword spelling stops being a column reference once bare.
+                // SQL keyword spellings stop being column references once bare
+                // (`jobs.user` is a column, `user` is SESSION_USER's sibling keyword).
+                if matches!(
+                    parts[1].value.to_ascii_lowercase().as_str(),
+                    "current_catalog"
+                        | "current_date"
+                        | "current_role"
+                        | "current_schema"
+                        | "current_time"
+                        | "current_timestamp"
+                        | "current_user"
+                        | "localtime"
+                        | "localtimestamp"
+                        | "session_user"
+                        | "user"
+                ) {
+                    None
+                } else {
+                    shape
+                        .can_strip(&ident_key(&parts[0]))
+                        .then(|| parts[1].clone())
+                }
             }
             _ => None,
         };
@@ -142,44 +152,4 @@ impl VisitorMut for Columns {
         }
         ControlFlow::Continue(())
     }
-}
-
-fn output_columns(select: &Select, qualifier: &str) -> Vec<OutputColumn> {
-    select
-        .projection
-        .iter()
-        .filter_map(|item| output_column(item, qualifier))
-        .collect()
-}
-
-fn output_column(item: &SelectItem, qualifier: &str) -> Option<OutputColumn> {
-    match item {
-        SelectItem::ExprWithAlias { expr, alias } => Some(OutputColumn {
-            name: ident_key(alias),
-            direct_source_column: direct_source_column(expr, qualifier),
-        }),
-        SelectItem::UnnamedExpr(expr) => Some(OutputColumn {
-            name: implicit_output_label(expr)?,
-            direct_source_column: direct_source_column(expr, qualifier),
-        }),
-        _ => None,
-    }
-}
-
-fn direct_source_column(expr: &Expr, qualifier: &str) -> Option<String> {
-    match unwrap_expr(expr) {
-        Expr::Identifier(column) => Some(ident_key(column)),
-        Expr::CompoundIdentifier(parts) => match parts.as_slice() {
-            [table, column] if ident_key(table) == qualifier => Some(ident_key(column)),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-fn output_shadows(outputs: &[OutputColumn], column: &str) -> bool {
-    outputs
-        .iter()
-        .find(|output| output.name == column)
-        .is_some_and(|output| output.direct_source_column.as_deref() != Some(column))
 }

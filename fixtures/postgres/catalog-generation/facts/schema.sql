@@ -22,6 +22,8 @@ CREATE TABLE accounts (
 
 -- Key columns and INCLUDE columns stay separate; an index without INCLUDE has an empty list.
 CREATE INDEX accounts_lookup ON accounts (tenant_id, lower(email)) INCLUDE (plain, "Slug Col");
+-- Hash keys never support ordering, unlike the btree indexes above.
+CREATE INDEX accounts_hash ON accounts USING hash (tenant_id);
 CREATE UNIQUE INDEX accounts_email ON accounts (email);
 
 CREATE TABLE orders (

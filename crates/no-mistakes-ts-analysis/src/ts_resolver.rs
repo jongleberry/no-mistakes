@@ -54,7 +54,7 @@ pub mod scoped_test_support;
 #[path = "ts_resolver/tests/apply_own_errors.rs"]
 mod catalog_apply_own_errors;
 #[doc(hidden)]
-#[path = "ts_resolver/tests/import_classification.rs"]
+#[path = "ts_resolver/import_classification_support.rs"]
 pub mod import_classification_test_support;
 
 #[cfg(test)]

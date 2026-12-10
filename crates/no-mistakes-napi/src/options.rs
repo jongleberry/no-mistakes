@@ -40,7 +40,7 @@ pub(crate) struct ProjectOptions {
 
 include!("options_config_resolve.rs");
 
-include!("options_flow_tests.rs");
+include!("options_flow_and_planning.rs");
 
 include!("options_query.rs");
 

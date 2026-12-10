@@ -1,0 +1,10 @@
+no-mistakes-1.2.3/tests/smoke.rs
+no-mistakes-1.2.3/src/tests/prepared_plan/tests.rs
+no-mistakes-1.2.3/src/tests/fixtures/seed.txt
+no-mistakes-1.2.3/src/integration_tests/runner_config/runner_tests.rs
+no-mistakes-1.2.3/src/integration_tests/tests_support/mod.rs
+no-mistakes-1.2.3/src/integration_tests/test_support.rs
+no-mistakes-1.2.3/src/integration_tests/runner_config/tests_access.rs
+no-mistakes-example-1.2.3/src/tests/mod.rs
+no-mistakes-example-1.2.3/src/integration_tests/mod.rs
+no-mistakes-example-1.2.3/src/playwright/playwright_tests.rs

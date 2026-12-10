@@ -7,6 +7,17 @@ license.workspace = true
 description = "PostgreSQL SQL parsing, statement facts, and identifier extraction for no-mistakes"
 repository.workspace = true
 documentation = "https://github.com/jongleberry/no-mistakes"
+exclude = [
+    "**/tests/**",
+    "**/benches/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+    "**/snapshots/**",
+    "**/integration_tests/**",
+]
 
 [lints]
 workspace = true

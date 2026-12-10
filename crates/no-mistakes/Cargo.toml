@@ -8,6 +8,35 @@ autotests = false
 license.workspace = true
 description = "Static analysis tools for codebase dependency and symbol queries"
 repository.workspace = true
+exclude = [
+    "**/tests/**",
+    "**/integration_tests/**",
+    # These source trees implement the tests and integration-tests commands.
+    "!/src/tests/**",
+    "!/src/integration_tests/**",
+    "/src/tests/**/tests/**",
+    "/src/integration_tests/**/tests/**",
+    "/src/integration_tests/test_support.rs",
+    "/src/integration_tests/tests_*.rs",
+    "/src/integration_tests/tests_*/**",
+    "/src/integration_tests/runner_config/tests_access.rs",
+    "**/benches/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+    "**/snapshots/**",
+    # These modules analyze users' tests or test configuration at runtime.
+    "!/src/codebase/rules/markdown_eval_tests.rs",
+    "!/src/codebase/rules/require_storybook_stories/colocated_tests.rs",
+    "!/src/codebase/testing_analysis/discovered_tests.rs",
+    "!/src/integration_tests.rs",
+    "!/src/integration_tests/test_config/playwright/tests.rs",
+    "!/src/integration_tests/test_config/vitest/tests.rs",
+    "!/src/playwright/playwright_tests.rs",
+    "!/src/tests/prepared_plan/scope_runner_tests.rs",
+]
 
 [lints]
 workspace = true

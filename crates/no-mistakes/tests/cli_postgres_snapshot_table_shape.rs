@@ -142,7 +142,8 @@ fn postgres_table_shape_default_only_range_partition_check_json_snapshot() {
         .iter()
         .map(|finding| finding["target"].as_str().unwrap())
         .collect();
-    assert_eq!(targets, ["table:audit_events", "table:legacy_events"]);
+    let expected = ["table:audit_events", "table:legacy_events", "table:nested_events"];
+    assert_eq!(targets, expected);
 }
 
 #[test]

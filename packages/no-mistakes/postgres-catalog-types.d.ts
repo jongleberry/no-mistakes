@@ -131,6 +131,8 @@ export interface PostgresCompleteCatalogTable extends Omit<PostgresCatalogTable,
     defaultOnly?: boolean;
     /** True when `defaultOnly` requires the sole DEFAULT child to be a leaf. */
     defaultOnlyRequiresLeaf?: boolean;
+    /** True when the sole direct child is DEFAULT, regardless of its own partitions. */
+    defaultOnlyDirectChild?: boolean;
   } | null;
   foreignKeys: Record<string, PostgresCatalogForeignKey>;
   /** `definition` is `pg_get_constraintdef` text; NOT NULL constraints are not checks. */

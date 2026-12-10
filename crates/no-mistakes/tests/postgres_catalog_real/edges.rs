@@ -483,6 +483,10 @@ fn default_only_partition_metadata_counts_omitted_leaves() {
             "{name}",
         );
     }
+    assert_eq!(
+        complete["tables"]["nested_events"]["physicalPartition"]["defaultOnlyDirectChild"],
+        true,
+    );
     let ordering = database.catalog("partition_demo", Some("ordering"));
     assert!(ordering["tables"]["audit_events"]
         .get("physicalPartition")

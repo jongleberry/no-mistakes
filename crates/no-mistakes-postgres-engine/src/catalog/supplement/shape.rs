@@ -40,6 +40,9 @@ pub fn migration_shape_projection(
                 .as_mut()
                 .zip(observed.physical_partition.as_ref())
             {
+                known.default_only_direct_child = known
+                    .default_direct_only()
+                    .or_else(|| supplied.default_direct_only());
                 known.default_only = known.default_only.or_else(|| supplied.default_leaf_only());
             }
         }

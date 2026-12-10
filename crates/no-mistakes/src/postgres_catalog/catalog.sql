@@ -162,14 +162,19 @@ WITH RECURSIVE selected AS (
         ELSE 'all' END)
         FROM pg_catalog.pg_policy p WHERE p.polrelid OPERATOR(pg_catalog.=) r.oid), '{}'::pg_catalog.jsonb)),
     'hasDescendants', EXISTS (SELECT 1 FROM pg_catalog.pg_inherits i WHERE i.inhparent OPERATOR(pg_catalog.=) r.oid),
-    'physicalPartition', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p'
-      THEN pg_catalog.jsonb_build_object('key', pg_catalog.pg_get_partkeydef(r.oid),
-        'defaultOnlyRequiresLeaf', true, 'defaultOnly',
-        (SELECT EXISTS (
-          SELECT 1 FROM pg_catalog.pg_class d WHERE d.oid OPERATOR(pg_catalog.=) p.partdefid AND d.relkind OPERATOR(pg_catalog.<>) 'p'
-        ) AND NOT EXISTS (
+    'physicalPartition', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p' THEN (
+      SELECT pg_catalog.jsonb_build_object('key', pg_catalog.pg_get_partkeydef(r.oid),
+        'defaultOnlyRequiresLeaf', true, 'defaultOnly', shape.sole_default_child AND shape.default_is_leaf,
+        'defaultOnlyDirectChild', shape.sole_default_child)
+      FROM (
+        SELECT p.partdefid OPERATOR(pg_catalog.<>) 0 AND NOT EXISTS (
           SELECT 1 FROM pg_catalog.pg_inherits i WHERE i.inhparent OPERATOR(pg_catalog.=) p.partrelid AND i.inhrelid OPERATOR(pg_catalog.<>) p.partdefid
-        ) FROM pg_catalog.pg_partitioned_table p WHERE p.partrelid OPERATOR(pg_catalog.=) r.oid)) END,
+        ) AS sole_default_child, EXISTS (
+          SELECT 1 FROM pg_catalog.pg_class d WHERE d.oid OPERATOR(pg_catalog.=) p.partdefid AND d.relkind OPERATOR(pg_catalog.<>) 'p'
+        ) AS default_is_leaf
+        FROM pg_catalog.pg_partitioned_table p WHERE p.partrelid OPERATOR(pg_catalog.=) r.oid
+      ) shape
+    ) END,
     'foreignKeys', COALESCE((SELECT pg_catalog.jsonb_object_agg(c.name, pg_catalog.jsonb_build_object(
       'columns', c.columns, 'referencedTable', c.referenced_table,
       'referencedColumns', c.referenced_columns, 'onDelete', c.on_delete,

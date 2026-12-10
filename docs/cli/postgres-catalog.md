@@ -305,3 +305,7 @@ catalogs can count a partitioned DEFAULT child as default-only. Migration
 replay uses proven partition topology to resolve this ambiguity. With an
 older catalog alone, the exemption requires a retained DEFAULT leaf.
 Regenerate the catalog if relation selection omitted the child.
+
+`physicalPartition.defaultOnlyDirectChild` records whether the sole direct child
+is DEFAULT, including a partitioned DEFAULT child. The table-shape selector
+uses this field and can read the older direct-child `defaultOnly` flag.

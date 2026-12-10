@@ -165,7 +165,7 @@ an error. `allow` defaults to `[]`.
 ### Default-only range partitions
 
 Set `matchDefaultOnlyRangePartition: true` to select range-partitioned
-parents whose only direct child is a DEFAULT leaf. Combine it with
+parents whose only direct child is the default partition. Combine it with
 `commentReasonTokens` to require a retention owner or another reviewed
 reason. Tables without partitions or with a separate bounded child stay
 outside this shape.

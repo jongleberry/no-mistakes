@@ -168,15 +168,20 @@ pub(super) struct SnapshotPartition {
     pub(super) key: String,
     pub(super) default_only: Option<bool>,
     pub(super) default_only_requires_leaf: bool,
-    /// The replayed direct children could satisfy the older, branch-inclusive meaning.
-    #[serde(skip)]
-    pub(super) default_only_branch: bool,
+    pub(super) default_only_direct_child: Option<bool>,
 }
 
 impl SnapshotPartition {
     pub(super) fn default_leaf_only(&self) -> Option<bool> {
         self.default_only
             .filter(|default_only| !default_only || self.default_only_requires_leaf)
+    }
+
+    pub(super) fn default_direct_only(&self) -> Option<bool> {
+        self.default_only_direct_child.or_else(|| {
+            self.default_only
+                .filter(|only| *only || !self.default_only_requires_leaf)
+        })
     }
 }
 

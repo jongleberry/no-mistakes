@@ -18,6 +18,15 @@
       "relationKind": "partitioned table",
       "physicalPartition": { "key": "LIST (kind)", "defaultOnly": true, "defaultOnlyRequiresLeaf": true }
     },
+    "nested_events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": {
+        "key": "RANGE (timestamp)",
+        "defaultOnly": false,
+        "defaultOnlyRequiresLeaf": true,
+        "defaultOnlyDirectChild": true
+      }
+    },
     "owned_events": {
       "relationKind": "partitioned table",
       "comment": "owner:retention",

@@ -29,7 +29,7 @@ pub(super) fn selection(shape: &Shape, table: &CatalogTable) -> Option<bool> {
         return Some(true);
     }
     match &table.partition_key {
-        Some(key) if key.strategy == PartitionStrategy::Range => key.default_only,
+        Some(key) if key.strategy == PartitionStrategy::Range => key.default_only_direct_child,
         _ => Some(false),
     }
 }

@@ -128,6 +128,7 @@ fn correct_legacy_default_only(snapshot: &mut Snapshot) {
             |sole_leaf| Some(*sole_leaf && omitted == 0),
         );
         if let Some(leaf_only) = leaf_only {
+            partition.default_only_direct_child = partition.default_direct_only();
             partition.default_only = Some(leaf_only);
             partition.default_only_requires_leaf = true;
         }

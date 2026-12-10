@@ -11,10 +11,12 @@ pub(super) fn ignore_ambiguous_legacy_default(
         .as_ref()
         .zip(candidate.physical_partition.as_mut())
     {
-        if known.default_only_branch
+        if known.default_only == Some(false)
+            && known.default_only_direct_child != Some(false)
             && !supplied.default_only_requires_leaf
             && supplied.default_only == Some(true)
         {
+            supplied.default_only_direct_child = supplied.default_direct_only();
             supplied.default_only = None;
         }
     }
@@ -75,18 +77,28 @@ pub(super) fn merge(
                     &supplied.key,
                 );
             }
-            if let (Some(known_default), Some(supplied_default)) =
-                (known.default_only, supplied.default_only)
-            {
+            let leaf_drift = known
+                .default_only
+                .zip(supplied.default_only)
+                .filter(|(known, supplied)| known != supplied)
+                .map(|(known, supplied)| ("defaultOnly", known, supplied));
+            let direct_drift = known
+                .default_direct_only()
+                .zip(supplied.default_direct_only())
+                .map(|(known, supplied)| ("defaultOnlyDirectChild", known, supplied));
+            if let Some((field, known_default, supplied_default)) = leaf_drift.or(direct_drift) {
                 context.record(
                     ("table", None),
                     category,
                     &relation.provenance,
-                    "defaultOnly",
+                    field,
                     &known_default,
                     &supplied_default,
                 );
             }
+            known.default_only_direct_child = known
+                .default_direct_only()
+                .or_else(|| supplied.default_direct_only());
             known.default_only = known.default_only.or_else(|| supplied.default_leaf_only());
         }
         baseline.has_descendants = baseline.has_descendants.or(candidate.has_descendants);

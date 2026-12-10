@@ -42,17 +42,24 @@ impl<'a> PartitionFacts<'a> {
         }
     }
 
-    pub(super) fn default_only(&self, relation: &SchemaRelation) -> (Option<bool>, bool) {
+    pub(super) fn default_only(&self, relation: &SchemaRelation) -> (Option<bool>, Option<bool>) {
         let (count, default_is_leaf) = self
             .partition_counts
             .get(&(relation.schema.as_str(), relation.name.as_str()))
             .copied()
             .unwrap_or_default();
-        let has_default_leaf = default_is_leaf == Some(true);
-        if count > usize::from(has_default_leaf) {
-            return (Some(false), count == 1 && default_is_leaf == Some(false));
-        }
-        (self.all_edges_proven.then_some(has_default_leaf), false)
+        let has_default = default_is_leaf.is_some();
+        let direct_only = if count > usize::from(has_default) {
+            Some(false)
+        } else {
+            self.all_edges_proven.then_some(has_default)
+        };
+        let leaf_only = if default_is_leaf == Some(false) {
+            Some(false)
+        } else {
+            direct_only
+        };
+        (leaf_only, direct_only)
     }
 
     pub(super) fn has_descendants(&self, relation: &SchemaRelation) -> Option<bool> {

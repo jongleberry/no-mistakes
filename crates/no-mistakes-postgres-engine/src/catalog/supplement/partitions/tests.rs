@@ -147,6 +147,7 @@ fn legacy_default_only_for_a_hidden_branch_does_not_report_drift() {
                 .as_ref()
                 .unwrap();
             assert_eq!(key.default_only, Some(default_only), "{snapshot}");
+            assert_eq!(key.default_only_direct_child, Some(true), "{snapshot}");
         }
     }
 }

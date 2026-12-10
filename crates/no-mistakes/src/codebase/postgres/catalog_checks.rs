@@ -128,11 +128,6 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
-        report::warn_missing_function_inventory(
-            rule,
-            live.is_none() && scope.path.is_empty() && !scope.migrations.is_empty(),
-            &mut reports,
-        );
         let migration_only =
             crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
                 && live.is_none()

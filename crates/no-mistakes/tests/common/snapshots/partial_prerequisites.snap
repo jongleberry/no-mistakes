@@ -497,7 +497,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "storybook-directive-ignore": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "web/components/Colocated.tsx",
+          "line": 1,
+          "message": "directive for `require-storybook-stories` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file require-storybook-stories: stale colocated exception",
+          "target": "require-storybook-stories"
+        },
+        {
+          "file": "web/components/StoryCovered.tsx",
+          "line": 1,
+          "message": "directive for `require-storybook-stories` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file require-storybook-stories: stale story exception",
+          "target": "require-storybook-stories"
+        }
+      ],
       "codebase": [],
       "incomplete": [
         {
@@ -526,6 +543,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 1,
     "report": {
       "advisories": [
+        {
+          "file": "web/components/Colocated.tsx",
+          "line": 1,
+          "message": "directive for `require-storybook-stories` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file require-storybook-stories: stale colocated exception",
+          "target": "require-storybook-stories"
+        },
+        {
+          "file": "web/components/StoryCovered.tsx",
+          "line": 1,
+          "message": "directive for `require-storybook-stories` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file require-storybook-stories: stale story exception",
+          "target": "require-storybook-stories"
+        },
         {
           "file": "web/stories/Broken.stories.tsx",
           "line": 1,

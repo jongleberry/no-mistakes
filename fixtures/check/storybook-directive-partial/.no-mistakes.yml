@@ -11,6 +11,7 @@ rules:
   - rule: require-storybook-stories
     projects: [web]
     options:
+      allowColocatedTests: true
       include: ["components/*.tsx"]
       stories: ["stories/*.stories.tsx"]
   - rule: require-storybook-stories

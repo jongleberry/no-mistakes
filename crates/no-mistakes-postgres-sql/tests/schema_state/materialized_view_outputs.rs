@@ -69,8 +69,16 @@ fn view_output_evidence_respects_creation_types_and_later_column_renames() {
     assert!(fixed.coverage.columns.is_proven());
     assert_eq!(fixed.columns[0].data_type, "integer");
     assert_eq!(fixed.columns[1].data_type, "integer[]");
+    assert_eq!(fixed.columns[2].data_type, "character varying");
 
     let renamed = state.relation("public", "renamed_output").unwrap();
     assert_eq!(renamed.columns[0].name, "widget_id");
-    assert!(!renamed.view.as_ref().unwrap().has_proven_definition());
+    let definition = renamed.view.as_ref().unwrap();
+    assert!(definition.has_proven_definition());
+    assert!(definition.definition.contains("id AS widget_id"));
+    assert!(definition.definition.contains("ORDER BY 1"));
+
+    let grouped = state.relation("public", "renamed_grouped").unwrap();
+    assert_eq!(grouped.columns[0].name, "widget_id");
+    assert!(!grouped.view.as_ref().unwrap().has_proven_definition());
 }

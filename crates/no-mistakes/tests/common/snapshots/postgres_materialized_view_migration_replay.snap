@@ -74,6 +74,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "renamed_views": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations.sql",
+          "line": 9,
+          "message": "migrations.sql: materialized-view:grouped_source: cannot analyze definition: expected one static SELECT view definition; rewrite it as a supported static SELECT so refresh work is bounded, or allow this materialized view with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW grouped_source AS SELECT widget_id FROM grouped_ids;",
+          "target": "materialized-view:grouped_source"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "with_conditional_guard": {
     "exitCode": 1,
     "report": {

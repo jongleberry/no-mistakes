@@ -1,6 +1,7 @@
 use super::super::super::table::Comparison;
 use super::super::view_definition::ViewDefinition;
 use crate::catalog::snapshot::{SnapshotIndex, SnapshotTable, SnapshotView};
+use crate::catalog::CatalogViewColumn;
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaRelation, SchemaRelationKind,
     SchemaState,
@@ -67,11 +68,51 @@ pub(super) fn reconcile_view(
     if migration_definition.is_none() {
         baseline.definition.clone_from(&candidate.definition);
     }
-    if definitions_match && candidate.columns.is_some() {
-        baseline.columns.clone_from(&candidate.columns);
+    if definitions_match {
+        reconcile_columns(relation, baseline, candidate, context);
     }
     merge_indexes(relation, baseline, candidate, context);
     definitions_match && candidate.columns.is_some()
+}
+
+fn reconcile_columns(
+    relation: &SchemaRelation,
+    baseline: &mut SnapshotView,
+    candidate: &SnapshotView,
+    context: &mut Comparison<'_>,
+) {
+    if let Some(observed) = &candidate.columns {
+        if let Some(proven) = &baseline.columns {
+            if !equivalent_columns(proven, observed) {
+                context.record(
+                    ("view", None),
+                    Some(Category::Columns),
+                    &relation.provenance,
+                    "columns",
+                    proven,
+                    observed,
+                );
+            }
+        } else {
+            baseline.columns = Some(observed.clone());
+        }
+    }
+}
+
+fn equivalent_columns(
+    proven: &BTreeMap<String, CatalogViewColumn>,
+    observed: &BTreeMap<String, CatalogViewColumn>,
+) -> bool {
+    proven.len() == observed.len()
+        && proven.iter().all(|(name, column)| {
+            observed.get(name).is_some_and(|supplied| {
+                column.ordinal_position == supplied.ordinal_position
+                    && super::super::super::columns::equivalent_type(
+                        &column.data_type,
+                        &supplied.data_type,
+                    )
+            })
+        })
 }
 
 fn merge_indexes(

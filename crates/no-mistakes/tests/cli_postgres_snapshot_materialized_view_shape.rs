@@ -82,6 +82,7 @@ fn postgres_materialized_view_shape_check_json_snapshot() {
 #[test]
 fn postgres_materialized_view_migration_replay_check_json_snapshot() {
     let root = fixture("migration-replay");
+    let renames = fixture("migration-renames");
     assert_saved_fixture(
         "postgres_materialized_view_migration_replay",
         &[
@@ -90,6 +91,11 @@ fn postgres_materialized_view_migration_replay_check_json_snapshot() {
                 "with_conditional_guard",
                 root.clone(),
                 root.join("guarded.yml"),
+            ),
+            (
+                "renamed_views",
+                renames.clone(),
+                renames.join(".no-mistakes.yml"),
             ),
         ],
     );

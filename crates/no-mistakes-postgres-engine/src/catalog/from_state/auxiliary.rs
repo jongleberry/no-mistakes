@@ -87,7 +87,7 @@ pub(super) fn view(rel: &SchemaRelation, schema: Option<&str>) -> Option<Snapsho
     let view = rel
         .view
         .as_ref()
-        .filter(|view| materialized || view.has_proven_definition())?;
+        .filter(|view| materialized || view.has_proven_presence())?;
     let definition = if view.has_proven_definition() {
         view.definition.clone()
     } else {

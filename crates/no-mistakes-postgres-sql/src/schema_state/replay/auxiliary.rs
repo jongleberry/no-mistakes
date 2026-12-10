@@ -20,6 +20,7 @@ pub(super) use relations::{
     clone_partition_triggers, detach_partition_triggers, rename_local_column,
 };
 pub(super) use uncertain::invalidate_skipped_mutation;
+pub(super) use views::rename_output;
 pub(super) use views::{
     cascade_relation_dependents, invalidate_possible_removals,
     invalidate_possible_removals as invalidate_possible_relation_removals,

@@ -17,7 +17,10 @@ fn proven(state: &SchemaState, data_type: &DataType) -> bool {
         | DataType::DoublePrecision
         | DataType::Numeric(_)
         | DataType::Decimal(_)
-        | DataType::Dec(_) => true,
+        | DataType::Dec(_)
+        | DataType::Varchar(_)
+        | DataType::CharVarying(_)
+        | DataType::CharacterVarying(_) => true,
         DataType::Custom(..) => false,
         DataType::Array(..) => {
             pg_type::array_element(data_type).is_some_and(|element| proven(state, element))

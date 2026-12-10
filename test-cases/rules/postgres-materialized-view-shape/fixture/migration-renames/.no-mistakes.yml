@@ -1,0 +1,12 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [migrations.sql]
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      minAdditionalIndexes: 0
+      allowBaseTables:
+        - table: widgets
+          reason: The fixture exercises bounded traversal through view definitions.

@@ -1,8 +1,46 @@
 use crate::idents::{ident_key, unwrap_expr};
 use crate::output_label::implicit_output_label;
+use crate::schema_state::{SchemaColumn, SchemaView};
+use crate::{parse_postgres_sql, schema_state::replay::alter::expressions::pg_ident};
 use sqlparser::ast::{
-    Expr, GroupByExpr, Ident, OrderBy, OrderByKind, Query, Select, SelectItem, SetExpr, Value,
+    Expr, GroupByExpr, Ident, OrderBy, OrderByKind, Query, Select, SelectItem, SetExpr, Statement,
+    Value,
 };
+
+pub(in crate::schema_state::replay) fn rename_output(
+    view: &mut SchemaView,
+    columns: &[SchemaColumn],
+    old: &str,
+    new: &str,
+) {
+    if view.has_proven_definition() {
+        if let Some(definition) = renamed_definition(&view.definition, columns, old, new) {
+            view.definition = definition;
+        } else {
+            view.definition_stale = true;
+        }
+    }
+}
+
+fn renamed_definition(
+    definition: &str,
+    columns: &[SchemaColumn],
+    old: &str,
+    new: &str,
+) -> Option<String> {
+    let position = columns.iter().position(|column| column.name == old)?;
+    let mut aliases: Vec<_> = columns
+        .iter()
+        .map(|column| pg_ident(&column.name))
+        .collect();
+    aliases[position] = pg_ident(new);
+    // Re-render the stored SELECT only when a later DDL statement changes its output.
+    let statements = parse_postgres_sql(definition).ok()?;
+    let [Statement::Query(query)] = statements.as_slice() else {
+        return None;
+    };
+    render(query, &aliases)
+}
 
 pub(super) fn render(query: &Query, aliases: &[Ident]) -> Option<String> {
     if aliases.is_empty() {

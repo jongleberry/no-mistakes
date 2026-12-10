@@ -15,8 +15,12 @@ pub(in crate::schema_state::replay::alter) fn rename(
             .get_mut(key)
             .expect("existing mutation target");
         if let Some(view) = &mut relation.view {
-            // The stored SELECT may still expose the old column label.
-            view.definition_stale = true;
+            crate::schema_state::replay::auxiliary::rename_output(
+                view,
+                &relation.columns,
+                old,
+                &new,
+            );
         }
         crate::schema_state::replay::auxiliary::rename_local_column(relation, old, &new, at);
         if let Some(expression) = &mut relation.partition_key_ast {

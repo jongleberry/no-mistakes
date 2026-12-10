@@ -9,6 +9,8 @@ CREATE MATERIALIZED VIEW public.shadowed_cast AS
 CREATE MATERIALIZED VIEW public.application_cast AS
     SELECT 'active'::public.text AS status;
 CREATE MATERIALIZED VIEW public.fixed_casts AS
-    SELECT id::integer AS id, '{}'::integer[] AS items FROM public.widgets;
-CREATE MATERIALIZED VIEW public.renamed_output AS SELECT id FROM public.widgets;
+    SELECT id::integer AS id, '{}'::integer[] AS items, id::varchar AS label FROM public.widgets;
+CREATE MATERIALIZED VIEW public.renamed_output AS SELECT id FROM public.widgets ORDER BY id;
 ALTER MATERIALIZED VIEW public.renamed_output RENAME COLUMN id TO widget_id;
+CREATE VIEW public.renamed_grouped AS SELECT id FROM public.widgets GROUP BY id;
+ALTER VIEW public.renamed_grouped RENAME COLUMN id TO widget_id;

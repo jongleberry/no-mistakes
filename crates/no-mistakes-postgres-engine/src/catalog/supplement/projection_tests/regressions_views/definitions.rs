@@ -12,6 +12,27 @@ fn replayed_filtered_count_agrees_with_the_database_definition() {
 }
 
 #[test]
+fn matching_view_definitions_keep_proven_types_and_report_catalog_drift() {
+    let result = load("view-column-drift.sql", "view-column-drift.json");
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.object == "view:public.widget_ids")
+        .unwrap();
+    assert_eq!(conflict.field, "columns");
+    assert_eq!(conflict.category, Some(Category::Columns));
+
+    for (mode, data_type) in [
+        (CatalogTreatment::Sql, "uuid"),
+        (CatalogTreatment::Database, "text"),
+    ] {
+        let catalog = result.project(mode).unwrap();
+        let view = catalog.view_relation("widget_ids").unwrap();
+        assert_eq!(view.columns.as_ref().unwrap()["id"].data_type, data_type);
+    }
+}
+
+#[test]
 fn projectable_view_definition_conflict_rejects_stale_column_evidence() {
     let result = load("view-reconciliation.sql", "view-reconciliation.json");
     let conflict = result

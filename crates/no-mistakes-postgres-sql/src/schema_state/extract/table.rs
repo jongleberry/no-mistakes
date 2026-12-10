@@ -1,7 +1,9 @@
 use super::columns::{extract_column, extract_table_constraint};
 use super::qualified_name;
-use crate::schema_state::events::{SqlSchemaCreateTable, SqlSchemaTableLike};
-use crate::schema_state::model::SchemaCoverageCategory;
+use crate::schema_state::events::{
+    SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateTable, SqlSchemaTableLike,
+};
+use crate::schema_state::model::{SchemaCoverageCategory, SchemaRelationKind};
 use sqlparser::ast::{CreateTable, CreateTableLikeDefaults, CreateTableLikeKind, Expr, ForValues};
 use sqlparser::tokenizer::TokenWithSpan;
 
@@ -14,21 +16,8 @@ pub(super) fn extract_create_table(
     line: usize,
 ) -> Option<(SqlSchemaCreateTable, bool)> {
     let name = qualified_name(&table.name)?;
-    let mut columns = Vec::with_capacity(table.columns.len());
-    let mut constraints = Vec::new();
-    for col in &table.columns {
-        let (col_def, col_constraints) = extract_column(col, line);
-        columns.push(col_def);
-        constraints.extend(col_constraints);
-    }
-    let mut unsupported_constraints = false;
-    for constraint in &table.constraints {
-        if let Some(def) = extract_table_constraint(constraint, true, line) {
-            constraints.push(def);
-        } else {
-            unsupported_constraints = true;
-        }
-    }
+    let (columns, constraints, unsupported_constraints) =
+        definitions(&table.columns, &table.constraints, line);
     let (opaque_categories, opaque_column_reason) = opaque_create_info(table);
     let likes = table_likes(table, tokens, line);
     let columns_complete = opaque_column_reason.is_none()
@@ -42,7 +31,11 @@ pub(super) fn extract_create_table(
             on_commit_drop: table.temporary
                 && matches!(table.on_commit, Some(sqlparser::ast::OnCommit::Drop)),
             if_not_exists: table.if_not_exists,
-            partitioned: table.partition_by.is_some(),
+            kind: if table.partition_by.is_some() {
+                SchemaRelationKind::PartitionedTable
+            } else {
+                SchemaRelationKind::Table
+            },
             partition_default: matches!(table.for_values, Some(ForValues::Default)),
             partition_key: table.partition_by.clone(),
             partition_of: table.partition_of.as_ref().and_then(qualified_name),
@@ -83,7 +76,7 @@ pub(super) fn extract_select_into(
         temporary: into.temporary,
         on_commit_drop: false,
         if_not_exists: false,
-        partitioned: false,
+        kind: SchemaRelationKind::Table,
         partition_key: None,
         partition_of: None,
         partition_default: false,
@@ -161,4 +154,27 @@ fn table_likes(
         })
         .into_iter()
         .collect()
+}
+
+pub(super) fn definitions(
+    column_defs: &[sqlparser::ast::ColumnDef],
+    table_constraints: &[sqlparser::ast::TableConstraint],
+    line: usize,
+) -> (Vec<SqlSchemaColumnDef>, Vec<SqlSchemaConstraintDef>, bool) {
+    let mut columns = Vec::with_capacity(column_defs.len());
+    let mut constraints = Vec::new();
+    for col in column_defs {
+        let (col_def, col_constraints) = extract_column(col, line);
+        columns.push(col_def);
+        constraints.extend(col_constraints);
+    }
+    let mut unsupported_constraints = false;
+    for constraint in table_constraints {
+        if let Some(def) = extract_table_constraint(constraint, true, line) {
+            constraints.push(def);
+        } else {
+            unsupported_constraints = true;
+        }
+    }
+    (columns, constraints, unsupported_constraints)
 }

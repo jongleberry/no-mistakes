@@ -1,0 +1,41 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": true,
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": { "key": "RANGE (bucket_id)", "defaultOnly": false, "defaultLeafOnly": false },
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 },
+        "bucket_id": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 },
+        "account_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 3 }
+      }
+    },
+    "live_events": {
+      "relationKind": "partitioned table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": true,
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": true, "defaultLeafOnly": true },
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 },
+        "account_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 2 }
+      }
+    },
+    "ranged_events": {
+      "relationKind": "partitioned table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "hasDescendants": true,
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false, "defaultLeafOnly": false },
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 },
+        "account_id": { "dataType": "uuid", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  }
+}

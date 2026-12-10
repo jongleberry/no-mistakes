@@ -153,19 +153,41 @@ fn legacy_default_only_for_a_hidden_branch_does_not_report_drift() {
 }
 
 #[test]
-fn foreign_partition_withholds_the_parents_partition_facts() {
-    let root = fixture_root();
-    let name = "foreign-partition.sql";
+fn foreign_partition_preserves_the_parents_key_and_detects_stale_catalog_keys() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "schema.sql";
     let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
     let state = SchemaState::from_named_files(&[(name, &facts)]);
     let catalog = static_projection(&state, Some("public")).unwrap();
-    let parent = catalog.table("events").unwrap();
+    let key = catalog
+        .table("events")
+        .unwrap()
+        .partition_key
+        .as_ref()
+        .unwrap();
+    assert_eq!(key.default_only, Some(false));
+    assert_eq!(key.default_leaf_only, Some(false));
+    assert!(catalog.table("events_archive").is_none());
+    let key = catalog
+        .table("live_events")
+        .unwrap()
+        .partition_key
+        .as_ref()
+        .unwrap();
+    assert_eq!(key.default_leaf_only, Some(true));
+
+    let result =
+        supplement_from_file(&state, Some("public"), &root, "stale-key.json", &FsSources).unwrap();
+    let conflict = result
+        .conflicts
+        .iter()
+        .find(|conflict| conflict.field == "partitionKey")
+        .expect("the foreign sibling must not hide partition-key drift");
+    assert_eq!(conflict.migration_value, serde_json::json!("RANGE(id)"));
     assert_eq!(
-        parent.relation_kind,
-        crate::catalog::RelationKind::PartitionedTable
+        conflict.catalog_value,
+        serde_json::json!("RANGE (bucket_id)")
     );
-    assert!(parent.partition_key.is_none());
-    assert!(parent.columns.iter().any(|column| column.name == "id"));
 }
 
 #[test]

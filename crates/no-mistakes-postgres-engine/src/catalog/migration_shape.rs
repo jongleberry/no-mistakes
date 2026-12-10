@@ -44,6 +44,7 @@ impl SchemaCatalog {
                 SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable => {
                     CatalogObjectRef::Table(table.clone())
                 }
+                SchemaRelationKind::ForeignTable => continue,
                 SchemaRelationKind::View => CatalogObjectRef::View(table.clone()),
                 SchemaRelationKind::MaterializedView => {
                     CatalogObjectRef::MaterializedView(table.clone())

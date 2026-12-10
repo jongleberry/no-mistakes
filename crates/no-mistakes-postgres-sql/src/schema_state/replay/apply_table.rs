@@ -2,9 +2,7 @@ pub(super) use super::columns::build_column;
 use super::columns::ReplayContext;
 use super::{apply_constraints, resolve};
 use crate::schema_state::events::{SqlSchemaConstraintDef, SqlSchemaCreateTable};
-use crate::schema_state::model::{
-    RelationCoverage, SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind,
-};
+use crate::schema_state::model::{RelationCoverage, SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::{objects::SchemaRelation, SchemaState};
 use std::collections::BTreeMap;
 mod additions;
@@ -65,11 +63,7 @@ pub(super) fn create_table(
     let mut relation = SchemaRelation {
         schema,
         name: create.table.name.clone(),
-        kind: if create.partitioned {
-            SchemaRelationKind::PartitionedTable
-        } else {
-            SchemaRelationKind::Table
-        },
+        kind: create.kind,
         temporary: create.temporary,
         partition_of: partition_of.clone(),
         partition_default: create.partition_default,

@@ -41,6 +41,7 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
     let mut relations_proven = !state.has_relation_opacity();
     for ((rel_schema, rel_name), rel) in &state.relations {
         if rel.temporary
+            || rel.kind == SchemaRelationKind::ForeignTable
             || rel_schema == "pg_temp"
             || schema.is_some_and(|target| rel_schema != target)
         {

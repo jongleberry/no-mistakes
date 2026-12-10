@@ -5,7 +5,7 @@ pub use constraints::SqlSchemaConstraintDef;
 mod mutation;
 mod position;
 mod table_like;
-use super::model::{SchemaCoverageCategory, SchemaIdentityKind};
+use super::model::{SchemaCoverageCategory, SchemaIdentityKind, SchemaRelationKind};
 pub use index::SqlQualifiedName;
 pub use index::{
     SqlSchemaAttachIndex, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
@@ -168,7 +168,7 @@ pub struct SqlSchemaCreateTable {
     pub temporary: bool,
     pub on_commit_drop: bool,
     pub if_not_exists: bool,
-    pub partitioned: bool,
+    pub kind: SchemaRelationKind,
     pub partition_default: bool,
     pub partition_key: Option<Box<sqlparser::ast::Expr>>,
     pub partition_of: Option<SqlQualifiedName>,

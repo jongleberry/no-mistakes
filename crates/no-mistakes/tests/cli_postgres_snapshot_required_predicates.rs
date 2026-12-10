@@ -439,3 +439,23 @@ fn postgres_required_predicates_uncertain_ownership_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 }
+
+#[test]
+fn postgres_required_predicates_foreign_partition_check_json_snapshot() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/schema-supplement/foreign-partition");
+    let cases = [("replay", root.clone(), root.join("replay.yml"))];
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_required_predicates_foreign_partition",
+        &cases,
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let rules = reports["replay"]["report"]["rules"].as_array().unwrap();
+    let mut targets: Vec<_> = rules
+        .iter()
+        .map(|rule| rule["target"].as_str().unwrap())
+        .collect();
+    targets.sort_unstable();
+    assert_eq!(targets, ["events", "ranged_events"]);
+}

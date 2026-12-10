@@ -135,6 +135,7 @@ pub struct OpaqueSchemaStatement {
 pub enum SchemaRelationKind {
     Table,
     PartitionedTable,
+    ForeignTable,
     View,
     MaterializedView,
 }

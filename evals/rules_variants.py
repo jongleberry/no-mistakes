@@ -41,17 +41,22 @@ def _description(front: str) -> str:
     raise ValueError("no description")
 
 
+def validate(name: str) -> None:
+    """Refuse a variant that cannot be built, before anything is deleted."""
+    if name not in VARIANTS:
+        raise SystemExit(f"unknown rules variant {name!r}; one of {', '.join(VARIANTS)}")
+    if name == "describe" and not DESCRIBE:
+        raise SystemExit("DESCRIBE is empty: add the candidate descriptions to screen")
+
+
 def build(name: str, src: pathlib.Path, out: pathlib.Path) -> str | None:
     """Write variant `name` of the plugin at `src` to `out`. Returns the skill
     every should-fire case expects, or None when each case expects its topic."""
-    if name not in VARIANTS:
-        raise SystemExit(f"unknown rules variant {name!r}; one of {', '.join(VARIANTS)}")
+    validate(name)
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(src, out)
     skills = out / "skills"
-    if name == "describe" and not DESCRIBE:
-        raise SystemExit("DESCRIBE is empty: add the candidate descriptions to screen")
     if name == "describe":
         for skill, desc in DESCRIBE.items():
             path = skills / skill / "SKILL.md"

@@ -1998,6 +1998,10 @@ def clear_generated_cases() -> None:
 
 
 def main() -> None:
+    if RULES_VARIANT is not None:
+        from rules_variants import validate
+
+        validate(RULES_VARIANT)
     clear_generated_cases()
     if RULES_VARIANT is not None:
         from rules_variants import build

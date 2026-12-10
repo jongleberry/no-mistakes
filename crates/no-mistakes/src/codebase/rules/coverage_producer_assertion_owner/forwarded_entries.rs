@@ -114,3 +114,26 @@ fn binding<'a>(bindings: &Bindings<'a>, slot: usize) -> Option<&'a AssertionInpu
         .iter()
         .find_map(|(index, value)| (*index == slot).then_some(*value))
 }
+
+pub(in super::super) fn handle_conditional_dispatch(
+    cx: &Context<'_, '_>,
+    node_sites: &[&ResolvedCallSite],
+    site: &ResolvedCallSite,
+    out: &mut Outcome,
+) -> bool {
+    if !cx
+        .facts
+        .get_ts_facts(&site.file)
+        .is_some_and(|facts| site.in_conditional_parameters(facts))
+    {
+        return false;
+    }
+    let inert = !cx.options.assertions.iter().any(|assertion| assertion.matches(site))
+        && builtins::classify(site, node_sites, cx.calls, cx.facts).is_some_and(|callbacks| {
+            callbacks.executed.is_empty() && callbacks.unresolved.is_empty()
+        });
+    if !inert {
+        out.dispatch(site, "parameter initialization executes conditionally");
+    }
+    true
+}

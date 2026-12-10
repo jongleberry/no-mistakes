@@ -197,3 +197,15 @@ export function readDynamicInlineGetter(key: number) {
 export function overwriteDynamicInlineGetter(key: number) {
   return ({ get [0]() { assert.equal(1, 1); return 1 }, [0]: false })[key]
 }
+
+export function inlineGetterWithPrototype(key: string) {
+  return ({ get ['__proto__']() { assert.equal(1, 1); return 1 }, __proto__: null })[key]
+}
+
+export function overwritePrototypeNamedGetter(key: string) {
+  return ({ get ['__proto__']() { assert.equal(1, 1); return 1 }, ['__proto__']: false })[key]
+}
+
+export function overwriteGetterWithShorthand(key: string, __proto__: boolean) {
+  return ({ get ['__proto__']() { assert.equal(1, 1); return 1 }, __proto__ })[key]
+}

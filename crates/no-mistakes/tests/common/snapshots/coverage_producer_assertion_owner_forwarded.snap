@@ -430,6 +430,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 202,
+              "sourceLine": "return ({ get ['__proto__']() { assert.equal(1, 1); return 1 }, __proto__: null })[key]"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 201,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:202 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#inlineGetterWithPrototype",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function inlineGetterWithPrototype(key: string) {",
+          "target": "inlineGetterWithPrototype"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<unknown>.forEach",
+              "detail": "parameter initialization executes conditionally",
+              "file": "final-review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 77,
+              "sourceLine": "export function builtinCallbackInitializer(value = [1].forEach(verify)) { return value }"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 77,
+          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:77 callee `<unknown>.forEach` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#builtinCallbackInitializer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function builtinCallbackInitializer(value = [1].forEach(verify)) { return value }",
+          "target": "builtinCallbackInitializer"
+        },
+        {
+          "causes": [
+            {
               "callee": "callback",
               "detail": "callee target is unknown",
               "file": "final-review.mts",
@@ -610,12 +646,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "overwriteDynamicInlineGetter"
         },
         {
+          "file": "boundaries.mts",
+          "line": 205,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#overwritePrototypeNamedGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function overwritePrototypeNamedGetter(key: string) {",
+          "target": "overwritePrototypeNamedGetter"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 209,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#overwriteGetterWithShorthand",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function overwriteGetterWithShorthand(key: string, __proto__: boolean) {",
+          "target": "overwriteGetterWithShorthand"
+        },
+        {
           "file": "final-review.mts",
           "line": 16,
           "message": "runner table members have no reachable assertion owner (final-review.mts#defaultRunner); call an assertion-bearing helper from each member: final-review.mts#defaultTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function defaultTable(key: keyof typeof defaults) {",
           "target": "defaultTable"
+        },
+        {
+          "file": "final-review.mts",
+          "line": 76,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#benignInitializer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function benignInitializer(value = Number('1')) { return value }",
+          "target": "benignInitializer"
         },
         {
           "file": "final-review.mts",

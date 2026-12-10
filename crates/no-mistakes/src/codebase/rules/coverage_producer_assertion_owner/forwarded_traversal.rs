@@ -2,7 +2,7 @@ use super::*;
 use crate::codebase::dependencies::graph::ForwardedAssertionSite;
 #[path = "forwarded_entries.rs"]
 mod entries;
-pub(super) use entries::Entry;
+pub(super) use entries::{Entry, handle_conditional_dispatch};
 
 #[derive(Default)]
 pub(super) struct Targets<'a> {

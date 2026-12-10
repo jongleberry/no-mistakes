@@ -32,14 +32,23 @@ fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -
     let mut overwritten = fx_set();
     object.properties.iter().rev().find_map(|property| {
         let (key, getter) = match property {
-            ObjectPropertyKind::ObjectProperty(property) => (&property.key, false),
+            ObjectPropertyKind::ObjectProperty(property) => {
+                let key = property_key_name(&property.key);
+                // The literal prototype setter never creates an own property.
+                if !property.shorthand
+                    && !property.key.is_computed()
+                    && key.as_deref() == Some("__proto__")
+                {
+                    return None;
+                }
+                (key, false)
+            }
             // A setter preserves a previously declared getter for the same key.
             ObjectPropertyKind::MethodProperty(method) if method.kind != ObjectMethodKind::Set => {
-                (&method.key, method.kind == ObjectMethodKind::Get)
+                (property_key_name(&method.key), method.kind == ObjectMethodKind::Get)
             }
             _ => return None,
         };
-        let key = property_key_name(key);
         if let Some(read) = name {
             return match key.as_deref() {
                 Some(key) if read == key => Some(getter),

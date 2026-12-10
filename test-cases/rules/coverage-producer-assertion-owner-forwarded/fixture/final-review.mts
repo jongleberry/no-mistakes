@@ -72,3 +72,6 @@ export function skipDispatchInitializer() { initializerDispatch(null) }
 
 export function liveBuiltinDispatch() { [1].forEach(verify) }
 export function deadBuiltinDispatch() { if (false) { [1].forEach(verify) } }
+
+export function benignInitializer(value = Number('1')) { return value }
+export function builtinCallbackInitializer(value = [1].forEach(verify)) { return value }

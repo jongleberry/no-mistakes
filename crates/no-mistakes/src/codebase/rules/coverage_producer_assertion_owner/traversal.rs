@@ -94,8 +94,7 @@ fn visit_node<'a>(
         .copied()
         .filter(|site| eligible(site, cx.facts))
     {
-        if cx.facts.get_ts_facts(&site.file).is_some_and(|facts| site.in_conditional_parameters(facts)) {
-            out.dispatch(site, "parameter initialization executes conditionally");
+        if forwarded::handle_conditional_dispatch(cx, node_sites, site, out) {
             continue;
         }
         let scope = (node, node_sites, &entry);

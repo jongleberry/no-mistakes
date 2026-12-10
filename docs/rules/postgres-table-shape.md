@@ -14,6 +14,10 @@ against every shape whose `tablePattern` matches. Set `matchColumns` to apply
 the shape only when all listed column names already exist. A table may match
 several shapes.
 
+With `reportWriteOnlyColumns` enabled, an unavailable migration view definition
+produces a finding naming the view. Write-only analysis needs that definition
+to rule out reads. The other table-shape checks still run.
+
 Use `commentReasonTokens` to require evidence in the catalog's table comment.
 A matching table passes when its comment contains any configured token as a
 case-sensitive, whitespace-delimited word. For example, `Owner: worker`

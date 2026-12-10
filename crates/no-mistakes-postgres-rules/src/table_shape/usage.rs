@@ -38,8 +38,10 @@ pub(super) fn collect(
                 .map(move |table| (&table.name, column))
         })
         .collect();
+    let mut findings = Vec::new();
+    let write_only = compiled.write_only && write_only_ready(compiled, catalog, &mut findings);
     let mut write_only_reads = SqlCatalogUsage::default();
-    if compiled.write_only {
+    if write_only {
         for view in catalog.views() {
             let query = catalog.try_view_query(&view.name).map_err(|error| {
                 let object = CatalogObjectRef::View(view.name.clone());
@@ -73,7 +75,6 @@ pub(super) fn collect(
     }
     let wildcard_reads = catalog_wildcard_reads(catalog, usage);
     let additional_wildcard_reads = catalog_wildcard_reads(catalog, &write_only_reads);
-    let mut findings = Vec::new();
     for table in catalog.logical_tables() {
         if compiled.unreferenced && !used_tables.contains(&table.name) {
             findings.push(report(
@@ -101,7 +102,7 @@ pub(super) fn collect(
                     "column has no reference in the selected production SQL",
                 ));
             }
-            if compiled.write_only
+            if write_only
                 && writes
                 && !reads
                 && !additional_wildcard_reads.contains(&table.name)
@@ -139,6 +140,29 @@ pub(super) fn collect(
         }
     }
     Ok(findings)
+}
+
+fn write_only_ready(
+    compiled: &Compiled,
+    catalog: &SchemaCatalog,
+    findings: &mut Vec<RuleFinding>,
+) -> bool {
+    if catalog.migration_anchor().is_none() && !catalog.from_migrations() {
+        return true;
+    }
+    for view in catalog.views().filter(|view| view.definition.is_empty()) {
+        let object = if view.materialized {
+            CatalogObjectRef::MaterializedView(view.name.clone())
+        } else {
+            CatalogObjectRef::View(view.name.clone())
+        };
+        findings.push(report(
+            &compiled.schema_catalog_path,
+            &object,
+            "write-only columns cannot be checked because replay could not prove this view definition",
+        ));
+    }
+    findings.is_empty()
 }
 
 fn catalog_wildcard_reads<'a>(

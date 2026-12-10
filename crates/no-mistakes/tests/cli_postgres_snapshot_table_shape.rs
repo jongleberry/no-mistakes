@@ -310,6 +310,7 @@ fn postgres_table_shape_duplicate_count_owners_check_json_snapshot() {
 #[test]
 fn postgres_table_shape_catalog_usage_check_json_snapshot() {
     let root = rules_path("postgres-table-shape", "fixture", "catalog-usage");
+    let renamed = rules_path("postgres-table-shape", "fixture", "renamed-view-write-only");
     let report = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_table_shape_catalog_usage",
         &[
@@ -324,6 +325,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
             ("table", root.clone(), root.join("table-queries.yml")),
             ("whole_row", root.clone(), root.join("row-queries.yml")),
             ("scoped", root.clone(), root.join("scoped-queries.yml")),
+            ("renamed", renamed.clone(), renamed.join(".no-mistakes.yml")),
         ],
         &[],
         &[],
@@ -367,6 +369,8 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
     for case in ["insert_row", "merge", "natural", "table", "whole_row"] {
         assert_eq!(report[case]["report"]["advisories"], serde_json::json!([]));
     }
+    assert!(report["renamed"]["report"]["incomplete"].is_null());
+    assert_eq!(report["renamed"]["report"]["rules"].as_array().unwrap().len(), 3);
 }
 
 #[test]

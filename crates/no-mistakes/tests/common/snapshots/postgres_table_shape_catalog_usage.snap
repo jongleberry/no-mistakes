@@ -38,6 +38,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "renamed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "line": 1,
+          "message": "migration.sql: table:widgets: (shape widget) missing required column created_at",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.widgets (id integer, payload text);",
+          "target": "table:widgets"
+        },
+        {
+          "file": "migration.sql",
+          "line": 2,
+          "message": "migration.sql: view:grouped_widgets: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.grouped_widgets AS SELECT id FROM public.widgets GROUP BY id;",
+          "target": "view:grouped_widgets"
+        },
+        {
+          "file": "migration.sql",
+          "line": 4,
+          "message": "migration.sql: materialized-view:grouped_widget_totals: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.grouped_widget_totals AS SELECT id FROM public.widgets GROUP BY id;",
+          "target": "materialized-view:grouped_widget_totals"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scoped": {
     "exitCode": 0,
     "report": {

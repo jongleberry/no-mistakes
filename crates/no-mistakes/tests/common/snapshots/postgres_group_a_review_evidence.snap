@@ -119,6 +119,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "PostgreSQL catalog conflict table:public.local_items (relationKind), schema.sql:15: migration value \"table\", catalog value null",
         "PostgreSQL catalog conflict table:public.named_indexes (relationKind), schema.sql:11: migration value \"table\", catalog value null",
         "PostgreSQL catalog conflict table:public.remote_refs (relationKind), schema.sql:16: migration value \"table\", catalog value null",
+        "PostgreSQL catalog conflict view:public.legacy_view (comment), schema.sql:6: migration value [redacted], catalog value null",
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-catalog-counts skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",

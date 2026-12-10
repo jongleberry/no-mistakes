@@ -12,10 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": ".no-mistakes/catalog-projections/0.json",
-          "line": 1,
-          "message": ".no-mistakes/catalog-projections/0.json: view:account_ids: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
+          "file": "unprojected-view-comment.sql",
+          "line": 2,
+          "message": "unprojected-view-comment.sql: view:account_ids: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
           "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW public.account_ids AS SELECT abs(id) AS id FROM public.accounts;",
           "target": "view:account_ids"
         }
       ],

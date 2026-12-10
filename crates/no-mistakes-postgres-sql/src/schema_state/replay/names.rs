@@ -142,3 +142,12 @@ fn generated_name(first: &str, second: Option<&str>, label: &str) -> String {
         },
     )
 }
+pub(super) fn possibly_occupied(state: &SchemaState, schema: &str, name: &str) -> bool {
+    let key = (schema.to_owned(), name.to_owned());
+    state.possible_tables.contains_key(&key)
+        || state
+            .possible_moved_indexes
+            .range((key.0, String::new())..)
+            .take_while(|((owner, _), _)| owner == schema)
+            .any(|(_, indexes)| indexes.incomplete || indexes.names.contains(name))
+}

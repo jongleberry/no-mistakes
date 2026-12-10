@@ -18,6 +18,7 @@ pub(in crate::schema_state::replay::auxiliary) use dependents::{
 };
 mod definition;
 pub(super) mod regclass;
+mod schema_move;
 mod skipped;
 mod wildcard;
 pub(in crate::schema_state::replay) use columns::{

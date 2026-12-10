@@ -88,12 +88,13 @@ pub(super) fn record_possible_destination(
     source: &(String, String),
     destination: (String, String),
 ) {
-    let view = state
+    if let Some(view) = state
         .relations
         .get_mut(source)
         .and_then(|relation| relation.view.as_mut())
-        .expect("resolved view");
-    view.possibly_removed = true;
+    {
+        view.possibly_removed = true;
+    }
     super::super::super::apply_table::invalidate_dropped_name(
         state,
         Some(&destination.0),

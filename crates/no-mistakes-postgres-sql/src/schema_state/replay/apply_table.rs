@@ -196,7 +196,7 @@ fn skip_conditional_create(
     }
     if shadowed_guard
         || uncertain_occupant
-        || (conditional && state.possible_tables.contains_key(key))
+        || (conditional && super::names::possibly_occupied(state, schema, &key.1))
     {
         let target = crate::schema_state::SqlQualifiedName {
             schema: Some(schema.to_owned()),

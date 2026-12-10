@@ -101,6 +101,14 @@ pub struct SchemaState {
     pub(crate) possibly_removed_tables: BTreeSet<(String, String)>,
     #[serde(skip)]
     pub(crate) possible_tables: BTreeMap<(String, String), BTreeSet<(String, String)>>,
+    #[serde(skip)]
+    possible_moved_indexes: BTreeMap<(String, String), PossibleMovedIndexes>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct PossibleMovedIndexes {
+    names: BTreeSet<String>,
+    incomplete: bool,
 }
 
 impl SchemaState {

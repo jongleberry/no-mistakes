@@ -81,3 +81,22 @@ DO $$ BEGIN
 END $$;
 DROP VIEW IF EXISTS moved_view;
 CREATE TABLE IF NOT EXISTS app.moved_view (id integer PRIMARY KEY);
+
+CREATE MATERIALIZED VIEW archive.event_summary AS SELECT 1 AS id;
+CREATE INDEX event_id_idx ON archive.event_summary (id);
+CREATE TABLE public.events_index_target (id integer);
+DO $$ BEGIN
+  IF current_setting('application_name') = 'move_view' THEN
+    EXECUTE 'ALTER MATERIALIZED VIEW archive.event_summary SET SCHEMA public';
+  END IF;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS event_id_idx ON public.events_index_target (id);
+
+CREATE VIEW archive.chained_events AS SELECT 1 AS id UNION ALL SELECT 1 AS id;
+DO $$ BEGIN
+  IF current_setting('application_name') = 'move_view' THEN
+    EXECUTE 'ALTER VIEW archive.chained_events SET SCHEMA front';
+  END IF;
+END $$;
+ALTER VIEW IF EXISTS front.chained_events SET SCHEMA public;
+CREATE TABLE IF NOT EXISTS public.chained_events (id integer PRIMARY KEY);

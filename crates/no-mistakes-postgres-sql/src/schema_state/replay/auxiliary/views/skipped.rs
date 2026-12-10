@@ -50,53 +50,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
     }
 }
 
-pub(in crate::schema_state::replay::auxiliary) fn set_schema(
-    state: &mut SchemaState,
-    event: &Event,
-    at: &SchemaProvenance,
-) {
-    let Event::SetViewSchema {
-        name,
-        schema,
-        materialized,
-        if_exists,
-        conditional,
-    } = event
-    else {
-        unreachable!("only view schema moves are routed here");
-    };
-    let key = resolve::relation_key(state, name)
-        .filter(|key| state.relations[key].kind == view_kind(*materialized));
-    let Some(key) = key else {
-        if !if_exists {
-            resolve::poison_all_defined(
-                state,
-                &event.affected_categories(),
-                "ALTER VIEW target cannot be resolved statically",
-                at,
-            );
-        }
-        return;
-    };
-    let new_key = (schema.clone(), key.1.clone());
-    if *conditional {
-        super::binding::record_possible_destination(state, &key, new_key);
-        invalidate_targets(state, vec![key], at);
-        resolve::apply_opaque(
-            state,
-            Some(name),
-            &event.affected_categories(),
-            "conditional ALTER VIEW statement may execute",
-            at,
-        );
-    } else if !state.relations.contains_key(&new_key) {
-        if let Some(mut relation) = state.relations.remove(&key) {
-            relation.schema.clone_from(schema);
-            state.relations.insert(new_key.clone(), relation);
-            super::columns::rename_relation_dependency(state, &key, &new_key, at);
-        }
-    }
-}
+pub(in crate::schema_state::replay::auxiliary) use super::schema_move::set_schema;
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
     state: &mut SchemaState,

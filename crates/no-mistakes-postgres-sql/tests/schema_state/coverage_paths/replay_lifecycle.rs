@@ -171,3 +171,16 @@ fn postgres_replay_preserves_conditional_view_schema_moves_and_uncertain_view_ca
         .unwrap();
     assert!(!fallback.has_proven_presence());
 }
+
+#[test]
+fn postgres_replay_keeps_index_collisions_and_chained_view_destinations_uncertain() {
+    let state = replay_review_fixture("review-dependent-fallbacks.sql");
+    let target = state.relation("public", "events_index_target").unwrap();
+    assert!(target.indexes.is_empty());
+    assert!(!target.coverage.indexes.is_proven());
+    assert!(state.relation("public", "chained_events").is_none());
+    assert!(state.opaque_statements.iter().any(|gap| gap
+        .target
+        .as_ref()
+        .is_some_and(|(schema, name)| schema == "public" && name == "chained_events")));
+}

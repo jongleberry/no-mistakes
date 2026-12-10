@@ -89,6 +89,26 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
 }
 
 #[test]
+fn serialized_routine_only_gap_preserves_relation_coverage() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/adjacent-quoted/replay.sql"
+    ));
+    let facts = no_mistakes_postgres_sql::extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("replay.sql", &facts)]);
+    let wire = serde_json::to_value(&state).unwrap();
+    assert_eq!(wire["routine_only_gaps"], 1);
+
+    let restored: SchemaState = serde_json::from_value(wire).unwrap();
+    assert_eq!(restored, state);
+    assert_eq!(restored.opaque_routine_applies(0, Some("app")), Some(true));
+    assert!(!restored.has_relation_opacity());
+
+    let empty = serde_json::to_value(SchemaState::default()).unwrap();
+    assert!(empty.get("routine_only_gaps").is_none());
+}
+
+#[test]
 fn opaque_execute_invalidates_new_schema_provenance() {
     let state = replay("routine-drop-dynamic-schema.sql");
     assert_eq!(

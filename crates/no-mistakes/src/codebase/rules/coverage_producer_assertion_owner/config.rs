@@ -32,6 +32,15 @@ pub(super) struct Ownership {
 }
 
 impl Options {
+    pub(in crate::codebase::rules) fn producer_paths<'a>(
+        &'a self,
+        root: &'a Path,
+    ) -> impl Iterator<Item = std::path::PathBuf> + 'a {
+        self.producers
+            .iter()
+            .map(move |producer| producer.path(root))
+    }
+
     pub fn validate(&self) -> Result<()> {
         ensure!(
             !self.producers.is_empty(),
@@ -69,16 +78,20 @@ impl Options {
     }
 }
 impl Function {
+    fn path(&self, root: &Path) -> std::path::PathBuf {
+        crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+            root,
+            Path::new(&self.file),
+        ))
+    }
+
     pub fn resolve(
         &self,
         root: &Path,
         graph: &DepGraph,
         facts: &dyn TsFactLookup,
     ) -> Result<NodeId> {
-        let file = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-            root,
-            Path::new(&self.file),
-        ));
+        let file = self.path(root);
         // A known collection failure cannot validate or reject a symbol selector.
         // Keep its diagnostic identity without inventing any canonical edge.
         if facts.get_ts_facts(&file).is_some_and(failed) {

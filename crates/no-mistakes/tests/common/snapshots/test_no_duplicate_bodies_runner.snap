@@ -21,9 +21,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/catalog.test.ts",
           "line": 3,
-          "message": "Identical test bodies: \"reads published books\" at tests/catalog.test.ts:3, \"reads books from the public list\" at tests/catalog.test.ts:6, \"reads books with the Node runner\" at tests/node.test.ts:3. Merge these cases into one test or make each assert something different.",
+          "message": "Identical test bodies: \"reads published books\" at tests/catalog.test.ts:3, \"reads books from the public list\" at tests/catalog.test.ts:6, \"reads books with the Node runner\" at tests/node.test.ts:3, tests/node.test.ts:7. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "it(\"reads published books\", () => {"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 27
+          },
+          "domain": "filesystem",
+          "file": "tests/catalog.test.ts",
+          "line": 28,
+          "reason": "Strict-prefix test bodies in one describe: \"prepares an export\" at tests/catalog.test.ts:28, \"prepares and submits an export\" at tests/catalog.test.ts:32. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "tests/catalog.test.ts",
+          "sourceLine": "it(\"prepares an export\", () => {"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 31
+          },
+          "domain": "filesystem",
+          "file": "tests/catalog.test.ts",
+          "line": 32,
+          "reason": "Strict-prefix test bodies in one describe: \"prepares and submits an export\" at tests/catalog.test.ts:32, \"prepares an export\" at tests/catalog.test.ts:28. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "tests/catalog.test.ts",
+          "sourceLine": "it(\"prepares and submits an export\", () => {"
         }
       ],
       "warnings": []

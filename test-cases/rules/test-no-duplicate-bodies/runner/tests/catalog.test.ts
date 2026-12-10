@@ -22,3 +22,15 @@ describe("catalog", () => {
     });
   });
 });
+
+describe("catalog export", () => {
+  // no-mistakes-disable-next-line test-no-duplicate-bodies: verifies the setup independently
+  it("prepares an export", () => {
+    prepareExport();
+  });
+  // no-mistakes-disable-next-line test-no-duplicate-bodies: verifies the submitted export
+  it("prepares and submits an export", () => {
+    prepareExport();
+    submitExport();
+  });
+});

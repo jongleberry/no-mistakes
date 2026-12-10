@@ -45,4 +45,5 @@ bodies and has no knowledge of test setup or runtime state.
 Use `no-mistakes-disable-line test-no-duplicate-bodies` or
 `no-mistakes-disable-next-line test-no-duplicate-bodies` at the test
 registration. Use `no-mistakes-disable-file test-no-duplicate-bodies` to
-exclude every registration in a file. See [suppression directives](../configuration/suppressions.md).
+exclude every registration in a file. Suppression reports show the excluded
+test and one matching registration. See [suppression directives](../configuration/suppressions.md).

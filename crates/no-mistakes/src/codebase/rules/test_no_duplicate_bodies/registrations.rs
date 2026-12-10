@@ -19,14 +19,14 @@ pub(super) fn registration<'a>(
         callee => (callee, false),
     };
     let (binding, describe) = registration_binding(callee, curried)?;
-    let name = binding_name(semantic, binding)?;
+    let (name, optional_name) = binding_name(semantic, binding)?;
     let kind = match (name.as_ref(), describe, curried) {
         ("test" | "it", false, false) => Registration::Test,
         ("test", true, _) | ("describe", false, _) => Registration::Suite,
         _ => return None,
     };
     let callback = match call.arguments.as_slice() {
-        [callback] if kind == Registration::Suite => callback,
+        [callback] if optional_name || kind == Registration::Suite => callback,
         [_, callback] => callback,
         [_, second, last] => {
             // Vitest and Jest accept a timeout after the callback. Playwright
@@ -74,13 +74,13 @@ fn registration_binding<'a>(
 fn binding_name<'a>(
     semantic: &Semantic<'a>,
     identifier: &'a IdentifierReference<'a>,
-) -> Option<Cow<'a, str>> {
+) -> Option<(Cow<'a, str>, bool)> {
     let scope = semantic.scoping();
     let Some(symbol) = scope
         .get_reference(identifier.reference_id.get()?)
         .symbol_id()
     else {
-        return Some(identifier.name.as_str().into());
+        return Some((identifier.name.as_str().into(), false));
     };
     let nodes = semantic.nodes();
     let declaration = scope.symbol_declaration(symbol);
@@ -99,9 +99,9 @@ fn binding_name<'a>(
                     "vitest" | "@jest/globals" | "@playwright/test" | "node:test"
                 ) =>
         {
-            Some(module_export_name(&specifier.imported))
+            Some((module_export_name(&specifier.imported), source == "node:test"))
         }
-        AstKind::ImportDefaultSpecifier(_) if source == "node:test" => Some("test".into()),
+        AstKind::ImportDefaultSpecifier(_) if source == "node:test" => Some(("test".into(), true)),
         _ => None,
     }
 }

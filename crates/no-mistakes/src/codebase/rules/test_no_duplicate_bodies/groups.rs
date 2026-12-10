@@ -117,6 +117,7 @@ impl Report<'_> {
         longer: Option<Vec<&'a Member<'a>>>,
     ) {
         let strict_prefix = longer.is_some();
+        let prefix_len = shorter[0].body.segments.len();
         let shorter_active = shorter.iter().any(|member| !member.suppressed);
         shorter.extend(longer.into_iter().flatten());
         shorter.sort_unstable_by_key(|member| {
@@ -143,8 +144,23 @@ impl Report<'_> {
         // Use the ordinary suppression reporter so audit and JSON output credit
         // disabled registrations that would otherwise have matched.
         if self.defer_suppression {
+            let first = shorter[0];
+            let is_prefix = |member: &Member<'_>| member.body.segments.len() == prefix_len;
+            let other = shorter
+                .iter()
+                .copied()
+                .skip(1)
+                .find(|member| !strict_prefix || is_prefix(member) != is_prefix(first))
+                .expect("duplicate group has a matching registration");
             for member in shorter.iter().copied().filter(|member| member.suppressed) {
-                self.push(kind, member, &[member]);
+                let counterpart = if std::ptr::eq(member, first)
+                    || (strict_prefix && is_prefix(member) == is_prefix(first))
+                {
+                    other
+                } else {
+                    first
+                };
+                self.push(kind, member, &[member, counterpart]);
             }
         }
     }

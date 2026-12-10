@@ -89,7 +89,7 @@ fn test_no_duplicate_bodies_reuses_runner_helpers_and_matches_callback_forms() {
             ".no-mistakes.yml",
         )],
         &[],
-        &[],
+        &["--include-suppressed"],
     );
     let report = &reports["runner"]["report"];
     assert!(report["incomplete"].is_null(), "{report}");

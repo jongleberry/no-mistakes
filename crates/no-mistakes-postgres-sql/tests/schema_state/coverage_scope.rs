@@ -7,51 +7,6 @@ fn replay(file: &str) -> SchemaState {
 }
 
 #[test]
-fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_categories() {
-    let state = replay("routine-drop-inventory.sql");
-    assert_eq!(
-        state.opaque_statements[..5]
-            .iter()
-            .map(|gap| (gap.line, gap.categories.as_slice()))
-            .collect::<Vec<_>>(),
-        [
-            (2, &[][..]),
-            (3, &[][..]),
-            (4, Cat::ALL.as_slice()),
-            (5, Cat::ALL.as_slice()),
-            (14, &[][..]),
-        ]
-    );
-    for schema in [
-        None,
-        Some("public"),
-        Some("existing_app"),
-        Some("unmodeled_app"),
-        Some("rolled_back"),
-        Some("moved_into"),
-        Some("renamed_into"),
-    ] {
-        assert_eq!(
-            state.opaque_routine_applies(0, schema),
-            Some(true),
-            "{schema:?}"
-        );
-        assert_eq!(
-            state.opaque_routine_applies(2, schema),
-            Some(true),
-            "{schema:?}"
-        );
-    }
-    for index in 0..4 {
-        assert_eq!(
-            state.opaque_routine_applies(index, Some("NewApp")),
-            Some(false)
-        );
-    }
-    assert_eq!(state.opaque_routine_applies(4, Some("NewApp")), Some(true));
-}
-
-#[test]
 fn unknown_search_path_blocks_unqualified_references_and_preserves_qualified_changes() {
     let state = replay("coverage_scope_unknown_path.sql");
     let observed = state

@@ -116,7 +116,12 @@ fn record_destination(
         moved.names.extend(indexes.names);
         moved.incomplete |= indexes.incomplete;
     }
-    super::binding::record_possible_destination(state, source, destination.clone());
+    super::binding::record_possible_destination(
+        state,
+        source,
+        destination.clone(),
+        view_kind(materialized),
+    );
     let target = SqlQualifiedName {
         schema: Some(destination.0),
         name: destination.1,

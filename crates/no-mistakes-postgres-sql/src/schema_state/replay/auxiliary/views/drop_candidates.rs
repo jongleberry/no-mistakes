@@ -43,3 +43,26 @@ pub(super) fn mark_ambiguous_drop(
     );
     true
 }
+
+pub(super) fn retire_possible_qualified_view(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    kind: SchemaRelationKind,
+) {
+    let Some(schema) = &name.schema else {
+        return;
+    };
+    let key = (schema.clone(), name.name.clone());
+    if state.possible_creation_kinds.get(&key) == Some(&Some(kind))
+        && state.possible_tables.contains_key(&key)
+        && state
+            .relations
+            .get(&key)
+            .is_none_or(|relation| relation.kind == kind)
+    {
+        state.possible_tables.remove(&key);
+        state.possible_creation_kinds.remove(&key);
+        state.possible_moved_indexes.remove(&key);
+        state.retain_opaque_statements(|gap| gap.target.as_ref() != Some(&key));
+    }
+}

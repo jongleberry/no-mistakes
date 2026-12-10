@@ -87,6 +87,7 @@ pub(super) fn record_possible_destination(
     state: &mut crate::schema_state::SchemaState,
     source: &(String, String),
     destination: (String, String),
+    kind: crate::schema_state::SchemaRelationKind,
 ) {
     if let Some(view) = state
         .relations
@@ -100,9 +101,6 @@ pub(super) fn record_possible_destination(
         Some(&destination.0),
         &destination.1,
     );
-    state.record_possible_creation_kind(
-        destination.clone(),
-        crate::schema_state::SchemaRelationKind::View,
-    );
+    state.record_possible_creation_kind(destination.clone(), kind);
     state.possible_tables.entry(destination).or_default();
 }

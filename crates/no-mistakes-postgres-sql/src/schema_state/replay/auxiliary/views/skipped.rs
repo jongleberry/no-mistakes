@@ -31,7 +31,12 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     };
     if *conditional {
-        super::binding::record_possible_destination(state, &key, (key.0.clone(), new.clone()));
+        super::binding::record_possible_destination(
+            state,
+            &key,
+            (key.0.clone(), new.clone()),
+            view_kind(*materialized),
+        );
         super::super::super::dependencies::invalidate_renamed_relation_expressions(
             state,
             key.clone(),

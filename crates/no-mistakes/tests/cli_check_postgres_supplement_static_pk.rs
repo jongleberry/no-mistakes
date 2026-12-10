@@ -174,6 +174,8 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         "review-wrong-bound-kind",
         "review-replay-gaps",
         "review-scoped-lifecycle",
+        "review-retired-view-bound",
+        "review-retired-materialized-bound",
         "review-conditional-omission",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
@@ -184,4 +186,13 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         &[],
     );
     assert_eq!(result["review-scoped-lifecycle"]["exitCode"], 1, "{result}");
+    for case in [
+        "review-retired-view-bound",
+        "review-retired-materialized-bound",
+    ] {
+        assert!(
+            result[case]["report"]["incomplete"].is_array(),
+            "{case}: {result}"
+        );
+    }
 }

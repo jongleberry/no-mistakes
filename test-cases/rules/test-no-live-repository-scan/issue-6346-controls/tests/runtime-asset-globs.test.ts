@@ -6,7 +6,7 @@ import * as path from "node:path";
 import { test } from "vitest";
 
 test("reads a declared asset subtree", () => {
-  fastGlob.sync("assets/migrations/local/**");
+  fastGlob.sync("assets/migrations/local/**", { cwd: join(import.meta.dirname, "..") });
 });
 
 test("brace expansion can leave the declared tree", () => {
@@ -21,7 +21,7 @@ test("a long path can leave the tree after the retained prefix", () => {
   readdirSync("assets/migrations/a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../../../src");
 });
 
-test("reads a joined asset glob with literal components", () => {
+test("a joined relative glob still needs a working directory", () => {
   fastGlob.sync(join("assets", "migrations", "*.sql"));
 });
 
@@ -31,7 +31,7 @@ test("a local path helper can redirect the scan", () => {
 });
 
 test("uses the declared cwd of a literal glob", () => {
-  fastGlob.sync("*.sql", { cwd: path.join("assets", "migrations") });
+  fastGlob.sync("*.sql", { cwd: path.join(import.meta.dirname, "../assets", "migrations") });
 });
 
 test("a local cwd helper can redirect the glob", () => {
@@ -47,11 +47,11 @@ test("interpolation can select a sibling of the declared asset directory", () =>
 
 test("interpolation followed by a slash stays in a declared subtree", () => {
   const root = "assets/migrations";
-  fastGlob.sync(`${root}/local/**`);
+  fastGlob.sync(`${root}/local/**`, { cwd: join(import.meta.dirname, "..") });
 });
 
 test("reads a declared asset with a default Node path import", () => {
-  readdirSync(defaultPath.join("assets", "migrations"));
+  readdirSync(defaultPath.join(import.meta.dirname, "../assets", "migrations"));
 });
 
 function scanOptions() {
@@ -70,11 +70,11 @@ test("a spread tuple supplies the actual glob cwd", () => {
   globSync(...["assets/migrations/*.sql", { cwd: "src" }] as const);
 });
 
-test("a spread containing just the pattern uses the default cwd", () => {
+test("a spread containing just a relative pattern leaves the base unproven", () => {
   globSync(...["assets/migrations/*.sql"] as const);
 });
 
-test("explicit undefined also uses the default cwd", () => {
+test("explicit undefined also leaves a relative pattern's base unproven", () => {
   globSync("assets/migrations/*.sql", undefined);
 });
 
@@ -122,6 +122,6 @@ test("an absolute resolved pattern can ignore a declared asset cwd", () => {
   globSync(resolve("docs/*.md"), { cwd: "assets/migrations" });
 });
 
-test("an absolute resolved asset pattern stays within its declaration", () => {
+test("resolve still depends on the working directory when the glob sets cwd", () => {
   globSync(resolve("assets/migrations/*.sql"), { cwd: "src" });
 });

@@ -955,16 +955,21 @@ rules:
           reason: shipped migration files read to report status
 ```
 
-A literal path at or under a declared root is allowed. Matching uses whole
-path segments, so `assets/migrations-src` and the parent `assets` still report,
-as does a path with a dynamic component or unproven boundaries from string
-interpolation. A path conversion can prove containment when its Node binding
-and input are known. Filesystem canonicalization can follow a symlink outside
-the declared tree, so the input path alone cannot prove containment. An
-absolute pattern returned by Node `resolve`
-uses the resolution base even when the glob supplies a separate `cwd`.
-A glob needs statically known pattern components. The proof accepts wildcard syntax such as `assets/migrations/*`
-and keeps a diagnostic for parent traversal, braces, or character classes.
+A declared runtime asset passes when its scan base is known independently of
+the process working directory and resolves within the declared tree. Matching
+uses whole path segments. An asset declaration for `assets/migrations` leaves
+diagnostics for its parent, `assets/migrations-src`, unproven path components,
+and symlinks that lead outside the tree. For a glob, the rule checks the fixed
+base before the first wildcard in the current checkout. An unresolvable base
+or an uncertain pattern, such as one using braces or character classes, keeps
+the diagnostic.
+
+For a module beside `assets`, a Node directory read can use
+`new URL("./assets/migrations", import.meta.url)`. A Node glob can use
+`globSync("assets/migrations/*.sql", { cwd: import.meta.dirname })`.
+Bare relative paths, `process.cwd()`, and `resolve("assets/migrations")`
+depend on where the runner starts and whether the process changes directory.
+
 Set `root` relative to the invocation root using segments other than `..`,
 and give a `reason` that identifies the shipped input. Delete the entry to
 report the read again.
@@ -1251,10 +1256,8 @@ root through a typed function the test calls directly, such as `scan(root)` or
 `main({ outputRoot: root })`, and keep the argv or JSON parser off the
 selected tests' call paths.
 
-An absolute literal below the invocation root matches `runtimeAssets` using the
-same root-relative containment test as a relative literal; paths outside that
-root do not inherit the declaration. An unresolved relative consumer in the
-selected test scope invalidates owned-parameter proofs and retains the finding.
+An unresolved relative consumer in the selected test scope invalidates
+owned-parameter proofs and retains the finding.
 
 ## Suppression
 

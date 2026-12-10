@@ -32,7 +32,7 @@ test("reports an imported dirname lookalike", () => {
   readdirSync(path.dirname("assets/migrations/readme.txt"));
 });
 
-test("accepts a POSIX join of literal asset components", () => {
+test("a POSIX join of literal asset components still uses the working directory", () => {
   readdirSync(join("assets", "migrations"));
 });
 
@@ -49,7 +49,7 @@ test("retains a diagnostic for a shadowed URL constructor", () => {
   readdirSync(new URL("../assets/migrations", import.meta.url));
 });
 
-test("accepts the POSIX parent of a literal asset file", () => {
+test("the POSIX parent of a relative asset file still uses the working directory", () => {
   readdirSync(dirname("assets/migrations/001.sql"));
 });
 

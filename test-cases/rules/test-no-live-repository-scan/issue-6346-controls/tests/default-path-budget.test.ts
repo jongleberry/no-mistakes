@@ -33,7 +33,7 @@ const [
 ] = [];
 
 test("reads declared assets and fixtures with many unrelated bindings", () => {
-  readdirSync(path.join("assets", "migrations"));
+  readdirSync(path.join(import.meta.dirname, "../assets", "migrations"));
   readdirSync(path.join("fixtures", "records"));
-  readdirSync(aliased.join("assets", "migrations"));
+  readdirSync(aliased.join(import.meta.dirname, "../assets", "migrations"));
 });

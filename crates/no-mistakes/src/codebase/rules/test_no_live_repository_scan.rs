@@ -39,6 +39,7 @@ pub(crate) fn check_with_graph(
 ) -> Result<AnalysisDiagnostics> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
+    let mut asset_paths = assets::AssetPaths::new(&root);
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
@@ -150,7 +151,7 @@ pub(crate) fn check_with_graph(
                     _ if owned => {}
                     Verdict::Live(why) => {
                         if !origin.is_some_and(|origin| {
-                            assets::covers(origin, site, ts, &root, &options.runtime_assets)
+                            asset_paths.covers(origin, site, ts, &options.runtime_assets)
                         }) {
                             diagnostics.findings.push(findings::live(
                                 &root,

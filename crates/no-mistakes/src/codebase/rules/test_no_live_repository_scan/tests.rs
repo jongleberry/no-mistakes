@@ -174,63 +174,57 @@ fn options_validate_and_default_fixture_dirs() {
     assert!(serde_yaml::from_str::<Options>("unknown: true").is_err());
 }
 
-fn assets() -> Vec<super::config::RuntimeAsset> {
-    let options: Options =
-        serde_yaml::from_str("runtimeAssets: [{root: ./db/migrations/, reason: shipped}]").unwrap();
-    options.validate().unwrap();
-    options.runtime_assets
-}
-
 #[test]
 fn runtime_assets_match_whole_segments_of_literal_paths_only() {
-    use super::assets::declared;
+    use super::assets::{contains, scan_base};
     use std::path::Path;
-    let assets = assets();
     let root = Path::new("/repo");
     let file = Path::new("/repo/src/status.ts");
-    let at = |anchor, segments: &[&str]| declared(&origin(anchor, segments), root, file, &assets);
-    assert!(at(PathAnchor::Module, &["..", "db", "migrations"]).is_some());
-    assert!(at(PathAnchor::Module, &["..", "db", "migrations", "sub"]).is_some());
-    assert!(at(PathAnchor::Cwd, &["db", "migrations"]).is_some());
-    assert!(at(PathAnchor::Relative, &["db", "migrations"]).is_some());
+    let declared = |origin: &PathOrigin, root: &Path, file: &Path| {
+        scan_base(origin, root, file, false)
+            .is_some_and(|base| contains("./db/migrations/", &base))
+    };
+    let at = |anchor, segments: &[&str]| declared(&origin(anchor, segments), root, file);
+    assert!(at(PathAnchor::Module, &["..", "db", "migrations"]));
+    assert!(at(PathAnchor::Module, &["..", "db", "migrations", "sub"]));
+    assert!(!at(PathAnchor::Cwd, &["db", "migrations"]));
+    assert!(!at(PathAnchor::Relative, &["db", "migrations"]));
     // Near misses, the parent, and a climb out of the repository are not assets.
-    assert!(at(PathAnchor::Module, &["..", "db", "migrations-src"]).is_none());
-    assert!(at(PathAnchor::Module, &["..", "db"]).is_none());
-    assert!(at(PathAnchor::Module, &["..", "..", "..", "db", "migrations"]).is_none());
-    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations"]).is_some());
-    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations", "sub"]).is_some());
-    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations-src"]).is_none());
-    assert!(at(PathAnchor::Absolute, &["elsewhere", "db", "migrations"]).is_none());
-    assert!(at(PathAnchor::Absolute, &["db", "migrations"]).is_none());
-    assert!(at(PathAnchor::Temp, &["db", "migrations"]).is_none());
+    assert!(!at(PathAnchor::Module, &["..", "db", "migrations-src"]));
+    assert!(!at(PathAnchor::Module, &["..", "db"]));
+    assert!(!at(PathAnchor::Module, &["..", "..", "..", "db", "migrations"]));
+    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations"]));
+    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations", "sub"]));
+    assert!(!at(PathAnchor::Absolute, &["repo", "db", "migrations-src"]));
+    assert!(!at(PathAnchor::Absolute, &["elsewhere", "db", "migrations"]));
+    assert!(!at(PathAnchor::Absolute, &["db", "migrations"]));
+    assert!(!at(PathAnchor::Temp, &["db", "migrations"]));
     assert!(declared(
         &origin(PathAnchor::Absolute, &["C:", "repo", "db", "migrations"]),
         Path::new(r"C:\repo"),
         file,
-        &assets,
     )
-    .is_some());
-    let mut dynamic = origin(PathAnchor::Cwd, &["db", "migrations"]);
+    );
+    let mut dynamic = origin(PathAnchor::Absolute, &["repo", "db", "migrations"]);
     dynamic.dynamic = true;
-    assert!(declared(&dynamic, root, file, &assets).is_none());
-    let mut env = origin(PathAnchor::Cwd, &["db", "migrations"]);
+    assert!(!declared(&dynamic, root, file));
+    let mut env = origin(PathAnchor::Absolute, &["repo", "db", "migrations"]);
     env.env = Some("X".into());
-    assert!(declared(&env, root, file, &assets).is_none());
-    let mut native_separator = origin(PathAnchor::Relative, &["db", "migrations"]);
+    assert!(!declared(&env, root, file));
+    let mut native_separator = origin(PathAnchor::Absolute, &["repo", "db", "migrations"]);
     native_separator.ambiguous_segments = true;
     assert_eq!(
-        declared(&native_separator, root, file, &assets).is_some(),
+        declared(&native_separator, root, file),
         no_mistakes_invocation::platform::path::is_windows_host()
     );
     // A file outside the invocation root cannot anchor a module-relative path.
     let outside = Path::new("/elsewhere/status.ts");
-    assert!(declared(
+    assert!(!declared(
         &origin(PathAnchor::Module, &["db", "migrations"]),
         root,
         outside,
-        &assets
     )
-    .is_none());
+    );
 }
 
 #[test]

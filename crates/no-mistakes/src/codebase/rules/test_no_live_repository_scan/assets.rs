@@ -7,39 +7,45 @@ use crate::codebase::dependencies::graph::ResolvedCallSite;
 use crate::codebase::rules::call_policy::call_argument_values;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnchor, PathOrigin};
+use crate::fx::FxHashMap;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_invocation::platform::path::is_windows_host;
-use std::path::Path;
+use std::cell::OnceCell;
+use std::path::{Path, PathBuf};
 
 fn parts(path: &Path) -> Vec<String> {
-    no_mistakes_invocation::RepoPath::slash_portable_cow(path)
+    RepoPath::slash_portable_cow(path)
         .split('/')
         .filter(|part| !part.is_empty() && *part != ".")
         .map(str::to_owned)
         .collect()
 }
 
-/// The declared asset root that wholly contains the enumerated path, if any.
-///
-/// A path with a non-literal component, or one that climbs out of the
-/// repository, is never matched: the declaration names a tree, not a guess.
-pub(super) fn declared<'o>(
+pub(super) fn contains(root: &str, path: &Path) -> bool {
+    let root = Path::new(root);
+    path.starts_with(root.strip_prefix(".").unwrap_or(root))
+}
+
+/// Project the fixed base of a scan with a working-directory-independent anchor.
+pub(super) fn scan_base(
     origin: &PathOrigin,
     root: &Path,
     file: &Path,
-    assets: &'o [RuntimeAsset],
-) -> Option<&'o RuntimeAsset> {
+    glob: bool,
+) -> Option<PathBuf> {
     if origin.dynamic
         || origin.inexact_components
         || origin.raw_parent_steps
         || (origin.ambiguous_segments && !is_windows_host())
         || origin.env.is_some()
         || origin.param.is_some()
+        || (glob && origin.unsafe_glob_segments)
     {
         return None;
     }
     let mut path = match origin.anchor {
         PathAnchor::Module => parts(file.parent()?.strip_prefix(root).ok()?),
-        PathAnchor::Cwd | PathAnchor::Relative | PathAnchor::Absolute => Vec::new(),
+        PathAnchor::Absolute => Vec::new(),
         _ => return None,
     };
     let segments = if origin.anchor == PathAnchor::Absolute {
@@ -48,36 +54,85 @@ pub(super) fn declared<'o>(
         &origin.segments
     };
     for segment in segments {
+        if glob && segment.contains(['*', '?']) {
+            break;
+        }
         if segment == ".." {
             path.pop()?;
         } else {
             path.push(segment.clone());
         }
     }
-    assets
-        .iter()
-        .find(|asset| path.starts_with(&parts(Path::new(&asset.root))))
+    Some(PathBuf::from(path.join("/")))
 }
 
-pub(super) fn covers(
-    origin: &PathOrigin,
-    site: &ResolvedCallSite,
-    facts: Option<&TsFileFacts>,
-    root: &Path,
-    assets: &[RuntimeAsset],
-) -> bool {
-    let Some(asset) = declared(origin, root, &site.file, assets) else {
-        return false;
-    };
-    !is_glob(site)
-        || (!origin.unsafe_glob_segments
-            && !asset.root.contains(['*', '?'])
-            && (!uses_glob_root(site) || facts.is_some_and(|facts| preserves_glob_root(facts, site.offset))))
+pub(super) struct AssetPaths<'a> {
+    root: &'a Path,
+    canonical_root: OnceCell<Option<PathBuf>>,
+    resolved: FxHashMap<PathBuf, Option<PathBuf>>,
+}
+
+impl<'a> AssetPaths<'a> {
+    pub(super) fn new(root: &'a Path) -> Self {
+        Self {
+            root,
+            canonical_root: OnceCell::new(),
+            resolved: FxHashMap::default(),
+        }
+    }
+
+    pub(super) fn covers(
+        &mut self,
+        origin: &PathOrigin,
+        site: &ResolvedCallSite,
+        facts: Option<&TsFileFacts>,
+        assets: &[RuntimeAsset],
+    ) -> bool {
+        if assets.is_empty() {
+            return false;
+        }
+        let glob = is_glob(site);
+        let Some(base) = scan_base(origin, self.root, &site.file, glob) else {
+            return false;
+        };
+        if glob
+            && uses_glob_root(site)
+            && !facts.is_some_and(|facts| preserves_glob_root(facts, site.offset))
+        {
+            return false;
+        }
+        assets.iter().any(|asset| {
+            contains(&asset.root, &base)
+                && (!glob || !asset.root.contains(['*', '?']))
+                && self
+                    .resolved_base(&base)
+                    .is_some_and(|real| contains(&asset.root, real))
+        })
+    }
+
+    fn resolved_base(&mut self, base: &Path) -> Option<&Path> {
+        let root = self
+            .canonical_root
+            .get_or_init(|| self.root.canonicalize().ok())
+            .as_deref()?;
+        // Resolve each candidate once, including missing paths and escaping links.
+        self.resolved
+            .entry(base.to_owned())
+            .or_insert_with(|| {
+                let resolved = RepoPath::resolve_native_path(root, base)
+                    .canonicalize()
+                    .ok()?;
+                Some(resolved.strip_prefix(root).ok()?.to_owned())
+            })
+            .as_deref()
+    }
 }
 
 fn preserves_glob_root(facts: &TsFileFacts, offset: u32) -> bool {
     if raw_scan_origin(facts, offset).is_some_and(|pattern| {
-        pattern.atoms().iter().all(|atom| atom.anchor == PathAnchor::Relative && !atom.dynamic && !atom.inexact_components)
+        pattern.atoms().iter().all(|atom| {
+            atom.anchor == PathAnchor::Relative && !atom.dynamic && !atom.inexact_components
+        })
     }) {
         return true;
     }
@@ -91,12 +146,16 @@ fn preserves_glob_root(facts: &TsFileFacts, offset: u32) -> bool {
         path_provenance(facts)
             .and_then(|paths| paths.absent_or_non_finite_args.get(&offset))
             .is_some_and(|places| {
-                places.iter().any(|(index, key)| *index == 1 && key.as_deref() == member)
+                places
+                    .iter()
+                    .any(|(index, key)| *index == 1 && key.as_deref() == member)
             })
     };
     match arguments.values.get(1) {
         None => true,
-        Some(ArgumentValue::Object(options)) => !options.contains_key("root") || absent(Some("root")),
+        Some(ArgumentValue::Object(options)) => {
+            !options.contains_key("root") || absent(Some("root"))
+        }
         Some(ArgumentValue::Unknown) => absent(None),
         _ => false,
     }

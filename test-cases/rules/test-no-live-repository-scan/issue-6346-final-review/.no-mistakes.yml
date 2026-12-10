@@ -8,6 +8,8 @@ rules:
         - file: template.test.cts
         - file: inherit-root.test.mjs
         - file: raw-parent.test.mjs
+        - file: runner-cwd.test.mjs
+        - file: asset-symlink.test.mjs
       runtimeAssets:
         - root: assets/migrations
           reason: shipped migration inputs

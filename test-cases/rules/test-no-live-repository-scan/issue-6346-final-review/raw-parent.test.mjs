@@ -1,8 +1,8 @@
 import { readdirSync } from "node:fs";
-import { join, normalize, resolve } from "node:path";
+import { join, resolve } from "node:path";
 
-const raw = "assets/migrations/current/..";
+const suffix = "assets/migrations/current/..";
+const raw = `${import.meta.dirname}/${suffix}`;
 readdirSync(raw);
-readdirSync(normalize(raw));
-readdirSync(join("assets/migrations", "current", ".."));
-readdirSync(resolve(raw));
+readdirSync(join(import.meta.dirname, suffix));
+readdirSync(resolve(import.meta.dirname, suffix));

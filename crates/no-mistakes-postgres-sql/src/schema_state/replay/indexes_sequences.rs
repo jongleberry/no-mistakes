@@ -129,7 +129,7 @@ pub(super) fn drop_index(
     if cascade
         && (dropped_owner.is_some()
             || !if_exists
-            || !state.opaque_statements.is_empty()
+            || state.has_relation_opacity()
             || state.relations.iter().any(|((schema, _), relation)| {
                 schemas.contains(schema) && !relation.coverage.indexes.is_proven()
             }))

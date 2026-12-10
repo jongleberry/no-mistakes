@@ -69,7 +69,7 @@ pub(in crate::schema_state::replay) fn drop_sequence(
     provenance: &SchemaProvenance,
 ) {
     let removed = sequence_key(state, name).and_then(|key| state.sequences.remove(&key));
-    if cascade && (removed.is_some() || !if_exists || !state.opaque_statements.is_empty()) {
+    if cascade && (removed.is_some() || !if_exists || state.has_relation_opacity()) {
         super::super::dependencies::invalidate_expression_dependencies(
             state,
             "DROP SEQUENCE CASCADE may remove dependent expressions",

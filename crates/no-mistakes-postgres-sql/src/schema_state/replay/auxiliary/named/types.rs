@@ -16,7 +16,7 @@ pub(super) fn drop(
         if cascade {
             super::super::type_references::invalidate_view_candidates(state, name, at);
             super::invalidate_untracked_type_routines(state, name, at);
-            if !if_exists || !state.opaque_statements.is_empty() {
+            if !if_exists || state.has_relation_opacity() {
                 resolve::poison_all_defined(
                     state,
                     &Cat::ALL,

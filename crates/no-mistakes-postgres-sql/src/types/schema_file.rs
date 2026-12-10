@@ -3,7 +3,7 @@ use super::{
     SqlMigrationDefinitionEvent, SqlNamedConstraint, SqlSettingUse, SqlStatementKind,
     SqlTableSchemaEvent, SqlUnnamedConstraint,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// One `CREATE TABLE` after PostgreSQL dialect parsing.
@@ -60,6 +60,9 @@ pub struct SqlUnanalyzableStatement {
     pub statement_unanalyzable: bool,
     #[doc(hidden)]
     pub cascade_drop: bool,
+    /// Complete target schema set for a recovered non-cascading DROP ROUTINE.
+    #[doc(hidden)]
+    pub restricted_routine_schemas: Option<BTreeSet<String>>,
     #[doc(hidden)]
     pub preserves_table_presence: bool,
 }

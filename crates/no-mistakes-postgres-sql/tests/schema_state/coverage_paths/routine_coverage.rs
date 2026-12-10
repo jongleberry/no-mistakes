@@ -26,6 +26,8 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
             (4, Cat::ALL.as_slice()),
             (5, Cat::ALL.as_slice()),
             (14, &[][..]),
+            (32, &[][..]),
+            (33, &[][..]),
         ]
     );
     for schema in [
@@ -40,7 +42,7 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
     ] {
         assert_eq!(
             state.opaque_routine_applies(routine_gaps[0].0, schema),
-            Some(true),
+            Some(schema.is_none_or(|name| name == "public")),
             "{schema:?}"
         );
         assert_eq!(
@@ -57,6 +59,23 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
     }
     assert_eq!(
         state.opaque_routine_applies(routine_gaps[4].0, Some("NewApp")),
+        Some(true)
+    );
+    let [qualified, mixed] = &routine_gaps[5..] else {
+        panic!("expected two multi-target routine drops");
+    };
+    for schema in ["Archive", "archive"] {
+        assert_eq!(
+            state.opaque_routine_applies(qualified.0, Some(schema)),
+            Some(true)
+        );
+    }
+    assert_eq!(
+        state.opaque_routine_applies(qualified.0, Some("public")),
+        Some(false)
+    );
+    assert_eq!(
+        state.opaque_routine_applies(mixed.0, Some("public")),
         Some(true)
     );
 }

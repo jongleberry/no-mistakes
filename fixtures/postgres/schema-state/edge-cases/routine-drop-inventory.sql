@@ -29,3 +29,5 @@ BEGIN
   END IF;
 END
 $$;
+DROP ROUTINE IF EXISTS "Archive".old_version(integer), archive.other_version() RESTRICT;
+DROP ROUTINE IF EXISTS "Archive".old_version(integer), other_version();

@@ -72,6 +72,7 @@ pub(super) fn source_failure(
         schema_unanalyzable: true,
         statement_unanalyzable: true,
         cascade_drop: false,
+        restricted_routine_schemas: None,
         preserves_table_presence: false,
     }
 }

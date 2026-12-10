@@ -199,6 +199,7 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     schema_unanalyzable: true,
                     statement_unanalyzable: true,
                     cascade_drop: false,
+                    restricted_routine_schemas: None,
                     preserves_table_presence: false,
                 }),
         );

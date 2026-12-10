@@ -6,7 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) enum OpaqueRoutineScope {
     Exact(Vec<(SchemaFunctionKey, bool)>),
     Unresolved(Option<BTreeSet<String>>),
-    InventoryDrop(usize),
+    InventoryDrop {
+        order: usize,
+        schemas: Option<BTreeSet<String>>,
+    },
 }
 
 impl OpaqueRoutineScope {
@@ -26,7 +29,12 @@ impl OpaqueRoutineScope {
             Self::Unresolved(owners) => schema
                 .zip(owners.as_ref())
                 .is_none_or(|(schema, owners)| owners.contains(schema)),
-            Self::InventoryDrop(order) => schema_start.is_none_or(|start| *order > start),
+            Self::InventoryDrop { order, schemas } => {
+                schema_start.is_none_or(|start| *order > start)
+                    && schema
+                        .zip(schemas.as_ref())
+                        .is_none_or(|(name, scopes)| scopes.contains(name))
+            }
         }
     }
 

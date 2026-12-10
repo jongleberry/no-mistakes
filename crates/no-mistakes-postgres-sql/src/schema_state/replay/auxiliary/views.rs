@@ -162,7 +162,7 @@ pub(in crate::schema_state::replay) fn drop(
         if cascade {
             cascade_relation_dependents(state, &[key], at);
         }
-    } else if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
+    } else if cascade && (!if_exists || state.has_relation_opacity()) {
         resolve::poison_all_defined(
             state,
             &[Cat::Columns, Cat::Indexes, Cat::Triggers],

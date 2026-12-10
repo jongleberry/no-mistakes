@@ -10,7 +10,7 @@ pub(in crate::schema_state::replay) fn rename(
     provenance: &SchemaProvenance,
 ) {
     let Some(owner) = super::super::indexes_sequences::index_owner(state, &rename.name) else {
-        if !rename.if_exists || !state.opaque_statements.is_empty() {
+        if !rename.if_exists || state.has_relation_opacity() {
             resolve::apply_opaque(
                 state,
                 None,

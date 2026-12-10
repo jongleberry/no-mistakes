@@ -30,7 +30,10 @@ pub(super) fn apply_unanalyzable(
     let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
     poison_all_defined(state, &categories, &reason, &provenance);
     if routine_drop {
-        super::auxiliary::record_routine_inventory_drop(state);
+        super::auxiliary::record_routine_inventory_drop(
+            state,
+            stmt.restricted_routine_schemas.clone(),
+        );
     }
 }
 

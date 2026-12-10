@@ -83,6 +83,12 @@ impl SchemaState {
         })
     }
 
+    pub(crate) fn has_relation_opacity(&self) -> bool {
+        self.opaque_statements
+            .iter()
+            .any(|statement| !statement.categories.is_empty())
+    }
+
     fn allocate_index_order(&mut self) -> usize {
         let order = self.next_index_order;
         self.next_index_order += 1;

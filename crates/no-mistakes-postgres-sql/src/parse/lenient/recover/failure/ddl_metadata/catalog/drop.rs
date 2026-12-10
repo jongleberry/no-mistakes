@@ -1,5 +1,6 @@
 use super::super::Cursor;
-use sqlparser::tokenizer::Token;
+use sqlparser::{ast::Ident, tokenizer::Token};
+use std::collections::BTreeSet;
 
 pub(super) fn parse<'a>(c: &mut Cursor<'a>) -> bool {
     if c.word("GROUP") {
@@ -29,10 +30,11 @@ pub(super) fn parse<'a>(c: &mut Cursor<'a>) -> bool {
         c.drop_behavior();
         return true;
     }
+    if c.word("ROUTINE") {
+        return routine_schemas(c).is_some();
+    }
     let item = if c.word("AGGREGATE") {
         Some(Cursor::aggregate_signature as fn(&mut Cursor<'a>) -> bool)
-    } else if c.word("ROUTINE") {
-        Some(Cursor::signature as fn(&mut Cursor<'a>) -> bool)
     } else if c.word("STATISTICS") {
         Some(Cursor::name as fn(&mut Cursor<'a>) -> bool)
     } else {
@@ -72,6 +74,40 @@ pub(super) fn parse<'a>(c: &mut Cursor<'a>) -> bool {
     }
     c.drop_behavior();
     true
+}
+
+pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<Option<BTreeSet<String>>> {
+    c.words(&["IF", "EXISTS"]);
+    let mut qualified = true;
+    let mut schemas = BTreeSet::new();
+    loop {
+        let schema = if c.0.peek_nth_token(1).token == Token::Period {
+            match c.0.peek_token().token {
+                Token::Word(word) => Some(word),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if !c.signature() {
+            return None;
+        }
+        if let Some(word) = schema {
+            let mut ident = Ident::new(word.value);
+            ident.quote_style = word.quote_style;
+            schemas.insert(crate::idents::ident_key(&ident));
+        } else {
+            qualified = false;
+        }
+        if !c.token(Token::Comma) {
+            break;
+        }
+    }
+    if c.word("CASCADE") {
+        return Some(None);
+    }
+    c.word("RESTRICT");
+    Some(qualified.then_some(schemas))
 }
 
 fn list<'a>(c: &mut Cursor<'a>, item: fn(&mut Cursor<'a>) -> bool) -> bool {

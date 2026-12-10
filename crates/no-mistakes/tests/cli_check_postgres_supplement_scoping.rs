@@ -15,6 +15,8 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         ("later-schema", "later-schema", "check.yml"),
         ("existing-schema", "existing-schema", "check.yml"),
         ("relation-only", "existing-schema", "relation-only.yml"),
+        ("recreated-schema", "recreated-schema", "check.yml"),
+        ("unrelated-schema", "unrelated-schema", "check.yml"),
     ]
     .map(|(name, case, config)| {
         let fixture = root.join(case);

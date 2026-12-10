@@ -114,6 +114,8 @@ fn apply_event<'a>(
             conditional: false,
         } => {
             if let Some(order) = state.last_routine_inventory_drop {
+                // The earlier namespace may still have replayed definitions after DROP OWNED.
+                state.functions.retain(|key, _| key.schema != *name);
                 state.routine_schema_start.insert(name.clone(), order);
             }
         }

@@ -18,7 +18,8 @@ trigger.
 
 Migration-only checks report routine-inventory gaps for unsupported
 `DROP ROUTINE` statements with default, `RESTRICT`, or `CASCADE` behavior
-and for `DROP OWNED`. With a configured schema, replay can rule out an older
+and for `DROP OWNED`. A non-cascading drop with fully qualified targets limits
+the gap to their schemas. With a configured schema, replay can rule out an older
 gap when a later unconditional `CREATE SCHEMA` with an explicit name proves
 the schema started with an empty routine inventory. An unobserved schema or a
 `CREATE SCHEMA IF NOT EXISTS` can still contain routines from before the drop.

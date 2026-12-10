@@ -29,7 +29,7 @@ pub(super) fn apply(
             partition::mark_unresolved_attachment(state, mutation, provenance);
         }
         if !if_exists
-            || (!state.opaque_statements.is_empty() && mutation.may_change_incoming_foreign_keys())
+            || (state.has_relation_opacity() && mutation.may_change_incoming_foreign_keys())
         {
             resolve::apply_opaque(
                 state,

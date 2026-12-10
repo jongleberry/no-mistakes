@@ -21,7 +21,7 @@ fn visit_computed_member_expression_with_getters<'a>(
     reads_value: bool,
 ) {
     if reads_value {
-        record_inline_computed_getter_read(collector, member);
+        record_inline_computed_accessor(collector, member, InvocationKind::Get);
     }
     let property = if let Expression::StringLiteral(property) =
         crate::syntax_helpers::unwrap_ts_wrappers(&member.expression)

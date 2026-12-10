@@ -59,6 +59,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function readTargetReceiver(key: \"value\", values: number[]) {",
           "target": "readTargetReceiver"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 24,
+              "sourceLine": "for (({ set value(next: number) { equal(next, 42) }, get value() { return 0 } })[key] of [42]) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 23,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:24 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#computedSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedSetter(key: \"value\") {",
+          "target": "computedSetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 28,
+              "sourceLine": "for (({ set value(next: string) { equal(next, \"slot\") } }).value in { slot: true }) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 27,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:28 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#staticSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function staticSetter() {",
+          "target": "staticSetter"
         }
       ],
       "codebase": [],
@@ -71,7 +107,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 3,
           "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeValue",
           "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function writeValue(key: \"value\", values: number[]) {",
+          "sourceLine": "export function writeValue(key: \"slot\", values: number[]) {",
           "target": "writeValue"
         },
         {
@@ -79,7 +115,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 7,
           "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeKey",
           "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function writeKey(key: \"value\", source: Record<string, unknown>) {",
+          "sourceLine": "export function writeKey(key: \"slot\", source: Record<string, unknown>) {",
           "target": "writeKey"
         }
       ],

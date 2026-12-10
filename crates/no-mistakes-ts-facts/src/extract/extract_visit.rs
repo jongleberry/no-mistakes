@@ -45,9 +45,13 @@ impl<'a> Visit<'a> for ImportCollector {
         let previous = std::mem::replace(&mut self.metadata_rows.writing, true);
         match target {
             AssignmentTarget::StaticMemberExpression(member) => {
+                record_inline_accessor(self, &member.object, member.span.start, InvocationKind::Set, || {
+                    Some(member.property.name.as_str().into())
+                });
                 visit_static_member_expression_with_getters(self, member, false);
             }
             AssignmentTarget::ComputedMemberExpression(member) => {
+                record_inline_computed_accessor(self, member, InvocationKind::Set);
                 visit_computed_member_expression_with_getters(self, member, false);
             }
             _ => walk::walk_assignment_target(self, target),

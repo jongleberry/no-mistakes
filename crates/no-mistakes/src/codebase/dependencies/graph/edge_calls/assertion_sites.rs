@@ -5,7 +5,7 @@ impl DepGraph {
 }
 
 impl ResolvedCallSite {
-    fn unresolved_inline_getter(
+    fn unresolved_inline_accessor(
         path: &Path,
         call: &crate::codebase::dependencies::extract::UnknownCall,
     ) -> Self {
@@ -16,7 +16,11 @@ impl ResolvedCallSite {
             line: call.line,
             offset: call.offset,
             invocation: call.invocation,
-            source_callee: Self::INLINE_GETTER.to_string(),
+            source_callee: if call.invocation == InvocationKind::Get {
+                Self::INLINE_GETTER.to_string()
+            } else {
+                Self::INLINE_SETTER.to_string()
+            },
             target: ResolvedCallTarget::Unknown,
             alternatives: Vec::new(),
             returned_from: Vec::new(),
@@ -27,9 +31,13 @@ impl ResolvedCallSite {
     }
 
     const INLINE_GETTER: &str = "<inline getter>";
+    const INLINE_SETTER: &str = "<inline setter>";
 
-    pub(crate) fn is_unresolved_inline_getter(&self) -> bool {
-        self.invocation == InvocationKind::Get && self.source_callee == Self::INLINE_GETTER
+    pub(crate) fn is_unresolved_inline_accessor(&self) -> bool {
+        matches!(
+            (self.invocation, self.source_callee.as_str()),
+            (InvocationKind::Get, Self::INLINE_GETTER) | (InvocationKind::Set, Self::INLINE_SETTER)
+        )
     }
 
     pub(crate) fn in_conditional_parameters(&self, facts: &TsFileFacts) -> bool {

@@ -1,37 +1,58 @@
-fn record_inline_computed_getter_read(
+fn record_inline_computed_accessor(
     collector: &mut ImportCollector,
     member: &ComputedMemberExpression<'_>,
+    invocation: InvocationKind,
 ) {
     use crate::{ast, syntax_helpers::unwrap_ts_wrappers};
     use oxc_syntax::number::ToJsString;
+    record_inline_accessor(collector, &member.object, member.span.start, invocation, || {
+        match unwrap_ts_wrappers(&member.expression) {
+            Expression::StringLiteral(key) => Some(ast::js_literal(key)),
+            Expression::NumericLiteral(key) => Some(key.value.to_js_string().into()),
+            _ => None,
+        }
+    });
+}
+
+fn record_inline_accessor<'key>(
+    collector: &mut ImportCollector,
+    receiver: &Expression<'_>,
+    offset: u32,
+    invocation: InvocationKind,
+    property: impl FnOnce() -> Option<std::borrow::Cow<'key, str>>,
+) {
     if !collector.collect_call_eligibility {
         return;
     }
-    let Expression::ObjectExpression(object) = unwrap_ts_wrappers(&member.object) else {
+    let Expression::ObjectExpression(object) = crate::syntax_helpers::unwrap_ts_wrappers(receiver) else {
         return;
     };
-    let name = match unwrap_ts_wrappers(&member.expression) {
-        Expression::StringLiteral(key) => Some(ast::js_literal(key)),
-        Expression::NumericLiteral(key) => Some(key.value.to_js_string().into()),
-        _ => None,
+    let kind = if invocation == InvocationKind::Get {
+        ObjectMethodKind::Get
+    } else {
+        ObjectMethodKind::Set
     };
-    // Inline getter bodies have no modeled receiver. Keep uncertainty at
-    // the read, where the getter can execute, rather than at its definition.
-    if could_read_inline_getter(object, name.as_deref()) {
-        collector.value_flow.inline_getter_reads.push(UnknownCall {
+    // Inline accessor bodies have no modeled receiver. Record uncertainty
+    // where the accessor can execute.
+    if could_invoke_inline_accessor(object, property().as_deref(), kind) {
+        collector.value_flow.inline_accessor_calls.push(UnknownCall {
             caller: collector.current_function(),
             caller_id: collector.current_function_id(),
-            line: import_line_at(&collector.line_starts, member.span.start as usize),
-            offset: member.span.start,
-            invocation: InvocationKind::Get,
+            line: import_line_at(&collector.line_starts, offset as usize),
+            offset,
+            invocation,
         });
     }
 }
 
-fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -> bool {
+fn could_invoke_inline_accessor(
+    object: &ObjectExpression<'_>,
+    name: Option<&str>,
+    kind: ObjectMethodKind,
+) -> bool {
     let mut overwritten = fx_set();
     object.properties.iter().rev().find_map(|property| {
-        let (key, getter) = match property {
+        let (key, accessor) = match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 let key = inline_getter_key(&property.key);
                 // The literal prototype setter never creates an own property.
@@ -43,20 +64,22 @@ fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -
                 }
                 (key, false)
             }
-            // A setter preserves a previously declared getter for the same key.
-            ObjectPropertyKind::MethodProperty(method) if method.kind != ObjectMethodKind::Set => {
-                (inline_getter_key(&method.key), method.kind == ObjectMethodKind::Get)
+            // The opposite accessor preserves the one already declared for a key.
+            ObjectPropertyKind::MethodProperty(method)
+                if method.kind == ObjectMethodKind::Method || method.kind == kind =>
+            {
+                (inline_getter_key(&method.key), method.kind == kind)
             }
             _ => return None,
         };
         if let Some(read) = name {
             return match key.as_deref() {
-                Some(key) if read == key => Some(getter),
-                None if getter => Some(true),
+                Some(key) if read == key => Some(accessor),
+                None if accessor => Some(true),
                 _ => None,
             };
         }
-        if getter {
+        if accessor {
             return key.as_ref().is_none_or(|key| !overwritten.contains(key)).then_some(true);
         }
         overwritten.extend(key);

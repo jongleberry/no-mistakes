@@ -1,11 +1,11 @@
 import { equal } from "node:assert/strict";
 
-export function writeValue(key: "value", values: number[]) {
-  for (({ get value() { equal(1, 1); return 0 }, set value(next: number) {} })[key] of values) {}
+export function writeValue(key: "slot", values: number[]) {
+  for (({ get value() { equal(1, 1); return 0 }, slot: 0 })[key] of values) {}
 }
 
-export function writeKey(key: "value", source: Record<string, unknown>) {
-  for (({ get value() { equal(1, 1); return "" }, set value(next: string) {} })[key] in source) {}
+export function writeKey(key: "slot", source: Record<string, unknown>) {
+  for (({ get value() { equal(1, 1); return "" }, slot: "" })[key] in source) {}
 }
 
 export function readTargetKey(key: "value", values: number[]) {
@@ -18,4 +18,12 @@ export function updateValue(key: "value") {
 
 export function readTargetReceiver(key: "value", values: number[]) {
   for (({ get value() { equal(1, 1); return { slot: 0 } } })[key].slot of values) {}
+}
+
+export function computedSetter(key: "value") {
+  for (({ set value(next: number) { equal(next, 42) }, get value() { return 0 } })[key] of [42]) {}
+}
+
+export function staticSetter() {
+  for (({ set value(next: string) { equal(next, "slot") } }).value in { slot: true }) {}
 }

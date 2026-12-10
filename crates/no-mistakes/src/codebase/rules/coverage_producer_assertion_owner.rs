@@ -150,7 +150,7 @@ pub(super) fn eligible(site: &ResolvedCallSite, facts: &dyn TsFactLookup) -> boo
         &site.source_callee,
     );
     if !bridge
-        && !site.is_unresolved_inline_getter()
+        && !site.is_unresolved_inline_accessor()
         && !matches!(
             site.invocation,
             crate::codebase::dependencies::extract::InvocationKind::Call

@@ -5,6 +5,8 @@ rules:
     scope: repository
     options:
       producers:
+        - { file: loop-getter-targets.mts, symbol: computedSetter }
+        - { file: loop-getter-targets.mts, symbol: staticSetter }
         - { file: loop-getter-targets.mts, symbol: writeValue }
         - { file: loop-getter-targets.mts, symbol: writeKey }
         - { file: loop-getter-targets.mts, symbol: readTargetKey }

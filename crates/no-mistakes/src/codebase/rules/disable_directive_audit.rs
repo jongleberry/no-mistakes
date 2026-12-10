@@ -19,7 +19,7 @@ use scan::{
     scan_scopes, DirectiveStatus, PreparedComment, INVALID_DISABLE_DIRECTIVE,
     UNUSED_DISABLE_DIRECTIVE,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Reuses the request inventory, source store, application scopes, and consumed
@@ -42,6 +42,7 @@ pub struct PreparedDisableDirectives {
     comments: Vec<PreparedComment>,
     read_failures: Vec<RuleFinding>,
     baseline_paths: BTreeSet<PathBuf>,
+    selector_skipped: BTreeMap<PathBuf, BTreeSet<String>>,
 }
 
 impl PreparedDisableDirectives {
@@ -84,6 +85,7 @@ impl PreparedDisableDirectives {
         )?;
         let (comments, read_failures) =
             scan_scopes(root, &exclusions, &scopes, sources, audit_hygiene);
+        let selector_skipped = scopes::selector_skipped_paths(&scopes);
         let baseline_paths = if config.baseline_ratchet.is_some()
             && config.report_unused_disable_directives != DisableDirectivePolicy::Report
         {
@@ -92,12 +94,13 @@ impl PreparedDisableDirectives {
                 .map(|finding| crate::config::resolve(root, Path::new(&finding.file)))
                 .collect();
             scopes
-                .into_keys()
+                .keys()
                 .filter(|path| {
-                    !failed.contains(path)
+                    !failed.contains(*path)
                         && (!sources.workflow_is_guarded(path)
                             || sources.workflow_in_root(root, path).unwrap_or(false))
                 })
+                .cloned()
                 .collect()
         } else {
             BTreeSet::new()
@@ -107,6 +110,7 @@ impl PreparedDisableDirectives {
             comments,
             read_failures,
             baseline_paths,
+            selector_skipped,
         })
     }
 

@@ -90,6 +90,9 @@ pub fn diagnostics_with_files_and_sources(
                     finding.message = message.clone();
                 }
             }
+            for (failure, files) in application.analysis_gaps {
+                output.analysis_gaps.entry(failure).or_default().extend(files);
+            }
             output.findings.extend(application.findings);
             output.incomplete.extend(application.incomplete);
         }

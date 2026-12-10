@@ -27,6 +27,7 @@ fn postgres_directive_locations_require_selected_readable_matching_physical_comm
         rule: "postgres-required-predicates",
         selected: &selected,
         sources: &sources,
+        selector_skipped: &BTreeMap::new(),
     };
     let mut comments = Vec::new();
     let text = |base| SqlText {
@@ -71,6 +72,7 @@ fn postgres_low_directive_audit_skips_missing_fact_profiles_and_source_inputs() 
         rule: "postgres-required-predicates",
         selected: &selected,
         sources: &sources,
+        selector_skipped: &BTreeMap::new(),
     };
     let profile = EmbeddedSqlOptions::default();
     let key = ApplicationKey::new(&profile, scope.rule, 0);

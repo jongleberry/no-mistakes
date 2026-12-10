@@ -149,19 +149,6 @@ pub(super) fn apply_failures(
     })
 }
 
-pub(super) fn selection_consumes(
-    selection: &super::super::selection::RuleSelection,
-    consumer: &str,
-) -> bool {
-    match consumer {
-        super::super::PLAYWRIGHT_COVERAGE => selection.coverage,
-        super::super::PLAYWRIGHT_UNIQUE_TEST_IDS => selection.unique_test_ids,
-        super::super::PLAYWRIGHT_UNIQUE_HTML_IDS => selection.unique_html_ids,
-        super::super::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS => selection.prefer_test_id_locators,
-        _ => false,
-    }
-}
-
 pub(super) fn normalize_settings(root: &Path, mut settings: config::Settings) -> config::Settings {
     for path in &mut settings.playwright_configs {
         *path = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, path));

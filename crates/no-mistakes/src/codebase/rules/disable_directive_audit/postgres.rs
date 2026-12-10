@@ -14,6 +14,7 @@ struct AuditScope<'a> {
     rule: &'a str,
     selected: &'a BTreeSet<PathBuf>,
     sources: &'a SourceStore,
+    selector_skipped: &'a BTreeMap<PathBuf, BTreeSet<String>>,
 }
 
 impl PreparedDisableDirectives {
@@ -64,6 +65,7 @@ impl PreparedDisableDirectives {
                     rule: rule_id,
                     selected: &selected,
                     sources,
+                    selector_skipped: &self.selector_skipped,
                 };
                 let extra: Vec<_> = selected
                     .par_iter()
@@ -119,6 +121,7 @@ impl PreparedDisableDirectives {
         findings.extend(
             Self {
                 baseline_paths: Default::default(),
+                selector_skipped: Default::default(),
                 root: self.root.clone(),
                 comments,
                 read_failures: Vec::new(),

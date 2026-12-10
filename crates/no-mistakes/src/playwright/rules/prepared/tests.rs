@@ -28,6 +28,7 @@ fn prepared(project: Option<&str>, app: Option<&str>) -> PreparedPlaywrightRules
     PreparedPlaywrightRules {
         warnings: Vec::new(),
         failures: Vec::new(),
+        analysis_gaps: Default::default(),
         snapshot: Arc::new(VisiblePathSnapshot::from_paths(Path::new("/repo"), &[])),
         selections: vec![PreparedRuleSelection {
             selection: super::super::selection::RuleSelection {

@@ -89,20 +89,24 @@ fn compare_root(
     output: &mut Diagnostics,
 ) {
     for ((key, actual), location) in pair.properties.iter().zip(values).zip(locations) {
-        match root_test.property(key) {
-            Some(expected) if expected.literal().is_none() => output
-                .incomplete
-                .push(incomplete(root, &expected, key, "<root>")),
-            Some(expected) if expected.literal() == Some(actual) => {}
-            Some(_) => output.findings.push(finding(
-                root,
-                location,
-                name,
-                format!("test.{key} must match the root test.{key}"),
-            )),
-            None => output
-                .incomplete
-                .push(incomplete(root, root_test, key, "<root>")),
+        let expected = root_test.property(key);
+        if let Some(expected) = expected.as_ref().and_then(Value::literal) {
+            if expected != actual {
+                output.findings.push(finding(
+                    root,
+                    location,
+                    name,
+                    format!("test.{key} must match the root test.{key}"),
+                ));
+            }
+            continue;
         }
+        let failure = incomplete(root, expected.as_ref().unwrap_or(root_test), key, "<root>");
+        output
+            .analysis_gaps
+            .entry(failure.clone())
+            .or_default()
+            .insert(location.file.clone());
+        output.incomplete.push(failure);
     }
 }

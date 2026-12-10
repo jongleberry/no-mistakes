@@ -28,7 +28,7 @@ fn exhausted_value_flow_preserves_previous_graph_prerequisite_failures() {
         "codebase.canonical-graph",
         Prerequisite::Failed(vec![previous.clone()]),
     );
-    register_value_flow_failures(&config, &shared, &session);
+    register_value_flow_failures(&root, &config, &shared, &session).unwrap();
     let Some(Prerequisite::Failed(failures)) =
         session.check_prerequisite("codebase.canonical-graph")
     else {
@@ -69,7 +69,7 @@ fn fragment_coverage_is_scoped_by_the_rule_and_global_graph_errors_still_propaga
         config.rules.extend(fragment_config.rules);
 
         let session = AnalysisSession::disabled();
-        register_value_flow_failures(&config, &shared, &session);
+        register_value_flow_failures(&root, &config, &shared, &session).unwrap();
         assert!(session.check_consumer_ready(postgres_sql_fragment_escape::RULE_ID));
         assert!(!session.check_consumer_ready(UNCONSTRUCTED_ERROR_CLASS));
         assert!(matches!(
@@ -183,7 +183,7 @@ fn test_correspondence_ignores_unrelated_value_flow_exhaustion() {
         },
     );
     let session = AnalysisSession::disabled();
-    register_value_flow_failures(&config, &shared, &session);
+    register_value_flow_failures(&root, &config, &shared, &session).unwrap();
     assert!(!session.check_consumer_ready(UNCONSTRUCTED_ERROR_CLASS));
     assert!(session.check_consumer_ready(crate::codebase::rules::TEST_CORRESPONDENCE));
     let session = AnalysisSession::disabled();

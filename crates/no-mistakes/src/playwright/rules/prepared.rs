@@ -18,6 +18,7 @@ pub struct PreparedPlaywrightRules {
     fact_plan: PlaywrightFactPlan,
     warnings: Vec<String>,
     failures: Vec<crate::codebase::check_outcome::CheckFailure>,
+    analysis_gaps: AnalysisGaps,
 }
 
 pub(super) struct PreparedRuleSelection {
@@ -80,6 +81,7 @@ pub(super) fn prepare_with_settings(
         return Ok(None);
     }
     let mut failures = Vec::new();
+    let mut analysis_gaps = BTreeMap::new();
     let mut prepared_settings = Vec::new();
     let mut prepared_selections = Vec::new();
     for selection in selections {
@@ -115,20 +117,18 @@ pub(super) fn prepare_with_settings(
     fact_plan.skip_dynamic_recovery = super::effort::skip_dynamic_recovery(config, false)?;
     let mut test_files_by_project = BTreeMap::new();
     for (selection, mut settings) in prepared_settings {
+        let mut failed = Vec::new();
         if !config_failures.is_empty()
             && !partial::apply_failures(
                 &selection,
                 &mut settings,
                 &loaded_configs,
                 &config_failures,
-                &mut failures,
+                &mut failed,
             )
         {
-            let failed = failures
-                .iter()
-                .filter(|failure| partial::selection_consumes(&selection, &failure.consumer))
-                .cloned()
-                .collect();
+            record_config_gaps(root, &root_paths, &settings, &failed, &mut analysis_gaps);
+            failures.extend(failed.iter().cloned());
             prepared_selections.push(PreparedRuleSelection {
                 selection,
                 settings: Prerequisite::Failed(failed),
@@ -183,10 +183,13 @@ pub(super) fn prepare_with_settings(
         fact_plan,
         warnings,
         failures,
+        analysis_gaps,
     }))
 }
 
 mod add_settings;
+mod analysis_gaps;
+use analysis_gaps::{record_config_gaps, AnalysisGaps};
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 use add_settings::add_settings_facts;

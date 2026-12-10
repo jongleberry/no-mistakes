@@ -61,9 +61,12 @@ impl AnalysisSession {
         }
         for rule in config.rule_applications(consumer) {
             let selected = crate::codebase::rules::selected_rule_files(root, config, rule, files)?;
-            for failure in &failures {
-                self.record_check_failure_analysis_gaps(failure, selected.iter().cloned());
+            for file in selected {
+                self.record_check_file_analysis_gap(consumer, &file);
             }
+        }
+        for failure in &failures {
+            self.record_check_failure_analysis_gaps(failure, []);
         }
         Ok(())
     }

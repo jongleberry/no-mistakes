@@ -1,0 +1,13 @@
+rules:
+  - rule: required-entrypoint-reachability
+    scope: repository
+    include: [src/entrypoint.ts]
+    options:
+      sourceGlobs: [src/*.ts]
+      entrypoints: [src/entrypoint.ts]
+  - rule: required-entrypoint-reachability
+    scope: repository
+    include: [src/valid.ts]
+    options:
+      sourceGlobs: [src/*.ts]
+      entrypoints: [src/entrypoint.ts]

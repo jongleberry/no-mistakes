@@ -1,2 +1,2 @@
 -- no-mistakes-disable-file postgres-required-predicates: legacy queries predate the policy
-SELECT id FROM orders;
+SELECT id FROM accounts;

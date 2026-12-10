@@ -108,6 +108,7 @@ fn vitest_declared_scan_failure_gaps_only_the_unreadable_helper() {
     let diagnostics = crate::codebase::testing_analysis::vitest_policy::Diagnostics {
         findings: Vec::new(),
         incomplete: vec![failure.clone(), fileless.clone()],
+        ..Default::default()
     };
     session.set_prepared_vitest_project_policy(std::sync::Arc::new(diagnostics));
     assert!(session.check_failure_has_analysis_gaps(&failure));
@@ -122,38 +123,27 @@ fn vitest_declared_scan_failure_gaps_only_the_unreadable_helper() {
 fn application_failure_gaps_union_across_applications_sharing_a_failure() {
     let root =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/partial-entrypoint");
-    let config =
-        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let config = crate::config::v2::load_v2_config(&root, Some(&root.join("split.yml"))).unwrap();
     let session = AnalysisSession::disabled();
     session.enable_partial_checks();
+    let consumer = "required-entrypoint-reachability";
     let failure = CheckFailure {
-        consumer: "required-entrypoint-reachability".into(),
+        consumer: consumer.into(),
         file: Some(root.join("src/broken.ts")),
         property: None,
         message: "could not be analyzed".into(),
     };
-    let files: Vec<_> = ["src/broken.ts", "src/valid.ts", "src/entrypoint.ts"]
-        .iter()
-        .map(|file| root.join(file))
-        .collect();
+    let files = ["src/broken.ts", "src/entrypoint.ts", "src/valid.ts"].map(|file| root.join(file));
     session.record_check_failure(failure.clone());
     session
-        .record_application_failure_analysis_gaps(
-            &root,
-            &config,
-            "required-entrypoint-reachability",
-            &files,
-        )
+        .record_application_failure_analysis_gaps(&root, &config, consumer, &files)
         .unwrap();
-    let first = session.check_file_analysis_gaps().len();
-    assert!(first > 0);
-    session
-        .record_application_failure_analysis_gaps(
-            &root,
-            &config,
-            "required-entrypoint-reachability",
-            &files,
-        )
-        .unwrap();
-    assert_eq!(session.check_file_analysis_gaps().len(), first);
+    assert!(session.check_failure_has_analysis_gaps(&failure));
+    assert_eq!(
+        session.check_file_analysis_gaps(),
+        vec![
+            (consumer.to_owned(), root.join("src/entrypoint.ts")),
+            (consumer.to_owned(), root.join("src/valid.ts")),
+        ]
+    );
 }

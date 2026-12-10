@@ -18,6 +18,7 @@ pub(super) fn collect(
         rule,
         selected,
         sources,
+        selector_skipped,
     } = *scope;
     let sql = text.sql;
     if !sql.contains("no-mistakes-disable-") {
@@ -43,7 +44,11 @@ pub(super) fn collect(
         let path = origin
             .and_then(|origin| origin.source_path.as_deref())
             .unwrap_or(path);
-        if !selected.contains(path) {
+        if !selected.contains(path)
+            || selector_skipped
+                .get(path)
+                .is_some_and(|rules| rules.contains(rule))
+        {
             continue;
         }
         let line = origin.map_or(sql_line + text.base.saturating_sub(1), |origin| {

@@ -130,7 +130,7 @@ pub(super) fn register_demands(
         .flatten()
         .is_some_and(|plan| plan.ts_fact_plan().needs_value_flow())
     {
-        register_value_flow_failures(config, shared, session);
+        register_value_flow_failures(root, config, shared, session)?;
     }
     if !session.partial_checks_enabled() {
         if let Some(failure) = session.check_failures().first() {
@@ -140,57 +140,9 @@ pub(super) fn register_demands(
     Ok(())
 }
 
-fn register_value_flow_failures(
-    config: &crate::config::v2::NoMistakesConfig,
-    shared: &crate::codebase::check_facts::CheckFactMap,
-    session: &AnalysisSession,
-) {
-    let mut failures = Vec::new();
-    let mut consumers = None;
-    let complete_imports = forbidden_dependencies::eligible_partial_graph_plan(config).is_some();
-    let files: std::collections::BTreeSet<_> = shared
-        .files()
-        .iter()
-        .chain(shared.graph_file_universe())
-        .collect();
-    for file in files {
-        let Some(reason) = shared
-            .ts
-            .get(file)
-            .and_then(|facts| facts.ts.value_flow.incomplete_reason.as_ref())
-        else {
-            continue;
-        };
-        let consumers = consumers.get_or_insert_with(|| {
-            configured_graph_consumers(config)
-                .filter(|consumer| *consumer != FORBIDDEN_DEPENDENCIES || !complete_imports)
-                .filter(|consumer| *consumer != crate::codebase::rules::TEST_CORRESPONDENCE)
-                .collect::<Vec<_>>()
-        });
-        for &consumer in consumers.iter() {
-            if consumer == postgres_sql_fragment_escape::RULE_ID {
-                continue;
-            }
-            failures.push(CheckFailure {
-                consumer: consumer.into(),
-                file: Some(file.clone()),
-                property: None,
-                message: reason.clone(),
-            });
-        }
-    }
-    if consumers.is_some_and(|consumers| !consumers.is_empty()) {
-        if let Some(crate::codebase::check_outcome::Prerequisite::Failed(previous)) =
-            session.check_prerequisite("codebase.canonical-graph")
-        {
-            failures.extend(previous);
-        }
-        session.set_check_prerequisite(
-            "codebase.canonical-graph",
-            crate::codebase::check_outcome::Prerequisite::Failed(failures),
-        );
-    }
-}
+#[path = "outcomes_value_flow.rs"]
+mod value_flow;
+use value_flow::register_value_flow_failures;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "value_flow_prerequisite_tests.rs"]

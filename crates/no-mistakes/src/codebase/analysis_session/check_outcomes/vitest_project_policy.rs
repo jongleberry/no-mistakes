@@ -33,7 +33,9 @@ impl AnalysisSession {
     pub fn set_prepared_vitest_project_policy(&self, diagnostics: Arc<Diagnostics>) {
         for failure in &diagnostics.incomplete {
             self.record_check_failure(failure.clone());
-            if let Some(file) = &failure.file {
+            if let Some(files) = diagnostics.analysis_gaps.get(failure) {
+                self.record_check_failure_analysis_gaps(failure, files.iter().cloned());
+            } else if let Some(file) = &failure.file {
                 self.record_check_failure_analysis_gaps(failure, [file.clone()]);
             }
         }

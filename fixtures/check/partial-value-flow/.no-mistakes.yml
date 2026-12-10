@@ -1,0 +1,5 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: unconstructed-error-class
+    scope: repository
+    include: [budget.mts, legacy-error.mts]

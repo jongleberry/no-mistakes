@@ -1,4 +1,25 @@
 impl<'a> ChunkCalls<'_, 'a> {
+    fn batch_offsets(mut self, body: &Statement<'a>) -> Vec<u32> {
+        loop {
+            let known = self.carried_items.len();
+            self.visit_statement(body);
+            if self.offsets.is_empty() || self.carried_items.len() == known {
+                return self.offsets;
+            }
+            // An enclosing binding or a var can still hold an item at the next
+            // loop entry. Replay with those bindings until they stop growing.
+            self.offsets.clear();
+            self.invalidated.clear();
+            self.mutable_items.clear();
+            self.values.clear();
+            self.values.extend(
+                self.carried_items.iter().map(|(&name, &declaration)| {
+                    (name, ChunkBinding::per_item(declaration))
+                }),
+            );
+        }
+    }
+
     fn remember_binding(&mut self, binding: &oxc_ast::ast::VariableDeclarator<'a>) {
         let (Some(identifier), Some(init)) = (binding.id.get_binding_identifier(), &binding.init) else {
             return;

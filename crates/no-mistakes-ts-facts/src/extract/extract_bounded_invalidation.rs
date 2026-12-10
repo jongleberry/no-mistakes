@@ -11,6 +11,11 @@ impl ImportCollector {
                 .get_mut(scope)
                 .and_then(|values| values.get_mut(name))
             {
+                if let Some(origin) = self.bounded_domains.array_origins
+                    .get(scope).and_then(|origins| origins.get(name))
+                {
+                    self.bounded_domains.invalidated_arrays.insert(*origin);
+                }
                 if !container_only || !matches!(value, BoundedValue::Number(_) | BoundedValue::Clamped(_)) {
                     *value = BoundedValue::Unknown;
                 }

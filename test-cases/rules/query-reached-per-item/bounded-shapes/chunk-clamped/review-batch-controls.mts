@@ -1,0 +1,98 @@
+import { SQL as sqlTag } from 'sql-template-strings';
+
+declare function read(...args: unknown[]): Promise<void>;
+declare function audit(id: string): void;
+declare function sliceFirst(start?: number): string[];
+const CAP = 500;
+const tag = sqlTag;
+
+export async function mapperResult(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(chunk.map(id => {
+      audit(id);
+      return ids[i];
+    }));
+    await read(chunk.map(id => (audit(id), ids[i])));
+    await read(chunk.map(id => {
+      audit(id);
+      return id.trim();
+    }));
+    await read(chunk.map((id, index) => id.trim() + index));
+  }
+}
+
+export async function carriedBinding(ids: string[]) {
+  let previous: string | undefined;
+  let carried: string | undefined;
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(chunk, carried);
+    carried = previous;
+    previous = ids[i];
+  }
+}
+
+export async function destructuringWrite(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    let first: string;
+    [first] = [ids[i]];
+    await read(ids.slice(i, i + CAP), first);
+    let second: string;
+    ({ second } = { second: ids[i] });
+    await read(ids.slice(i, i + CAP), second);
+  }
+}
+
+export async function trustedArrayAlias(ids: string[]) {
+  const rows = ids;
+  const local = rows;
+  for (let i = 0; i < local.length; i += CAP) {
+    await read(local.slice(i, i + CAP));
+  }
+}
+
+export async function patchedArrayAlias(ids: string[]) {
+  const rows = ids;
+  ids.slice = (start = 0) => [ids[start]];
+  for (let i = 0; i < rows.length; i += CAP) {
+    await read(rows.slice(i, i + CAP));
+  }
+}
+
+export async function patchedSiblingAlias(ids: string[]) {
+  const rows = ids;
+  const sibling = ids;
+  for (let i = 0; i < rows.length; i += CAP) {
+    sibling.slice = sliceFirst;
+    await read(rows.slice(i, i + CAP));
+  }
+}
+
+export async function literalSpread(ids: string[], other: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    const second = ids.slice(i, i + CAP);
+    const third = ids.slice(i, i + CAP);
+    const fourth = ids.slice(i, i + CAP);
+    await read('query', ...[chunk]);
+    await read(...['query'], ...[second]);
+    await read([...['query'], ...[third]]);
+    await read(...other, ...[fourth]);
+  }
+}
+
+export async function importedTagAlias(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(tag`SELECT unnest(${chunk}::text[])`);
+  }
+}
+
+export async function shadowedTagAlias(ids: string[], sqlTag: typeof tag) {
+  const shadowed = sqlTag;
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(shadowed`SELECT unnest(${chunk}::text[])`);
+  }
+}

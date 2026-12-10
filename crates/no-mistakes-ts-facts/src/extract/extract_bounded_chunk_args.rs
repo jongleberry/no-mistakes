@@ -7,6 +7,7 @@ struct ChunkCalls<'c, 'a> {
     body_start: u32,
     values: FxHashMap<&'a str, ChunkBinding>,
     mutable_items: FxHashMap<&'a str, MutableChunkBinding>,
+    carried_items: FxHashMap<&'a str, u32>,
     invalidated: FxHashSet<u32>,
     offsets: Vec<u32>,
 }
@@ -37,6 +38,17 @@ struct ChunkBinding {
 }
 
 impl ChunkBinding {
+    fn per_item(declaration: u32) -> Self {
+        Self {
+            origin: declaration,
+            declaration,
+            aliases: FxHashSet::default(),
+            contained: FxHashSet::default(),
+            value: ChunkValue::PerItem,
+            counter_snapshot: false,
+        }
+    }
+
     fn direct_origins(&self) -> impl Iterator<Item = u32> + '_ {
         std::iter::once(self.origin).chain(self.aliases.iter().copied())
     }
@@ -127,8 +139,12 @@ impl ChunkCalls<'_, '_> {
     }
 
     fn spread(&self, expression: &Expression<'_>) -> ChunkValue {
+        let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
         match self.argument(expression) {
             value @ (ChunkValue::Batch | ChunkValue::ContainsBatch) => value,
+            ChunkValue::Independent if matches!(expression, Expression::ArrayExpression(_)) => {
+                ChunkValue::Independent
+            }
             _ => ChunkValue::PerItem,
         }
     }

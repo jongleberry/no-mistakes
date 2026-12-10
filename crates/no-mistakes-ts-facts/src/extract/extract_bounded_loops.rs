@@ -20,7 +20,7 @@ impl ImportCollector {
             || !self.chunk_tags_trusted(&statement.body, &guards, &written_roots)
             || guards.writes.contains_key(counter)
             || guards.bindings.contains(counter)
-            || slice_source_written(&guards, array)
+            || self.slice_source_written(&guards, array)
             || guards.bindings.contains(array)
             || self
                 .chunk_step_member_roots(step)
@@ -33,7 +33,7 @@ impl ImportCollector {
         {
             return;
         }
-        let mut calls = ChunkCalls {
+        let calls = ChunkCalls {
             collector: self,
             written_roots,
             counter,
@@ -42,12 +42,11 @@ impl ImportCollector {
             body_start: statement.body.span().start,
             values: FxHashMap::default(),
             mutable_items: FxHashMap::default(),
+            carried_items: FxHashMap::default(),
             invalidated: FxHashSet::default(),
             offsets: Vec::new(),
         };
-        calls.visit_statement(&statement.body);
-        let offsets = calls.offsets;
-        for offset in offsets {
+        for offset in calls.batch_offsets(&statement.body) {
             self.record_bounded_batch_call(offset);
         }
     }
@@ -110,15 +109,6 @@ impl ImportCollector {
                         .is_none_or(|guard| !self.bounded_domains.guard_valid(guard))
             })
     }
-}
-
-fn slice_source_written(guards: &CursorGuards, array: &str) -> bool {
-    guards.writes.keys().any(|target| {
-        let (root, property) = target
-            .split_once('.')
-            .map_or((target.as_str(), None), |(root, property)| (root, Some(property)));
-        root == array && !property.is_some_and(array_index_property)
-    })
 }
 
 fn array_index_property(property: &str) -> bool {

@@ -123,6 +123,14 @@ fn chunk_item_provenance_clears_after_a_definite_scalar_overwrite() {
 }
 
 #[test]
+fn chunk_batch_exemption_respects_review_controls() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-batch-controls.mts"
+    );
+    assert_eq!(per_item_count(source), 9);
+}
+
+#[test]
 fn chunk_mapper_controls_cover_function_expressions_and_initialized_items() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mapper-controls.mts"

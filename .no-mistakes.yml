@@ -645,6 +645,7 @@ checks:
         - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/lexical-batch.mts
         - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mapper-controls.mts
         - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts
+        - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-batch-controls.mts
         - "test-cases/rules/query-reached-per-item/provenance-fixture/**"
         - test-cases/rules/queue-no-enqueue-in-transaction/fixture/review-gaps/src/class-field-edge-cases.ts
         - "test-cases/rules/queue-rate-limit-error-delay/coverage/fixture/**"

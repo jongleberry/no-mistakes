@@ -17,6 +17,8 @@ struct BoundedDomains {
     values: FxHashMap<usize, FxHashMap<String, BoundedValue>>,
     types: FxHashMap<usize, FxHashSet<String>>,
     array_types: FxHashMap<usize, FxHashSet<String>>,
+    array_origins: FxHashMap<usize, FxHashMap<String, u32>>,
+    invalidated_arrays: FxHashSet<u32>,
     imported_record: bool,
     imported_object: bool,
     imported_math: bool,
@@ -30,13 +32,6 @@ struct BoundedDomains {
 impl ImportCollector {
     fn bounded_value(&self, name: &str) -> Option<BoundedValue> {
         self.bounded_value_binding(name).map(|(_, value)| value)
-    }
-
-    fn bounded_array(&self, name: &str) -> bool {
-        matches!(
-            self.bounded_value(name),
-            Some(BoundedValue::Array | BoundedValue::Tuple | BoundedValue::Sequence)
-        )
     }
 
     fn bounded_value_binding(&self, name: &str) -> Option<(usize, BoundedValue)> {
@@ -79,11 +74,15 @@ impl ImportCollector {
     }
 
     fn record_bounded_declaration(&mut self, declaration: &VariableDeclaration<'_>) {
-        if !self.collect_per_item_calls || declaration.kind != VariableDeclarationKind::Const {
-            return;
-        }
         for declarator in &declaration.declarations {
-            let Some(name) = binding_identifier_name(&declarator.id) else {
+            let name = binding_identifier_name(&declarator.id)
+                .filter(|_| declaration.kind == VariableDeclarationKind::Const);
+            let array_alias = name.zip(declarator.init.as_ref())
+                .is_some_and(|(name, init)| self.record_bounded_array_alias(name, init));
+            if let Some(init) = declarator.init.as_ref().filter(|_| !array_alias) {
+                self.invalidate_bounded_expression(init);
+            }
+            let Some(name) = name else {
                 continue;
             };
             let value = declarator
@@ -99,7 +98,7 @@ impl ImportCollector {
                                 Some(BoundedValue::Tuple)
                             } else if literal_fixed_tuple(init) {
                                 Some(BoundedValue::Sequence)
-                            } else if bounded_array_literal(init) {
+                            } else if array_alias || bounded_array_literal(init) {
                                 Some(BoundedValue::Array)
                             } else {
                                 None

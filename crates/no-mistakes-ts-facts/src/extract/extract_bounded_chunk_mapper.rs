@@ -20,12 +20,17 @@ fn mapper_value(
         tracked,
         parameter: false,
         captures: false,
+        return_dependency: None,
+        nested: false,
     };
     reads.visit_formal_parameters(params);
-    reads.parameter = false;
     match mapper {
         Expression::ArrowFunctionExpression(function) => {
-            reads.visit_arrow_function_body(&function.body)
+            if let Some(expression) = function.get_expression() {
+                reads.record_return(Some(expression));
+            } else {
+                reads.visit_arrow_function_body(&function.body);
+            }
         }
         Expression::FunctionExpression(function) => {
             if let Some(body) = &function.body {
@@ -36,7 +41,7 @@ fn mapper_value(
     }
     if reads.captures {
         None
-    } else if reads.parameter {
+    } else if reads.return_dependency == Some(true) {
         Some(ChunkValue::Batch)
     } else {
         Some(ChunkValue::PerItem)
@@ -53,12 +58,24 @@ struct MapperReads<'a, 'c> {
     tracked: &'c FxHashMap<&'a str, ChunkBinding>,
     parameter: bool,
     captures: bool,
+    return_dependency: Option<bool>,
+    nested: bool,
+}
+
+impl MapperReads<'_, '_> {
+    fn record_return(&mut self, value: Option<&Expression<'_>>) {
+        self.parameter = false;
+        if let Some(value) = value {
+            self.visit_expression(value);
+        }
+        self.return_dependency = Some(self.return_dependency.unwrap_or(true) && self.parameter);
+    }
 }
 
 impl<'a> Visit<'a> for MapperReads<'_, '_> {
     fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
         let offset = self.spans.get(&reference.span.start);
-        self.parameter |= offset.is_some_and(|binding| self.bindings.contains(binding));
+        self.parameter |= !self.nested && offset.is_some_and(|binding| self.bindings.contains(binding));
         self.captures |= self
             .tracked
             .get(reference.name.as_str())
@@ -68,6 +85,51 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
                         *binding == binding_offset(self.spans, tracked.declaration)
                     })
             });
+    }
+
+    fn visit_return_statement(&mut self, statement: &oxc_ast::ast::ReturnStatement<'a>) {
+        if self.nested {
+            walk::walk_return_statement(self, statement);
+        } else {
+            self.record_return(statement.argument.as_ref());
+        }
+    }
+
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        if self.nested || declaration.kind != VariableDeclarationKind::Const {
+            walk::walk_variable_declaration(self, declaration);
+            return;
+        }
+        for declarator in &declaration.declarations {
+            self.parameter = false;
+            self.visit_variable_declarator(declarator);
+            if let (true, Some(identifier)) = (self.parameter, declarator.id.get_binding_identifier()) {
+                self.bindings.insert(binding_offset(self.spans, identifier.span.start));
+            }
+        }
+    }
+
+    fn visit_function(&mut self, function: &Function<'a>, flags: oxc_syntax::scope::ScopeFlags) {
+        let nested = std::mem::replace(&mut self.nested, true);
+        walk::walk_function(self, function, flags);
+        self.nested = nested;
+    }
+
+    fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'a>) {
+        let nested = std::mem::replace(&mut self.nested, true);
+        walk::walk_arrow_function_expression(self, function);
+        self.nested = nested;
+    }
+
+    fn visit_sequence_expression(&mut self, sequence: &oxc_ast::ast::SequenceExpression<'a>) {
+        if let Some((value, effects)) = sequence.expressions.split_last() {
+            let nested = std::mem::replace(&mut self.nested, true);
+            for effect in effects {
+                self.visit_expression(effect);
+            }
+            self.nested = nested;
+            self.visit_expression(value);
+        }
     }
 
     fn visit_ts_type(&mut self, _: &oxc_ast::ast::TSType<'a>) {}

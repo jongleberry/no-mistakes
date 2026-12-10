@@ -264,23 +264,25 @@ A fixed chunk loop must start at zero, compare against the input array's
 can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
 a local `const` inside the loop. The input needs recognizable array
 provenance, such as a parameter with an array annotation or a local type
-alias for one, or a local array literal. If an annotated parameter has a
-default, that default must be an array literal. A type annotation on a
+alias for one, or a local array literal. A `const` alias can carry this proof
+from its source. An annotated parameter's default must be an array literal.
+A type annotation on a
 factory result gives no evidence that the factory uses the standard
 `slice` method. Use a fresh array literal, such as a spread copy of the
 result, or a justified suppression when the runtime input is known.
 Spreading the chunk or mapping it with an inline callback that uses its
-element or index parameter preserves the batch. A mapper can also capture a
-local `const` snapshot of the chunk counter, and a mapper-local binding can
-reuse the batch's name. A write to a literal array index on the input keeps a
+element or index parameter in the returned value preserves the batch. A
+mapper can also capture a local `const` snapshot of the chunk counter, and a
+mapper-local binding can reuse the batch's name. A write to a literal array index on the input keeps a
 direct slice eligible. Reassigning the input or its slice method removes that
 proof.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag or its immutable alias, or a spread tuple such as
-`read(...[chunk])`
-also counts. A batch length can accompany the batch. Calls that take a single
-element such as `chunk[0]` or `ids[i]` still report, including when the element
-comes from a later assignment to a local variable. A definite scalar-literal
+`read(...[chunk])` also counts. A batch length or an independent array-literal
+spread can accompany the batch. Calls that take a single element such as
+`chunk[0]` or `ids[i]` still report, including when the element
+comes from a local assignment, a destructuring write, or an enclosing
+variable that carries the value across iterations. A definite scalar-literal
 replacement in the variable's declaring block clears that earlier dependency.
 A `var` redeclaration with a scalar initializer directly in the loop body
 also clears it.

@@ -708,6 +708,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: filterReplacement → read"
         },
         {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResult → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: mapperResult → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 16,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperResult → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => (audit(id), ids[i])));",
+          "target": "postgres: mapperResult → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 30,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via carriedBinding → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, carried);",
+          "target": "postgres: carriedBinding → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 40,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via destructuringWrite → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP), first);",
+          "target": "postgres: destructuringWrite → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 43,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via destructuringWrite → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP), second);",
+          "target": "postgres: destructuringWrite → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 59,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via patchedArrayAlias → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(rows.slice(i, i + CAP));",
+          "target": "postgres: patchedArrayAlias → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 68,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via patchedSiblingAlias → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(rows.slice(i, i + CAP));",
+          "target": "postgres: patchedSiblingAlias → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 81,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via literalSpread → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(...other, ...[fourth]);",
+          "target": "postgres: literalSpread → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 96,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadowedTagAlias → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(shadowed`SELECT unnest(${chunk}::text[])`);",
+          "target": "postgres: shadowedTagAlias → read"
+        },
+        {
           "file": "slice-bound.mts",
           "import": "read",
           "line": 101,

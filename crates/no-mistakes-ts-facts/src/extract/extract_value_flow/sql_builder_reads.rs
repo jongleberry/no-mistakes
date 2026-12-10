@@ -118,9 +118,7 @@ impl ImportCollector {
         scope
             .and_then(|scope| self.bounded_domains.sql_tag_aliases.get(&scope))
             .is_some_and(|aliases| aliases.contains(name))
-            || (self.sql_tag_binding_visible(name, scope)
-                && (self.bounded_domains.sql_tags.contains(name)
-                    || self.default_sql_tag_import(name)))
+            || self.default_sql_tag_binding(name, scope)
     }
 
     pub(in crate::extract) fn record_bounded_sql_tag_alias(
@@ -142,7 +140,7 @@ impl ImportCollector {
     }
 
     fn default_sql_tag_binding(&self, name: &str, scope: Option<usize>) -> bool {
-        self.sql_tag_binding_visible(name, scope) && self.default_sql_tag_import(name)
+        self.bounded_domains.sql_tags.contains(name) && self.sql_tag_binding_visible(name, scope)
     }
 
     fn sql_tag_binding_visible(&self, name: &str, scope: Option<usize>) -> bool {
@@ -151,21 +149,6 @@ impl ImportCollector {
                 .value_binding_indexes
                 .get(&scope.unwrap_or(0))
                 .is_some_and(|bindings| bindings.contains_key(name))
-    }
-
-    fn default_sql_tag_import(&self, name: &str) -> bool {
-        self.call_import_bindings.iter().any(|import| {
-            !import.is_type_only
-                && import.local == name
-                && import.specifier == "sql-template-strings"
-                && match import.kind {
-                    ImportedBindingKind::Default => true,
-                    ImportedBindingKind::Named => {
-                        matches!(import.imported.as_str(), "default" | "SQL")
-                    }
-                    ImportedBindingKind::Namespace => false,
-                }
-        })
     }
 
     pub(in super::super) fn sql_append_member_read(&self, object: &Expression<'_>) -> bool {

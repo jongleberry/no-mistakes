@@ -1,0 +1,67 @@
+impl ImportCollector {
+    fn bounded_array(&self, name: &str) -> bool {
+        self.array_origin(name)
+            .is_none_or(|origin| !self.bounded_domains.invalidated_arrays.contains(&origin))
+            && matches!(
+                self.bounded_value(name),
+                Some(BoundedValue::Array | BoundedValue::Tuple | BoundedValue::Sequence)
+            )
+    }
+
+    fn array_origin(&self, name: &str) -> Option<u32> {
+        let (scope, _) = self.bounded_value_binding(name)?;
+        self.bounded_domains
+            .array_origins
+            .get(&scope)?
+            .get(name)
+            .copied()
+    }
+
+    fn record_bounded_array_alias(&mut self, name: &str, init: &Expression<'_>) -> bool {
+        let Expression::Identifier(source) = crate::syntax_helpers::unwrap_ts_wrappers(init) else {
+            return false;
+        };
+        let source_name = source.name.as_str();
+        // Aliasing a fixed tuple still escapes its closed iteration domain.
+        let Some((source_scope, BoundedValue::Array)) = self.bounded_value_binding(source_name)
+        else {
+            return false;
+        };
+        if self
+            .bounded_domains
+            .array_origins
+            .get(&source_scope)
+            .and_then(|origins| origins.get(source_name))
+            .is_some_and(|origin| self.bounded_domains.invalidated_arrays.contains(origin))
+        {
+            return false;
+        }
+        let origin = *self
+            .bounded_domains
+            .array_origins
+            .entry(source_scope)
+            .or_default()
+            .entry(source_name.to_string())
+            .or_insert(source.span.start);
+        self.bounded_domains
+            .array_origins
+            .entry(self.current_lexical_scope_id())
+            .or_default()
+            .insert(name.to_string(), origin);
+        true
+    }
+
+    fn slice_source_written(&self, guards: &CursorGuards, array: &str) -> bool {
+        let origin = self.array_origin(array);
+        let same_array =
+            |root: &str| root == array || (origin.is_some() && self.array_origin(root) == origin);
+        guards.writes.keys().any(|target| {
+            let (root, property) = target
+                .split_once('.')
+                .map_or((target.as_str(), None), |(root, property)| {
+                    (root, Some(property))
+                });
+            !property.is_some_and(array_index_property) && same_array(root)
+        }) || (origin.is_some() && guards.escaped.iter().any(|root| same_array(root)))
+    }
+}

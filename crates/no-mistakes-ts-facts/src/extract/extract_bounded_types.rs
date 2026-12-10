@@ -101,7 +101,7 @@ impl ImportCollector {
     }
 
     fn record_bounded_enum(&mut self, declaration: &TSEnumDeclaration<'_>) {
-        if !self.collect_per_item_calls {
+        if !(self.collect_per_item_calls || self.collect_value_flow) {
             return;
         }
         let scope = self.current_lexical_scope_id();
@@ -156,9 +156,6 @@ impl ImportCollector {
                     (specifier.local.name.as_str(), import.import_kind.is_type())
                 }
             };
-            if matches!(name, "Array" | "ReadonlyArray") {
-                self.bounded_domains.imported_array_types.insert(name.to_string());
-            }
             if !type_only && import.source.value == "sql-template-strings" {
                 let tag = match specifier {
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => true,
@@ -170,6 +167,12 @@ impl ImportCollector {
                 if tag {
                     self.bounded_domains.sql_tags.insert(name.to_string());
                 }
+            }
+            if !self.collect_per_item_calls {
+                continue;
+            }
+            if matches!(name, "Array" | "ReadonlyArray") {
+                self.bounded_domains.imported_array_types.insert(name.to_string());
             }
             self.bounded_domains.imported_record |= name == "Record";
             self.bounded_domains.imported_object |= name == "Object" && !type_only;

@@ -62,7 +62,7 @@ impl<'a> ChunkCalls<'_, 'a> {
                 for binding in &declaration.declarations {
                     self.visit_variable_declarator(binding);
                     if binding.id.get_binding_identifier().is_none() {
-                        self.remember_chunk_destructuring(binding);
+                        self.remember_chunk_destructuring(binding, function_scoped);
                     } else if declaration.kind == VariableDeclarationKind::Const {
                         self.remember_binding(binding);
                     } else {

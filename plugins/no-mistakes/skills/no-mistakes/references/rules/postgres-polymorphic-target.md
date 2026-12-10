@@ -25,6 +25,18 @@ for input selection and skip behavior.
 
 ## Options and defaults
 
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
+
 ```yaml
 rules:
   - rule: postgres-polymorphic-target
@@ -35,18 +47,9 @@ rules:
       idSuffix: _id
 ```
 
-- `schemaCatalogPath` (optional when a live connection or migration scope is
-  configured): repository-relative path to a complete schema
-  catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md).
-  It supplements migration facts (or pass `--connection-env` / Node API
-  `connectionEnv`). Ordering-only catalogs are rejected.
-  Project-targeted rules inherit
-  `schemaCatalogPath` from [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope).
-  Rule `include` and `exclude` select the catalog file. Migration SQL is selected
-  through root `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`;
-  with a migration scope and no catalog, the rule runs on sufficient migration
-  evidence or skips with a warning; with neither a catalog nor a migration scope,
-  omitting `schemaCatalogPath` is a configuration error (exit 2).
+- `schemaCatalogPath` optionally supplies unknown facts from a complete catalog.
+  With no migration scope, a complete catalog can still supply the schema.
+  Projects can inherit the path from their PostgreSQL configuration.
 - `typeSuffix` (optional, default `"_type"`): nonempty suffix that identifies
   the discriminator column `<x><typeSuffix>`.
 - `idSuffix` (optional, default `"_id"`): nonempty suffix that identifies the
@@ -101,7 +104,7 @@ composite), or a `_type` column with no matching `_id` column, is not reported:
 
 ## What it requires
 
-For each logical table in the catalog, whenever a column `<x><typeSuffix>`
+For each logical table in the replayed schema, whenever a column `<x><typeSuffix>`
 (with nonempty prefix `<x>`) has a sibling column `<x><idSuffix>`, the
 identifier column `<x><idSuffix>` must belong to a foreign key on that table
 unless the pair is explicitly allowed or suppressed.
@@ -129,7 +132,7 @@ unless the pair is explicitly allowed or suppressed.
 
 A foreign key only on `target_type` (for example referencing a lookup table of
 type names) does not satisfy the rule because `target_id` still has no foreign
-key. Findings are reported at `table:<name>` on the table's catalog line and
+key. Findings are reported at `table:<name>` on the table's defining migration line and
 name both columns.
 
 ## Fix
@@ -137,7 +140,7 @@ name both columns.
 Replace the polymorphic pair with one nullable foreign key column per target
 table plus a `CHECK` constraint that requires exactly one of them to be set
 (for example `CHECK (num_nonnulls(post_id, ticket_id) = 1)`), or split into a
-separate table per target, then regenerate the schema catalog. There is no
+separate table per target, then rerun the check. There is no
 automatic fix because migrating existing data requires choosing the target
 tables and foreign-key actions.
 
@@ -151,6 +154,11 @@ has no low implementation`) and runs the rule at `max`.
 
 ## Suppression
 
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-polymorphic-target` or
+`-- no-mistakes-disable-next-line postgres-polymorphic-target`. A file-level directive
+suppresses findings anchored to that migration.
+
 `allow` defaults to an empty list. For an intentional exception such as an
 immutable audit log, put
 `allow: [{ column: audit_entries.subject_id, reason: immutable audit history preserves deleted subjects }]`
@@ -163,7 +171,7 @@ entries are reported as stale so exceptions stay current.
 
 Catalog JSONC also supports `no-mistakes-disable-file`,
 `no-mistakes-disable-line`, and `no-mistakes-disable-next-line` for this rule.
-Line directives apply to the table's catalog source line. See
+For a catalog-only finding, place the directive at the table's key in the saved JSONC catalog. See
 [suppressions](../docs/configuration/suppressions.md).
 
 ## Related rules

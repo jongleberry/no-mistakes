@@ -113,7 +113,7 @@ pub(crate) fn validate_rule_options(
     finish(errors)
 }
 
-fn application_errors(
+pub(super) fn application_errors(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

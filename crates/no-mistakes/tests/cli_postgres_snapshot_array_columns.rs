@@ -67,7 +67,11 @@ fn postgres_array_columns_check_json_snapshot() {
         (
             label,
             rules_path(rule, "fixture", fixture),
-            rules_path(rule, "configs", config),
+            if fixture.ends_with("-disable") {
+                rules_path(rule, "fixture", fixture).join(".no-mistakes.yml")
+            } else {
+                rules_path(rule, "configs", config)
+            },
         )
     });
     let mut cases = cases.to_vec();

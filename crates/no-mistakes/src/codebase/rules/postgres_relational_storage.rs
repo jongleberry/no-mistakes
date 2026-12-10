@@ -39,10 +39,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         else {
             return Ok(Vec::new());
         };
-        Ok(evaluate(
-            &compiled,
-            catalog,
-            facts.catalog_report_path(&options.schema_catalog_path),
-        ))
+        let path = facts.catalog_report_path(&options.schema_catalog_path);
+        super::catalog_rule::locate_shape_findings(
+            root, config, rule, catalog, path, evaluate(&compiled, catalog, path),
+        )
     })
 }

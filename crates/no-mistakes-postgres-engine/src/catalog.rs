@@ -27,6 +27,7 @@ pub use load::UnsupportedSavedCatalog;
 mod locations;
 #[cfg(test)]
 mod logical_scope_tests;
+mod migration_shape;
 mod model;
 mod names;
 mod nesting;
@@ -89,7 +90,6 @@ use snapshot::Snapshot;
 pub use trigger_body_kinds::CatalogTriggerBodyKind;
 pub use trigger_writes::{CatalogTriggerWrite, CatalogTriggerWrites};
 pub use view_columns::CatalogViewColumn;
-
 #[derive(Debug, Clone, Default)]
 pub struct SchemaCatalog {
     coverage: CatalogCoverage,

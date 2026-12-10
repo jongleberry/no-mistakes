@@ -18,8 +18,11 @@ fn evaluate_fixture(scenario: &str) -> Evaluation {
         .join("../../test-cases/rules/postgres-column-naming/fixture")
         .join(scenario);
     let config_raw = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
-    let config: FixtureConfig = serde_yaml::from_str(&config_raw).unwrap();
-    let options = &config.rules[0].options;
+    let mut config: FixtureConfig = serde_yaml::from_str(&config_raw).unwrap();
+    let options = &mut config.rules[0].options;
+    if options.schema_catalog_path.is_empty() {
+        options.schema_catalog_path = "schema.json".into();
+    }
     let catalog_raw = std::fs::read_to_string(root.join(&options.schema_catalog_path)).unwrap();
     let catalog = SchemaCatalog::from_json(&catalog_raw).unwrap();
     let compiled = compile(options, None).unwrap();

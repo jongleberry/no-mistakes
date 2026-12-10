@@ -44,7 +44,10 @@ impl Projections {
                 ".no-mistakes/catalog-projections/{}.json",
                 self.primary.len()
             );
-            let path = (input.live.is_none() && !scope.path.is_empty()).then(|| scope.path.clone());
+            let path = (projection.source.migration_anchor().is_none()
+                && input.live.is_none()
+                && !scope.path.is_empty())
+            .then(|| scope.path.clone());
             self.paths.insert(key.clone(), path.clone());
             self.evidence.insert(key.clone(), projection.evidence);
             self.primary.insert(key.clone(), projection.source);
@@ -89,8 +92,13 @@ impl Projections {
     }
 
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
-        super::report::report_partial_for_evidence(self.evidence[key], rule, reports);
-        super::report::schema_evidence(&self.primary[key], rule, reports);
+        let catalog = &self.primary[key];
+        if catalog.migration_anchor().is_some() {
+            super::scope::report_incomplete(catalog, rule, reports);
+        } else {
+            super::report::report_partial_for_evidence(self.evidence[key], rule, reports);
+            super::report::schema_evidence(catalog, rule, reports);
+        }
     }
 
     pub(super) fn report_alternate_partial_evidence(
@@ -130,6 +138,10 @@ fn can_bind(
     spec: CatalogRuleSpec,
     partial: &mut BTreeSet<String>,
 ) -> bool {
+    if catalog.migration_anchor().is_some() {
+        partial.insert(key.to_owned());
+        return true;
+    }
     if spec.coverage == CatalogCoverageRequirement::UsableIndexes
         && (!evidence.database_indexes_complete || catalog.coverage() == CatalogCoverage::Partial)
     {

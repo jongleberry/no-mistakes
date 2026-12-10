@@ -1,4 +1,5 @@
 use super::*;
+mod shape;
 use no_mistakes_postgres_engine::catalog::supplement::{
     load_saved_projection, SavedCatalogProjection,
 };
@@ -28,6 +29,9 @@ pub(super) fn project(
     input: ProjectInput<'_>,
     reports: &mut Reports,
 ) -> Result<Option<Projection>> {
+    if scope.shape && !state.migration_order.is_empty() {
+        return shape::project_shape(state, scope, input, reports);
+    }
     let ProjectInput {
         root,
         sources,
@@ -36,14 +40,18 @@ pub(super) fn project(
         treatment,
         severity,
     } = input;
-    if !scope.migrations.is_empty()
-        && state.migration_order.is_empty()
-        && (live.is_some() || !scope.path.is_empty())
-    {
-        reports.warnings.insert(format!(
-            "PostgreSQL sqlInclude matched no migration files: {:?}; the supplement could not be compared with migration evidence",
-            scope.migrations
-        ));
+    if !scope.migrations.is_empty() && state.migration_order.is_empty() {
+        if live.is_some() || !scope.path.is_empty() {
+            reports.warnings.insert(format!(
+                "PostgreSQL sqlInclude matched no migration files: {:?}; the supplement could not be compared with migration evidence",
+                scope.migrations
+            ));
+        } else if scope.shape {
+            reports.warnings.insert(format!(
+                "PostgreSQL sqlInclude matched no migration files: {:?}",
+                scope.migrations
+            ));
+        }
     }
     let supplement = if let Some(live) = live {
         supplement_from_value(state, schema, live.clone())?

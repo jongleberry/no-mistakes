@@ -1,0 +1,66 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ['migrations/*.sql']
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      plural: {enabled: true}
+      patterns:
+        function: '^fn_'
+        trigger: '^trg_'
+        index: '^idx_'
+        view: '^vw_'
+        enum: '^enum_'
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      typeRules:
+        - types: [boolean]
+          namePattern: '^is_'
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [table, view]
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: orders
+          tablePattern: '^"order"$'
+          requiredColumns:
+            - name: created_at
+              type: timestamp with time zone
+  - rule: postgres-status-with-lifecycle-timestamps
+    scope: repository
+    options:
+      statusColumns: [status]
+      lifecycleVerbs: [sent, failed]
+  - rule: postgres-array-columns
+    scope: repository
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [uuid, integer]
+  - rule: postgres-finite-text-columns
+    scope: repository
+    options:
+      namePatterns: ['^status$']
+  - rule: postgres-relational-storage
+    scope: repository
+  - rule: postgres-polymorphic-target
+    scope: repository
+  - rule: postgres-column-check-constraints
+    scope: repository
+    options:
+      columns:
+        - pattern: '*_count'
+          types: [integer]
+          require: non-negative
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      baselineFile: counts.json
+      shapes:
+        - name: newIndexes
+          select: {kind: indexes}

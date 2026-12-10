@@ -10,6 +10,11 @@ pub(super) fn application_requires_schema_catalog(
 ) -> bool {
     use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
 
+    if crate::codebase::postgres::is_shape_rule(&rule.rule)
+        && crate::codebase::postgres::has_migration_scope(config, rule)
+    {
+        return false;
+    }
     let options = &rule.options;
     let path = options
         .get("schemaCatalogPath")

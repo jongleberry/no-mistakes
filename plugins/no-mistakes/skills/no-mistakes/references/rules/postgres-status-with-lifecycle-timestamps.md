@@ -3,17 +3,28 @@
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 A stored status column next to lifecycle timestamps records the same fact
-twice. `statusColumns` is required, and `schemaCatalogPath` or a live
-connection (`check --connection-env <NAME>` or the Node API `connectionEnv`)
-supplies catalog evidence (and supplements migration SQL); with a migration
-scope (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no
-catalog, the rule runs on sufficient migration evidence or skips with a warning;
-with neither a catalog nor a migration scope, omitting `schemaCatalogPath` is a
-configuration error (exit 2). See the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+twice. `statusColumns` is required.
+
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
 With catalog evidence and `statusColumns` set
 and `lifecycleVerbs` left empty, the rule reports nothing, including no stale
 allow entries.
+
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
 
 ```yaml
 rules:
@@ -56,15 +67,20 @@ columns in ordinal order. A generated `status` beside a stored `state` names
 
 ## Options and defaults
 
-`schemaCatalogPath` is optional when a live connection or migration scope is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md)
-(with neither a catalog nor a migration scope, omitting it is a configuration
-error, exit 2). `statusColumns` is required and has no
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements). `statusColumns` is required and has no
 default; an empty list, an empty string, or a duplicate name is an error.
 `lifecycleVerbs` defaults to `[]`, which reports nothing. An empty string or
 a duplicate verb is an error. `minLifecycleColumns` defaults to `2`; a value
 below `1` is an error. `allow` defaults to `[]`.
-`include`, `exclude`, and `projects` filter the catalog path.
+`include`, `exclude`, and `projects` filter the defining migration paths.
+They also select the saved catalog path itself: an excluded
+`schemaCatalogPath` is not loaded, so without a migration scope a filter
+such as `include: ['db/migrations/**']` with a catalog at `db/schema.json`
+yields no findings. See
+[catalog path filters](../docs/postgres-facts/generated-schema-catalogs.md).
 A non-empty rule `message` replaces the finding text and keeps the
 `table:<name>` locator.
 
@@ -150,7 +166,6 @@ verbs, so they do not match this rule.
 }
 ```
 
-
 ## Counterexample
 
 `deliveries` stores `state text` next to `sent_at` and `failed_at`.
@@ -199,7 +214,6 @@ verbs, so they do not match this rule.
 }
 ```
 
-
 ## Fix
 
 If every row reaches a final state, make status
@@ -211,13 +225,18 @@ the current state from the latest row.
 
 ### Effort
 
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. The rule reads the schema produced by migration replay.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+When replay leaves facts unknown, the rule skips the checks that depend on them and reports a warning. A saved catalog or live connection can supply those facts.
 
 ## Suppression
+
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-status-with-lifecycle-timestamps` or
+`-- no-mistakes-disable-next-line postgres-status-with-lifecycle-timestamps`. A file-level directive
+suppresses findings anchored to that migration.
 
 For an intentional exception, add an entry under the rule's `options.allow`:
 

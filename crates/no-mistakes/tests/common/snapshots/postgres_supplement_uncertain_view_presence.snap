@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "static": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: materialized-view:legacy_summary: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.legacy_summary AS SELECT id FROM public.accounts;",
+          "target": "materialized-view:legacy_summary"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: materialized-view:legacy_summary: materialized view name does not match pattern ^mv_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.legacy_summary AS SELECT id FROM public.accounts;",
+          "target": "materialized-view:legacy_summary"
+        }
+      ],
+      "warnings": [
+        "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "supplement": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: materialized-view:legacy_summary: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.legacy_summary AS SELECT id FROM public.accounts;",
+          "target": "materialized-view:legacy_summary"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: materialized-view:legacy_summary: materialized view name does not match pattern ^mv_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.legacy_summary AS SELECT id FROM public.accounts;",
+          "target": "materialized-view:legacy_summary"
+        },
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: materialized-view:observed_summary: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.observed_summary AS SELECT 1 AS id;",
+          "target": "materialized-view:observed_summary"
+        },
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: materialized-view:observed_summary: materialized view name does not match pattern ^mv_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.observed_summary AS SELECT 1 AS id;",
+          "target": "materialized-view:observed_summary"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict view:public.observed_summary (comment), schema.sql:5: migration value null, catalog value [redacted]",
+        "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

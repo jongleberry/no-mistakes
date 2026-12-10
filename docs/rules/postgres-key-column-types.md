@@ -9,6 +9,8 @@ definition itself is the intended identifier domain.
 
 ## What it catches/requires
 
+The rule reads schema facts replayed from configured migration SQL; when migration evidence is absent or incomplete, a saved catalog or live connection can supply the missing facts.
+
 The rule emits one finding per failing primary-key or foreign-key constraint and
 lists invalid columns in the constraint's declared order. Type names compare
 case-insensitively to `allowedTypes`, using the catalog's exact `data_type`;

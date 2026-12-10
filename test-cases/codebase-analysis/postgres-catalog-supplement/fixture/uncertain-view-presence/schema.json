@@ -1,0 +1,28 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "account_items": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      }
+    }
+  },
+  "views": {
+    "legacy_summary": {
+      "materialized": true,
+      "definition": "SELECT id FROM public.account_items"
+    },
+    "observed_summary": {
+      "materialized": true,
+      "definition": "SELECT 1 AS id",
+      "comment": "Stale catalog comment"
+    }
+  }
+}

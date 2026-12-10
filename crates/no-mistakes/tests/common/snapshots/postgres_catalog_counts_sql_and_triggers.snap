@@ -33,6 +33,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "queries/jobs.sql",
+          "line": 1,
+          "message": "materialized: count increased from 0 to 1; added objects: queries/jobs.sql:1#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "WITH candidates AS MATERIALIZED (SELECT id FROM jobs LIMIT 100)",
+          "target": "materialized"
+        },
+        {
+          "file": "queries/jobs.sql",
+          "line": 11,
+          "message": "lateral: count increased from 0 to 2; added objects: queries/jobs.sql:11#4, queries/jobs.sql:4#2",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE VIEW lateral_jobs AS",
+          "target": "lateral"
+        },
+        {
+          "file": "queries/jobs.sql",
+          "line": 14,
+          "message": "distinct: count increased from 0 to 2; added objects: queries/jobs.sql:14#5, queries/recovered-explain.sql:2#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE TABLE distinct_jobs AS SELECT DISTINCT id FROM jobs;",
+          "target": "distinct"
+        },
+        {
+          "file": "queries/jobs.sql",
+          "line": 6,
+          "message": "recursion: count increased from 0 to 1; added objects: queries/jobs.sql:6#3",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "WITH RECURSIVE jobs_path(n) AS (VALUES (1) UNION ALL SELECT n + 1 FROM jobs_path WHERE n < 3)",
+          "target": "recursion"
+        },
+        {
+          "file": "queries/named-functions.sql",
+          "line": 3,
+          "message": "unknown: count increased from 0 to 35; added objects: queries/named-functions.sql:3#1, queries/named-functions.sql:8#2, queries/named-procedure.sql:4#1, queries/recovered-explain.sql:1#1, queries/routine-literals.sql:1#1, queries/routine-literals.sql:12#6, queries/routine-literals.sql:13#7, queries/routine-literals.sql:2#2, queries/routine-literals.sql:4#3, queries/routine-literals.sql:5#4, queries/routine-literals.sql:9#5, queries/routine-options.sql:10#3, queries/routine-options.sql:12#4, queries/routine-options.sql:13#5, queries/routine-options.sql:14#6, queries/routine-options.sql:18#7, queries/routine-options.sql:19#8, queries/routine-options.sql:2#1, queries/routine-options.sql:20#9, queries/routine-options.sql:21#10, queries/routine-options.sql:23#11, queries/routine-options.sql:24#12, queries/routine-options.sql:25#13, queries/routine-options.sql:27#14, queries/routine-options.sql:30#15, queries/routine-options.sql:32#16, queries/routine-options.sql:34#17, queries/routine-options.sql:37#18, queries/routine-options.sql:38#19, queries/routine-options.sql:39#20, queries/routine-options.sql:40#21, queries/routine-options.sql:41#22, queries/routine-options.sql:6#2, queries/routine.sql:4#1, queries/uncertain.sql:1#1",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "RETURN QUERY FROBULATE jobs;",
+          "target": "unknown"
+        },
+        {
           "file": "schema.json",
           "line": 1,
           "message": "crossWrites: count increased from 0 to 1; added objects: record_job()",
@@ -43,50 +83,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "distinct: count increased from 0 to 2; added objects: queries/jobs.sql:14#5, queries/recovered-explain.sql:2#1",
-          "rule": "postgres-catalog-counts",
-          "sourceLine": "{",
-          "target": "distinct"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "lateral: count increased from 0 to 2; added objects: queries/jobs.sql:11#4, queries/jobs.sql:4#2",
-          "rule": "postgres-catalog-counts",
-          "sourceLine": "{",
-          "target": "lateral"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "materialized: count increased from 0 to 1; added objects: queries/jobs.sql:1#1",
-          "rule": "postgres-catalog-counts",
-          "sourceLine": "{",
-          "target": "materialized"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "recursion: count increased from 0 to 1; added objects: queries/jobs.sql:6#3",
-          "rule": "postgres-catalog-counts",
-          "sourceLine": "{",
-          "target": "recursion"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
           "message": "rowLocks: count increased from 0 to 1; added objects: record_job()",
           "rule": "postgres-catalog-counts",
           "sourceLine": "{",
           "target": "rowLocks"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "unknown: count increased from 0 to 35; added objects: queries/named-functions.sql:3#1, queries/named-functions.sql:8#2, queries/named-procedure.sql:4#1, queries/recovered-explain.sql:1#1, queries/routine-literals.sql:1#1, queries/routine-literals.sql:12#6, queries/routine-literals.sql:13#7, queries/routine-literals.sql:2#2, queries/routine-literals.sql:4#3, queries/routine-literals.sql:5#4, queries/routine-literals.sql:9#5, queries/routine-options.sql:10#3, queries/routine-options.sql:12#4, queries/routine-options.sql:13#5, queries/routine-options.sql:14#6, queries/routine-options.sql:18#7, queries/routine-options.sql:19#8, queries/routine-options.sql:2#1, queries/routine-options.sql:20#9, queries/routine-options.sql:21#10, queries/routine-options.sql:23#11, queries/routine-options.sql:24#12, queries/routine-options.sql:25#13, queries/routine-options.sql:27#14, queries/routine-options.sql:30#15, queries/routine-options.sql:32#16, queries/routine-options.sql:34#17, queries/routine-options.sql:37#18, queries/routine-options.sql:38#19, queries/routine-options.sql:39#20, queries/routine-options.sql:40#21, queries/routine-options.sql:41#22, queries/routine-options.sql:6#2, queries/routine.sql:4#1, queries/uncertain.sql:1#1",
-          "rule": "postgres-catalog-counts",
-          "sourceLine": "{",
-          "target": "unknown"
         }
       ],
       "warnings": []

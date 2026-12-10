@@ -1,0 +1,13 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      patterns:
+        materializedView: '^mv_'
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [materialized-view]

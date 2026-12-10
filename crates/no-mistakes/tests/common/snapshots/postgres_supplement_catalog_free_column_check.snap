@@ -3,14 +3,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
   "catalog_free": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "metrics.sql",
+          "line": 1,
+          "message": "metrics.sql: column:public.metrics.request_count: public.metrics.request_count lacks a validated CHECK proving request_count >= 0; add and validate CHECK (\"request_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "CREATE TABLE metrics (request_count bigint);",
+          "target": "column:public.metrics.request_count"
+        }
+      ],
       "warnings": []
     }
   }

@@ -8,8 +8,8 @@ states, keeps one source of truth.
 
 ## What it catches/requires
 
-The rule reads table columns from the schema catalog, including `generated`
-and `data_type`. A stored status column is a column named in `statusColumns`
+The rule reads table columns replayed from configured migration SQL, including `generated`
+and `data_type`; a saved catalog or live connection can supply facts that replay leaves unknown. A stored status column is a column named in `statusColumns`
 whose `generated` is not set. An enum is reported the same way as `text`.
 
 A lifecycle column is not generated, stores one timestamp, and has a name

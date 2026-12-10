@@ -153,21 +153,6 @@ fn escape_controls(text: &str) -> String {
 #[cfg(test)]
 mod tests;
 
-pub(super) fn warn_missing_function_inventory(
-    rule: &crate::config::v2::schema::RuleDef,
-    static_only: bool,
-    reports: &mut Reports,
-) {
-    if static_only
-        && rule.rule == "postgres-object-naming"
-        && rule.options.get("patterns").is_some_and(|patterns| {
-            patterns.get("function").is_some() || patterns.get("triggerFunction").is_some()
-        })
-    {
-        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
-    }
-}
-
 fn lock_evidence(
     catalog: &no_mistakes_postgres_engine::SchemaCatalog,
     rule: &crate::config::v2::schema::RuleDef,

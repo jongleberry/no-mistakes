@@ -10,6 +10,8 @@ already a closed set, or which names usually are.
 
 ## What it catches/requires
 
+The rule reads schema facts replayed from configured migration SQL; when migration evidence is absent or incomplete, a saved catalog or live connection can supply the missing facts.
+
 A candidate is a column of a table or partitioned table, of a configured
 `columnTypes` value, that is not the only column of a foreign key. A
 composite foreign key does not remove the column. `skipGeneratedColumns`

@@ -14,6 +14,7 @@ pub(super) struct CatalogLocations {
     migration_view_indexes: BTreeMap<String, std::collections::BTreeSet<String>>,
     pub(super) unknown_columns: std::collections::BTreeSet<String>,
     pub(super) unknown_triggers: std::collections::BTreeSet<String>,
+    pub(super) shape: super::migration_shape::MigrationLocations,
     pub(super) views: BTreeMap<String, usize>,
     pub(super) tables: BTreeMap<String, usize>,
     pub(super) columns: BTreeMap<(String, String), usize>,

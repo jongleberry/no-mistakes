@@ -1,0 +1,51 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "foreign": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "foreign.sql",
+          "line": 4,
+          "message": "foreign.sql: constraint:child.child_parent_fk: foreign key uses text column parent_id (references parent); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER TABLE child ADD CONSTRAINT child_parent_fk FOREIGN KEY (parent_id) REFERENCES parent (id);",
+          "target": "constraint:child.child_parent_fk"
+        }
+      ],
+      "warnings": [
+        "postgres-key-column-types skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "primary": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "primary.sql",
+          "line": 2,
+          "message": "primary.sql: constraint:archive.archive_pkey: primary key uses text column id; use one of bigint, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER TABLE archive ADD PRIMARY KEY (id);",
+          "target": "constraint:archive.archive_pkey"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict index:public.archive.archive_pkey (structure), primary.sql:2: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  }
+}

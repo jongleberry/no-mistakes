@@ -8,11 +8,16 @@ Schema preparation replays the configured migration SQL. A live database passed
 with `check --connection-env <NAME>` or a saved `schemaCatalogPath` provides
 additional evidence for categories that remain unknown. Known migration facts
 retain their source provenance when a supplement disagrees with them.
+For migration-backed shape and naming rules, an unmatched migration scope
+produces a warning. A configured catalog can still supply the schema in that
+case.
 
 The live input generates a catalog in-process for the request. A saved catalog
-must match the format expected by the installed no-mistakes version. An older
-format causes a fatal error that names the file and gives the command to
-regenerate it. The diagnostic shows the catalog path and escaped schema name
+must match the format expected by the installed no-mistakes version. For an
+older format, the diagnostic names the file and gives the command to regenerate
+it. Migration-backed shape and naming rules treat an unusable supplement as a
+warning and continue with available migration facts. Checks that need the
+catalog as their sole schema source fail to load it. The diagnostic shows the catalog path and escaped schema name
 separately, and uses the fixed template
 `no-mistakes postgres catalog --connection-env DATABASE_URL --schema SCHEMA_NAME --coverage complete --output CATALOG_PATH`.
 Inspect the displayed schema name and path and single-quote both arguments for
@@ -24,8 +29,9 @@ running the command. Invalid catalogs also fail to load.
 
 Rule-level `include` and `exclude` filters select saved catalog paths before
 they are loaded. A catalog path excluded by an application is not prepared for
-that rule, so a missing or malformed excluded file does not abort unrelated
-checks.
+that rule. Migration-backed rules also apply these filters to migration finding
+locations. If the filters exclude a supplement, any checks that depend on its
+unknown facts are skipped.
 
 Replayed views, materialized views, functions, and enums are reconciled with
 the supplied catalog by identity in the same way as tables. A complete catalog
@@ -51,6 +57,14 @@ object ref and a required reason. Allowed conflicts remain listed with that
 reason. The report marks unmatched entries as stale. The treatment option applies
 to allowed conflicts and conflicts permitted by `warn`. See
 [configuration](../configuration/README.md#postgresql-catalog-supplements).
+
+The PostgreSQL shape and naming rules use proven SQL facts under every conflict
+treatment. Catalog conflicts are still reported according to
+`--catalog-conflicts`. These rules can run with only
+`postgresCatalog.sqlInclude` or `projects.<name>.postgres.sqlInclude` configured.
+They anchor object findings to the defining migration, so SQL suppression
+comments apply. If a saved supplement is missing, invalid, or incompatible,
+they warn and use migration evidence.
 
 Checks skip work that requires unavailable database facts. Each affected check
 emits one warning naming the input that would enable it. This includes index validity and readiness or row-security

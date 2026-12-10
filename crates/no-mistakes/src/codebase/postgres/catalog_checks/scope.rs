@@ -4,8 +4,11 @@ use serde::Deserialize;
 use std::path::Path;
 mod plan;
 mod projection;
+mod shape_rules;
 pub use plan::configure_catalog_supplement_plan;
 pub(super) use projection::projection_scope;
+pub(crate) use shape_rules::is_shape_rule;
+pub(super) use shape_rules::report_incomplete;
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -26,6 +29,7 @@ impl RuleInput {
     pub(super) fn uses_catalog(&self, rule: &str, live: bool, migrations: bool) -> bool {
         let supplied = live || !self.schema_catalog_path.trim().is_empty();
         match rule {
+            rule if migrations && is_shape_rule(rule) => true,
             "postgres-redundant-index" => self.use_schema_catalog,
             "postgres-grouping-not-aggregation" | "postgres-lock-ordering" => {
                 supplied || migrations

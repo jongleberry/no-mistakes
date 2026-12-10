@@ -37,6 +37,7 @@ mod simple_schema_rule;
 mod sort_findings;
 mod source_access;
 mod sql_glob_rules;
+mod standalone_migration;
 mod suppression;
 pub(crate) mod target_roots;
 mod validate_options;

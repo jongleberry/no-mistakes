@@ -1,5 +1,7 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-required-comments
     scope: repository
-    options:
-      schemaCatalogPath: schema.json
+    options: {}

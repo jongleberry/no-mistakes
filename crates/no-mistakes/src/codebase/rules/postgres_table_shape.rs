@@ -49,10 +49,13 @@ pub(crate) fn check_with_files_sources_and_facts(
         } else {
             None
         };
-        findings.extend(evaluate(
-            compiled.with_report_path(report_path),
+        let located = evaluate(
+            compiled.with_report_path(report_path.clone()),
             catalog,
             usage.as_ref(),
+        )?;
+        findings.extend(super::catalog_rule::locate_shape_findings(
+            root, config, rule, catalog, &report_path, located,
         )?);
     }
     super::sort_findings(&mut findings);

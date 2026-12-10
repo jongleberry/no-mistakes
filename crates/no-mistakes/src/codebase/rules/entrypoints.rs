@@ -15,6 +15,11 @@ macro_rules! prepared_rule_entrypoints {
             all_files: &[std::path::PathBuf],
             sources: &std::sync::Arc<crate::codebase::ts_source::SourceStore>,
         ) -> anyhow::Result<Vec<super::RuleFinding>> {
+            if let Some(result) = super::standalone_migration::check(
+                root, config, all_files, sources, RULE_ID, check_with_files_sources_and_facts,
+            ) {
+                return result;
+            }
             $(let _ = $precheck(config)?;)?
             $prepare(root, config, all_files, sources, RULE_ID, check_with_files_sources_and_facts)
         }

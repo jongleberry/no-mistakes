@@ -50,14 +50,20 @@ pub(super) fn reconcile(
         let start = conflicts.len();
         let mut context = Comparison::new(relation_name, conflicts);
         let present = candidate_view.is_some() || candidate_table.is_some();
-        context.record(
-            ("view", None),
-            None,
-            &relation.provenance,
-            "presence",
-            &true,
-            &present,
-        );
+        let presence_proven = relation
+            .view
+            .as_ref()
+            .is_none_or(|view| view.has_proven_presence());
+        if presence_proven {
+            context.record(
+                ("view", None),
+                None,
+                &relation.provenance,
+                "presence",
+                &true,
+                &present,
+            );
+        }
         if let Some(candidate) = candidate_table.as_ref() {
             let kind = if candidate.relation_kind.is_empty() {
                 "table"
@@ -101,7 +107,9 @@ pub(super) fn reconcile(
         if let Some(view) = baseline {
             sql.views.insert(key.clone(), view);
         }
-        if start != context.conflicts_len() {
+        let excluded_by_observation =
+            !presence_proven && !present && source.coverage == crate::CatalogCoverage::Complete;
+        if start != context.conflicts_len() || excluded_by_observation {
             skipped_objects.record_object("views", &key);
         }
         reconciled

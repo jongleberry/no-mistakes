@@ -9,20 +9,26 @@ patterns, plural forms, denied tokens, and spelling. Naming conventions such
 as `idx_<table>__<columns>` stay readable when long table names are
 abbreviated: every word remains, in order, starting with its first letter.
 
-With only `schemaCatalogPath` set, the rule reports nothing. Patterns, plural
+With only the migration scope configured, the rule reports nothing. Patterns, plural
 checks, denied tokens, spelling, `tableMinWords`, and double-underscore
-checks stay off until configured. `schemaCatalogPath` or a live connection
-(`check --connection-env <NAME>` or the Node API `connectionEnv`) supplies
-catalog evidence (and supplements migration SQL); with a migration scope
-(`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
-the rule runs when migration replay supplies sufficient evidence (and warns when
-`function` or `triggerFunction` patterns are configured) and otherwise skips
-with a warning; with neither a catalog nor a migration scope, omitting
-`schemaCatalogPath` is a configuration error (exit 2). See the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-Constraint-backed indexes are skipped by
-default because PostgreSQL names them after their constraint. A primary
-index is treated as constraint-backed even when the snapshot omits that flag.
+checks stay off until configured.
+
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
 
 ```yaml
 rules:
@@ -130,10 +136,10 @@ pattern is omitted.
 The loader rejects unknown keys in the `doubleUnderscore` option. Use
 `allowPattern` to specify the exception regex.
 
-`schemaCatalogPath` is optional when a live connection or migration scope is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md)
-(with neither a catalog nor a migration scope, omitting it is a configuration
-error, exit 2). `patterns.<kind>` defaults to unset.
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements). `patterns.<kind>` defaults to unset.
 `tableMinWords` defaults to unset and, when set, must be from 1 to 32.
 `checkConstraintBackedIndexes` defaults to
 `false`. `abbreviations.enabled` defaults to `false`. `abbreviations.minLetters`
@@ -203,7 +209,6 @@ snapshot omits `constraintBacked`. It is skipped while
 }
 ```
 
-
 ## Counterexample
 
 The first case has an index name that does not match the configured pattern.
@@ -258,13 +263,18 @@ Reserve `__` for names that match `allowPattern`.
 
 ### Effort
 
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. The rule reads the schema produced by migration replay.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+When replay leaves facts unknown, the rule skips the checks that depend on them and reports a warning. A saved catalog or live connection can supply those facts.
 
 ## Suppression
+
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-object-naming` or
+`-- no-mistakes-disable-next-line postgres-object-naming`. A file-level directive
+suppresses findings anchored to that migration.
 
 For an intentional exception, add an entry under the rule's `options.allow`:
 

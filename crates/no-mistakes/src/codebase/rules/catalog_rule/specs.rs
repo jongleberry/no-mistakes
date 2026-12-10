@@ -49,7 +49,7 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
     spec("postgres-column-check-constraints", Complete),
     spec("postgres-polymorphic-target", Complete),
     spec("postgres-relational-storage", Complete),
-    db_spec("postgres-catalog-counts", Complete, false),
+    spec("postgres-catalog-counts", Complete),
     spec(
         "postgres-column-requires-trigger",
         CatalogCoverageRequirement::MigrationObjects,

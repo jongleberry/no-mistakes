@@ -257,6 +257,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "migration_reserved_unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:sessions.reviewer_user_id: _user_id is reserved for foreign keys to users; this uuid column has no foreign key",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE sessions (reviewer_user_id uuid);",
+          "target": "column:sessions.reviewer_user_id"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "natural_key_default_fail": {
     "exitCode": 1,
     "report": {

@@ -52,3 +52,10 @@ fn query_lines(file: &SqlSchemaFileFacts, kind: SqlQueryComplexity) -> Vec<(usiz
         .filter_map(|(index, query)| query.kinds.contains(&kind).then_some((index, query.line)))
         .collect()
 }
+
+
+pub(super) fn location(object: &str) -> Option<(String, usize)> {
+    let (path_line, _) = object.rsplit_once('#')?;
+    let (path, line) = path_line.rsplit_once(':')?;
+    Some((path.into(), line.parse().ok()?))
+}

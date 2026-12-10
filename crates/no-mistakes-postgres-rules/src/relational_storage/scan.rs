@@ -5,6 +5,7 @@ use super::{
     types::{self, Policy},
 };
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,22 +13,37 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
     let path = path.replace('\\', "/");
     let raw = raw_columns(compiled, catalog);
     let shaped = shaped_aliases(compiled, catalog, &raw);
+    let audit_aliases = [
+        Category::Columns,
+        Category::Constraints,
+        Category::Partitions,
+    ]
+    .into_iter()
+    .all(|category| catalog.shape_inventory_complete(category));
     let mut findings = findings::policy_findings(compiled, &raw, &shaped, &path);
-    findings.extend(findings::alias_findings(compiled, &raw, &shaped, &path));
-    findings.extend(findings::stale_entries(
-        "opaqueIds",
-        &compiled.opaque_ids,
+    findings.extend(findings::alias_findings(
+        compiled,
         &raw,
-        |policy| matches!(policy, Policy::Identifier(_)),
+        &shaped,
         &path,
+        audit_aliases,
     ));
-    findings.extend(findings::stale_entries(
-        "opaqueJson",
-        &compiled.opaque_json,
-        &raw,
-        |policy| matches!(policy, Policy::Json(_)),
-        &path,
-    ));
+    if catalog.can_audit_shape_allowances() {
+        findings.extend(findings::stale_entries(
+            "opaqueIds",
+            &compiled.opaque_ids,
+            &raw,
+            |policy| matches!(policy, Policy::Identifier(_)),
+            &path,
+        ));
+        findings.extend(findings::stale_entries(
+            "opaqueJson",
+            &compiled.opaque_json,
+            &raw,
+            |policy| matches!(policy, Policy::Json(_)),
+            &path,
+        ));
+    }
     sort_findings(&mut findings);
     findings
 }
@@ -68,7 +84,8 @@ fn identifier_exempt(
     table: &CatalogTable,
     column: &CatalogColumn,
 ) -> bool {
-    alias::is_identity(&column.identity)
+    !catalog.shape_category_known(&table.name, Category::Constraints)
+        || alias::is_identity(&column.identity)
         || alias::is_primary_key(table, &column.name)
         || alias::is_foreign_key(table, &column.name)
         || catalog

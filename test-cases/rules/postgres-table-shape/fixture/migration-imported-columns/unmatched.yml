@@ -1,0 +1,8 @@
+postgresCatalog:
+  schema: app
+  sqlInclude: [missing/*.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      patterns: {table: '^tbl_'}

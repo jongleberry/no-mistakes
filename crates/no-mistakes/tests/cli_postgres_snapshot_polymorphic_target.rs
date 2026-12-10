@@ -37,7 +37,11 @@ fn postgres_polymorphic_target_check_json_snapshot() {
         (
             label,
             rules_path(RULE, "fixture", fixture),
-            rules_path(RULE, "configs", config),
+            if fixture.ends_with("-disable") {
+                rules_path(RULE, "fixture", fixture).join(".no-mistakes.yml")
+            } else {
+                rules_path(RULE, "configs", config)
+            },
         )
     });
     assert_saved_fixture("postgres_polymorphic_target", &cases);

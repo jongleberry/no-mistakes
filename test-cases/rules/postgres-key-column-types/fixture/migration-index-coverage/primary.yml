@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [primary.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      allowedTypes: [bigint]

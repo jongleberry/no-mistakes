@@ -48,10 +48,12 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
     facts: &CheckFactMap,
 ) -> Result<Option<Scope>> {
     let mut path = options.schema_catalog_path.trim().to_owned();
+    let shape = super::is_shape_rule(&rule.rule) && !migrations.is_empty();
     if !live && !path.is_empty() {
         if !selects_saved_catalog(root, config, rule, &path)? {
-            if !crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
-                || migrations.is_empty()
+            if !shape
+                && (!crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
+                    || migrations.is_empty())
             {
                 return Ok(None);
             }
@@ -62,5 +64,9 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
             return Ok(None);
         }
     }
-    Ok(Some(Scope { migrations, path }))
+    Ok(Some(Scope {
+        migrations,
+        path,
+        shape,
+    }))
 }

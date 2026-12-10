@@ -1,0 +1,95 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "complete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage aliases entry: column:dependent.aliased_id",
+          "rule": "postgres-relational-storage",
+          "target": "column:dependent.aliased_id"
+        },
+        {
+          "file": "known.sql",
+          "line": 2,
+          "message": "known.sql: column:orders.owner_id: alias entry column:orders.owner_id is not a generated foreign-key or self-root alias",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid",
+          "target": "column:orders.owner_id"
+        },
+        {
+          "file": "known.sql",
+          "line": 2,
+          "message": "known.sql: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid",
+          "target": "column:orders.owner_id"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "known.sql",
+          "line": 2,
+          "message": "known.sql: column:orders.owner_id: alias entry column:orders.owner_id is not a generated foreign-key or self-root alias",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid",
+          "target": "column:orders.owner_id"
+        },
+        {
+          "file": "known.sql",
+          "line": 2,
+          "message": "known.sql: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid",
+          "target": "column:orders.owner_id"
+        }
+      ],
+      "warnings": [
+        "postgres-relational-storage skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "unknown_index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "known.sql",
+          "line": 2,
+          "message": "known.sql: stale postgres-relational-storage aliases entry: column:orders.owner_id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "owner_id uuid",
+          "target": "column:orders.owner_id"
+        }
+      ],
+      "warnings": [
+        "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

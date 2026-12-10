@@ -4,7 +4,13 @@ use std::collections::BTreeSet;
 
 impl SchemaCatalog {
     pub fn logical_tables(&self) -> impl Iterator<Item = &CatalogTable> {
-        self.tables().filter(|table| is_logical(table))
+        self.tables().filter(|table| {
+            is_logical(table)
+                && self.shape_category_known(
+                    &table.name,
+                    no_mistakes_postgres_sql::SchemaCoverageCategory::Partitions,
+                )
+        })
     }
 
     pub fn logical_partition_tables<'a>(

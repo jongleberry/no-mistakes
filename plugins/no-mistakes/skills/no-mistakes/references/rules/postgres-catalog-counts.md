@@ -5,6 +5,18 @@
 Use a checked-in baseline to review changes in catalog counts. Configure which
 shapes to count. Keep the baseline under the ownership policy for schema changes.
 
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
+
 ```yaml
 rules:
   - rule: postgres-catalog-counts
@@ -22,7 +34,7 @@ rules:
 
 ## What it catches
 
-Use a complete schema catalog.
+The rule counts objects in the live schema produced by migration replay.
 
 ## Valid example
 
@@ -59,21 +71,16 @@ removing its entry.
 
 ## Options and defaults
 
-The catalog and baseline paths have no default values (`baselineFile` is always
-required). `schemaCatalogPath` or a live connection
-(`check --connection-env <NAME>` or the Node API `connectionEnv`) supplies the
-catalog evidence; with a migration scope (`postgresCatalog.sqlInclude` or
-project PostgreSQL `sqlInclude`) and no catalog, the rule skips with a warning;
-with neither a catalog nor a migration scope, omitting `schemaCatalogPath` is
-a configuration error (exit 2). See the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
-for input selection and skip behavior.
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+`baselineFile` is required.
 `shapes` and `exclude` default
 to empty lists. Each shape has a unique, nonempty `name` and one selector.
-The application runs when its rule-level `include` and `exclude` select
-`schemaCatalogPath`. Keep the catalog in scope when using SQL selectors, and
-use `sqlInclude` to select the SQL files they count. If the filters select no
-SQL files, the rule reports a configuration finding on `sqlInclude`.
+Use rule-level `sqlInclude` for SQL selectors. If the rule filters select
+no matching SQL files, the rule reports a configuration finding on `sqlInclude`.
 
 | Selector | Keys counted |
 | --- | --- |
@@ -137,8 +144,14 @@ This baseline has no cursor tables, but the catalog contains `search_cursors`.
 
 ## Suppression
 
-The finding is anchored to the catalog's first line. Normal rule file and
-same-line suppression directives apply. Prefer a targeted `exclude` for a
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-catalog-counts` or
+`-- no-mistakes-disable-next-line postgres-catalog-counts`. A file-level directive
+suppresses findings anchored to that migration.
+
+An increased count points to an added object's defining migration line when
+available. A count change with no added object points to line 1 of the first
+migration. Use the reported line for a line directive. Prefer a targeted `exclude` for a
 generated object family that should stay outside the count.
 
 ## Analysis

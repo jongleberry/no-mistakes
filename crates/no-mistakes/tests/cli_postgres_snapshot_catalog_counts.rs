@@ -27,10 +27,11 @@ fn postgres_catalog_counts_check_json_snapshot() {
     assert_eq!(stale.len(), 1);
     assert_eq!(stale[0]["target"], "retiredShape");
     let rules = report["ratchet"]["report"]["rules"].as_array().unwrap();
-    let counts: Vec<_> = rules
+    let mut counts: Vec<_> = rules
         .iter()
         .map(|row| row["target"].as_str().unwrap())
         .collect();
+    counts.sort_unstable();
     assert_eq!(
         counts,
         ["cursors", "extraIndexes", "indexes", "leases", "triggers"]

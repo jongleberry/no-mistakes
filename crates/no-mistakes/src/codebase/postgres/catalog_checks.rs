@@ -24,6 +24,7 @@ use project::ProjectInput;
 mod scope;
 mod state;
 use report::Reports;
+pub(crate) use scope::is_shape_rule;
 use scope::{applications, projection_scope, RuleInput};
 pub use scope::{configure_catalog_supplement_plan, has_migration_scope};
 
@@ -52,6 +53,7 @@ struct Evidence {
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Scope {
     migrations: Vec<String>,
+    shape: bool,
     path: String,
 }
 
@@ -126,11 +128,6 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
-        report::warn_missing_function_inventory(
-            rule,
-            live.is_none() && scope.path.is_empty() && !scope.migrations.is_empty(),
-            &mut reports,
-        );
         let migration_only =
             crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
                 && live.is_none()

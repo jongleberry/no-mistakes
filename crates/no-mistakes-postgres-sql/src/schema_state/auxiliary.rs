@@ -107,6 +107,10 @@ pub struct SchemaView {
 }
 
 impl SchemaView {
+    pub fn has_proven_presence(&self) -> bool {
+        !self.possibly_removed
+    }
+
     pub fn has_proven_definition(&self) -> bool {
         self.dependencies_complete && !self.definition_stale && !self.possibly_removed
     }

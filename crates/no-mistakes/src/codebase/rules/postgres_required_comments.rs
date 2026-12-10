@@ -38,7 +38,8 @@ pub(crate) fn check_with_files_sources_and_facts(
                 (compiled, audit, selectors),
             ))
         },
-        |(compiled, audit, selectors), catalog, _| {
+        |(mut compiled, audit, selectors), catalog, path| {
+            compiled.schema_catalog_path = path.to_owned();
             let columns_checked = compiled.objects.contains(&ObjectKind::Column);
             let evaluation = evaluate(&compiled, catalog);
             audit

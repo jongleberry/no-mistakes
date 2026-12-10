@@ -57,6 +57,11 @@ fn postgres_column_naming_more_check_json_snapshot() {
             "follow-true.yml",
         ),
         ("follow_cycle", "follow_cycle", "follow-true.yml"),
+        (
+            "migration_reserved_unknown",
+            "migration-reserved-unknown",
+            "migration-reserved-unknown.yml",
+        ),
         ("require_order_id", "require_order_id", "require.yml"),
         (
             "require_without_rule_passes",

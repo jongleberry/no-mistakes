@@ -62,3 +62,40 @@ fn postgres_supplement_unprojected_view_comment_check_json_snapshot() {
                 .contains("view:public.account_ids (comment)")
         }));
 }
+
+#[test]
+fn postgres_supplement_shape_checks_require_proven_view_presence() {
+    let root = fixture().join("uncertain-view-presence");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_uncertain_view_presence",
+        &[
+            ("static", root.clone(), root.join("static.yml")),
+            ("supplement", root.clone(), root.join("supplement.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (mode, expected) in [
+        ("static", ["materialized-view:legacy_summary"].as_slice()),
+        (
+            "supplement",
+            [
+                "materialized-view:legacy_summary",
+                "materialized-view:observed_summary",
+            ]
+            .as_slice(),
+        ),
+    ] {
+        let result = &reports[mode];
+        assert_eq!(result["exitCode"], 1);
+        let findings = result["report"]["rules"].as_array().unwrap();
+        for rule in ["postgres-object-naming", "postgres-required-comments"] {
+            let targets: Vec<_> = findings
+                .iter()
+                .filter(|finding| finding["rule"] == rule)
+                .map(|finding| finding["target"].as_str().unwrap())
+                .collect();
+            assert_eq!(targets, expected, "{mode}: {rule}");
+        }
+    }
+}

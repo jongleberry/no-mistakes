@@ -24,11 +24,13 @@ fn check_reads_live_catalog_into_the_migration_projection() {
     let report: Value = serde_json::from_slice(&output.stdout)
         .unwrap_or_else(|error| panic!("{error}: {}", String::from_utf8_lossy(&output.stderr)));
     let findings = report["rules"].as_array().unwrap();
-    assert!(findings.iter().all(|rule| rule["file"] == "<postgres-schema>"), "{report}");
-    assert!(findings.iter().any(|rule| rule["message"].as_str().unwrap().contains("[database]") &&
-        rule["target"].as_str().unwrap().contains("dbName")), "{report}");
-    assert!(findings.iter().any(|rule| rule["message"].as_str().unwrap().contains("[sql]") &&
-        rule["target"].as_str().unwrap().contains("sqlName")), "{report}");
+    assert_eq!(findings.len(), 2, "{report}");
+    assert_eq!(findings[0]["file"], "01_accounts.sql");
+    assert_eq!(findings[0]["line"], 3);
+    assert_eq!(findings[0]["target"], "column:accounts.sqlName");
+    assert_eq!(findings[1]["file"], "01_accounts.sql");
+    assert_eq!(findings[1]["line"], 5);
+    assert_eq!(findings[1]["target"], "column:account_archive.archiveName");
     assert!(report["warnings"].as_array().unwrap().iter().any(|warning| warning.as_str().unwrap().contains("01_accounts.sql:3")), "{report}");
 }
 

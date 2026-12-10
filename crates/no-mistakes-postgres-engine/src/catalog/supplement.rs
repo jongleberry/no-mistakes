@@ -17,7 +17,9 @@ mod model;
 mod objects;
 mod partitions;
 mod queries;
+mod shape;
 mod skip;
+pub use shape::migration_shape_projection;
 mod table;
 mod triggers;
 

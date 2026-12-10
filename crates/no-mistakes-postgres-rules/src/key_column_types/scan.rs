@@ -2,6 +2,7 @@ use super::compile::Compiled;
 use super::RULE_ID;
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 pub fn evaluate(
@@ -10,29 +11,33 @@ pub fn evaluate(
     path: &str,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
-    for table in catalog.tables() {
+    for table in catalog.tables().filter(|table| {
+        catalog.shape_category_known(&table.name, Category::Columns)
+            && catalog.shape_category_known(&table.name, Category::Constraints)
+    }) {
         if compiled.check_primary_keys {
             if let Some(columns) = &table.primary_key {
-                let Some(name) = table
+                let name = table
                     .indexes
                     .iter()
                     .find(|index| index.primary)
-                    .map(|index| index.name.as_str())
-                else {
+                    .map(|index| index.name.as_str());
+                if let Some(name) = name {
+                    if columns.is_empty() {
+                        bail!("schemaCatalogPath {path}: primary key {}.{} has no columns; regenerate the schema catalog", table.name, name);
+                    }
+                    add_key_finding(
+                        catalog,
+                        compiled,
+                        path,
+                        table,
+                        columns,
+                        KeyKind::Primary(name),
+                        &mut findings,
+                    );
+                } else if catalog.shape_category_known(&table.name, Category::Indexes) {
                     bail!("schemaCatalogPath {path}: table {} has a primary key but no primary index name; regenerate the schema catalog", table.name);
-                };
-                if columns.is_empty() {
-                    bail!("schemaCatalogPath {path}: primary key {}.{} has no columns; regenerate the schema catalog", table.name, name);
                 }
-                add_key_finding(
-                    catalog,
-                    compiled,
-                    path,
-                    table,
-                    columns,
-                    KeyKind::Primary(name),
-                    &mut findings,
-                );
             }
         }
         if compiled.check_foreign_keys {
@@ -69,7 +74,11 @@ pub fn evaluate(
         }
     }
     sort_findings(&mut findings);
-    let mut findings = compiled.allow.clone().apply(path, findings);
+    let mut findings = compiled
+        .allow
+        .clone()
+        .bind_catalog_columns(catalog)
+        .apply(path, findings);
     sort_findings(&mut findings);
     Ok(findings)
 }

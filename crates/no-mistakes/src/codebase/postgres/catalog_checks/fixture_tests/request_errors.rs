@@ -17,6 +17,7 @@ fn ordering_catalog_binds_only_ordering_rules_and_read_errors_do_not_cache() {
     let mut reports = Reports::default();
     let facts = CheckFactMap::default();
     let missing = Scope {
+        shape: false,
         migrations: vec![],
         path: "missing-catalog.json".into(),
     };
@@ -27,6 +28,7 @@ fn ordering_catalog_binds_only_ordering_rules_and_read_errors_do_not_cache() {
         .contains("missing-catalog.json"));
     assert!(cache.primary.is_empty());
     let ordering = Scope {
+        shape: false,
         migrations: vec![],
         path: "ordering-catalog.json".into(),
     };

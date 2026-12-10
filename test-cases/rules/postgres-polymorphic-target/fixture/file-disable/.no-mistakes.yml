@@ -1,0 +1,6 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-polymorphic-target
+    scope: repository

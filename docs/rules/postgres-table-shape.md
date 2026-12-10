@@ -9,7 +9,7 @@ table per target. Without a check, the next table is built a different way.
 ## What it catches/requires
 
 The rule reads tables, columns, foreign keys, primary keys, triggers, and enum
-names from the schema catalog. Every table and partitioned table is checked
+names replayed from configured migration SQL; a saved catalog or live connection can supply facts that replay leaves unknown. Every table and partitioned table is checked
 against every shape whose `tablePattern` matches. Set `matchColumns` to apply
 the shape only when all listed column names already exist. A table may match
 several shapes.

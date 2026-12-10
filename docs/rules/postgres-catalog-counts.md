@@ -7,7 +7,7 @@ shapes to count. Keep the baseline under the ownership policy for schema changes
 
 ## What it catches
 
-Use a complete [schema catalog](../cli/postgres-catalog.md).
+The rule counts objects in schema evidence replayed from configured migration SQL; when migration evidence is absent or incomplete, a saved catalog or live connection can supply the missing facts.
 
 ## Valid example
 

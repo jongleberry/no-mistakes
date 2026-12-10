@@ -31,12 +31,12 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
 }
 
 pub(super) fn migration_catalog_requested(config: &NoMistakesConfig) -> bool {
-    use crate::codebase::postgres::has_migration_scope;
+    use crate::codebase::postgres::{has_migration_scope, is_shape_rule};
     use crate::codebase::rules::catalog_rule::uses_migration_objects;
     config.rules.iter().any(|rule| {
         rule.enabled
             && config.rule_has_effective_target(rule)
-            && uses_migration_objects(&rule.rule)
+            && (uses_migration_objects(&rule.rule) || is_shape_rule(&rule.rule))
             && has_migration_scope(config, rule)
     })
 }

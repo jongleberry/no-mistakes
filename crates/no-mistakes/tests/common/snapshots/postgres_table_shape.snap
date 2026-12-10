@@ -525,11 +525,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "schema.sql",
           "line": 1,
-          "message": "schema.json: table:order_history: table name matches banned pattern _(history|change_logs|audit_logs)$: use a *_revisions table",
+          "message": "schema.sql: table:order_history: table name matches banned pattern _(history|change_logs|audit_logs)$: use a *_revisions table",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE order_history (",
           "target": "table:order_history"
         }
       ],

@@ -1,8 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-table-shape
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       shapes:
         - name: revision-history
           tablePattern: '_revisions$'

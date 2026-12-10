@@ -12,12 +12,24 @@ the default error severity enforces failures. Exceptions need an exact
 
 Require a validated CHECK proof for configured integer columns. This keeps values
 that represent non-negative quantities from becoming negative through another
-writer or a migration. The rule reads existing catalog `checkConstraints` facts;
+writer or a migration. The rule reads validated constraints replayed from migrations;
 it does not connect to a database or infer column conventions. Stored function
-bodies are not inputs to this catalog-only rule and cannot produce schema SQL
+bodies are not inputs to this schema rule and cannot produce schema SQL
 parse advisories.
 
 ## Options and defaults
+
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
 
 ```yaml
 rules:
@@ -32,15 +44,10 @@ rules:
           require: non-negative
 ```
 
-`schemaCatalogPath` is optional: migration SQL alone does not activate this
-catalog check. A saved catalog or live database supplies its catalog input; with
-neither configured, the rule reports nothing. A configured unreadable or
-incomplete catalog retains the standard catalog error. Rule `include` and
-`exclude` select the catalog file. See the shared
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
-for input selection and skip behavior.
-Project-targeted rules inherit
-`schemaCatalogPath` from the project PostgreSQL scope.
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
 `columns` defaults to an empty list. Each entry requires a nonempty glob `pattern`
 matched against the column name, a nonempty `types` list, and a `require`
@@ -150,7 +157,8 @@ Findings identify `table.column` and the required `column >= 0` proof.
 ## Fix
 
 Add `CHECK (item_count >= 0)` to the table, correct existing negative values,
-and validate the constraint. Regenerate the schema catalog. There is no automatic
+and validate the constraint. If the check uses a saved catalog alone, regenerate
+the catalog before rerunning the check. There is no automatic
 fix because the rule cannot decide how to repair stored data.
 
 ## Analysis
@@ -160,6 +168,11 @@ fix because the rule cannot decide how to repair stored data.
 Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Suppression
+
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-column-check-constraints` or
+`-- no-mistakes-disable-next-line postgres-column-check-constraints`. A file-level directive
+suppresses findings anchored to that migration.
 
 A column exception must identify a single catalog column. If the selector matches
 multiple table and column pairs, the rule reports the exception as stale and
@@ -177,7 +190,7 @@ errors; unused entries are reported as stale so exceptions stay current.
 
 Catalog JSONC supports `no-mistakes-disable-file`, `no-mistakes-disable-line`,
 and `no-mistakes-disable-next-line` for this rule. Line directives apply to the
-column's catalog source line. See [suppressions](../docs/configuration/suppressions.md).
+column's line in the saved catalog. See [suppressions](../docs/configuration/suppressions.md).
 
 ## Related rules
 

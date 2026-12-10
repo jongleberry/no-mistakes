@@ -12,7 +12,9 @@ pub(super) fn run(
     prepared: PreparedFilesystemRuleInputs<'_>,
     facts: Option<&CheckFactMap>,
 ) -> Result<Vec<RuleFinding>> {
-    let Some(facts) = facts.filter(|_| call_site_facts::migration_catalog_requested(config)) else {
+    let Some(facts) = facts.filter(|facts| {
+        !facts.has_catalog_projections() && call_site_facts::migration_catalog_requested(config)
+    }) else {
         return next_config::run(root, config, files, prepared, facts, false);
     };
     let Some(projection) = catalog_checks(CatalogCheckInputs {

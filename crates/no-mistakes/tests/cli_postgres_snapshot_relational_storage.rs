@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 use std::process::Command;
 
 const RULE: &str = "postgres-relational-storage";
@@ -34,7 +34,11 @@ fn postgres_relational_storage_check_json_snapshot() {
         (
             label,
             rules_path(RULE, "fixture", fixture),
-            rules_path(RULE, "configs", config),
+            if fixture.ends_with("-disable") {
+                rules_path(RULE, "fixture", fixture).join(".no-mistakes.yml")
+            } else {
+                rules_path(RULE, "configs", config)
+            },
         )
     });
     assert_saved_fixture("postgres_relational_storage", &cases);
@@ -62,12 +66,62 @@ fn postgres_relational_storage_reports_policy_columns_and_honors_line_suppressio
     assert!(file["rules"].as_array().unwrap().is_empty(), "{file:#?}");
 }
 
+#[test]
+fn postgres_relational_storage_defers_stale_aliases_on_partial_replay() {
+    let root = rules_path(RULE, "fixture", "migration-alias-audit");
+    let cases = [
+        ("complete", root.clone(), root.join("complete.yml")),
+        ("partial", root.clone(), root.join("partial.yml")),
+        ("unknown_index", root.clone(), root.join("index.yml")),
+    ];
+    let reports =
+        assert_saved_fixture_report("postgres_relational_storage_alias_audit", &cases, &[], &[]);
+    for mode in ["complete", "partial"] {
+        let rules = reports[mode]["report"]["rules"].as_array().unwrap();
+        assert!(rules
+            .iter()
+            .any(|finding| finding["target"] == "column:orders.owner_id"
+                && finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("is not a generated")));
+        assert_eq!(
+            rules
+                .iter()
+                .any(|finding| finding["target"] == "column:dependent.aliased_id"
+                    && finding["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("stale postgres-relational-storage aliases entry")),
+            mode == "complete",
+        );
+    }
+    let index_report = &reports["unknown_index"]["report"];
+    let index_findings = index_report["rules"].as_array().unwrap();
+    assert_eq!(index_findings.len(), 1);
+    assert_eq!(index_findings[0]["target"], "column:orders.owner_id");
+    assert!(index_findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("stale postgres-relational-storage aliases entry"));
+    let warnings = index_report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0]
+        .as_str()
+        .unwrap()
+        .starts_with("postgres-object-naming skipped checks"));
+}
+
 fn check_json(fixture: &str, config: &str) -> serde_json::Value {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["check", "--root"])
         .arg(rules_path(RULE, "fixture", fixture))
         .arg("--config")
-        .arg(rules_path(RULE, "configs", config))
+        .arg(if fixture.ends_with("-disable") {
+            rules_path(RULE, "fixture", fixture).join(".no-mistakes.yml")
+        } else {
+            rules_path(RULE, "configs", config)
+        })
         .args(["--format", "json", "--jobs", "1"])
         .output()
         .unwrap();

@@ -12,10 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
+          "file": "lifecycle.sql",
           "line": 1,
-          "message": "<postgres-schema>: table:public.deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "message": "lifecycle.sql: table:public.deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE deliveries (status text, sent_at timestamptz, failed_at timestamptz);",
           "target": "table:public.deliveries"
         }
       ],
@@ -32,11 +33,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "lifecycle-catalog.json",
+          "file": "lifecycle.sql",
           "line": 1,
-          "message": "lifecycle-catalog.json: table:deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "message": "lifecycle.sql: table:deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE deliveries (status text, sent_at timestamptz, failed_at timestamptz);",
           "target": "table:deliveries"
         }
       ],
@@ -53,19 +54,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "lifecycle-stale.json",
+          "file": "lifecycle-stale.sql",
           "line": 1,
-          "message": "lifecycle-stale.json: constraint:job_keys.job_keys_pkey: primary key uses integer column id; use one of uuid, and keep any natural key as a separate unique constraint",
+          "message": "lifecycle-stale.sql: constraint:job_keys.job_keys_pkey: primary key uses integer column id; use one of uuid, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE job_keys (id integer PRIMARY KEY);",
           "target": "constraint:job_keys.job_keys_pkey"
         },
         {
-          "file": "lifecycle-stale.json",
+          "file": "lifecycle.sql",
           "line": 1,
-          "message": "lifecycle-stale.json: table:deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "message": "lifecycle.sql: table:deliveries: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE deliveries (status text, sent_at timestamptz, failed_at timestamptz);",
           "target": "table:deliveries"
         }
       ],
@@ -85,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-column-naming: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }
   }

@@ -46,7 +46,10 @@ fn candidate(
     if compiled.skip_generated && column.generated.is_some() {
         return false;
     }
-    !sole_foreign_key(table, &column.name)
+    catalog.shape_category_known(
+        &table.name,
+        no_mistakes_postgres_sql::SchemaCoverageCategory::Constraints,
+    ) && !sole_foreign_key(table, &column.name)
         && !catalog
             .skipped()
             .dropped_foreign_key(&table.name, &column.name)

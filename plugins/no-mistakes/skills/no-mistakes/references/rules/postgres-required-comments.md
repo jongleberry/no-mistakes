@@ -3,16 +3,27 @@
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 A table, column, view, or materialized view is reported when its schema
-comment is missing or shorter than `minLength`. `schemaCatalogPath` or a live
-connection (`check --connection-env <NAME>` or the Node API `connectionEnv`)
-supplies the catalog evidence (and supplements migration SQL); with a
-migration scope (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`)
-and no catalog, the rule runs on sufficient migration evidence or skips with
-a warning; with neither a catalog nor a migration scope, omitting
-`schemaCatalogPath` is a configuration error (exit 2). See the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-With only `schemaCatalogPath` set, the rule checks tables and partitioned tables
+comment is missing or shorter than `minLength`.
+
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
+
+With only the migration scope configured, the rule checks tables and partitioned tables
 and ignores columns and views.
+
+Add this scope for the migration-backed check.
+
+```yaml
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/**/*.sql']
+```
+
+The examples below use a saved catalog as their schema input. When using a
+migration scope, omit the example's `schemaCatalogPath` unless you need to
+supplement unknown facts.
 
 ```yaml
 rules:
@@ -34,7 +45,7 @@ and views land with no `COMMENT ON`.
 
 ## What it catches/requires
 
-The rule reads comments from the schema catalog. A comment is missing when it
+The rule reads comments applied by the migrations. A comment is missing when it
 is absent or when its trimmed length is below `minLength`. Whitespace alone
 counts as missing. `table` includes partitioned tables, and a column comment
 recorded on the partitioned parent counts.
@@ -56,16 +67,19 @@ when a pattern selected it.
 
 ## Options and defaults
 
-`schemaCatalogPath` is optional when a live connection or migration scope is
-configured, and names a catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md)
-(with neither a catalog nor a migration scope, omitting it is a configuration
-error, exit 2). `objects` defaults to `[table]`. An empty
+The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
+`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
+connection supplies facts only in categories that replay leaves unknown.
+See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements). `objects` defaults to `[table]`. An empty
 list, an unknown value, or a duplicate value is a configuration error.
 `columnNamePatterns` and `exemptColumnNamePatterns` default to `[]`. An
 invalid regex is a configuration error. `minLength` defaults to `1` and must
 be at least 1. `allow` defaults to `[]`. `include`, `exclude`, and `projects`
-apply to the schema catalog path. An application whose filters miss that path
-reports nothing for it.
+select the migration paths where findings can appear. They also select the
+saved catalog path itself: an excluded `schemaCatalogPath` is not loaded, so
+without a migration scope a filter such as `include: ['db/migrations/**']`
+with a catalog at `db/schema.json` yields no findings. See
+[catalog path filters](../docs/postgres-facts/generated-schema-catalogs.md).
 
 ## Valid example
 
@@ -188,13 +202,18 @@ writing filler comments.
 
 ### Effort
 
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. The rule reads the schema produced by migration replay.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+When replay leaves facts unknown, the rule skips the checks that depend on them and reports a warning. A saved catalog or live connection can supply those facts.
 
 ## Suppression
+
+For migration-backed checks, place SQL suppression directives on the defining
+line or immediately before it. Use `-- no-mistakes-disable-line postgres-required-comments` or
+`-- no-mistakes-disable-next-line postgres-required-comments`. A file-level directive
+suppresses findings anchored to that migration.
 
 For an intentional exception, add an entry under the rule's `options.allow`:
 

@@ -17,7 +17,11 @@ fn eval_fixture(
     let yaml: serde_yaml::Value =
         serde_yaml::from_str(&std::fs::read_to_string(dir.join(".no-mistakes.yml")).unwrap())
             .unwrap();
-    let options: Options = serde_yaml::from_value(yaml["rules"][0]["options"].clone()).unwrap();
+    let mut options = yaml["rules"][0]["options"].clone();
+    if !yaml["postgresCatalog"].is_null() {
+        options["schemaCatalogPath"] = "schema.json".into();
+    }
+    let options: Options = serde_yaml::from_value(options).unwrap();
     let compiled = compile(&options, None).unwrap();
     let catalog =
         SchemaCatalog::from_json(&std::fs::read_to_string(dir.join("schema.json")).unwrap())

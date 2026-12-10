@@ -247,11 +247,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 7,
-          "message": "schema.json: column:invoices.state: text column holds a fixed set of values ('paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:invoices.state: text column holds a fixed set of values ('paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"state\": { \"dataType\": \"text\" }",
+          "sourceLine": "state text CHECK (state = 'paid')",
           "target": "column:invoices.state"
         }
       ],
@@ -358,11 +358,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 8,
-          "message": "schema.json: column:invoices.state: text column holds a fixed set of values ('paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:invoices.state: text column holds a fixed set of values ('paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
-          "sourceLine": "\"state\": { \"dataType\": \"text\" }",
+          "sourceLine": "state text CHECK (state = 'paid')",
           "target": "column:invoices.state"
         }
       ],

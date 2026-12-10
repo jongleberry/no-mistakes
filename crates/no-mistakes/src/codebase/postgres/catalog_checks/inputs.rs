@@ -1,5 +1,6 @@
 use super::*;
 
+#[derive(Default)]
 pub struct CatalogCheckRequest<'a> {
     pub connection_env: Option<&'a str>,
     pub conflicts: Option<CatalogConflicts>,

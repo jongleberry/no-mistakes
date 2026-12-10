@@ -40,11 +40,15 @@ impl<'a> PartitionFacts<'a> {
     }
 
     pub(super) fn default_only(&self, relation: &SchemaRelation) -> Option<bool> {
-        self.all_edges_proven.then(|| {
-            self.partition_counts
-                .get(&(relation.schema.as_str(), relation.name.as_str()))
-                .is_some_and(|(count, has_default)| *count == 1 && *has_default)
-        })
+        let (count, has_default) = self
+            .partition_counts
+            .get(&(relation.schema.as_str(), relation.name.as_str()))
+            .copied()
+            .unwrap_or_default();
+        if count > usize::from(has_default) {
+            return Some(false);
+        }
+        self.all_edges_proven.then_some(has_default)
     }
 
     pub(super) fn has_descendants(&self, relation: &SchemaRelation) -> Option<bool> {

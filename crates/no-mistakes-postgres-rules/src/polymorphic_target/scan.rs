@@ -2,6 +2,7 @@ use super::{Compiled, RULE_ID};
 use no_mistakes_postgres_engine::{
     catalog_finding, mark_used, AllowList, CatalogObjectRef, CatalogTable, SchemaCatalog,
 };
+use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeSet;
 
@@ -11,7 +12,10 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
     let allow = compiled.allow.clone().bind_catalog_columns(catalog);
     let mut used = vec![false; allow.entry_objects().count()];
     let mut findings = Vec::new();
-    for table in catalog.logical_tables() {
+    for table in catalog
+        .logical_tables()
+        .filter(|table| catalog.shape_category_known(&table.name, Category::Constraints))
+    {
         table_findings(
             compiled,
             &allow,

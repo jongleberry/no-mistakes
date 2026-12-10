@@ -41,6 +41,18 @@ fn postgres_supplement_check_json_snapshot() {
         finding["rule"] == "postgres-column-naming"
             && finding["target"] == "column:accounts.sqlName"
     }));
+    let unmatched = &reports["unmatched_scope"]["report"];
+    assert!(unmatched["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|finding| {
+            finding["rule"] == "postgres-column-naming" && finding["file"] == "catalog.json"
+        }));
+    assert!(unmatched["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("matched no migration files"));
 }
 
 #[test]
@@ -79,9 +91,14 @@ fn postgres_supplement_skips_an_excluded_missing_catalog() {
     let result = &reports["excluded_catalog"];
     assert_eq!(result["exitCode"], 1);
     let findings = result["report"]["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0]["rule"], "postgres-no-offset");
-    assert_eq!(result["report"]["warnings"], serde_json::json!([]));
+    assert_eq!(findings.len(), 2);
+    assert_eq!(findings[0]["file"], "01_accounts.sql");
+    assert_eq!(findings[1]["rule"], "postgres-no-offset");
+    assert!(result["report"]["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|warning| { !warning.as_str().unwrap().contains("missing-catalog.json") }));
 }
 
 #[test]
@@ -104,8 +121,11 @@ fn postgres_supplement_check_conflict_treatments_snapshot() {
         &[],
         &["--catalog-conflict-treatment", "skip"],
     );
-    assert_eq!(skip["saved"]["exitCode"], 0);
-    assert_eq!(skip["saved"]["report"]["rules"], serde_json::json!([]));
+    assert_eq!(skip["saved"]["exitCode"], 1);
+    assert_eq!(
+        skip["saved"]["report"]["rules"],
+        error["saved"]["report"]["rules"]
+    );
     let both = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_supplement_both_sources",
         &[("saved", root.clone(), root.join("saved.yml"))],
@@ -113,15 +133,12 @@ fn postgres_supplement_check_conflict_treatments_snapshot() {
         &["--catalog-conflict-treatment", "both"],
     );
     let findings = both["saved"]["report"]["rules"].as_array().unwrap();
-    assert!(findings
-        .iter()
-        .any(|finding| finding["message"].as_str().unwrap().starts_with("[sql]")));
-    assert!(findings.iter().any(|finding| {
-        finding["message"]
-            .as_str()
-            .unwrap()
-            .starts_with("[database]")
-    }));
+    assert_eq!(findings.len(), 2);
+    assert_eq!(findings[0]["file"], "01_accounts.sql");
+    assert_eq!(findings[0]["target"], "column:accounts.sqlName");
+    assert_eq!(findings[1]["file"], "01_accounts.sql");
+    assert_eq!(findings[1]["line"], 5);
+    assert_eq!(findings[1]["target"], "column:account_archive.archiveName");
 }
 
 #[test]
@@ -143,7 +160,7 @@ fn postgres_supplement_connection_env_reports_missing_name() {
 }
 
 #[test]
-fn postgres_supplement_keeps_catalog_free_column_check_inactive() {
+fn postgres_supplement_checks_constraints_without_a_catalog() {
     let root = fixture();
     let config = root.join("check-constraints-no-catalog.yml");
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
@@ -152,10 +169,10 @@ fn postgres_supplement_keeps_catalog_free_column_check_inactive() {
         &[],
         &[],
     );
-    assert_eq!(reports["catalog_free"]["exitCode"], 0);
+    assert_eq!(reports["catalog_free"]["exitCode"], 1);
     assert_eq!(
-        reports["catalog_free"]["report"]["rules"],
-        serde_json::json!([])
+        reports["catalog_free"]["report"]["rules"][0]["target"],
+        "column:public.metrics.request_count"
     );
     assert_eq!(
         reports["catalog_free"]["report"]["warnings"],
@@ -200,11 +217,11 @@ fn postgres_supplement_static_rules_respect_category_specific_evidence() {
     );
     assert_eq!(
         reports["lifecycle"]["report"]["rules"][0]["file"],
-        "<postgres-schema>"
+        "lifecycle.sql"
     );
     assert_eq!(
         reports["saved_lifecycle"]["report"]["rules"][0]["file"],
-        "lifecycle-catalog.json"
+        "lifecycle.sql"
     );
     let stale = &reports["stale_lifecycle"];
     assert_eq!(stale["exitCode"], 1);
@@ -216,13 +233,13 @@ fn postgres_supplement_static_rules_respect_category_specific_evidence() {
     assert!(findings.iter().any(|finding| {
         finding["rule"] == "postgres-key-column-types"
             && finding["target"] == "constraint:job_keys.job_keys_pkey"
-            && finding["file"] == "lifecycle-stale.json"
+            && finding["file"] == "lifecycle-stale.sql"
     }));
     assert_eq!(reports["unknown_table"]["exitCode"], 0);
     assert!(reports["unknown_table"]["report"]["warnings"][0]
         .as_str()
         .unwrap()
-        .contains("Skipped postgres-column-naming"));
+        .contains("postgres-column-naming skipped checks"));
 }
 
 #[test]
@@ -455,14 +472,10 @@ fn postgres_supplement_lagging_catalog_preserves_catalogued_findings() {
 }
 
 #[test]
-fn postgres_supplement_default_only_drift_honors_conflict_treatment() {
+fn postgres_supplement_default_only_drift_keeps_migration_evidence() {
     let root = fixture();
     let config = root.join("default-only-drift.yml");
-    for (treatment, expected_exit, expect_finding) in [
-        (None, 0, false),
-        (Some("database"), 1, true),
-        (Some("skip"), 0, false),
-    ] {
+    for treatment in [None, Some("database"), Some("skip")] {
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
         cmd.args(["check", "--root"])
             .arg(&root)
@@ -472,16 +485,10 @@ fn postgres_supplement_default_only_drift_honors_conflict_treatment() {
             cmd.args(["--catalog-conflict-treatment", treatment]);
         }
         let output = cmd.args(["--format", "json"]).output().unwrap();
-        assert_eq!(output.status.code(), Some(expected_exit));
+        assert_eq!(output.status.code(), Some(0));
         let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
         let rules = report["rules"].as_array().unwrap();
-        assert_eq!(
-            rules
-                .iter()
-                .any(|f| f["rule"] == "postgres-table-shape" && f["target"] == "table:events"),
-            expect_finding,
-            "{report}"
-        );
+        assert!(rules.is_empty(), "{report}");
         assert!(
             report["warnings"].as_array().unwrap().iter().any(|w| {
                 let msg = w.as_str().unwrap_or("");

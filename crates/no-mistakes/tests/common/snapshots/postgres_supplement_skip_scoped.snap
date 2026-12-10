@@ -12,20 +12,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "skip-scoped.json",
-          "line": 1,
-          "message": "skip-scoped.json: table:orders: (shape require-pk) table has no primary key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:orders"
+          "file": "skip-scoped.sql",
+          "line": 11,
+          "message": "skip-scoped.sql: column:orders.bad_count: orders.bad_count lacks a validated CHECK proving bad_count >= 0; add and validate CHECK (\"bad_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "bad_count bigint",
+          "target": "column:orders.bad_count"
         },
         {
-          "file": "skip-scoped.json",
-          "line": 54,
-          "message": "skip-scoped.json: column:orders.bad_count: orders.bad_count lacks a validated CHECK proving bad_count >= 0; add and validate CHECK (\"bad_count\" >= 0) to enforce non-negative values",
-          "rule": "postgres-column-check-constraints",
-          "sourceLine": "\"bad_count\": { \"dataType\": \"bigint\", \"nullable\": true, \"ordinalPosition\": 2 }",
-          "target": "column:orders.bad_count"
+          "file": "skip-scoped.sql",
+          "line": 9,
+          "message": "skip-scoped.sql: table:orders: (shape require-pk) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE orders (",
+          "target": "table:orders"
         }
       ],
       "warnings": [

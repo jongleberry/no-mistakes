@@ -205,7 +205,8 @@ group, or unknown requirement fails early with exit code 2 and empty stdout so a
 cannot silently select nothing.
 
 Requirement selectors match effective rule applications, including inherited catalog
-options and explicit catalog opt-ins. For example, a SQL-file application of
+options and explicit catalog opt-ins. PostgreSQL shape and naming rules with a
+migration scope stay in the static run. For example, a SQL-file application of
 `postgres-redundant-index` stays in the static run while its catalog application
 uses the catalog run when it sets a path. Migration-backed query, index,
 predicate, and ordering applications match `requires:schemaCatalogPath` only

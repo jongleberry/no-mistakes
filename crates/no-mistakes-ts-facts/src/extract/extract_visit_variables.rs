@@ -150,5 +150,6 @@ fn visit_variable_declaration_with_values<'a>(
     collector.record_static_commonjs_bindings(declaration, false);
     record_created_require_declaration(collector, declaration);
     collector.record_value_declaration(declaration);
+    collector.record_runner_declarations(declaration);
     walk::walk_variable_declaration(collector, declaration);
 }

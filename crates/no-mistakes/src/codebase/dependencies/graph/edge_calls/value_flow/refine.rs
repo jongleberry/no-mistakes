@@ -2,7 +2,9 @@ use super::*;
 
 #[path = "worklist.rs"]
 mod worklist;
-pub(in super::super) use worklist::{refine_value_calls, refine_value_calls_with_incoming, WorklistInputs};
+pub(in super::super) use worklist::{
+    WorklistInputs, refine_value_calls, refine_value_calls_with_incoming,
+};
 include!("refine_incoming.rs");
 pub(super) fn refine_site_in_place(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -30,33 +32,8 @@ pub(super) fn refine_site_in_place(
     }
     #[cfg(all(test, feature = "test-instrumentation"))]
     data.cache.site_storage.scalar();
-    let mut flow = ValueFlowResolution {
-        inputs,
-        facts,
-        resolver,
-        indexes,
-        incoming: data.incoming,
-        supers: data.supers,
-        replacements: data.replacements,
-        replacement_read: false,
-        foreign_acquisition: false,
-        used_parameters: fx_set(),
-        parameters_enabled,
-        initializing: Vec::new(),
-        cache: data.cache,
-        visiting: fx_set(),
-        calls_visiting: fx_set(), fields_visiting: fx_set(),
-        default_origins: None,
-        acquisition_context: None,
-        invocation_read: None,
-        invocation_start: None,
-        executing_read: None,
-        module_writer_phases: data.module_writer_phases,
-        writer_dependencies: Default::default(),
-        module_snapshot: None,
-        member_initializer: None,
-        member_read: None,
-    };
+    let mut flow =
+        ValueFlowResolution::new(inputs, facts, resolver, indexes, data, parameters_enabled);
     for site in std::iter::once(result) {
         if site.invocation == InvocationKind::Construct {
             continue;
@@ -135,4 +112,44 @@ fn refine_site(
         parameters_enabled,
     );
     (site, used)
+}
+
+impl<'a, 'b> ValueFlowResolution<'a, 'b> {
+    pub(super) fn new(
+        inputs: &'a GraphEdgeBuildInputs<'b>,
+        facts: &'a dyn TsFactLookup,
+        resolver: &'a dyn ImportResolution,
+        indexes: &'a CallableResolutionIndexes,
+        data: ValueInputs<'a>,
+        parameters_enabled: bool,
+    ) -> Self {
+        Self {
+            inputs,
+            facts,
+            resolver,
+            indexes,
+            incoming: data.incoming,
+            supers: data.supers,
+            replacements: data.replacements,
+            replacement_read: false,
+            foreign_acquisition: false,
+            used_parameters: fx_set(),
+            parameters_enabled,
+            initializing: Vec::new(),
+            cache: data.cache,
+            visiting: fx_set(),
+            calls_visiting: fx_set(),
+            fields_visiting: fx_set(),
+            default_origins: None,
+            acquisition_context: None,
+            invocation_read: None,
+            invocation_start: None,
+            executing_read: None,
+            module_writer_phases: data.module_writer_phases,
+            writer_dependencies: Default::default(),
+            module_snapshot: None,
+            member_initializer: None,
+            member_read: None,
+        }
+    }
 }

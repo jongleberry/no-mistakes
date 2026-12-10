@@ -323,6 +323,21 @@ export function owned(items: number[]) { items.map((item) => assertItem(item)); 
 export function opaque(items: number[], fn: (item: number) => void) { items.map(fn); } // unanalyzable: `fn`
 ```
 
+When a repository helper invokes a callback parameter directly, the rule
+resolves that parameter from the argument at the incoming call. A call that
+passes an unknown callback follows `unanalyzable`. Other calls to the same
+helper can still prove their own assertion owners.
+
+A module-private `as const` object can map keys to literal arrays of
+statically resolved functions. It can also reference module-private `as const`
+array bindings. A `for (const runner of table[key])` loop can pass the runner
+to a helper that invokes the callback parameter. The loop body must be a
+single unconditional call or awaited call. Other arguments can be literals
+or `runner.name`. Proof requires every table member to reach an assertion
+owner. Findings name members with no reachable owner. Unknown targets,
+escaped or exported tables or arrays, and tables with more than 32 entries
+across their arrays remain unproven.
+
 A narrow production scenario table can supply an owner through a `for...of`
 loop: a local or module-private `const` literal array of at most 32 plain object rows, with the
 called field naming a static import. Other row fields must contain primitive
@@ -344,7 +359,7 @@ existing output. Catch calls accept identifier or literal arguments, such as
 expressions remain unproven. Bodies exceeding 128 statement checks also remain
 unproven; split larger runners into smaller direct calls.
 
-Dynamic, escaped, or mutated tables, array destructuring, empty tables or entries
+Other dynamic tables, escaped or mutated tables, array destructuring, empty tables or entries
 never called, row shadowing or reassignment, filters, early exits, and unsupported
 loop-body statements do not establish an owner through this projection. Table
 contents alone never prove that an unused callback executes. Incomplete cleanup

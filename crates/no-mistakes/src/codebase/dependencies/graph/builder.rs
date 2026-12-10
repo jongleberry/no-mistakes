@@ -11,7 +11,7 @@ pub struct DepGraph {
     callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution>,
     module_files: FxHashMap<String, FxHashSet<PathBuf>>,
     resolved_call_sites: Vec<ResolvedCallSite>,
-    assertion_call_sites: Vec<ResolvedCallSite>,
+    assertion_call_sites: AssertionCallSites,
     root_mock_boundaries: FxHashMap<PathBuf, RootMockBoundaries>,
     opaque_external_members: FxHashMap<PathBuf, OpaqueExternalMembers>,
     call_prerequisites: FxHashMap<PathBuf, FailedCallSources>,

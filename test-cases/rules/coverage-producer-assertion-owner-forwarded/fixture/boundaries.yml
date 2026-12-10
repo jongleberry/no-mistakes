@@ -1,0 +1,26 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: boundaries.mts, symbol: exposedAlias }
+        - { file: boundaries.mts, symbol: mutableTable }
+        - { file: boundaries.mts, symbol: conditionalDispatch }
+        - { file: boundaries.mts, symbol: unownedArgument }
+        - { file: boundaries.mts, symbol: opaqueMember }
+        - { file: boundaries.mts, symbol: twoCalls }
+      assertions: [{ module: "node:assert/strict", export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 1
+      producers: [{ file: runner.mts, symbol: dynamic }]
+      assertions: [{ module: "node:assert/strict", export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 2
+      producers: [{ file: runner.mts, symbol: mixedTable }]
+      assertions: [{ module: "node:assert/strict", export: equal }]

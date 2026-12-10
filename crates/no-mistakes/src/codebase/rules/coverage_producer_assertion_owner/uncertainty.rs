@@ -29,7 +29,8 @@ fn display_node(root: &Path, node: &NodeId) -> String {
 
 impl traversal::Outcome {
     pub(super) fn uncertain(&self) -> bool {
-        !self.assertion && !self.causes.is_empty()
+        self.missing_members.is_empty()
+            && (self.unresolved_members || (!self.assertion && !self.causes.is_empty()))
     }
 
     pub(super) fn dispatch(&mut self, site: &ResolvedCallSite, detail: impl Into<String>) {

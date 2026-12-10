@@ -87,6 +87,11 @@ pub(crate) fn check(
                 .inspect_err(|_| producer_selection::record_gaps(session, &declaration_files))?;
             let reason = if outcome.uncertain() {
                 outcome.reason(&root)
+            } else if !outcome.missing_members.is_empty() {
+                let members = outcome.missing_members.iter()
+                    .map(|member| member.display_name(&root))
+                    .collect::<Vec<_>>().join(", ");
+                format!("runner table members have no reachable assertion owner ({members}); call an assertion-bearing helper from each member")
             } else if !outcome.assertion {
                 "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract".to_string()
             } else {

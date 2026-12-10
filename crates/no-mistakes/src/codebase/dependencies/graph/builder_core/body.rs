@@ -103,7 +103,7 @@
             (PathBuf, String),
             ExportedCallableResolution,
         > = fx_map();
-        let (mut resolved_call_sites, mut assertion_call_sites) = (Vec::new(), Vec::new());
+        let (mut resolved_call_sites, mut assertion_call_sites) = (Vec::new(), AssertionCallSites::default());
         let mut opaque_external_members = fx_map();
         let mut call_prerequisites = fx_map();
         let mut class_declarations = Vec::new();

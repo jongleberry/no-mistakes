@@ -2,6 +2,9 @@ use super::*;
 
 #[path = "builtin_callback_worklist.rs"]
 mod worklist;
+#[path = "forwarded_callbacks.rs"]
+mod forwarded;
+pub(in super::super) use forwarded::project_forwarded_callbacks;
 
 pub(in super::super) fn project_builtin_callbacks(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -109,5 +112,5 @@ pub(in super::super) fn project_builtin_callbacks(
             ));
         }
     }
-    pass.assertion_sites = sites;
+    pass.assertion_sites.sites = sites;
 }

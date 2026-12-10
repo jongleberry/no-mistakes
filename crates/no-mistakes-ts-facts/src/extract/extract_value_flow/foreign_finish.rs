@@ -145,6 +145,7 @@ impl ImportCollector {
             finish_callable_assignment_facts(self);
             self.finalize_text_parameter_defaults();
             self.finish_for_of_sources();
+            self.finish_runner_tables();
         }
     }
     pub(in super::super::super) fn charge_foreign_work(&mut self, amount: usize) -> Option<()> {

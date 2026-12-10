@@ -11,7 +11,6 @@ pub(super) mod assignment_rhs_frame;
 use super::*;
 #[path = "extract_value_flow/literal_catalogs.rs"]
 pub(super) mod literal_catalogs;
-
 include!("extract_value_flow/declarations.rs");
 #[path = "extract_value_flow/mutation_sources.rs"]
 mod mutation_sources;
@@ -19,7 +18,6 @@ mod mutation_sources;
 mod receiver_histories;
 #[path = "extract_value_flow/reference_output.rs"]
 mod reference_output;
-
 include!("extract_value_flow/value_flow_facts.rs");
 #[path = "extract_value_flow/adapters.rs"]
 mod adapters;
@@ -31,10 +29,15 @@ mod assignment_root_values;
 mod bind_prefix;
 #[path = "extract_value_flow/collect.rs"]
 mod collect;
+#[path = "extract_value_flow/runner_tables.rs"]
+mod runner_tables;
+use runner_tables::RunnerTables;
 #[path = "extract_value_flow/collect_helpers.rs"]
 mod collect_helpers;
 #[path = "extract_value_flow/completion.rs"]
 mod completion;
+#[path = "extract_value_flow/default_export.rs"]
+mod default_export;
 #[path = "extract_value_flow/expressions.rs"]
 mod expressions;
 #[path = "extract_value_flow/mutations.rs"]
@@ -45,13 +48,10 @@ pub(super) mod receiver_escapes;
 mod references;
 #[path = "extract_value_flow/result_kind.rs"]
 mod result_kind;
-#[path = "extract_value_flow/value_descriptors.rs"]
-mod value_descriptors;
-
-#[path = "extract_value_flow/default_export.rs"]
-mod default_export;
 #[path = "extract_value_flow/templates.rs"]
 mod templates;
+#[path = "extract_value_flow/value_descriptors.rs"]
+mod value_descriptors;
 
 #[path = "extract_value_flow/nested.rs"]
 mod nested;

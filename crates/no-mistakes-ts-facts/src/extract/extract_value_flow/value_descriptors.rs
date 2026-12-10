@@ -100,6 +100,7 @@ pub type ForOfEscapes = FxHashMap<usize, FxHashMap<String, FxHashSet<Option<Call
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ForOfFacts {
+    pub runner_dispatches: FxHashMap<u32, (usize, std::sync::Arc<Vec<ValueExpression>>)>,
     pub guarded_calls: FxHashSet<u32>,
     pub receiver_callables: FxHashSet<CallableId>,
     pub exported: FxHashMap<usize, FxHashSet<String>>,

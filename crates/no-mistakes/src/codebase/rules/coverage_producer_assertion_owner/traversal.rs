@@ -1,8 +1,14 @@
 use super::*;
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
+
+#[path = "forwarded_traversal.rs"]
+mod forwarded;
+use forwarded::{Entry, Frontier, Targets, Visit};
 #[derive(Default)]
 pub(super) struct Outcome {
     pub assertion: bool,
+    pub(super) missing_members: BTreeSet<NodeId>,
+    pub(super) unresolved_members: bool,
     pub(super) causes: std::collections::BTreeSet<uncertainty::Cause>,
     pub(super) source_failures: std::collections::BTreeMap<std::path::PathBuf, String>,
 }
@@ -34,36 +40,65 @@ pub(super) fn analyze<'f>(
         calls,
         contracts,
     };
-    let mut out = Outcome::default();
-    let mut seen = FxHashSet::default();
-    seen.insert(root.clone());
-    let mut queue = VecDeque::from([(root.clone(), 0usize)]);
-    while let Some((node, depth)) = queue.pop_front() {
-        let file = node.as_file().expect("callable file");
-        if unavailable(file, facts) {
-            out.record_source_failure(file, facts);
-            continue;
+    let mut remaining = options.max_nodes.unwrap_or(10000) - 1;
+    let mut required = VecDeque::new();
+    let mut out = walk(&cx, sites, (root.clone(), 0), &mut remaining, &mut required);
+    while let Some((member, depth)) = required.pop_front() {
+        let proof = walk(
+            &cx,
+            sites,
+            (member.clone(), depth),
+            &mut remaining,
+            &mut required,
+        );
+        if !proof.assertion {
+            if proof.causes.is_empty() && proof.source_failures.is_empty() {
+                out.missing_members.insert(member);
+            } else {
+                out.unresolved_members = true;
+            }
         }
-        if generator(&node, facts) {
-            out.causes
-                .insert(uncertainty::Cause::Generator(node.clone()));
-            continue;
-        }
-        let node_sites = sites.get(&node).map_or(&[][..], Vec::as_slice);
-        let targets = visit_node(&cx, &node, node_sites, &mut out);
-        let state = (&mut seen, &mut queue);
-        enqueue(&cx, (&node, depth), &targets, state, &mut out);
+        out.unresolved_members |= proof.unresolved_members;
+        out.causes.extend(proof.causes);
+        out.source_failures.extend(proof.source_failures);
     }
     out
 }
 
-fn visit_node(
-    cx: &Context<'_, '_>,
+fn walk<'a>(
+    cx: &Context<'a, '_>,
+    sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
+    (root, depth): (NodeId, usize),
+    remaining: &mut usize,
+    required: &mut VecDeque<(NodeId, usize)>,
+) -> Outcome {
+    let mut out = Outcome::default();
+    let mut frontier = Frontier::new(root, depth);
+    while let Some(Visit { node, depth, entry }) = frontier.pop() {
+        let file = node.as_file().expect("callable file");
+        if unavailable(file, cx.facts) {
+            out.record_source_failure(file, cx.facts);
+            continue;
+        }
+        if generator(&node, cx.facts) {
+            out.causes.insert(uncertainty::Cause::Generator(node));
+            continue;
+        }
+        let node_sites = sites.get(&node).map_or(&[][..], Vec::as_slice);
+        let targets = visit_node(cx, &node, node_sites, entry, &mut out);
+        frontier.enqueue(cx, (&node, depth), targets, (required, remaining), &mut out);
+    }
+    out
+}
+
+fn visit_node<'a>(
+    cx: &Context<'a, '_>,
     node: &NodeId,
-    node_sites: &[&ResolvedCallSite],
+    node_sites: &[&'a ResolvedCallSite],
+    entry: Entry<'a>,
     out: &mut Outcome,
-) -> FxHashSet<NodeId> {
-    let mut targets = FxHashSet::default();
+) -> Targets<'a> {
+    let mut targets = Targets::default();
     let mut live_fs = Vec::new();
     for site in node_sites
         .iter()
@@ -71,7 +106,21 @@ fn visit_node(
         .filter(|site| eligible(site, cx.facts))
     {
         let scope = (node, node_sites);
-        visit_site(cx, scope, site, (&mut targets, &mut live_fs), out);
+        if let Some(projected) = forwarded::at_entry(entry, site) {
+            if projected.require_all_targets {
+                targets.require(&projected.site, out);
+                continue;
+            }
+            visit_site(
+                cx,
+                scope,
+                &projected.site,
+                (&mut targets, &mut live_fs),
+                out,
+            );
+        } else {
+            visit_site(cx, scope, site, (&mut targets, &mut live_fs), out);
+        }
     }
     // Reachability of a synthetic callback is not recorded; a live `fs` call
     // plus any callback in the same callable stays uncertain.
@@ -84,10 +133,10 @@ fn visit_node(
 }
 
 fn visit_site<'a>(
-    cx: &Context<'_, '_>,
+    cx: &Context<'a, '_>,
     (node, node_sites): (&NodeId, &[&'a ResolvedCallSite]),
     site: &'a ResolvedCallSite,
-    (targets, live_fs): (&mut FxHashSet<NodeId>, &mut Vec<&'a ResolvedCallSite>),
+    (targets, live_fs): (&mut Targets<'a>, &mut Vec<&'a ResolvedCallSite>),
     out: &mut Outcome,
 ) {
     for failed in cx.graph.failed_call_sources(site) {
@@ -111,9 +160,14 @@ fn visit_site<'a>(
         out.assertion = true;
         return;
     }
-    let modeled = model_contracts(cx, node, site, out);
-    targets.extend(modeled.iter().map(|contract| contract.to.clone()));
-    targets.extend(site.target_nodes().cloned());
+    let modeled = forwarded::model_contracts(cx, node, site, out);
+    for contract in &modeled {
+        targets.add(&contract.to, None);
+    }
+    for target in site.target_nodes() {
+        let entry = cx.graph.forwarded_assertion_sites(site);
+        targets.add(target, (!entry.is_empty()).then_some((site, entry)));
+    }
     // External calls are opaque boundaries unless explicitly modeled. Node `fs`
     // is modeled I/O; known globals remain syntactically classified, while
     // dynamic targets abstain.
@@ -137,61 +191,5 @@ fn visit_site<'a>(
         if external::callback_argument(site, cx.facts) {
             out.dispatch(site, "callback argument execution is not modeled");
         }
-    }
-}
-
-fn model_contracts<'c>(
-    cx: &Context<'c, '_>,
-    node: &NodeId,
-    site: &ResolvedCallSite,
-    out: &mut Outcome,
-) -> Vec<&'c ownership::Contract> {
-    let modeled = cx
-        .contracts
-        .iter()
-        .filter(|contract| contract.from == *node && contract.via.matches(site))
-        .collect::<Vec<_>>();
-    for contract in &modeled {
-        let file = contract.to.as_file().expect("callable file");
-        if unavailable(file, cx.facts) {
-            out.record_source_failure(file, cx.facts);
-        }
-        if generator(&contract.to, cx.facts) {
-            out.causes
-                .insert(uncertainty::Cause::Generator(contract.to.clone()));
-        }
-    }
-    modeled
-}
-
-type Frontier<'a> = (&'a mut FxHashSet<NodeId>, &'a mut VecDeque<(NodeId, usize)>);
-
-fn enqueue(
-    cx: &Context<'_, '_>,
-    (node, depth): (&NodeId, usize),
-    targets: &FxHashSet<NodeId>,
-    (seen, queue): Frontier<'_>,
-    out: &mut Outcome,
-) {
-    let max_depth = cx.options.max_depth.unwrap_or(64);
-    let max_nodes = cx.options.max_nodes.unwrap_or(10000);
-    for (target, kind) in cx.graph.dependencies_of_node(node).into_iter().flatten() {
-        if !targets.contains(target)
-            || !matches!(kind, EdgeKind::Call | EdgeKind::AssertionOwner)
-            || seen.contains(target)
-        {
-            continue;
-        }
-        if depth >= max_depth || seen.len() >= max_nodes {
-            if depth >= max_depth {
-                out.limit("maxDepth", max_depth, node);
-            }
-            if seen.len() >= max_nodes {
-                out.limit("maxNodes", max_nodes, node);
-            }
-            continue;
-        }
-        seen.insert(target.clone());
-        queue.push_back((target.clone(), depth + 1));
     }
 }

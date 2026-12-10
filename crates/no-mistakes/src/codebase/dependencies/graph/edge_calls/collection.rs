@@ -114,6 +114,7 @@ fn collect_call_edges_for_core(
         refine_value_calls(edge_inputs, facts, resolver, &indexes, &mut pass);
         if plan.assertion_owners {
             value_flow::project_builtin_callbacks(edge_inputs, facts, resolver, &indexes, &mut pass);
+            value_flow::project_forwarded_callbacks(edge_inputs, facts, resolver, &indexes, &mut pass);
         }
         if plan.effect_selectors {
             value_flow::resolve_value_exports(

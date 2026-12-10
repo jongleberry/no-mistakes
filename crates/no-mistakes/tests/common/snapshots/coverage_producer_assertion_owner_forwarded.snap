@@ -1,0 +1,177 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "boundaries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 12,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#exposedAlias",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function exposedAlias(name: keyof typeof privateTable) {",
+          "target": "exposedAlias"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 16,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#mutableTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function mutableTable(name: keyof typeof mutable) {",
+          "target": "mutableTable"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 20,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#conditionalDispatch",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function conditionalDispatch(name: keyof typeof conditional, enabled: boolean) {",
+          "target": "conditionalDispatch"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "runner table member target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 33,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (runner table member target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#opaqueMember",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function opaqueMember(name: keyof typeof opaque) {",
+          "target": "opaqueMember"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxDepth=1; last module runner-support.mts#runStep",
+              "file": "runner-support.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "runner.mts",
+          "line": 8,
+          "message": "unanalyzable coverage producer: traversal limit maxDepth=1; last module runner-support.mts#runStep; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: runner.mts#dynamic",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function dynamic(name: keyof typeof domains) {",
+          "target": "dynamic"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=2; last module runner-support.mts#runStep",
+              "file": "runner-support.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "runner.mts",
+          "line": 24,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=2; last module runner-support.mts#runStep; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: runner.mts#mixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function mixedTable(name: keyof typeof mixed) {",
+          "target": "mixedTable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "boundaries.mts",
+          "line": 26,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#unownedArgument",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function unownedArgument() {",
+          "target": "unownedArgument"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forwarded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "runner.mts",
+          "line": 28,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: runner.mts#unknown",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function unknown(fn: () => Promise<void>) {",
+          "target": "unknown"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "runner.mts",
+          "line": 20,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: runner.mts#unowned",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function unowned() {",
+          "target": "unowned"
+        },
+        {
+          "file": "runner.mts",
+          "line": 24,
+          "message": "runner table members have no reachable assertion owner (runner.mts#unowned); call an assertion-bearing helper from each member: runner.mts#mixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function mixedTable(name: keyof typeof mixed) {",
+          "target": "mixedTable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

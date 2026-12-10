@@ -13,7 +13,9 @@ mod oid_literals;
 mod pg_type;
 mod regclass;
 mod replay;
+mod routine_gaps;
 mod type_identity;
+use routine_gaps::OpaqueRoutineScope;
 
 pub use auxiliary::*;
 pub use events::auxiliary::*;

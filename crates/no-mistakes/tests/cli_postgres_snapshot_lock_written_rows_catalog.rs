@@ -217,6 +217,11 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
                 root.clone(),
                 root.join("scoped-and-restored-routines.yml"),
             ),
+            (
+                "routine_moves_and_path",
+                root.clone(),
+                root.join("routine-moves-and-path.yml"),
+            ),
         ],
         &[],
         &[],
@@ -304,6 +309,20 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
     assert_eq!(report["unrelated_index_gap"]["exitCode"], 0);
     assert_eq!(report["conditional_routine"]["exitCode"], 1);
     assert_eq!(report["scoped_and_restored_routines"]["exitCode"], 0);
+    assert_eq!(report["routine_moves_and_path"]["exitCode"], 1);
+    assert_eq!(
+        report["routine_moves_and_path"]["report"]["rules"],
+        serde_json::json!([])
+    );
+    let moved_gaps = report["routine_moves_and_path"]["report"]["incomplete"][0]["message"]
+        .as_str()
+        .unwrap();
+    for line in [9, 10, 23] {
+        assert!(
+            moved_gaps.contains(&format!("routine-moves-and-path.sql:{line}:")),
+            "{moved_gaps}"
+        );
+    }
     let routine_gap = report["conditional_routine"]["report"]["incomplete"][0]["message"]
         .as_str()
         .unwrap();

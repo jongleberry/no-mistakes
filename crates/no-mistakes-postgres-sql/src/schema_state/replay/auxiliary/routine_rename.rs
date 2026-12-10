@@ -17,8 +17,12 @@ pub(super) fn apply(
         named::invalidate_untracked_function(state, &target.name, at);
         return;
     }
+    let unproven_definitions: Vec<_> = keys
+        .iter()
+        .map(|key| !state.functions[key].has_proven_definition())
+        .collect();
     named::invalidate_functions(state, keys.clone(), at);
-    for key in keys {
+    for (key, unproven) in keys.into_iter().zip(unproven_definitions) {
         let mut destination = key.clone();
         destination.name.clone_from(&new.name);
         if let Some(schema) = &new.schema {
@@ -26,6 +30,11 @@ pub(super) fn apply(
         }
         if state.functions.contains_key(&destination) {
             continue;
+        }
+        if unproven {
+            for scope in state.opaque_routine_statements.values_mut() {
+                scope.propagate_move(&key, &destination);
+            }
         }
         let function = if exact {
             state.functions.remove(&key).expect("resolved routine")

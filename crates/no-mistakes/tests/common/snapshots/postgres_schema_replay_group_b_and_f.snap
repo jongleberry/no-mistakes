@@ -167,6 +167,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "routine_moves_and_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:10: conditional schema statement may execute\nError: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:23: conditional schema statement may execute\nError: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:9: conditional schema statement may execute"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:10: conditional schema statement may execute\nError: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:23: conditional schema statement may execute\nError: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:9: conditional schema statement may execute"
+      ]
+    }
+  },
   "scoped_and_restored_routines": {
     "exitCode": 0,
     "report": {

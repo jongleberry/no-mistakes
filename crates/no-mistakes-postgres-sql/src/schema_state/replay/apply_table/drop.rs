@@ -79,6 +79,9 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     dropped.extend(replacements);
     let sequences = remove_dropped_tables(state, &dropped, provenance);
     for key in descendants.uncertain {
+        if dropped.contains(&key) {
+            continue;
+        }
         state
             .relations
             .get_mut(&key)

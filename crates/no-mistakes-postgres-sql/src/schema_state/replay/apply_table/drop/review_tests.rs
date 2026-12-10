@@ -191,3 +191,16 @@ fn unknown_path_unqualified_create_suppresses_persistent_drop() {
     );
     assert!(!dropped(&renamed, "public", "orders"));
 }
+
+#[test]
+fn parent_cascade_removes_an_uncertain_descendant_with_no_remaining_replacement() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/drop-overlapping-inheritance-replacement.sql"
+    ));
+    let state = replay(sql);
+    for table in ["archive_parent", "archive_child", "events_archive"] {
+        assert!(state.relation("public", table).is_none(), "{table}");
+        assert!(dropped(&state, "public", table), "{table}");
+    }
+}

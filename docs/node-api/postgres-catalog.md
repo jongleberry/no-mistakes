@@ -153,6 +153,10 @@ Complete catalogs expose optional `PostgresCompleteCatalogTable.hasDescendants`
 with explicit inheritance and partition evidence from PostgreSQL. Older
 catalogs omit it and retain unknown descendant scope.
 
+Complete catalogs mark `physicalPartition.defaultOnlyRequiresLeaf` on
+partitioned tables when `defaultOnly` requires a sole DEFAULT leaf. Older
+catalogs may omit the marker and count a partitioned DEFAULT child.
+
 Complete catalogs expose `PostgresCatalogView.columns`, a map from the raw
 output name to `PostgresCatalogViewColumn` with `dataType` and `ordinalPosition`.
 Older catalogs may omit the field.

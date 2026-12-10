@@ -478,6 +478,10 @@ fn default_only_partition_metadata_counts_omitted_leaves() {
             complete["tables"][name]["physicalPartition"]["defaultOnly"], expected,
             "{name}",
         );
+        assert_eq!(
+            complete["tables"][name]["physicalPartition"]["defaultOnlyRequiresLeaf"], true,
+            "{name}",
+        );
     }
     let ordering = database.catalog("partition_demo", Some("ordering"));
     assert!(ordering["tables"]["audit_events"]

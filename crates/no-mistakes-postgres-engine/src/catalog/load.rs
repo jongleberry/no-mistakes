@@ -117,8 +117,15 @@ fn correct_legacy_default_only(snapshot: &mut Snapshot) {
         .collect();
     for (name, table) in &mut snapshot.tables {
         if let Some(partition) = &mut table.physical_partition {
-            if partition.default_only == Some(true) && branch_parents.contains(&identity(name)) {
+            if !partition.default_only_requires_leaf
+                && partition.default_only == Some(true)
+                && (branch_parents.contains(&identity(name))
+                    || table
+                        .omitted_partition_leaves
+                        .is_some_and(|count| count > 1))
+            {
                 partition.default_only = Some(false);
+                partition.default_only_requires_leaf = true;
             }
         }
     }

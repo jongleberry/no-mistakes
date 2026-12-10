@@ -16,6 +16,7 @@ fn direct_merge_preserves_proven_default_only_and_records_conflict() {
         physical_partition: Some(SnapshotPartition {
             key: "RANGE (id)".into(),
             default_only: Some(false),
+            ..Default::default()
         }),
         ..Default::default()
     };
@@ -23,6 +24,7 @@ fn direct_merge_preserves_proven_default_only_and_records_conflict() {
         physical_partition: Some(SnapshotPartition {
             key: "RANGE (id)".into(),
             default_only: Some(true),
+            ..Default::default()
         }),
         ..Default::default()
     };
@@ -106,6 +108,47 @@ fn proven_default_only_survives_catalog_without_default_only_field() {
             .default_only,
         Some(false)
     );
+}
+
+#[test]
+fn legacy_default_only_for_a_hidden_branch_does_not_report_drift() {
+    let root = fixture_root();
+    let name = "default-only-hidden-branch.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    for (snapshot, has_conflict) in [
+        ("default-only-hidden-branch.json", false),
+        ("default-only-hidden-branch-leaf-aware.json", true),
+    ] {
+        let result = supplement_from_file(&state, None, &root, snapshot, &FsSources).unwrap();
+        let fields: Vec<_> = result
+            .conflicts
+            .iter()
+            .map(|conflict| conflict.field)
+            .collect();
+        assert_eq!(
+            fields,
+            if has_conflict {
+                &["defaultOnly"][..]
+            } else {
+                &[]
+            },
+            "{snapshot}"
+        );
+        for (treatment, default_only) in [
+            (CatalogTreatment::Sql, false),
+            (CatalogTreatment::Database, has_conflict),
+        ] {
+            let catalog = result.project(treatment).unwrap();
+            let key = catalog
+                .table("public.events")
+                .unwrap()
+                .partition_key
+                .as_ref()
+                .unwrap();
+            assert_eq!(key.default_only, Some(default_only), "{snapshot}");
+        }
+    }
 }
 
 #[test]

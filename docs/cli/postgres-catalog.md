@@ -298,7 +298,10 @@ fact or evaluate array contents. An otherwise supported `INSERT ... SELECT`
 with `x = ANY(t.aliases)` can therefore be complete.
 
 Complete catalogs record `physicalPartition.defaultOnly` on partitioned
-tables. It is true when the only direct child is a DEFAULT leaf, including
-leaves that the catalog rolls into their parent. Regenerate older catalogs
-if a DEFAULT child is partitioned in a different schema, where the catalog
-may have omitted the child and retained the original `defaultOnly` value.
+tables. When `physicalPartition.defaultOnlyRequiresLeaf` is true,
+`defaultOnly` is true only when the sole direct child is a DEFAULT leaf.
+This includes leaves that the catalog rolls into their parent. Older
+catalogs can count a partitioned DEFAULT child as default-only. Migration
+replay uses proven partition topology to resolve this ambiguity. Regenerate
+older catalogs used without migrations if the selected schema omitted the
+DEFAULT child and its leaf count does not establish the topology.

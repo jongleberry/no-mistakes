@@ -163,7 +163,8 @@ WITH RECURSIVE selected AS (
         FROM pg_catalog.pg_policy p WHERE p.polrelid OPERATOR(pg_catalog.=) r.oid), '{}'::pg_catalog.jsonb)),
     'hasDescendants', EXISTS (SELECT 1 FROM pg_catalog.pg_inherits i WHERE i.inhparent OPERATOR(pg_catalog.=) r.oid),
     'physicalPartition', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p'
-      THEN pg_catalog.jsonb_build_object('key', pg_catalog.pg_get_partkeydef(r.oid), 'defaultOnly',
+      THEN pg_catalog.jsonb_build_object('key', pg_catalog.pg_get_partkeydef(r.oid),
+        'defaultOnlyRequiresLeaf', true, 'defaultOnly',
         (SELECT EXISTS (
           SELECT 1 FROM pg_catalog.pg_class d WHERE d.oid OPERATOR(pg_catalog.=) p.partdefid AND d.relkind OPERATOR(pg_catalog.<>) 'p'
         ) AND NOT EXISTS (

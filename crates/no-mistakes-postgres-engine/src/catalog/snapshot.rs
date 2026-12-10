@@ -167,6 +167,10 @@ pub(super) struct SnapshotTrigger {
 pub(super) struct SnapshotPartition {
     pub(super) key: String,
     pub(super) default_only: Option<bool>,
+    pub(super) default_only_requires_leaf: bool,
+    /// The replayed direct children could satisfy the older, branch-inclusive meaning.
+    #[serde(skip)]
+    pub(super) default_only_branch: bool,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

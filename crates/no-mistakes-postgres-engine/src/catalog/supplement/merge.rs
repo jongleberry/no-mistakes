@@ -85,7 +85,10 @@ pub(super) fn merge(
         let Some(baseline) = sql.tables.get_mut(&key) else {
             continue;
         };
-        let candidate = source.tables.remove(&observed_key);
+        let mut candidate = source.tables.remove(&observed_key);
+        if let Some(candidate) = &mut candidate {
+            super::partitions::ignore_ambiguous_legacy_default(baseline, candidate);
+        }
         let view = source.views.remove(&observed_key);
         let parent_omits = relation
             .partition_of

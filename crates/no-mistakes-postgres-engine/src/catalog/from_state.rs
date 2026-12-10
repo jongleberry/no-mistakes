@@ -196,9 +196,14 @@ fn convert_table(
             .partition_key
             .as_ref()
             .filter(|_| rel.coverage.partitions.is_proven())
-            .map(|key| SnapshotPartition {
-                key: key.clone(),
-                default_only: partitions.default_only(rel),
+            .map(|key| {
+                let (default_only, default_only_branch) = partitions.default_only(rel);
+                SnapshotPartition {
+                    key: key.clone(),
+                    default_only,
+                    default_only_requires_leaf: true,
+                    default_only_branch,
+                }
             }),
     }
 }

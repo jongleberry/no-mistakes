@@ -2,6 +2,24 @@ use super::table::Comparison;
 use crate::catalog::snapshot::SnapshotTable;
 use no_mistakes_postgres_sql::{SchemaCoverageCategory as Category, SchemaRelation};
 
+pub(super) fn ignore_ambiguous_legacy_default(
+    baseline: &SnapshotTable,
+    candidate: &mut SnapshotTable,
+) {
+    if let Some((known, supplied)) = baseline
+        .physical_partition
+        .as_ref()
+        .zip(candidate.physical_partition.as_mut())
+    {
+        if known.default_only_branch
+            && !supplied.default_only_requires_leaf
+            && supplied.default_only == Some(true)
+        {
+            supplied.default_only = None;
+        }
+    }
+}
+
 pub(super) fn merge(
     relation: &SchemaRelation,
     baseline: &mut SnapshotTable,

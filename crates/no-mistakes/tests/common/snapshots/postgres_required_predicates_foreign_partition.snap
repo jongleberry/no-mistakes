@@ -88,6 +88,178 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "replacement-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replacement.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "replacement.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events`);",
+          "target": "events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "replacement.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            121,
+            88
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "replacement.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            131,
+            166
+          ],
+          "status": "proven-clear",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replacement-replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replacement.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "replacement.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events`);",
+          "target": "events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "replacement.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            121,
+            88
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "replacement.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            131,
+            166
+          ],
+          "status": "proven-clear",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "replay": {
     "exitCode": 1,
     "report": {

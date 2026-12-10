@@ -57,6 +57,16 @@ impl CategoryCoverage {
     pub fn is_proven(&self) -> bool {
         matches!(self, Self::Proven)
     }
+
+    pub fn allows_only_removal(&self) -> bool {
+        matches!(
+            self,
+            Self::Unknown {
+                removal_only: true,
+                ..
+            }
+        )
+    }
 }
 
 /// Per-category coverage for a single relation.
@@ -113,15 +123,7 @@ impl RelationCoverage {
             SchemaCoverageCategory::Partitions => &mut self.partitions,
             SchemaCoverageCategory::Rls => &mut self.rls,
         };
-        if slot.is_proven()
-            || matches!(
-                slot,
-                CategoryCoverage::Unknown {
-                    removal_only: true,
-                    ..
-                }
-            )
-        {
+        if slot.is_proven() || slot.allows_only_removal() {
             *slot = CategoryCoverage::Unknown {
                 reason: reason.to_string(),
                 file: provenance.file.clone(),

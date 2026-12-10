@@ -39,6 +39,7 @@ pub(super) fn create_table(
         && (resolve::schema_name_taken(state, &schema, &create.table.name)
             || ctx.blocks_conditional_create(state, &schema, create, provenance))
     {
+        record_possible_replacement_parents(state, &key, create);
         return;
     }
     let partition_of = create
@@ -69,6 +70,7 @@ pub(super) fn create_table(
         partition_of: partition_of.clone(),
         partition_default: create.partition_default,
         inherited_from,
+        possible_replacement_parents: Default::default(),
         partition_key: create.partition_key.as_ref().map(ToString::to_string),
         partition_key_ast: create.partition_key.clone(),
         comment: None,
@@ -125,6 +127,32 @@ pub(super) fn create_table(
     } else {
         tx.clear_commit_drop(&key);
     }
+}
+
+fn record_possible_replacement_parents(
+    state: &mut SchemaState,
+    key: &(String, String),
+    create: &SqlSchemaCreateTable,
+) {
+    if !state
+        .relations
+        .get(key)
+        .is_some_and(|relation| relation.coverage.partitions.allows_only_removal())
+    {
+        return;
+    }
+    let parents: Vec<_> = create
+        .partition_of
+        .iter()
+        .chain(&create.inherits)
+        .filter_map(|parent| resolve::relation_key(state, parent))
+        .collect();
+    state
+        .relations
+        .get_mut(key)
+        .expect("possibly removed relation")
+        .possible_replacement_parents
+        .extend(parents);
 }
 
 pub(super) fn owned_index_keys(

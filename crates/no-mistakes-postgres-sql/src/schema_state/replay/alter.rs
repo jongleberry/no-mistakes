@@ -142,6 +142,9 @@ pub(super) fn rename_relation(
     super::dependencies::invalidate_renamed_relation_expressions(state, old.clone(), provenance);
 
     for relation in state.relations.values_mut() {
+        if relation.possible_replacement_parents.remove(&old) {
+            relation.possible_replacement_parents.insert(new.clone());
+        }
         for parent in relation
             .partition_of
             .iter_mut()
@@ -188,12 +191,4 @@ fn rename_qualified_relation(
     }
 }
 
-pub(super) fn drop_partition_indexes(
-    state: &mut SchemaState,
-    root: &RelationKey,
-    name: &str,
-) -> Vec<(RelationKey, Vec<String>)> {
-    constraints::drop_partition_indexes(state, root, name)
-}
-
-pub(super) use constraints::drop_referencing_foreign_keys;
+pub(super) use constraints::{drop_partition_indexes, drop_referencing_foreign_keys};

@@ -79,18 +79,21 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
             .chain(indexes)
             .collect();
         auxiliary::cascade_relation_dependents(state, &roots, provenance);
-        for rel in state.relations.values_mut() {
-            rel.foreign_keys.retain(|_, fk| {
+    }
+    let dropped: std::collections::BTreeSet<_> = descendants.dropped.iter().collect();
+    for relation in state.relations.values_mut() {
+        relation
+            .possible_replacement_parents
+            .retain(|parent| !dropped.contains(parent));
+        if cascade {
+            relation.foreign_keys.retain(|_, fk| {
                 !descendants
                     .dropped
                     .iter()
                     .any(|(ds, dt)| ds == &fk.referenced_schema && dt == &fk.referenced_table)
             });
-        }
-    } else {
-        let dropped: std::collections::BTreeSet<_> = descendants.dropped.iter().collect();
-        for rel in state.relations.values_mut() {
-            rel.triggers.retain(|_, trigger| {
+        } else {
+            relation.triggers.retain(|_, trigger| {
                 trigger
                     .referenced_table
                     .as_ref()

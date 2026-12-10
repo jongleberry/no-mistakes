@@ -445,7 +445,7 @@ fn postgres_required_predicates_foreign_partition_check_json_snapshot() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/schema-supplement/foreign-partition");
     let cases =
-        ["replay", "rollback", "catalog-rollback"].map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
+        ["replay", "rollback", "catalog-rollback", "replacement-replay", "replacement-catalog"].map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_required_predicates_foreign_partition",
         &cases,
@@ -456,6 +456,8 @@ fn postgres_required_predicates_foreign_partition_check_json_snapshot() {
         ("replay", &["events", "ranged_events"][..]),
         ("rollback", &["events"][..]),
         ("catalog-rollback", &["events"][..]),
+        ("replacement-replay", &["events"][..]),
+        ("replacement-catalog", &["events"][..]),
     ] {
         let rules = reports[mode]["report"]["rules"].as_array().unwrap();
         let mut targets: Vec<_> = rules

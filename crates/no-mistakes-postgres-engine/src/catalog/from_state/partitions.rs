@@ -1,9 +1,9 @@
-use no_mistakes_postgres_sql::{CategoryCoverage, SchemaRelation, SchemaRelationKind, SchemaState};
+use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct PartitionFacts<'a> {
     parents: BTreeSet<(&'a str, &'a str)>,
-    possible_removals: BTreeSet<(&'a str, &'a str)>,
+    uncertain_parents: BTreeSet<(&'a str, &'a str)>,
     all_edges_proven: bool,
     partition_counts: BTreeMap<(&'a str, &'a str), (usize, Option<bool>)>,
 }
@@ -11,10 +11,16 @@ pub(super) struct PartitionFacts<'a> {
 impl<'a> PartitionFacts<'a> {
     pub(super) fn from_state(state: &'a SchemaState) -> Self {
         let mut parents = BTreeSet::new();
-        let mut possible_removals = BTreeSet::new();
+        let mut uncertain_parents = BTreeSet::new();
         let mut all_edges_proven = true;
         let mut partition_counts = BTreeMap::<_, (usize, Option<bool>)>::new();
         for relation in state.relations.values() {
+            uncertain_parents.extend(
+                relation
+                    .possible_replacement_parents
+                    .iter()
+                    .map(|(schema, name)| (schema.as_str(), name.as_str())),
+            );
             let edges = relation
                 .partition_of
                 .iter()
@@ -32,21 +38,15 @@ impl<'a> PartitionFacts<'a> {
                     }
                 }
                 parents.extend(edges);
-            } else if matches!(
-                relation.coverage.partitions,
-                CategoryCoverage::Unknown {
-                    removal_only: true,
-                    ..
-                }
-            ) {
-                possible_removals.extend(edges);
+            } else if relation.coverage.partitions.allows_only_removal() {
+                uncertain_parents.extend(edges);
             } else {
                 all_edges_proven = false;
             }
         }
         Self {
             parents,
-            possible_removals,
+            uncertain_parents,
             all_edges_proven,
             partition_counts,
         }
@@ -75,7 +75,7 @@ impl<'a> PartitionFacts<'a> {
     fn edges_proven(&self, relation: &SchemaRelation) -> bool {
         self.all_edges_proven
             && !self
-                .possible_removals
+                .uncertain_parents
                 .contains(&(relation.schema.as_str(), relation.name.as_str()))
     }
 

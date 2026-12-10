@@ -4,7 +4,7 @@ use super::model::{
     SchemaProvenance, SchemaRelationKind,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaRelation {
@@ -18,6 +18,9 @@ pub struct SchemaRelation {
     #[serde(default)]
     pub partition_default: bool,
     pub inherited_from: Vec<(String, String)>,
+    /// Parents of a possible same-name replacement after this relation's removal.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub possible_replacement_parents: BTreeSet<(String, String)>,
     pub partition_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) partition_key_ast: Option<Box<sqlparser::ast::Expr>>,

@@ -1,6 +1,5 @@
-use super::baseline::ProjectLocation;
+use super::baseline::{Identities, ProjectLocation};
 use super::extract::{Segment, TestBody};
-use crate::codebase::ts_source::SourceStore;
 use crate::fx::FxHashMap;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHasher;
@@ -26,13 +25,13 @@ pub(super) fn findings(
     members: &[Member<'_>],
     message: Option<&str>,
     defer_suppression: bool,
-    baseline_sources: Option<&SourceStore>,
+    identities: Option<&Identities>,
 ) -> Vec<RuleFinding> {
     let mut output = Report {
         findings: Vec::new(),
         message,
         defer_suppression,
-        baseline_sources,
+        identities,
     };
     let mut exact = ExactGroups::default();
     let mut suite_members = Vec::new();
@@ -113,7 +112,7 @@ struct Report<'a> {
     findings: Vec<RuleFinding>,
     message: Option<&'a str>,
     defer_suppression: bool,
-    baseline_sources: Option<&'a SourceStore>,
+    identities: Option<&'a Identities>,
 }
 
 impl Report<'_> {

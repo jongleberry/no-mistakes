@@ -56,6 +56,8 @@ pub struct CheckFactMap {
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
     pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
+    pub(crate) duplicate_body_identities:
+        Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
     pub sql_advisories: Arc<
         OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
     >,
@@ -90,6 +92,12 @@ pub struct CheckFactMap {
 }
 
 impl CheckFactMap {
+    #[doc(hidden)]
+    pub fn enable_baseline_evidence(&mut self) {
+        self.enable_baseline_sql_gaps();
+        self.duplicate_body_identities = Some(Arc::default());
+    }
+
     pub fn register_fact_panics<'a>(
         &self,
         session: &crate::codebase::analysis_session::AnalysisSession,

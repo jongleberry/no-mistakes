@@ -90,10 +90,9 @@ pub(super) fn check_prepared(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
-    let baseline_sources = (defer_suppression
-        && config.baseline_ratchet.is_some()
-        && config.rule_is_advisory(RULE_ID))
-    .then_some(sources);
+    let identities = facts
+        .filter(|_| defer_suppression && config.rule_is_advisory(RULE_ID))
+        .and_then(|facts| facts.duplicate_body_identities.as_deref());
     super::run_rule_applications(config, RULE_ID, |rule| {
         let files = selected(root, config, rule, files, sources)?;
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
@@ -148,7 +147,7 @@ pub(super) fn check_prepared(
             &members,
             rule.message.as_deref(),
             defer_suppression,
-            baseline_sources,
+            identities,
         ))
     })
 }

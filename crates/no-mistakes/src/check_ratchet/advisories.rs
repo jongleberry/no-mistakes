@@ -86,7 +86,7 @@ pub fn sites(
             let file = relative_slash_path(root, Path::new(&finding.file));
             let location = (finding.file.as_str(), finding.line, finding.rule.as_str());
             if let Some(identity) = duplicate_identity(
-                sources,
+                facts,
                 &finding.rule,
                 location.0,
                 location.1,
@@ -122,7 +122,7 @@ pub fn sites(
         let line = finding.line.map(|line| line.max(1));
         let file = relative_slash_path(root, Path::new(&finding.file));
         let duplicate = line.and_then(|line| {
-            duplicate_identity(sources, &finding.rule, &finding.file, line, &finding.reason)
+            duplicate_identity(facts, &finding.rule, &finding.file, line, &finding.reason)
         });
         let source_root = duplicate
             .as_ref()

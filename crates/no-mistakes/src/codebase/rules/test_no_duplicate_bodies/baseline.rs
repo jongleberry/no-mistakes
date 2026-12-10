@@ -1,6 +1,5 @@
 use super::groups::Member;
 use crate::check_ratchet::fingerprint;
-use crate::codebase::ts_source::SourceStore;
 use dashmap::DashMap;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::PathBuf;
@@ -33,7 +32,7 @@ impl Identities {
 }
 
 pub(super) fn remember(
-    sources: &SourceStore,
+    identities: &Identities,
     finding: &RuleFinding,
     kind: &str,
     anchor: &Member<'_>,
@@ -75,8 +74,7 @@ pub(super) fn remember(
         project: anchor.location.clone(),
         fingerprint: fingerprint(std::iter::once(kind).chain(members.iter().map(String::as_str))),
     };
-    sources
-        .duplicate_body_identities
+    identities
         .0
         .get_or_init(DashMap::new)
         .entry((finding.file.clone(), finding.line, finding.message.clone()))

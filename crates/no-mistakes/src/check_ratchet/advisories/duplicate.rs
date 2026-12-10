@@ -1,17 +1,21 @@
 use crate::check_ratchet::BaselineSite;
+use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::test_no_duplicate_bodies::{baseline::Identity, RULE_ID};
-use crate::codebase::ts_source::SourceStore;
 
 pub(super) fn duplicate_identity(
-    sources: &SourceStore,
+    facts: &CheckFactMap,
     rule: &str,
     file: &str,
     line: usize,
     message: &str,
 ) -> Option<Identity> {
-    (rule == RULE_ID)
-        .then(|| sources.duplicate_body_identities.get(file, line, message))
-        .flatten()
+    if rule != RULE_ID {
+        return None;
+    }
+    facts
+        .duplicate_body_identities
+        .as_deref()?
+        .get(file, line, message)
 }
 
 pub(super) fn duplicate_site(

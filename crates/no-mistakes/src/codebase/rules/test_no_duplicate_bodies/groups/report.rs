@@ -31,8 +31,8 @@ impl Report<'_> {
             causes: Vec::new(),
             uncovered_lines: Vec::new(),
         };
-        if let Some(sources) = self.baseline_sources {
-            baseline::remember(sources, &finding, kind, anchor, group);
+        if let Some(identities) = self.identities {
+            baseline::remember(identities, &finding, kind, anchor, group);
         }
         self.findings.push(finding);
     }

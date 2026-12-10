@@ -327,6 +327,7 @@ jobs:
       - name: Check OpenCode skills indexes
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 1
+        # no-mistakes-disable-next-line github-actions-pinned-hash -- #6329 pins an unreleased upstream commit.
         uses: jongleberry/ratchet-stack/.github/actions/skills-index@094fb31dbaefc1ee31b77a5b9f1d55e538cdc85f # main
         with:
           dirs: plugins/no-mistakes/skills plugins/no-mistakes-rules/skills

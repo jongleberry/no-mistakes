@@ -243,6 +243,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "parseInt",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 112,
+              "sourceLine": "async function runParser(parseInt: (input: string) => Promise<void>) { await parseInt('42') }"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 114,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:112 callee `parseInt` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#shadowedBuiltinCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function shadowedBuiltinCallback() { await runParser(maybeRunner) }",
+          "target": "shadowedBuiltinCallback"
+        },
+        {
+          "causes": [
+            {
               "detail": "maxDepth=1; last module runner-support.mts#runStep",
               "file": "runner-support.mts",
               "kind": "traversal-limit"

@@ -108,3 +108,9 @@ export async function partialBoundCallback(name: keyof typeof unresolvedBindings
 export async function partialForwardedCallback() {
   await runStep(maybeRunner.name, maybeRunner)
 }
+
+async function runParser(parseInt: (input: string) => Promise<void>) { await parseInt('42') }
+
+export async function shadowedBuiltinCallback() { await runParser(maybeRunner) }
+
+export async function knownShadowedCallback() { await runParser(scenario) }

@@ -83,10 +83,18 @@ impl SchemaState {
         })
     }
 
+    // Routine-only inventory drops cannot have introduced an unknown relation dependency.
     pub(crate) fn has_relation_opacity(&self) -> bool {
         self.opaque_statements
             .iter()
-            .any(|statement| !statement.categories.is_empty())
+            .enumerate()
+            .any(|(index, statement)| {
+                !statement.categories.is_empty()
+                    || !matches!(
+                        self.opaque_routine_statements.get(&index),
+                        Some(OpaqueRoutineScope::InventoryDrop { .. })
+                    )
+            })
     }
 
     fn allocate_index_order(&mut self) -> usize {

@@ -12,6 +12,7 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope");
     let cases = [
+        ("conditional-cascade", "conditional-cascade", "check.yml"),
         ("later-schema", "later-schema", "check.yml"),
         ("moved-schema", "moved-schema", "check.yml"),
         ("savepoint", "savepoint", "check.yml"),

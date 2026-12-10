@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "conditional-cascade": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:13: DROP FUNCTION CASCADE on an unresolved routine"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:13: DROP FUNCTION CASCADE on an unresolved routine",
+        "postgres-materialized-view-shape: materialized-view:summary at replay.sql:10 has no proven index inventory; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
   "existing-schema": {
     "exitCode": 1,
     "report": {

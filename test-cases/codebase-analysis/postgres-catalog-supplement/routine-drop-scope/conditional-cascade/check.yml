@@ -1,0 +1,7 @@
+unanalyzable: report
+postgresCatalog:
+  schema: public
+  sqlInclude: [replay.sql]
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository

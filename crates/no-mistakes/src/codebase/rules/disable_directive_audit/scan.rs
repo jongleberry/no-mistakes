@@ -71,8 +71,7 @@ pub(super) fn scan_scopes(
                         && !scope.enabled.contains(named.rule.as_str());
                     if omitted_integration
                         || exclusions.rules.contains(named.rule.as_str())
-                        || (scope.selector_skipped.contains(named.rule.as_str())
-                            && !scope.enabled.contains(named.rule.as_str()))
+                        || scope.selector_skipped.contains(named.rule.as_str())
                     {
                         return None;
                     }

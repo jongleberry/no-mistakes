@@ -192,3 +192,28 @@ fn check_selectors_keep_trigger_only_and_optional_catalog_applications_static() 
         }])
     );
 }
+
+#[test]
+fn check_selectors_excluded_application_never_judges_its_directives() {
+    let selector = "requires:schemaCatalogPath";
+    let root = fixture_root("excluded-application");
+    let fixture = [("excluded_application", root.clone(), PathBuf::new())];
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_excluded_application_only",
+        &fixture,
+        &[],
+        &["--only", selector],
+    );
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_excluded_application_skip",
+        &fixture,
+        &[],
+        &["--skip", selector],
+    );
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_excluded_application_control",
+        &fixture,
+        &[],
+        &[],
+    );
+}

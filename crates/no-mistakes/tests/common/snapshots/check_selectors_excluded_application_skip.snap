@@ -1,0 +1,25 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "excluded_application": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "applicationIndex": 2,
+          "reason": "matched-skip",
+          "rule": "postgres-required-predicates",
+          "selector": "requires:schemaCatalogPath"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

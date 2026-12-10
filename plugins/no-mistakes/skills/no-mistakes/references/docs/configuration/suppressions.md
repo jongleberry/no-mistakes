@@ -63,9 +63,12 @@ the configured project scopes. If there are no projects, the check uses
 the existing repository source inventory.
 
 [Check selectors](../cli/check.md#selecting-rules-with---only-and---skip)
-exempt directives for skipped rule applications during a partial run. If a
-retained application covers the same file, its directives are still audited.
-An `--only` run also exempts directives for omitted queue and integration
+exempt directives for skipped rule applications during a partial run. A
+directive is judged only when every application of its rule that could cover
+the directive's file ran in the invocation; when a selector excludes any such
+application, the directive is not reported even if a retained application
+covers the same file, because the excluded application's findings are
+unknowable. An `--only` run also exempts directives for omitted queue and integration
 checks. Unknown directive IDs still get reported in declared rule scopes
 within the check’s file inventory. This includes files that a skipped
 application explicitly includes under a directory excluded by

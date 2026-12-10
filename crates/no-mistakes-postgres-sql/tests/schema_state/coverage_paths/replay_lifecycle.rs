@@ -194,3 +194,11 @@ fn postgres_replay_considers_all_view_move_sources_and_keeps_occupied_destinatio
     assert!(fallback.indexes.is_empty());
     assert!(!fallback.coverage.indexes.is_proven());
 }
+
+#[test]
+fn postgres_replay_routes_shadowed_view_moves_to_the_namespace_replay() {
+    let state = replay_review_fixture("review-dependent-fallbacks.sql");
+    let fallback = state.relation("public", "known_fallback_target").unwrap();
+    assert!(fallback.indexes.is_empty());
+    assert!(!fallback.coverage.indexes.is_proven());
+}

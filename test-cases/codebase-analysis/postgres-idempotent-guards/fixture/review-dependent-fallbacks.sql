@@ -125,3 +125,15 @@ END $$;
 SET search_path TO front, backup, public;
 ALTER MATERIALIZED VIEW multi_summary SET SCHEMA public;
 CREATE UNIQUE INDEX IF NOT EXISTS fallback_idx ON public.fallback_index_target (id);
+
+CREATE MATERIALIZED VIEW archive.known_fallback AS SELECT 1 AS id;
+CREATE MATERIALIZED VIEW backup.known_fallback AS SELECT 2 AS id;
+CREATE INDEX known_fallback_idx ON backup.known_fallback (id);
+CREATE TABLE public.known_fallback_target (id integer);
+DO $$ BEGIN
+  IF current_setting('application_name') = 'move_front' THEN
+    EXECUTE 'ALTER MATERIALIZED VIEW archive.known_fallback SET SCHEMA front';
+  END IF;
+END $$;
+ALTER MATERIALIZED VIEW known_fallback SET SCHEMA public;
+CREATE UNIQUE INDEX IF NOT EXISTS known_fallback_idx ON public.known_fallback_target (id);

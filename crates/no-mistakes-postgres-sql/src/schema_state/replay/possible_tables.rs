@@ -16,7 +16,7 @@ pub(super) fn invalidate_shadowed_target(
     event: &Kind,
     provenance: &SchemaProvenance,
 ) -> bool {
-    if matches!(event, Kind::Auxiliary(aux) if matches!(aux.as_ref(), crate::schema_state::SqlSchemaAuxiliaryEvent::DropView { conditional: false, .. }))
+    if matches!(event, Kind::Auxiliary(aux) if matches!(aux.as_ref(), crate::schema_state::SqlSchemaAuxiliaryEvent::DropView { conditional: false, .. } | crate::schema_state::SqlSchemaAuxiliaryEvent::SetViewSchema { .. }))
     {
         return false;
     }

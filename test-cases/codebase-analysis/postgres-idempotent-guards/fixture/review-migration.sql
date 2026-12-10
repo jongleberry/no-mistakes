@@ -41,3 +41,10 @@ DO $$ BEGIN
     ALTER TABLE public.missing ADD CONSTRAINT missing_reader_unique UNIQUE (reader_id);
   END IF;
 END $$;
+
+CREATE VIEW replay.readers AS SELECT 1 AS id;
+DO $$ BEGIN
+  IF to_regclass('public.readers') IS NULL THEN
+    EXECUTE 'ALTER VIEW replay.readers SET SCHEMA public';
+  END IF;
+END $$;

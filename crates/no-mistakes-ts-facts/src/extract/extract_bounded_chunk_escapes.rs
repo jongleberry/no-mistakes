@@ -28,7 +28,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             }
             origins.extend(binding.contained.iter().copied());
         } else if !matches!(expression, Expression::CallExpression(call)
-            if self.map_preserves_batch(call))
+            if self.read_only_map_result(call).is_some())
         {
             // Fall back to referenced bindings when the result is not proven fresh.
             for name in cursor_plain_references(expression, false) {

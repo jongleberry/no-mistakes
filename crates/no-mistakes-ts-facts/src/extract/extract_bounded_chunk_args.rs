@@ -57,10 +57,11 @@ impl ChunkCalls<'_, '_> {
             }
             Expression::CallExpression(call) if !call.optional => {
                 if let Expression::StaticMemberExpression(member) = &call.callee {
-                    if !member.optional
-                        && (self.is_slice(call, member) || self.map_preserves_batch(call))
-                    {
+                    if !member.optional && self.is_slice(call, member) {
                         return ChunkValue::Batch;
+                    }
+                    if let Some(value) = self.read_only_map_result(call) {
+                        return value;
                     }
                 }
             }

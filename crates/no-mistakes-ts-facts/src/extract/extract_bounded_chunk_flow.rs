@@ -45,43 +45,51 @@ impl<'a> ChunkCalls<'_, 'a> {
         }
     }
 
-    fn map_preserves_batch(&self, call: &CallExpression<'_>) -> bool {
+    fn read_only_map_result(&self, call: &CallExpression<'_>) -> Option<ChunkValue> {
         let Expression::StaticMemberExpression(member) = &call.callee else {
-            return false;
+            return None;
         };
         let [argument] = call.arguments.as_slice() else {
-            return false;
+            return None;
         };
         if call.optional || member.optional || member.property.name != "map" {
-            return false;
+            return None;
         }
-        let Some(mapper) = argument.as_expression() else {
-            return false;
-        };
+        let mapper = argument.as_expression()?;
         if !bounded_callback_hides_source(mapper) {
-            return false;
+            return None;
         }
         let params = match mapper {
             Expression::ArrowFunctionExpression(function) => &function.params,
             Expression::FunctionExpression(function) => &function.params,
-            _ => return false,
+            _ => return None,
         };
         let locals: FxHashSet<_> = params.items.iter()
             .flat_map(|param| param.pattern.get_binding_identifiers())
             .map(|identifier| identifier.name.as_str())
             .collect();
         let references = cursor_plain_references(mapper, true);
-        let varies_by_element = locals.iter().any(|name| references.contains(*name));
-        // A counter snapshot alone selects the same value on every mapper invocation.
-        let preserves_elements = references.iter().all(|name| {
+        let mut uses_counter = false;
+        for name in &references {
             let name = name.as_str();
-            locals.contains(name)
-                || self.values.get(name).map_or(
-                    name != self.counter || varies_by_element,
-                    |binding| binding.counter_snapshot && varies_by_element,
-                )
-        });
-        preserves_elements && self.argument(&member.object) == ChunkValue::Batch
+            if locals.contains(name) {
+                continue;
+            }
+            match self.values.get(name) {
+                Some(binding) if binding.counter_snapshot => uses_counter = true,
+                Some(_) => return None,
+                None => uses_counter |= name == self.counter,
+            }
+        }
+        if self.argument(&member.object) != ChunkValue::Batch {
+            return None;
+        }
+        // A counter alone repeats the same value, but reading it cannot expose the batch.
+        if uses_counter && !locals.iter().any(|name| references.contains(*name)) {
+            Some(ChunkValue::PerItem)
+        } else {
+            Some(ChunkValue::Batch)
+        }
     }
 }
 
@@ -137,7 +145,7 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
         {
             self.offsets.push(call.span.start);
         }
-        if !self.values.is_empty() && !self.map_preserves_batch(call) {
+        if !self.values.is_empty() && self.read_only_map_result(call).is_none() {
             self.invalidate_references(&call.callee, true);
             let mut escaped = FxHashSet::default();
             for argument in &call.arguments {

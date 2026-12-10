@@ -66,5 +66,6 @@ export async function controlRepeatedCounterSnapshot(ids: string[]) {
     const chunk = ids.slice(i, i + MAX_CHUNK);
     const start = i;
     await read(chunk.map(() => ids[start]));
+    await read(chunk);
   }
 }

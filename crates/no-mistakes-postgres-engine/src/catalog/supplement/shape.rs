@@ -11,6 +11,9 @@ use no_mistakes_postgres_sql::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+#[cfg(test)]
+mod tests;
+
 /// Reuse the rule-facing schema adapter, including authored index and routine
 /// definitions, with observed fields used only where replay lost evidence.
 pub fn migration_shape_projection(

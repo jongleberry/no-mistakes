@@ -114,3 +114,33 @@ fn migration_shape_distinguishes_argument_labels_from_column_reads() {
         );
     }
 }
+
+#[test]
+fn migration_shape_keeps_the_read_gap_when_a_catalog_only_confirms_view_presence() {
+    let root = fixture_root();
+    let migration = "joined-view-after-cascade.sql";
+    let source = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&source);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let schema = Some("public");
+    let replay = migration_shape_projection(&state, schema, None).unwrap();
+    assert!(replay.view_relation("joined_events").is_none());
+
+    let saved = supplement_from_file(
+        &state,
+        schema,
+        &root,
+        "joined-view-after-cascade.json",
+        &FsSources,
+    )
+    .unwrap();
+    let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
+    let view = observed.view_relation("joined_events").unwrap();
+    assert!(view.definition.is_empty());
+    assert_eq!(
+        observed.view_definition_gaps().collect::<Vec<_>>(),
+        [crate::catalog::CatalogObjectRef::View(
+            "joined_events".into()
+        )]
+    );
+}

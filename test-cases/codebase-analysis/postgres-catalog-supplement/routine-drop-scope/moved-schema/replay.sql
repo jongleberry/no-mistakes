@@ -1,0 +1,5 @@
+DROP ROUTINE IF EXISTS old_value() RESTRICT;
+CREATE SCHEMA source_app;
+CREATE SCHEMA app;
+CREATE FUNCTION source_app.f() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+ALTER FUNCTION source_app.f() SET SCHEMA app;

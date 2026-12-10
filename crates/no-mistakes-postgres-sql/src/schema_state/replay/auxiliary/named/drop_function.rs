@@ -40,7 +40,7 @@ pub(super) fn apply(
         {
             super::super::uncertain::invalidate_named_mutation(state, event, true, at);
         }
-        [] if if_exists && state.opaque_statements.is_empty() => (),
+        [] if if_exists && !state.has_relation_opacity() => (),
         _ if cascade => resolve::poison_all_defined(
             state,
             &Cat::ALL,

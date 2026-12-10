@@ -10,7 +10,17 @@ pub(super) fn apply(
     at: &SchemaProvenance,
 ) {
     if let Some(schema) = &new.schema {
-        if target.name.schema.as_ref() != Some(schema) {
+        let source_start = target
+            .name
+            .schema
+            .as_ref()
+            .and_then(|source| state.routine_schema_start.get(source))
+            .copied();
+        if let Some(source_start) = source_start {
+            if let Some(destination_start) = state.routine_schema_start.get_mut(schema) {
+                *destination_start = (*destination_start).min(source_start);
+            }
+        } else {
             state.routine_schema_start.remove(schema);
         }
     }

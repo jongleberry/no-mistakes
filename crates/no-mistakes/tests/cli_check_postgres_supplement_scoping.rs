@@ -13,6 +13,8 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope");
     let cases = [
         ("later-schema", "later-schema", "check.yml"),
+        ("moved-schema", "moved-schema", "check.yml"),
+        ("savepoint", "savepoint", "check.yml"),
         ("existing-schema", "existing-schema", "check.yml"),
         ("relation-only", "existing-schema", "relation-only.yml"),
         ("recreated-schema", "recreated-schema", "check.yml"),

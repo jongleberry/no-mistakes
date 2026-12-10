@@ -34,6 +34,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "moved-schema": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "recreated-schema": {
     "exitCode": 0,
     "report": {
@@ -56,6 +68,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": []
+    }
+  },
+  "savepoint": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP OWNED BY unrelated_owner`\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement `DROP OWNED BY legacy_owner CASCADE`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 10,
+          "message": "replay.sql: function:later_version(): function body duplicates 1 other function(s) after normalizing names and literals: surviving(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION app.later_version() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;",
+          "target": "function:later_version()"
+        },
+        {
+          "file": "replay.sql",
+          "line": 2,
+          "message": "replay.sql: function:surviving(): function body duplicates 1 other function(s) after normalizing names and literals: later_version(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION app.surviving() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;",
+          "target": "function:surviving()"
+        }
+      ],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP OWNED BY unrelated_owner`\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement `DROP OWNED BY legacy_owner CASCADE`"
+      ]
     }
   },
   "unrelated-schema": {

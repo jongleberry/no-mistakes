@@ -55,40 +55,6 @@ pub(in super::super) fn env_name(
 }
 
 impl<'a> Projector<'a, '_> {
-    pub(super) fn node_process(&mut self, expression: &Expression<'a>) -> bool {
-        if process_global(self.semantic, expression) {
-            return true;
-        }
-        let Expression::Identifier(id) = expression.get_inner_expression() else {
-            return false;
-        };
-        let Some(symbol) = self.binding_symbol(id) else {
-            return false;
-        };
-        let nodes = self.semantic.nodes();
-        let declaration = self.semantic.scoping().symbol_declaration(symbol);
-        if let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) {
-            return !import.import_kind.is_type()
-                && matches!(
-                    crate::ast::js_literal(&import.source).as_ref(),
-                    "node:process" | "process"
-                )
-                && match nodes.kind(declaration) {
-                    AstKind::ImportDefaultSpecifier(_) | AstKind::ImportNamespaceSpecifier(_) => {
-                        true
-                    }
-                    AstKind::ImportSpecifier(binding) => {
-                        !binding.import_kind.is_type()
-                            && crate::module_facts::modules::name(&binding.imported) == "default"
-                    }
-                    _ => false,
-                };
-        }
-        self.const_init(id)
-            .and_then(|init| self.global_require_source(init))
-            .is_some_and(|source| matches!(source.as_ref(), "node:process" | "process"))
-    }
-
     pub(super) fn global_require_source(
         &self,
         expression: &Expression<'a>,
@@ -96,6 +62,13 @@ impl<'a> Projector<'a, '_> {
         let Expression::CallExpression(call) = expression.get_inner_expression() else {
             return None;
         };
+        self.global_require_call_source(call)
+    }
+
+    pub(super) fn global_require_call_source(
+        &self,
+        call: &CallExpression<'a>,
+    ) -> Option<Cow<'a, str>> {
         let Expression::Identifier(loader) = call.callee.get_inner_expression() else {
             return None;
         };

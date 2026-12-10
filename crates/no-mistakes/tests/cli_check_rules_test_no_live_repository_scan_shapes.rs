@@ -83,6 +83,7 @@ fn issue_6346_owned_roots_check_json_snapshot() {
         "issue-6346-asset-anchors",
         "issue-6346-fixture-globs",
         "issue-6346-process-imports",
+        "issue-6346-replaced-cwd",
     ]
     .map(|name| {
         let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");

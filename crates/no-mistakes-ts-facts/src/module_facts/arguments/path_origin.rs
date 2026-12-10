@@ -27,6 +27,7 @@ mod origins;
 mod path_helpers;
 mod patterns;
 mod positions;
+mod process_cwd;
 mod sources;
 mod temp_factories;
 mod tmpdir;

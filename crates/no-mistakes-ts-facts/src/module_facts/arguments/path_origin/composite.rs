@@ -67,7 +67,7 @@ impl<'a> Projector<'a, '_> {
             Expression::Identifier(id) => (id.name.as_str(), None),
             Expression::StaticMemberExpression(member) => {
                 let name = member.property.name.as_str();
-                if name == "cwd" && self.node_process(&member.object) {
+                if name == "cwd" && self.node_process_cwd(&member.object) {
                     return PathOrigin::anchored(PathAnchor::Cwd);
                 }
                 (name, callee_root(&member.object))

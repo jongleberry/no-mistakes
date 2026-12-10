@@ -52,15 +52,6 @@ struct Effects {
     unchecked: Vec<u32>,
 }
 
-impl Effects {
-    fn failure_reason(&self, statement: u32, reason: &str) -> String {
-        if self.object_expansions > MAX_OBJECT_EXPANSIONS {
-            return format!("exceeded the page-object evaluation limit of {MAX_OBJECT_EXPANSIONS}");
-        }
-        format!("{reason} at the statement on line {statement}")
-    }
-}
-
 struct Frame<'a> {
     file: &'a Path,
     bindings: FxHashMap<SymbolId, Runtime<'a>>,
@@ -121,7 +112,7 @@ pub(super) fn check_file(
             }
         }
         let Some(body) = &test.body else {
-            if test.page.is_some() || test.context.is_some() {
+            if test.opaque_callback || test.page.is_some() || test.context.is_some() {
                 report_failure(
                     root,
                     session,
@@ -153,7 +144,15 @@ pub(super) fn check_file(
         if let Some(context) = test.context {
             frame.bindings.insert(context, Runtime::Context);
         }
-        if let Err((statement, reason)) = frame.run(body, &modules, &mut effects) {
+        let result = frame.run(body, &modules, &mut effects);
+        if effects.cross_file {
+            let settled = effects
+                .unchecked
+                .iter()
+                .chain(effects.pending.values().filter(|_| result.is_ok()));
+            findings.extend(settled.map(|&line| failures::unchecked_navigation(root, file, line)));
+        }
+        if let Err((statement, reason)) = result {
             report_failure(
                 root,
                 session,
@@ -165,13 +164,8 @@ pub(super) fn check_file(
             );
             continue;
         }
-        if !effects.cross_file {
-            continue;
-        }
-        findings.extend(effects.unchecked.iter().chain(effects.pending.values()).copied().map(|line| {
-            finding(root, file, line, "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.")
-        }));
-        if effects.navigates
+        if effects.cross_file
+            && effects.navigates
             && !effects.acts
             && !test.smoke
             && !test

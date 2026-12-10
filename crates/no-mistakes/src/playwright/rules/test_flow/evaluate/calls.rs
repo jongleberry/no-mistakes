@@ -49,12 +49,13 @@ impl<'a> Frame<'a> {
             Runtime::Expect if method == "soft" => {
                 return Ok(Runtime::Assertion(args.first().and_then(assertion_subject)));
             }
-            Runtime::Page(page) if method == "goto" && awaited => {
+            Runtime::Page(page) if method == "goto" => {
+                if !awaited {
+                    return Err("could not establish when the navigation promise completes");
+                }
+                let line = line.ok_or("the navigation location is unavailable")?;
                 effects.navigates = true;
-                if let Some(previous) = effects
-                    .pending
-                    .insert(page, line.ok_or("the navigation location is unavailable")?)
-                {
+                if let Some(previous) = effects.pending.insert(page, line) {
                     effects.unchecked.push(previous);
                 }
             }
@@ -106,6 +107,9 @@ fn locator_chain<'a>(receiver: &Runtime<'a>, method: &str) -> Option<Runtime<'a>
         "contentFrame" if matches!(receiver, Runtime::Locator(_)) => {
             Some(Runtime::FrameLocator(page))
         }
+        "first" | "last" | "nth" if matches!(receiver, Runtime::FrameLocator(_)) => {
+            Some(Runtime::FrameLocator(page))
+        }
         "owner" if matches!(receiver, Runtime::FrameLocator(_)) => Some(Runtime::Locator(page)),
         "describe" if matches!(receiver, Runtime::Locator(_)) => Some(Runtime::Locator(page)),
         _ if LOCATORS.contains(&method) => Some(Runtime::Locator(page)),
@@ -138,7 +142,8 @@ fn trial_action(receiver: &Runtime<'_>, method: &str, args: &[Runtime<'_>]) -> O
     };
     match args.get(options) {
         Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }) => *trial,
-        _ => Some(false),
+        Some(_) => None,
+        None => Some(false),
     }
 }
 

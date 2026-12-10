@@ -110,6 +110,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 ".no-mistakes-projects.yml",
             ),
             c(
+                "missing_test_dir",
+                "playwright-test-flow/fixture",
+                ".no-mistakes-missing-test-dir.yml",
+            ),
+            c(
                 "explicit_empty_configs",
                 "playwright-test-flow/fixture",
                 ".no-mistakes-empty-configs.yml",
@@ -118,4 +123,33 @@ fn playwright_test_flow_json_matches_snapshot() {
         &[],
         &["--include-suppressed"],
     );
+}
+
+#[test]
+fn playwright_test_flow_stderr_keeps_incomplete_diagnostics_on_one_line() {
+    let (_, root, config) = c("stderr", "playwright-test-flow/stderr", ".no-mistakes.yml");
+    for format in ["json", "github", "human", "yml", "md", "paths"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(&config)
+            .args(["--format", format])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{format}: {output:?}");
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            stderr.lines().any(|line| {
+                line.starts_with("incomplete playwright-test-flow")
+                    && line.contains(r"./missing\nfixture")
+            }),
+            "{format}: {stderr}"
+        );
+        if format == "json" {
+            let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            let message = report["incomplete"][0]["message"].as_str().unwrap();
+            assert!(message.contains("./missing\nfixture"), "{report}");
+        }
+    }
 }

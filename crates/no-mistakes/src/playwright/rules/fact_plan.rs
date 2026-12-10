@@ -95,6 +95,7 @@ pub fn fact_plan_for_consumers(
     let mut plan = PlaywrightFactPlan::default();
     plan.skip_dynamic_recovery =
         super::effort::skip_dynamic_recovery(config, consumers.graph_selectors)?;
+    let flow_scopes = super::test_flow::path_filters(root, config)?;
     let mut test_files_by_project = BTreeMap::new();
     for (settings, demands_text_imports, scan_html_ids, test_flow) in prepared {
         let playwright = playwright_config::select_loaded(
@@ -126,7 +127,7 @@ pub fn fact_plan_for_consumers(
             plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;
         }
         if test_flow {
-            super::test_flow::scope_tests(root, config, &settings, &test_files, &mut plan)?;
+            super::test_flow::scope_tests(&flow_scopes, &settings, &test_files, &mut plan);
         }
         let test_files = Arc::new(test_files);
         plan.add_test_selection(

@@ -25,6 +25,7 @@ pub(crate) struct Test {
     pub smoke: bool,
     pub smoke_suites: Vec<ImportRef>,
     pub body: Option<Vec<Statement>>,
+    pub opaque_callback: bool,
 }
 
 impl FileFacts {

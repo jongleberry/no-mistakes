@@ -5,6 +5,8 @@ use oxc_ast::ast::*;
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 
+mod registrar;
+
 pub(super) struct Syntax<'a, 'ast> {
     pub semantic: &'a Semantic<'ast>,
     pub imports: FxHashMap<SymbolId, ImportRef>,

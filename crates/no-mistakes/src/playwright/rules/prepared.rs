@@ -14,7 +14,7 @@ type SettingsForProject<'a> = dyn FnMut(Option<String>, Option<String>, &Visible
 pub struct PreparedPlaywrightRules {
     pub(super) snapshot: Arc<VisiblePathSnapshot>,
     pub(super) selections: Vec<PreparedRuleSelection>,
-    fact_plan: PlaywrightFactPlan,
+    pub(super) fact_plan: PlaywrightFactPlan,
     warnings: Vec<String>,
     failures: Vec<crate::codebase::check_outcome::CheckFailure>,
     analysis_gaps: AnalysisGaps,
@@ -81,6 +81,7 @@ pub(super) fn prepare_with_settings(
     }
     let mut failures = Vec::new();
     let mut analysis_gaps = BTreeMap::new();
+    let flow_scopes = super::test_flow::path_filters(root, config)?;
     let mut prepared_settings = Vec::new();
     let mut prepared_selections = Vec::new();
     for selection in selections {
@@ -142,8 +143,8 @@ pub(super) fn prepare_with_settings(
             &loaded_configs,
             snapshot.as_ref(),
             &mut fact_plan,
-            selection.unique_html_ids,
-            selection.selects_existing_rules(),
+            &selection,
+            &mut failures,
         );
         let (test_files, project_warnings) = match test_files {
             Ok(value) => value,
@@ -161,7 +162,7 @@ pub(super) fn prepare_with_settings(
         warnings.extend(project_warnings.iter().cloned());
         fact_plan.add_test_selection(&settings, Arc::clone(&test_files), project_warnings);
         if selection.test_flow {
-            super::test_flow::scope_tests(root, config, &settings, &test_files, &mut fact_plan)?;
+            super::test_flow::scope_tests(&flow_scopes, &settings, &test_files, &mut fact_plan);
         }
         test_files_by_project.insert(settings.project.clone(), test_files);
         prepared_selections.push(PreparedRuleSelection {
@@ -195,9 +196,8 @@ pub(super) fn prepare_with_settings(
 mod add_settings;
 mod analysis_gaps;
 use analysis_gaps::{record_config_gaps, AnalysisGaps};
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;
 use add_settings::add_settings_facts;
 mod partial;
-
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
 pub(super) use partial::PreparationOptions;

@@ -151,8 +151,11 @@ pub(super) fn print_incomplete(results: &CheckResults) {
             .map(|property| format!(" [{property}]"))
             .unwrap_or_default();
         no_mistakes::diagnostics::print_stderr(format_args!(
-            "incomplete {}{file}{property}: {}",
-            failure.consumer, failure.message
+            "incomplete {}{}{}: {}",
+            SafeText(&failure.consumer),
+            SafeText(&file),
+            SafeText(&property),
+            SafeText(&failure.message)
         ));
     }
 }

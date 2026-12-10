@@ -221,7 +221,7 @@ fn cached_malformed_test_error_is_reused_or_skipped() {
     let settings = occurrence_settings(&[], &[]);
 
     let error = prepare_test_files(
-        vec![test_file()],
+        &[test_file()],
         &settings,
         &regexes,
         PrepareTestFilesOptions {
@@ -237,7 +237,7 @@ fn cached_malformed_test_error_is_reused_or_skipped() {
     .expect("public analysis preserves cached parse error");
     assert!(error.to_string().contains("malformed.spec.ts"));
     let (prepared, _) = prepare_test_files(
-        vec![test_file()],
+        &[test_file()],
         &settings,
         &regexes,
         PrepareTestFilesOptions {
@@ -252,7 +252,7 @@ fn cached_malformed_test_error_is_reused_or_skipped() {
     .expect("optional graph analysis skips cached parse error");
     assert!(prepared.is_empty());
     let (standalone_skipped, _) = prepare_test_files(
-        vec![test_file()],
+        &[test_file()],
         &settings,
         &regexes,
         PrepareTestFilesOptions {

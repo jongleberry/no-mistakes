@@ -90,6 +90,10 @@ function subject(node, page, context) {
   if (method === "frameLocator" || (method === "contentFrame" && receiver === "locator")) {
     return "frame";
   }
+  if (receiver === "frame" && ["first", "last", "nth"].includes(method)) return "frame";
+  if (receiver === "locator" && ["and", "or"].includes(method)) {
+    return subject(node.arguments[0], page, context) === "locator" ? "locator" : null;
+  }
   if (LOCATORS.has(method)) return "locator";
   if (receiver === "frame" && method === "owner") return "locator";
   if (receiver === "locator" && method === "describe") return "locator";
@@ -178,34 +182,4 @@ function directTestFlow(node, context) {
   return { unchecked, navigates, acts };
 }
 
-function enclosingPlaywrightSuites(node, context) {
-  const ancestors = context.sourceCode.getAncestors(node);
-  return ancestors.filter((ancestor) => {
-    const registration = call(ancestor);
-    const callee = member(registration?.callee);
-    if (!callee || !ancestors.includes(registration.arguments.at(-1))) return false;
-    let describe = callee;
-    while (describe && ["only", "serial", "parallel"].includes(describe.property.name)) {
-      describe = member(describe.object);
-    }
-    return describe?.property.name === "describe" && imported(describe.object, "test", context);
-  });
-}
-
-function hasApplicableSetup(suites, context) {
-  const program = context.sourceCode.ast;
-  const bodies = [program.body, ...suites.map((suite) => suite.arguments.at(-1).body.body)];
-  return bodies.some((body) =>
-    body?.some((statement) => {
-      const registration = statement.type === "ExpressionStatement" && call(statement.expression);
-      const callee = member(registration?.callee);
-      return (
-        callee &&
-        ["beforeAll", "beforeEach"].includes(callee.property.name) &&
-        imported(callee.object, "test", context)
-      );
-    }),
-  );
-}
-
-module.exports = { directTestFlow, enclosingPlaywrightSuites, hasApplicableSetup };
+module.exports = { call, directTestFlow, imported, member };

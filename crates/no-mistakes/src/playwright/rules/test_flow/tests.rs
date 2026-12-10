@@ -29,7 +29,7 @@ fn missing_prepared_inputs_are_a_failure_in_both_check_modes() {
 }
 
 #[test]
-fn flow_builds_semantics_only_for_the_selected_spec_and_its_support() {
+fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_dependencies() {
     use crate::codebase::check_facts::{
         collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
     };
@@ -42,10 +42,10 @@ fn flow_builds_semantics_only_for_the_selected_spec_and_its_support() {
     let fixture = crate::test_support::materialize_saved_fixture(&fixture);
     let root = fixture.path().canonicalize().unwrap();
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let plan = crate::playwright::rules::prepare(&root, None, &config)
+    let prepared = crate::playwright::rules::prepare(&root, None, &config)
         .unwrap()
-        .unwrap()
-        .fact_plan();
+        .unwrap();
+    let plan = prepared.fact_plan();
     let visible = VisiblePathSnapshot::new(&root);
     let paths = visible.paths_for(&root).to_vec();
     let observer = InvocationObserver::with_progress(true, false);
@@ -83,4 +83,35 @@ fn flow_builds_semantics_only_for_the_selected_spec_and_its_support() {
         .unwrap()
         .fixture_initializers
         .is_some());
+    let crate::codebase::check_outcome::Prerequisite::Ready(settings) =
+        &prepared.selections[0].settings
+    else {
+        panic!("the saved fixture has a configured Playwright selection");
+    };
+    let (cached, _) = facts.playwright_test_selection(settings).unwrap();
+    let (for_graph, _) =
+        crate::playwright::analysis::pipeline_setup::discover_playwright_test_files(
+            &root,
+            settings,
+            Some(&facts),
+            &visible,
+        )
+        .unwrap();
+    assert!(Arc::ptr_eq(cached, &for_graph));
+}
+
+#[test]
+fn one_flow_application_shares_its_filter_across_projects() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/fixture");
+    let config = crate::config::v2::load_v2_config(
+        &root,
+        Some(&root.join(".no-mistakes-shared-filter.yml")),
+    )
+    .unwrap();
+    let scopes = super::path_filters(&root, &config).unwrap();
+    assert!(std::sync::Arc::ptr_eq(
+        &scopes[&Some("browser".to_owned())][0],
+        &scopes[&Some("other".to_owned())][0],
+    ));
 }

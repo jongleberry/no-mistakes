@@ -67,7 +67,7 @@ fn assert_missing_variant_is_an_error(facts: &CheckFactMap, path: &std::path::Pa
     let settings = occurrence_settings(&["goMissing"], &["data-missing"]);
     let regexes = compile_selector_regexes(&settings.selector_attributes, &BTreeMap::new());
     let error = prepare_test_files(
-        vec![DiscoveredTestFile {
+        &[DiscoveredTestFile {
             path: path.to_path_buf(),
             contexts: vec![TestProjectContext {
                 base_url: None,
@@ -129,7 +129,7 @@ fn prepare(
         &settings.component_selector_attributes,
     );
     prepare_test_files(
-        vec![DiscoveredTestFile {
+        &[DiscoveredTestFile {
             path: path.to_path_buf(),
             contexts: vec![TestProjectContext {
                 base_url: None,

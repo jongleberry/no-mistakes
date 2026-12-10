@@ -2,11 +2,7 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const {
-  directTestFlow,
-  enclosingPlaywrightSuites,
-  hasApplicableSetup,
-} = require("./playwright-direct-test-flow");
+const { call, directTestFlow, imported, member } = require("./playwright-direct-test-flow");
 
 const RULE_ID = "playwright-require-interaction";
 
@@ -79,4 +75,42 @@ function effectiveTag(details) {
     }
   }
   return undefined;
+}
+
+function enclosingPlaywrightSuites(node, context) {
+  const ancestors = context.sourceCode.getAncestors(node);
+  return ancestors.filter((ancestor) => {
+    const registration = call(ancestor);
+    const callee = member(registration?.callee);
+    if (!callee || !ancestors.includes(registration.arguments.at(-1))) return false;
+    let describe = callee;
+    while (describe && ["only", "serial", "parallel"].includes(describe.property.name)) {
+      describe = member(describe.object);
+    }
+    return describe?.property.name === "describe" && imported(describe.object, "test", context);
+  });
+}
+
+function hasApplicableSetup(suites, context) {
+  const program = context.sourceCode.ast;
+  const bodies = [program.body];
+  for (const suite of suites) {
+    let callback = suite.arguments.at(-1);
+    while (["TSAsExpression", "TSSatisfiesExpression", "TSTypeAssertion"].includes(callback.type)) {
+      callback = callback.expression;
+    }
+    if (callback.body?.type !== "BlockStatement") return true;
+    bodies.push(callback.body.body);
+  }
+  return bodies.some((body) =>
+    body.some((statement) => {
+      const registration = statement.type === "ExpressionStatement" && call(statement.expression);
+      const callee = member(registration?.callee);
+      return (
+        callee &&
+        ["beforeAll", "beforeEach"].includes(callee.property.name) &&
+        imported(callee.object, "test", context)
+      );
+    }),
+  );
 }

@@ -126,14 +126,14 @@ impl Collector<'_, '_> {
             expression => expression,
         };
         let (registrar, registrar_factory) = self.registrar(callee)?;
-        let (params, body) = match call
+        let callback = call
             .arguments
             .last()?
             .as_expression()?
-            .get_inner_expression()
-        {
+            .get_inner_expression();
+        let (params, body) = match callback {
             Expression::ArrowFunctionExpression(callback) => (
-                &callback.params,
+                Some(&callback.params),
                 match &callback.body {
                     ArrowFunctionBody::FunctionBody(body) => {
                         self.syntax.statements(&body.statements)
@@ -142,12 +142,16 @@ impl Collector<'_, '_> {
                 },
             ),
             Expression::FunctionExpression(callback) if !callback.generator => (
-                &callback.params,
+                Some(&callback.params),
                 self.syntax.statements(&callback.body.as_ref()?.statements),
             ),
+            Expression::Identifier(_) => (None, None),
             _ => return None,
         };
-        let pattern = params.items.first().map(|param| &param.pattern);
+        let pattern = params
+            .and_then(|params| params.items.first())
+            .map(|param| &param.pattern);
+        let opaque_callback = params.is_none();
         let (page, context) = (fixture(pattern, "page"), fixture(pattern, "context"));
         Some(Test {
             registrar,
@@ -158,6 +162,7 @@ impl Collector<'_, '_> {
             smoke: call_is_smoke(call),
             smoke_suites: self.smoke_suites.clone(),
             body,
+            opaque_callback,
         })
     }
     fn registrar(&self, callee: &Expression<'_>) -> Option<(ImportRef, bool)> {
@@ -165,6 +170,11 @@ impl Collector<'_, '_> {
             Expression::CallExpression(factory) if !factory.optional => (&factory.callee, true),
             _ => (callee, false),
         };
+        if !factory {
+            if let Some(import) = self.syntax.bound_registrar_factory(callee) {
+                return Some((import, true));
+            }
+        }
         let super::Value::Import(import) = self.syntax.value(callee)? else {
             return None;
         };

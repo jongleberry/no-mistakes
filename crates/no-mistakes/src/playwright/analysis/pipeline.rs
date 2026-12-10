@@ -101,7 +101,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     let (prepared, demand) = crate::perf_trace::trace("playwright.test_occurrences", || {
         let sources = snapshot.source_store_for(root);
         prepare_test_files(
-            test_files,
+            &test_files,
             settings,
             &selector_regexes,
             PrepareTestFilesOptions {
@@ -185,6 +185,6 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         facts,
         snapshot,
     )?;
-    analysis.coverage.warnings = matcher_warnings;
+    analysis.coverage.warnings = std::sync::Arc::unwrap_or_clone(matcher_warnings);
     Ok(analysis)
 }

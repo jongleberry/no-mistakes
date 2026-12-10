@@ -1,4 +1,7 @@
-use super::{finding, AnalysisSession, Path, RuleFinding, SourceStore, RULE_ID};
+use super::{
+    finding, AnalysisSession, Effects, Path, RuleFinding, SourceStore, MAX_OBJECT_EXPANSIONS,
+    RULE_ID,
+};
 use crate::codebase::check_outcome::CheckFailure;
 
 pub(super) fn record_failure(session: &AnalysisSession, file: &Path, line: u32, reason: &str) {
@@ -49,4 +52,17 @@ pub(super) fn report_source_failure(
         property: None,
         message: error.into(),
     });
+}
+
+pub(super) fn unchecked_navigation(root: &Path, file: &Path, line: u32) -> RuleFinding {
+    finding(root, file, line, "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.")
+}
+
+impl Effects {
+    pub(super) fn failure_reason(&self, statement: u32, reason: &str) -> String {
+        if self.object_expansions > MAX_OBJECT_EXPANSIONS {
+            return format!("exceeded the page-object evaluation limit of {MAX_OBJECT_EXPANSIONS}");
+        }
+        format!("{reason} at the statement on line {statement}")
+    }
 }

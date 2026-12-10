@@ -31,6 +31,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
     let ext_module = rules_path(RULE, "fixture", "imported-external-module");
     let ext_unawaited = rules_path(RULE, "fixture", "imported-external-unawaited");
     let same_file_ext = rules_path(RULE, "fixture", "same-file-external-fetch");
+    let flow_shapes = rules_path(RULE, "fixture", "flow-shapes");
 
     let reports = assert_saved_fixture_report(
         "postgres_held_client_imported_calls",
@@ -175,6 +176,11 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
                 same_file_ext.clone(),
                 same_file_ext.join(".no-mistakes.yml"),
             ),
+            (
+                "flow_shapes",
+                flow_shapes.clone(),
+                flow_shapes.join(".no-mistakes.yml"),
+            ),
         ],
         &[],
         &["--include-suppressed"],
@@ -191,6 +197,7 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         "bound_helper",
         "connect_release_passed_pool",
         "imported_pool_factory",
+        "same_file_helper",
     ] {
         let report = &reports[case];
         assert_eq!(report["exitCode"], 1, "{case} should report");
@@ -211,6 +218,17 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         }
     }
 
+    let flow_shapes = &reports["flow_shapes"];
+    assert_eq!(flow_shapes["exitCode"], 1);
+    assert_eq!(flow_shapes["report"]["rules"].as_array().unwrap().len(), 4);
+
+    let same_file_ext = &reports["same_file_external_fetch"];
+    assert_eq!(same_file_ext["exitCode"], 1);
+    let same_file_ext_rules = same_file_ext["report"]["rules"].as_array().unwrap();
+    assert_eq!(same_file_ext_rules.len(), 1);
+    assert_eq!(same_file_ext_rules[0]["rule"], RULE);
+    assert_eq!(same_file_ext_rules[0]["target"], "external-call");
+
     let suppressed = &reports["suppression"];
     assert_eq!(suppressed["exitCode"], 0);
     assert_eq!(suppressed["report"]["rules"], serde_json::json!([]));
@@ -221,7 +239,6 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
 
     for quiet in [
         "default_off",
-        "same_file_helper",
         "different_pool",
         "helper_uses_client",
         "after_transaction",
@@ -233,7 +250,6 @@ fn postgres_held_client_imported_calls_json_matches_snapshot() {
         "connect_release_after_finally",
         "imported_external_module_allowed",
         "imported_external_unawaited",
-        "same_file_external_fetch",
     ] {
         let report = &reports[quiet];
         assert_eq!(report["exitCode"], 0, "{quiet} should be quiet");

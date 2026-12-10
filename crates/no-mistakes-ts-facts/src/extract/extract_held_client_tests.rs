@@ -88,10 +88,31 @@ async function awaitedShapes(cond: boolean, items: any[]) {
 "#;
 
     let facts = extract_held_client(source);
-    assert_eq!(facts.checkouts.len(), 2);
     let before_offset = source.find("beforeRelease()").unwrap() as u32;
     let release_offset = source.find("await c1.release()").unwrap() as u32;
-    assert!(facts.checkouts[0].hold_end > before_offset);
-    assert!(facts.checkouts[0].hold_end <= release_offset);
+    let c1_spans: Vec<_> = facts
+        .checkouts
+        .iter()
+        .filter(|checkout| checkout.client_name == "c1")
+        .map(|checkout| (checkout.hold_start, checkout.hold_end))
+        .collect();
+    let c1 = facts
+        .checkouts
+        .iter()
+        .find(|checkout| {
+            checkout.client_name == "c1"
+                && checkout.hold_start <= before_offset
+                && checkout.hold_end > before_offset
+        })
+        .unwrap_or_else(|| panic!("c1 spans {c1_spans:?} miss {before_offset}"));
+    assert!(c1.hold_end <= release_offset, "{c1_spans:?}");
+    assert!(facts
+        .checkouts
+        .iter()
+        .any(|checkout| checkout.client_name == "c2"));
+    assert!(facts
+        .checkouts
+        .iter()
+        .all(|checkout| matches!(checkout.client_name.as_str(), "c1" | "c2" | "c3" | "c")));
     assert!(facts.awaited_calls.len() >= 10);
 }

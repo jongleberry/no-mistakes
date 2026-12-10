@@ -1,5 +1,10 @@
 use super::helpers::HelperResolver;
-use super::holds::{active_held_pools, collect_held_callbacks, collect_held_checkouts};
+use super::holds::{
+    active_client_names, active_held_pools, collect_held_callbacks, collect_held_checkouts,
+};
+use super::local_sites::{
+    direct_hit, guard_suppresses, MSG_SAME_FILE_EXTERNAL, MSG_SAME_FILE_POOL,
+};
 use super::model::{CallSite, CallTarget, FileId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
@@ -38,12 +43,18 @@ pub(super) fn collect_findings(
             if held_pools.is_empty() {
                 continue;
             }
+            if let Some((target, body)) =
+                direct_hit(project, options, pools, file_id, site, &held_pools)
+            {
+                if reported.insert((site.offset, target)) {
+                    findings.push(make_finding(&file.path, site, target, body, custom_message));
+                }
+            }
             let CallTarget::RepoCallable { callee, .. } = &site.target else {
                 continue;
             };
-            if callee.file == file_id {
-                continue;
-            }
+            let same_file = callee.file == file_id;
+            let names = active_client_names(site, &held_checkouts);
             let summary = summaries.summarize(*callee);
             let pool_reason = held_pools.iter().find_map(|&held_pool| {
                 let passes_held = summary.queried_params.iter().any(|&param_idx| {
@@ -54,15 +65,32 @@ pub(super) fn collect_findings(
                         })
                 });
                 if passes_held {
-                    Some(MSG_PASSED_POOL)
+                    Some((
+                        false,
+                        if same_file {
+                            MSG_SAME_FILE_POOL
+                        } else {
+                            MSG_PASSED_POOL
+                        },
+                    ))
                 } else if summary.queried_pools.contains(&held_pool) {
-                    Some(MSG_CLOSURE_POOL)
+                    Some((
+                        true,
+                        if same_file {
+                            MSG_SAME_FILE_POOL
+                        } else {
+                            MSG_CLOSURE_POOL
+                        },
+                    ))
                 } else {
                     None
                 }
             });
-            if let Some(body) = pool_reason {
-                if reported.insert((site.offset, TARGET_HELD_POOL_QUERY)) {
+            if let Some((closure, body)) = pool_reason {
+                let suppressed = closure
+                    && same_file
+                    && guard_suppresses(file, callee.callable_id, &names, false);
+                if !suppressed && reported.insert((site.offset, TARGET_HELD_POOL_QUERY)) {
                     findings.push(make_finding(
                         &file.path,
                         site,
@@ -72,15 +100,23 @@ pub(super) fn collect_findings(
                     ));
                 }
             }
+            let external_body = if same_file {
+                MSG_SAME_FILE_EXTERNAL
+            } else {
+                MSG_EXTERNAL_CALL
+            };
+            let suppress_external =
+                same_file && guard_suppresses(file, callee.callable_id, &names, true);
             if site.awaited
                 && summary.has_external_call
+                && !suppress_external
                 && reported.insert((site.offset, TARGET_EXTERNAL_CALL))
             {
                 findings.push(make_finding(
                     &file.path,
                     site,
                     TARGET_EXTERNAL_CALL,
-                    MSG_EXTERNAL_CALL,
+                    external_body,
                     custom_message,
                 ));
             }

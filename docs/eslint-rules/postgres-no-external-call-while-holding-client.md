@@ -7,6 +7,13 @@ A checked-out node-postgres client keeps one pooled connection until
 holds that connection for the whole round trip. Under load the pool runs out
 of connections and later checkouts wait.
 
+The rule is best effort on a single file. It reports only an awaited external
+call that sits in the same statement list as `const client = await pool.connect()`,
+before `client.release()`, with no branch, loop, `try`, or nested block between
+them. A call it cannot place on that straight line is skipped. Branches, loops,
+`try`/`finally`, and helpers belong to the Rust rule
+[`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md).
+
 ## Disallowed
 
 `fetch` while `client` is still held:
@@ -18,16 +25,14 @@ const pool = new Pool({ host: "example.invalid" });
 
 export async function publishOrder(id: string) {
   const client = await pool.connect();
-  try {
-    await client.query("select id from orders where id = $1", [id]);
-    await fetch("https://example.invalid/orders/" + id);
-  } finally {
-    client.release();
-  }
+  await fetch("https://example.invalid/orders/" + id);
+  client.release();
 }
 ```
 
-`return await fetch(...)` waits for the response before `finally` runs:
+`try`/`finally` is not straight-line, so this lint skips it. The Rust rule
+reports `return await fetch(...)` inside `try` because `finally` has not
+released the client yet:
 
 ```ts
 import { Pool } from "pg";

@@ -1,0 +1,94 @@
+use super::extract_held_client::HeldClientCheckout;
+use crate::extract::CallableId;
+
+#[derive(Clone)]
+pub(super) struct Hold {
+    pub(super) name: String,
+    pub(super) connect_call_start: u32,
+    pub(super) connect_call_end: u32,
+    pub(super) start: u32,
+    pub(super) end: u32,
+}
+
+pub(super) fn extend(active: &mut [Hold], end: u32) {
+    for hold in active {
+        hold.end = end;
+    }
+}
+
+pub(super) fn close_name(
+    active: &mut Vec<Hold>,
+    name: &str,
+    at: u32,
+    owner: Option<CallableId>,
+    out: &mut Vec<HeldClientCheckout>,
+) {
+    let mut kept = Vec::new();
+    for mut hold in active.drain(..) {
+        if hold.name == name {
+            hold.end = at;
+            emit(&hold, owner, out);
+        } else {
+            kept.push(hold);
+        }
+    }
+    *active = kept;
+}
+
+pub(super) fn flush(
+    active: &mut [Hold],
+    owner: Option<CallableId>,
+    out: &mut Vec<HeldClientCheckout>,
+) {
+    for hold in active {
+        emit(hold, owner, out);
+        hold.start = hold.end;
+    }
+}
+
+pub(super) fn clone_at(holds: &[Hold], at: u32) -> Vec<Hold> {
+    holds
+        .iter()
+        .cloned()
+        .map(|mut hold| {
+            hold.start = at;
+            hold.end = at;
+            hold
+        })
+        .collect()
+}
+
+pub(super) fn reset_at(mut holds: Vec<Hold>, at: u32) -> Vec<Hold> {
+    for hold in &mut holds {
+        hold.start = at;
+        hold.end = at;
+    }
+    holds
+}
+
+pub(super) fn union_holds(left: Vec<Hold>, right: Vec<Hold>, at: u32) -> Vec<Hold> {
+    let mut out = left;
+    for hold in right {
+        if out.iter().any(|prev| {
+            prev.name == hold.name && prev.connect_call_start == hold.connect_call_start
+        }) {
+            continue;
+        }
+        out.push(hold);
+    }
+    reset_at(out, at)
+}
+
+fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout>) {
+    if hold.end <= hold.start {
+        return;
+    }
+    out.push(HeldClientCheckout {
+        owner,
+        client_name: hold.name.clone(),
+        connect_call_start: hold.connect_call_start,
+        connect_call_end: hold.connect_call_end,
+        hold_start: hold.start,
+        hold_end: hold.end,
+    });
+}

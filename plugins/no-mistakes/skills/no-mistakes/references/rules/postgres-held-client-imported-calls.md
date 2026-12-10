@@ -2,16 +2,12 @@
 
 ## Setup
 
-Enable `postgres-held-client-imported-calls` in `check` to report imported
-repository helpers that query or connect on a held node-postgres pool inside a
-configured transaction callback. Declare transaction callbacks under
+Enable `postgres-held-client-imported-calls` in `check` to report a pool query,
+a pool checkout, an awaited external call, or a same-file or imported helper
+that does one of those, while a node-postgres client is held. The hold follows
+branches, loops, and `try`/`finally`. Declare transaction callbacks under
 `transactionHelpers` (`module`, `export`, `poolArgument`, `callbackArgument`)
 and optional `extraModules`.
-
-Reports calls to helpers in other repository modules that query or connect on
-a node-postgres `Pool` or perform an awaited external call while a client from
-a pool is already held inside a configured transaction callback or a
-straight-line `pool.connect()` / `client.release()` checkout.
 
 This rule is off by default.
 
@@ -31,22 +27,18 @@ The single-file ESLint rules
 `postgres-no-pool-query-while-holding-client`
 and
 `postgres-no-external-call-while-holding-client`
-catch same-file queries and external calls without parsing across imports.
-Enable `postgres-held-client-imported-calls` in `no-mistakes check` to catch
-cross-module chains where an imported helper queries the held pool (through a
-parameter or a closed-over module pool binding) or performs an external call.
+report only a straight-line checkout in one statement list. Enable
+`postgres-held-client-imported-calls` in `no-mistakes check` for branches, loops,
+`try`/`finally`, same-file helpers, and cross-module helpers.
 
 ## What it catches
 
-While inside either:
-
-- the inline callback of a configured `transactionHelpers` entry, or
-- a straight-line `const client = await pool.connect()` checkout released by
-  `try { ... } finally { client.release(); }` or a top-level `client.release()`
-  statement in the same statement list,
-
-the rule reports a call whose resolved callee lives in another repository module
-when:
+While a client from a pool may still be checked out — inside a configured
+`transactionHelpers` callback, or after `const client = await pool.connect()`
+until every path has released that client — the rule reports a direct
+`pool.query` or `pool.connect` on that pool, an awaited direct external call,
+and a same-file or imported helper that does one of those. It also reports a
+call whose resolved callee is a repository function when:
 
 - **Held pool query (`target: "held-pool-query"`)**:
   - The call passes the held pool to a parameter on which the helper (directly
@@ -67,17 +59,25 @@ Pool identity tracks `const p = new Pool(...)` bindings where `Pool` comes from
 factory functions (including across imports and re-exports) that return
 `new Pool(...)` (distinct pool per call site) or a closed-over module pool.
 
+A same-file helper that releases the closed-over client on every path before
+its pool or `fetch` call is not reported. Passing the held pool into a parameter
+the helper queries is still reported. The hold follows `if`/`else` (a client
+stays held when any path skips `release()`), loops (a `while` that might not
+run keeps the hold), and `try`/`finally` (`finally` release ends the hold after
+the `try` body). A `switch` that can fall through is skipped.
+
 ## What stays quiet
 
-- Callees defined in the same file (owned by the single-file ESLint rules).
 - Callees in external packages, unresolved calls, dynamic or computed callees,
-  and ambiguous call targets (no `unanalyzable` noise).
+  and ambiguous call targets (no `unanalyzable` noise). A direct `pool.query`
+  or awaited `fetch` on a resolved held pool is still reported.
+- A same-file helper that releases the closed-over client on every path before
+  the pool query or external call.
 - Helpers given a different pool (including a separate `createPool()` call) or
   closing over a different pool.
 - Helpers given the transaction callback's client parameter (`tx`).
 - Calls after the transaction callback finishes or after `client.release()`.
-- Non-straight-line `pool.connect()` checkouts (for example conditional release,
-  release in a loop, or missing release).
+- A `switch` whose cases can fall through.
 - Calls to imported external helpers that are not awaited (for example `notify(id)` without
   `await`).
 - External modules listed in `allowModules` (as well as `pg` and
@@ -227,8 +227,8 @@ rules:
   (for example `"@example/tx"`) or a repository-relative file path (for example
   `"src/tx.ts"`), resolved through the import graph and re-exports.
   `callbackArgument` and `poolArgument` are distinct zero-based argument
-  positions. Straight-line `pool.connect()` / `client.release()` checkouts are
-  tracked even when `transactionHelpers` is empty.
+  positions. `pool.connect()` / `client.release()` checkouts are tracked across
+  branches, loops, and `try`/`finally` even when `transactionHelpers` is empty.
 - `extraModules` (default `[]`): additional module specifiers whose `Pool`
   export counts like `"pg"`. Modules listed here (and `"pg"`) are never treated
   as external modules.
@@ -245,9 +245,9 @@ Unknown option keys, empty `module`/`export`/`extraModules`/`externalModules`/
 
 ## Fix
 
-Pass the held transaction client (`tx`) into the imported helper so it runs on
-the already checked-out connection, or move the helper call (especially awaited
-external calls) outside the transaction callback or after `client.release()`.
+Pass the held transaction client (`tx`) into the helper so it runs on the
+already checked-out connection, or move the pool query or external call outside
+the transaction or after `client.release()`.
 
 ## Suppression
 
@@ -274,7 +274,9 @@ summaries are computed once bottom-up and memoized across the request.
 
 ## Related rules
 
-  covers same-file pool queries and checkouts in ESLint.
-  covers same-file awaited external calls while holding a client in ESLint.
+- `postgres-no-pool-query-while-holding-client` reports a straight-line pool
+  query or checkout in one ESLint file.
+- `postgres-no-external-call-while-holding-client` reports a straight-line
+  awaited external call in one ESLint file.
 - [`queue-no-enqueue-in-transaction`](queue-no-enqueue-in-transaction.md)
   rejects durable queue publishes inside a transaction callback.

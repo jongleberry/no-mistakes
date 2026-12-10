@@ -8,10 +8,13 @@ asks the pool for a second connection. When every connection is already checked
 out, each holder waits for a connection another holder will not return, and the
 pool deadlocks. Run the query on the client that is already held.
 
-The rule is best effort on a single file and does not parse across imports. It
-reports only constructs it can prove in this file and silently skips imports or
-dynamic forms it cannot judge; cross-file analysis belongs in the Rust `check`
-(tracked in #5862).
+The rule is best effort on a single file. It reports a straight-line checkout
+only: `const client = await pool.connect()` and then `pool.query`, `pool.connect`,
+or a configured checkout helper on that same pool, in the same statement list,
+with no branch, loop, `try`, or nested block between them. `client.release()`
+in that list drops the hold. Anything else is skipped silently. Branches, loops,
+`try`/`finally`, helpers, and cross-file calls belong to the Rust rule
+[`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md).
 
 ## Disallowed
 
@@ -22,17 +25,14 @@ const pool = new Pool({ host: "example.invalid" });
 
 export async function loadOrder(id: string) {
   const client = await pool.connect();
-  try {
-    return await pool.query("select id from orders where id = $1", [id]);
-  } finally {
-    client.release();
-  }
+  await pool.query("select id from orders where id = $1", [id]);
+  client.release();
 }
 ```
 
-A same-file helper that reaches `query` or `connect` on the pool is the same
-checkout. A configured transaction helper holds the client for its callback, so
-passing the pool into that helper reports:
+A configured checkout helper called with the held pool in that same list reports
+the same way. A transaction-helper callback is not straight-line, so this lint
+does not report it:
 
 ```ts
 import { Pool } from "pg";
@@ -62,11 +62,8 @@ const pool = new Pool({ host: "example.invalid" });
 
 export async function loadOrder(id: string) {
   const client = await pool.connect();
-  try {
-    return await loadHeldLines(pool, id);
-  } finally {
-    client.release();
-  }
+  await loadHeldLines(pool, id);
+  client.release();
 }
 ```
 

@@ -209,7 +209,7 @@ optional `unanalyzable` (`report`, `advise`, or `ignore`).
 
 Configured [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
 runs through asynchronous `check({ root, config })` and `analyzeProject()` check
-reports using the same `RuleFinding` (`target: "held-pool-query"`) as CLI
+reports using the same `RuleFinding` (`target: "held-pool-query"` or `"external-call"`) as CLI
 `check`. The exported `PostgresHeldClientImportedCallsOptions` and
 `PostgresHeldClientImportedCallsTransactionHelper` describe its YAML rule
 options.

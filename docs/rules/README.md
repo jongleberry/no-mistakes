@@ -199,7 +199,7 @@ and `--skip group:<name>` selectors (see [`check`](../cli/check.md#selecting-rul
 | [`postgres-redundant-index`](postgres-redundant-index.md)                         | Flag btree indexes whose keys are a strict prefix of another live index.    |
 | [`postgres-no-generated-column-writes`](postgres-no-generated-column-writes.md) | Ban DML writes to PostgreSQL generated columns.                               |
 | [`postgres-grouping-not-aggregation`](postgres-grouping-not-aggregation.md) | Advise on grouping used for deduplication or existence when catalog-backed proof is available. |
-| [`postgres-held-client-imported-calls`](postgres-held-client-imported-calls.md) | Report imported helpers that query or connect on a held node-postgres pool inside a transaction callback. |
+| [`postgres-held-client-imported-calls`](postgres-held-client-imported-calls.md) | Report pool queries and external calls while a node-postgres client is held, including branches, loops, try/finally, and helpers. |
 | [`postgres-json-relation-ids`](postgres-json-relation-ids.md) | Advise when JSON identifier keys lack a same-row foreign key or unique fingerprints stand in for relational keys. |
 | [`postgres-no-offset`](postgres-no-offset.md)                                 | Ban SQL OFFSET in executed PostgreSQL queries.                                  |
 | [`postgres-no-duplicate-keyed-lookups`](postgres-no-duplicate-keyed-lookups.md) | Flag repeated joins or scalar subqueries looking up the same relation and key. |

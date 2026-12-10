@@ -89,14 +89,16 @@ be added with `extraModules`.
 See [options and examples](../../docs/eslint-rules/postgres-pool-requires-error-listener.md).
 
 `postgres-no-external-call-while-holding-client` is an opt-in rule that rejects
-an awaited call outside Postgres, such as `fetch`, a queue, or Redis, while a
-pooled client is still held. It judges one file: an imported helper stays quiet
+a straight-line awaited call outside Postgres, such as `fetch`, a queue, or
+Redis, while a pooled client is still held. A branch, loop, `try`/`finally`,
+or helper is skipped. It judges one file: an imported helper stays quiet
 unless that helper's module is external or `externalModules` names it.
 See [options and examples](../../docs/eslint-rules/postgres-no-external-call-while-holding-client.md).
 
 `postgres-no-pool-query-while-holding-client` is an opt-in rule that rejects
-`pool.query` and `pool.connect` while a client from that same pool is still
-held. It judges one file: an imported helper stays quiet unless `checkoutHelpers`
+a straight-line `pool.query` or `pool.connect` while a client from that same
+pool is still held. A branch, loop, `try`/`finally`, or helper is skipped.
+It judges one file: an imported helper stays quiet unless `checkoutHelpers`
 or `poolFactories` names it.
 See [options and examples](../../docs/eslint-rules/postgres-no-pool-query-while-holding-client.md).
 

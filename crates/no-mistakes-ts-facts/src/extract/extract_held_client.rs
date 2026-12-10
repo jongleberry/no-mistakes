@@ -1,22 +1,32 @@
-use super::extract_held_client_helpers::{
-    awaited_connect_span, collect_awaited_calls, find_straight_line_release,
-};
+use super::extract_held_client_closure::record_closure_guards;
+use super::extract_held_client_flow::cover_statements;
+use super::extract_held_client_helpers::collect_awaited_calls;
 use super::ImportCollector;
 use crate::extract::CallableId;
 use crate::fx::{FxHashMap, FxHashSet};
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    AwaitExpression, BindingPattern, Expression, Statement, VariableDeclarationKind,
-};
+use oxc_ast::ast::{AwaitExpression, BindingPattern, Expression, Statement};
 
-/// Straight-line `const client = await <pool>.connect()` ... `client.release()` hold span.
+/// Span where `client_name` from `await <pool>.connect()` may still be checked out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldClientCheckout {
     pub owner: Option<CallableId>,
+    pub client_name: String,
     pub connect_call_start: u32,
     pub connect_call_end: u32,
     pub hold_start: u32,
     pub hold_end: u32,
+}
+
+/// Same-file helper that releases a closed-over binding before a later checkout or external call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HeldClosureGuard {
+    pub owner: CallableId,
+    pub name: String,
+    /// Every path releases `name` before `.query` / `.connect` on another receiver.
+    pub releases_before_pool: bool,
+    /// Every path releases `name` before `fetch` or another non-pool call.
+    pub releases_before_external: bool,
 }
 
 /// Opt-in facts collected for cross-module PostgreSQL held-client analysis.
@@ -28,8 +38,10 @@ pub struct HeldClientFacts {
     pub binding_constructs: FxHashMap<(usize, String), (u32, u32)>,
     /// Links a callable to `(new_expr.span.start, new_expr.span.end)` for `return new ...(...)`.
     pub return_constructs: FxHashMap<CallableId, Vec<(u32, u32)>>,
-    /// Straight-line `pool.connect()` / `client.release()` hold regions.
+    /// `pool.connect()` / `client.release()` regions, including branch and loop interiors.
     pub checkouts: Vec<HeldClientCheckout>,
+    /// Helpers that release a closed-over client before a pool or external call.
+    pub closure_guards: Vec<HeldClosureGuard>,
     /// Spans `(start, end)` of call expressions directly awaited (including `Promise.all([...])`).
     pub awaited_calls: FxHashSet<(u32, u32)>,
 }
@@ -90,45 +102,26 @@ impl ImportCollector {
         if !self.value_flow.held_client.enabled {
             return;
         }
-        let owner = self.current_function_id();
-        for (idx, stmt) in statements.iter().enumerate() {
-            let Statement::VariableDeclaration(decl) = stmt else {
-                continue;
-            };
-            if !matches!(
-                decl.kind,
-                VariableDeclarationKind::Const
-                    | VariableDeclarationKind::Using
-                    | VariableDeclarationKind::AwaitUsing
-            ) {
-                continue;
-            }
-            for declarator in &decl.declarations {
-                let BindingPattern::BindingIdentifier(ident) = &declarator.id else {
-                    continue;
-                };
-                let Some(init) = &declarator.init else {
-                    continue;
-                };
-                let Some((connect_call_start, connect_call_end)) = awaited_connect_span(init)
-                else {
-                    continue;
-                };
-                if let Some(hold_end) =
-                    find_straight_line_release(&statements[idx + 1..], ident.name.as_str())
-                {
-                    self.value_flow
-                        .held_client
-                        .checkouts
-                        .push(HeldClientCheckout {
-                            owner,
-                            connect_call_start,
-                            connect_call_end,
-                            hold_start: declarator.span.end,
-                            hold_end,
-                        });
-                }
+        let key = statements.as_ptr() as usize;
+        if !self.held_client_covered.insert(key) {
+            return;
+        }
+        if let Some(owner) = self.current_function_id() {
+            if self.held_client_guarded.insert(owner) {
+                record_closure_guards(
+                    statements,
+                    owner,
+                    &mut self.value_flow.held_client.closure_guards,
+                );
             }
         }
+        let owner = self.current_function_id();
+        cover_statements(
+            statements,
+            owner,
+            &mut Vec::new(),
+            &mut self.value_flow.held_client.checkouts,
+            &mut self.held_client_covered,
+        );
     }
 }

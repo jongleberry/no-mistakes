@@ -1,7 +1,6 @@
 use crate::fx::FxHashSet;
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, Statement, TryStatement};
-use oxc_span::GetSpan;
+use oxc_ast::ast::{CallExpression, Expression};
 
 pub(super) fn awaited_connect_span(init: &Expression<'_>) -> Option<(u32, u32)> {
     let Expression::AwaitExpression(await_expr) = unwrap_ts_wrappers(init) else {
@@ -20,65 +19,6 @@ pub(super) fn awaited_connect_span(init: &Expression<'_>) -> Option<(u32, u32)> 
         return None;
     }
     Some((call.span.start, call.span.end))
-}
-
-pub(super) fn find_straight_line_release(rest: &[Statement<'_>], client_name: &str) -> Option<u32> {
-    for stmt in rest {
-        if let Statement::TryStatement(try_stmt) = stmt {
-            if let Some(release_start) = finalizer_release_offset(try_stmt, client_name) {
-                return Some(release_start);
-            }
-        }
-        if is_release_stmt(stmt, client_name) {
-            return Some(stmt.span().start);
-        }
-        if matches!(
-            stmt,
-            Statement::ReturnStatement(_)
-                | Statement::ThrowStatement(_)
-                | Statement::BreakStatement(_)
-                | Statement::ContinueStatement(_)
-        ) {
-            return None;
-        }
-    }
-    None
-}
-
-fn finalizer_release_offset(try_stmt: &TryStatement<'_>, client_name: &str) -> Option<u32> {
-    try_stmt.finalizer.as_ref()?.body.iter().find_map(|s| {
-        if is_release_stmt(s, client_name) {
-            Some(s.span().start)
-        } else {
-            None
-        }
-    })
-}
-
-fn is_release_stmt(stmt: &Statement<'_>, client_name: &str) -> bool {
-    let Statement::ExpressionStatement(expr_stmt) = stmt else {
-        return false;
-    };
-    let expr = match unwrap_ts_wrappers(&expr_stmt.expression) {
-        Expression::AwaitExpression(await_expr) => unwrap_ts_wrappers(&await_expr.argument),
-        other => other,
-    };
-    let Expression::CallExpression(call) = expr else {
-        return false;
-    };
-    if call.optional {
-        return false;
-    }
-    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-        return false;
-    };
-    if member.optional || member.property.name != "release" {
-        return false;
-    }
-    matches!(
-        unwrap_ts_wrappers(&member.object),
-        Expression::Identifier(id) if id.name == client_name
-    )
 }
 
 pub(super) fn collect_awaited_calls(

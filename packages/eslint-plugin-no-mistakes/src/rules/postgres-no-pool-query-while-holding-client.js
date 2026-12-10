@@ -3,8 +3,7 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { heldClientEnv } = require("./postgres-held-client-env");
-const { analyzeHeldClients } = require("./postgres-held-client-flow");
-const { judgePoolCall } = require("./postgres-held-client-pool");
+const { straightHits } = require("./postgres-held-client-straight");
 
 const RULE_ID = "postgres-no-pool-query-while-holding-client";
 
@@ -38,16 +37,10 @@ module.exports = rule(
     const env = heldClientEnv(context.options?.[0] ?? {});
     return {
       Program(node) {
-        const hits = new Map();
-        analyzeHeldClients(node, context, env, (call, held) => {
-          judgePoolCall(call, held, context, env, (site, hit) => {
-            if (suppressed(site) || hits.has(site)) return;
-            hits.set(site, hit);
-          });
-        });
-        for (const [site, hit] of hits) {
+        for (const hit of straightHits(node, env, false)) {
+          if (suppressed(hit.node)) continue;
           context.report({
-            node: site,
+            node: hit.node,
             messageId: "poolCheckout",
             data: { client: hit.client || "client" },
           });

@@ -152,6 +152,10 @@
     "kind": "pure"
   },
   {
+    "doc": "docs/rules/forbidden-calls.md",
+    "kind": "pure"
+  },
+  {
     "doc": "docs/rules/forbidden-dependencies.md",
     "kind": "pure"
   },

@@ -540,7 +540,7 @@ An analyzer name inside a quoted assignment value leaves that string unmatched.
 flag such as `pnpm --reporter silent`, and `yarn --cwd <dir>`.
 The default list is empty.
 
-Some rules, including `forbidden-calls`, may be
+Some rules, including [`forbidden-calls`](../../rules/forbidden-calls.md), may be
 applied repeatedly. Give overlapping applications names so findings identify the
 policy boundary that produced them.
 

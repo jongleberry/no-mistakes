@@ -6,8 +6,8 @@ use oxc_ast::ast::*;
 impl<'a> Projector<'a, '_> {
     pub(super) fn template(&mut self, template: &TemplateLiteral<'a>, depth: usize) -> PathOrigin {
         if !template.expressions.is_empty() {
-            if let Some(path) = self.static_template_path(template, depth) {
-                return path;
+            if let Some(text) = self.folded_template_path(template, depth) {
+                return PathOrigin::literal(&text);
             }
         }
         let mut acc: Option<PathOrigin> = None;
@@ -34,11 +34,11 @@ impl<'a> Projector<'a, '_> {
         path.with_value_kind(PathValueKind::Scalar)
     }
 
-    fn static_template_path(
+    fn folded_template_path(
         &mut self,
         template: &TemplateLiteral<'a>,
         depth: usize,
-    ) -> Option<PathOrigin> {
+    ) -> Option<String> {
         let mut combined = String::new();
         for (index, quasi) in template.quasis.iter().enumerate() {
             quasi.value.cooked?;
@@ -55,7 +55,7 @@ impl<'a> Projector<'a, '_> {
                 return None;
             }
         }
-        Some(PathOrigin::literal(&combined))
+        Some(combined)
     }
 
     pub(super) fn call(&mut self, call: &CallExpression<'a>, depth: usize) -> PathOrigin {
@@ -106,6 +106,11 @@ impl<'a> Projector<'a, '_> {
                         .parent(native && matches!(callee, Expression::Identifier(_)))
                         .with_value_kind(kind)
                 } else {
+                    if self.exact_url_conversion(call, name, inner) {
+                        origin.resolve_relative_base();
+                    } else {
+                        origin.mark_inexact();
+                    }
                     origin.with_value_kind(kind)
                 }
             }
@@ -118,8 +123,34 @@ impl<'a> Projector<'a, '_> {
 
     fn dirname_has_lexical_dot(&mut self, inner: &Expression<'a>, depth: usize) -> bool {
         // Node removes the final lexical component before normalizing the path.
-        matches!(self.value(inner, depth + 1), ArgumentValue::Scalar(serde_json::Value::String(path))
-            if matches!(path.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next(), Some("." | "..")))
+        self.path_text(inner, depth + 1).is_some_and(|path| {
+            matches!(
+                path.trim_end_matches(['/', '\\'])
+                    .rsplit(['/', '\\'])
+                    .next(),
+                Some("." | "..")
+            )
+        })
+    }
+
+    pub(super) fn path_text(
+        &mut self,
+        expression: &Expression<'a>,
+        depth: usize,
+    ) -> Option<String> {
+        if depth >= 16 {
+            return None;
+        }
+        match expression.get_inner_expression() {
+            Expression::TemplateLiteral(template) => self.folded_template_path(template, depth),
+            Expression::Identifier(id) => self
+                .const_init(id)
+                .and_then(|init| self.path_text(init, depth + 1)),
+            _ => match self.value(expression, depth) {
+                ArgumentValue::Scalar(serde_json::Value::String(path)) => Some(path),
+                _ => None,
+            },
+        }
     }
 }
 

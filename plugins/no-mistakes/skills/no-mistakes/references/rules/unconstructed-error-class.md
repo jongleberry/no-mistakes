@@ -189,7 +189,7 @@ When a non-test source file fails to parse or read, the rule stops with an error
 naming that file (and how many others failed too). A construction in a file the
 rule cannot see would go unnoticed, so reporting a class as unconstructed would
 risk a false finding. This differs on purpose from
-`forbidden-calls`, which
+[`forbidden-calls`](forbidden-calls.md#unknown-calls-and-suppression), which
 ignores unrelated files that fail to parse: a file it cannot read can only hide a
 finding there, never add one.
 
@@ -547,7 +547,7 @@ Reflection and some alias forms can still hide a dead class.
 
 [`unique-exports`](unique-exports.md) keeps public export names unambiguous;
 `unconstructed-error-class` covers exported names that can never be produced.
-`forbidden-calls` uses the same call graph to ban
+[`forbidden-calls`](forbidden-calls.md) uses the same call graph to ban
 invocations rather than require them.
 
 Large branching receiver-provider histories can exceed the per-file value-flow

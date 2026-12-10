@@ -159,7 +159,7 @@ tests:
 ```
 
 These policies are also used by `vitest-project-mapping` when that rule sets
-`explicitProjectsOnly: true`, and by `forbidden-calls`
+`explicitProjectsOnly: true`, and by [`forbidden-calls`](../../rules/forbidden-calls.md)
 Vitest and Playwright roots (`vitest: true`, `playwright: true`, and named
 project lists).
 

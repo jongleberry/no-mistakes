@@ -92,9 +92,17 @@ fn glob_target(target: KnownCallTargetRef<'_>) -> bool {
     };
     let module = specifier.strip_prefix("node:").unwrap_or(specifier);
     let path = export_path.strip_prefix("default.").unwrap_or(export_path);
-    let path = path.strip_prefix("promises.").unwrap_or(path);
     GLOB_MODULES.contains(&module)
-        || FS_MODULES.contains(&module) && matches!(path, "glob" | "globSync")
+        || fs_enumerator_name(module, path).is_some_and(|name| matches!(name, "glob" | "globSync"))
+}
+
+fn fs_enumerator_name<'a>(module: &str, path: &'a str) -> Option<&'a str> {
+    if !FS_MODULES.contains(&module) {
+        return None;
+    }
+    let promises = module == "fs/promises" || path.starts_with("promises.");
+    let name = path.strip_prefix("promises.").unwrap_or(path);
+    (FS_ENUMERATORS.contains(&name) && (!promises || !name.ends_with("Sync"))).then_some(name)
 }
 
 /// A mocked method name that enumerates, so forwarding it is a pass-through.
@@ -111,8 +119,7 @@ pub(super) fn enumerates(specifier: &str, export_path: &str, extra: &[Enumerator
     let path = export_path.strip_prefix("default.").unwrap_or(export_path);
     let terminal = path.rsplit('.').next().unwrap_or(path);
     let builtin = if FS_MODULES.contains(&module) {
-        let name = path.strip_prefix("promises.").unwrap_or(path);
-        FS_ENUMERATORS.contains(&name)
+        fs_enumerator_name(module, path).is_some()
     } else {
         GLOB_MODULES.contains(&module) && !GLOB_PURE.contains(&terminal)
     };

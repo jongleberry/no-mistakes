@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import nativePath from "node:path";
 import { dirname, join } from "node:path/posix";
-import { fileURLToPath, URL as NodeURL } from "node:url";
+import { fileURLToPath, pathToFileURL, URL as NodeURL } from "node:url";
 import { test } from "vitest";
 import { readCurrentFileParent } from "../assets/migrations/local/commonjs-file.cjs";
 import { readReassignedFileParent } from "../assets/migrations/local/mutable-commonjs-file.cjs";
@@ -108,4 +108,35 @@ test("an unchanged CommonJS filename resolves to the asset directory", () => {
 
 test("a replaced CommonJS filename retains the scan diagnostic", () => {
   readReassignedFileParent();
+});
+
+test("a local realpath lookalike can return a live directory", () => {
+  const realpathSync = (_file: string) => "src";
+  readdirSync(realpathSync("assets/migrations"));
+});
+
+test("native URL conversion preserves the proven file URL", () => {
+  readdirSync(fileURLToPath(new URL("../assets/migrations", import.meta.url)));
+});
+
+test("native URL round trips preserve the working-directory base", () => {
+  readdirSync(fileURLToPath(pathToFileURL("assets/migrations")));
+});
+
+test("dirname of a folded template removes the dot before joining", () => {
+  readdirSync(nativePath.join(nativePath.dirname(`${"src"}/.`), "assets/migrations"));
+});
+
+test("an empty constant does not make an absolute join relative", () => {
+  const prefix = "";
+  readdirSync(nativePath.join(prefix, "/assets/migrations"));
+});
+
+test("a dot constant keeps the joined path relative", () => {
+  const prefix = ".";
+  readdirSync(nativePath.join(prefix, "/assets/migrations"));
+});
+
+test("a truncated fixture prefix cannot establish containment", () => {
+  readdirSync(nativePath.normalize("fixtures/a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../../src"));
 });

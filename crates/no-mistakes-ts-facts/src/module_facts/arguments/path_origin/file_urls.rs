@@ -44,6 +44,36 @@ impl<'a> Projector<'a, '_> {
                 && matches!(crate::ast::js_literal(&import.source).as_ref(), "node:url" | "url"))
     }
 
+    pub(super) fn exact_url_conversion(
+        &self,
+        call: &CallExpression<'a>,
+        name: &str,
+        input: &Expression<'a>,
+    ) -> bool {
+        if !self.named_url_conversion(call, name) {
+            return false;
+        }
+        match name {
+            "pathToFileURL" => true,
+            "fileURLToPath" => match input.get_inner_expression() {
+                Expression::NewExpression(url) => self.node_url_constructor(&url.callee),
+                Expression::CallExpression(call) => {
+                    self.named_url_conversion(call, "pathToFileURL")
+                }
+                other => meta_property(other, "url"),
+            },
+            // Resolving symlinks can change the root even for a genuine Node binding.
+            _ => false,
+        }
+    }
+
+    fn named_url_conversion(&self, call: &CallExpression<'a>, name: &str) -> bool {
+        matches!(name, "pathToFileURL" | "fileURLToPath")
+            && call.arguments.len() == 1
+            && matches!(call.callee.get_inner_expression(), Expression::Identifier(id)
+                if self.binding_symbol(id).is_some_and(|symbol| self.node_url_import(symbol, name)))
+    }
+
     pub(super) fn module_file_reference(
         &mut self,
         expression: &Expression<'a>,
@@ -65,8 +95,7 @@ impl<'a> Projector<'a, '_> {
                 let [arg] = call.arguments.as_slice() else {
                     return false;
                 };
-                matches!(call.callee.get_inner_expression(), Expression::Identifier(id)
-                    if self.binding_symbol(id).is_some_and(|symbol| self.node_url_import(symbol, "fileURLToPath")))
+                self.named_url_conversion(call, "fileURLToPath")
                     && arg
                         .as_expression()
                         .is_some_and(|arg| meta_property(arg, "url"))

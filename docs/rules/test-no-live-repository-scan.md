@@ -956,7 +956,12 @@ rules:
 A literal path at or under a declared root is allowed. Matching uses whole
 path segments, so `assets/migrations-src` and the parent `assets` still report,
 as does a path with a dynamic component or unproven boundaries from string
-interpolation. A glob needs statically known pattern components. The proof accepts wildcard syntax such as `assets/migrations/*`
+interpolation. A path conversion can prove containment when its Node binding
+and input are known. Filesystem canonicalization can follow a symlink outside
+the declared tree, so the input path alone cannot prove containment. An
+absolute pattern returned by Node `resolve`
+uses the resolution base even when the glob supplies a separate `cwd`.
+A glob needs statically known pattern components. The proof accepts wildcard syntax such as `assets/migrations/*`
 and keeps a diagnostic for parent traversal, braces, or character classes.
 Set `root` relative to the invocation root using segments other than `..`,
 and give a `reason` that identifies the shipped input. Delete the entry to

@@ -77,6 +77,15 @@ impl PathOrigin {
         self
     }
 
+    pub(super) fn resolve_relative_base(&mut self) {
+        if self.anchor == PathAnchor::Relative {
+            self.anchor = PathAnchor::Cwd;
+        }
+        for atom in &mut self.alternatives {
+            atom.resolve_relative_base();
+        }
+    }
+
     pub(super) fn resolve_append(self, tail: Self) -> Self {
         if self.alternatives.is_empty() && tail.alternatives.is_empty() {
             return if tail.anchor == PathAnchor::Relative {

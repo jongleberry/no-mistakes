@@ -1,6 +1,6 @@
 import fastGlob from "fast-glob";
 import { globSync, readdirSync } from "node:fs";
-import { join, normalize } from "node:path";
+import { join, normalize, resolve } from "node:path";
 import defaultPath from "node:path";
 import * as path from "node:path";
 import { test } from "vitest";
@@ -116,4 +116,12 @@ test("trusted normalization can remove a parent step before glob matching", () =
 
 test("a parent remaining after normalization still prevents containment", () => {
   normalizedClimbingGlobFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
+});
+
+test("an absolute resolved pattern can ignore a declared asset cwd", () => {
+  globSync(resolve("docs/*.md"), { cwd: "assets/migrations" });
+});
+
+test("an absolute resolved asset pattern stays within its declaration", () => {
+  globSync(resolve("assets/migrations/*.sql"), { cwd: "src" });
 });

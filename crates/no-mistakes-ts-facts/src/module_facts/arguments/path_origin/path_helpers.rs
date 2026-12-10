@@ -1,5 +1,5 @@
 //! Binding identity for Node path helpers whose component boundaries are trusted.
-use super::{PathOrigin, PathValueKind, Projector};
+use super::{PathAnchor, PathOrigin, PathValueKind, Projector};
 use crate::module_facts::modules::name as export_name;
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::SymbolId;
@@ -28,16 +28,20 @@ impl<'a> Projector<'a, '_> {
             let argument = argument
                 .as_expression()
                 .map(Expression::get_inner_expression);
+            let part = argument.map_or_else(PathOrigin::unknown, |e| self.origin(e, depth + 1));
             // An empty first argument does not make a later absolute component relative.
             if native
                 && name == "join"
                 && acc.is_none()
                 && index + 1 < arguments.len()
-                && matches!(argument, Some(Expression::StringLiteral(text)) if text.value.is_empty())
+                && part.anchor == PathAnchor::Relative
+                && part.segments.is_empty()
+                && argument
+                    .and_then(|arg| self.path_text(arg, depth + 1))
+                    .is_some_and(|text| text.is_empty())
             {
                 continue;
             }
-            let part = argument.map_or_else(PathOrigin::unknown, |e| self.origin(e, depth + 1));
             acc = Some(acc.take().map_or(part.clone(), |prefix| {
                 if name == "resolve" {
                     prefix.resolve_append(part)
@@ -51,6 +55,8 @@ impl<'a> Projector<'a, '_> {
             path.mark_inexact();
         } else if name == "normalize" {
             path.normalize_glob_evidence();
+        } else if name == "resolve" {
+            path.resolve_relative_base();
         }
         path.with_value_kind(PathValueKind::Scalar)
     }

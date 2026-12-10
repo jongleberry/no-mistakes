@@ -98,8 +98,10 @@ pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Ve
         }
         return Verdict::Allowed;
     }
-    if origin
-        .segments
+    // A dynamic projection can retain a fixture prefix while omitting a later parent step.
+    if !origin.dynamic
+        && origin
+            .segments
         .iter()
         .any(|segment| fixture_dirs.contains(&segment.as_str()))
     {

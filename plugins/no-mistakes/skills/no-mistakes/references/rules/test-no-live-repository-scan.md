@@ -958,7 +958,12 @@ rules:
 A literal path at or under a declared root is allowed. Matching uses whole
 path segments, so `assets/migrations-src` and the parent `assets` still report,
 as does a path with a dynamic component or unproven boundaries from string
-interpolation. A glob needs statically known pattern components. The proof accepts wildcard syntax such as `assets/migrations/*`
+interpolation. A path conversion can prove containment when its Node binding
+and input are known. Filesystem canonicalization can follow a symlink outside
+the declared tree, so the input path alone cannot prove containment. An
+absolute pattern returned by Node `resolve`
+uses the resolution base even when the glob supplies a separate `cwd`.
+A glob needs statically known pattern components. The proof accepts wildcard syntax such as `assets/migrations/*`
 and keeps a diagnostic for parent traversal, braces, or character classes.
 Set `root` relative to the invocation root using segments other than `..`,
 and give a `reason` that identifies the shipped input. Delete the entry to
@@ -1118,7 +1123,7 @@ rules:
           args: [check]
 ```
 
-- `roots` uses the `forbidden-calls` root selectors
+- `roots` uses the [`forbidden-calls` root selectors](forbidden-calls.md#options-and-roots)
   (`vitest`, `glob`, `file`, `module`, `function`). Default: `[{ vitest: true }]`,
   which uses discovered Vitest configs; `tests.vitest` configuration is optional.
 - `excludeRoots` removes matching files from the root set, as in `forbidden-calls`.
@@ -1283,7 +1288,7 @@ unresolved roots are reported, and they are never omitted.
 
 ## Related rules
 
-- `forbidden-calls` bans a configured call from the same
+- [`forbidden-calls`](forbidden-calls.md) bans a configured call from the same
   roots; this rule adds path provenance so bounded fixture I/O stays allowed.
 - [`test-no-unmocked-dynamic-imports`](test-no-unmocked-dynamic-imports.md) and
   `integration-test-no-mocks` also select test

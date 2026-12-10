@@ -25,6 +25,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function healthy() { return 1; }",
           "target": "healthy"
+        },
+        {
+          "file": "unrelated.ts",
+          "line": 1,
+          "message": "directive for `coverage-producer-assertion-owner` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file coverage-producer-assertion-owner: stale suppression control",
+          "target": "coverage-producer-assertion-owner"
         }
       ],
       "warnings": []

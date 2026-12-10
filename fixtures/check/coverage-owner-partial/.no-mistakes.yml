@@ -5,7 +5,7 @@ rules:
     scope: repository
     options:
       producers:
-        - {file: sibling.ts, symbol: sibling}
+        - {file: barrel.ts, symbol: sibling}
         - {file: producer.ts, symbol: produce}
       assertions: [{module: 'node:assert', export: strictEqual}]
       unanalyzable: ignore

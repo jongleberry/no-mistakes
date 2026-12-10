@@ -66,7 +66,7 @@ pub(super) fn assert_policies(
             ] {
                 let mut configured = config.clone();
                 configured.unanalyzable = Some(policy);
-                let error = check(root, &configured, &graph, &failed, sources)
+                let error = check(root, &configured, &graph, &failed, sources, None)
                     .err()
                     .expect("failed source must remain an error");
                 let input = error

@@ -75,7 +75,11 @@ pub(super) fn create_index(
                 && index.access_method.eq_ignore_ascii_case("btree"),
         })
         .collect();
-    let propagate = rel.kind == SchemaRelationKind::PartitionedTable && !index.only;
+    let partitioned = rel.kind == SchemaRelationKind::PartitionedTable;
+    let propagate = partitioned && !index.only;
+    if partitioned || rel.indexes.contains_key(&name) {
+        state.attachment_coverage = None;
+    }
     rel.indexes.insert(
         name.clone(),
         SchemaIndex {

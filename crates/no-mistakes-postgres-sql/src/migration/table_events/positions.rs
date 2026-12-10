@@ -6,6 +6,7 @@ use std::ops::Range;
 mod coordinates;
 mod do_scope;
 mod foreign;
+mod procedural;
 use coordinates::{object_name, word, OrderIndex};
 use foreign::ForeignEvents;
 
@@ -41,10 +42,10 @@ impl Positions {
             positions.record(&code, &[ordinal]);
             positions.3.insert_statement(ordinal, &code);
             if code.first().is_some_and(|token| word(token, "DO")) {
-                positions.record_do_block(&code, ordinal);
+                positions.record_do_block(&code, ordinal, !procedural_body);
             }
         }
-        positions.4.retain_top_level(&tokens);
+        positions.4.retain_top_level(&tokens, &positions.3);
         positions
     }
 
@@ -98,7 +99,7 @@ impl Positions {
         facts
             .table_events
             .sort_by(|l, r| l.source_order().cmp(r.source_order()));
-        facts.schema_events.extend(self.4.events.iter().cloned());
+        self.4.project(facts);
         facts.schema_events.sort_by(|l, r| {
             l.source_order
                 .cmp(&r.source_order)

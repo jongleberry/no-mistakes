@@ -98,6 +98,7 @@ fn kind_and_parts(
 
 mod policy;
 pub(super) use policy::record as record_new;
+pub(super) use policy::statement_start as procedural_statement_start;
 pub use policy::{SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
 
 pub(crate) fn policy_facts_with_locations(

@@ -1,3 +1,5 @@
+use super::coordinates::{body_position, OrderIndex};
+use crate::migration::dynamic::execution::ExecutionState;
 use crate::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
@@ -5,7 +7,7 @@ use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(super) struct ForeignEvents {
-    pub(super) events: Vec<SqlSchemaEvent>,
+    events: Vec<(SqlSchemaEvent, ExecutionState)>,
 }
 
 impl ForeignEvents {
@@ -16,11 +18,30 @@ impl ForeignEvents {
         procedural_body: bool,
     ) {
         if !procedural_body {
-            self.events.extend(event(statement, ordinal));
+            self.record_change(statement, ExecutionState::Definite, || {
+                let start = statement[0].span.start;
+                (vec![ordinal], (start.line as usize, start.column as usize))
+            });
         }
     }
 
-    pub(super) fn retain_top_level(&mut self, tokens: &[TokenWithSpan]) {
+    pub(super) fn record_body(
+        &mut self,
+        code: &[&TokenWithSpan],
+        order: &[usize],
+        body: &TokenWithSpan,
+        prefix_len: usize,
+        execution: ExecutionState,
+    ) {
+        if let Some(start) = crate::migration::statements::procedural_statement_start(code, true) {
+            let statement = &code[start..];
+            self.record_change(statement, execution, || {
+                (order.to_vec(), body_position(body, prefix_len, statement))
+            });
+        }
+    }
+
+    pub(super) fn retain_top_level(&mut self, tokens: &[TokenWithSpan], positions: &OrderIndex) {
         if self.events.is_empty() {
             return;
         }
@@ -43,20 +64,52 @@ impl ForeignEvents {
             }
             cursor = chunk.next;
         }
-        self.events
-            .retain(|event| starts.contains(&(event.line, event.position_column)));
+        self.events.retain(|(event, _)| {
+            positions
+                .get(&event.source_order[..1])
+                .is_some_and(|start| starts.contains(start))
+        });
     }
-}
 
-// sqlparser has no AST for these server and foreign-data-wrapper changes.
-fn event(statement: &[&TokenWithSpan], ordinal: usize) -> Option<SqlSchemaEvent> {
-    let start = statement.first()?.span.start;
-    let change = crate::parse::foreign_server_schema_change(statement)?;
-    let mut event = SqlSchemaEvent::at(
-        start.line.max(1) as usize,
-        vec![ordinal],
-        SqlSchemaEventKind::ForeignServer(change),
-    );
-    event.position_column = start.column.max(1) as usize;
-    Some(event)
+    pub(super) fn project(&self, facts: &mut crate::SqlSchemaFileFacts) {
+        let mut body_positions = BTreeSet::new();
+        for (event, execution) in &self.events {
+            if event.source_order.len() > 1 {
+                body_positions.insert((event.line, event.position_column));
+            }
+            if *execution != ExecutionState::Unreachable {
+                facts.schema_events.push(event.clone());
+            }
+        }
+        // Recovery may preserve an unsupported leaf as a diagnostic. Its
+        // position identifies the command already handled by the DO scope.
+        for failure in &mut facts.unanalyzable_statements {
+            if body_positions.contains(&(failure.line, failure.column)) {
+                failure.schema_unanalyzable = false;
+            }
+        }
+    }
+
+    // sqlparser has no AST for these server and foreign-data-wrapper changes.
+    fn record_change(
+        &mut self,
+        statement: &[&TokenWithSpan],
+        execution: ExecutionState,
+        location: impl FnOnce() -> (Vec<usize>, (usize, usize)),
+    ) {
+        let Some(change) = crate::parse::foreign_server_schema_change(statement) else {
+            return;
+        };
+        let (order, (line, column)) = location();
+        let mut event = SqlSchemaEvent::at(
+            line,
+            order,
+            SqlSchemaEventKind::ForeignServer {
+                change,
+                conditional: execution == ExecutionState::Conditional,
+            },
+        );
+        event.position_column = column;
+        self.events.push((event, execution));
+    }
 }

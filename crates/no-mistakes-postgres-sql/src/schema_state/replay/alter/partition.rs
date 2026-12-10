@@ -6,6 +6,7 @@ use crate::schema_state::{
 mod attach_columns;
 mod foreign_keys;
 mod index_attach;
+pub(in crate::schema_state) use index_attach::AttachmentCoverage;
 mod indexes;
 pub(in crate::schema_state::replay) use foreign_keys::{
     copy_foreign_keys, invalidate_partition_foreign_keys, propagate_foreign_key,

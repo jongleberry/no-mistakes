@@ -108,9 +108,8 @@ fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
     let mut sole_leaf_children = BTreeMap::new();
     for table in snapshot.tables.values() {
         if let Some(parent) = &table.partition_of {
-            let is_leaf = !table
-                .relation_kind
-                .eq_ignore_ascii_case("partitioned table");
+            let is_leaf = table.relation_kind.eq_ignore_ascii_case("table")
+                && table.physical_partition.is_none();
             sole_leaf_children
                 .entry(identity(parent))
                 .and_modify(|sole_leaf| *sole_leaf = false)

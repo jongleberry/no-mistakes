@@ -214,6 +214,67 @@ fn foreign_partition_preserves_the_parents_key_and_detects_stale_catalog_keys() 
 }
 
 #[test]
+fn legacy_default_branch_with_a_partition_key_is_ineligible_for_the_exemption() {
+    let result = supplement_from_file(
+        &SchemaState::default(),
+        None,
+        &fixture_root(),
+        "default-only-retained-branch.json",
+        &FsSources,
+    )
+    .unwrap();
+    let catalog = result.project(CatalogTreatment::Database).unwrap();
+    let key = catalog
+        .table("events")
+        .unwrap()
+        .partition_key
+        .as_ref()
+        .unwrap();
+    assert_eq!(key.default_only, Some(true));
+    assert_eq!(key.default_leaf_only, Some(false));
+}
+
+#[test]
+fn foreign_partition_survives_a_cascade_on_its_reused_servers_old_wrapper() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "server-reuse.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    for (table, partition) in [("events", "events_archive"), ("audit", "audit_archive")] {
+        assert!(state.relation("public", partition).is_some(), "{partition}");
+        let key = catalog
+            .table(table)
+            .unwrap()
+            .partition_key
+            .as_ref()
+            .unwrap();
+        assert_eq!(key.default_leaf_only, Some(false), "{table}");
+    }
+}
+
+#[test]
+fn foreign_partition_replay_tracks_do_renames_cascades_and_uncertainty() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "do-server-changes.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let archive = state.relation("public", "events_archive").unwrap();
+    assert!(
+        archive.coverage.partitions.is_proven(),
+        "{:?}",
+        archive.coverage.partitions
+    );
+    for table in ["retired_remote", "retired_other"] {
+        assert!(state
+            .dropped_tables
+            .contains_key(&("public".into(), table.into())));
+    }
+    let uncertain = state.relation("public", "uncertain_remote").unwrap();
+    assert!(!uncertain.coverage.partitions.is_proven());
+}
+
+#[test]
 fn valid_only_indexes_are_reused_after_foreign_partitions_are_added() {
     let root = fixture_root().join("foreign-partition");
     let name = "index-reuse.sql";

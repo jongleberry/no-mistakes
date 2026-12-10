@@ -17,6 +17,7 @@ mod names;
 mod resolve;
 mod scope;
 mod steps;
+pub(super) use alter::AttachmentCoverage;
 use steps::Step;
 
 pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState {
@@ -67,7 +68,10 @@ fn replay_file(
         }
         match step {
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
-            Step::Unanalyzable(stmt) => resolve::apply_unanalyzable(state, file, stmt),
+            Step::Unanalyzable(stmt) => {
+                state.attachment_coverage = None;
+                resolve::apply_unanalyzable(state, file, stmt);
+            }
         }
     }
     pending.flush(state, file);
@@ -85,6 +89,11 @@ fn apply_event<'a>(
     event: &'a SqlSchemaEvent,
 ) {
     use super::events::SqlSchemaEventKind as Kind;
+    // Explicit attachments update coverage in place. CREATE INDEX separately
+    // invalidates it if the new index can change partition attachments.
+    if !matches!(event.kind, Kind::AttachIndex(_) | Kind::CreateIndex(_)) {
+        state.attachment_coverage = None;
+    }
     let provenance = SchemaProvenance::new(file, event.line);
     if !ctx.uncertain_temp_names.is_empty() {
         steps::invalidate_uncertain_temp_shadow(state, ctx, &event.kind, &provenance);

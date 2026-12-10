@@ -13,5 +13,6 @@ pub enum SqlSchemaForeignServerChange {
     Drop {
         names: Vec<String>,
         wrappers: bool,
+        cascade: bool,
     },
 }

@@ -72,6 +72,7 @@ pub(super) fn init_state(
 }
 
 pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
+    state.attachment_coverage = None;
     state
         .relations
         .retain(|(schema, _), relation| !relation.temporary && schema != "pg_temp");

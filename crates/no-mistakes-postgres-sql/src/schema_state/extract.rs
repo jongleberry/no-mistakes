@@ -99,7 +99,10 @@ fn record_inner(
                 out.push(SqlSchemaEvent::at(
                     line,
                     source_order,
-                    SqlSchemaEventKind::ForeignServer(change),
+                    SqlSchemaEventKind::ForeignServer {
+                        change,
+                        conditional: false,
+                    },
                 ));
             }
         }

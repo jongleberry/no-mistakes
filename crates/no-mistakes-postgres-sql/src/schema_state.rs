@@ -49,6 +49,10 @@ pub struct SchemaState {
     pub relations: BTreeMap<(String, String), SchemaRelation>,
     #[serde(skip)]
     foreign_servers: BTreeMap<String, String>,
+    #[serde(skip)]
+    foreign_servers_uncertain: bool,
+    #[serde(skip)]
+    attachment_coverage: Option<replay::AttachmentCoverage>,
     /// Persistent tables proven removed, with their last drop location.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub dropped_tables: BTreeMap<(String, String), SchemaProvenance>,

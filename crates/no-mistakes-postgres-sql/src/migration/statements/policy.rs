@@ -125,7 +125,10 @@ fn extension_version(statement: &[&TokenWithSpan]) -> Option<SqlPolicyClauseUse>
     })
 }
 
-fn statement_start(code: &[&TokenWithSpan], procedural: bool) -> Option<usize> {
+pub(in crate::migration) fn statement_start(
+    code: &[&TokenWithSpan],
+    procedural: bool,
+) -> Option<usize> {
     let first = *code.first()?;
     if !procedural
         && !["BEGIN", "IF", "ELSIF", "ELSE"]

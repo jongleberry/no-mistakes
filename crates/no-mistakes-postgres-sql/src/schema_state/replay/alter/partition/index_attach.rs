@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 mod coverage;
 pub(super) use coverage::incomplete_indexes;
+pub(in crate::schema_state) use coverage::AttachmentCoverage;
 
 pub(in crate::schema_state::replay) fn attach_index(
     state: &mut SchemaState,
@@ -51,8 +52,11 @@ pub(in crate::schema_state::replay) fn attach_index(
                 .is_none_or(|current| current == &link)
             && (!parent_is_constraint_backed || index.constraint_backed)
         {
+            let newly_attached = index.partition_of.is_none();
             index.partition_of = Some(link.clone());
-            coverage::remember_valid_attachments(state, link);
+            let local = relation.kind != crate::schema_state::SchemaRelationKind::ForeignTable;
+            let child_index = (child.0, child.1, attach.partition.name.clone());
+            coverage::remember_valid_attachments(state, child_index, link, newly_attached, local);
             return;
         }
         relation.mark_unknown(

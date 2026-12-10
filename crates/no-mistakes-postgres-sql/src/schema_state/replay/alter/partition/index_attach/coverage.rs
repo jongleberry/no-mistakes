@@ -1,107 +1,163 @@
 use crate::schema_state::{SchemaRelationKind, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(in crate::schema_state::replay::alter::partition) fn incomplete_indexes(
-    state: &SchemaState,
-) -> Vec<(String, String, String)> {
-    let mut partition_counts = BTreeMap::new();
-    let mut foreign_counts = BTreeMap::new();
-    let mut attachment_counts = BTreeMap::new();
-    for relation in state.relations.values() {
-        if let Some(parent) = &relation.partition_of {
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
+
+type RelationKey = (String, String);
+pub(super) type IndexKey = (String, String, String);
+
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(in crate::schema_state) struct AttachmentCoverage {
+    partitions: BTreeMap<RelationKey, (usize, usize)>,
+    attachments: BTreeMap<IndexKey, usize>,
+    incomplete_children: BTreeMap<IndexKey, usize>,
+    incomplete: BTreeSet<IndexKey>,
+}
+
+impl AttachmentCoverage {
+    fn collect(state: &SchemaState, mut on_incomplete: impl FnMut(&IndexKey)) -> Self {
+        #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+        tests::SCANS.set(tests::SCANS.get() + 1);
+        let mut coverage = Self::default();
+        for relation in state.relations.values() {
+            let Some(parent) = &relation.partition_of else {
+                continue;
+            };
+            let counts = coverage.partitions.entry(parent.clone()).or_default();
             if relation.kind == SchemaRelationKind::ForeignTable {
-                *foreign_counts.entry(parent.clone()).or_insert(0usize) += 1;
+                counts.1 += 1;
                 continue;
             }
-            *partition_counts.entry(parent.clone()).or_insert(0usize) += 1;
-            for index in relation.indexes.values() {
-                if let Some(link) = &index.partition_of {
-                    if link.0 == parent.0 && link.1 == parent.1 {
-                        *attachment_counts.entry(link.clone()).or_insert(0usize) += 1;
-                    }
+            counts.0 += 1;
+            for link in relation
+                .indexes
+                .values()
+                .filter_map(|index| index.partition_of.as_ref())
+            {
+                if link.0 == parent.0 && link.1 == parent.1 {
+                    *coverage.attachments.entry(link.clone()).or_default() += 1;
                 }
             }
         }
-    }
-    let mut pending: Vec<_> = state
-        .relations
-        .iter()
-        .filter(|(_, relation)| relation.kind == SchemaRelationKind::PartitionedTable)
-        .flat_map(|(key, relation)| {
-            let required = partition_counts.get(key).copied().unwrap_or(0);
-            let foreign = foreign_counts.get(key).copied().unwrap_or(0);
-            let attachment_counts = &attachment_counts;
-            relation.indexes.iter().filter_map(move |(name, index)| {
-                // Recursive creation skips foreign leaves. Explicit attachment still
-                // checks every direct partition when validating an ONLY index.
-                let required = if index.needs_explicit_validation {
-                    required + foreign
-                } else {
-                    required
-                };
-                let candidate = (key.0.clone(), key.1.clone(), name.clone());
-                (attachment_counts.get(&candidate).copied().unwrap_or(0) != required)
-                    .then_some(candidate)
-            })
-        })
-        .collect();
-    let mut visited = BTreeSet::new();
-    let mut incomplete = Vec::new();
-    while let Some((schema, table, name)) = pending.pop() {
-        if !visited.insert((schema.clone(), table.clone(), name.clone())) {
-            continue;
+        let mut pending = Vec::new();
+        for (owner, relation) in &state.relations {
+            if relation.kind != SchemaRelationKind::PartitionedTable {
+                continue;
+            }
+            for (name, index) in &relation.indexes {
+                let key = (owner.0.clone(), owner.1.clone(), name.clone());
+                if coverage.missing_attachments(owner, &key, index.needs_explicit_validation) {
+                    pending.push(key);
+                }
+            }
         }
-        let Some(index) = state
-            .relations
-            .get(&(schema.clone(), table.clone()))
-            .and_then(|relation| relation.indexes.get(&name))
-        else {
-            continue;
-        };
-        pending.extend(index.partition_of.iter().cloned());
-        incomplete.push((schema, table, name));
+        while let Some(key) = pending.pop() {
+            let Some(index) = state
+                .relations
+                .get(&(key.0.clone(), key.1.clone()))
+                .and_then(|relation| relation.indexes.get(&key.2))
+            else {
+                continue;
+            };
+            if coverage.incomplete.insert(key.clone()) {
+                on_incomplete(&key);
+                if let Some(parent) = &index.partition_of {
+                    *coverage
+                        .incomplete_children
+                        .entry(parent.clone())
+                        .or_default() += 1;
+                    pending.push(parent.clone());
+                }
+            }
+        }
+        coverage
     }
+
+    fn missing_attachments(&self, owner: &RelationKey, index: &IndexKey, explicit: bool) -> bool {
+        let (local, foreign) = self.partitions.get(owner).copied().unwrap_or_default();
+        // Recursive creation skips foreign leaves. ON ONLY validation counts them.
+        let required = local + if explicit { foreign } else { 0 };
+        self.attachments.get(index).copied().unwrap_or_default() != required
+    }
+
+    fn add_attachment(&mut self, child: &IndexKey, parent: &IndexKey, count_attachment: bool) {
+        if count_attachment {
+            *self.attachments.entry(parent.clone()).or_default() += 1;
+        }
+        if self.incomplete.contains(child) {
+            *self.incomplete_children.entry(parent.clone()).or_default() += 1;
+        }
+    }
+
+    fn refresh_ancestors(&mut self, state: &mut SchemaState, mut key: IndexKey) {
+        let mut visited = BTreeSet::new();
+        while visited.insert(key.clone()) {
+            let owner = (key.0.clone(), key.1.clone());
+            let Some(relation) = state.relations.get_mut(&owner) else {
+                break;
+            };
+            let partitioned = relation.kind == SchemaRelationKind::PartitionedTable;
+            let Some(index) = relation.indexes.get_mut(&key.2) else {
+                break;
+            };
+            let incomplete = self
+                .incomplete_children
+                .get(&key)
+                .copied()
+                .unwrap_or_default()
+                > 0
+                || partitioned
+                    && self.missing_attachments(&owner, &key, index.needs_explicit_validation);
+            if !incomplete {
+                index.needs_explicit_validation = false;
+            }
+            let changed = if incomplete {
+                self.incomplete.insert(key)
+            } else {
+                self.incomplete.remove(&key)
+            };
+            let Some(parent) = &index.partition_of else {
+                break;
+            };
+            if changed {
+                let count = self.incomplete_children.entry(parent.clone()).or_default();
+                if incomplete {
+                    *count += 1;
+                } else {
+                    *count -= 1;
+                }
+            }
+            key = parent.clone();
+        }
+    }
+}
+
+pub(in crate::schema_state::replay::alter::partition) fn incomplete_indexes(
+    state: &SchemaState,
+) -> Vec<IndexKey> {
+    let mut incomplete = Vec::new();
+    AttachmentCoverage::collect(state, |key| incomplete.push(key.clone()));
     incomplete
 }
 
-// Explicit attachment can validate its parent and already-attached ancestors.
-// Once valid, adding a foreign partition cannot invalidate those indexes.
+// Retain validation after an explicit attachment completes an index. A later
+// foreign partition does not invalidate an index PostgreSQL already validated.
 pub(super) fn remember_valid_attachments(
     state: &mut SchemaState,
-    mut key: (String, String, String),
+    child: IndexKey,
+    parent: IndexKey,
+    newly_attached: bool,
+    local: bool,
 ) {
-    let mut incomplete = None;
-    let mut visited = BTreeSet::new();
-    while visited.insert(key.clone()) {
-        let (schema, table, name) = &key;
-        let relation = (schema.clone(), table.clone());
-        let Some(index) = state
-            .relations
-            .get(&relation)
-            .and_then(|relation| relation.indexes.get(name))
-        else {
-            break;
-        };
-        let parent = index.partition_of.clone();
-        if index.needs_explicit_validation {
-            if incomplete
-                .get_or_insert_with(|| incomplete_indexes(state))
-                .contains(&key)
-            {
-                break;
-            }
-            state
-                .relations
-                .get_mut(&relation)
-                .expect("index owner")
-                .indexes
-                .get_mut(name)
-                .expect("existing index")
-                .needs_explicit_validation = false;
+    let mut coverage = if let Some(mut coverage) = state.attachment_coverage.take() {
+        if newly_attached {
+            coverage.add_attachment(&child, &parent, local);
         }
-        let Some(parent) = parent else {
-            break;
-        };
-        key = parent;
-    }
+        coverage
+    } else {
+        AttachmentCoverage::collect(state, |_| {})
+    };
+    coverage.refresh_ancestors(state, parent);
+    state.attachment_coverage = Some(coverage);
 }

@@ -10,6 +10,7 @@ mod index_constraints;
 pub(super) mod inherited_additions;
 pub(super) use index_constraints::rename as rename_index;
 pub(super) mod partition;
+pub(in crate::schema_state) use partition::AttachmentCoverage;
 
 type RelationKey = (String, String);
 

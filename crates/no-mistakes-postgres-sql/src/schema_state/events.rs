@@ -63,7 +63,10 @@ pub enum SqlSchemaEventKind {
         rename_target: Option<String>,
     },
     CreateTable(SqlSchemaCreateTable),
-    ForeignServer(SqlSchemaForeignServerChange),
+    ForeignServer {
+        change: SqlSchemaForeignServerChange,
+        conditional: bool,
+    },
     AlterTable {
         table: SqlQualifiedName,
         if_exists: bool,

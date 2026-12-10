@@ -39,10 +39,15 @@ pub(crate) fn schema_change(statement: &[&TokenWithSpan]) -> Option<Change> {
         while cursor.comma() {
             names.push(identifier(&mut cursor)?);
         }
-        if !cursor.word("CASCADE") {
-            return None;
+        let cascade = cursor.word("CASCADE");
+        if !cascade {
+            cursor.word("RESTRICT");
         }
-        Change::Drop { names, wrappers }
+        Change::Drop {
+            names,
+            wrappers,
+            cascade,
+        }
     };
     (cursor.at == tokens.len()).then_some(change)
 }

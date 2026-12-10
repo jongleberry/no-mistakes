@@ -135,7 +135,7 @@ fn migration_diagnostics_escape_ci_delimiters_in_cli_output() {
                 *json.as_ref().unwrap()
             ),
             _ => assert!(
-                stdout.contains(r"report\u{3a}:marker\u{23}#[draft"),
+                stdout.contains(r"report\\u{3a}\:marker\\u{23}\#\[draft"),
                 "{stdout}"
             ),
         }

@@ -214,7 +214,10 @@ fn lexical_name_tables_use_borrowed_probes() {
         include_str!("../edge_calls/alias_liveness.rs"),
         include_str!("../edge_calls/class_resolution.rs"),
         include_str!("../edge_calls/liveness.rs"),
-        include_str!("../edge_import_reachability_traversal.rs"),
+        concat!(
+            include_str!("../edge_import_reachability_traversal.rs"),
+            include_str!("../edge_import_reachability_scopes.rs")
+        ),
     ] {
         assert!(probes.contains("scoped_name("));
         assert!(!probes.contains(".get(&("));

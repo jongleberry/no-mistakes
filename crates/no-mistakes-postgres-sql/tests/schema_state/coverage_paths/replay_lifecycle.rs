@@ -202,3 +202,12 @@ fn postgres_replay_routes_shadowed_view_moves_to_the_namespace_replay() {
     assert!(fallback.indexes.is_empty());
     assert!(!fallback.coverage.indexes.is_proven());
 }
+
+#[test]
+fn postgres_replay_moves_possible_materialized_views_past_retained_plain_views() {
+    let state = replay_review_fixture("review-view-kind-shadow.sql");
+    let events = state.relation("public", "events").unwrap();
+    assert!(events.indexes.is_empty());
+    assert!(!events.coverage.indexes.is_proven());
+    assert!(state.relation("public", "unrelated").unwrap().indexes["unrelated_idx"].proven);
+}

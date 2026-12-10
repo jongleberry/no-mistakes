@@ -28,10 +28,11 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
     let candidates: Vec<_> = super::super::super::possible_tables::bindings(state, name)
         .into_iter()
         .filter(|key| {
-            state.relations.get(key).map_or_else(
-                || state.possible_tables.contains_key(key),
-                |relation| relation.kind == kind,
-            )
+            state.possible_tables.contains_key(key)
+                || state
+                    .relations
+                    .get(key)
+                    .is_some_and(|relation| relation.kind == kind)
         })
         .collect();
     if candidates.is_empty() {
@@ -47,8 +48,16 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
     }
     if let [source] = candidates.as_slice() {
         if !conditional
-            && state.relations.contains_key(source)
+            && !state.possible_tables.contains_key(source)
+            && state.relations.get(source).is_some_and(|relation| {
+                relation.kind == kind
+                    && relation
+                        .view
+                        .as_ref()
+                        .is_some_and(|view| view.has_proven_presence())
+            })
             && !state.relations.contains_key(&destination)
+            && !super::super::super::names::possibly_occupied(state, schema, &name.name)
         {
             let mut relation = state.relations.remove(source).expect("resolved view");
             relation.schema.clone_from(schema);
@@ -89,7 +98,11 @@ fn record_destination(
             .get(source)
             .cloned()
             .unwrap_or_default();
-        if let Some(relation) = state.relations.get(source) {
+        if let Some(relation) = state
+            .relations
+            .get(source)
+            .filter(|relation| relation.kind == view_kind(true))
+        {
             indexes.names.extend(relation.indexes.keys().cloned());
             indexes.incomplete |= !relation.coverage.indexes.is_proven()
                 || relation.indexes.values().any(|index| index.name_uncertain);

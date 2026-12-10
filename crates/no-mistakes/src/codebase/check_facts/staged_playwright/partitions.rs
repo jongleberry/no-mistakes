@@ -22,7 +22,11 @@ impl FilePartitions {
     ) -> Self {
         let scoped: BTreeSet<_> = files.iter().cloned().collect();
         let graph: BTreeSet<_> = graph_files.iter().cloned().collect();
-        let tests: BTreeSet<_> = playwright.paths().cloned().collect();
+        let tests: BTreeSet<_> = playwright
+            .paths()
+            .chain(playwright.flow_tests())
+            .cloned()
+            .collect();
         let sources: BTreeSet<_> = playwright.source_files().iter().cloned().collect();
         let configs: BTreeSet<_> = playwright.config_files().iter().cloned().collect();
         let source_only: BTreeSet<_> = sources.difference(&tests).cloned().collect();

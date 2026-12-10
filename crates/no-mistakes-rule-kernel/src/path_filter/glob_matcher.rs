@@ -1,5 +1,6 @@
 use anyhow::Result;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
@@ -68,7 +69,7 @@ impl GlobMatcher {
 
 #[derive(Debug, Default)]
 struct DirectoryPatterns {
-    prefixes: Vec<PathBuf>,
+    prefixes: Vec<(PathBuf, String)>,
     subtrees: Vec<PathBuf>,
 }
 
@@ -78,10 +79,14 @@ impl DirectoryPatterns {
         for pattern in patterns {
             let pattern = pattern.trim_start_matches("./");
             if let Some((literal, _)) = split_at_metacharacter(pattern) {
-                let parent = literal.rsplit_once('/').map_or("", |(parent, _)| parent);
-                result.prefixes.push(PathBuf::from(parent));
+                let (parent, partial) = literal.rsplit_once('/').unwrap_or(("", literal));
+                result
+                    .prefixes
+                    .push((PathBuf::from(parent), partial.to_owned()));
             } else {
-                result.prefixes.push(PathBuf::from(pattern));
+                result
+                    .prefixes
+                    .push((PathBuf::from(pattern), String::new()));
             }
             if pattern == "**" {
                 result.subtrees.push(PathBuf::new());
@@ -97,8 +102,7 @@ impl DirectoryPatterns {
     }
 }
 
-// A glob can cross separators. Only whole literal path components before the first
-// metacharacter prove that a directory cannot contain a match.
+// The first metacharacter can match across separators, but everything before it is literal.
 fn split_at_metacharacter(pattern: &str) -> Option<(&str, &str)> {
     pattern
         .find(['*', '?', '[', '{', '\\'])
@@ -110,10 +114,15 @@ impl GlobMatcher {
         let dir = Path::new(directory);
         self.directories.as_deref().is_none_or(|patterns| {
             patterns.prefixes.is_empty()
-                || patterns
-                    .prefixes
-                    .iter()
-                    .any(|prefix| dir.starts_with(prefix) || prefix.starts_with(dir))
+                || patterns.prefixes.iter().any(|(parent, partial)| {
+                    parent.starts_with(dir)
+                        || dir.strip_prefix(parent).is_ok_and(|rest| {
+                            rest.components().next().is_some_and(|component| {
+                                RepoPath::slash_os_display(Path::new(component.as_os_str()))
+                                    .starts_with(partial)
+                            })
+                        })
+                })
         })
     }
 

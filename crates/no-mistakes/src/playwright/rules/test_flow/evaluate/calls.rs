@@ -1,5 +1,6 @@
+use super::trial::trial_action;
 use super::{Effects, Frame, Modules, Runtime};
-use crate::playwright::test_flow::{Trial, Value, ACTIONS, LOCATORS, MATCHERS};
+use crate::playwright::test_flow::{Value, ACTIONS, LOCATORS, MATCHERS};
 
 impl<'a> Frame<'a> {
     pub(super) fn call(
@@ -46,6 +47,14 @@ impl<'a> Frame<'a> {
             return Ok(locator);
         }
         match receiver {
+            Runtime::Locator(page) if matches!(method, "and" | "or") => {
+                return if matches!(args, [Runtime::Locator(other)] if *other == page) {
+                    Ok(Runtime::Locator(page))
+                } else {
+                    Err("could not establish a shared page for composed locators")
+                };
+            }
+            Runtime::Page(_) if method == "context" => return Ok(Runtime::Context),
             Runtime::Expect if method == "soft" => {
                 return Ok(Runtime::Assertion(args.first().and_then(assertion_subject)));
             }
@@ -62,7 +71,10 @@ impl<'a> Frame<'a> {
             Runtime::Page(page) if method == "waitForURL" && awaited => {
                 effects.pending.remove(&page);
             }
-            Runtime::Context if method == "newPage" && awaited => {
+            Runtime::Context if method == "newPage" => {
+                if !awaited {
+                    return Err("could not establish when the new page promise completes");
+                }
                 let id = effects.next_page;
                 effects.next_page += 1;
                 return Ok(Runtime::Page(id));
@@ -83,8 +95,7 @@ impl<'a> Frame<'a> {
                     );
                 }
                 return self
-                    .in_object(object, line, effects)
-                    .ok_or("exceeded the page-object nesting limit")?
+                    .in_object(object, line, effects)?
                     .run(body, modules, effects)
                     .map_err(|(_, reason)| reason);
             }
@@ -117,36 +128,6 @@ fn locator_chain<'a>(receiver: &Runtime<'a>, method: &str) -> Option<Runtime<'a>
     }
 }
 
-pub(super) fn resolve_trial(
-    bindings: &crate::fx::FxHashMap<oxc_semantic::SymbolId, Runtime<'_>>,
-    trial: Trial,
-) -> Option<bool> {
-    match trial {
-        Trial::Absent => Some(false),
-        Trial::Literal(value) => Some(value),
-        Trial::Binding(id) => match bindings.get(&id) {
-            Some(Runtime::Boolean(value)) => Some(*value),
-            _ => None,
-        },
-        Trial::Unknown => None,
-    }
-}
-
-fn trial_action(receiver: &Runtime<'_>, method: &str, args: &[Runtime<'_>]) -> Option<bool> {
-    let options = match (receiver, method) {
-        (Runtime::Page(_), "dragAndDrop") => 2,
-        (Runtime::Locator(_), "dragTo") => 1,
-        (Runtime::Page(_), "check" | "click" | "dblclick" | "tap" | "uncheck") => 1,
-        (Runtime::Locator(_), "check" | "click" | "dblclick" | "tap" | "uncheck") => 0,
-        _ => return Some(false),
-    };
-    match args.get(options) {
-        Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }) => *trial,
-        Some(_) => None,
-        None => Some(false),
-    }
-}
-
 fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
     match receiver {
         Runtime::Page(_) | Runtime::Locator(_) => ACTIONS.contains(&method),
@@ -173,6 +154,10 @@ pub(super) fn carries_fixture(value: &Runtime<'_>) -> bool {
             value,
             Runtime::Context | Runtime::Object(_) | Runtime::ContainerWithFixture { .. }
         )
+}
+
+pub(super) fn container_fixture(binding: &Runtime<'_>) -> bool {
+    carries_fixture(binding) || matches!(binding, Runtime::Assertion(Some(_)))
 }
 
 fn unknown<'a>(args: &[Runtime<'a>]) -> Result<Runtime<'a>, &'static str> {

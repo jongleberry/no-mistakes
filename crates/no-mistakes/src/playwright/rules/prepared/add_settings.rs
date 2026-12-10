@@ -37,22 +37,24 @@ pub(super) fn add_settings_facts(
     }
     let app_analysis = selection.selects_existing_rules();
     let test_files = discover_test_files_from_visible(root, settings, &playwright, snapshot)?;
-    for test_file in &test_files {
-        let attributes = test_file.test_id_attributes();
-        fact_plan.add_file(crate::codebase::check_facts::PlaywrightFactSelection {
-            path: test_file.path.clone(),
-            navigation_helpers: &settings.navigation_helpers,
-            selector_wrappers: &settings.selector_wrappers,
-            selector_attributes: &settings.selector_attributes,
-            component_selector_attributes: &settings.component_selector_attributes,
-            html_ids: settings.html_ids,
-            test_id_attributes: &attributes,
-            policy: crate::playwright::playwright_tests::TestPolicy {
-                assert_conditional_tests: false,
-                allow_skipped_tests: false,
-            },
-            demands_text_imports: app_analysis,
-        });
+    if app_analysis {
+        for test_file in &test_files {
+            let attributes = test_file.test_id_attributes();
+            fact_plan.add_file(crate::codebase::check_facts::PlaywrightFactSelection {
+                path: test_file.path.clone(),
+                navigation_helpers: &settings.navigation_helpers,
+                selector_wrappers: &settings.selector_wrappers,
+                selector_attributes: &settings.selector_attributes,
+                component_selector_attributes: &settings.component_selector_attributes,
+                html_ids: settings.html_ids,
+                test_id_attributes: &attributes,
+                policy: crate::playwright::playwright_tests::TestPolicy {
+                    assert_conditional_tests: false,
+                    allow_skipped_tests: false,
+                },
+                demands_text_imports: app_analysis,
+            });
+        }
     }
     if app_analysis {
         fact_plan.add_source_settings(

@@ -7,6 +7,12 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/setup-registration.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/frame-owner.spec.ts",
       "findings": [],
       "kind": "valid",

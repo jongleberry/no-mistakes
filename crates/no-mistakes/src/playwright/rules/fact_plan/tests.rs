@@ -19,6 +19,10 @@ fn flow_only_fallback_plan_uses_the_configured_test_inventory() {
     )
     .unwrap()
     .unwrap();
-    assert!(plan.file(&root.join("e2e/flow.spec.ts")).is_some());
+    assert!(plan.flow_tests().contains(&root.join("e2e/flow.spec.ts")));
+    assert!(!plan
+        .flow_tests()
+        .contains(&root.join("other/outside.spec.ts")));
+    assert_eq!(plan.paths().count(), 0);
     assert!(plan.file(&root.join("other/outside.spec.ts")).is_none());
 }

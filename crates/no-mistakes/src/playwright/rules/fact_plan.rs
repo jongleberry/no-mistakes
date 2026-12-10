@@ -106,22 +106,24 @@ pub fn fact_plan_for_consumers(
         );
         let playwright = playwright?;
         let test_files = discover_test_files_from_visible(root, &settings, &playwright, snapshot)?;
-        for test_file in &test_files {
-            let attributes = test_file.test_id_attributes();
-            plan.add_file(PlaywrightFactSelection {
-                path: test_file.path.clone(),
-                navigation_helpers: &settings.navigation_helpers,
-                selector_wrappers: &settings.selector_wrappers,
-                selector_attributes: &settings.selector_attributes,
-                component_selector_attributes: &settings.component_selector_attributes,
-                html_ids: settings.html_ids,
-                test_id_attributes: &attributes,
-                policy: playwright_tests::TestPolicy {
-                    assert_conditional_tests: false,
-                    allow_skipped_tests: false,
-                },
-                demands_text_imports,
-            });
+        if demands_text_imports || consumers.graph_routes && !test_flow {
+            for test_file in &test_files {
+                let attributes = test_file.test_id_attributes();
+                plan.add_file(PlaywrightFactSelection {
+                    path: test_file.path.clone(),
+                    navigation_helpers: &settings.navigation_helpers,
+                    selector_wrappers: &settings.selector_wrappers,
+                    selector_attributes: &settings.selector_attributes,
+                    component_selector_attributes: &settings.component_selector_attributes,
+                    html_ids: settings.html_ids,
+                    test_id_attributes: &attributes,
+                    policy: playwright_tests::TestPolicy {
+                        assert_conditional_tests: false,
+                        allow_skipped_tests: false,
+                    },
+                    demands_text_imports,
+                });
+            }
         }
         if demands_text_imports || consumers.graph_routes {
             plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;

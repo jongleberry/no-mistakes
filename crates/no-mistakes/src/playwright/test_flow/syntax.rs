@@ -6,6 +6,7 @@ use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 
 mod registrar;
+pub(super) use registrar::fixture;
 
 pub(super) struct Syntax<'a, 'ast> {
     pub semantic: &'a Semantic<'ast>,

@@ -10,23 +10,73 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
-          "file": "e2e/final-review.spec.ts",
-          "message": "test on line 16: could not lower the test callback to supported statements"
+          "file": "e2e/expansion-budget.spec.ts",
+          "message": "test on line 4: exceeded the page-object expansion limit at the statement on line 6"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/expansion-budget.spec.ts",
+          "message": "test on line 9: exceeded the page-object nesting limit at the statement on line 11"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
-          "message": "test on line 18: could not resolve the Playwright trial option at the statement on line 21"
+          "message": "test on line 102: could not establish when the new page promise completes at the statement on line 103"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
-          "message": "test on line 24: could not establish when the navigation promise completes at the statement on line 26"
+          "message": "test on line 17: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
-          "message": "test on line 8: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+          "message": "test on line 19: could not resolve the Playwright trial option at the statement on line 22"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 25: could not establish when the navigation promise completes at the statement on line 27"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 62: could not resolve registrar `wrapped` from `../support/unresolved-registrars`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 66: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 71: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 74: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 75: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 78: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 96: could not establish a shared page for composed locators at the statement on line 99"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 9: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
         },
         {
           "consumer": "playwright-test-flow",
@@ -218,10 +268,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/final-review.spec.ts",
-          "line": 34,
+          "line": 35,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/final-review.spec.ts",
+          "line": 84,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await other.goto(\"/orders\");"
         },
         {
           "file": "e2e/flow.spec.ts",
@@ -463,12 +520,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "directive": {
             "kind": "line",
-            "line": 33
+            "line": 34
           },
           "domain": "rules",
           "file": "e2e/final-review.spec.ts",
-          "line": 33,
-          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 36",
+          "line": 34,
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37",
           "rule": "playwright-test-flow",
           "sourceFile": "e2e/final-review.spec.ts",
           "sourceLine": "test(\"retains a proved navigation after a later analysis failure\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- keep the navigation diagnostic independent of test-level suppression"
@@ -539,23 +596,73 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
-          "file": "e2e/final-review.spec.ts",
-          "message": "test on line 16: could not lower the test callback to supported statements"
+          "file": "e2e/expansion-budget.spec.ts",
+          "message": "test on line 4: exceeded the page-object expansion limit at the statement on line 6"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/expansion-budget.spec.ts",
+          "message": "test on line 9: exceeded the page-object nesting limit at the statement on line 11"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
-          "message": "test on line 18: could not resolve the Playwright trial option at the statement on line 21"
+          "message": "test on line 102: could not establish when the new page promise completes at the statement on line 103"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
-          "message": "test on line 24: could not establish when the navigation promise completes at the statement on line 26"
+          "message": "test on line 17: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
-          "message": "test on line 8: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+          "message": "test on line 19: could not resolve the Playwright trial option at the statement on line 22"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 25: could not establish when the navigation promise completes at the statement on line 27"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 62: could not resolve registrar `wrapped` from `../support/unresolved-registrars`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 66: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 71: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 74: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 75: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 78: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 96: could not establish a shared page for composed locators at the statement on line 99"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 9: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
         },
         {
           "consumer": "playwright-test-flow",
@@ -747,10 +854,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/final-review.spec.ts",
-          "line": 34,
+          "line": 35,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/final-review.spec.ts",
+          "line": 84,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await other.goto(\"/orders\");"
         },
         {
           "file": "e2e/flow.spec.ts",
@@ -978,12 +1092,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "directive": {
             "kind": "line",
-            "line": 33
+            "line": 34
           },
           "domain": "rules",
           "file": "e2e/final-review.spec.ts",
-          "line": 33,
-          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 36",
+          "line": 34,
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37",
           "rule": "playwright-test-flow",
           "sourceFile": "e2e/final-review.spec.ts",
           "sourceLine": "test(\"retains a proved navigation after a later analysis failure\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- keep the navigation diagnostic independent of test-level suppression"
@@ -1065,6 +1179,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partial_prefix_missing_test_dirs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `partial-prefix` has a missing test directory `scoped/present-missing`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "per_project": {
     "exitCode": 0,
     "report": {
@@ -1106,6 +1239,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "message": "Playwright project `in-scope` has a missing test directory `scoped/missing`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `partial-prefix` has a missing test directory `scoped/present-missing`"
         }
       ],
       "integration": [],

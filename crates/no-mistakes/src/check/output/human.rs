@@ -52,7 +52,13 @@ fn print_rule(f: &RuleFinding, advisory: bool) {
             SafeText(&f.message)
         );
     } else {
-        diagnostic_line!("{prefix}{} {}:{} {}", f.rule, f.file, f.line, f.message);
+        diagnostic_line!(
+            "{prefix}{} {}:{} {}",
+            f.rule,
+            SafeText(&f.file),
+            f.line,
+            f.message
+        );
     }
 }
 

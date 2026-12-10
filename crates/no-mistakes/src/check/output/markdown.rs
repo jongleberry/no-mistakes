@@ -63,7 +63,13 @@ pub(super) fn print_rule(f: &RuleFinding) {
             MarkdownText(&f.message)
         );
     } else {
-        diagnostic_line!("- `{}`:{} {} {}", f.file, f.line, f.rule, f.message);
+        diagnostic_line!(
+            "- {}:{} {} {}",
+            MarkdownCode(&f.file),
+            f.line,
+            f.rule,
+            f.message
+        );
     }
 }
 

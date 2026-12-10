@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "../support/registrars";
+import { wrapped } from "../support/unresolved-registrars";
 import { buildRegistrar, buildRegistrarRecord, clickOptions, OrderPage } from "../support/final-review";
 import * as registrarSupport from "../support/final-review";
 
@@ -56,4 +57,49 @@ destructuredRegistrar("uses a destructured factory result outside the supported 
 const namespaceRegistrar = registrarSupport.buildRegistrar();
 namespaceRegistrar("uses a namespace factory outside the supported shape", async ({ page }) => {
   await page.goto("/orders");
+});
+
+wrapped("reports a named callback on an unresolved registrar", openOrders);
+const arrowCallback = async ({ page }: { page: Page }) => {
+  await page.goto("/orders");
+};
+generatedTest("reports an arrow callback on an unresolved registrar", arrowCallback);
+
+const functionCallback = async function ({ page }: { page: Page }) {
+  await page.goto("/orders");
+};
+generatedTest("reports a function expression on an unresolved registrar", functionCallback);
+
+const callbacks = { openOrders };
+test("reports an opaque property callback", callbacks.openOrders);
+test("reports an opaque computed property callback", callbacks["openOrders"]);
+
+let stableRegistrar = buildRegistrar();
+stableRegistrar("reports an unreassigned let registrar", async ({ page }) => {
+  await page.goto("/orders");
+});
+
+test("tracks a new page from the current page context", async ({ page }) => {
+  const other = await page.context().newPage();
+  await other.goto("/orders");
+  await other.getByRole("button").click();
+});
+
+test("checks composed locators on the same page", async ({ page }) => {
+  await page.goto("/orders");
+  await page.getByRole("button").click();
+  await expect(
+    page.getByRole("heading").and(page.getByText("Orders")).or(page.getByText("Sales")),
+  ).toBeVisible();
+});
+
+test("reports a locator composition across pages", async ({ page, context }) => {
+  const other = await context.newPage();
+  await page.goto("/orders");
+  await expect(page.getByRole("heading").or(other.getByText("Orders"))).toBeVisible();
+});
+
+test("reports an unawaited browser-context page creation", async ({ context }) => {
+  const other = context.newPage();
+  await (await other).goto("/orders");
 });

@@ -7,3 +7,4 @@ rules:
   - rule: playwright-test-flow
     tests:
       playwright: [browser]
+    include: ["e2e/scoped.spec.ts"]

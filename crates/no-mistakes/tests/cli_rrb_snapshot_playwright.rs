@@ -120,6 +120,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 ".no-mistakes-scoped-test-dirs.yml",
             ),
             c(
+                "partial_prefix_missing_test_dirs",
+                "playwright-test-flow/fixture",
+                ".no-mistakes-prefix-test-dirs.yml",
+            ),
+            c(
                 "project_scoped_missing_test_dirs",
                 "playwright-test-flow/fixture",
                 ".no-mistakes-project-scoped-test-dirs.yml",
@@ -160,6 +165,37 @@ fn playwright_test_flow_stderr_keeps_incomplete_diagnostics_on_one_line() {
             let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
             let message = report["incomplete"][0]["message"].as_str().unwrap();
             assert!(message.contains("./missing\nfixture"), "{report}");
+        }
+    }
+}
+
+#[test]
+fn playwright_test_flow_escapes_finding_filenames_in_logs() {
+    let (_, root, config) = c(
+        "renderer",
+        "playwright-test-flow/renderer",
+        ".no-mistakes.yml",
+    );
+    for format in ["human", "md", "json"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(&config)
+            .args(["--format", format])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{format}: {output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        if format == "json" {
+            let report: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+            assert_eq!(report["rules"][0]["file"], "e2e/##[sample].spec.ts");
+        } else {
+            assert!(!stdout.contains("##["), "{format}: {stdout}");
+            assert!(
+                stdout.contains(r"e2e/\u{23}#[sample].spec.ts"),
+                "{format}: {stdout}"
+            );
         }
     }
 }

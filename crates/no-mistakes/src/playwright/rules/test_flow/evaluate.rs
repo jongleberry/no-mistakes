@@ -12,6 +12,7 @@ use std::{path::Path, rc::Rc};
 mod calls;
 mod failures;
 mod frame;
+mod trial;
 use failures::{report_failure, report_source_failure};
 
 const MAX_OBJECT_EXPANSIONS: usize = 256;
@@ -190,5 +191,3 @@ pub(super) fn check_file(
     }
     findings
 }
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

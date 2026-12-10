@@ -46,6 +46,7 @@ fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_depend
         .unwrap()
         .unwrap();
     let plan = prepared.fact_plan();
+    assert_eq!(plan.paths().count(), 0, "flow consumes no occurrence facts");
     let visible = VisiblePathSnapshot::new(&root);
     let paths = visible.paths_for(&root).to_vec();
     let observer = InvocationObserver::with_progress(true, false);
@@ -89,6 +90,21 @@ fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_depend
         panic!("the saved fixture has a configured Playwright selection");
     };
     let (cached, exact_warnings) = facts.playwright_test_selection(settings).unwrap();
+    assert!(cached
+        .iter()
+        .any(|file| file.path == root.join("e2e/outside.spec.ts")));
+    assert!(facts
+        .ts
+        .get(&root.join("e2e/scoped.spec.ts"))
+        .unwrap()
+        .playwright
+        .is_none());
+    assert!(facts
+        .ts
+        .get(&root.join("e2e/outside.spec.ts"))
+        .unwrap()
+        .playwright
+        .is_none());
     let (for_graph, _) =
         crate::playwright::analysis::pipeline_setup::discover_playwright_test_files(
             &root,

@@ -29,7 +29,8 @@ test("filters orders", async ({ page }) => {
 
 The lint analyzes inline callbacks containing direct call statements from a
 named `test` import in `@playwright/test`. It skips callbacks with declarations,
-helper calls, branches, or computed keys.
+helper calls, branches, or computed keys. An applicable direct `beforeEach` or
+`beforeAll` registration exempts the test regardless of the hook's contents.
 
 ## Options
 

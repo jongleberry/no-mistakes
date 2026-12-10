@@ -40,6 +40,8 @@ pub(crate) fn collect_with_postgres(
         plan,
     } = input;
     let playwright = variant.playwright;
+    let flow_test = plan.playwright_test_flow
+        && playwright.is_some_and(|plan| plan.flow_tests().contains(path));
     let mut ts_plan = ts_extract_plan(root, plan, path, playwright);
     ts_plan.module_bindings |= sql_bindings;
     let stored_source = owned_source.or_else(|| {
@@ -52,6 +54,7 @@ pub(crate) fn collect_with_postgres(
         path,
         super::prepared_program::Demand {
             request: plan,
+            flow_test,
             ts: ts_plan,
         },
         playwright,
@@ -134,9 +137,7 @@ pub(crate) fn collect_with_postgres(
                 source,
                 &semantic.semantic,
                 &ts.imported_bindings,
-                variant
-                    .playwright
-                    .is_some_and(|plan| plan.file(path).is_some()),
+                flow_test,
             )
         })
         .filter(|facts| !facts.is_empty());

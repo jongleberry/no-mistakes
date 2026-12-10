@@ -45,7 +45,7 @@ impl<'a> Frame<'a> {
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
                 self.check_container_operations(container)?;
-                let trial = super::calls::resolve_trial(&self.bindings, container.trial);
+                let trial = super::trial::resolve_trial(&self.bindings, container.trial);
                 if self.references_fixture(&container.references) {
                     Runtime::ContainerWithFixture { trial }
                 } else {
@@ -63,9 +63,7 @@ impl<'a> Frame<'a> {
                             .fields
                             .get(name)
                             .ok_or("could not resolve the page-object field")?;
-                        let mut frame = self
-                            .in_object(Rc::clone(&object), line, effects)
-                            .ok_or("exceeded the page-object nesting limit")?;
+                        let mut frame = self.in_object(Rc::clone(&object), line, effects)?;
                         frame.bindings.clone_from(&object.params);
                         frame.value(field, line, modules, effects)?
                     }
@@ -100,7 +98,7 @@ impl<'a> Frame<'a> {
         if self.references_fixture(&container.operations)
             || container.locator_receivers.iter().any(|receiver| {
                 self.bindings.get(receiver).is_some_and(|binding| {
-                    container_fixture(binding)
+                    super::calls::container_fixture(binding)
                         && !matches!(binding, Runtime::Page(_) | Runtime::Locator(_))
                 })
             })
@@ -112,10 +110,11 @@ impl<'a> Frame<'a> {
 
     fn references_fixture(&self, references: &ContainerReferences) -> bool {
         (references.uses_this && self.object.is_some())
-            || references
-                .bindings
-                .iter()
-                .any(|id| self.bindings.get(id).is_some_and(container_fixture))
+            || references.bindings.iter().any(|id| {
+                self.bindings
+                    .get(id)
+                    .is_some_and(super::calls::container_fixture)
+            })
     }
 
     fn construct(
@@ -180,9 +179,15 @@ impl<'a> Frame<'a> {
         object: Rc<Object<'a>>,
         line: Option<u32>,
         effects: &mut Effects,
-    ) -> Option<Self> {
+    ) -> Result<Self, &'static str> {
+        if self.depth >= 16 {
+            return Err("exceeded the page-object nesting limit");
+        }
+        if effects.object_expansions >= MAX_OBJECT_EXPANSIONS {
+            return Err("exceeded the page-object expansion limit");
+        }
         effects.object_expansions += 1;
-        (self.depth < 16 && effects.object_expansions <= MAX_OBJECT_EXPANSIONS).then(|| Self {
+        Ok(Self {
             file: object.file,
             bindings: FxHashMap::default(),
             object: Some(object),
@@ -190,8 +195,4 @@ impl<'a> Frame<'a> {
             depth: self.depth + 1,
         })
     }
-}
-
-fn container_fixture(binding: &Runtime<'_>) -> bool {
-    super::calls::carries_fixture(binding) || matches!(binding, Runtime::Assertion(Some(_)))
 }

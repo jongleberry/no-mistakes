@@ -48,7 +48,7 @@ pub(super) fn demands_by_path(
             plans.entry(path).or_insert(plan);
         }
         if let Some(playwright) = &request.playwright {
-            for path in playwright.paths() {
+            for path in playwright.paths().chain(playwright.flow_tests()) {
                 plans.entry(normalize(path)).or_insert(graph_plan.clone());
             }
             for path in playwright.source_files().iter() {

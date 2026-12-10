@@ -1,11 +1,11 @@
-use super::syntax::{static_key, Syntax};
+use super::syntax::{fixture, Syntax};
 use super::tags::{call_is_smoke, smoke_suite};
 use super::{FileFacts, Test};
 use crate::codebase::dependencies::extract::ImportedBinding;
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use oxc_ast::ast::*;
 use oxc_ast_visit::{walk, Visit};
-use oxc_semantic::{Semantic, SymbolId};
+use oxc_semantic::Semantic;
 
 pub(crate) fn collect<'ast>(
     program: &'ast Program<'ast>,
@@ -131,27 +131,31 @@ impl Collector<'_, '_> {
             .last()?
             .as_expression()?
             .get_inner_expression();
-        let (params, body) = match callback {
+        let (params, body, opaque_callback) = match callback {
             Expression::ArrowFunctionExpression(callback) => (
-                Some(&callback.params),
+                Some(callback.params.as_ref()),
                 match &callback.body {
                     ArrowFunctionBody::FunctionBody(body) => {
                         self.syntax.statements(&body.statements)
                     }
                     body => self.syntax.concise_body(body.as_expression()?),
                 },
+                false,
             ),
             Expression::FunctionExpression(callback) if !callback.generator => (
-                Some(&callback.params),
+                Some(callback.params.as_ref()),
                 self.syntax.statements(&callback.body.as_ref()?.statements),
+                false,
             ),
-            Expression::Identifier(_) => (None, None),
+            Expression::Identifier(id) => (self.syntax.named_callback_params(id), None, true),
+            Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
+                (None, None, true)
+            }
             _ => return None,
         };
         let pattern = params
             .and_then(|params| params.items.first())
             .map(|param| &param.pattern);
-        let opaque_callback = params.is_none();
         let (page, context) = (fixture(pattern, "page"), fixture(pattern, "context"));
         Some(Test {
             registrar,
@@ -180,19 +184,4 @@ impl Collector<'_, '_> {
         };
         Some((import, factory))
     }
-}
-
-fn fixture(pattern: Option<&BindingPattern<'_>>, name: &str) -> Option<SymbolId> {
-    let BindingPattern::ObjectPattern(pattern) = pattern? else {
-        return None;
-    };
-    pattern.properties.iter().find_map(|field| {
-        if !static_key(&field.key, name) {
-            return None;
-        }
-        let BindingPattern::BindingIdentifier(id) = &field.value else {
-            return None;
-        };
-        id.symbol_id.get()
-    })
 }

@@ -13,6 +13,7 @@ use std::{path::Path, sync::Arc};
 // single semantic/fact pass; no competing collector is created.
 pub(super) struct Demand<'a> {
     pub request: &'a CheckFactPlan,
+    pub flow_test: bool,
     pub ts: TsFactPlan,
 }
 
@@ -50,6 +51,7 @@ pub(super) fn collect<'a>(
     let semantic = (collect_vitest
         || reliability_demand.is_some()
         || (plan.ts.component_spreads && program.source_type.is_jsx())
+        || plan.flow_test
         || fixture_has_initializers
         || playwright.and_then(|plan| plan.file(path)).is_some())
     .then(|| {
@@ -64,7 +66,7 @@ pub(super) fn collect<'a>(
         }
     }
     let mut ts_plan = plan.ts;
-    ts_plan.imports |= fixture_support;
+    ts_plan.imports |= fixture_support || plan.flow_test;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,

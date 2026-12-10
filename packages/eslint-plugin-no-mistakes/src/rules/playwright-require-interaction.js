@@ -2,6 +2,9 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
+const { isFunction, unwrapExpression } = require("./async-ast");
+const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { patternKey } = require("./playwright-static-call-alias");
 const { call, directTestFlow, imported, member } = require("./playwright-direct-test-flow");
 
 const RULE_ID = "playwright-require-interaction";
@@ -30,18 +33,29 @@ module.exports = rule(
   (context) => {
     const suppressed = ruleSuppression(context, RULE_ID);
     const allow = new Set(context.options[0]?.allowTags ?? ["@smoke"]);
+    const candidates = [];
+    const setupScopes = new Set();
     return {
       CallExpression(node) {
-        const flow = directTestFlow(node, context);
-        if (!flow?.navigates || flow.acts || suppressed(node)) return;
-        const suites = enclosingPlaywrightSuites(node, context);
-        if (
-          tagged(node, allow) ||
-          suites.some((suite) => tagged(suite, allow)) ||
-          hasApplicableSetup(suites, context)
-        )
+        if (isSetupHook(call(node)?.callee, context)) {
+          const scope = context.sourceCode.getAncestors(node).findLast(isFunction);
+          setupScopes.add(scope ?? context.sourceCode.ast);
           return;
-        context.report({ node, messageId: "missingAction" });
+        }
+        const flow = directTestFlow(node, context);
+        if (flow?.navigates && !flow.acts && !suppressed(node)) candidates.push(node);
+      },
+      "Program:exit"() {
+        for (const node of candidates) {
+          const suites = enclosingPlaywrightSuites(node, context);
+          if (
+            tagged(node, allow) ||
+            suites.some((suite) => tagged(suite, allow)) ||
+            hasApplicableSetup(suites, setupScopes, context)
+          )
+            continue;
+          context.report({ node, messageId: "missingAction" });
+        }
       },
     };
   },
@@ -91,26 +105,37 @@ function enclosingPlaywrightSuites(node, context) {
   });
 }
 
-function hasApplicableSetup(suites, context) {
-  const program = context.sourceCode.ast;
-  const bodies = [program.body];
-  for (const suite of suites) {
-    let callback = suite.arguments.at(-1);
-    while (["TSAsExpression", "TSSatisfiesExpression", "TSTypeAssertion"].includes(callback.type)) {
-      callback = callback.expression;
-    }
-    if (callback.body?.type !== "BlockStatement") return true;
-    bodies.push(callback.body.body);
-  }
-  return bodies.some((body) =>
-    body.some((statement) => {
-      const registration = statement.type === "ExpressionStatement" && call(statement.expression);
-      const callee = member(registration?.callee);
-      return (
-        callee &&
-        ["beforeAll", "beforeEach"].includes(callee.property.name) &&
-        imported(callee.object, "test", context)
-      );
-    }),
+function hasApplicableSetup(suites, setupScopes, context) {
+  return (
+    setupScopes.has(context.sourceCode.ast) ||
+    suites.some((suite) => {
+      const callback = unwrapExpression(suite.arguments.at(-1));
+      return callback.body?.type !== "BlockStatement" || setupScopes.has(callback);
+    })
   );
+}
+
+function isSetupHook(callee, context) {
+  const direct = member(callee);
+  if (direct) {
+    return isSetupName(direct.property.name) && imported(direct.object, "test", context);
+  }
+  if (callee?.type !== "Identifier") return false;
+  const def = resolveVariable(callee, context)?.defs[0];
+  if (def?.type !== "Variable" || def.node.id.type !== "ObjectPattern") return false;
+  return (
+    imported(def.node.init, "test", context) &&
+    !isReassigned(callee, context) &&
+    def.node.id.properties.some(
+      (property) =>
+        property.type === "Property" &&
+        property.value.type === "Identifier" &&
+        property.value.name === callee.name &&
+        isSetupName(patternKey(property)),
+    )
+  );
+}
+
+function isSetupName(name) {
+  return name === "beforeEach" || name === "beforeAll";
 }

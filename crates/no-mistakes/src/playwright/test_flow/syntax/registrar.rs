@@ -1,15 +1,36 @@
-use super::{Expression, ImportRef, Syntax};
+use super::{static_key, Expression, ImportRef, Syntax};
+use oxc_ast::ast::{BindingPattern, FormalParameters, IdentifierReference};
+use oxc_semantic::SymbolId;
 
-impl Syntax<'_, '_> {
+impl<'ast> Syntax<'_, 'ast> {
+    pub fn named_callback_params(
+        &self,
+        id: &IdentifierReference<'_>,
+    ) -> Option<&'ast FormalParameters<'ast>> {
+        let symbol = self.symbol(id)?;
+        let declaration = self.semantic.scoping().symbol_declaration(symbol);
+        let kind = self.semantic.nodes().kind(declaration);
+        if let Some(function) = kind.as_function() {
+            return Some(&function.params);
+        }
+        match kind
+            .as_variable_declarator()?
+            .init
+            .as_ref()?
+            .get_inner_expression()
+        {
+            Expression::ArrowFunctionExpression(function) => Some(&function.params),
+            Expression::FunctionExpression(function) => Some(&function.params),
+            _ => None,
+        }
+    }
+
     pub fn bound_registrar_factory(&self, callee: &Expression<'_>) -> Option<ImportRef> {
         let Expression::Identifier(binding) = callee.get_inner_expression() else {
             return None;
         };
         let symbol = self.symbol(binding)?;
         let scope = self.semantic.scoping();
-        if !scope.symbol_flags(symbol).is_const_variable() {
-            return None;
-        }
         let declaration = self
             .semantic
             .nodes()
@@ -27,4 +48,22 @@ impl Syntax<'_, '_> {
         };
         self.imports.get(&self.symbol(import)?).cloned()
     }
+}
+
+pub(in crate::playwright::test_flow) fn fixture(
+    pattern: Option<&BindingPattern<'_>>,
+    name: &str,
+) -> Option<SymbolId> {
+    let BindingPattern::ObjectPattern(pattern) = pattern? else {
+        return None;
+    };
+    pattern.properties.iter().find_map(|field| {
+        if !static_key(&field.key, name) {
+            return None;
+        }
+        let BindingPattern::BindingIdentifier(id) = &field.value else {
+            return None;
+        };
+        id.symbol_id.get()
+    })
 }

@@ -3,6 +3,8 @@ use crate::schema_state::events::{
 };
 
 mod coverage;
+mod incoming_keys;
+pub(super) use incoming_keys::invalidate_incoming_keys;
 mod partition;
 pub(super) mod partition_rename;
 mod search_path;
@@ -68,25 +70,13 @@ pub(super) fn opaque_alter(
             || super::possible_tables::bindings(state, table),
             |known| vec![known],
         );
-        let reason = "ALTER TABLE may change dependent foreign keys";
-        if targets.is_empty() {
-            super::dependencies::invalidate_referencing_constraints(
-                state, None, reason, provenance,
-            );
-        }
-        let targets = if rename_target.is_some() {
-            targets.into_iter().collect()
-        } else {
-            super::dependencies::possible_partition_descendants(state, targets)
-        };
-        for target in targets {
-            super::dependencies::invalidate_referencing_constraints(
-                state,
-                Some(target),
-                reason,
-                provenance,
-            );
-        }
+        invalidate_incoming_keys(
+            state,
+            targets,
+            rename_target.is_none(),
+            "ALTER TABLE may change dependent foreign keys",
+            provenance,
+        );
     }
     mark_opaque_partition(state, kind, provenance);
 }

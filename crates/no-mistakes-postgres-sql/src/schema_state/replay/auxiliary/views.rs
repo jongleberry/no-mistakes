@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod binding;
 mod columns;
 mod dependents;
+mod drop_candidates;
 pub(in crate::schema_state::replay) use dependents::{
     cascade_relation_dependents, invalidate_possible_removals,
 };
@@ -165,6 +166,10 @@ pub(in crate::schema_state::replay) fn drop(
     at: &SchemaProvenance,
 ) {
     let kind = view_kind(materialized);
+    if name.schema.is_none() && drop_candidates::mark_ambiguous_drop(state, name, kind, cascade, at)
+    {
+        return;
+    }
     let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
     if let Some(key) = key {
         state.relations.remove(&key);

@@ -51,7 +51,11 @@ pub(in crate::schema_state::replay) fn bindings(
     for schema in resolve::effective_search_path(state) {
         let key = (schema, parent.name.clone());
         if state.relations.contains_key(&key) {
-            let definite = !state.possibly_removed_tables.contains(&key);
+            let definite = !state.possibly_removed_tables.contains(&key)
+                && state.relations[&key]
+                    .view
+                    .as_ref()
+                    .is_none_or(|view| view.has_proven_presence());
             candidates.push(key);
             if definite {
                 break;

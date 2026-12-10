@@ -15,6 +15,10 @@ pub(super) fn invalidate_shadowed_target(
     event: &Kind,
     provenance: &SchemaProvenance,
 ) -> bool {
+    if matches!(event, Kind::Auxiliary(aux) if matches!(aux.as_ref(), crate::schema_state::SqlSchemaAuxiliaryEvent::DropView { conditional: false, .. }))
+    {
+        return false;
+    }
     let rename = rename_parts(event);
     let definite_rename = rename.is_some() && matches!(event, Kind::AlterTable { .. });
     let Some(name) = steps::unqualified_target_name(event) else {
@@ -118,9 +122,10 @@ fn invalidate_known_target(
         }
     ) || matches!(event, Kind::AlterTable { mutation, .. } if mutation.may_change_incoming_foreign_keys())
     {
-        super::dependencies::invalidate_referencing_constraints(
+        scope::invalidate_incoming_keys(
             state,
-            Some(key),
+            vec![key],
+            rename_parts(event).is_none(),
             reason,
             provenance,
         );

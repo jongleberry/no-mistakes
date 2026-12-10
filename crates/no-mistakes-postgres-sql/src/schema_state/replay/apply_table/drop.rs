@@ -99,6 +99,8 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     let sequences = remove_dropped_tables(state, &dropped, provenance);
     for key in descendants.uncertain {
         if !dropped.contains(&key) {
+            state.possibly_removed_tables.insert(key.clone());
+            possible.insert(key.clone());
             uncertain::retain_surviving_child(state, key, &dropped, cascade, provenance);
         }
     }

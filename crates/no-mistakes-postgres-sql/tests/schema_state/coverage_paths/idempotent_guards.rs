@@ -483,3 +483,31 @@ fn postgres_replay_retains_possible_untracked_attachment_targets() {
     assert!(events.unique_constraints.is_empty());
     assert!(!events.coverage.constraints.is_proven());
 }
+
+#[test]
+fn postgres_replay_accounts_for_dependencies_behind_uncertain_search_path_bindings() {
+    let state = replay_review_fixture("review-dependent-fallbacks.sql");
+    let fallback = state.relation("archive", "dropped_child").unwrap();
+    assert!(!fallback.coverage.columns.is_proven());
+    let view = state
+        .relation("archive", "view_name")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(!view.has_proven_presence());
+    let keep_view = state
+        .relation("public", "keep_view")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(keep_view.has_proven_presence());
+    let consumer = state.relation("public", "leaf_consumer").unwrap();
+    assert!(!consumer.coverage.constraints.is_proven());
+    assert!(state
+        .relation("public", "keep_table")
+        .unwrap()
+        .coverage
+        .all_proven());
+}

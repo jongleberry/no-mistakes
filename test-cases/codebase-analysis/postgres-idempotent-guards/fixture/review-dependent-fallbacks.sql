@@ -1,0 +1,34 @@
+CREATE SCHEMA front;
+CREATE SCHEMA app;
+CREATE SCHEMA archive;
+SET search_path TO front, app, archive, public;
+
+CREATE TABLE app.dropped_parent (id integer, extra integer) PARTITION BY LIST (id);
+CREATE TABLE app.dropped_child (id integer, extra integer);
+CREATE TABLE archive.dropped_child (id integer, extra integer);
+CREATE TABLE app.view_source (id integer);
+CREATE VIEW app.view_name AS SELECT id FROM app.view_source;
+CREATE VIEW archive.view_name AS SELECT 1 AS id;
+CREATE VIEW public.keep_view AS SELECT 1 AS id;
+CREATE TABLE app.changed_parent (id integer PRIMARY KEY) PARTITION BY LIST (id);
+CREATE TABLE app.changed_child PARTITION OF app.changed_parent FOR VALUES IN (1);
+CREATE TABLE public.leaf_consumer (id integer REFERENCES app.changed_child (id));
+CREATE TABLE public.keep_table (id integer);
+
+DO $$ BEGIN
+  IF current_setting('application_name') = 'shadow' THEN
+    CREATE TABLE front.dropped_parent (id integer);
+    CREATE TABLE front.view_source (id integer);
+    CREATE TABLE front.changed_parent (id integer);
+  END IF;
+  IF current_setting('application_name') = 'attach' THEN
+    EXECUTE 'ALTER TABLE app.dropped_parent ATTACH PARTITION app.dropped_child DEFAULT';
+  END IF;
+  IF current_setting('application_name') = 'cascade' THEN
+    ALTER TABLE changed_parent DROP COLUMN id CASCADE;
+  END IF;
+END $$;
+DROP TABLE IF EXISTS dropped_parent;
+ALTER TABLE dropped_child DROP COLUMN extra;
+DROP TABLE IF EXISTS view_source CASCADE;
+DROP VIEW IF EXISTS view_name;

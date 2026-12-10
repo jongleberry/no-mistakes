@@ -69,6 +69,7 @@ pub(in crate::schema_state::replay) fn drop_descendant_closure(
     roots: Vec<RelationKey>,
     include_inheritance: bool,
 ) -> Descendants {
+    let feasible = super::super::dependencies::possible_partition_descendants(state, roots.clone());
     let children = inheritance_children(state, include_inheritance);
     let mut seen: BTreeSet<_> = roots.iter().cloned().collect();
     let mut queue: VecDeque<_> = roots.into_iter().map(|root| (root, true)).collect();
@@ -87,6 +88,15 @@ pub(in crate::schema_state::replay) fn drop_descendant_closure(
             uncertain.push(parent);
         }
     }
+    let represented = dropped
+        .iter()
+        .chain(&uncertain)
+        .collect::<std::collections::BTreeSet<_>>();
+    let extra = feasible
+        .into_iter()
+        .filter(|key| !represented.contains(key) && state.relations.contains_key(key))
+        .collect::<Vec<_>>();
+    uncertain.extend(extra);
     Descendants { dropped, uncertain }
 }
 

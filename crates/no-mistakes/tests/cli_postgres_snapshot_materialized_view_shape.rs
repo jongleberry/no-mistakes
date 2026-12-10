@@ -150,6 +150,15 @@ fn migration_diagnostics_escape_ci_delimiters_in_cli_output() {
         }),
         "{report}"
     );
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("Review app::guide\u{7f}\u{85}\u{2028}\u{2029}")
+        }),
+        "{report}"
+    );
     let message = report["incomplete"][0]["message"].as_str().unwrap();
     assert!(message.contains("guard##[draft.sql"), "{report}");
     let warnings = report["warnings"].as_array().unwrap();

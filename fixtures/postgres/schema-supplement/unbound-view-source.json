@@ -7,6 +7,14 @@
     "events_archive": {"columns": {"id": {"dataType": "integer", "ordinalPosition": 1}}}
   },
   "views": {
+    "ambiguous_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT a.id FROM history.events a JOIN public.events b ON a.id = b.id"
+    },
+    "joined_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT a.id FROM public.events a JOIN public.events b ON a.id = b.id"
+    },
     "event_ids": {
       "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
       "definition": "SELECT id FROM public.events"

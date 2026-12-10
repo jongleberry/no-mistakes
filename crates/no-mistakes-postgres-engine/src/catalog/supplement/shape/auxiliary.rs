@@ -116,36 +116,28 @@ fn matching_reads(view: &SchemaView, relation: &SchemaRelation, definition: &str
     let authored_columns = view
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
-    matching_relations(view, observed_relations)
+    matching_relations(view, &observed_relations)
         && authored_columns == &observed.usage.columns
         && wildcard_reads(&authored.usage, &relation.schema)
             == wildcard_reads(&observed.usage, &relation.schema)
 }
 
-fn matching_relations(view: &SchemaView, mut observed: BTreeSet<(String, String)>) -> bool {
-    if !view.dependencies.is_subset(&observed) {
-        return false;
-    }
-    observed.retain(|source| !view.dependencies.contains(source));
+fn matching_relations(view: &SchemaView, observed: &BTreeSet<(String, String)>) -> bool {
+    let mut matched = view.dependencies.clone();
     for source in view.unresolved_relations() {
-        if let Some(schema) = &source.schema {
-            if !observed.remove(&(schema.clone(), source.name.clone())) {
-                return false;
-            }
+        let mut candidates = observed.iter().filter(|(schema, name)| {
+            name == &source.name && source.schema.as_ref().is_none_or(|owner| owner == schema)
+        });
+        let Some(relation) = candidates.next() else {
+            return false;
+        };
+        if candidates.next().is_some() {
+            return false;
         }
+        // Qualified and unqualified references can identify the same relation.
+        matched.insert(relation.clone());
     }
-    let unqualified: BTreeSet<_> = view
-        .unresolved_relations()
-        .iter()
-        .filter(|source| source.schema.is_none())
-        .map(|source| source.name.as_str())
-        .collect();
-    observed.len() == unqualified.len()
-        && observed
-            .iter()
-            .map(|(_, name)| name.as_str())
-            .collect::<BTreeSet<_>>()
-            == unqualified
+    &matched == observed
 }
 
 fn wildcard_reads(usage: &SqlCatalogUsage, schema: &str) -> BTreeSet<(String, String)> {

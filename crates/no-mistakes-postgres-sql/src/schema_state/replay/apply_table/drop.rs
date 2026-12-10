@@ -46,19 +46,15 @@ fn dropped_possible_schema(state: &SchemaState, table: &SqlQualifiedName) -> Opt
     {
         return None;
     }
-    for schema in resolve::effective_search_path(state) {
-        if schema == "$user" {
-            return None;
-        }
-        let key = (schema.clone(), table.name.clone());
-        if state.possible_tables.contains_key(&key) {
-            return Some(schema);
-        }
-        if state.relations.contains_key(&key) {
-            return None;
-        }
-    }
-    None
+    // The caller has ruled out a definite binding before the first possible table.
+    resolve::effective_search_path(state)
+        .into_iter()
+        .take_while(|schema| schema != "$user")
+        .find(|schema| {
+            state
+                .possible_tables
+                .contains_key(&(schema.clone(), table.name.clone()))
+        })
 }
 
 pub(in crate::schema_state::replay) fn drop_resolved_key(

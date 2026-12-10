@@ -335,6 +335,9 @@ fn postgres_idempotent_guard_keeps_names_scoped_through_rename_and_drop() {
         );
     }
 
+    let drafts = state.relation("public", "drafts").unwrap();
+    assert!(!drafts.coverage.columns.is_proven());
+
     let public = static_projection(&state, Some("public")).unwrap();
     assert_eq!(public.unique_keys("folios"), [vec![String::from("id")]]);
     assert_eq!(public.unique_keys("receipts"), [vec![String::from("id")]]);

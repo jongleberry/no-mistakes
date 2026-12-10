@@ -9,6 +9,7 @@ CREATE TABLE records_store.staged_a (id integer);
 CREATE TABLE records_store.staged_b (id integer);
 CREATE TABLE public.shelves (id integer);
 CREATE TABLE annex.layout (id integer);
+CREATE TABLE public.drafts (id integer PRIMARY KEY);
 
 DO $$ BEGIN
   IF current_setting('application_name') = 'archive' THEN
@@ -18,6 +19,7 @@ DO $$ BEGIN
     CREATE TABLE public.pending_a (id integer);
     CREATE TABLE annex.pending_b (id integer);
     ALTER TABLE public.shelves RENAME TO layout;
+    DROP TABLE drafts;
   END IF;
 END $$;
 

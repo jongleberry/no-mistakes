@@ -85,3 +85,19 @@ test("a brace arm can leave a fixture cwd supplied by a spread", () => {
 test("a bounded pattern uses the fixture cwd supplied by a spread", () => {
   globSync(...["local/*.txt", { cwd: "tests/fixtures" }] as const);
 });
+
+function globFromFixtureCaller(cwd: string) {
+  globSync(...["{../../src,local}/*.txt", { cwd }] as const);
+}
+
+function boundedGlobFromFixtureCaller(cwd: string) {
+  globSync(...["local/*.txt", { cwd }] as const);
+}
+
+test("a caller-supplied fixture does not contain an escaping brace arm", () => {
+  globFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
+});
+
+test("a caller-supplied fixture contains a bounded pattern", () => {
+  boundedGlobFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
+});

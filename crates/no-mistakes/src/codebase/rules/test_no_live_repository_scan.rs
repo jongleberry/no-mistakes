@@ -116,7 +116,8 @@ pub(crate) fn check_with_graph(
                     || origin.is_some_and(|origin| {
                         origin.anchor == PathAnchor::SharedTemp && origin.env.is_some()
                     }))
-                    && scan == Scan::Resolved)
+                    && scan == Scan::Resolved
+                    && !provenance::unsafe_glob_pattern(origin, site))
                     .then_some(origin)
                     .flatten()
                     .map(|origin| {

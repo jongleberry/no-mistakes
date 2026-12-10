@@ -46,13 +46,15 @@ pub(super) fn classify_scan(
     fixture_dirs: &[&str],
 ) -> Verdict {
     let verdict = classify(origin, fixture_dirs);
-    if verdict == Verdict::Allowed
-        && super::enumerators::is_glob(site)
-        && origin.is_some_and(|origin| origin.atoms().iter().any(|atom| atom.unsafe_glob_segments))
-    {
+    if verdict == Verdict::Allowed && unsafe_glob_pattern(origin, site) {
         return Verdict::Live("a glob pattern whose traversal cannot be proven to stay within its base");
     }
     verdict
+}
+
+pub(super) fn unsafe_glob_pattern(origin: Option<&PathOrigin>, site: &ResolvedCallSite) -> bool {
+    origin.is_some_and(|origin| origin.atoms().iter().any(|atom| atom.unsafe_glob_segments))
+        && super::enumerators::is_glob(site)
 }
 
 pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Verdict {

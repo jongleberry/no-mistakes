@@ -29,6 +29,13 @@ fn test_no_duplicate_bodies_ratchets_configured_sibling_advisories() {
         baseline
     );
 
+    let local = root.join("advisory-local.yml");
+    check(&root, &local, &["--write-baseline"], 0);
+    assert_eq!(
+        std::fs::read_to_string(root.join("baseline.json")).unwrap(),
+        baseline
+    );
+
     let narrowed = root.join("advisory-first.yml");
     let stale = check(&root, &narrowed, &[], 1);
     assert_eq!(stale["baselineRatchet"]["counts"][kind]["stale"], 1);
@@ -37,6 +44,27 @@ fn test_no_duplicate_bodies_ratchets_configured_sibling_advisories() {
         serde_json::from_str(&std::fs::read_to_string(root.join("baseline.json")).unwrap())
             .unwrap();
     assert_eq!(baseline["entries"], serde_json::json!([]));
+}
+
+#[test]
+fn test_no_duplicate_bodies_keeps_file_suppressions_for_fatal_parses_and_hashbangs() {
+    let (_, root, config) = super::c(
+        "file suppressions",
+        "test-no-duplicate-bodies/review/fatal",
+        ".no-mistakes.yml",
+    );
+    let report = check(&root, &config, &["--include-suppressed"], 0);
+    assert!(report["incomplete"].is_null(), "{report}");
+    assert_eq!(report["rules"], serde_json::json!([]));
+    let suppressed = report["suppressed"].as_array().unwrap();
+    assert_eq!(suppressed.len(), 2, "{report}");
+    for entry in suppressed {
+        assert_eq!(entry["file"], "with-hashbang.test.js");
+        assert_eq!(
+            entry["directive"],
+            serde_json::json!({"kind": "file", "line": 2})
+        );
+    }
 }
 
 fn check(root: &Path, config: &Path, extra: &[&str], expected_code: i32) -> serde_json::Value {

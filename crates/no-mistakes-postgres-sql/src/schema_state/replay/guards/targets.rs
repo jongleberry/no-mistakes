@@ -49,6 +49,7 @@ pub(in crate::schema_state::replay) fn record_unresolved_index(
 pub(in crate::schema_state::replay) fn skip_opaque_table_creation(
     state: &SchemaState,
     presence: &crate::schema_state::OpaqueTablePresence,
+    observed_path: Option<&crate::types::SqlCreationNamespace>,
 ) -> bool {
     use crate::schema_state::OpaqueTablePresence;
     let OpaqueTablePresence::CreatedTable {
@@ -59,12 +60,10 @@ pub(in crate::schema_state::replay) fn skip_opaque_table_creation(
     else {
         return false;
     };
-    let schema = table.schema.as_deref().or_else(|| {
-        state
-            .search_path
-            .first()
-            .map(String::as_str)
-            .filter(|schema| !matches!(*schema, "$user" | "pg_catalog" | "pg_temp"))
+    let schema = table.schema.as_deref().or_else(|| match observed_path {
+        Some(path) => path.schema(None),
+        None => state.search_path.first().map(String::as_str),
     });
+    let schema = schema.filter(|schema| !matches!(*schema, "$user" | "pg_catalog" | "pg_temp"));
     schema.is_some_and(|schema| super::proven_occupied_name(state, schema, &table.name))
 }

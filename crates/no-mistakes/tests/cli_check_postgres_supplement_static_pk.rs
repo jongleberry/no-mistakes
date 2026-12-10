@@ -176,6 +176,7 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         "review-scoped-lifecycle",
         "review-noop-view-create",
         "review-possible-view-bounds",
+        "review-savepoint-create",
         "review-retired-view-bound",
         "review-retired-materialized-bound",
         "review-conditional-omission",

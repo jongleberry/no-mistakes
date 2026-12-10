@@ -195,6 +195,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "review-savepoint-create": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-savepoint-create-queries.sql",
+          "line": 1,
+          "message": "review-savepoint-create-queries.sql:1: SELECT can return every row of parent; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.parent WHERE id = $1;",
+          "target": "table:parent"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
   "review-scoped-lifecycle": {
     "exitCode": 1,
     "report": {

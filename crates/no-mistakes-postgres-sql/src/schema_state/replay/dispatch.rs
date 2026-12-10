@@ -1,14 +1,15 @@
-use super::super::events::SqlSchemaEventKind as Kind;
+use super::super::events::{SqlSchemaEvent, SqlSchemaEventKind as Kind};
 use super::super::model::SchemaProvenance;
 use super::super::SchemaState;
 use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
 
 pub(super) fn apply_object_event(
     state: &mut SchemaState,
-    kind: &Kind,
+    event: &SqlSchemaEvent,
     ctx: &super::columns::ReplayContext,
     provenance: &SchemaProvenance,
 ) {
+    let kind = &event.kind;
     match kind {
         Kind::AlterTable {
             table,
@@ -102,7 +103,11 @@ pub(super) fn apply_object_event(
             reason,
             table_presence,
         } => {
-            if super::guards::skip_opaque_table_creation(state, table_presence) {
+            if super::guards::skip_opaque_table_creation(
+                state,
+                table_presence,
+                event.search_path.as_ref(),
+            ) {
                 return;
             }
             use crate::schema_state::OpaqueTablePresence;
@@ -134,9 +139,20 @@ pub(super) fn apply_object_event(
                 ..
             } = table_presence
             {
+                let reconciled = table
+                    .schema
+                    .is_none()
+                    .then(|| {
+                        let schema = event.search_path.as_ref()?.schema(None)?;
+                        Some(crate::schema_state::SqlQualifiedName {
+                            schema: Some(schema.to_owned()),
+                            name: table.name.clone(),
+                        })
+                    })
+                    .flatten();
                 super::possible_tables::record_create(
                     state,
-                    table,
+                    reconciled.as_ref().unwrap_or(table),
                     inherits,
                     partition_of.as_ref(),
                     categories,

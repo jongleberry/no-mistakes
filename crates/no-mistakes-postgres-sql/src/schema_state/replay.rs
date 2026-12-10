@@ -188,7 +188,7 @@ fn apply_event<'a>(
         Kind::ValidateConstraint { table, name, only } => {
             pending.defer_validation(table, name, *only)
         }
-        _ => dispatch::apply_object_event(state, &event.kind, ctx, &provenance),
+        _ => dispatch::apply_object_event(state, event, ctx, &provenance),
     }
 }
 

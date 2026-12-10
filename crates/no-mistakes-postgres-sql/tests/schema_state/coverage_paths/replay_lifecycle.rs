@@ -218,3 +218,11 @@ fn postgres_replay_conditional_temp_discards_can_redirect_conditional_drops() {
     let items = state.relation("public", "items").unwrap();
     assert!(!items.coverage.constraints.is_proven());
 }
+
+#[test]
+fn postgres_replay_uses_the_restored_creation_namespace_for_conditional_tables() {
+    let state = replay_review_fixture("review-savepoint-create.sql");
+    assert!(state
+        .possible_inheritance_parents()
+        .any(|(schema, name)| schema == "public" && name == "parent"));
+}

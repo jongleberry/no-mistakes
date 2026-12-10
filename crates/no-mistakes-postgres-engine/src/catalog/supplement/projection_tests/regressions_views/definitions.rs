@@ -3,6 +3,21 @@ use super::load;
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 
 #[test]
+fn replayed_filtered_count_agrees_with_the_database_definition() {
+    let result = load("filtered-count.sql", "filtered-count.json");
+    assert!(
+        !result.conflicts.iter().any(|conflict| conflict.object
+            == "materialized-view:public.widget_totals"
+            || conflict.object == "view:public.widget_totals"),
+        "{:?}",
+        result.conflicts
+    );
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let view = sql.view_relation("widget_totals").unwrap();
+    assert_eq!(view.columns.as_ref().unwrap()["total"].data_type, "bigint");
+}
+
+#[test]
 fn projectable_view_definition_conflict_rejects_stale_column_evidence() {
     let result = load("view-reconciliation.sql", "view-reconciliation.json");
     let conflict = result

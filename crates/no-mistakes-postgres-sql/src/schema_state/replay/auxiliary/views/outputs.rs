@@ -138,9 +138,7 @@ fn output_type(expr: &Expr, source: Option<&Source>) -> Option<OutputType> {
         Expr::Cast { data_type, .. } if builtin_cast(data_type) => {
             pg_type::format_pg_type(data_type)
         }
-        Expr::Function(call) if count_star(call) == Some(Some("pg_catalog")) => {
-            "bigint".to_string()
-        }
+        Expr::Function(call) if count_star(call).is_some() => "bigint".to_string(),
         Expr::Value(value) => match &value.value {
             Value::Boolean(_) => "boolean".to_string(),
             Value::Number(number, _) if number.parse::<i32>().is_ok() => "integer".to_string(),

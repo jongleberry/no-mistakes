@@ -66,9 +66,9 @@ pub(in crate::schema_state::replay) fn create(
     let dependencies_complete = create.dependencies_complete
         && bindings.len() == create.relations.len()
         && !regclass.unresolved;
-    let mut bound =
+    let bound =
         binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
-    let calls = aggregates::bind(state, &mut bound, &create.functions);
+    let calls = aggregates::remaining_calls(state, &create.functions);
     let types = super::type_references::bound_types(state, &create.query);
     let unqualified_type = types.candidates.iter().any(|ty| ty.schema.is_none());
     let type_candidate_search_path = unresolved_type_search_path(state, unqualified_type);

@@ -134,7 +134,10 @@ A blank entry in `references` is a configuration error.
 A blank `type` is a configuration error.
 `bannedTablePatterns` apply whether or not a shape matches.
 `include`, `exclude`, and `projects` filter the defining migration paths.
-The application also filters the saved supplement by path. See
+They also select the saved catalog path itself: an excluded
+`schemaCatalogPath` is not loaded, so without a migration scope a filter
+such as `include: ['db/migrations/**']` with a catalog at `db/schema.json`
+yields no findings. See
 [catalog path filters](../docs/postgres-facts/generated-schema-catalogs.md).
 A non-empty rule `message` replaces the text of policy findings and keeps the migration path and object locator. Stale allow-entry diagnostics retain their specific text.
 

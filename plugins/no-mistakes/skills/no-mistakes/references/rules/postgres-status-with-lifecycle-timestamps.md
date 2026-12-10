@@ -76,6 +76,11 @@ default; an empty list, an empty string, or a duplicate name is an error.
 a duplicate verb is an error. `minLifecycleColumns` defaults to `2`; a value
 below `1` is an error. `allow` defaults to `[]`.
 `include`, `exclude`, and `projects` filter the defining migration paths.
+They also select the saved catalog path itself: an excluded
+`schemaCatalogPath` is not loaded, so without a migration scope a filter
+such as `include: ['db/migrations/**']` with a catalog at `db/schema.json`
+yields no findings. See
+[catalog path filters](../docs/postgres-facts/generated-schema-catalogs.md).
 A non-empty rule `message` replaces the finding text and keeps the
 `table:<name>` locator.
 

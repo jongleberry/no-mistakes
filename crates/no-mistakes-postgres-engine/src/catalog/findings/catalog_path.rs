@@ -20,9 +20,10 @@ impl std::error::Error for MissingCatalogPath {}
 
 pub fn require_catalog_path(rule_id: &str, path: &str) -> Result<()> {
     if path.trim().is_empty() {
-        return Err(
-            MissingCatalogPath(format!("{rule_id} option schemaCatalogPath: required")).into(),
-        );
+        return Err(MissingCatalogPath::new(format!(
+            "{rule_id} option schemaCatalogPath: required"
+        ))
+        .into());
     }
     Ok(())
 }

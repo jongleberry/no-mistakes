@@ -75,7 +75,11 @@ list, an unknown value, or a duplicate value is a configuration error.
 `columnNamePatterns` and `exemptColumnNamePatterns` default to `[]`. An
 invalid regex is a configuration error. `minLength` defaults to `1` and must
 be at least 1. `allow` defaults to `[]`. `include`, `exclude`, and `projects`
-select the migration paths where findings can appear.
+select the migration paths where findings can appear. They also select the
+saved catalog path itself: an excluded `schemaCatalogPath` is not loaded, so
+without a migration scope a filter such as `include: ['db/migrations/**']`
+with a catalog at `db/schema.json` yields no findings. See
+[catalog path filters](../docs/postgres-facts/generated-schema-catalogs.md).
 
 ## Valid example
 

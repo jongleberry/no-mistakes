@@ -87,7 +87,8 @@ impl RulePathFilter {
         rule: &RuleDef,
         inferred_roots: &mut crate::codebase::config::InferredRoots,
     ) -> Result<Self> {
-        Self::build(root, config, rule, inferred_roots, false, false)
+        let allow_external_projects = rule.rule == super::test_no_duplicate_bodies::RULE_ID;
+        Self::build(root, config, rule, inferred_roots, allow_external_projects, false)
     }
 
     fn build(

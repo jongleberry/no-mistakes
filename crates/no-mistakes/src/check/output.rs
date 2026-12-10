@@ -4,13 +4,27 @@ use no_mistakes::cli::{print_json, Format};
 mod human;
 mod markdown;
 
-use no_mistakes::codebase::rules::{RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY};
+use no_mistakes::codebase::rules::{
+    test_no_duplicate_bodies, RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY,
+};
+
+fn has_literal_rule_fields(rule: &str) -> bool {
+    matches!(
+        rule,
+        GITHUB_ACTIONS_RUNNER_POLICY | test_no_duplicate_bodies::RULE_ID
+    )
+}
+
+fn has_literal_baseline_fields(kind: &str) -> bool {
+    kind.strip_prefix("advisory:")
+        .is_some_and(has_literal_rule_fields)
+}
 
 struct RulePath<'a>(&'a RuleFinding);
 
 impl std::fmt::Display for RulePath<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.0.rule == GITHUB_ACTIONS_RUNNER_POLICY {
+        if has_literal_rule_fields(&self.0.rule) {
             write!(formatter, "{}:{}", SafeText(&self.0.file), self.0.line)
         } else {
             write!(formatter, "{}:{}", self.0.file, self.0.line)
@@ -19,6 +33,18 @@ impl std::fmt::Display for RulePath<'_> {
 }
 
 struct SafeText<'a>(&'a str);
+
+struct BaselineField<'a>(&'a str, &'a str);
+
+impl std::fmt::Display for BaselineField<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if has_literal_baseline_fields(self.0) {
+            SafeText(self.1).fmt(formatter)
+        } else {
+            formatter.write_str(self.1)
+        }
+    }
+}
 
 impl std::fmt::Display for SafeText<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -130,10 +156,10 @@ fn print_check_paths(results: &CheckResults) {
     }
     if let Some(report) = &results.baseline_ratchet {
         for site in &report.new {
-            path_line!("{}", site_location(site));
+            path_line!("{}", BaselineField(&site.kind, &site_location(site)));
         }
         for entry in &report.stale {
-            path_line!("{}", entry.file);
+            path_line!("{}", BaselineField(&entry.kind, &entry.file));
         }
     }
 }

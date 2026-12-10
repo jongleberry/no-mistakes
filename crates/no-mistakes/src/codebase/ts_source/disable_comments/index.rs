@@ -15,6 +15,7 @@ pub struct DisableCommentIndex<S> {
     source: S,
     observer: Option<Arc<InvocationObserver>>,
     header: OnceLock<HashMap<Box<str>, FileDirective>>,
+    lexical_next: bool,
     lines: [OnceLock<RwLock<LineDirectives>>; 2],
 }
 
@@ -28,8 +29,14 @@ impl<S: AsRef<str>> DisableCommentIndex<S> {
             source,
             observer,
             header: OnceLock::new(),
+            lexical_next: false,
             lines: Default::default(),
         }
+    }
+
+    pub(crate) fn with_lexical_next_line(mut self) -> Self {
+        self.lexical_next = true;
+        self
     }
 
     pub(crate) fn matching(
@@ -66,7 +73,7 @@ impl<S: AsRef<str>> DisableCommentIndex<S> {
         let line = line.filter(|&line| line != 0)?;
         let lock = self.lines[usize::from(track_quotes)].get_or_init(|| {
             record(observer, "suppression.line_index_builds", 1);
-            RwLock::new(LineDirectives::new(source, track_quotes))
+            RwLock::new(LineDirectives::new(source, track_quotes, self.lexical_next))
         });
         {
             let lines = lock.read().expect("disable comment index lock poisoned");
@@ -92,17 +99,19 @@ struct LineDirectives {
     inline: FxHashMap<u32, Box<str>>,
     scan_inline: bool,
     scan_next: bool,
+    lexical_next: bool,
     state: LineCommentScanState,
     offset: usize,
     scanned_line: u32,
 }
 
 impl LineDirectives {
-    fn new(source: &str, track_quotes: bool) -> Self {
-        let (scan_inline, scan_next) = line_markers(source);
+    fn new(source: &str, track_quotes: bool, lexical_next: bool) -> Self {
+        let (scan_inline, scan_next) = directives::line_markers(source);
         Self {
             scan_inline,
             scan_next,
+            lexical_next: scan_next && lexical_next,
             state: LineCommentScanState {
                 track_quotes,
                 ..Default::default()
@@ -133,20 +142,29 @@ impl LineDirectives {
             let text = raw
                 .strip_suffix('\n')
                 .map_or(raw, |text| text.strip_suffix('\r').unwrap_or(text));
-            if self.scan_inline {
-                if let Some(part) = directives::inline_rule_part(text, &mut self.state) {
-                    insert_named_rule(&mut self.inline, self.scanned_line, part);
-                }
+            let comment = (self.scan_inline || self.lexical_next)
+                .then(|| super::line_comment_start(text, &mut self.state))
+                .flatten();
+            if let Some(part) = comment
+                .filter(|_| self.scan_inline)
+                .and_then(|(start, kind)| directives::comment_rule_part(text, start, kind))
+            {
+                insert_named_rule(&mut self.inline, self.scanned_line, part);
             }
             if self.scan_next {
-                if let Some(part) = next_line_rule_part(text) {
+                let next = if self.lexical_next {
+                    comment.and_then(|(start, _)| directives::leading_next_line_rule_part(text, start))
+                } else {
+                    next_line_rule_part(text)
+                };
+                if let Some(part) = next {
                     insert_named_rule(&mut self.next, self.scanned_line, part);
                 }
             }
         }
         let visits = u64::from(self.scanned_line - start_line);
         record(observer, "suppression.line_visits", visits);
-        if self.scan_inline {
+        if self.scan_inline || self.lexical_next {
             record(observer, "suppression.lexer_line_visits", visits);
         }
     }
@@ -168,22 +186,6 @@ fn insert_named_rule(rules: &mut FxHashMap<u32, Box<str>>, line: u32, part: &str
     if !rule.is_empty() {
         rules.insert(line, part.into());
     }
-}
-
-fn line_markers(source: &str) -> (bool, bool) {
-    const PREFIX: &[u8] = b"no-mistakes-disable-";
-    let bytes = source.as_bytes();
-    let mut inline = false;
-    let mut next = false;
-    for start in memchr::memmem::find_iter(bytes, PREFIX) {
-        let suffix = &bytes[start + PREFIX.len()..];
-        inline |= suffix.starts_with(b"line ");
-        next |= suffix.starts_with(b"next-line ");
-        if inline && next {
-            break;
-        }
-    }
-    (inline, next)
 }
 
 fn record(observer: Option<&InvocationObserver>, metric: &'static str, count: u64) {

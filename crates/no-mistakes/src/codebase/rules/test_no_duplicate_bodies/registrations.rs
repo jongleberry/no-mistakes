@@ -38,17 +38,18 @@ pub(super) fn registration<'a>(
         Expression::TaggedTemplateExpression(template) => (&template.tag, true),
         callee => (callee, false),
     };
-    let (binding, describe, factory) = registration_binding(callee, curried)?;
-    let (name, runner) = binding_name(semantic, binding)?;
-    let kind = match (name.as_ref(), describe, curried) {
+    let binding = registration_binding(callee, curried)?;
+    let (name, runner) = binding_name(semantic, binding.identifier)?;
+    let kind = match (name.as_ref(), binding.describe, curried) {
         ("test" | "it", false, false) => Registration::Test,
         ("test", true, _) | ("describe", false, _) => Registration::Suite,
         ("suite", false, _) if runner == Runner::Node => Registration::Suite,
         _ => return None,
     };
     let args = call.arguments.as_slice();
-    let supported_curry = !curried || factory.is_some_and(|modifier| runner.supports_factory(modifier));
-    if supported_curry {
+    let supported_curry =
+        !curried || binding.factory.is_some_and(|modifier| runner.supports_factory(modifier));
+    if supported_curry && (runner != Runner::Node || binding.node_supported) {
         if let Some(callback) = registered_callback(runner, &kind, args) {
             return Some((kind, callback));
         }
@@ -100,14 +101,26 @@ fn inline_callback<'a>(arg: &'a Argument<'a>) -> Option<&'a Expression<'a>> {
     .then_some(value)
 }
 
+struct RegistrationBinding<'a> {
+    identifier: &'a IdentifierReference<'a>,
+    describe: bool,
+    factory: Option<&'a str>,
+    node_supported: bool,
+}
+
 fn registration_binding<'a>(
     mut callee: &'a Expression<'a>,
     curried: bool,
-) -> Option<(&'a IdentifierReference<'a>, bool, Option<&'a str>)> {
+) -> Option<RegistrationBinding<'a>> {
     let mut describe = false;
     let mut factory = None;
+    let mut members = 0;
+    let mut node_supported = true;
     while let Expression::StaticMemberExpression(member) = callee {
-        match member.property.name.as_str() {
+        members += 1;
+        let name = member.property.name.as_str();
+        node_supported &= matches!(name, "only" | "skip");
+        match name {
             "only" | "skip" | "concurrent" | "serial" | "parallel" => {}
             modifier @ ("skipIf" | "runIf" | "each" | "for") if curried => factory = Some(modifier),
             "describe" if !describe => describe = true,
@@ -118,7 +131,12 @@ fn registration_binding<'a>(
     let Expression::Identifier(identifier) = callee else {
         return None;
     };
-    Some((identifier, describe, factory))
+    Some(RegistrationBinding {
+        identifier,
+        describe,
+        factory,
+        node_supported: node_supported && members <= 1,
+    })
 }
 
 fn binding_name<'a>(

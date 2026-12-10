@@ -87,3 +87,35 @@ fn runner_config_helpers_share_tokens_with_duplicate_test_bodies() {
         );
     }
 }
+
+#[test]
+fn duplicate_test_bodies_compare_configured_sibling_projects() {
+    use no_mistakes_invocation::RepoPath;
+
+    let fixture = no_mistakes::test_support::rule_fixture_root("test-no-duplicate-bodies");
+    let saved = RepoPath::resolve_os_path(fixture.parent().unwrap(), "review/sibling");
+    let materialized = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let root = RepoPath::resolve_os_path(materialized.path(), "request");
+    let direct = crate::check_json_impl(crate::options::test_json_arg(serde_json::json!({
+        "root": root
+    })))
+    .unwrap();
+    let aggregate =
+        crate::analyze_project_json_impl(crate::options::test_json_arg(serde_json::json!({
+            "root": root, "reports": [{ "type": "check" }]
+        })))
+        .unwrap();
+    let direct: serde_json::Value = serde_json::from_str(&direct).unwrap();
+    let aggregate: serde_json::Value = serde_json::from_str(&aggregate).unwrap();
+    let report = &aggregate["reports"][0]["result"];
+    assert_eq!(report["rules"], direct["rules"]);
+    for report in [&direct, report] {
+        assert!(report["incomplete"].is_null(), "{report}");
+        let findings = report["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{report}");
+        let message = findings[0]["message"].as_str().unwrap();
+        assert!(
+            message.contains("first external case") && message.contains("second external case")
+        );
+    }
+}

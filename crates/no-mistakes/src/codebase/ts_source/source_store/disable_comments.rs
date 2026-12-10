@@ -17,22 +17,20 @@ pub struct SourceDisableComments {
     source: Arc<str>,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     physical: DisableCommentIndex<Arc<str>>,
-    javascript: OnceLock<Option<DisableCommentIndex<Arc<str>>>>,
+    javascript: OnceLock<DisableCommentIndex<Arc<str>>>,
 }
 
 impl SourceDisableComments {
     fn index_for_rule(&self, rule: &str) -> &DisableCommentIndex<Arc<str>> {
         if rule == test_no_duplicate_bodies::RULE_ID {
-            let normalized = self.javascript.get_or_init(|| {
-                let Cow::Owned(source) = crate::text::normalize_js_line_breaks(&self.source) else {
-                    return None;
+            return self.javascript.get_or_init(|| {
+                let source = match crate::text::normalize_js_line_breaks(&self.source) {
+                    Cow::Borrowed(_) => Arc::clone(&self.source),
+                    Cow::Owned(source) => source.into(),
                 };
-                Some(DisableCommentIndex::new_observed(
-                    source.into(),
-                    self.observer.clone(),
-                ))
+                DisableCommentIndex::new_observed(source, self.observer.clone())
+                    .with_lexical_next_line()
             });
-            return normalized.as_ref().unwrap_or(&self.physical);
         }
         &self.physical
     }

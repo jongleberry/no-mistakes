@@ -15,11 +15,6 @@ files. It ignores titles, comments, formatting whitespace, and optional
 statement-ending semicolons. It also compares siblings in the same `describe`
 or `test.describe`, including Node’s `suite` alias, for strict prefixes of complete statements. Each finding lists the tests and their source locations.
 
-## Configuration
-
-Set a rule-level `include` to the JavaScript and TypeScript test files you
-want to compare. Use `exclude` to omit individual files or directories.
-
 ## Counterexample
 
 ```ts
@@ -47,7 +42,4 @@ test("lists closed tickets", () => {
 Differences in literal arguments are significant. The rule compares source
 bodies and has no knowledge of test setup or runtime state.
 
-## Exceptions
-
-Intentional repetitions can be excluded at the test registration or for the
-whole file. See [checking and suppressing findings](../configuration/suppressions.md).
+The [agent skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-duplicate-bodies.md) covers configuration and intentional repetitions.

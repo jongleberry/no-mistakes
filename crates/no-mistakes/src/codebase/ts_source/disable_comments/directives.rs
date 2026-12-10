@@ -63,8 +63,31 @@ pub(super) fn inline_rule_part<'a>(
     comment_rule_part(line, start, kind)
 }
 
-fn comment_rule_part(line: &str, start: usize, kind: super::CommentKind) -> Option<&str> {
+pub(super) fn comment_rule_part(line: &str, start: usize, kind: super::CommentKind) -> Option<&str> {
     super::comment_body(line, start, kind)
         .strip_prefix(super::DISABLE_LINE)
         .map(str::trim)
+}
+
+pub(super) fn leading_next_line_rule_part(line: &str, comment_start: usize) -> Option<&str> {
+    if !line[..comment_start].trim().is_empty() {
+        return None;
+    }
+    super::next_line_rule_part(line)
+}
+
+pub(super) fn line_markers(source: &str) -> (bool, bool) {
+    const PREFIX: &[u8] = b"no-mistakes-disable-";
+    let bytes = source.as_bytes();
+    let mut inline = false;
+    let mut next = false;
+    for start in memchr::memmem::find_iter(bytes, PREFIX) {
+        let suffix = &bytes[start + PREFIX.len()..];
+        inline |= suffix.starts_with(b"line ");
+        next |= suffix.starts_with(b"next-line ");
+        if inline && next {
+            break;
+        }
+    }
+    (inline, next)
 }

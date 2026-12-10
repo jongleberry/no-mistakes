@@ -971,8 +971,7 @@ with `advise` and `ignore` available).
 
 [`test-no-duplicate-bodies`](../../rules/test-no-duplicate-bodies.md) compares
 identical test bodies across files and strict statement prefixes within a
-suite. Set the required rule-level `include` to your test file globs. Use
-`exclude` to omit files from the comparison.
+suite.
 
 ### Vitest discovery exclusions
 

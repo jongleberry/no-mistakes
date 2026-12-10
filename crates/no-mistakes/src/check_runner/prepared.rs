@@ -8,6 +8,9 @@ mod catalog;
 pub mod consumers;
 mod independent;
 mod parallel;
+mod test_bodies;
+#[doc(hidden)]
+pub use test_bodies::prepare_test_body_paths;
 
 pub struct PreparedCheckInputs {
     pub visible_paths: Arc<VisiblePathSnapshot>,
@@ -97,12 +100,7 @@ pub fn prepare_from_shared(
     .0;
     let test_body_paths = match workspace.test_body_paths {
         Some(paths) => paths,
-        None => no_mistakes::codebase::rules::test_no_duplicate_bodies::required_files(
-            root,
-            &config,
-            &root_paths,
-            &sources,
-        )?,
+        None => prepare_test_body_paths(root, &config, &visible_paths)?,
     };
     let (playwright, playwright_failure, vitest_projects, playwright_projects) =
         no_mistakes::ast::with_token_paths(Arc::clone(&test_body_paths), || {

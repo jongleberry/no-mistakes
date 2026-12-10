@@ -250,6 +250,79 @@ fn duplicate_bodies_cli(
 }
 
 #[test]
+fn test_no_duplicate_bodies_compares_configured_sibling_projects() {
+    let (_, root, config) = c(
+        "sibling",
+        "test-no-duplicate-bodies/review/sibling/request",
+        ".no-mistakes.yml",
+    );
+    let output = duplicate_bodies_cli(&root, &config, "json");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(report["incomplete"].is_null(), "{report}");
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    let message = findings[0]["message"].as_str().unwrap();
+    assert!(message.contains("first external case") && message.contains("second external case"));
+}
+
+#[test]
+fn test_no_duplicate_bodies_reviews_comments_modifiers_and_audit() {
+    assert_saved_fixture_report(
+        "test_no_duplicate_bodies_review",
+        &[
+            c(
+                "comments",
+                "test-no-duplicate-bodies/review/comments",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "node",
+                "test-no-duplicate-bodies/review/node",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "audit",
+                "test-no-duplicate-bodies/review/audit",
+                ".no-mistakes.yml",
+            ),
+        ],
+        &[],
+        &["--include-suppressed"],
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_escapes_human_and_path_records() {
+    let (_, root, config) = c(
+        "output",
+        "test-no-duplicate-bodies/review/output",
+        ".no-mistakes.yml",
+    );
+    for config in [config, root.join("baseline.yml")] {
+        for (format, records) in [("human", 2), ("paths", 1)] {
+            let output = duplicate_bodies_cli(&root, &config, format);
+            assert_eq!(output.status.code(), Some(1), "{output:?}");
+            let stdout = String::from_utf8(output.stdout).unwrap();
+            assert!(
+                !stdout.contains("##[") && !stdout.contains('\u{2028}'),
+                "{stdout}"
+            );
+            let locations = stdout
+                .lines()
+                .filter(|line| line.contains(r"label\u{2028}\u{23}#[example].test.js:1"))
+                .count();
+            let expected = if config.ends_with("baseline.yml") {
+                records
+            } else {
+                1
+            };
+            assert_eq!(locations, expected, "{stdout}");
+        }
+    }
+}
+
+#[test]
 fn test_no_dependency_pins_json_matches_snapshot() {
     assert_saved_fixture(
         "test_no_dependency_pins",

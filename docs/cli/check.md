@@ -622,7 +622,7 @@ arrays joined or spread from the same file or one named import).
 
 Use [`test-no-duplicate-bodies`](../rules/test-no-duplicate-bodies.md) to find
 identical test bodies across selected files and strict statement prefixes
-within a suite. Set a rule-level `include` to select the test files.
+within a suite.
 
 Enable [`vitest-default-excludes`](../rules/vitest-default-excludes.md) to catch
 literal `test.exclude` arrays that drop Vitest's discovery exclusions in the

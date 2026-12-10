@@ -99,10 +99,5 @@ fn prepare_test_body_paths(
     if !include_check {
         return Ok(Default::default());
     }
-    no_mistakes::codebase::rules::test_no_duplicate_bodies::required_files(
-        root,
-        config,
-        &visible.paths_for(root),
-        &visible.source_store_for(root),
-    )
+    no_mistakes::check_runner::prepared::prepare_test_body_paths(root, config, visible)
 }

@@ -1,0 +1,5 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["*.test.js"]

@@ -1,0 +1,83 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "audit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "audit.test.js",
+          "line": 2,
+          "message": "directive names disabled or out-of-scope rule `test-no-duplicate-bodies`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line test-no-duplicate-bodies: audit compatibility",
+          "target": "test-no-duplicate-bodies"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "comments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "comments.test.js",
+          "line": 3,
+          "message": "Identical test bodies: \"first\" at comments.test.js:3, \"second\" at comments.test.js:4. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "*/ test(\"first\", () => verifyComment());"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 5
+          },
+          "domain": "filesystem",
+          "file": "comments.test.js",
+          "line": 6,
+          "reason": "Identical test bodies: \"intentional\" at comments.test.js:6, \"first\" at comments.test.js:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "comments.test.js",
+          "sourceLine": "test(\"intentional\", () => verifyComment());"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "node": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "modifiers.test.js",
+          "line": 12,
+          "message": "Identical test bodies: \"supported skip\" at modifiers.test.js:12, \"supported only\" at modifiers.test.js:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test.skip(\"supported skip\", () => verifyDeclared());"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  }
+}

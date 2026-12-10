@@ -38,6 +38,7 @@ pub(in crate::schema_state::replay) fn inheritance_pair(
         || parent != removed
         || add.source_order.len() != 1
         || remove.source_order.len() != 1
+        || add.source_order[0].checked_add(1) != Some(remove.source_order[0])
     {
         return None;
     }

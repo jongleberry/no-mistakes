@@ -20,3 +20,16 @@ ALTER TABLE public.detachable_child NO INHERIT detachable_parent;
 
 ALTER TABLE public.second_detachable_child INHERIT detachable_parent;
 ALTER TABLE public.second_detachable_child NO INHERIT detachable_parent;
+
+CREATE SCHEMA archive;
+CREATE TABLE archive.interrupted_parent (id integer);
+CREATE TABLE middle.interrupted_parent (id integer PRIMARY KEY);
+CREATE TABLE public.interrupted_child () INHERITS (archive.interrupted_parent);
+DO $$ BEGIN
+  IF current_setting('application_name') = 'shadow' THEN
+    CREATE TABLE earlier.interrupted_parent (id integer PRIMARY KEY);
+  END IF;
+END $$;
+ALTER TABLE public.interrupted_child INHERIT interrupted_parent;
+SELECT 1 WHERE pg_catalog.set_config('search_path', 'archive, public', false) IS NOT NULL;
+ALTER TABLE public.interrupted_child NO INHERIT interrupted_parent;

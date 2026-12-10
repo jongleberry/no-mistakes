@@ -356,7 +356,14 @@ fn postgres_replay_retires_reversed_possible_inheritance_edges() {
         .collect();
     assert_eq!(
         parents,
-        [("earlier", "other_parent"), ("middle", "other_parent")].into()
+        [
+            ("archive", "interrupted_parent"),
+            ("earlier", "interrupted_parent"),
+            ("earlier", "other_parent"),
+            ("middle", "interrupted_parent"),
+            ("middle", "other_parent"),
+        ]
+        .into()
     );
 }
 

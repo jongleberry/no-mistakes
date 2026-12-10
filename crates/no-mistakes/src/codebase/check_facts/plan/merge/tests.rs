@@ -41,3 +41,30 @@ fn plan_union_retains_both_native_ratchet_scopes() {
     assert!(!covered(&merged, "db/other.sql"));
     assert!(!covered(&shared, "db/second.sql"));
 }
+
+#[test]
+fn plan_union_preserves_distinct_test_body_paths() {
+    use no_mistakes_invocation::RepoPath;
+
+    let root = Path::new("/repo");
+    let first = RepoPath::resolve_os_path(root, "first.test.ts");
+    let second = RepoPath::resolve_os_path(root, "second.test.ts");
+    let original = CheckFactPlan {
+        test_body_paths: Arc::new([first.clone()].into()),
+        ..Default::default()
+    };
+    let mut merged = original.clone();
+    merged.include(original.clone());
+    assert!(Arc::ptr_eq(
+        &merged.test_body_paths,
+        &original.test_body_paths
+    ));
+
+    merged.include(CheckFactPlan {
+        test_body_paths: Arc::new([second.clone()].into()),
+        ..Default::default()
+    });
+
+    assert_eq!(*merged.test_body_paths, [first.clone(), second].into());
+    assert_eq!(*original.test_body_paths, [first].into());
+}

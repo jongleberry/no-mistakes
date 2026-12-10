@@ -475,3 +475,11 @@ fn postgres_replay_does_not_invalidate_leaf_references_when_only_the_parent_is_r
     let leaf = state.relation("public", "leaf_receipts").unwrap();
     assert!(leaf.coverage.constraints.is_proven());
 }
+
+#[test]
+fn postgres_replay_retains_possible_untracked_attachment_targets() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let events = state.relation("public", "external_shadow_events").unwrap();
+    assert!(events.unique_constraints.is_empty());
+    assert!(!events.coverage.constraints.is_proven());
+}

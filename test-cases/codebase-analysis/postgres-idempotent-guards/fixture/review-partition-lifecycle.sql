@@ -73,7 +73,7 @@ CREATE TABLE public.shadow_events (id integer);
 DROP TABLE IF EXISTS deployed.shadow_events;
 DO $$ BEGIN
   IF to_regclass('deployed.shadow_events') IS NOT NULL THEN
-    ALTER TABLE deployed.shadow_parent ATTACH PARTITION deployed.shadow_events DEFAULT;
+    EXECUTE 'ALTER TABLE deployed.shadow_parent ATTACH PARTITION deployed.shadow_events DEFAULT';
   END IF;
 END $$;
 ALTER TABLE shadow_events ADD COLUMN payload text;
@@ -87,3 +87,12 @@ DO $$ BEGIN
     ALTER TABLE public.renamed_orders RENAME TO archived_orders;
   END IF;
 END $$;
+
+CREATE TABLE deployed.external_shadow_parent (id integer) PARTITION BY LIST (id);
+CREATE TABLE public.external_shadow_events (id integer);
+DO $$ BEGIN
+  IF to_regclass('deployed.external_shadow_events') IS NOT NULL THEN
+    EXECUTE 'ALTER TABLE deployed.external_shadow_parent ATTACH PARTITION deployed.external_shadow_events DEFAULT';
+  END IF;
+END $$;
+ALTER TABLE external_shadow_events ADD UNIQUE (id);

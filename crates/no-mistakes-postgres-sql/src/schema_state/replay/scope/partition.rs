@@ -27,7 +27,16 @@ pub(in crate::schema_state::replay) fn mark_opaque_partition(
     if *attaches_partition {
         let parents = super::super::possible_tables::bindings(state, table);
         for child in &bindings {
-            if !state.relations.contains_key(child) && !state.possible_tables.contains_key(child) {
+            let target = SqlQualifiedName {
+                schema: Some(child.0.clone()),
+                name: child.1.clone(),
+            };
+            let known =
+                state.relations.contains_key(child) || state.possible_tables.contains_key(child);
+            if !known
+                && (partition.schema.is_none()
+                    || super::super::apply_table::is_proven_absent(state, &target))
+            {
                 continue;
             }
             state

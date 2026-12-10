@@ -1,6 +1,6 @@
 use super::transactions::{self, Marker};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ops::Range;
 
 mod coordinates;
@@ -15,6 +15,7 @@ pub(crate) struct Positions(
     Vec<Marker>,
     OrderIndex,
     BTreeMap<usize, Vec<Range<usize>>>,
+    BTreeSet<usize>,
 );
 
 impl Positions {
@@ -87,7 +88,7 @@ impl Positions {
             |pos| self.3.exact_order(pos),
             expire_autocommit,
         );
-        self.mark_catchable_schema_creations(&mut facts.schema_events);
+        self.mark_unproven_schema_creations(&mut facts.schema_events);
         facts.unanalyzable_statements.sort_by_key(|item| item.line);
         facts
             .table_events

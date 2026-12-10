@@ -12,6 +12,7 @@ pub(in crate::migration) struct Scope {
     blocks: Vec<Block>,
     next_ordinal: usize,
     protected_range: Option<Range<usize>>,
+    unmodeled_jump: bool,
     // Unconditional RETURN makes the remaining body unreachable; conditional RETURN makes it conditional.
     execution_stopped: bool,
     conditional_return: bool,
@@ -73,6 +74,10 @@ impl Scope {
                 }
                 break;
             }
+            if unquoted_word(token, "EXIT") || unquoted_word(token, "CONTINUE") {
+                self.unmodeled_jump = true;
+                break;
+            }
             if starts_sql(token) {
                 break;
             }
@@ -115,12 +120,13 @@ impl Scope {
                         .get(at + 1)
                         .is_some_and(|token| unquoted_word(token, "WHEN"))
                     {
-                        self.protected_range = self
+                        let start = self
                             .blocks
                             .iter()
                             .rev()
                             .find(|block| block.kind == "BEGIN")
-                            .map(|block| block.start..ordinal);
+                            .map_or(0, |block| block.start);
+                        self.protected_range = Some(start..ordinal);
                     }
                     if self.raised_at == Some(self.blocks.len()) {
                         self.raised_at = None;
@@ -146,6 +152,10 @@ impl Scope {
             ExecutionState::Definite
         }
     }
+    pub(in crate::migration) fn has_unmodeled_jump(&self) -> bool {
+        self.unmodeled_jump
+    }
+
     pub(in crate::migration) fn take_protected_range(&mut self) -> Option<Range<usize>> {
         self.protected_range.take()
     }
@@ -163,7 +173,8 @@ fn control(token: &TokenWithSpan) -> Option<&'static str> {
 
 fn starts_sql(token: &TokenWithSpan) -> bool {
     [
-        "CREATE", "ALTER", "DROP", "EXECUTE", "SELECT", "INSERT", "UPDATE", "DELETE", "RETURN",
+        "CREATE", "ALTER", "DROP", "EXECUTE", "SELECT", "PERFORM", "CALL", "INSERT", "UPDATE",
+        "DELETE", "RETURN",
     ]
     .into_iter()
     .any(|kind| unquoted_word(token, kind))

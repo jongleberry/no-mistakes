@@ -36,6 +36,14 @@ when the whole file needs an exception. A suppression report lists the excluded 
 
 ## Counterexample
 
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["tests/**/*.test.ts"]
+```
+
 ```ts
 // tests/tickets.test.ts
 test("lists open tickets", () => {
@@ -47,6 +55,14 @@ test("lists closed tickets", () => {
 ```
 
 ## Valid example
+
+```yaml
+# .no-mistakes.yml
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["tests/**/*.test.ts"]
+```
 
 ```ts
 // tests/tickets.test.ts

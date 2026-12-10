@@ -88,7 +88,7 @@ fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_depend
     else {
         panic!("the saved fixture has a configured Playwright selection");
     };
-    let (cached, _) = facts.playwright_test_selection(settings).unwrap();
+    let (cached, exact_warnings) = facts.playwright_test_selection(settings).unwrap();
     let (for_graph, _) =
         crate::playwright::analysis::pipeline_setup::discover_playwright_test_files(
             &root,
@@ -98,6 +98,22 @@ fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_depend
         )
         .unwrap();
     assert!(Arc::ptr_eq(cached, &for_graph));
+
+    let by_project = CheckFactMap {
+        playwright_test_files_by_project: Arc::clone(&facts.playwright_test_files_by_project),
+        playwright_matcher_warnings: Arc::clone(&facts.playwright_matcher_warnings),
+        ..CheckFactMap::default()
+    };
+    let (fallback, warnings) =
+        crate::playwright::analysis::pipeline_setup::discover_playwright_test_files(
+            &root,
+            settings,
+            Some(&by_project),
+            &visible,
+        )
+        .unwrap();
+    assert!(Arc::ptr_eq(cached, &fallback));
+    assert_eq!(warnings.as_slice(), exact_warnings.as_slice());
 }
 
 #[test]

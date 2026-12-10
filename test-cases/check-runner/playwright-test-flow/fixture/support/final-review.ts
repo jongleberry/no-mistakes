@@ -4,6 +4,10 @@ export function buildRegistrar() {
   return test;
 }
 
+export function buildRegistrarRecord() {
+  return { register: test };
+}
+
 export const clickOptions = { trial: true };
 
 export class OrderPage {

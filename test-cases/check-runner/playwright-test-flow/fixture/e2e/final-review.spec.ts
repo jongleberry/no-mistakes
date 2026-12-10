@@ -1,7 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "../support/registrars";
-import { buildRegistrar, clickOptions, OrderPage } from "../support/final-review";
+import { buildRegistrar, buildRegistrarRecord, clickOptions, OrderPage } from "../support/final-review";
+import * as registrarSupport from "../support/final-review";
 
 const generatedTest = buildRegistrar();
 generatedTest("uses a locally bound registrar factory result", async ({ page }) => {
@@ -39,4 +40,20 @@ test("acts on the owner of a positional frame selection", async ({ page }) => {
   await page.goto("/orders");
   await expect(page).toHaveURL("/orders");
   await page.frameLocator("iframe").first().last().nth(0).owner().click();
+});
+
+type LocalRegistrar = (name: string, callback: (fixtures: { page: Page }) => Promise<void>) => void;
+const localRegistrar: LocalRegistrar = () => {};
+localRegistrar("registers a fixture-shaped callback with an unrelated function", async ({ page }) => {
+  await page.goto("/orders");
+});
+
+const { register: destructuredRegistrar } = buildRegistrarRecord();
+destructuredRegistrar("uses a destructured factory result outside the supported shape", async ({ page }) => {
+  await page.goto("/orders");
+});
+
+const namespaceRegistrar = registrarSupport.buildRegistrar();
+namespaceRegistrar("uses a namespace factory outside the supported shape", async ({ page }) => {
+  await page.goto("/orders");
 });

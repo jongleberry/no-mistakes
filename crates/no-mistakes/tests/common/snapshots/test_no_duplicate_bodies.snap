@@ -1,0 +1,39 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "first.test.ts",
+          "line": 18,
+          "message": "Strict-prefix test bodies in one describe: \"opens the store\" at first.test.ts:18, \"opens and saves\" at first.test.ts:21. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "browser(\"opens the store\", () => {"
+        },
+        {
+          "file": "first.test.ts",
+          "line": 27,
+          "message": "Identical test bodies: \"reads an empty page\" at first.test.ts:27, \"starts with an empty page\" at second.test.ts:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"reads an empty page\", () => expect(readPage()).toEqual([]));"
+        },
+        {
+          "file": "first.test.ts",
+          "line": 5,
+          "message": "Identical test bodies: \"lists open tickets\" at first.test.ts:5, \"lists the active tickets\" at first.test.ts:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it(\"lists open tickets\", () => {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

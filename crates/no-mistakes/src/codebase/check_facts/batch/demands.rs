@@ -21,6 +21,7 @@ pub(super) fn demands_by_path(
             csp_allowed_origins_paths: request.plan.csp_allowed_origins_paths.clone(),
             complexity_paths: request.plan.complexity_paths.clone(),
             test_reliability_paths: request.plan.test_reliability_paths.clone(),
+            test_body_paths: request.plan.test_body_paths.clone(),
             playwright_fixture_support: request.plan.playwright_fixture_support,
             playwright_test_flow: request.plan.playwright_test_flow,
             graph_context: request.plan.graph_context.clone(),
@@ -69,6 +70,7 @@ pub(super) fn demands_by_path(
             .chain(request.plan.complexity_paths.keys())
             .chain(request.plan.nested_control_paths.iter())
             .chain(request.plan.test_reliability_paths.keys())
+            .chain(request.plan.test_body_paths.iter())
             .filter(|path| !plans.contains_key(path.as_path()))
             .cloned()
             .collect::<Vec<_>>();
@@ -102,6 +104,7 @@ pub(super) fn demands_by_path(
                 csp_allowed_origins_paths: request.plan.csp_allowed_origins_paths.clone(),
                 complexity_paths: request.plan.complexity_paths.clone(),
                 test_reliability_paths: request.plan.test_reliability_paths.clone(),
+                test_body_paths: request.plan.test_body_paths.clone(),
                 playwright_fixture_support: request.plan.playwright_fixture_support,
                 ..CheckFactPlan::default()
             };

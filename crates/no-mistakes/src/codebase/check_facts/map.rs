@@ -145,6 +145,7 @@ pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
     pub(crate) nested_controls: Option<Box<dyn std::any::Any + Send + Sync>>,
     pub(crate) test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
+    pub(crate) test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
     pub(crate) fixture_initializers: Option<
         crate::codebase::testing_analysis::reliability::playwright_provenance::FixtureInitializers,
     >,

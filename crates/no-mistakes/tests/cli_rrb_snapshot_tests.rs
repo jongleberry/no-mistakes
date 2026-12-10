@@ -62,6 +62,64 @@ fn test_email_domain_policy_json_matches_snapshot() {
 }
 
 #[test]
+fn test_no_duplicate_bodies_json_matches_snapshot() {
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies",
+        &[c(
+            "configured",
+            "test-no-duplicate-bodies/fixture",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let result = &reports["configured"];
+    assert_eq!(result["exitCode"], 1);
+    let findings = result["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 3, "{result}");
+}
+
+#[test]
+fn test_no_duplicate_bodies_standalone_and_partial_sources() {
+    use no_mistakes::codebase::rules::test_no_duplicate_bodies;
+    use no_mistakes::config::v2::load_v2_config;
+
+    let (_, root, _) = c(
+        "configured",
+        "test-no-duplicate-bodies/fixture",
+        ".no-mistakes.yml",
+    );
+    let files = ["first.test.ts", "second.test.ts", "control.ts"].map(|file| root.join(file));
+    let mut config = load_v2_config(&root, None).unwrap();
+    config.rules[0].include.clear();
+    let findings = test_no_duplicate_bodies::check_with_files(&root, &config, &files).unwrap();
+    assert_eq!(findings.len(), 3, "{findings:?}");
+    assert!(findings
+        .iter()
+        .all(|finding| !finding.message.contains("control.ts")));
+
+    let partial = c(
+        "partial",
+        "test-no-duplicate-bodies/partial",
+        ".no-mistakes.yml",
+    );
+    let (_, root, _) = &partial;
+    let config = load_v2_config(root, None).unwrap();
+    let error =
+        test_no_duplicate_bodies::check_with_files(root, &config, &[root.join("broken.test.ts")])
+            .unwrap_err();
+    assert!(error.to_string().contains("broken.test.ts"), "{error:#}");
+    let reports =
+        assert_saved_fixture_report("test_no_duplicate_bodies_partial", &[partial], &[], &[]);
+    let report = &reports["partial"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    let failures = report["incomplete"].as_array().unwrap();
+    assert_eq!(failures.len(), 1, "{report}");
+    assert_eq!(failures[0]["consumer"], test_no_duplicate_bodies::RULE_ID);
+    assert_eq!(failures[0]["file"], "broken.test.ts");
+}
+
+#[test]
 fn test_no_dependency_pins_json_matches_snapshot() {
     assert_saved_fixture(
         "test_no_dependency_pins",

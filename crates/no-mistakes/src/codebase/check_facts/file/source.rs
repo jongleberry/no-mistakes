@@ -126,10 +126,7 @@ fn collect_file_facts_from_source(
                         .then(|| Arc::clone(&source)),
                     )
                 };
-                let tokens = (plan.baseline_ratchet && (plan.embedded_sql || !plan.sql_identifier_profiles.is_empty())) || plan
-                    .complexity_paths
-                    .get(path)
-                    .is_some_and(|demand| demand.duplication);
+                let tokens = plan::requires_tokens(plan, path);
                 let collected = crate::ast::with_token_demand(path, tokens, || {
                     if legacy_symbols {
                         session.with_legacy_symbols_program(

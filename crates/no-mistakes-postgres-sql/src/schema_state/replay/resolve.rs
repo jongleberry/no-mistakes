@@ -86,9 +86,11 @@ pub(super) fn poison_all_defined(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    for rel in state.relations.values_mut() {
-        for category in categories {
-            rel.mark_unknown(*category, reason, provenance);
+    if !categories.is_empty() {
+        for rel in state.relations.values_mut() {
+            for category in categories {
+                rel.mark_unknown(*category, reason, provenance);
+            }
         }
     }
     state.opaque_statements.push(OpaqueSchemaStatement {

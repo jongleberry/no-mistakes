@@ -125,3 +125,13 @@ export async function controlSliceArgumentEscapesInput(ids: string[]) {
     await read(ids.slice(i, i + MAX_CHUNK));
   }
 }
+
+export async function controlTypeOnlyMapper(ids: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    await read(chunk.map(id => {
+      const value: typeof id = ids[0];
+      return value;
+    }));
+  }
+}

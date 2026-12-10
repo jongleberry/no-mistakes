@@ -287,6 +287,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "final-review.mts",
           "import": "read",
+          "line": 132,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlTypeOnlyMapper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: controlTypeOnlyMapper → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
           "line": 22,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlUnresolvedTag → read",
           "rule": "query-reached-per-item",

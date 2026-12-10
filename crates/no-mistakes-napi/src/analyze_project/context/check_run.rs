@@ -63,7 +63,7 @@ impl SharedCheckContext {
         };
         use no_mistakes::check_ratchet::{BaselineCoverage, BaselineRun};
         use no_mistakes::check_runner::{results, CheckResults};
-        let session = self.session.clone();
+        let session = self.session.check_report_session();
         let all_files = self
             .fact_files
             .iter()
@@ -153,12 +153,7 @@ impl SharedCheckContext {
                 || config.audits_disable_directives()
                 || baseline.is_some(),
         }, &catalog_options)?;
-        let report_outcomes = session.scoped_checks();
-        let completed = results::retain_domain_checks(&report_outcomes, domain_checks);
-        let mut check_failures = session.check_failures();
-        check_failures.extend(report_outcomes.check_failures());
-        check_failures.sort();
-        check_failures.dedup();
+        let completed = results::retain_domain_checks(&session, domain_checks);
         let mut results = results::finalize_domain_checks(results::FinalizeInput {
             root: &self.root,
             facts,
@@ -178,7 +173,7 @@ impl SharedCheckContext {
             include_sql_verdicts,
             session: session.as_ref(),
         })?;
-        results.incomplete.extend(check_failures);
+        results.incomplete.extend(session.check_failures());
         results.incomplete.sort();
         results.incomplete.dedup();
         if let Some(baseline) = baseline {

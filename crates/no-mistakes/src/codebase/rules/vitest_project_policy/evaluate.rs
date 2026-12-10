@@ -41,9 +41,13 @@ pub(super) fn check(
             })
             .unwrap_or_else(|| format!("#{}", index + 1));
         if !matches!(test.kind, Kind::Object(_, _)) {
+            let failure = incomplete(root, project, "test", &name);
             output
-                .incomplete
-                .push(incomplete(root, project, "test", &name));
+                .analysis_gaps
+                .entry(failure.clone())
+                .or_default()
+                .insert(test.file.clone());
+            output.incomplete.push(failure);
             continue;
         }
         exclude::check(root, options, &test, &name, &mut output);

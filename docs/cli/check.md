@@ -217,8 +217,9 @@ JSON and YAML output list every configured, enabled rule skipped by selectors un
 `"excluded-by-only"`), omitted when empty. Human output prints one summary line
 (`skipped <N> rule(s) (<selectors>): <rules>`). When applications need individual
 entries, `applicationIndex` gives the one-based position among configured
-applications of that rule. Text formats identify the application as `rule#N`. Disable directives targeting
-selector-skipped rules stay silent during the partial run.
+applications of that rule. Text formats identify the application as `rule#N`.
+See [suppression diagnostics during partial runs](../configuration/suppressions.md)
+for how skipped applications affect directive reporting.
 
 For `github-actions-runner-policy`, human and Markdown findings and advisories,
 and paths findings, display control characters and GitHub Actions command markers

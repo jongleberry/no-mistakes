@@ -2,6 +2,20 @@ use super::{assert_saved_fixture_with_env_and_args, fixture_root, run_cli};
 use serde_json::{json, Value};
 use std::{path::PathBuf, process::Output};
 
+#[test]
+fn check_json_snapshot_selector_keeps_invalid_placement_in_retained_scope() {
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_invalid_placement",
+        &[(
+            "doc_placement",
+            fixture_root("doc-placement"),
+            PathBuf::new(),
+        )],
+        &[],
+        &["--skip", "requires:schemaCatalogPath"],
+    );
+}
+
 fn assert_one_directive_index_build(output: &Output) {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(

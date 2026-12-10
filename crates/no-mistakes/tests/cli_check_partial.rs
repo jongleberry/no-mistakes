@@ -195,6 +195,7 @@ fn check_json_snapshot_partial_prerequisites() {
         "partial-vitest-exclude",
         "partial-vitest-parity",
         "partial-vitest-projects",
+        "partial-vitest-test-object",
         "partial-vitest-partner",
         "partial-vitest",
         "partial-unique",
@@ -208,6 +209,17 @@ fn check_json_snapshot_partial_prerequisites() {
         (name, root.clone(), root.join(".no-mistakes.yml"))
     })
     .to_vec();
+    let root = fixture("partial-query-callers");
+    cases.push((
+        "forwarding-only-direct-sink",
+        root.clone(),
+        root.join("forwarding-only.yml"),
+    ));
+    cases.push((
+        "forwarding-only-local-callback",
+        root.clone(),
+        root.join("forwarding-only-callback.yml"),
+    ));
     let root = fixture("partial-source");
     cases.push((
         "forbidden-calls-broken-barrel",

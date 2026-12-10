@@ -26,6 +26,26 @@ pub(super) struct CheckOutcomes {
 }
 
 impl AnalysisSession {
+    /// Start a report with the completed scope's preparation evidence.
+    pub fn check_report_session(&self) -> std::sync::Arc<Self> {
+        let prepared = &self.check_outcomes;
+        std::sync::Arc::new(Self {
+            resources: std::sync::Arc::clone(&self.resources),
+            check_outcomes: CheckOutcomes {
+                partial: AtomicBool::new(self.partial_checks_enabled()),
+                integration_discovery: prepared.integration_discovery.clone(),
+                vitest_project_policy: prepared.vitest_project_policy.clone(),
+                demands: prepared.demands.clone(),
+                failures: prepared.failures.clone(),
+                failures_with_file_analysis_gaps: prepared.failures_with_file_analysis_gaps.clone(),
+                file_analysis_gaps: prepared.file_analysis_gaps.clone(),
+                source_failures: prepared.source_failures.clone(),
+                prerequisites: prepared.prerequisites.clone(),
+                runner_bare_required_covered: AtomicBool::new(self.runner_bare_required_covered()),
+            },
+        })
+    }
+
     pub fn scoped_checks(&self) -> std::sync::Arc<Self> {
         let scoped = std::sync::Arc::new(Self {
             resources: std::sync::Arc::clone(&self.resources),

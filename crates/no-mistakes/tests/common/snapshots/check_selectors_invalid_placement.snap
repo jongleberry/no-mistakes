@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "doc_placement": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared.rs",
+          "line": 1,
+          "message": "directive for `postgres-required-predicates` in a Rust documentation comment cannot suppress findings; use a plain `//` comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/// no-mistakes-disable-next-line postgres-required-predicates: doc comment",
+          "target": "postgres-required-predicates"
+        }
+      ],
+      "skippedRules": [
+        {
+          "applicationIndex": 2,
+          "reason": "matched-skip",
+          "rule": "postgres-required-predicates",
+          "selector": "requires:schemaCatalogPath"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

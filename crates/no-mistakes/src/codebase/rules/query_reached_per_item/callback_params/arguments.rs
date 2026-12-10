@@ -20,7 +20,8 @@ impl<'a> CallbackArgCandidate<'a> {
             .then_some((self.site, Some(self.known.arg_nodes.as_slice())))
             .into_iter()
             .chain(
-                (!self.incomplete.arg_nodes.is_empty())
+                self.incomplete
+                    .has_targets()
                     .then_some((self.site, Some(self.incomplete.arg_nodes.as_slice()))),
             )
     }

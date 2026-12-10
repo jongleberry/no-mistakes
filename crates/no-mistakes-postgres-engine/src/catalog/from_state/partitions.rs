@@ -93,3 +93,6 @@ impl<'a> PartitionFacts<'a> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

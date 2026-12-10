@@ -97,6 +97,7 @@ fn kind_and_parts(
 }
 
 mod policy;
+pub(super) use policy::conditional_action;
 pub(super) use policy::record as record_new;
 pub(super) use policy::statement_start as procedural_statement_start;
 pub use policy::{SUPPORTED_KINDS, TRANSACTION_CONTROL_KINDS};
@@ -142,7 +143,7 @@ fn policy_facts_inner(
             &mut facts,
         );
     }
-    record_new(sql, &mut facts);
+    record_new(sql, procedural_body, &mut facts);
     let body_sources = super::dynamic::schema_bodies(sql)
         .into_iter()
         .map(|dynamic| (dynamic, true));

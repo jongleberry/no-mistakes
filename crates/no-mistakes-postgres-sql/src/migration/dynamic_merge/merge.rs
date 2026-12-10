@@ -99,7 +99,7 @@ pub(super) fn scope_nested(
     }
     if source.rollbackable {
         for event in &mut facts.schema_events {
-            conditional::record_possible_foreign_rollback(event);
+            conditional::record_possible_partition_rollback(event);
         }
     }
     if let Some(ddl) = &mut facts.ddl_projection {

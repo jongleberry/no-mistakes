@@ -82,6 +82,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
     ));
     let mut barriers = definitions::Barriers::new(statements::record_migration_policy(
         sql,
+        procedural_body,
         &mut facts,
         transactions,
     ));

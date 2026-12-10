@@ -366,6 +366,8 @@ fn foreign_partition_survives_labeled_exit_and_replay_resumes_after_its_target()
     assert!(!uncertain.coverage.partitions.is_proven());
     let cleanup = state.relation("public", "cleanup_archive").unwrap();
     assert!(!cleanup.coverage.partitions.is_proven());
+    let guarded = state.relation("public", "guarded_archive").unwrap();
+    assert!(!guarded.coverage.partitions.is_proven());
     let catalog = static_projection(&state, Some("public")).unwrap();
     let key = catalog
         .table("events")

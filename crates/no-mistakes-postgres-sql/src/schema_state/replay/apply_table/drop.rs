@@ -43,10 +43,24 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    if let Some(parent) = state.relations[&key].partition_of.clone() {
-        alter::partition::retain_incomplete_parent_coverage(state, &parent, provenance);
+    drop_resolved_keys(state, vec![key], cascade, provenance);
+}
+
+pub(in crate::schema_state::replay) fn drop_resolved_keys(
+    state: &mut SchemaState,
+    keys: Vec<(String, String)>,
+    cascade: bool,
+    provenance: &SchemaProvenance,
+) {
+    if keys.is_empty() {
+        return;
     }
-    let descendants = resolve::drop_descendant_closure(state, key, cascade);
+    let parents = keys
+        .iter()
+        .filter_map(|key| state.relations[key].partition_of.clone())
+        .collect::<Vec<_>>();
+    alter::partition::retain_incomplete_parent_coverage(state, &parents, provenance);
+    let descendants = resolve::drop_descendant_closure(state, keys, cascade);
     let indexes: Vec<_> = if cascade {
         descendants
             .dropped
@@ -56,7 +70,8 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
     } else {
         Vec::new()
     };
-    let sequences = remove_dropped_tables(state, descendants.dropped.clone(), provenance);
+    let dropped: std::collections::BTreeSet<_> = descendants.dropped.iter().cloned().collect();
+    let sequences = remove_dropped_tables(state, &dropped, provenance);
     for (us, ut) in descendants.uncertain {
         let target = SqlQualifiedName {
             schema: Some(us),
@@ -80,17 +95,13 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
             .collect();
         auxiliary::cascade_relation_dependents(state, &roots, provenance);
     }
-    let dropped: std::collections::BTreeSet<_> = descendants.dropped.iter().collect();
     for relation in state.relations.values_mut() {
         relation
             .possible_replacement_parents
             .retain(|parent| !dropped.contains(parent));
         if cascade {
             relation.foreign_keys.retain(|_, fk| {
-                !descendants
-                    .dropped
-                    .iter()
-                    .any(|(ds, dt)| ds == &fk.referenced_schema && dt == &fk.referenced_table)
+                !dropped.contains(&(fk.referenced_schema.clone(), fk.referenced_table.clone()))
             });
         } else {
             relation.triggers.retain(|_, trigger| {
@@ -105,10 +116,10 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
 
 fn remove_dropped_tables(
     state: &mut SchemaState,
-    dropped: Vec<(String, String)>,
+    dropped: &std::collections::BTreeSet<(String, String)>,
     provenance: &SchemaProvenance,
 ) -> Vec<(String, String)> {
-    for rel_key in &dropped {
+    for rel_key in dropped {
         state.relations.remove(rel_key);
         if rel_key.0 != "pg_temp" {
             state
@@ -116,7 +127,7 @@ fn remove_dropped_tables(
                 .insert(rel_key.clone(), provenance.clone());
         }
     }
-    dependencies::remove_owned_sequences(state, &dropped)
+    dependencies::remove_owned_sequences(state, dropped)
 }
 
 mod markers;

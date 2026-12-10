@@ -127,6 +127,7 @@ pub(super) fn detach(
     state: &mut SchemaState,
     parent: RelationKey,
     name: &SqlQualifiedName,
+    conditional: bool,
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, name) else {
@@ -147,11 +148,25 @@ pub(super) fn detach(
     if state.relations[&key].partition_of.as_ref() != Some(&parent) {
         return;
     }
-    index_attach::retain_incomplete_parent_coverage(state, &parent, provenance);
+    index_attach::retain_incomplete_parent_coverage(
+        state,
+        std::slice::from_ref(&parent),
+        provenance,
+    );
     let relation = state
         .relations
         .get_mut(&key)
         .expect("existing mutation target");
+    if conditional {
+        let reason = "conditional DETACH PARTITION may remove this partition link";
+        relation
+            .coverage
+            .mark_possible_partition_removal(reason, provenance);
+        for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
+            relation.mark_unknown(category, reason, provenance);
+        }
+        return;
+    }
     relation.partition_of = None;
     relation.partition_default = false;
     for column in &mut relation.columns {

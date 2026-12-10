@@ -41,6 +41,7 @@ pub enum SqlSchemaTableMutation {
     },
     DetachPartition {
         partition: SqlQualifiedName,
+        conditional: bool,
     },
     Inherit {
         parent: SqlQualifiedName,
@@ -95,7 +96,7 @@ impl SqlSchemaTableMutation {
 
     pub(crate) fn other_relation(&self) -> Option<&SqlQualifiedName> {
         match self {
-            Self::AttachPartition { partition, .. } | Self::DetachPartition { partition } => {
+            Self::AttachPartition { partition, .. } | Self::DetachPartition { partition, .. } => {
                 Some(partition)
             }
             Self::Inherit { parent } | Self::NoInherit { parent } => Some(parent),

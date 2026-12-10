@@ -41,6 +41,7 @@ pub use type_identity::{object_type_identity, object_type_identity_parts};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ForeignServerUncertainty {
     TentativeCreation,
+    PossibleRemoval,
     ExistingBinding,
 }
 

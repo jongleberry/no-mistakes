@@ -41,12 +41,16 @@ pub(super) fn for_queries(state: &SchemaState, schema: Option<&str>) -> Evidence
 }
 
 fn static_category_complete(state: &SchemaState, category: Category) -> bool {
-    state
-        .relations
-        .values()
-        .all(|relation| relation.coverage.category(category).is_proven())
-        && state
-            .opaque_statements
-            .iter()
-            .all(|statement| !statement.categories.contains(&category))
+    state.relations.values().all(|relation| {
+        let coverage = relation.coverage.category(category);
+        // Losing a leaf edge can withhold the exemption while leaving all keys known.
+        coverage.is_proven()
+            || (category == Category::Partitions
+                && relation.kind
+                    != no_mistakes_postgres_engine::SchemaRelationKind::PartitionedTable
+                && coverage.allows_only_removal())
+    }) && state
+        .opaque_statements
+        .iter()
+        .all(|statement| !statement.categories.contains(&category))
 }

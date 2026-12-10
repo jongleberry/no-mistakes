@@ -13,6 +13,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "labeled-setting.sql",
+          "line": 11,
+          "message": "labeled-setting.sql:11: SQL matching this rule must not change PostgreSQL setting `work_mem`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SET LOCAL work_mem = '16MB';",
+          "target": "setting:work_mem"
+        },
+        {
+          "file": "labeled-setting.sql",
+          "line": 17,
+          "message": "labeled-setting.sql:17: SQL matching this rule must not change PostgreSQL setting `work_mem`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SET LOCAL work_mem = '16MB';",
+          "target": "setting:work_mem"
+        },
+        {
+          "file": "labeled-setting.sql",
           "line": 4,
           "message": "labeled-setting.sql:4: SQL matching this rule must not change PostgreSQL setting `work_mem`",
           "rule": "postgres-sql-statement-policy",

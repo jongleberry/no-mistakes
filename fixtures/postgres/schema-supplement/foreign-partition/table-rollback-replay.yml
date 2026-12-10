@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  sqlInclude: [do-table-rollback.sql]
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [table-rollback.ts]
+    options:
+      importSpecifier: '@example/db'
+      trustedSqlTags: [{ module: '@example/db', name: sql }]
+      partitionKeys: require

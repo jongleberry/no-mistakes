@@ -41,12 +41,14 @@ pub(in crate::migration) fn record_schema_events(
     }
 }
 
-pub(in crate::migration) fn record_possible_foreign_rollback(event: &mut SqlSchemaEvent) {
+pub(in crate::migration) fn record_possible_partition_rollback(event: &mut SqlSchemaEvent) {
     match &mut event.kind {
-        Kind::ForeignServer { conditional, .. }
-        | Kind::DropTable {
-            foreign: true,
-            conditional,
+        Kind::ForeignServer { conditional, .. } | Kind::DropTable { conditional, .. } => {
+            *conditional = true;
+        }
+        Kind::AlterTable {
+            mutation:
+                crate::schema_state::SqlSchemaTableMutation::DetachPartition { conditional, .. },
             ..
         } => *conditional = true,
         _ => {}
@@ -76,6 +78,11 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                     local: Some(*local),
                 };
             }
+            Kind::AlterTable {
+                mutation:
+                    crate::schema_state::SqlSchemaTableMutation::DetachPartition { conditional, .. },
+                ..
+            } => *conditional = true,
             Kind::AlterTable {
                 table,
                 if_exists,

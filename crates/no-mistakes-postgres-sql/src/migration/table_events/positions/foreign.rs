@@ -122,7 +122,7 @@ impl ForeignEvents {
                 if !self.can_roll_back(&event.source_order) {
                     continue;
                 }
-                crate::migration::dynamic_merge::conditional::record_possible_foreign_rollback(
+                crate::migration::dynamic_merge::conditional::record_possible_partition_rollback(
                     event,
                 );
             }

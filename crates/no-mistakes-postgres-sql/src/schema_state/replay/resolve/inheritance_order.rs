@@ -1,5 +1,5 @@
 use crate::schema_state::SchemaState;
-use std::collections::{btree_map::Entry, BTreeMap, VecDeque};
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet, VecDeque};
 
 type RelationKey = (String, String);
 
@@ -7,7 +7,7 @@ pub(in crate::schema_state::replay) fn inheritance_order<'a>(
     state: &'a SchemaState,
     root: &'a RelationKey,
 ) -> Vec<RelationKey> {
-    let children = inheritance_children(state);
+    let children = inheritance_children(state, true);
     let mut incoming = BTreeMap::from([(root, 0)]);
     let mut pending = VecDeque::from([root]);
     while let Some(parent) = pending.pop_front() {
@@ -40,10 +40,19 @@ pub(in crate::schema_state::replay) fn inheritance_order<'a>(
     ordered
 }
 
-fn inheritance_children(state: &SchemaState) -> BTreeMap<&RelationKey, Vec<&RelationKey>> {
+fn inheritance_children(
+    state: &SchemaState,
+    include_inheritance: bool,
+) -> BTreeMap<&RelationKey, Vec<&RelationKey>> {
+    #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+    tests::SCANS.set(tests::SCANS.get() + 1);
     let mut children = BTreeMap::new();
     for (key, relation) in &state.relations {
-        for parent in relation.partition_of.iter().chain(&relation.inherited_from) {
+        let inherited = include_inheritance
+            .then_some(relation.inherited_from.iter())
+            .into_iter()
+            .flatten();
+        for parent in relation.partition_of.iter().chain(inherited) {
             children.entry(parent).or_insert_with(Vec::new).push(key);
         }
     }
@@ -57,39 +66,25 @@ pub(in crate::schema_state::replay) struct Descendants {
 
 pub(in crate::schema_state::replay) fn drop_descendant_closure(
     state: &SchemaState,
-    root: RelationKey,
+    roots: Vec<RelationKey>,
     include_inheritance: bool,
 ) -> Descendants {
-    let mut queue = vec![(root.clone(), true)];
-    let mut dropped = vec![root];
-    let mut uncertain = Vec::<RelationKey>::new();
-    let mut cursor = 0;
-    while cursor < queue.len() {
-        let (parent, parent_dropped) = queue[cursor].clone();
-        cursor += 1;
-        let children: Vec<_> = state
-            .relations
-            .iter()
-            .filter(|(rel_key, rel)| {
-                !dropped.contains(rel_key)
-                    && !uncertain.contains(rel_key)
-                    && (rel.partition_of.as_ref() == Some(&parent)
-                        || (include_inheritance && rel.inherited_from.contains(&parent)))
-            })
-            .map(|(rel_key, rel)| {
-                (
-                    rel_key.clone(),
-                    parent_dropped && rel.coverage.partitions.is_proven(),
-                )
-            })
-            .collect();
-        for (child, child_dropped) in children {
-            queue.push((child.clone(), child_dropped));
-            if child_dropped {
-                dropped.push(child);
-            } else {
-                uncertain.push(child);
+    let children = inheritance_children(state, include_inheritance);
+    let mut seen: BTreeSet<_> = roots.iter().cloned().collect();
+    let mut queue: VecDeque<_> = roots.into_iter().map(|root| (root, true)).collect();
+    let mut dropped = Vec::new();
+    let mut uncertain = Vec::new();
+    while let Some((parent, parent_dropped)) = queue.pop_front() {
+        for &child in children.get(&parent).into_iter().flatten() {
+            if seen.insert(child.clone()) {
+                let proven = state.relations[child].coverage.partitions.is_proven();
+                queue.push_back((child.clone(), parent_dropped && proven));
             }
+        }
+        if parent_dropped {
+            dropped.push(parent);
+        } else {
+            uncertain.push(parent);
         }
     }
     Descendants { dropped, uncertain }
@@ -119,3 +114,6 @@ pub(in crate::schema_state::replay) fn descendant_closure(
     }
     result
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

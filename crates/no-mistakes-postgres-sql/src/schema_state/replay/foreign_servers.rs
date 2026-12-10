@@ -1,6 +1,8 @@
 use super::{apply_table, auxiliary, SchemaProvenance, SchemaState};
 use crate::schema_state::events::SqlSchemaForeignServerChange as Change;
-use crate::schema_state::ForeignServerUncertainty::{ExistingBinding, TentativeCreation};
+use crate::schema_state::ForeignServerUncertainty::{
+    ExistingBinding, PossibleRemoval, TentativeCreation,
+};
 use std::collections::BTreeSet;
 
 pub(super) fn apply(
@@ -87,6 +89,13 @@ fn drop_servers(
     }
     let (servers, possible_servers) = drop_targets(state, names, wrappers);
     if !conditional {
+        if cascade {
+            state
+                .uncertain_foreign_servers
+                .retain(|server, uncertainty| {
+                    *uncertainty != PossibleRemoval || !servers.contains(server)
+                });
+        }
         state.foreign_servers.retain(|server, _| {
             !servers.contains(server)
                 || cascade && state.uncertain_foreign_servers.contains_key(server)
@@ -105,12 +114,15 @@ fn drop_servers(
             provenance,
         );
     }
-    state.uncertain_foreign_servers.extend(
-        possible_servers
-            .into_iter()
-            .chain(servers.into_iter().filter(|_| conditional))
-            .map(|server| (server, ExistingBinding)),
-    );
+    for server in possible_servers
+        .into_iter()
+        .chain(servers.into_iter().filter(|_| conditional))
+    {
+        state
+            .uncertain_foreign_servers
+            .entry(server)
+            .or_insert(PossibleRemoval);
+    }
 }
 
 fn cascade_tables(
@@ -124,7 +136,7 @@ fn cascade_tables(
     let could_target_uncertain = wrappers
         || servers
             .iter()
-            .any(|server| state.uncertain_foreign_servers.contains_key(server));
+            .any(|server| state.uncertain_foreign_servers.get(server) == Some(&ExistingBinding));
     let mut tables = Vec::new();
     let mut possible = Vec::new();
     let reason = "foreign server or wrapper drop has uncertain dependencies";
@@ -135,7 +147,9 @@ fn cascade_tables(
         let targeted = servers.contains(server);
         if (targeted && conditional)
             || possible_servers.contains(server)
-            || (could_target_uncertain && state.uncertain_foreign_servers.contains_key(server))
+            || (targeted && state.uncertain_foreign_servers.contains_key(server))
+            || (could_target_uncertain
+                && state.uncertain_foreign_servers.get(server) == Some(&ExistingBinding))
         {
             relation
                 .coverage
@@ -146,11 +160,7 @@ fn cascade_tables(
         }
     }
     auxiliary::invalidate_possible_relation_removals(state, &possible, true, reason, provenance);
-    for table in tables {
-        if state.relations.contains_key(&table) {
-            apply_table::drop_resolved_key(state, table, true, provenance);
-        }
-    }
+    apply_table::drop_resolved_keys(state, tables, true, provenance);
 }
 
 mod table_drop;

@@ -48,10 +48,13 @@ pub(super) fn apply_object_event(
         Kind::DropTable {
             table,
             cascade,
+            foreign,
             conditional: true,
             ..
         } => {
-            super::foreign_servers::mark_possible_table_drop(state, table, *cascade, provenance);
+            super::foreign_servers::mark_possible_table_drop(
+                state, table, *cascade, *foreign, provenance,
+            );
         }
         Kind::DropTable {
             table,

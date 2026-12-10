@@ -127,6 +127,19 @@ impl Scope {
                 }
                 self.push_block(kind, statement);
             }
+            // The guard can contain assignment-like operators and SQL keywords.
+            if ["IF", "ELSIF", "ELSEIF"]
+                .iter()
+                .any(|head| unquoted_word(token, head))
+            {
+                let Some(action) =
+                    crate::migration::statements::conditional_action(&code[at..], "THEN")
+                else {
+                    break;
+                };
+                at += action;
+                continue;
+            }
             at = branch_header_end(code, at).unwrap_or(at) + 1;
         }
         if was_stopped || was_raised || branch_stopped || was_skipped {
@@ -177,9 +190,7 @@ fn starts_sql(token: &TokenWithSpan) -> bool {
 }
 
 fn branch_header_end(code: &[&TokenWithSpan], at: usize) -> Option<usize> {
-    ["IF", "ELSIF", "ELSEIF", "WHEN"]
-        .into_iter()
-        .any(|word| unquoted_word(code[at], word))
+    unquoted_word(code[at], "WHEN")
         .then(|| {
             crate::parse::procedural_boundary::find(
                 code.iter()

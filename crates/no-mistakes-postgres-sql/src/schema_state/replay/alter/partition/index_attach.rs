@@ -80,27 +80,27 @@ pub(in crate::schema_state::replay) fn attach_index(
 
 pub(in crate::schema_state::replay) fn retain_incomplete_parent_coverage(
     state: &mut SchemaState,
-    parent: &(String, String),
+    parents: &[(String, String)],
     provenance: &SchemaProvenance,
 ) {
-    if state
-        .relations
-        .get(parent)
-        .is_none_or(|relation| relation.indexes.is_empty())
-    {
-        return;
-    }
-    let mut ancestors = BTreeSet::from([parent.clone()]);
-    let mut current = parent;
-    while let Some(next) = state
-        .relations
-        .get(current)
-        .and_then(|relation| relation.partition_of.as_ref())
-    {
-        if !ancestors.insert(next.clone()) {
-            break;
+    let mut ancestors = BTreeSet::new();
+    for parent in parents {
+        if state
+            .relations
+            .get(parent)
+            .is_some_and(|relation| !relation.indexes.is_empty())
+        {
+            let mut current = Some(parent);
+            while let Some(key) = current.filter(|key| ancestors.insert((*key).clone())) {
+                current = state
+                    .relations
+                    .get(key)
+                    .and_then(|relation| relation.partition_of.as_ref());
+            }
         }
-        current = next;
+    }
+    if ancestors.is_empty() {
+        return;
     }
     for (schema, table, _) in incomplete_indexes(state) {
         let key = (schema, table);

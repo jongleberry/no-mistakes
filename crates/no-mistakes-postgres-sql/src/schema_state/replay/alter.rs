@@ -93,8 +93,11 @@ pub(super) fn apply(
         Mutation::AttachPartition { partition, default } => {
             partition::attach(state, key, partition, *default, provenance);
         }
-        Mutation::DetachPartition { partition } => {
-            partition::detach(state, key, partition, provenance);
+        Mutation::DetachPartition {
+            partition,
+            conditional,
+        } => {
+            partition::detach(state, key, partition, *conditional, provenance);
         }
         Mutation::Inherit { parent } => {
             partition::set_inheritance(state, key, parent, true, provenance)

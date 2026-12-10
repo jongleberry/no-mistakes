@@ -134,7 +134,10 @@ pub(super) fn case_action(code: &[&TokenWithSpan]) -> Option<usize> {
     parser.parse_keyword(Keyword::THEN).then(|| parser.index())
 }
 
-pub(super) fn conditional_action(code: &[&TokenWithSpan], delimiter: &str) -> Option<usize> {
+pub(in crate::migration) fn conditional_action(
+    code: &[&TokenWithSpan],
+    delimiter: &str,
+) -> Option<usize> {
     let mut parser = header_parser(code);
     parser.next_token();
     parser.parse_expr().ok()?;

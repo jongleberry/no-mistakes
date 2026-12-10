@@ -2,6 +2,7 @@ CREATE EXTENSION postgres_fdw;
 CREATE SERVER retained FOREIGN DATA WRAPPER postgres_fdw;
 CREATE SERVER removed FOREIGN DATA WRAPPER postgres_fdw;
 CREATE SERVER conditional FOREIGN DATA WRAPPER postgres_fdw;
+CREATE SERVER guarded_server FOREIGN DATA WRAPPER postgres_fdw;
 CREATE SERVER cleanup_server FOREIGN DATA WRAPPER postgres_fdw;
 
 CREATE TABLE events (id integer) PARTITION BY RANGE (id);
@@ -24,6 +25,11 @@ CREATE TABLE cleanup_default PARTITION OF cleanup_events DEFAULT;
 CREATE FOREIGN TABLE cleanup_archive PARTITION OF cleanup_events
   FOR VALUES FROM (MINVALUE) TO (100) SERVER cleanup_server;
 
+CREATE TABLE guarded_events (id integer) PARTITION BY RANGE (id);
+CREATE TABLE guarded_default PARTITION OF guarded_events DEFAULT;
+CREATE FOREIGN TABLE guarded_archive PARTITION OF guarded_events
+  FOR VALUES FROM (MINVALUE) TO (100) SERVER guarded_server;
+
 DO $migration$
 BEGIN
   <<return>> BEGIN
@@ -38,6 +44,12 @@ BEGIN
     END;
   END LOOP batch;
   DROP SERVER removed CASCADE;
+  <<guarded>> BEGIN
+    IF current_setting('app.keep_archive', true) = 'yes' THEN
+      EXIT guarded;
+    END IF;
+    DROP SERVER guarded_server CASCADE;
+  END guarded;
   <<decision>> BEGIN
     EXIT decision WHEN current_setting('app.keep_archive', true) = 'yes';
     DROP SERVER conditional CASCADE;

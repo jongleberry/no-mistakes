@@ -5,6 +5,7 @@ use crate::types::{SqlPolicyClause, SqlPolicyClauseUse, SqlSchemaFileFacts, SqlS
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod atomic;
+pub(in crate::migration) use atomic::conditional_action;
 mod kinds;
 mod settings;
 mod spans;
@@ -54,8 +55,12 @@ pub const TRANSACTION_CONTROL_KINDS: &[&str] = &[
     "ROLLBACK TO SAVEPOINT",
 ];
 
-pub(in super::super) fn record(sql: &str, facts: &mut SqlSchemaFileFacts) -> PolicySpans {
-    let spans = direct(sql, false, facts);
+pub(in super::super) fn record(
+    sql: &str,
+    procedural: bool,
+    facts: &mut SqlSchemaFileFacts,
+) -> PolicySpans {
+    let spans = direct(sql, procedural, facts);
     // Dollar-quoted DO bodies are already peeled into AST metadata. Only the
     // new token facts need this projection; do not duplicate existing metadata.
     for body in super::super::dynamic::peeled_schema_bodies(sql) {

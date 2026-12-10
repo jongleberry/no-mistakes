@@ -1,0 +1,87 @@
+use super::{unquoted_word, Scope, Token, TokenWithSpan};
+
+impl Scope {
+    pub(super) fn stop_at_transfer(&mut self, code: &[&TokenWithSpan], skipped: bool) -> bool {
+        let [first, rest @ ..] = code else {
+            return false;
+        };
+        if unquoted_word(first, "RETURN") {
+            if !skipped {
+                self.return_from_body(rest);
+            }
+        } else if unquoted_word(first, "RAISE") {
+            if !skipped
+                && self.unconditional()
+                && rest
+                    .first()
+                    .is_some_and(|next| unquoted_word(next, "EXCEPTION"))
+            {
+                self.raised_at.get_or_insert(self.blocks.len());
+            }
+        } else if unquoted_word(first, "EXIT") || unquoted_word(first, "CONTINUE") {
+            if !skipped {
+                self.transfer_to_block(rest, unquoted_word(first, "CONTINUE"));
+            }
+        } else {
+            return false;
+        }
+        true
+    }
+
+    fn return_from_body(&mut self, rest: &[&TokenWithSpan]) {
+        if rest
+            .first()
+            .is_some_and(|next| unquoted_word(next, "NEXT") || unquoted_word(next, "QUERY"))
+        {
+            return;
+        }
+        if self.unconditional() {
+            self.execution_stopped = true;
+        } else {
+            self.conditional_return = true;
+            self.returned_at.get_or_insert(self.blocks.len());
+        }
+    }
+
+    fn transfer_to_block(&mut self, rest: &[&TokenWithSpan], loop_only: bool) {
+        let (label, condition) = jump_target(rest);
+        let Some(position) = self.blocks.iter().rposition(|block| match &label {
+            Some(label) => {
+                (!loop_only || block.kind == "LOOP") && block.label.as_ref() == Some(label)
+            }
+            None => block.kind == "LOOP",
+        }) else {
+            return;
+        };
+        let depth = position + 1;
+        // Inside the target, only plain nested blocks guarantee this jump.
+        if condition.is_empty()
+            && self.blocks[depth..]
+                .iter()
+                .all(|block| block.kind == "BEGIN")
+        {
+            self.skipped_until = Some(depth);
+        } else {
+            self.conditional_until =
+                Some(self.conditional_until.map_or(depth, |old| old.min(depth)));
+        }
+    }
+}
+
+fn jump_target<'a>(rest: &'a [&'a TokenWithSpan]) -> (Option<String>, &'a [&'a TokenWithSpan]) {
+    let [first, remaining @ ..] = rest else {
+        return (None, rest);
+    };
+    if !unquoted_word(first, "WHEN") {
+        if let Token::Word(label) = &first.token {
+            return (
+                Some(crate::source::stored_plpgsql_label(
+                    &label.value,
+                    label.quote_style.is_some(),
+                )),
+                remaining,
+            );
+        }
+    }
+    (None, rest)
+}

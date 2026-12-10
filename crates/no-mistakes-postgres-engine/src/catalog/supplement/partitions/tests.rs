@@ -329,6 +329,29 @@ fn foreign_partition_covered_by_a_do_exception_handler_cannot_grant_the_exemptio
 }
 
 #[test]
+fn foreign_partition_survives_labeled_exit_and_replay_resumes_after_its_target() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "do-server-exits.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let events = state.relation("public", "events_archive").unwrap();
+    assert!(events.coverage.partitions.is_proven());
+    assert!(state
+        .dropped_tables
+        .contains_key(&("public".into(), "retired_archive".into())));
+    let uncertain = state.relation("public", "uncertain_archive").unwrap();
+    assert!(!uncertain.coverage.partitions.is_proven());
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    let key = catalog
+        .table("events")
+        .unwrap()
+        .partition_key
+        .as_ref()
+        .unwrap();
+    assert_eq!(key.default_leaf_only, Some(false));
+}
+
+#[test]
 fn foreign_partition_on_a_definitely_recreated_server_is_removed_by_cascade() {
     let root = fixture_root().join("foreign-partition");
     let name = "do-server-recreated-cascade.sql";

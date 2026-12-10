@@ -1,8 +1,26 @@
 use super::{Scope, Token, TokenWithSpan};
 
+pub(super) struct Block {
+    pub(super) kind: &'static str,
+    pub(super) label: Option<String>,
+    statement: usize,
+}
+
 impl Scope {
+    pub(super) fn push_block(&mut self, kind: &'static str, statement: usize) {
+        let label = match kind {
+            "BEGIN" | "LOOP" => self.pending_label.take(),
+            _ => None,
+        };
+        self.blocks.push(Block {
+            kind,
+            label,
+            statement,
+        });
+    }
+
     pub(super) fn close_block(&mut self, kind: &str, branch_stopped: &mut bool) {
-        let Some(position) = self.blocks.iter().rposition(|(entry, _)| *entry == kind) else {
+        let Some(position) = self.blocks.iter().rposition(|block| block.kind == kind) else {
             return;
         };
         self.blocks.truncate(position);
@@ -15,6 +33,12 @@ impl Scope {
             self.returned_at = None;
             *branch_stopped = false;
         }
+        if self.skipped_until.is_some_and(|depth| position < depth) {
+            self.skipped_until = None;
+        }
+        if self.conditional_until.is_some_and(|depth| position < depth) {
+            self.conditional_until = None;
+        }
     }
 
     pub(super) fn enter_handler(
@@ -23,8 +47,8 @@ impl Scope {
         was_raised: &mut bool,
         branch_stopped: &mut bool,
     ) {
-        if let Some((_, start)) = self.blocks.iter().rev().find(|(kind, _)| *kind == "BEGIN") {
-            self.rollbackable_blocks.push((*start, statement));
+        if let Some(block) = self.blocks.iter().rev().find(|block| block.kind == "BEGIN") {
+            self.rollbackable_blocks.push((block.statement, statement));
         }
         if self.raised_at == Some(self.blocks.len()) {
             self.raised_at = None;

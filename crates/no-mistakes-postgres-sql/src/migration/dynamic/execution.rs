@@ -1,7 +1,8 @@
 use super::{Token, TokenWithSpan};
 
 mod blocks;
-use blocks::has_closing_label;
+use blocks::{has_closing_label, Block};
+mod transfers;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "execution/tests.rs"]
@@ -11,7 +12,8 @@ mod tests;
 /// still retain those statements; this tracks control prefixes, not SQL expressions.
 #[derive(Default)]
 pub(in crate::migration) struct Scope {
-    blocks: Vec<(&'static str, usize)>,
+    blocks: Vec<Block>,
+    pending_label: Option<String>,
     next_statement: usize,
     unmodeled_jump: bool,
     commit_at: Option<usize>,
@@ -24,6 +26,8 @@ pub(in crate::migration) struct Scope {
     // Block depth of an unconditional RAISE EXCEPTION; the rest of that block is
     // unreachable until its EXCEPTION handler (or the block end) is reached.
     raised_at: Option<usize>,
+    skipped_until: Option<usize>,
+    conditional_until: Option<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -52,37 +56,19 @@ impl Scope {
         let was_stopped = self.execution_stopped;
         let mut was_raised = self.raised_at.is_some();
         let mut branch_stopped = self.returned_at.is_some();
+        let was_skipped = self.skipped_until.is_some();
         let mut at = 0;
         let mut pending_loop = false;
         while let Some(token) = code.get(at) {
-            if crate::source::plpgsql_opening_label(code[at..].iter().map(|token| &token.token))
-                .is_some()
+            if let Some(label) =
+                crate::source::plpgsql_opening_label(code[at..].iter().map(|token| &token.token))
             {
+                self.pending_label = Some(crate::source::stored_plpgsql_label(
+                    &label.value,
+                    label.quote_style.is_some(),
+                ));
                 at += 3;
                 continue;
-            }
-            if unquoted_word(token, "RETURN") {
-                let continues = code.get(at + 1).is_some_and(|next| {
-                    unquoted_word(next, "NEXT") || unquoted_word(next, "QUERY")
-                });
-                if !continues {
-                    if self.unconditional() {
-                        self.execution_stopped = true;
-                    } else {
-                        self.conditional_return = true;
-                        self.returned_at.get_or_insert(self.blocks.len());
-                    }
-                }
-                break;
-            }
-            if unquoted_word(token, "RAISE") {
-                let raises = code
-                    .get(at + 1)
-                    .is_some_and(|next| unquoted_word(next, "EXCEPTION"));
-                if raises && self.unconditional() {
-                    self.raised_at.get_or_insert(self.blocks.len());
-                }
-                break;
             }
             if unquoted_word(token, "EXIT") || unquoted_word(token, "CONTINUE") {
                 self.unmodeled_jump = true;
@@ -91,7 +77,8 @@ impl Scope {
                 self.commit_at = Some(at);
                 break;
             }
-            if starts_sql(token) {
+            let skipped = was_stopped || was_raised || branch_stopped || was_skipped;
+            if self.stop_at_transfer(&code[at..], skipped) || starts_sql(token) {
                 break;
             }
             if ["ELSE", "ELSIF", "ELSEIF", "WHEN"]
@@ -118,7 +105,7 @@ impl Scope {
                     break;
                 }
             } else if unquoted_word(token, "FOR") || unquoted_word(token, "WHILE") {
-                self.blocks.push(("LOOP", statement));
+                self.push_block("LOOP", statement);
                 pending_loop = true;
             } else if unquoted_word(token, "LOOP") && pending_loop {
                 pending_loop = false;
@@ -131,11 +118,11 @@ impl Scope {
                 if kind == "EXCEPTION" {
                     self.enter_handler(statement, &mut was_raised, &mut branch_stopped);
                 }
-                self.blocks.push((kind, statement));
+                self.push_block(kind, statement);
             }
             at = branch_header_end(code, at).unwrap_or(at) + 1;
         }
-        if was_stopped || was_raised || branch_stopped {
+        if was_stopped || was_raised || branch_stopped || was_skipped {
             ExecutionState::Unreachable
         } else if self.conditional_return || !self.unconditional() {
             ExecutionState::Conditional
@@ -158,7 +145,7 @@ impl Scope {
     }
 
     fn unconditional(&self) -> bool {
-        self.blocks.iter().all(|(kind, _)| *kind == "BEGIN")
+        self.conditional_until.is_none() && self.blocks.iter().all(|block| block.kind == "BEGIN")
     }
 }
 

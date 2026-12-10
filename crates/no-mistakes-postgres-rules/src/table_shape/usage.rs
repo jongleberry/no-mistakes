@@ -56,11 +56,11 @@ pub(super) fn collect(
             })?;
             let mut reads =
                 SqlCatalogUsage::collect(&[Statement::Query(Box::new((*query).clone()))]);
-            if !reads.relations.is_empty() && reads.relations.iter().all(|source| {
+            // A routine can read application rows outside the selected catalog.
+            if reads.functions.is_empty() && !reads.relations.is_empty() && reads.relations.iter().all(|source| {
                 matches!(decoded_parts(source).as_slice(), [schema, _] if schema == "pg_catalog")
                     && catalog.relation(source).is_none()
             }) {
-                // A system-only view cannot read application columns with the same names.
                 reads.columns.clear();
             }
             write_only_reads.merge(&reads);

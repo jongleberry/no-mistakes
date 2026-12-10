@@ -14,7 +14,7 @@ pub(super) fn unanalyzable_categories(
     };
     let first_upper = first.to_ascii_uppercase();
     let second_upper = second.map(str::to_ascii_uppercase);
-    if stmt.cascade_drop && stmt.is_drop_routine() {
+    if stmt.cascade_drop && stmt.drop_routine {
         return Some(Cat::ALL.to_vec());
     }
     unsupported_ddl_categories((
@@ -22,19 +22,6 @@ pub(super) fn unanalyzable_categories(
         second_upper.as_deref(),
         third.map(str::to_ascii_uppercase).as_deref(),
     ))
-}
-
-/// Whether a recognized unsupported statement can change which routines exist.
-pub(super) fn drops_routine_inventory(stmt: &SqlUnanalyzableStatement) -> bool {
-    if !stmt.valid_unsupported {
-        return false;
-    }
-    let mut words = stmt.head.split_whitespace();
-    let (Some(first), Some(second)) = (words.next(), words.next()) else {
-        return false;
-    };
-    first.eq_ignore_ascii_case("DROP")
-        && (second.eq_ignore_ascii_case("OWNED") || second.eq_ignore_ascii_case("ROUTINE"))
 }
 
 fn unsupported_ddl_categories(

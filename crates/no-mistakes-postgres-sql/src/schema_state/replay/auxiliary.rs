@@ -9,7 +9,7 @@ mod named;
 pub(super) use named::{enum_key, type_uses_search_path};
 mod relations;
 mod routine_gaps;
-pub(super) use routine_gaps::{record_opaque_routine, record_routine_inventory_drop};
+pub(super) use routine_gaps::record_opaque_routine;
 mod routine_rename;
 mod type_references;
 pub(super) use type_references::invalidate_view_candidates;

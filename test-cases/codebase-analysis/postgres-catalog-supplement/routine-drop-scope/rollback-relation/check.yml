@@ -1,0 +1,9 @@
+unanalyzable: ignore
+postgresCatalog:
+  sqlInclude: [replay.sql]
+  schema: app
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]

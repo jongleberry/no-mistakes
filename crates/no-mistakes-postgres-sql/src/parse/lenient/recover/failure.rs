@@ -99,6 +99,7 @@ pub(super) fn unrecoverable_chunk(
     Some(SqlUnanalyzableStatement {
         head,
         valid_unsupported,
+        drop_routine: routine_drop.is_some(),
         restricted_routine_schemas: routine_drop.flatten(),
         cascade_drop: valid_unsupported && source::is_cascade_drop(tokens),
         preserves_table_presence: valid_unsupported

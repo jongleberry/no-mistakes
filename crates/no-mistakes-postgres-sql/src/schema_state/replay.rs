@@ -30,6 +30,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
         ctx.uncertain_temp_names.clear();
     }
     alter::partition::finish_index_coverage(&mut state);
+    state.routine_gap_index = Default::default();
     state
 }
 
@@ -115,7 +116,7 @@ fn apply_event<'a>(
         } => {
             if let Some(order) = state.last_routine_inventory_drop {
                 // The earlier namespace may still have replayed definitions after DROP OWNED.
-                state.functions.retain(|key, _| key.schema != *name);
+                state.clear_routines_in_schema(name);
                 state.routine_schema_start.insert(name.clone(), order);
                 state.routine_inventory_imports.remove(name);
             }

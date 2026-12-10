@@ -44,9 +44,9 @@ pub(in super::super) fn migration_gaps(
                 .any(|category| relevant.contains(category))
         })
     {
-        messages.insert(format!(
+        messages.insert(super::escape_controls(&format!(
             "{prefix}PostgreSQL schema evidence unavailable at {}:{}: {}",
             statement.file, statement.line, statement.reason
-        ));
+        )));
     }
 }

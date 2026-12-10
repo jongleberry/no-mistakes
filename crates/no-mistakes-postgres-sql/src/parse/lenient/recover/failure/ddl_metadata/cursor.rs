@@ -111,6 +111,46 @@ impl Cursor<'_> {
         }
         self.token(Token::RParen) || (self.types() && self.token(Token::RParen))
     }
+    pub fn routine_signature(&mut self) -> bool {
+        if !self.function_name() {
+            return false;
+        }
+        if !self.token(Token::LParen) || self.token(Token::RParen) {
+            return true;
+        }
+        while self.routine_argument() {
+            if !self.token(Token::Comma) {
+                return self.token(Token::RParen);
+            }
+        }
+        false
+    }
+
+    fn routine_argument(&mut self) -> bool {
+        if !(self.word("IN") || self.word("OUT") || self.word("INOUT")) {
+            self.word("VARIADIC");
+        }
+        if self
+            .0
+            .try_parse(|parser| {
+                let ty = parser.parse_data_type()?;
+                if super::data_type::valid(&ty)
+                    && matches!(parser.peek_token().token, Token::Comma | Token::RParen)
+                {
+                    Ok(())
+                } else {
+                    Err(sqlparser::parser::ParserError::ParserError(
+                        "expected routine argument type".into(),
+                    ))
+                }
+            })
+            .is_ok()
+        {
+            return true;
+        }
+        self.identifier() && self.data_type()
+    }
+
     pub fn aggregate_signature(&mut self) -> bool {
         self.function_name()
             && self.token(Token::LParen)

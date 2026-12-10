@@ -115,6 +115,7 @@ pub fn migration_shape_projection(
     }
     if !incomplete.is_empty() {
         shape.coverage = super::CatalogCoverage::Partial;
+        shape.relation_coverage = Some(super::CatalogCoverage::Partial);
     }
     Ok(
         build::from_snapshot("<migration-schema>", shape)?.with_migration_locations(

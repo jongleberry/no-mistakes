@@ -63,6 +63,8 @@ pub struct SqlUnanalyzableStatement {
     pub statement_unanalyzable: bool,
     #[doc(hidden)]
     pub cascade_drop: bool,
+    #[doc(hidden)]
+    pub drop_routine: bool,
     /// Complete target schema set for a recovered non-cascading DROP ROUTINE.
     #[doc(hidden)]
     pub restricted_routine_schemas: Option<BTreeSet<String>>,
@@ -71,10 +73,12 @@ pub struct SqlUnanalyzableStatement {
 }
 
 impl SqlUnanalyzableStatement {
-    pub(crate) fn is_drop_routine(&self) -> bool {
-        let mut head = self.head.split_whitespace();
-        matches!((head.next(), head.next()), (Some(a), Some(b))
-            if self.valid_unsupported && a.eq_ignore_ascii_case("DROP") && b.eq_ignore_ascii_case("ROUTINE"))
+    pub(crate) fn drops_routine_inventory(&self) -> bool {
+        let mut words = self.head.split_whitespace();
+        self.drop_routine
+            || (self.valid_unsupported
+                && matches!((words.next(), words.next()), (Some(first), Some(second))
+                    if first.eq_ignore_ascii_case("DROP") && second.eq_ignore_ascii_case("OWNED")))
     }
 }
 

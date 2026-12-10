@@ -26,8 +26,8 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
             (4, Cat::ALL.as_slice()),
             (5, Cat::ALL.as_slice()),
             (14, &[][..]),
-            (32, &[][..]),
             (33, &[][..]),
+            (34, &[][..]),
         ]
     );
     for schema in [
@@ -61,6 +61,14 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
         state.opaque_routine_applies(routine_gaps[4].0, Some("NewApp")),
         Some(true)
     );
+    assert!(state
+        .functions
+        .keys()
+        .any(|key| key.schema == "moved_into" && key.name == "surviving"));
+    assert!(!state
+        .functions
+        .keys()
+        .any(|key| key.schema == "public" && key.name == "surviving"));
     let [qualified, mixed] = &routine_gaps[5..] else {
         panic!("expected two multi-target routine drops");
     };

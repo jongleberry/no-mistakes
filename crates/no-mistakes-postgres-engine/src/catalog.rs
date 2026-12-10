@@ -93,6 +93,7 @@ pub use view_columns::CatalogViewColumn;
 #[derive(Debug, Clone, Default)]
 pub struct SchemaCatalog {
     coverage: CatalogCoverage,
+    relation_coverage: CatalogCoverage,
     schema: Option<String>,
     search_path_evidence: BTreeMap<String, Option<BTreeSet<String>>>,
     current_database: Option<String>,
@@ -118,6 +119,11 @@ pub struct SchemaCatalog {
 impl SchemaCatalog {
     pub fn coverage(&self) -> CatalogCoverage {
         self.coverage
+    }
+
+    /// Completeness of the relation inventory used to resolve bare column owners.
+    pub fn relation_coverage(&self) -> CatalogCoverage {
+        self.relation_coverage
     }
 
     pub fn skipped(&self) -> &SkippedCatalogObjects {

@@ -89,7 +89,7 @@ pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<Option<BTr
         } else {
             None
         };
-        if !c.signature() {
+        if !c.routine_signature() {
             return None;
         }
         if let Some(word) = schema {

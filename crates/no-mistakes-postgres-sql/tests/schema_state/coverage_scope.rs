@@ -200,6 +200,7 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     rolled_back_for_replay: false,
                     statement_unanalyzable: true,
                     cascade_drop: false,
+                    drop_routine: false,
                     restricted_routine_schemas: None,
                     preserves_table_presence: false,
                 }),

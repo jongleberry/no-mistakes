@@ -7,6 +7,8 @@ use serde::Deserialize;
 pub(super) struct Snapshot {
     /// Stated by the generator, never assumed: a missing value is a load error.
     pub(super) coverage: super::CatalogCoverage,
+    #[serde(skip)]
+    pub(super) relation_coverage: Option<super::CatalogCoverage>,
     #[serde(default)]
     pub(super) schema: Option<String>,
     /// Only explicitly requested schemas are authoritative; a missing key is unknown.

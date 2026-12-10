@@ -9,14 +9,14 @@ pub(in crate::schema_state::replay) use inheritance_order::{
 };
 
 mod unsupported_ddl;
-use unsupported_ddl::{drops_routine_inventory, unanalyzable_categories};
+use unsupported_ddl::unanalyzable_categories;
 
 pub(super) fn apply_unanalyzable(
     state: &mut SchemaState,
     file: &str,
     stmt: &SqlUnanalyzableStatement,
 ) {
-    let routine_drop = drops_routine_inventory(stmt);
+    let routine_drop = stmt.drops_routine_inventory();
     let categories = match unanalyzable_categories(stmt) {
         Some(categories) => categories,
         None if routine_drop => Vec::new(),
@@ -30,10 +30,7 @@ pub(super) fn apply_unanalyzable(
     let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
     poison_all_defined(state, &categories, &reason, &provenance);
     if routine_drop {
-        super::auxiliary::record_routine_inventory_drop(
-            state,
-            stmt.restricted_routine_schemas.clone(),
-        );
+        state.record_routine_inventory_drop(stmt.restricted_routine_schemas.clone());
     }
 }
 

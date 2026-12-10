@@ -145,7 +145,7 @@ pub(in crate::migration::table_events) fn project_routine_drops<'a>(
 ) {
     let mut drops: Vec<_> = statements
         .iter_mut()
-        .filter(|statement| statement.is_drop_routine())
+        .filter(|statement| statement.drops_routine_inventory())
         .filter_map(|statement| {
             if statement.source_order.len() == 1 {
                 // The lenient parser's chunk ordinal omits empty statements.
@@ -163,6 +163,6 @@ pub(in crate::migration::table_events) fn project_routine_drops<'a>(
         .collect();
     let retained = retained_events(&orders, markers, expire_autocommit);
     for (drop, keep) in drops.into_iter().zip(retained) {
-        drop.rolled_back_for_replay = !keep;
+        drop.rolled_back_for_replay |= drop.drop_routine && !keep;
     }
 }

@@ -73,6 +73,7 @@ pub(super) fn source_failure(
         rolled_back_for_replay: false,
         statement_unanalyzable: true,
         cascade_drop: false,
+        drop_routine: false,
         restricted_routine_schemas: None,
         preserves_table_presence: false,
     }

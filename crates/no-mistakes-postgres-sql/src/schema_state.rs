@@ -61,6 +61,10 @@ pub struct SchemaState {
     opaque_routine_statements: BTreeMap<usize, OpaqueRoutineScope>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     last_routine_inventory_drop: Option<usize>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    routine_only_gaps: usize,
+    #[serde(skip)]
+    routine_gap_index: routine_gaps::InventoryGapIndex,
     /// For each proven new schema, the last routine drop before it was created.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     routine_schema_start: BTreeMap<String, usize>,
@@ -89,18 +93,26 @@ impl SchemaState {
         })
     }
 
-    // Routine-only inventory drops cannot have introduced an unknown relation dependency.
-    pub(crate) fn has_relation_opacity(&self) -> bool {
-        self.opaque_statements
-            .iter()
-            .enumerate()
-            .any(|(index, statement)| {
-                !statement.categories.is_empty()
-                    || !matches!(
-                        self.opaque_routine_statements.get(&index),
-                        Some(OpaqueRoutineScope::InventoryDrop { .. })
-                    )
-            })
+    /// Whether replay has an opaque statement other than a routine-only inventory drop.
+    pub fn has_relation_opacity(&self) -> bool {
+        self.opaque_statements.len() > self.routine_only_gaps
+    }
+
+    fn clear_routines_in_schema(&mut self, schema: &str) {
+        let start = SchemaFunctionKey {
+            schema: schema.to_owned(),
+            name: String::new(),
+            argument_types: Vec::new(),
+        };
+        let keys: Vec<_> = self
+            .functions
+            .range(start..)
+            .take_while(|(key, _)| key.schema == schema)
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in keys {
+            self.functions.remove(&key);
+        }
     }
 
     fn allocate_index_order(&mut self) -> usize {
@@ -155,4 +167,8 @@ impl SchemaState {
             rel.partition_of.as_ref() == Some(&target) || rel.inherited_from.contains(&target)
         })
     }
+}
+
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }

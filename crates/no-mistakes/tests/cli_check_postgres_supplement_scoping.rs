@@ -14,6 +14,15 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
     let cases = [
         ("conditional-cascade", "conditional-cascade", "check.yml"),
         ("later-schema", "later-schema", "check.yml"),
+        ("owned-empty", "owned-empty", "check.yml"),
+        ("adjacent-quoted", "adjacent-quoted", "check.yml"),
+        ("quoted-control", "quoted-control", "check.yml"),
+        ("argument-modes", "argument-modes", "check.yml"),
+        ("rollback-relation", "rollback-relation", "check.yml"),
+        ("bounded-join", "bounded-join", "check.yml"),
+        ("indexed-schemas", "indexed-schemas", "check.yml"),
+        ("indexed-schemas-owner", "indexed-schemas", "archive.yml"),
+        ("argument-modes-owner", "argument-modes", "archive.yml"),
         ("moved-schema", "moved-schema", "check.yml"),
         ("shadowed-move", "shadowed-move", "check.yml"),
         ("destination-only", "destination-only", "check.yml"),
@@ -38,6 +47,23 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         (name, fixture.clone(), fixture.join(config))
     });
     assert_saved_fixture("postgres_routine_drop_scope", &cases);
+}
+
+#[test]
+fn postgres_routine_drop_escapes_control_characters_in_stderr() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/quoted-control",
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", "check.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains(r"retired\nname"), "{stderr:?}");
+    assert!(!stderr.contains("retired\nname"), "{stderr:?}");
 }
 
 #[test]

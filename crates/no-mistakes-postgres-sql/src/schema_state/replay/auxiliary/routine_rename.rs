@@ -1,6 +1,7 @@
 use super::{named, uncertain};
 use crate::schema_state::routine_gaps::OpaqueRoutineScope;
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef};
+use std::collections::BTreeSet;
 
 pub(super) fn apply(
     state: &mut SchemaState,
@@ -70,29 +71,33 @@ fn inherit_inventory_gaps(
         return;
     }
     let sources = possible_sources(state, qualified, resolved, known_path);
-    let inherited = state
-        .opaque_routine_statements
-        .iter()
-        .filter_map(|(&index, scope)| {
-            let OpaqueRoutineScope::InventoryDrop { schemas, .. } = scope else {
-                return None;
-            };
-            let affects_source = match &sources {
-                Some(sources) => sources
-                    .iter()
-                    .any(|schema| state.opaque_routine_applies(index, Some(schema)) == Some(true)),
-                None => schemas.as_ref().is_none_or(|schemas| {
-                    schemas.iter().any(|schema| {
-                        state.opaque_routine_applies(index, Some(schema)) == Some(true)
-                    }) || state
-                        .routine_inventory_imports
-                        .values()
-                        .any(|gaps| gaps.contains(&index))
-                }),
-            };
-            affects_source.then_some(index)
-        })
-        .collect::<Vec<_>>();
+    let inherited: BTreeSet<_> = if let Some(sources) = sources {
+        sources
+            .into_iter()
+            .flat_map(|schema| inventory_gaps(state, schema))
+            .collect()
+    } else {
+        state
+            .opaque_routine_statements
+            .iter()
+            .filter_map(|(&index, scope)| {
+                let OpaqueRoutineScope::InventoryDrop { schemas, .. } = scope else {
+                    return None;
+                };
+                schemas
+                    .as_ref()
+                    .is_none_or(|schemas| {
+                        schemas.iter().any(|schema| {
+                            state.opaque_routine_applies(index, Some(schema)) == Some(true)
+                        }) || state
+                            .routine_inventory_imports
+                            .values()
+                            .any(|gaps| gaps.contains(&index))
+                    })
+                    .then_some(index)
+            })
+            .collect()
+    };
     if !inherited.is_empty() {
         state
             .routine_inventory_imports
@@ -100,6 +105,24 @@ fn inherit_inventory_gaps(
             .or_default()
             .extend(inherited);
     }
+}
+
+fn inventory_gaps<'a>(state: &'a SchemaState, schema: &'a str) -> impl Iterator<Item = usize> + 'a {
+    let index = &state.routine_gap_index;
+    index
+        .global
+        .iter()
+        .chain(index.by_schema.get(schema).into_iter().flatten())
+        .copied()
+        .filter(move |&gap| state.opaque_routine_applies(gap, Some(schema)) == Some(true))
+        .chain(
+            state
+                .routine_inventory_imports
+                .get(schema)
+                .into_iter()
+                .flatten()
+                .copied(),
+        )
 }
 
 fn possible_sources<'a>(

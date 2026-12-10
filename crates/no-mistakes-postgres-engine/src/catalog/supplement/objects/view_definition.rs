@@ -62,6 +62,7 @@ impl Canonical {
             return Self::unparsed(definition);
         };
         order::normalize_aliases(&mut statements);
+        order::normalize_grouping(&mut statements);
         let cte_names = cte_names(&statements);
         relations::normalize(&mut statements, schema, pg_catalog_relations);
         let mut exact_statements = statements.clone();

@@ -12,7 +12,7 @@ fn replayed_filtered_count_agrees_with_the_database_definition() {
 }
 
 #[test]
-fn ordered_view_reconciliation_compares_the_bound_sort_expression() {
+fn ordered_view_reconciliation_compares_deparsed_sort_keys() {
     let result = load("ordered-view-rename.sql", "ordered-view-rename.json");
     let conflicts: Vec<_> = result
         .conflicts
@@ -24,6 +24,7 @@ fn ordered_view_reconciliation_compares_the_bound_sort_expression() {
         [
             ("view:public.alias_order", "definition"),
             ("view:public.random_order", "definition"),
+            ("view:public.random_order_expression", "definition"),
         ]
     );
 }

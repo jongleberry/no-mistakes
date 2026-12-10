@@ -73,7 +73,9 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
         Vec::new()
     };
     let mut dropped: BTreeSet<_> = descendants.dropped.iter().cloned().collect();
-    let replacements = remove_replacements_of_dropped_parents(state, &dropped, cascade);
+    let mut possible = possible_replacements.clone();
+    let replacements =
+        remove_replacements_of_dropped_parents(state, &dropped, cascade, &mut possible);
     dropped.extend(replacements);
     let sequences = remove_dropped_tables(state, &dropped, provenance);
     for (us, ut) in descendants.uncertain {
@@ -98,12 +100,8 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
             .chain(indexes)
             .collect();
         auxiliary::cascade_relation_dependents(state, &roots, provenance);
-        dependencies::invalidate_possible_relation_dependencies(
-            state,
-            possible_replacements,
-            provenance,
-        );
-        let possible: Vec<_> = possible_replacements.iter().cloned().collect();
+        dependencies::invalidate_possible_relation_dependencies(state, &possible, provenance);
+        let possible: Vec<_> = possible.into_iter().collect();
         auxiliary::invalidate_possible_relation_removals(
             state,
             &possible,
@@ -132,6 +130,7 @@ fn remove_replacements_of_dropped_parents(
     state: &mut SchemaState,
     dropped: &BTreeSet<(String, String)>,
     cascade: bool,
+    partial: &mut BTreeSet<(String, String)>,
 ) -> Vec<(String, String)> {
     let mut exhausted = Vec::new();
     for (key, relation) in &mut state.relations {
@@ -151,6 +150,8 @@ fn remove_replacements_of_dropped_parents(
             relation.refresh_replacement_parents();
             if relation.replacement_only && relation.possible_replacements.is_empty() {
                 exhausted.push(key.clone());
+            } else if !dropped.contains(key) {
+                partial.insert(key.clone());
             }
         }
     }

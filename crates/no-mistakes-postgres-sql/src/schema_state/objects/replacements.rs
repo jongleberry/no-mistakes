@@ -16,6 +16,10 @@ impl PossibleTableReplacement {
 }
 
 impl SchemaRelation {
+    pub fn may_be_absent(&self) -> bool {
+        self.possibly_absent
+    }
+
     pub(crate) fn refresh_replacement_parents(&mut self) {
         self.possible_replacement_parents = self
             .possible_replacements

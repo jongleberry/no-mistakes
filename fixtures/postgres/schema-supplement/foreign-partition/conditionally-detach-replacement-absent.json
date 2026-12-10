@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "archive_settings": {
+      "columns": {
+        "archive": {
+          "dataType": "regclass",
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "triggers": {}
+    }
+  },
+  "functions": {
+    "watch_archive()": {
+      "definition": "CREATE FUNCTION watch_archive() RETURNS TRIGGER LANGUAGE plpgsql AS $function$\nBEGIN\n  RETURN NEW;\nEND\n$function$",
+      "returnsSet": false
+    }
+  }
+}

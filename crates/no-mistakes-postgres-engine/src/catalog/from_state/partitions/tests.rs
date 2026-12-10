@@ -309,3 +309,47 @@ fn surviving_replacement_withholds_proof_for_dependencies_on_the_original() {
         .iter()
         .all(|item| item.relation != "public.archive_settings"));
 }
+
+#[test]
+fn complete_catalog_resolves_a_conditionally_detached_replacement_and_its_dependents() {
+    use crate::catalog::supplement::{supplement_from_value, CatalogTreatment};
+
+    let [setup, old, new] = wrapper_migrations();
+    let replace = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-dropped-foreign-partition.sql"
+    )));
+    let dependencies = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replacement-expression-dependencies.sql"
+    )));
+    let cascade = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/conditionally-detach-replacement-cascade.sql"
+    )));
+    let state = SchemaState::from_named_files(&[
+        ("01.sql", &setup),
+        ("02.sql", &old),
+        ("03.sql", &replace),
+        ("04.sql", &new),
+        ("05.sql", &replace),
+        ("06.sql", &dependencies),
+        ("07.sql", &cascade),
+    ]);
+    for (catalog, detached) in [
+        (include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/postgres/schema-supplement/foreign-partition/conditionally-detach-replacement-absent.json"
+        )), false),
+        (include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/postgres/schema-supplement/foreign-partition/conditionally-detach-replacement-present.json"
+        )), true),
+    ] {
+        let observed = serde_json::from_str(catalog).unwrap();
+        let supplement = supplement_from_value(&state, Some("public"), observed).unwrap();
+        assert!(supplement.conflicts.is_empty(), "{:?}", supplement.conflicts);
+        let projection = supplement.project(CatalogTreatment::Sql).unwrap();
+        assert_eq!(projection.table("events_archive").is_some(), detached);
+    }
+}

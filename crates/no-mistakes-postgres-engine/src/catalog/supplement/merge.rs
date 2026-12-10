@@ -2,7 +2,7 @@ use super::CatalogSupplement;
 use crate::catalog::{from_state::format_relation_key, snapshot::Snapshot};
 use anyhow::Result;
 use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaRelationKind, SchemaState};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 
 mod finalize;
 mod objects;
@@ -82,11 +82,21 @@ pub(super) fn merge(
         }
         let observed_key = format_relation_key(relation_schema, name, scope.as_deref());
         let start = conflicts.len();
-        let Some(baseline) = sql.tables.get_mut(&key) else {
+        let Entry::Occupied(entry) = sql.tables.entry(key.clone()) else {
             continue;
         };
         let candidate = source.tables.remove(&observed_key);
         let view = source.views.remove(&observed_key);
+        let observed = candidate.is_some() || view.is_some();
+        if !observed && super::table::catalog_can_confirm_absence(relation) {
+            entry.remove();
+            resolved.insert(
+                (relation_schema.clone(), name.clone()),
+                BTreeSet::from(SchemaCoverageCategory::ALL),
+            );
+            continue;
+        }
+        let baseline = entry.into_mut();
         let parent_omits = relation
             .partition_of
             .as_ref()
@@ -108,7 +118,6 @@ pub(super) fn merge(
             parent_omits,
             &mut conflicts,
         );
-        let observed = candidate.is_some() || view.is_some();
         if observed
             && available.contains(&SchemaCoverageCategory::Indexes)
             && !conflicts[start..].iter().any(|conflict| {
@@ -182,7 +191,7 @@ pub(super) fn merge(
         &observed_coverage,
         scope.as_deref(),
     );
-    finish_opaque(state, &mut result);
+    super::coverage_state::SupplementCoverage::finish_opaque(state, &mut result, schema);
     result
         .sql
         .set_projected_coverage(super::coverage::level(&result.complete_categories));
@@ -190,9 +199,4 @@ pub(super) fn merge(
         .database_conflicts
         .set_projected_coverage(super::coverage::level(&result.database_complete_categories));
     Ok(result)
-}
-
-fn finish_opaque(state: &SchemaState, result: &mut CatalogSupplement) {
-    let schema = result.sql.schema.clone();
-    super::coverage_state::SupplementCoverage::finish_opaque(state, result, schema.as_deref());
 }

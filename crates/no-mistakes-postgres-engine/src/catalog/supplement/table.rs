@@ -116,6 +116,13 @@ fn effective_kind(kind: &str) -> &str {
     }
 }
 
+// A complete catalog can still omit partition leaves, so a missing leaf is inconclusive.
+pub(super) fn catalog_can_confirm_absence(relation: &SchemaRelation) -> bool {
+    relation.may_be_absent()
+        && relation.partition_of.is_none()
+        && relation.possible_replacement_parents.is_empty()
+}
+
 // The catalog generator retains subpartitioned tables and leaves with local keys.
 // Replay leaves inherited constraints unknown and still records explicit local keys.
 pub(super) fn catalog_omits_partition_leaf(

@@ -6,6 +6,22 @@ use oxc_ast::{
 };
 
 impl Projector<'_, '_> {
+    pub(super) fn commonjs_paths_stable(&mut self) -> bool {
+        *self.immutable.commonjs_paths.get_or_insert_with(|| {
+            let scoping = self.semantic.scoping();
+            ["__dirname", "__filename"].iter().all(|name| {
+                scoping
+                    .root_unresolved_references()
+                    .get(&oxc_str::Ident::from(*name))
+                    .is_none_or(|references| {
+                        references
+                            .iter()
+                            .all(|reference| !scoping.get_reference(*reference).flags().is_write())
+                    })
+            })
+        })
+    }
+
     pub(super) fn module_meta_paths_stable(&mut self) -> bool {
         *self.immutable.module_meta_paths.get_or_insert_with(|| {
             let nodes = self.semantic.nodes();

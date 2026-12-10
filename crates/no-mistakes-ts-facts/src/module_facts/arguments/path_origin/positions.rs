@@ -10,11 +10,23 @@ impl<'a> Projector<'a, '_> {
     where
         'a: 'b,
     {
+        self.expanded_argument(call, index).flatten()
+    }
+
+    /// The outer option distinguishes an opaque spread from an omitted argument.
+    pub(super) fn expanded_argument<'b>(
+        &mut self,
+        call: &'b CallExpression<'a>,
+        index: usize,
+    ) -> Option<Option<&'b Expression<'a>>>
+    where
+        'a: 'b,
+    {
         let mut position = 0;
         for argument in &call.arguments {
             if let Some(expression) = argument.as_expression() {
                 if position == index {
-                    return Some(expression);
+                    return Some(Some(expression));
                 }
                 position += 1;
             } else if let Argument::SpreadElement(spread) = argument {
@@ -22,12 +34,12 @@ impl<'a> Projector<'a, '_> {
                 if let Some(expression) =
                     index.checked_sub(position).and_then(|i| expressions.get(i))
                 {
-                    return Some(*expression);
+                    return Some(Some(*expression));
                 }
                 position += expressions.len();
             }
         }
-        None
+        Some(None)
     }
 
     fn positional_elements<'b>(

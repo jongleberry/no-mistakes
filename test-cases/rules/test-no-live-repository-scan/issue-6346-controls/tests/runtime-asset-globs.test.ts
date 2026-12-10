@@ -1,5 +1,5 @@
 import fastGlob from "fast-glob";
-import { readdirSync } from "node:fs";
+import { globSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import defaultPath from "node:path";
 import * as path from "node:path";
@@ -64,4 +64,16 @@ test("an opaque options producer cannot prove an asset cwd", () => {
 
 test("a spread options argument cannot prove an asset cwd", () => {
   fastGlob.sync("assets/migrations/*.sql", ...[scanOptions()] as const);
+});
+
+test("a spread tuple supplies the actual glob cwd", () => {
+  globSync(...["assets/migrations/*.sql", { cwd: "src" }] as const);
+});
+
+test("a spread containing just the pattern uses the default cwd", () => {
+  globSync(...["assets/migrations/*.sql"] as const);
+});
+
+test("explicit undefined also uses the default cwd", () => {
+  globSync("assets/migrations/*.sql", undefined);
 });

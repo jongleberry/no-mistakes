@@ -54,7 +54,9 @@ impl<'a> Projector<'a, '_> {
         }
         match expression.get_inner_expression() {
             Expression::Identifier(id) => {
-                (id.name == "__filename" && self.binding_symbol(id).is_none())
+                (id.name == "__filename"
+                    && self.binding_symbol(id).is_none()
+                    && self.commonjs_paths_stable())
                     || self
                         .const_init(id)
                         .is_some_and(|init| self.module_file_reference(init, depth + 1))

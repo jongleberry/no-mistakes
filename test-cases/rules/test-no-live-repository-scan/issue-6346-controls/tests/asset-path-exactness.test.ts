@@ -3,6 +3,8 @@ import nativePath from "node:path";
 import { dirname, join } from "node:path/posix";
 import { fileURLToPath, URL as NodeURL } from "node:url";
 import { test } from "vitest";
+import { readCurrentFileParent } from "../assets/migrations/local/commonjs-file.cjs";
+import { readReassignedFileParent } from "../assets/migrations/local/mutable-commonjs-file.cjs";
 import { readAssetContainingChild, readParentOfAsset } from "../assets/migrations/local/parent.js";
 import { dirname as redirected } from "../src/redirected-path.js";
 
@@ -98,4 +100,12 @@ test("destructuring a metadata property preserves a separate asset read", () => 
   const { resolve } = import.meta;
   resolve("node:fs");
   readdirSync(new URL("../assets/migrations", import.meta.url));
+});
+
+test("an unchanged CommonJS filename resolves to the asset directory", () => {
+  readCurrentFileParent();
+});
+
+test("a replaced CommonJS filename retains the scan diagnostic", () => {
+  readReassignedFileParent();
 });

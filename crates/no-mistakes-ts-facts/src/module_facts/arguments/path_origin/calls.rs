@@ -49,13 +49,19 @@ impl<'a> Projector<'a, '_> {
         if origin.anchor != PathAnchor::Relative {
             return Some(origin);
         }
-        let Some(options) = call.arguments.get(1) else {
-            return Some(origin);
+        let options = match self.expanded_argument(call, 1) {
+            Some(Some(options)) => options,
+            Some(None) => return Some(origin),
+            None => {
+                origin.mark_inexact();
+                return Some(origin);
+            }
         };
-        let Some(options) = options.as_expression() else {
-            origin.mark_inexact();
+        if matches!(options.get_inner_expression(), Expression::Identifier(id)
+            if id.name == "undefined" && self.binding_symbol(id).is_none())
+        {
             return Some(origin);
-        };
+        }
         let kind = match options.get_inner_expression() {
             Expression::Identifier(id) => self
                 .const_init(id)

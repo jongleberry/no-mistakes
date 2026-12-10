@@ -496,6 +496,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "boundaries.mts",
+          "line": 175,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#uninvokedComputedDefault",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function uninvokedComputedDefault() { uninvokedComputedMethod(scenario) }",
+          "target": "uninvokedComputedDefault"
+        },
+        {
           "file": "final-review.mts",
           "line": 16,
           "message": "runner table members have no reachable assertion owner (final-review.mts#defaultRunner); call an assertion-bearing helper from each member: final-review.mts#defaultTable",

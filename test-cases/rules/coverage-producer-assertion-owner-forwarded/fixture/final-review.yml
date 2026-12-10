@@ -15,6 +15,8 @@ rules:
         - { file: final-review.mts, symbol: projectedWithoutProof }
         - { file: factory-entry.mts, symbol: projectedFactoryWithoutProof }
         - { file: boundaries.mts, symbol: explicitInitializerOverride }
+        - { file: boundaries.mts, symbol: uninvokedComputedDefault }
+        - { file: boundaries.mts, symbol: evaluatedComputedKey }
         - { file: final-review.mts, symbol: withContract }
         - { file: final-review.mts, symbol: unknownDispatch }
         - { file: final-review.mts, symbol: knownConstructor }

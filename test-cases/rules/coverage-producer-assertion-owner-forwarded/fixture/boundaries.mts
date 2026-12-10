@@ -168,3 +168,12 @@ function outerInitializer(callback: () => Promise<void>, result: Promise<void> |
   return result
 }
 export function explicitComputedInitializerOverride() { outerInitializer(scenario, null) }
+
+function uninvokedComputedMethod(callback: () => Promise<void>) {
+  void ({ [computedKey()](value = callback()) { void callback(); return value } })
+}
+export function uninvokedComputedDefault() { uninvokedComputedMethod(scenario) }
+
+function computedKeyProof() { assert.equal(1, 1); return 'method' }
+function createComputedMethod(callback: () => string) { void ({ [callback()]() {} }) }
+export function evaluatedComputedKey() { createComputedMethod(computedKeyProof) }

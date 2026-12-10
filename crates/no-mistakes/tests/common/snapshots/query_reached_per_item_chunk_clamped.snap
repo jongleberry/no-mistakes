@@ -420,6 +420,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlConditionalNestedSpread → read"
         },
         {
+          "file": "lexical-batch.mts",
+          "import": "read",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMapperCapture → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => id + chunk[0]));",
+          "target": "postgres: controlMapperCapture → read"
+        },
+        {
+          "file": "lexical-batch.mts",
+          "import": "read",
+          "line": 30,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlAssignedElement → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, first);",
+          "target": "postgres: controlAssignedElement → read"
+        },
+        {
+          "file": "lexical-batch.mts",
+          "import": "read",
+          "line": 39,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlPropertyEscape → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlPropertyEscape → read"
+        },
+        {
+          "file": "mapper-controls.mts",
+          "import": "read",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via functionExpressionMapper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(() => 'constant'));",
+          "target": "postgres: functionExpressionMapper → read"
+        },
+        {
+          "file": "mapper-controls.mts",
+          "import": "read",
+          "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via initializedItemAndDestructuring → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, first);",
+          "target": "postgres: initializedItemAndDestructuring → read"
+        },
+        {
+          "file": "mapper-controls.mts",
+          "import": "read",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via initializedItemAndDestructuring → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, head);",
+          "target": "postgres: initializedItemAndDestructuring → read"
+        },
+        {
           "file": "math-patched-later.mts",
           "import": "read",
           "line": 10,
@@ -625,6 +679,95 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk, first);",
           "target": "postgres: controlMutatedChunk → read"
+        },
+        {
+          "file": "slice-element-write.mts",
+          "import": "read",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlSliceReplacement → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: controlSliceReplacement → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "queue_and_query": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lexical-batch.mts",
+          "import": "enqueueChunk",
+          "line": 48,
+          "message": "single enqueue `enqueueChunk` (`./queue-target.mjs#enqueueChunk`) inside for; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "await enqueueChunk(chunk);",
+          "target": "./queue-target.mjs#enqueueChunk"
+        },
+        {
+          "file": "lexical-batch.mts",
+          "import": "read",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMapperCapture → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => id + chunk[0]));",
+          "target": "postgres: controlMapperCapture → read"
+        },
+        {
+          "file": "lexical-batch.mts",
+          "import": "read",
+          "line": 30,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlAssignedElement → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, first);",
+          "target": "postgres: controlAssignedElement → read"
+        },
+        {
+          "file": "lexical-batch.mts",
+          "import": "read",
+          "line": 39,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlPropertyEscape → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlPropertyEscape → read"
+        },
+        {
+          "file": "slice-element-write.mts",
+          "import": "read",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlSliceReplacement → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: controlSliceReplacement → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "queue_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lexical-batch.mts",
+          "import": "enqueueChunk",
+          "line": 48,
+          "message": "single enqueue `enqueueChunk` (`./queue-target.mjs#enqueueChunk`) inside for; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "await enqueueChunk(chunk);",
+          "target": "./queue-target.mjs#enqueueChunk"
         }
       ],
       "warnings": []

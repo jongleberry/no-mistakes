@@ -1,22 +1,41 @@
 impl<'a> ChunkCalls<'_, 'a> {
     fn remember_mutable_item(&mut self, binding: &oxc_ast::ast::VariableDeclarator<'a>) -> Option<&'a str> {
-        let init = binding.init.as_ref()?;
-        self.invalidate_references(init, false);
-        if self.argument(init) != ChunkValue::PerItem {
-            return None;
+        let identifier = binding.id.get_binding_identifier()?;
+        let name = identifier.name.as_str();
+        if let Some(init) = &binding.init {
+            self.invalidate_references(init, false);
         }
-        let name = binding.id.get_binding_identifier()?.name.as_str();
         if self.guards.shadowed_bindings.contains(name) {
             return None;
         }
+        self.mutable_items.insert(name, identifier.span.start);
+        if binding.init.as_ref().is_some_and(|init| self.argument(init) == ChunkValue::PerItem) {
+            self.mark_mutable_per_item(name, identifier.span.start);
+        }
+        Some(name)
+    }
+
+    fn track_mutable_assignment(&mut self, assignment: &AssignmentExpression<'a>) {
+        let AssignmentTarget::AssignmentTargetIdentifier(identifier) = &assignment.left else {
+            return;
+        };
+        let name = identifier.name.as_str();
+        if let Some(&declaration) = self.mutable_items.get(name) {
+            if self.argument(&assignment.right) == ChunkValue::PerItem {
+                self.mark_mutable_per_item(name, declaration);
+            }
+        }
+    }
+
+    fn mark_mutable_per_item(&mut self, name: &'a str, declaration: u32) {
         self.values.insert(name, ChunkBinding {
             origin: name,
+            declaration,
             aliases: FxHashSet::default(),
             contained: FxHashSet::default(),
             value: ChunkValue::PerItem,
             counter_snapshot: false,
         });
-        Some(name)
     }
 }
 
@@ -41,6 +60,7 @@ impl<'a> ChunkCalls<'_, 'a> {
                     name,
                     ChunkBinding {
                         origin: name,
+                        declaration: identifier.span.start,
                         aliases: FxHashSet::default(),
                         contained: contained.clone(),
                         value: ChunkValue::PerItem,
@@ -51,45 +71,4 @@ impl<'a> ChunkCalls<'_, 'a> {
             }
         }
     }
-}
-
-fn mapper_uses_parameter(mapper: &Expression<'_>, spans: &FxHashMap<u32, u32>) -> bool {
-    let params = match mapper {
-        Expression::ArrowFunctionExpression(function) => &function.params,
-        Expression::FunctionExpression(function) => &function.params,
-        _ => return false,
-    };
-    let bindings: FxHashSet<_> = params.items.iter()
-        .flat_map(|param| param.pattern.get_binding_identifiers())
-        .map(|identifier| {
-            let start = identifier.span.start;
-            spans.get(&start).copied().unwrap_or(start)
-        })
-        .collect();
-    let mut reads = MapperParameterReads { spans, bindings, found: false };
-    match mapper {
-        Expression::ArrowFunctionExpression(function) => reads.visit_arrow_function_body(&function.body),
-        Expression::FunctionExpression(function) => {
-            if let Some(body) = &function.body {
-                reads.visit_function_body(body);
-            }
-        }
-        _ => {}
-    }
-    reads.found
-}
-
-struct MapperParameterReads<'a> {
-    spans: &'a FxHashMap<u32, u32>,
-    bindings: FxHashSet<u32>,
-    found: bool,
-}
-
-impl<'a> Visit<'a> for MapperParameterReads<'_> {
-    fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
-        self.found |= self.spans.get(&reference.span.start)
-            .is_some_and(|binding| self.bindings.contains(binding));
-    }
-
-    fn visit_ts_type(&mut self, _: &oxc_ast::ast::TSType<'a>) {}
 }

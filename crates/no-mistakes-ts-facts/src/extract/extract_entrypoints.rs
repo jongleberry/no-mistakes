@@ -5,12 +5,34 @@ fn extract_import_facts_with_plan_and_rhs_probe(
     source: &str,
     plan: ExtractDemands,
     forwarders: Option<std::sync::Arc<FxHashSet<u32>>>,
+    prepared_mapper_bindings: Option<FxHashMap<u32, u32>>,
     #[cfg(feature = "test-instrumentation")] probe: Option<
         std::rc::Rc<
             std::cell::RefCell<extract_value_flow::inert_receiver_rhs::tests_support::Probe>,
         >,
     >,
 ) -> ImportFacts {
+    let mapper_semantic = (prepared_mapper_bindings.is_none()
+        && plan.per_item_calls
+        && needs_chunk_mapper_bindings(program))
+    .then(|| {
+        crate::hooks::record_work("ts_facts.chunk_mapper_semantic_builds", 1);
+        oxc_semantic::SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(program)
+    });
+    let forwarders = forwarders.or_else(|| {
+        mapper_semantic.as_ref().map(|built| {
+            std::sync::Arc::new(crate::module_facts::arguments::transparent_receiver_writes(
+                &built.semantic,
+            ))
+        })
+    });
+    let bindings = prepared_mapper_bindings.or_else(|| {
+        mapper_semantic
+            .as_ref()
+            .map(|built| crate::ast::value_binding_spans_from_semantic(&built.semantic))
+    });
     let collector = crate::hooks::trace_current_file(
         crate::hooks::FilePass::ValueFlowExtract,
         source.len() as u64,
@@ -45,9 +67,7 @@ fn extract_import_facts_with_plan_and_rhs_probe(
             collector.lexical_scope_parents.insert(0, None);
             collector.next_lexical_scope_id = 1;
             predeclare_program_value_bindings(&mut collector, program);
-            if plan.per_item_calls {
-                collector.bounded_domains.value_binding_spans = crate::ast::value_binding_spans(program);
-            }
+            collector.bounded_domains.value_binding_spans = bindings.unwrap_or_default();
             let local_type_names = local_type_declaration_names(program);
             collector
                 .exported_functions

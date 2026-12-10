@@ -51,6 +51,10 @@ impl<'a> ChunkCalls<'_, 'a> {
             for argument in &tagged.quasi.expressions {
                 self.retained_origins(argument, false, origins);
             }
+        } else if let Some(member) = expression.as_member_expression() {
+            // Member reads can expose references contained in the receiver without
+            // exposing the receiver itself (for example, reading an array's length).
+            self.retained_origins(member.object(), true, origins);
         } else if let Some(binding) = self.alias_binding(expression) {
             origins.extend(binding.retained_origins(spread));
         } else if !matches!(expression, Expression::CallExpression(call)

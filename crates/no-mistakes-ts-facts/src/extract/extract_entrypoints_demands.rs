@@ -56,6 +56,7 @@ pub fn extract_import_facts_from_program_with_source_and_demands(
             ..Default::default()
         },
         None,
+        None,
         #[cfg(feature = "test-instrumentation")]
         None,
     )
@@ -88,6 +89,7 @@ fn extract_import_facts_with_rhs_probe(
             held_client_facts: false,
         },
         None,
+        None,
         probe,
     )
 }
@@ -103,6 +105,21 @@ pub fn extract_import_facts_with_demands_and_forwarders(
         source,
         demands,
         Some(forwarders),
+        None,
+        #[cfg(feature = "test-instrumentation")]
+        None,
+    )
+}
+
+pub fn extract_import_facts_with_prepared_mapper_bindings(
+    program: &Program<'_>,
+    source: &str,
+    demands: ExtractDemands,
+    forwarders: std::sync::Arc<FxHashSet<u32>>,
+    mapper_bindings: FxHashMap<u32, u32>,
+) -> ImportFacts {
+    extract_import_facts_with_plan_and_rhs_probe(
+        program, source, demands, Some(forwarders), Some(mapper_bindings),
         #[cfg(feature = "test-instrumentation")]
         None,
     )

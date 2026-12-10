@@ -6,6 +6,7 @@ struct ChunkCalls<'c, 'a> {
     array: &'a str,
     step: ChunkStep<'a>,
     values: FxHashMap<&'a str, ChunkBinding<'a>>,
+    mutable_items: FxHashMap<&'a str, u32>,
     invalidated: FxHashSet<&'a str>,
     offsets: Vec<u32>,
 }
@@ -22,6 +23,7 @@ enum ChunkValue {
 #[derive(Clone)]
 struct ChunkBinding<'a> {
     origin: &'a str,
+    declaration: u32,
     aliases: FxHashSet<&'a str>,
     contained: FxHashSet<&'a str>,
     value: ChunkValue,

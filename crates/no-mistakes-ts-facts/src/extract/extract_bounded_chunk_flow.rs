@@ -12,6 +12,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         }
         let mut tracked = self.alias_binding(init).cloned().unwrap_or(ChunkBinding {
             origin: name,
+            declaration: identifier.span.start,
             aliases: FxHashSet::default(),
             contained: FxHashSet::default(),
             value,
@@ -19,6 +20,7 @@ impl<'a> ChunkCalls<'_, 'a> {
                 Expression::Identifier(id) if id.name == self.counter),
         });
         tracked.value = value;
+        tracked.declaration = identifier.span.start;
         match crate::syntax_helpers::unwrap_ts_wrappers(init) {
             Expression::ConditionalExpression(_) => {
                 self.conditional_alias_origins(init, &mut tracked.aliases);
@@ -67,33 +69,10 @@ impl<'a> ChunkCalls<'_, 'a> {
         if !bounded_callback_hides_source(mapper) {
             return None;
         }
-        let params = match mapper {
-            Expression::ArrowFunctionExpression(function) => &function.params,
-            Expression::FunctionExpression(function) => &function.params,
-            _ => return None,
-        };
-        let locals: FxHashSet<_> = params.items.iter()
-            .flat_map(|param| param.pattern.get_binding_identifiers())
-            .map(|identifier| identifier.name.as_str())
-            .collect();
-        let references = cursor_plain_references(mapper, true);
-        for name in &references {
-            let name = name.as_str();
-            if locals.contains(name) {
-                continue;
-            }
-            if self.values.get(name).is_some_and(|binding| !binding.counter_snapshot) {
-                return None;
-            }
-        }
         if self.argument(&member.object) != ChunkValue::Batch {
             return None;
         }
-        if mapper_uses_parameter(mapper, &self.collector.bounded_domains.value_binding_spans) {
-            Some(ChunkValue::Batch)
-        } else {
-            Some(ChunkValue::PerItem)
-        }
+        mapper_value(mapper, &self.collector.bounded_domains.value_binding_spans, &self.values)
     }
 }
 
@@ -118,11 +97,13 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
         }
         for name in declared {
             self.values.remove(name);
+            self.mutable_items.remove(name);
         }
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         walk::walk_assignment_expression(self, assignment);
+        self.track_mutable_assignment(assignment);
         self.invalidate_references(&assignment.right, false);
     }
 

@@ -18,7 +18,7 @@ pub use js_string::{
     computed_property_name, js_literal, js_literal_has_lone_surrogate, member_property_name,
     module_export_name, property_key_name, template_quasi_text,
 };
-pub use lexical_bindings::value_binding_spans;
+pub use lexical_bindings::{value_binding_spans, value_binding_spans_from_semantic};
 #[doc(hidden)]
 pub use parse_count::ParseCountRegistry;
 #[cfg(any(test, feature = "parse-count"))]

@@ -63,12 +63,9 @@ impl ImportCollector {
             if call.is_callback {
                 return true;
             }
-            if batch_calls
+            call.bounded_batch = batch_calls
                 .get(&call.offset)
-                .is_some_and(|guard| domains.guard_valid(guard))
-            {
-                return false;
-            }
+                .is_some_and(|guard| domains.guard_valid(guard));
             call.keyset_page_read = keyset_calls
                 .get(&call.offset)
                 .is_some_and(|guard| domains.guard_valid(guard));

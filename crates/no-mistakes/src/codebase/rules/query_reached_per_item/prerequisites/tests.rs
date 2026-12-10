@@ -216,3 +216,50 @@ fn reachable_call_chain_reports_deep_failed_sources_and_honors_exclusions() {
     let reached = reachable_sources(&graph, roots, &[]);
     assert!(leaf.target_nodes().all(|node| reached.contains(node)));
 }
+
+#[test]
+fn chunk_mapper_reuses_prepared_semantics_and_only_builds_on_demand() {
+    use crate::codebase::testing_analysis::reliability::SourceDemand;
+    use crate::diagnostics::{with_observer, InvocationObserver};
+
+    crate::diagnostics::ts_facts_hooks::ensure_registered();
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped"),
+    );
+    for (name, reliability, expected_counts) in [
+        ("lexical-batch.mts", true, (1, 0)),
+        ("lexical-batch.mts", false, (0, 1)),
+        ("slice-element-write.mts", false, (0, 0)),
+    ] {
+        let file = root.join(name);
+        assert!(file.is_file(), "{}", file.display());
+        let test_reliability_paths = if reliability {
+            [(file.clone(), SourceDemand { standard_tests: true, ..Default::default() })]
+                .into_iter().collect()
+        } else {
+            Default::default()
+        };
+        let observer = InvocationObserver::new(true);
+        let facts = with_observer(Some(observer.clone()), || {
+            collect_check_facts(&root, vec![file.clone()], CheckFactPlan {
+                graph: crate::codebase::ts_source::facts::TsFactPlan {
+                    function_calls: true,
+                    per_item_calls: true,
+                    ..Default::default()
+                },
+                test_reliability_paths: std::sync::Arc::new(test_reliability_paths),
+                ..Default::default()
+            })
+        });
+        let work = observer.snapshot().work;
+        let count = |metric| work.get(metric).copied().unwrap_or(0);
+        assert_eq!(
+            (count("ts_facts.prepared_semantic_builds"), count("ts_facts.chunk_mapper_semantic_builds")),
+            expected_counts,
+            "{name}, reliability={reliability}",
+        );
+        let calls = &facts.get_ts_facts(&file).unwrap().per_item_calls;
+        assert!(calls.iter().any(|call| call.callee == "read" && call.bounded_batch));
+    }
+}

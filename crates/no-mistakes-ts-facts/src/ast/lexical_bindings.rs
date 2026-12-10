@@ -6,7 +6,12 @@ use oxc_span::GetSpan;
 /// Map declarations and references to the byte offset of their value binding.
 pub fn value_binding_spans(program: &Program<'_>) -> FxHashMap<u32, u32> {
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
-    let semantic = built.semantic;
+    value_binding_spans_from_semantic(&built.semantic)
+}
+
+pub fn value_binding_spans_from_semantic(
+    semantic: &oxc_semantic::Semantic<'_>,
+) -> FxHashMap<u32, u32> {
     let scopes = semantic.scoping();
     let mut offsets = FxHashMap::default();
     for symbol in scopes.symbol_ids() {

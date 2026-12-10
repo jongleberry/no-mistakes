@@ -24,7 +24,7 @@ impl ImportCollector {
             })
             || guards.writes.contains_key(counter)
             || guards.bindings.contains(counter)
-            || written_roots.contains(array)
+            || slice_source_written(&guards, array)
             || guards.bindings.contains(array)
             || self
                 .chunk_step_member_roots(step)
@@ -45,6 +45,7 @@ impl ImportCollector {
             array,
             step,
             values: FxHashMap::default(),
+            mutable_items: FxHashMap::default(),
             invalidated: FxHashSet::default(),
             offsets: Vec::new(),
         };
@@ -69,6 +70,21 @@ impl ImportCollector {
                         .is_none_or(|guard| !self.bounded_domains.guard_valid(guard))
             })
     }
+}
+
+fn slice_source_written(guards: &CursorGuards, array: &str) -> bool {
+    guards.writes.keys().any(|target| {
+        let (root, property) = target
+            .split_once('.')
+            .map_or((target.as_str(), None), |(root, property)| (root, Some(property)));
+        root == array && !property.is_some_and(array_index_property)
+    })
+}
+
+fn array_index_property(property: &str) -> bool {
+    !property.starts_with('+')
+        && !(property.starts_with('0') && property.len() > 1)
+        && property.parse::<u32>().is_ok_and(|index| index != u32::MAX)
 }
 
 fn chunk_loop<'a>(

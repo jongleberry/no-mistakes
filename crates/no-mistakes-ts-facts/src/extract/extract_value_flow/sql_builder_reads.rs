@@ -126,10 +126,9 @@ impl ImportCollector {
     fn sql_tag_binding_visible(&self, name: &str, scope: Option<usize>) -> bool {
         !scope.is_some_and(|scope| scope != 0)
             && !self
-                .value_flow
-                .bindings
-                .iter()
-                .any(|binding| binding.name == name && binding.scope == scope.unwrap_or(0))
+                .value_binding_indexes
+                .get(&scope.unwrap_or(0))
+                .is_some_and(|bindings| bindings.contains_key(name))
     }
 
     fn default_sql_tag_import(&self, name: &str) -> bool {

@@ -383,6 +383,8 @@ fn query_reached_per_item_chunk_clamped_check_json_snapshot() {
         &[
             rule("enabled", dir, ".no-mistakes.yml"),
             rule("disabled", dir, "off.yml"),
+            rule("queue_only", dir, "queue-only.yml"),
+            rule("queue_and_query", dir, "queue-and-query.yml"),
             rule(
                 "unused_legacy_allow",
                 "query-reached-per-item/bounded-shapes/chunk-allow-upgrade",

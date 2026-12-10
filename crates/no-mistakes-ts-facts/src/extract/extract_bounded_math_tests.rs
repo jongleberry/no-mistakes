@@ -25,7 +25,7 @@ fn per_item_count(source: &str) -> usize {
     )
     .per_item_calls
     .iter()
-    .filter(|call| call.callee == "read")
+    .filter(|call| call.callee == "read" && !call.bounded_batch)
     .count()
 }
 
@@ -104,4 +104,38 @@ fn top_level_imported_or_bound_math_skips_pre_pass_and_untrusts_clamp() {
 
     let bound = format!("const Math: any = {{ min: (a: number) => a }};\n{CLAMPED_PREFIX}");
     assert_eq!(per_item_count(&bound), 1);
+}
+
+#[test]
+fn chunk_mapper_fallback_resolves_saved_lexical_bindings() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/lexical-batch.mts"
+    );
+    assert_eq!(per_item_count(source), 3);
+}
+
+#[test]
+fn chunk_mapper_controls_cover_function_expressions_and_initialized_items() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mapper-controls.mts"
+    );
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let facts = extract_import_facts_with_demands_and_forwarders(
+        &parsed.program,
+        source,
+        ExtractDemands {
+            per_item_calls: true,
+            ..Default::default()
+        },
+        Default::default(),
+    );
+    let lines = facts
+        .per_item_calls
+        .iter()
+        .filter(|call| call.callee == "read" && !call.bounded_batch)
+        .map(|call| call.line)
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [10, 19, 21]);
 }

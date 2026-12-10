@@ -272,15 +272,20 @@ directly. Use an array source with recognizable provenance or a justified
 suppression when the runtime input is known.
 Spreading the chunk or mapping it with an inline callback that uses its
 element or index parameter preserves the batch. A mapper can also capture a
-local `const` snapshot of the chunk counter.
+local `const` snapshot of the chunk counter, and a mapper-local binding can
+reuse the batch's name. A write to a literal array index on the input keeps a
+direct slice eligible. Reassigning the input or its slice method removes that
+proof.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag, or a spread tuple such as `read(...[chunk])`
 also counts. A batch length can accompany the batch. Calls that take a single
-element such as `chunk[0]` or `ids[i]`
-still report, as do queries made inside the mapper or inside an enclosing
-open-ended per-item loop. A local batch loses its proof after a method that may
-change it or after the array escapes through an earlier call on a possible
-execution path. Passing a shallow copy such as `[...chunk]` preserves the
+element such as `chunk[0]` or `ids[i]` still report, including when the element
+comes from a later assignment to a local variable. Queries inside a mapper or an
+enclosing open-ended per-item loop also report. A local batch loses its proof
+after a method that may change it or after the array escapes through an earlier
+call on a possible execution path, including through an object property. These
+exemptions apply to queries. A configured single-job enqueue still reports
+when its payload is a slice. Passing a shallow copy such as `[...chunk]` preserves the
 original batch's proof. A spread of `[chunk]` still passes the batch itself.
 The rule treats direct assignments to a local batch or its members anywhere in
 the loop body as possible mutations, including assignments in another branch.

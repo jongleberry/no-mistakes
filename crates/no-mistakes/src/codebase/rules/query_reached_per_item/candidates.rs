@@ -26,6 +26,9 @@ pub(super) fn select<'a>(
         let sites = graph.call_sites_in_file(file);
         let mut positions = BTreeMap::new();
         for position in &ts.per_item_calls {
+            if position.bounded_batch {
+                continue;
+            }
             positions.insert(
                 (position.offset, position.caller_id, position.is_callback),
                 position,

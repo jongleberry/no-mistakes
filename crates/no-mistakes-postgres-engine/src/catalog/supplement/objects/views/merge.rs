@@ -127,7 +127,7 @@ fn proven_indexes(relation: &SchemaRelation) -> Option<BTreeMap<String, Snapshot
             .values()
             .map(|index| {
                 let mut converted = crate::catalog::from_state::convert_index(index);
-                super::super::super::coverage::withhold_index_state(&mut converted);
+                super::super::super::coverage::record_view_migration_index(&mut converted, index);
                 (pg_quote_ident(&index.name), converted)
             })
             .collect()

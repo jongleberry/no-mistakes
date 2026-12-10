@@ -13,6 +13,26 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
+fn postgres_supplement_legacy_view_index_check_json_snapshot() {
+    let root = fixture();
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_legacy_view_index",
+        &[(
+            "legacy_index",
+            root.clone(),
+            root.join("legacy-view-index.yml"),
+        )],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["legacy_index"]["exitCode"], 0);
+    assert_eq!(
+        reports["legacy_index"]["report"]["rules"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
 fn postgres_supplement_unprojected_view_comment_check_json_snapshot() {
     let root = fixture();
     let reports = super::check_json_snapshot::assert_saved_fixture_report(

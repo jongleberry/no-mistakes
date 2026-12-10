@@ -8,7 +8,7 @@ use no_mistakes_postgres_sql::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod migration;
-pub(super) use migration::{static_snapshot, withhold_index_state};
+pub(super) use migration::{record_view_migration_index, static_snapshot, withhold_index_state};
 
 pub(super) fn opaque_in_scope(
     statement: &OpaqueSchemaStatement,

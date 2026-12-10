@@ -77,4 +77,10 @@ fn matching_replayed_objects_do_not_conflict() {
         .unwrap();
     assert_eq!(indexes.len(), 1);
     assert_eq!(indexes[0].name, "job_row_summary_id_idx");
+    assert!(!indexes[0].valid);
+    assert!(catalog.migration_view_index_usable("job_row_summary", &indexes[0].name));
+    assert!(result
+        .project(CatalogTreatment::Database)
+        .unwrap()
+        .migration_view_index_usable("job_row_summary", &indexes[0].name));
 }

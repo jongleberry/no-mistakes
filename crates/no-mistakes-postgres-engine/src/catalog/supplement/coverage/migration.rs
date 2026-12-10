@@ -36,13 +36,20 @@ pub(in crate::catalog::supplement) fn static_snapshot(
             for (name, source) in &relation.indexes {
                 let name = no_mistakes_postgres_sql::idents::pg_quote_ident(name);
                 if let Some(index) = indexes.get_mut(&name) {
-                    index.migration_index_proof = completed_index(source);
-                    withhold_index_state(index);
+                    record_view_migration_index(index, source);
                 }
             }
         }
     }
     snapshot
+}
+
+pub(in crate::catalog::supplement) fn record_view_migration_index(
+    index: &mut SnapshotIndex,
+    source: &no_mistakes_postgres_sql::SchemaIndex,
+) {
+    index.migration_index_proof = completed_index(source);
+    withhold_index_state(index);
 }
 
 fn migration_ordering(index: &no_mistakes_postgres_sql::SchemaIndex) -> bool {

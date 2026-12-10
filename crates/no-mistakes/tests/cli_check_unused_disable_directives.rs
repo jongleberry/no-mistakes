@@ -212,6 +212,44 @@ fn check_json_snapshot_unknown_suppression_rules_without_rule_applications() {
     crate::check_json_snapshot::assert_saved_fixture("unknown_suppression_rules", &cases);
 }
 
+#[test]
+fn check_json_snapshot_unused_disable_missing_catalog_incomplete() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/unused-disable-incomplete/missing-catalog");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "unused_disable_missing_catalog_incomplete",
+        &[(
+            "missing_catalog",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
+fn check_json_snapshot_unused_disable_unparseable_incomplete() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/unused-disable-incomplete/unparseable");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "unused_disable_unparseable_incomplete",
+        &[("unparseable", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn check_json_snapshot_unused_disable_analyzed_stale_control() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/unused-disable-incomplete/analyzed-stale");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "unused_disable_analyzed_stale_control",
+        &[(
+            "analyzed_stale",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn check_json_snapshot_unreadable_disable_directives() {

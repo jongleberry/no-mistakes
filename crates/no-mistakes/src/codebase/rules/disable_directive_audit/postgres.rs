@@ -1,3 +1,4 @@
+use super::analysis_gaps::AnalysisGaps;
 use super::scan::project;
 use super::*;
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
@@ -24,6 +25,7 @@ impl PreparedDisableDirectives {
         sources: &SourceStore,
         facts: &CheckFactMap,
         consumed: &[ConsumedDisableDirective],
+        check_failures: &[crate::codebase::check_outcome::CheckFailure],
     ) -> Result<Vec<RuleFinding>> {
         let unparsed_files: BTreeSet<String> = facts
             .ts
@@ -31,6 +33,7 @@ impl PreparedDisableDirectives {
             .filter(|(_, file_facts)| file_facts.parse_error.is_some())
             .map(|(path, _)| relative_slash_path(&self.root, path))
             .collect();
+        let gaps = AnalysisGaps::new(&self.root, check_failures, unparsed_files);
         let mut consumed = std::borrow::Cow::Borrowed(consumed);
         if let Some(sink) = &facts.baseline_sql_gaps {
             let exemptions = sink.consumed.lock().unwrap();
@@ -38,7 +41,7 @@ impl PreparedDisableDirectives {
                 consumed.to_mut().extend(exemptions.iter().cloned());
             }
         }
-        let mut findings = self.findings_excluding_unparsed(&consumed, &unparsed_files);
+        let mut findings = self.findings_excluding_incomplete(&consumed, &gaps);
         if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
             return Ok(findings);
         }
@@ -120,7 +123,7 @@ impl PreparedDisableDirectives {
                 comments,
                 read_failures: Vec::new(),
             }
-            .findings_excluding_unparsed(&consumed, &unparsed_files),
+            .findings_excluding_incomplete(&consumed, &gaps),
         );
         super::super::sort_findings(&mut findings);
         Ok(findings)

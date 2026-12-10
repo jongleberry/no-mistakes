@@ -35,9 +35,7 @@ fn check_selectors_split_applications_of_the_same_rule() {
     assert_eq!(catalog_run.status.code(), Some(1), "{catalog_run:?}");
     let report: Value = serde_json::from_slice(&catalog_run.stdout).unwrap();
     let findings = report["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1, "{report}");
-    assert_eq!(findings[0]["rule"], "unused-disable-directive");
-    assert_eq!(findings[0]["file"], "catalog/001.sql");
+    assert!(findings.is_empty(), "{report}");
     assert_eq!(
         report["incomplete"][0]["consumer"],
         "postgres-redundant-index"

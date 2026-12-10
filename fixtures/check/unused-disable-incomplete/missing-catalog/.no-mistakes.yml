@@ -1,0 +1,8 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: missing-schema.json
+      sqlInclude: ['sql/*.sql']

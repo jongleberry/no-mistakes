@@ -1,4 +1,5 @@
 //! Aggregate-only suppression hygiene. Findings are appended after filtering.
+mod analysis_gaps;
 mod baseline;
 use super::suppression::SuppressionDirective;
 use super::{RuleFinding, SuppressedFinding};
@@ -10,6 +11,7 @@ mod scopes;
 mod selector_exclusions;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{DisableDirectivePolicy, NoMistakesConfig};
+use analysis_gaps::AnalysisGaps;
 use anyhow::Result;
 #[doc(hidden)]
 pub use consumed::ConsumedDisableDirective;
@@ -118,7 +120,7 @@ impl PreparedDisableDirectives {
         let items = suppressed
             .iter()
             .map(|i| (i.source_file.as_str(), i.rule.as_str(), &i.directive));
-        self.findings_for_locations(items, &BTreeSet::new())
+        self.findings_for_locations(items, &AnalysisGaps::default())
     }
 
     /// Complete internal consumption, independent of deduplicated public findings.
@@ -126,24 +128,24 @@ impl PreparedDisableDirectives {
         &self,
         consumed: &[ConsumedDisableDirective],
     ) -> Vec<RuleFinding> {
-        self.findings_excluding_unparsed(consumed, &BTreeSet::new())
+        self.findings_excluding_incomplete(consumed, &AnalysisGaps::default())
     }
 
-    pub(super) fn findings_excluding_unparsed(
+    fn findings_excluding_incomplete(
         &self,
         consumed: &[ConsumedDisableDirective],
-        unparsed_files: &BTreeSet<String>,
+        gaps: &AnalysisGaps,
     ) -> Vec<RuleFinding> {
         let items = consumed
             .iter()
             .map(|i| (i.source_file.as_str(), i.rule.as_str(), &i.directive));
-        self.findings_for_locations(items, unparsed_files)
+        self.findings_for_locations(items, gaps)
     }
 
     fn findings_for_locations<'a>(
         &self,
         consumed: impl Iterator<Item = (&'a str, &'a str, &'a SuppressionDirective)>,
-        unparsed_files: &BTreeSet<String>,
+        gaps: &AnalysisGaps,
     ) -> Vec<RuleFinding> {
         let used: BTreeSet<_> = consumed
             .map(|(file, rule, directive)| {
@@ -155,7 +157,7 @@ impl PreparedDisableDirectives {
             })
             .collect();
         let mut findings: Vec<_> = self.comments.iter().filter_map(|comment| {
-            if matches!(comment.status, DirectiveStatus::Enabled) && unparsed_files.contains(&comment.file) { return None }
+            if matches!(comment.status, DirectiveStatus::Enabled) && gaps.contains(&comment.rule, &comment.file) { return None }
             if matches!(comment.status, DirectiveStatus::Enabled | DirectiveStatus::Disabled) && used.contains(&(comment.file.clone(), comment.rule.as_str(), comment.directive.clone())) { return None }
             let (rule, detail) = match comment.status {
                 DirectiveStatus::Enabled => (UNUSED_DISABLE_DIRECTIVE, format!("directive for `{}` suppressed no findings in this invocation", comment.rule)),

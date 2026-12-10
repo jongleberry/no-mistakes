@@ -433,7 +433,9 @@ Node API: `check({ includeSuppressed: true })` exposes the same optional
 inside `analyzeProject()` expose the same optional `sqlVerdicts` field.
 
 Unused disable comments produce `unused-disable-directive` advice by default
-at the comment's file and line. `invalid-disable-directive` identifies unknown
+at the comment's file and line. A rule/file pair left incomplete in the same
+invocation is not reported as unused; repair the `incomplete` input and rerun
+before removing its exception. `invalid-disable-directive` identifies unknown
 or disabled rule names separately. Unreadable files in the audit scope produce
 an `unused-disable-directive` read-failure diagnostic at line 1 with
 `target: "unanalyzable"`. Set repository

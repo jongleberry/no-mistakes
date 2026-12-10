@@ -1,0 +1,8 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: ['src/*.py']
+      importSpecifier: psycopg
+      executorNames: [execute]

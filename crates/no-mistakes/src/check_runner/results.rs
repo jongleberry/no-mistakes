@@ -2,7 +2,6 @@ use crate::check_parallel::DomainResults;
 use anyhow::Result;
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::config::v2::DisableDirectivePolicy;
-use std::time::Duration;
 mod advisories;
 mod partial;
 pub use partial::retain_domain_checks;
@@ -11,33 +10,13 @@ pub use empty::{empty_results, CompletedDomainChecks};
 mod render;
 pub use render::json_value;
 mod model;
-pub use model::CheckResults;
+pub use model::{CheckResults, FinalizeInput};
 mod ratchet;
 pub mod suppression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod suppression_tests;
 mod warnings;
 use no_mistakes::codebase::rules::SuppressedFinding;
-pub struct FinalizeInput<'a> {
-    pub root: &'a std::path::Path,
-    pub facts: &'a no_mistakes::codebase::check_facts::CheckFactMap,
-    pub runner_config_deadlines:
-        Option<Vec<no_mistakes::integration_tests::RunnerConfigDeadlineEvidence>>,
-    pub config: &'a no_mistakes::config::v2::NoMistakesConfig,
-    pub disable_directives:
-        &'a no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives,
-    pub filesystem_files: &'a [std::path::PathBuf],
-    pub sources: &'a no_mistakes::codebase::ts_source::SourceStore,
-    pub filesystem_rules_enabled: bool,
-    pub react_warning: Option<String>,
-    pub discover_duration: Duration,
-    pub facts_duration: Duration,
-    pub completed: CompletedDomainChecks,
-    pub include_suppressed: bool,
-    pub unproven_member_query_sql: u32,
-    pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
-    pub include_sql_verdicts: bool,
-}
 
 pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
     let FinalizeInput {
@@ -57,6 +36,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         unproven_member_query_sql,
         sql_verdicts,
         include_sql_verdicts,
+        check_failures,
     } = input;
     let pre_suppressed = suppression::take_pre_suppressed(&mut completed);
     let warnings::CollectedWarnings {
@@ -124,6 +104,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         sources,
         facts,
         &accounting.consumed,
+        check_failures,
     )?;
 
     if config.report_unused_disable_directives == DisableDirectivePolicy::Report {

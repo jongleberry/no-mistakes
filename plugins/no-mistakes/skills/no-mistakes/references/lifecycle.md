@@ -84,7 +84,9 @@ Rule entries reject unknown keys.
 
 Review `unused-disable-directive` and `invalid-disable-directive` advisories.
 Remove stale exceptions, correct unknown rule IDs, and check finding locations
-before moving a justified directive. Repository
+before moving a justified directive. A directive whose rule could not fully
+analyze its file is not reported as unused; repair the `incomplete` input and
+rerun before removing its exception. Repository
 `reportUnusedDisableDirectives` defaults to `advise`; use `report` to fail, or
 `ignore` to omit hygiene diagnostics other than unknown rule IDs (which remain
 advisories).

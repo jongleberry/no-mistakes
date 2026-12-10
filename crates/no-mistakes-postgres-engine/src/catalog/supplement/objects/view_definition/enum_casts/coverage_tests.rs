@@ -88,7 +88,14 @@ fn contextual_evidence_strips_a_generated_literal_cast() {
         "SELECT id FROM rows_tbl WHERE state <> 'queued'::row_state",
     )
     .unwrap();
-    let found = strip_contextual(&mut statements, "public", &state, &BTreeSet::new());
+    let mut exact = statements.clone();
+    let found = strip_contextual(
+        &mut exact,
+        &mut statements,
+        "public",
+        &state,
+        &BTreeSet::new(),
+    );
     assert!(found.contains(&LiteralType::Enum("public".into(), "row_state".into())));
     assert!(!statements[0].to_string().contains("::row_state"));
 }

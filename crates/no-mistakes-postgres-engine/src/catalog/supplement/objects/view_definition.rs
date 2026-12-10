@@ -34,8 +34,8 @@ impl PartialEq for ViewDefinition<'_> {
             other.pg_catalog_relations,
         );
         left.exact == right.exact
-            || (left.literal_casts.is_empty() != right.literal_casts.is_empty()
-                && left.without_literal_casts == right.without_literal_casts)
+            || (left.enum_literal_casts.is_empty() != right.enum_literal_casts.is_empty()
+                && left.without_enum_literal_casts == right.without_enum_literal_casts)
     }
 }
 
@@ -47,8 +47,8 @@ impl serde::Serialize for ViewDefinition<'_> {
 
 struct Canonical {
     exact: String,
-    without_literal_casts: String,
-    literal_casts: BTreeSet<enum_casts::LiteralType>,
+    without_enum_literal_casts: String,
+    enum_literal_casts: BTreeSet<enum_casts::LiteralType>,
 }
 
 impl Canonical {
@@ -66,15 +66,19 @@ impl Canonical {
         let cte_names = cte_names(&statements);
         relations::normalize(&mut statements, schema, pg_catalog_relations);
         let mut exact_statements = statements.clone();
+        let enum_literal_casts = enum_casts::strip_contextual(
+            &mut exact_statements,
+            &mut statements,
+            schema,
+            state,
+            &cte_names,
+        );
         normalize_columns(&mut exact_statements);
-        let exact = exact_statements[0].to_string();
-        let mut stripped = statements;
-        let literal_casts = enum_casts::strip_contextual(&mut stripped, schema, state, &cte_names);
-        normalize_columns(&mut stripped);
+        normalize_columns(&mut statements);
         Self {
-            exact,
-            without_literal_casts: stripped[0].to_string(),
-            literal_casts,
+            exact: exact_statements[0].to_string(),
+            without_enum_literal_casts: statements[0].to_string(),
+            enum_literal_casts,
         }
     }
 
@@ -82,8 +86,8 @@ impl Canonical {
         let definition = definition.trim().to_string();
         Self {
             exact: definition.clone(),
-            without_literal_casts: definition,
-            literal_casts: BTreeSet::new(),
+            without_enum_literal_casts: definition,
+            enum_literal_casts: BTreeSet::new(),
         }
     }
 }

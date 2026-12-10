@@ -39,20 +39,15 @@ pub(super) fn analyze<'f>(
         entry: Entry::root(&[]),
     };
     let mut out = walk(&cx, sites, root, &mut remaining, &mut required);
+    required.record(&out);
     while let Some(visit) = required.pop(options, &mut remaining, &mut out) {
-        let member = visit.node.clone();
         let proof = walk(&cx, sites, visit, &mut remaining, &mut required);
-        if !proof.assertion {
-            if proof.causes.is_empty() && proof.source_failures.is_empty() {
-                out.missing_members.insert(member);
-            } else {
-                out.unresolved_members = true;
-            }
-        }
+        required.record(&proof);
         out.unresolved_members |= proof.unresolved_members;
         out.causes.extend(proof.causes);
         out.source_failures.extend(proof.source_failures);
     }
+    required.finish(&mut out);
     out
 }
 fn walk<'a>(

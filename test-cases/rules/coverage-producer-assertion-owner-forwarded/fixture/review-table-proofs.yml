@@ -13,6 +13,8 @@ rules:
       producers:
         - { file: review-table-proofs.mts, symbol: negativeConstantKey }
         - { file: review-table-proofs.mts, symbol: reboundFactoryRunner }
+        - { file: review-table-proofs.mts, symbol: recursiveTable }
+        - { file: review-table-proofs.mts, symbol: groundedRecursiveTable }
       assertions: [{ module: 'node:assert/strict', export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository

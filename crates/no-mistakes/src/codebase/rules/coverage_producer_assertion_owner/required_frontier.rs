@@ -1,12 +1,16 @@
 use super::*;
 use std::collections::BTreeMap;
+#[path = "required_frontier/proofs.rs"]
+mod proofs;
+use proofs::MemberProofs;
 
 type VisitKey<'a> = (NodeId, entries::EntryKey<'a>);
 
 #[derive(Default)]
 pub(in super::super) struct RequiredFrontier<'a> {
-    shallowest: FxHashMap<VisitKey<'a>, usize>,
+    scheduled: FxHashMap<VisitKey<'a>, (usize, Option<usize>)>,
     pending: BTreeMap<usize, VecDeque<(Visit<'a>, NodeId)>>,
+    proofs: MemberProofs,
 }
 
 impl<'a> RequiredFrontier<'a> {
@@ -19,20 +23,24 @@ impl<'a> RequiredFrontier<'a> {
         out: &mut Outcome,
     ) {
         let key = (visit.node.clone(), visit.entry.key());
-        let previous = self.shallowest.get(&key).copied();
-        if previous.is_some_and(|depth| depth <= visit.depth) {
+        let (proof, shallowest) = self
+            .scheduled
+            .entry(key)
+            .or_insert_with(|| (self.proofs.add(visit.node.clone()), None));
+        self.proofs.require(*proof);
+        if shallowest.is_some_and(|depth| depth <= visit.depth) {
             return;
         }
         let (max_depth, _) = limits;
         // A shallower route reuses the slot already reserved for this proof.
         if visit.depth <= max_depth
-            && previous.is_none_or(|depth| depth > max_depth)
+            && shallowest.is_none_or(|depth| depth > max_depth)
             && !admit(parent, visit.depth - 1, limits, remaining, out)
         {
             out.unresolved_members = true;
             return;
         }
-        self.shallowest.insert(key, visit.depth);
+        *shallowest = Some(visit.depth);
         self.pending
             .entry(visit.depth)
             .or_default()
@@ -51,7 +59,8 @@ impl<'a> RequiredFrontier<'a> {
                 batch.remove();
             }
             let key = (visit.node.clone(), visit.entry.key());
-            if self.shallowest[&key] != visit.depth {
+            let (proof, shallowest) = self.scheduled[&key];
+            if shallowest != Some(visit.depth) {
                 continue;
             }
             // Delay depth cutoffs until all shallower proofs can replace them.
@@ -68,8 +77,17 @@ impl<'a> RequiredFrontier<'a> {
                 out.unresolved_members = true;
                 continue;
             }
+            self.proofs.current = proof;
             return Some(visit);
         }
         None
+    }
+
+    pub(in super::super) fn record(&mut self, outcome: &Outcome) {
+        self.proofs.record(outcome);
+    }
+
+    pub(in super::super) fn finish(self, outcome: &mut Outcome) {
+        self.proofs.finish(outcome);
     }
 }

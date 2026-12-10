@@ -238,6 +238,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function reboundFactoryRunner() {",
           "target": "reboundFactoryRunner"
+        },
+        {
+          "file": "review-table-proofs.mts",
+          "line": 95,
+          "message": "runner table members have no reachable assertion owner (review-table-proofs.mts#recursiveMember); call an assertion-bearing helper from each member: review-table-proofs.mts#recursiveTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function recursiveTable() {",
+          "target": "recursiveTable"
         }
       ],
       "warnings": []

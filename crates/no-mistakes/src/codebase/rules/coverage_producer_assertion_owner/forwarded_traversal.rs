@@ -53,7 +53,6 @@ impl<'a> Targets<'a> {
                         entries.push(projections);
                         self.scoped.insert(target.clone());
                     }
-                    out.assertion = true;
                 } else {
                     unknown = true;
                 }

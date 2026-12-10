@@ -75,3 +75,26 @@ export function shallowerMemberProof() {
 export function tooDeepMemberProof() {
   for (const runner of paths["deep"]) invoke(runner);
 }
+
+let recurse = true;
+function recursiveMember() {
+  if (recurse) {
+    recurse = false;
+    for (const runner of cyclic["unowned"]) invoke(runner);
+  }
+}
+let recurseWithOwner = true;
+function groundedMember() {
+  if (recurseWithOwner) {
+    recurseWithOwner = false;
+    for (const runner of cyclic["grounded"]) invoke(runner);
+  }
+  equal(1, 1);
+}
+const cyclic = { unowned: [recursiveMember], grounded: [groundedMember] } as const;
+export function recursiveTable() {
+  for (const runner of cyclic["unowned"]) invoke(runner);
+}
+export function groundedRecursiveTable() {
+  for (const runner of cyclic["grounded"]) invoke(runner);
+}

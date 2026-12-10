@@ -8,6 +8,8 @@ tests:
     configs: playwright.config.ts
     selectorExclude: [web/app/excluded.tsx]
 rules:
+  - rule: playwright-coverage
+    projects: [web]
   - rule: playwright-unique-test-ids
     projects: [web]
   - rule: playwright-prefer-test-id-locators

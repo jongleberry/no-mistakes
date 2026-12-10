@@ -1,3 +1,4 @@
+// no-mistakes-disable-file playwright-coverage: legacy selector coverage
 import { Other } from './other';
 
 export default function Page() {

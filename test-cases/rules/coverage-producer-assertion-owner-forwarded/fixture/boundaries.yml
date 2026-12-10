@@ -20,6 +20,9 @@ rules:
         - { file: review.mts, symbol: chainedAssertion }
         - { file: review.mts, symbol: recursiveEntry }
         - { file: review.mts, symbol: constructed }
+        - { file: static-constructor.mjs, symbol: staticOnly }
+        - { file: static-constructor.mjs, symbol: staticFieldOnly }
+        - { file: static-constructor.mjs, symbol: realConstructor }
       assertions: [{ module: "node:assert/strict", export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository

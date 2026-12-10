@@ -4,6 +4,11 @@ pub(crate) fn is_constructor_bridge(invocation: InvocationKind, callee: &str) ->
     invocation == InvocationKind::Membership && callee == "constructor"
 }
 
+fn constructor_bridge_id(call: &FunctionCall) -> Option<CallableId> {
+    (is_constructor_bridge(call.invocation, &call.callee) && call.offset != 0)
+        .then_some(CallableId(call.offset))
+}
+
 fn is_traversable_call(
     index: &CallableFileIndex,
     call: &crate::codebase::dependencies::extract::FunctionCall,

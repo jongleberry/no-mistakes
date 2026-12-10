@@ -43,7 +43,7 @@ fn walk_class_with_scoped_methods<'a>(
                 class_id,
                 &method.key,
             );
-            if let Some(name) = crate::syntax_helpers::static_property_key_name(&method.key) {
+            if let Some(name) = class_method_membership_name(method) {
                 collector.record_aggregate_callable_member_id(class_id, &name, method_id);
             }
             if method.r#static {

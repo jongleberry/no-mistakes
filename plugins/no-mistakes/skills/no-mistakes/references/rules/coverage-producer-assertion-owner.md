@@ -329,7 +329,9 @@ passes an unknown callback follows `unanalyzable`. Other calls to the same
 helper can still prove their own assertion owners. When a helper forwards its
 own parameter, the rule can reuse an existing proof through the chain if the
 producer's call supplies the same callback. A configured producer starts with
-its callback parameters unknown until a call supplies a target.
+its callback parameters unknown until a call supplies a target. Construction
+executes the instance constructor. Static members named `constructor` can
+contribute an owner through their own invocation.
 
 A module-private `as const` object can map keys to literal arrays of
 statically resolved functions. It can also reference module-private `as const`

@@ -165,6 +165,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function boundUnused(key: keyof typeof boundTable) {",
           "target": "boundUnused"
+        },
+        {
+          "file": "static-constructor.mjs",
+          "line": 20,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: static-constructor.mjs#staticOnly",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function staticOnly() { new StaticOnly(verify) }",
+          "target": "staticOnly"
+        },
+        {
+          "file": "static-constructor.mjs",
+          "line": 21,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: static-constructor.mjs#staticFieldOnly",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function staticFieldOnly() { new StaticFieldOnly(verify) }",
+          "target": "staticFieldOnly"
         }
       ],
       "warnings": []

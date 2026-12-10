@@ -64,7 +64,7 @@ impl CallSiteResolution<'_, '_> {
                 callee: call.callee.clone(),
                 callable_id: None,
             });
-        let callable_id = resolved_callee.callable_id.or_else(|| {
+        let callable_id = constructor_bridge_id(call).or(resolved_callee.callable_id).or_else(|| {
             index.resolve_local_callable_id(call.callee_binding_scope, &resolved_callee.callee)
         });
         let target_identity = match call_target_identity(index, call, &resolved_callee.callee) {

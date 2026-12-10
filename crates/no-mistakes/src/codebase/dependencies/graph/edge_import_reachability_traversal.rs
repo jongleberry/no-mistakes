@@ -82,6 +82,10 @@ fn reachable_callee_scope(
 ) -> Option<crate::codebase::dependencies::extract::CallableId> {
     use crate::codebase::dependencies::extract::CallTargetIdentity;
 
+    if let Some(id) = constructor_bridge_id(call) {
+        return Some(id);
+    }
+
     // Canonical immutable aliases win over the raw syntactic classification:
     // a declaration prepass can prove the alias is locally bound before its
     // target has been visited, but only resolution proves which function runs.
@@ -134,29 +138,6 @@ fn reachable_callee_scope(
     }
 
     None
-}
-
-fn callable_id_for_scope(
-    facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    index: &CallableFileIndex,
-    scope: &str,
-    binding_scope: Option<usize>,
-) -> Option<crate::codebase::dependencies::extract::CallableId> {
-    if let Some(id) = binding_scope.and_then(|scope_id| {
-        let name = scope.rsplit('/').next().unwrap_or(scope);
-        scoped_name(&index.callable_bindings, scope_id, name).copied()
-    }) {
-        return Some(id);
-    }
-    // Display scopes are intentionally non-unique. The caller identity drives
-    // traversal; an unqualified target must be unambiguous before it can add a
-    // reachability edge, rather than accidentally joining sibling declarations.
-    let mut ids = facts
-        .callable_scope_ids
-        .iter()
-        .filter_map(|(id, display)| (display == scope).then_some(*id));
-    let first = ids.next()?;
-    ids.next().is_none().then_some(first)
 }
 
 fn resolve_callee_scope(

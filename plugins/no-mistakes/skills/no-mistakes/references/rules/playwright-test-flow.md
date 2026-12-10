@@ -31,12 +31,15 @@ from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
 For imported page-object classes, it follows explicitly supplied constructor
 arguments, statically initialized locator fields, and awaited zero-argument methods whose
 bodies use or return those fields. The check follows returned navigation
-promises and locators. It skips classes with defaulted constructor parameters.
-Assertions on another page and generic boolean
+promises and locators. Assertions on another page and generic boolean
 assertions leave the navigation unchecked.
 
-A test that needs more than 256 page-object method or field evaluations is
-reported as incomplete analysis.
+The `incomplete` report gives the test's file, line, and reason when the
+registrar cannot be resolved or the evaluator cannot follow a statement. This
+includes ambiguous re-exports, unsupported fixture wrappers or page-object
+constructors, and calls that pass a page to an unknown helper. Analysis is
+also incomplete if a test needs more than 256 page-object method or field
+evaluations.
 
 ## Counterexample
 

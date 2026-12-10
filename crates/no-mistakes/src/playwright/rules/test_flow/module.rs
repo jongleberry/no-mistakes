@@ -13,13 +13,16 @@ pub(super) struct Modules<'a> {
 enum Export<'a> {
     Test,
     Expect,
+    OtherRunner,
     Local(&'a Path, &'a CheckFileFacts, &'a str),
 }
 
 impl Export<'_> {
     fn same_binding(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::Test, Self::Test) | (Self::Expect, Self::Expect) => true,
+            (Self::Test, Self::Test)
+            | (Self::Expect, Self::Expect)
+            | (Self::OtherRunner, Self::OtherRunner) => true,
             (Self::Local(left, _, left_name), Self::Local(right, _, right_name)) => {
                 left == right && left_name == right_name
             }
@@ -34,37 +37,46 @@ struct ExportSearch<'a> {
     visits: usize,
 }
 
-type Resolution<'a> = Result<Option<Export<'a>>, ()>;
+fn is_other_runner(specifier: &str) -> bool {
+    matches!(
+        specifier,
+        "vitest" | "@jest/globals" | "node:test" | "bun:test"
+    )
+}
+
+type Resolution<'a> = Result<Option<Export<'a>>, &'static str>;
 
 impl<'a> Modules<'a> {
-    pub fn registrar(&self, importer: &'a Path, import: &ImportRef) -> bool {
+    pub fn registrar(&self, importer: &'a Path, import: &ImportRef) -> Result<bool, &'static str> {
         let mut search = ExportSearch::default();
-        let mut next = self.import(importer, &import.specifier, &import.name, &mut search);
-        while let Ok(Some(export)) = next {
+        let mut next = self.import(importer, &import.specifier, &import.name, &mut search)?;
+        while let Some(export) = next {
             match export {
-                Export::Test => return true,
-                Export::Expect => return false,
+                Export::Test => return Ok(true),
+                Export::Expect | Export::OtherRunner => return Ok(false),
                 Export::Local(file, facts, name) => {
-                    let Some(initializer) = facts
+                    let initializer = facts
                         .fixture_initializers
                         .as_ref()
                         .and_then(|fixtures| fixtures.values.get(name))
-                    else {
-                        return false;
-                    };
+                        .ok_or(
+                            "the local registrar export has no resolvable fixture initializer",
+                        )?;
                     if !initializer.wrappers.is_empty() {
-                        return false;
+                        return Err(
+                            "the registrar fixture initializer uses an unsupported wrapper",
+                        );
                     }
                     next = self.import(
                         file,
                         &initializer.import.specifier,
                         &initializer.import.name,
                         &mut search,
-                    );
+                    )?;
                 }
             }
         }
-        false
+        Err("the registrar export could not be found")
     }
 
     pub fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool {
@@ -111,11 +123,14 @@ impl<'a> Modules<'a> {
                 _ => None,
             });
         }
+        if is_other_runner(specifier) {
+            return Ok(Some(Export::OtherRunner));
+        }
         let Some(ImportTarget::File(file)) = self.graph.import_target(importer, specifier) else {
-            return Err(());
+            return Err("the imported module could not be resolved");
         };
         if search.active.len() >= 32 || search.visits >= 128 {
-            return Err(());
+            return Err("module resolution exceeded the export search limit");
         }
         let key = (file.as_path(), name.to_string());
         if !search.active.insert(key.clone()) {
@@ -128,7 +143,11 @@ impl<'a> Modules<'a> {
     }
 
     fn export(&self, file: &'a Path, name: &str, search: &mut ExportSearch<'a>) -> Resolution<'a> {
-        let facts = self.facts.ts.get(file).ok_or(())?;
+        let facts = self
+            .facts
+            .ts
+            .get(file)
+            .ok_or("the imported module has no prepared analysis facts")?;
         if let Some(binding) = facts
             .ts
             .exported_bindings
@@ -138,12 +157,18 @@ impl<'a> Modules<'a> {
             if let Some(specifier) = &binding.specifier {
                 return self.import(file, specifier, &binding.local, search);
             }
-            if let Some(import) = facts
-                .ts
-                .imported_bindings
-                .iter()
-                .find(|import| !import.is_type_only && import.local == binding.local)
-            {
+            let other_runner_alias = facts.ts.callable_aliases.iter().find(|alias| {
+                alias.binding_scope == 0
+                    && alias.invalidated_at.is_none()
+                    && alias.local == binding.local
+            });
+            if let Some(import) = facts.ts.imported_bindings.iter().find(|import| {
+                !import.is_type_only
+                    && (import.local == binding.local
+                        || (is_other_runner(&import.specifier)
+                            && other_runner_alias
+                                .is_some_and(|alias| alias.target == import.local)))
+            }) {
                 return self.import(file, &import.specifier, &import.imported, search);
             }
             return Ok(Some(Export::Local(file, facts, &binding.local)));
@@ -158,7 +183,7 @@ impl<'a> Modules<'a> {
             };
             if let Some(previous) = &binding {
                 if !next.same_binding(previous) {
-                    return Err(());
+                    return Err("the export is ambiguous across star re-exports");
                 }
             } else {
                 binding = Some(next);

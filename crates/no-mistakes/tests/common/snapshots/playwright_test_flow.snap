@@ -7,6 +7,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 13: could not resolve registrar `missingExport` from `../support/registrars`: the registrar export could not be found"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 17: could not resolve registrar `test` from `../support/ambiguous`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 21: could not resolve registrar `selected` from `../support/unresolved-registrars`: the local registrar export has no resolvable fixture initializer"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 25: could not resolve registrar `wrapped` from `../support/unresolved-registrars`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 29: a page, locator, or page object was passed to an unrecognized call at the statement on line 31"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 34: the page-object method must be awaited and called without arguments at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 31: could not resolve a supported page-object class or constructor at the statement on line 32"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 79: could not resolve registrar `test` from `../support/ambiguous`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 83: could not resolve a supported page-object class or constructor at the statement on line 84"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 88: could not resolve a supported page-object class or constructor at the statement on line 89"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 93: could not resolve a supported page-object class or constructor at the statement on line 94"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -80,6 +142,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"missing checks after the helper navigates\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/incomplete.spec.ts",
+          "line": 39,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"reports a resolvable test after an incomplete test\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/incomplete.spec.ts",
+          "line": 40,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
@@ -216,6 +292,68 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 13: could not resolve registrar `missingExport` from `../support/registrars`: the registrar export could not be found"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 17: could not resolve registrar `test` from `../support/ambiguous`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 21: could not resolve registrar `selected` from `../support/unresolved-registrars`: the local registrar export has no resolvable fixture initializer"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 25: could not resolve registrar `wrapped` from `../support/unresolved-registrars`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 29: a page, locator, or page object was passed to an unrecognized call at the statement on line 31"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 34: the page-object method must be awaited and called without arguments at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 31: could not resolve a supported page-object class or constructor at the statement on line 32"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 79: could not resolve registrar `test` from `../support/ambiguous`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 83: could not resolve a supported page-object class or constructor at the statement on line 84"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 88: could not resolve a supported page-object class or constructor at the statement on line 89"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 93: could not resolve a supported page-object class or constructor at the statement on line 94"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -289,6 +427,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"missing checks after the helper navigates\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/incomplete.spec.ts",
+          "line": 39,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"reports a resolvable test after an incomplete test\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/incomplete.spec.ts",
+          "line": 40,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",

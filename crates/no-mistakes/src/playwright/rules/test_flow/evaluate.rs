@@ -47,19 +47,21 @@ struct Effects {
 }
 
 impl Effects {
-    fn record_limit(&self, session: &AnalysisSession, file: &Path, line: u32) {
+    fn failure_reason(&self, statement: u32, reason: &str) -> String {
         if self.object_expansions > MAX_OBJECT_EXPANSIONS {
-            session.record_check_failure(CheckFailure {
-                consumer: RULE_ID.into(),
-                file: Some(file.to_owned()),
-                property: None,
-                message: format!(
-                    "test on line {} exceeded the page-object evaluation limit of {MAX_OBJECT_EXPANSIONS}",
-                    line
-                ),
-            });
+            return format!("exceeded the page-object evaluation limit of {MAX_OBJECT_EXPANSIONS}");
         }
+        format!("{reason} at the statement on line {statement}")
     }
+}
+
+fn record_failure(session: &AnalysisSession, file: &Path, line: u32, reason: &str) {
+    session.record_check_failure(CheckFailure {
+        consumer: RULE_ID.into(),
+        file: Some(file.to_owned()),
+        property: None,
+        message: format!("test on line {line}: {reason}"),
+    });
 }
 
 struct Frame<'a> {
@@ -87,8 +89,21 @@ pub(super) fn check_file(
     let modules = Modules { facts, graph };
     let mut findings = Vec::new();
     for test in &module.tests {
-        if !modules.registrar(file, &test.registrar) {
-            continue;
+        match modules.registrar(file, &test.registrar) {
+            Ok(true) => {}
+            Ok(false) => continue,
+            Err(reason) => {
+                record_failure(
+                    session,
+                    file,
+                    test.line,
+                    &format!(
+                        "could not resolve registrar `{}` from `{}`: {reason}",
+                        test.registrar.name, test.registrar.specifier
+                    ),
+                );
+                continue;
+            }
         }
         let mut effects = Effects {
             cross_file: !test.registrar.is_playwright_test(),
@@ -109,9 +124,16 @@ pub(super) fn check_file(
         if let Some(context) = test.context {
             frame.bindings.insert(context, Runtime::Context);
         }
-        let result = frame.run(&test.body, &modules, &mut effects);
-        effects.record_limit(session, file, test.line);
-        if result.is_none() || !effects.cross_file {
+        if let Err((statement, reason)) = frame.run(&test.body, &modules, &mut effects) {
+            record_failure(
+                session,
+                file,
+                test.line,
+                &effects.failure_reason(statement, reason),
+            );
+            continue;
+        }
+        if !effects.cross_file {
             continue;
         }
         findings.extend(effects.unchecked.into_iter().chain(effects.pending.into_values()).map(|line| {
@@ -123,7 +145,7 @@ pub(super) fn check_file(
             && !test
                 .smoke_suites
                 .iter()
-                .any(|suite| modules.registrar(file, suite))
+                .any(|suite| modules.registrar(file, suite) == Ok(true))
         {
             findings.push(finding(root, file, test.line, "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke."));
         }
@@ -132,46 +154,4 @@ pub(super) fn check_file(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn shared_object_limit_reports_an_incomplete_check() {
-        let file = Path::new("orders.ts");
-        let class = Class {
-            constructor_properties: FxHashMap::default(),
-            params: FxHashMap::default(),
-            fields: FxHashMap::default(),
-            methods: FxHashMap::default(),
-        };
-        let object = Rc::new(Object {
-            file,
-            class: &class,
-            properties: FxHashMap::default(),
-            params: FxHashMap::default(),
-        });
-        let frame = Frame {
-            file,
-            bindings: FxHashMap::default(),
-            object: None,
-            call_line: None,
-            depth: 0,
-        };
-        let mut effects = Effects {
-            object_expansions: MAX_OBJECT_EXPANSIONS - 1,
-            ..Effects::default()
-        };
-
-        let nested = frame
-            .in_object(Rc::clone(&object), Some(12), &mut effects)
-            .unwrap();
-        assert!(nested.in_object(object, Some(12), &mut effects).is_none());
-        let session = AnalysisSession::new(None);
-        effects.record_limit(&session, file, 12);
-        let failures = session.check_failures();
-        assert_eq!(failures.len(), 1);
-        assert_eq!(failures[0].consumer, RULE_ID);
-        assert_eq!(failures[0].file.as_deref(), Some(file));
-        assert!(failures[0].message.contains("test on line 12"));
-    }
-}
+mod tests;

@@ -10,14 +10,12 @@ impl<'a> Frame<'a> {
         line: Option<u32>,
         modules: &Modules<'a>,
         effects: &mut Effects,
-    ) -> Option<Runtime<'a>> {
+    ) -> Result<Runtime<'a>, &'static str> {
         let Value::Member(owner, method) = callee else {
             let callee = self.value(callee, line, modules, effects)?;
             let args = self.arguments(args, line, modules, effects)?;
             return match callee {
-                Runtime::Expect => {
-                    Some(Runtime::Assertion(args.first().and_then(assertion_subject)))
-                }
+                Runtime::Expect => Ok(Runtime::Assertion(args.first().and_then(assertion_subject))),
                 _ => unknown(&args),
             };
         };
@@ -34,19 +32,22 @@ impl<'a> Frame<'a> {
         line: Option<u32>,
         modules: &Modules<'a>,
         effects: &mut Effects,
-    ) -> Option<Runtime<'a>> {
+    ) -> Result<Runtime<'a>, &'static str> {
         let (args, awaited) = invocation;
         if awaited && user_action(&receiver, method) {
             effects.acts |= !trial_action(&receiver, args);
-            return Some(Runtime::Other);
+            return Ok(Runtime::Other);
         }
         match receiver {
             Runtime::Expect if method == "soft" => {
-                return Some(Runtime::Assertion(args.first().and_then(assertion_subject)));
+                return Ok(Runtime::Assertion(args.first().and_then(assertion_subject)));
             }
             Runtime::Page(page) if method == "goto" && awaited => {
                 effects.navigates = true;
-                if let Some(previous) = effects.pending.insert(page, line?) {
+                if let Some(previous) = effects
+                    .pending
+                    .insert(page, line.ok_or("the navigation location is unavailable")?)
+                {
                     effects.unchecked.push(previous);
                 }
             }
@@ -54,28 +55,37 @@ impl<'a> Frame<'a> {
                 effects.pending.remove(&page);
             }
             Runtime::Page(page) | Runtime::Locator(page) if LOCATORS.contains(&method) => {
-                return Some(Runtime::Locator(page));
+                return Ok(Runtime::Locator(page));
             }
             Runtime::Context if method == "newPage" && awaited => {
                 let id = effects.next_page;
                 effects.next_page += 1;
-                return Some(Runtime::Page(id));
+                return Ok(Runtime::Page(id));
             }
             Runtime::Assertion(Some((page, locator))) if awaited && web_first(method, locator) => {
                 effects.pending.remove(&page);
             }
             Runtime::Object(object) => {
-                let body = object.class.methods.get(method)?.as_ref()?;
+                let body = object
+                    .class
+                    .methods
+                    .get(method)
+                    .and_then(Option::as_ref)
+                    .ok_or("could not resolve a supported page-object method")?;
                 if !awaited || !args.is_empty() {
-                    return None;
+                    return Err(
+                        "the page-object method must be awaited and called without arguments",
+                    );
                 }
                 return self
-                    .in_object(object, line, effects)?
-                    .run(body, modules, effects);
+                    .in_object(object, line, effects)
+                    .ok_or("exceeded the page-object nesting limit")?
+                    .run(body, modules, effects)
+                    .map_err(|(_, reason)| reason);
             }
             _ => return unknown(args),
         }
-        Some(Runtime::Other)
+        Ok(Runtime::Other)
     }
 }
 
@@ -103,10 +113,11 @@ fn page(value: &Runtime<'_>) -> Option<u32> {
     }
 }
 
-fn unknown<'a>(args: &[Runtime<'a>]) -> Option<Runtime<'a>> {
+fn unknown<'a>(args: &[Runtime<'a>]) -> Result<Runtime<'a>, &'static str> {
     args.iter()
         .all(|arg| page(arg).is_none() && !matches!(arg, Runtime::Object(_)))
         .then_some(Runtime::Other)
+        .ok_or("a page, locator, or page object was passed to an unrecognized call")
 }
 
 fn assertion_subject(value: &Runtime<'_>) -> Option<(u32, bool)> {

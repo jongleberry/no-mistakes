@@ -9,23 +9,25 @@ impl<'a> Frame<'a> {
         statements: &[Statement],
         modules: &Modules<'a>,
         effects: &mut Effects,
-    ) -> Option<Runtime<'a>> {
+    ) -> Result<Runtime<'a>, (u32, &'static str)> {
         for statement in statements {
+            let (line, value) = match statement {
+                Statement::Bind(_, line, value)
+                | Statement::Call(line, value)
+                | Statement::Return(line, value) => (self.call_line.unwrap_or(*line), value),
+            };
+            let result = self
+                .value(value, Some(line), modules, effects)
+                .map_err(|reason| (line, reason))?;
             match statement {
-                Statement::Bind(id, line, value) => {
-                    let result =
-                        self.value(value, self.call_line.or(Some(*line)), modules, effects)?;
+                Statement::Bind(id, _, _) => {
                     self.bindings.insert(*id, result);
                 }
-                Statement::Call(line, value) => {
-                    self.value(value, self.call_line.or(Some(*line)), modules, effects)?;
-                }
-                Statement::Return(line, value) => {
-                    return self.value(value, self.call_line.or(Some(*line)), modules, effects);
-                }
+                Statement::Return(..) => return Ok(result),
+                Statement::Call(..) => {}
             }
         }
-        Some(Runtime::Other)
+        Ok(Runtime::Other)
     }
 
     pub(super) fn value(
@@ -34,8 +36,8 @@ impl<'a> Frame<'a> {
         line: Option<u32>,
         modules: &Modules<'a>,
         effects: &mut Effects,
-    ) -> Option<Runtime<'a>> {
-        Some(match value {
+    ) -> Result<Runtime<'a>, &'static str> {
+        Ok(match value {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
@@ -43,10 +45,16 @@ impl<'a> Frame<'a> {
             Value::Member(owner, name) => match self.value(owner, line, modules, effects)? {
                 Runtime::Object(object) => {
                     if let Some(value) = object.properties.get(name.as_str()) {
-                        return Some(value.clone());
+                        return Ok(value.clone());
                     }
-                    let field = object.class.fields.get(name)?;
-                    let mut frame = self.in_object(Rc::clone(&object), line, effects)?;
+                    let field = object
+                        .class
+                        .fields
+                        .get(name)
+                        .ok_or("could not resolve the page-object field")?;
+                    let mut frame = self
+                        .in_object(Rc::clone(&object), line, effects)
+                        .ok_or("exceeded the page-object nesting limit")?;
                     frame.bindings.clone_from(&object.params);
                     frame.value(field, line, modules, effects)?
                 }
@@ -59,7 +67,9 @@ impl<'a> Frame<'a> {
                 self.call(callee, args, *awaited, line, modules, effects)?
             }
             Value::New(import, args) => {
-                let (file, class) = modules.class(self.file, import)?;
+                let (file, class) = modules
+                    .class(self.file, import)
+                    .ok_or("could not resolve a supported page-object class or constructor")?;
                 let args = self.arguments(args, line, modules, effects)?;
                 let properties = class
                     .constructor_properties
@@ -75,7 +85,9 @@ impl<'a> Frame<'a> {
                     .values()
                     .any(|property| matches!(property, Runtime::Page(_)))
                 {
-                    return None;
+                    return Err(
+                        "could not bind the page fixture to a page-object constructor property",
+                    );
                 }
                 effects.cross_file = true;
                 let params = class
@@ -100,7 +112,7 @@ impl<'a> Frame<'a> {
         line: Option<u32>,
         modules: &Modules<'a>,
         effects: &mut Effects,
-    ) -> Option<Vec<Runtime<'a>>> {
+    ) -> Result<Vec<Runtime<'a>>, &'static str> {
         args.iter()
             .map(|arg| self.value(arg, line, modules, effects))
             .collect()

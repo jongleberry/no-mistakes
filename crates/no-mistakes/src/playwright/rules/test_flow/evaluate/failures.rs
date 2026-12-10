@@ -1,7 +1,7 @@
 use super::{finding, AnalysisSession, Path, RuleFinding, SourceStore, RULE_ID};
 use crate::codebase::check_outcome::CheckFailure;
 
-fn record_failure(session: &AnalysisSession, file: &Path, line: u32, reason: &str) {
+pub(super) fn record_failure(session: &AnalysisSession, file: &Path, line: u32, reason: &str) {
     session.record_check_failure(CheckFailure {
         consumer: RULE_ID.into(),
         file: Some(file.to_owned()),

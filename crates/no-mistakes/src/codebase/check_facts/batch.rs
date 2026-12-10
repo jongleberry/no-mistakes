@@ -96,7 +96,9 @@ pub(in crate::codebase::check_facts) fn collect_check_fact_batch_with_sql_seeds(
     requests
         .into_iter()
         .zip(precollected)
-        .map(|(request, facts)| {
+        .map(|(mut request, facts)| {
+            // The flow wave has already collected every reachable module in the batch.
+            request.plan.playwright_test_flow = false;
             super::collect::collect_check_facts_with_precollected_file_facts(
                 super::FactRequest {
                     session,

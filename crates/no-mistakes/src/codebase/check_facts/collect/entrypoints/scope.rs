@@ -54,10 +54,10 @@ pub(super) fn collect_with_scope(
         ..Default::default()
     };
     supplemental_plan.require_call_site_paths(supplemental_call_sites);
+    plan.playwright_test_flow &= playwright
+        .as_ref()
+        .is_some_and(|plan| !plan.flow_tests().is_empty());
     let flow_scoped = plan.playwright_test_flow
-        && playwright
-            .as_ref()
-            .is_some_and(|plan| !plan.flow_tests().is_empty())
         && precollected.is_empty()
         && supplemental_call_sites.is_empty();
     let mut map = if sql_seeds.is_some() || flow_scoped {

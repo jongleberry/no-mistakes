@@ -1,3 +1,4 @@
+use super::failures::record_failure;
 use super::*;
 
 #[test]

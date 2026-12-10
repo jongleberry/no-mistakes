@@ -12,16 +12,28 @@ impl<'a> Projector<'a, '_> {
         else {
             return PathOrigin::unknown();
         };
-        let exact = meta_property(base, "url")
-            && matches!(self.value(relative, depth + 1),
-                ArgumentValue::Scalar(serde_json::Value::String(path)) if simple_url_path(&path));
-        let mut path = self
-            .origin(base, depth + 1)
-            .append(self.origin(relative, depth + 1));
-        if exact {
-            path.normalized_parent_steps();
-        } else {
+        let ArgumentValue::Scalar(serde_json::Value::String(text)) =
+            self.value(relative, depth + 1)
+        else {
+            return PathOrigin::unknown();
+        };
+        if text.is_empty() {
+            let mut path = self.origin(base, depth + 1);
             path.mark_inexact();
+            return path.with_value_kind(PathValueKind::Mutable);
+        }
+        if !meta_property(base, "url") {
+            return PathOrigin::unknown();
+        }
+        let mut path = self.origin(base, depth + 1);
+        if simple_url_path(&text) {
+            path = path.append(PathOrigin::literal(&text));
+            path.normalized_parent_steps();
+        } else if text.starts_with("./") || text.starts_with("../") {
+            // The relative prefix establishes the anchor, while URL decoding can change the path.
+            path.mark_inexact();
+        } else {
+            return PathOrigin::unknown();
         }
         path.with_value_kind(PathValueKind::Mutable)
     }
@@ -140,8 +152,7 @@ fn meta_property(expression: &Expression<'_>, name: &str) -> bool {
 
 // Other bases and URL syntax need resolution semantics that component append lacks.
 fn simple_url_path(path: &str) -> bool {
-    !path.is_empty()
-        && !path.starts_with('/')
+    !path.starts_with('/')
         && !path.contains("//")
         && path
             .bytes()

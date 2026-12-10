@@ -15,6 +15,7 @@ fn origin(anchor: PathAnchor, segments: &[&str]) -> PathOrigin {
         root_tails: Vec::new(),
         ambiguous_segments: false,
         unsafe_glob_segments: false,
+        unsafe_node_glob_segments: false,
         inexact_components: false,
         known_join_suffix: 0,
         parameter_parent: false,
@@ -139,6 +140,7 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
     let segments = fixture.path.split('/').collect::<Vec<_>>();
     let mut path = origin(PathAnchor::Relative, &segments);
     path.unsafe_glob_segments = !PathOrigin::is_simple_glob(&fixture.path);
+    path.unsafe_node_glob_segments = !PathOrigin::is_simple_node_glob(&fixture.path);
 
     assert!(super::enumerators::scan_of(&site, &[]).is_some());
     assert_eq!(

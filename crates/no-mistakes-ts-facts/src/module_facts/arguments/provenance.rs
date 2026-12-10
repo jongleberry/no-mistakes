@@ -29,6 +29,13 @@ use crate::fx::FxHashSet;
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 
+impl PathProvenance {
+    fn poison_env(&mut self) {
+        self.env_unknown_write = true;
+        self.env_opaque_write = true;
+    }
+}
+
 pub(super) fn collect(
     semantic: &Semantic<'_>,
     facts: &super::super::TypeScriptModuleFacts,

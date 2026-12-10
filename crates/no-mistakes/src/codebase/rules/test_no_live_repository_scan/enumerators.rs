@@ -81,6 +81,16 @@ pub(super) fn is_glob(site: &ResolvedCallSite) -> bool {
             .any(|candidate| glob_target(candidate.target))
 }
 
+pub(super) fn uses_node_glob_syntax(site: &ResolvedCallSite) -> bool {
+    !site.has_unknown_target()
+        && !site.targets().is_empty()
+        && site.targets().all(|candidate| {
+            matches!(candidate.target, KnownCallTargetRef::ModuleExport { specifier, .. }
+                if matches!(specifier, "fs" | "node:fs" | "fs/promises" | "node:fs/promises"))
+                && glob_target(candidate.target)
+        })
+}
+
 fn glob_target(target: KnownCallTargetRef<'_>) -> bool {
     let KnownCallTargetRef::ModuleExport {
         specifier,

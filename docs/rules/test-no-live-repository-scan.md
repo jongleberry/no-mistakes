@@ -957,16 +957,17 @@ A declared runtime asset passes when its scan base is known independently of
 the process working directory and resolves within the declared tree. Matching
 uses whole path segments. An asset declaration for `assets/migrations` leaves
 diagnostics for its parent, `assets/migrations-src`, unproven path components,
-and symlinks that lead outside the tree. For a glob, the rule checks the fixed
-base before the first wildcard in the current checkout. An unresolvable base
-or an uncertain pattern, such as one using braces or character classes, keeps
-the diagnostic.
+and symlinks that lead outside the tree. A glob with a wildcard in its final
+component can qualify when the fixed directory resolves inside the declared
+root. Recursive patterns, wildcard directory components, and uncertain glob
+syntax such as braces or character classes keep the diagnostic.
 
 For a module beside `assets`, a Node directory read can use
 `new URL("./assets/migrations", import.meta.url)`. A Node glob can use
 `globSync("assets/migrations/*.sql", { cwd: import.meta.dirname })`.
 Bare relative paths, `process.cwd()`, and `resolve("assets/migrations")`
 depend on where the runner starts and whether the process changes directory.
+Vite globs use the importer directory or a proven importer-relative `base`.
 
 Set `root` relative to the invocation root using segments other than `..`,
 and give a `reason` that identifies the shipped input. Delete the entry to

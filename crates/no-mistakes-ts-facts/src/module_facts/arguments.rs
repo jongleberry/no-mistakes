@@ -98,7 +98,7 @@ pub(super) fn collect(
         let spread_from = arguments
             .iter()
             .position(|argument| argument.as_expression().is_none());
-        let values = arguments
+        let values: Vec<_> = arguments
             .iter()
             .take(32)
             .map(|argument| {
@@ -123,7 +123,12 @@ pub(super) fn collect(
         if new_callee.is_some_and(|c| instance_properties::is_call_derived_construct(semantic, c)) {
             provenance.call_derived_constructs.insert(offset);
         }
-        let path = callee.and_then(|call| projector.call_path(call, &imported));
+        let glob_options = if spread_from.is_some_and(|index| index <= 1) {
+            Some(&ArgumentValue::Unknown)
+        } else {
+            values.get(1)
+        };
+        let path = callee.and_then(|call| projector.call_path(call, &imported, glob_options));
         result.insert(
             offset,
             ArgumentValues {

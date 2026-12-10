@@ -57,6 +57,7 @@ pub struct PathOrigin {
     /// A parent step still present when the filesystem receives the path.
     pub raw_parent_steps: bool,
     pub unsafe_glob_segments: bool,
+    pub unsafe_node_glob_segments: bool,
     pub inexact_components: bool,
     /// Native dirname of a caller-supplied parameter whose parent is still unknown.
     pub parameter_parent: bool,
@@ -195,10 +196,4 @@ pub enum RouteKind {
     Require,
     ViMock,
     NonDirect,
-}
-impl PathProvenance {
-    pub(super) fn poison_env(&mut self) {
-        self.env_unknown_write = true;
-        self.env_opaque_write = true;
-    }
 }

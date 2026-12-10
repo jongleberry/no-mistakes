@@ -517,7 +517,8 @@ remain failures under every policy.
 unresolved scan roots as advisories by default; `options.unresolvedRoot: report`
 makes them blocking unless the rule sets `severity: advisory`.
 `options.runtimeAssets` declares shipped asset roots (each with a required
-`reason`). The rule allows literal reads at or under those roots.
+`reason`). A read passes when its scan base is independent of the process
+working directory and resolves within a declared root.
 `options.analyzers` is an opt-in list of `{ command, args }` analyzer commands
 tests must not run against the live working directory. A matching `exec`,
 `execFile`, `execFileSync`, `execSync`, `fork`, `spawn`, or `spawnSync` call

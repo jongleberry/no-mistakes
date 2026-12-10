@@ -14,6 +14,7 @@ impl PathOrigin {
             ambiguous_segments: false,
             raw_parent_steps: false,
             unsafe_glob_segments: false,
+            unsafe_node_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
             env: None,
@@ -45,6 +46,7 @@ impl PathOrigin {
             ambiguous_segments: false,
             raw_parent_steps: false,
             unsafe_glob_segments: false,
+            unsafe_node_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
             env: None,
@@ -81,6 +83,7 @@ impl PathOrigin {
             ambiguous_segments: false,
             raw_parent_steps: text.split(['/', '\\']).any(|part| part == ".."),
             unsafe_glob_segments: false,
+            unsafe_node_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
             env: None,
@@ -104,7 +107,8 @@ impl PathOrigin {
         origin.dynamic = parts.next().is_some();
         origin.inexact_components = origin.dynamic;
         origin.ambiguous_segments = text.contains('\\');
-        origin.unsafe_glob_segments = !Self::is_simple_glob(text);
+        origin.unsafe_node_glob_segments = !Self::is_simple_node_glob(text);
+        origin.unsafe_glob_segments = origin.unsafe_node_glob_segments || text.contains(['(', ')']);
         origin
     }
 
@@ -169,6 +173,7 @@ impl PathOrigin {
         self.ambiguous_segments |= tail.ambiguous_segments;
         self.raw_parent_steps |= tail.raw_parent_steps;
         self.unsafe_glob_segments |= tail.unsafe_glob_segments;
+        self.unsafe_node_glob_segments |= tail.unsafe_node_glob_segments;
         self.inexact_components |= tail.inexact_components;
         if (self.getter.is_some()
             || self.environment().is_some()

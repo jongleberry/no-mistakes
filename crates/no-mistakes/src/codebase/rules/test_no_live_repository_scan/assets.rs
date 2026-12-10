@@ -2,7 +2,7 @@
 use super::config::RuntimeAsset;
 use super::enumerators::{is_glob, uses_glob_root};
 use super::owned::path_provenance;
-use super::provenance::raw_scan_origin;
+use super::provenance::{raw_scan_origin, unsafe_glob_pattern};
 use crate::codebase::dependencies::graph::ResolvedCallSite;
 use crate::codebase::rules::call_policy::call_argument_values;
 use crate::codebase::ts_source::facts::TsFileFacts;
@@ -39,7 +39,6 @@ pub(super) fn scan_base(
         || (origin.ambiguous_segments && !is_windows_host())
         || origin.env.is_some()
         || origin.param.is_some()
-        || (glob && origin.unsafe_glob_segments)
     {
         return None;
     }
@@ -53,8 +52,12 @@ pub(super) fn scan_base(
     } else {
         &origin.segments
     };
-    for segment in segments {
+    for (index, segment) in segments.iter().enumerate() {
         if glob && segment.contains(['*', '?']) {
+            // A wildcard directory can follow links beyond the canonicalized prefix.
+            if index + 1 < segments.len() || segment.contains("**") {
+                return None;
+            }
             break;
         }
         if segment == ".." {
@@ -92,6 +95,9 @@ impl<'a> AssetPaths<'a> {
             return false;
         }
         let glob = is_glob(site);
+        if unsafe_glob_pattern(Some(origin), site) {
+            return false;
+        }
         let Some(base) = scan_base(origin, self.root, &site.file, glob) else {
             return false;
         };

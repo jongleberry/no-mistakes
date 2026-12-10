@@ -32,6 +32,7 @@ impl PathOrigin {
             joined.known_join_suffix = suffix;
             // A glob can walk the unknown prefix before it reaches the known suffix.
             joined.unsafe_glob_segments |= suffix != 0;
+            joined.unsafe_node_glob_segments |= suffix != 0;
         }
         joined
     }

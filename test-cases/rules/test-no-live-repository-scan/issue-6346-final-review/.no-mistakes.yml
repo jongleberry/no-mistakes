@@ -10,6 +10,8 @@ rules:
         - file: raw-parent.test.mjs
         - file: runner-cwd.test.mjs
         - file: asset-symlink.test.mjs
+        - file: vite-base.test.mjs
+        - file: replaced-url.test.mjs
       runtimeAssets:
         - root: assets/migrations
           reason: shipped migration inputs

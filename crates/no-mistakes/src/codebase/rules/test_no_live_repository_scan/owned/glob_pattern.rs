@@ -3,7 +3,9 @@ use super::super::super::parameters::argument_path;
 use super::super::super::{path_provenance, Owners};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::rules::call_policy::call_argument_values;
-use crate::codebase::rules::test_no_live_repository_scan::enumerators::uses_glob_cwd;
+use crate::codebase::rules::test_no_live_repository_scan::enumerators::{
+    uses_glob_cwd, uses_node_glob_syntax,
+};
 use crate::codebase::ts_source::module_facts::arguments::{
     ArgumentValue, PathAnchor, PathOrigin, PathValueKind,
 };
@@ -52,6 +54,7 @@ impl Owners<'_> {
                         .is_ok()
             })
         };
+        let node_glob = uses_node_glob_syntax(site);
         owned_cwd
             && callers.iter().all(|caller| {
                 let value = facts
@@ -59,7 +62,7 @@ impl Owners<'_> {
                     .and_then(|ts| call_argument_values(ts, caller.offset))
                     .and_then(|args| args.values.get(index));
                 matches!(value, Some(ArgumentValue::Scalar(serde_json::Value::String(pattern)))
-                    if bounded_glob_pattern(pattern))
+                    if bounded_glob_pattern(pattern, node_glob))
             })
     }
 }
@@ -72,6 +75,12 @@ fn plain_parameter(origin: &PathOrigin) -> bool {
 }
 
 // Glob syntax can turn an apparently relative path into an absolute or climbing path.
-fn bounded_glob_pattern(pattern: &str) -> bool {
-    !pattern.starts_with('/') && !pattern.contains(':') && PathOrigin::is_simple_glob(pattern)
+fn bounded_glob_pattern(pattern: &str, node_glob: bool) -> bool {
+    !pattern.starts_with('/')
+        && !pattern.contains(':')
+        && if node_glob {
+            PathOrigin::is_simple_node_glob(pattern)
+        } else {
+            PathOrigin::is_simple_glob(pattern)
+        }
 }

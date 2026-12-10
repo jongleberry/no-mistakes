@@ -8,7 +8,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         let init = binding.init.as_ref()?;
         let value = self.argument(init);
         if value == ChunkValue::Independent {
-            return None;
+            return Some(name);
         }
         let mut tracked = self.alias_binding(init).cloned().unwrap_or(ChunkBinding {
             origin: name,
@@ -22,8 +22,8 @@ impl<'a> ChunkCalls<'_, 'a> {
         tracked.value = value;
         tracked.declaration = identifier.span.start;
         match crate::syntax_helpers::unwrap_ts_wrappers(init) {
-            Expression::ConditionalExpression(_) => {
-                self.conditional_alias_origins(init, &mut tracked.aliases);
+            Expression::ConditionalExpression(_) | Expression::LogicalExpression(_) => {
+                self.alternative_alias_origins(init, &mut tracked.aliases);
                 self.retained_origins(init, true, &mut tracked.contained);
             }
             Expression::ArrayExpression(_) | Expression::ObjectExpression(_)

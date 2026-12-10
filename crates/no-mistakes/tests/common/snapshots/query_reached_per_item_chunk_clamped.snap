@@ -276,6 +276,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlClampOperandEscaped → read"
         },
         {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlEnclosingItem → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, key);",
+          "target": "postgres: controlEnclosingItem → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlPropertyItem → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, filter);",
+          "target": "postgres: controlPropertyItem → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 30,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlLogicalAlias → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlLogicalAlias → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 47,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlShadowedTag → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(tag`SELECT * FROM UNNEST(${chunk}::int[])`);",
+          "target": "postgres: controlShadowedTag → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 55,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlCustomSlice → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlCustomSlice → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 72,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlShadowedTypeAlias/readAll → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: controlShadowedTypeAlias/readAll → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 91,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlNestedPropertyItem → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, filter);",
+          "target": "postgres: controlNestedPropertyItem → read"
+        },
+        {
           "file": "final-review.mts",
           "import": "read",
           "line": 125,
@@ -373,6 +436,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk);",
           "target": "postgres: controlAdapterFactory → read"
+        },
+        {
+          "file": "followup-review.mts",
+          "import": "read",
+          "line": 11,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via typedLocalBatch → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: typedLocalBatch → read"
+        },
+        {
+          "file": "followup-review.mts",
+          "import": "read",
+          "line": 15,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via typedLocalBatch → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: typedLocalBatch → read"
         },
         {
           "file": "followup-review.mts",
@@ -715,6 +796,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(ids.slice(i, i + CAP));",
           "target": "postgres: controlSliceReplacement → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "inline_single_enqueue": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "entry.mts",
+          "import": "enqueueChunk",
+          "line": 5,
+          "message": "single enqueue `enqueueChunk` (`./queue-target.mjs#enqueueChunk`) inside for; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "await enqueueChunk(ids.slice(i, i + 100));",
+          "target": "./queue-target.mjs#enqueueChunk"
         }
       ],
       "warnings": []

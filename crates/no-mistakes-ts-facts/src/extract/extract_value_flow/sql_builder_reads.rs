@@ -115,8 +115,22 @@ impl ImportCollector {
         name: &str,
         scope: Option<usize>,
     ) -> bool {
-        self.sql_tag_binding_visible(name, scope)
-            && (self.bounded_domains.sql_tags.contains(name) || self.default_sql_tag_import(name))
+        scope
+            .and_then(|scope| self.bounded_domains.sql_tag_aliases.get(&scope))
+            .is_some_and(|aliases| aliases.contains(name))
+            || (self.sql_tag_binding_visible(name, scope)
+                && (self.bounded_domains.sql_tags.contains(name) || self.default_sql_tag_import(name)))
+    }
+
+    pub(in crate::extract) fn record_bounded_sql_tag_alias(&mut self, alias: &str, init: &Expression<'_>) {
+        let Expression::Identifier(tag) = crate::syntax_helpers::unwrap_ts_wrappers(init) else {
+            return;
+        };
+        let name = tag.name.as_str();
+        if self.bounded_sql_tag_binding(name, self.callee_binding_scope(name)) {
+            self.bounded_domains.sql_tag_aliases.entry(self.current_lexical_scope_id())
+                .or_default().insert(alias.to_string());
+        }
     }
 
     fn default_sql_tag_binding(&self, name: &str, scope: Option<usize>) -> bool {

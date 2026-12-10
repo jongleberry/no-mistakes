@@ -1,9 +1,9 @@
 impl<'a> ChunkCalls<'_, 'a> {
-    fn conditional_alias_origins(&self, expression: &Expression<'_>, origins: &mut FxHashSet<&'a str>) {
+    fn alternative_alias_origins(&self, expression: &Expression<'_>, origins: &mut FxHashSet<&'a str>) {
         let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
-        if let Expression::ConditionalExpression(conditional) = expression {
-            self.conditional_alias_origins(&conditional.consequent, origins);
-            self.conditional_alias_origins(&conditional.alternate, origins);
+        if let Some((left, right)) = chunk_alternatives(expression) {
+            self.alternative_alias_origins(left, origins);
+            self.alternative_alias_origins(right, origins);
         } else if let Some(binding) = self.alias_binding(expression) {
             origins.extend(binding.direct_origins());
         }
@@ -44,9 +44,9 @@ impl<'a> ChunkCalls<'_, 'a> {
                     ObjectPropertyKind::MethodProperty(_) => {}
                 }
             }
-        } else if let Expression::ConditionalExpression(conditional) = expression {
-            self.retained_origins(&conditional.consequent, spread, origins);
-            self.retained_origins(&conditional.alternate, spread, origins);
+        } else if let Some((left, right)) = chunk_alternatives(expression) {
+            self.retained_origins(left, spread, origins);
+            self.retained_origins(right, spread, origins);
         } else if let Expression::TaggedTemplateExpression(tagged) = expression {
             for argument in &tagged.quasi.expressions {
                 self.retained_origins(argument, false, origins);
@@ -69,6 +69,18 @@ impl<'a> ChunkCalls<'_, 'a> {
                 }
             }
         }
+    }
+}
+
+fn chunk_alternatives<'e, 'a>(
+    expression: &'e Expression<'a>,
+) -> Option<(&'e Expression<'a>, &'e Expression<'a>)> {
+    match expression {
+        Expression::ConditionalExpression(conditional) => {
+            Some((&conditional.consequent, &conditional.alternate))
+        }
+        Expression::LogicalExpression(logical) => Some((&logical.left, &logical.right)),
+        _ => None,
     }
 }
 

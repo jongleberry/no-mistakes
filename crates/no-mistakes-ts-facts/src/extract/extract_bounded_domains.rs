@@ -16,12 +16,14 @@ enum BoundedValue {
 struct BoundedDomains {
     values: FxHashMap<usize, FxHashMap<String, BoundedValue>>,
     types: FxHashMap<usize, FxHashSet<String>>,
+    array_types: FxHashMap<usize, FxHashSet<String>>,
     imported_record: bool,
     imported_object: bool,
     imported_math: bool,
     math_written: bool,
     imported_array_types: FxHashSet<String>,
     sql_tags: FxHashSet<String>,
+    sql_tag_aliases: FxHashMap<usize, FxHashSet<String>>,
     value_binding_spans: FxHashMap<u32, u32>,
 }
 
@@ -88,6 +90,7 @@ impl ImportCollector {
                 .init
                 .as_ref()
                 .and_then(|init| {
+                    self.record_bounded_sql_tag_alias(name, init);
                     self.bounded_number(init)
                         .map(BoundedValue::Number)
                         .or_else(|| self.clamp_cap(init, true).map(BoundedValue::Clamped))
@@ -104,7 +107,8 @@ impl ImportCollector {
                         })
                 })
                 .or_else(|| {
-                    self.bounded_declaration_type(declarator)
+                    let ty = &declarator.type_annotation.as_ref()?.type_annotation;
+                    self.closed_record(ty).then_some(BoundedValue::Keys)
                 });
             if let Some(value) = value {
                 self.bounded_domains
@@ -151,7 +155,6 @@ impl ImportCollector {
         }
     }
 }
-
 fn literal_const_tuple(expression: &Expression<'_>) -> bool {
     let Expression::TSAsExpression(assertion) = expression else {
         return false;

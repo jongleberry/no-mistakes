@@ -17,11 +17,7 @@ impl ImportCollector {
             .filter_map(|key| key.split('.').next())
             .collect();
         if guards.opaque
-            || guards.chunk_tags.iter().any(|name| {
-                guards.bindings.contains(name)
-                    || written_roots.contains(name.as_str())
-                    || !self.bounded_sql_tag_binding(name, self.callee_binding_scope(name))
-            })
+            || !self.chunk_tags_trusted(&statement.body, &guards, &written_roots)
             || guards.writes.contains_key(counter)
             || guards.bindings.contains(counter)
             || slice_source_written(&guards, array)
@@ -54,6 +50,50 @@ impl ImportCollector {
         for offset in offsets {
             self.record_bounded_batch_call(offset);
         }
+    }
+
+    fn chunk_tags_trusted(
+        &self,
+        body: &Statement<'_>,
+        guards: &CursorGuards,
+        written_roots: &FxHashSet<&str>,
+    ) -> bool {
+        if guards.chunk_tags.is_empty() {
+            return true;
+        }
+        let trusted_outer = |name: &str| {
+            !guards.bindings.contains(name)
+                && !written_roots.contains(name)
+                && self.bounded_sql_tag_binding(name, self.callee_binding_scope(name))
+        };
+        let mut aliases = FxHashSet::default();
+        if let Statement::BlockStatement(block) = body {
+            for statement in &block.body {
+                let Statement::VariableDeclaration(declaration) = statement else {
+                    continue;
+                };
+                if declaration.kind != VariableDeclarationKind::Const {
+                    continue;
+                }
+                for binding in &declaration.declarations {
+                    let Some(name) = binding_identifier_name(&binding.id) else {
+                        continue;
+                    };
+                    let Some(Expression::Identifier(source)) =
+                        binding.init.as_ref().map(Expression::get_inner_expression)
+                    else {
+                        continue;
+                    };
+                    if !guards.shadowed_bindings.contains(name)
+                        && !written_roots.contains(name)
+                        && (aliases.contains(source.name.as_str()) || trusted_outer(source.name.as_str()))
+                    {
+                        aliases.insert(name);
+                    }
+                }
+            }
+        }
+        guards.chunk_tags.iter().all(|name| aliases.contains(name.as_str()) || trusted_outer(name))
     }
 
     fn inside_per_item(&self, span: oxc_span::Span) -> bool {

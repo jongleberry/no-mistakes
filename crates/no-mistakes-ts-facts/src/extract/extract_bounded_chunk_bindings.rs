@@ -20,19 +20,20 @@ impl<'a> ChunkCalls<'_, 'a> {
         assignment: &AssignmentExpression<'a>,
         statement_block: Option<oxc_span::Span>,
     ) {
-        let AssignmentTarget::AssignmentTargetIdentifier(identifier) = &assignment.left else {
-            return;
-        };
-        let name = identifier.name.as_str();
-        let Some(&declaration) = self.mutable_items.get(name) else {
+        let Some((name, member_write)) = chunk_assignment_root(&assignment.left) else {
             return;
         };
         let value = self.argument(&assignment.right);
+        let local_declaration = self.mutable_items.get(name).copied();
         if value == ChunkValue::PerItem {
+            let declaration = local_declaration.unwrap_or(assignment.span.start);
             self.mark_mutable_per_item(name, declaration);
-        } else if value == ChunkValue::Independent
+        } else if !member_write
+            && value == ChunkValue::Independent
             && assignment.operator == oxc_ast::ast::AssignmentOperator::Assign
-            && statement_block.is_some_and(|block| block.start <= declaration && declaration < block.end)
+            && local_declaration.zip(statement_block).is_some_and(|(declaration, block)| {
+                block.start <= declaration && declaration < block.end
+            })
             && scalar_overwrite(&assignment.right)
         {
             // Only a scalar replacement cannot acquire an item through a later property write.
@@ -49,6 +50,24 @@ impl<'a> ChunkCalls<'_, 'a> {
             value: ChunkValue::PerItem,
             counter_snapshot: false,
         });
+    }
+}
+
+fn chunk_assignment_root<'a>(target: &AssignmentTarget<'a>) -> Option<(&'a str, bool)> {
+    let mut object = match target {
+        AssignmentTarget::AssignmentTargetIdentifier(identifier) => {
+            return Some((identifier.name.as_str(), false));
+        }
+        AssignmentTarget::StaticMemberExpression(member) => &member.object,
+        AssignmentTarget::ComputedMemberExpression(member) => &member.object,
+        _ => return None,
+    };
+    loop {
+        let expression = object.get_inner_expression();
+        if let Expression::Identifier(identifier) = expression {
+            return Some((identifier.name.as_str(), true));
+        }
+        object = expression.as_member_expression()?.object();
     }
 }
 

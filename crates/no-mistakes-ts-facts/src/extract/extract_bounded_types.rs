@@ -11,28 +11,16 @@ impl ImportCollector {
         }
     }
 
-    fn bounded_declaration_type(&self, declarator: &oxc_ast::ast::VariableDeclarator<'_>) -> Option<BoundedValue> {
-        let ty = &declarator.type_annotation.as_ref()?.type_annotation;
-        if self.bounded_array_type(ty) {
-            Some(BoundedValue::Array)
-        } else {
-            self.closed_record(ty).then_some(BoundedValue::Keys)
-        }
-    }
-
     fn bounded_array_type(&self, ty: &oxc_ast::ast::TSType<'_>) -> bool {
-        use oxc_ast::ast::{TSType, TSTypeOperatorOperator};
-        match ty {
+        use oxc_ast::ast::TSType;
+        match array_type_inner(ty) {
             TSType::TSArrayType(_) | TSType::TSTupleType(_) => true,
-            TSType::TSParenthesizedType(inner) => self.bounded_array_type(&inner.type_annotation),
-            TSType::TSTypeOperatorType(operator) if operator.operator == TSTypeOperatorOperator::Readonly => {
-                self.bounded_array_type(&operator.type_annotation)
-            }
             TSType::TSTypeReference(reference) => type_reference_name(reference).is_some_and(|name| {
-                matches!(name.as_str(), "Array" | "ReadonlyArray")
+                (reference.type_arguments.is_none() && self.bounded_type_alias(&name, &self.bounded_domains.array_types))
+                    || (matches!(name.as_str(), "Array" | "ReadonlyArray")
                     && !self.type_binding_shadows(&name)
                     && !self.type_parameter_shadows(&name)
-                    && !self.bounded_domains.imported_array_types.contains(&name)
+                    && !self.bounded_domains.imported_array_types.contains(&name))
             }),
             _ => false,
         }
@@ -50,20 +38,8 @@ impl ImportCollector {
             }
             TSType::TSParenthesizedType(inner) => self.closed_domain_type(&inner.type_annotation),
             TSType::TSTypeReference(reference) if reference.type_arguments.is_none() => {
-                let name = type_reference_name(reference).unwrap_or_default();
-                if self.type_parameter_shadows(&name) {
-                    return false;
-                }
-                for (depth, locals) in self.type_local_stack.iter().enumerate().rev() {
-                    if locals.contains(&name) {
-                        return self
-                            .lexical_scope_ids
-                            .get(depth)
-                            .and_then(|scope| self.bounded_domains.types.get(scope))
-                            .is_some_and(|names| names.contains(&name));
-                    }
-                }
-                false
+                type_reference_name(reference)
+                    .is_some_and(|name| self.bounded_type_alias(&name, &self.bounded_domains.types))
             }
             TSType::TSIndexedAccessType(indexed)
                 if matches!(indexed.index_type, TSType::TSNumberKeyword(_)) =>
@@ -81,6 +57,14 @@ impl ImportCollector {
             }
             _ => false,
         }
+    }
+
+    fn bounded_type_alias(&self, name: &str, types: &FxHashMap<usize, FxHashSet<String>>) -> bool {
+        !self.type_parameter_shadows(name)
+            && self.type_local_stack.iter().enumerate().rfind(|(_, locals)| locals.contains(name))
+                .and_then(|(depth, _)| self.lexical_scope_ids.get(depth))
+                .and_then(|scope| types.get(scope))
+                .is_some_and(|names| names.contains(name))
     }
 
     fn closed_record(&self, ty: &oxc_ast::ast::TSType<'_>) -> bool {
@@ -101,16 +85,18 @@ impl ImportCollector {
     }
 
     fn record_bounded_type(&mut self, declaration: &TSTypeAliasDeclaration<'_>) {
-        if self.collect_per_item_calls
-            && declaration.type_parameters.is_none()
-            && self.closed_domain_type(&declaration.type_annotation)
-        {
-            self.bounded_domains
-                .types
-                .entry(self.current_lexical_scope_id())
-                .or_default()
-                .insert(declaration.id.name.to_string());
+        if !self.collect_per_item_calls || declaration.type_parameters.is_some() {
+            return;
         }
+        let scope = self.current_lexical_scope_id();
+        let types = if self.bounded_array_type(&declaration.type_annotation) {
+            &mut self.bounded_domains.array_types
+        } else if self.closed_domain_type(&declaration.type_annotation) {
+            &mut self.bounded_domains.types
+        } else {
+            return;
+        };
+        types.entry(scope).or_default().insert(declaration.id.name.to_string());
     }
 
     fn record_bounded_enum(&mut self, declaration: &TSEnumDeclaration<'_>) {
@@ -129,6 +115,17 @@ impl ImportCollector {
             .or_default()
             .entry(declaration.id.name.to_string())
             .or_insert(BoundedValue::Enum);
+    }
+}
+
+fn array_type_inner<'t, 'a>(ty: &'t oxc_ast::ast::TSType<'a>) -> &'t oxc_ast::ast::TSType<'a> {
+    use oxc_ast::ast::{TSType, TSTypeOperatorOperator};
+    match ty {
+        TSType::TSParenthesizedType(inner) => array_type_inner(&inner.type_annotation),
+        TSType::TSTypeOperatorType(operator) if operator.operator == TSTypeOperatorOperator::Readonly => {
+            array_type_inner(&operator.type_annotation)
+        }
+        _ => ty,
     }
 }
 

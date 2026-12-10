@@ -11,6 +11,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
     let config = crate::config::v2::load_v2_config(&root, Some(&root.join("query.yml"))).unwrap();
     let files = [
         "query-entry.ts",
+        "query-chunk.ts",
         "query-unused.ts",
         "recovered.ts",
         "query-recovered.ts",
@@ -56,6 +57,12 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         .unwrap()
         .per_item_calls
         .is_empty());
+    assert!(facts
+        .get_ts_facts(&root.join("query-chunk.ts"))
+        .unwrap()
+        .per_item_calls
+        .iter()
+        .any(|call| call.callee == "load" && call.bounded_batch));
     let sites = graph.call_sites_in_file(&root.join("query-entry.ts"));
     assert!(
         sites
@@ -82,7 +89,12 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         .as_ref()
         .unwrap()
         .ends_with("broken.ts"));
-    for file in ["query-barrel.ts", "query-star.ts", "query-recovered.ts"] {
+    for file in [
+        "query-barrel.ts",
+        "query-star.ts",
+        "query-recovered.ts",
+        "query-chunk.ts",
+    ] {
         let mut selected = config.clone();
         selected.rules[0].include = vec![file.to_string()];
         let scoped = session.scoped_checks();

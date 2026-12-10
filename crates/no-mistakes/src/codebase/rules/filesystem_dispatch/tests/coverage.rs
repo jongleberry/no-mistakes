@@ -12,13 +12,14 @@ fn dispatch_with_files_skips_disabled_rules() {
         .filter(|&rule| rule != RUST_MAX_LINES_PER_FILE && rule != RUST_NO_INLINE_TESTS)
         .collect();
     let (fixture, config_path) = super::fixture_config::prepared_rules(&rules_without_rust);
-    let workflow = fixture.path().join(".github/workflows/ci.yml");
-    let findings = run_filesystem_rules_with_files(
-        fixture.path(),
-        Some(&config_path),
-        std::slice::from_ref(&workflow),
-    )
-    .unwrap();
+    let files = [
+        ".github/workflows/ci.yml",
+        "vitest.default-excludes.config.ts",
+        "vitest.default-excludes.config.test.ts",
+    ]
+    .map(|path| fixture.path().join(path));
+    let findings =
+        run_filesystem_rules_with_files(fixture.path(), Some(&config_path), &files).unwrap();
     assert!(findings.is_empty());
 }
 

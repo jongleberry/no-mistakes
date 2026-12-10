@@ -302,6 +302,6 @@ tables. When `physicalPartition.defaultOnlyRequiresLeaf` is true,
 `defaultOnly` is true only when the sole direct child is a DEFAULT leaf.
 This includes leaves that the catalog rolls into their parent. Older
 catalogs can count a partitioned DEFAULT child as default-only. Migration
-replay uses proven partition topology to resolve this ambiguity. Regenerate
-older catalogs used without migrations if the selected schema omitted the
-DEFAULT child and its leaf count does not establish the topology.
+replay uses proven partition topology to resolve this ambiguity. With an
+older catalog alone, the exemption requires a retained DEFAULT leaf.
+Regenerate the catalog if relation selection omitted the child.

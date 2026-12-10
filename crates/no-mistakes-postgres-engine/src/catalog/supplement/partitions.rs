@@ -87,7 +87,7 @@ pub(super) fn merge(
                     &supplied_default,
                 );
             }
-            known.default_only = known.default_only.or(supplied.default_only);
+            known.default_only = known.default_only.or_else(|| supplied.default_leaf_only());
         }
         baseline.has_descendants = baseline.has_descendants.or(candidate.has_descendants);
     } else {

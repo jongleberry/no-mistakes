@@ -8,7 +8,7 @@
       "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
       "hasDescendants": true,
       "omittedPartitionLeaves": 1,
-      "physicalPartition": { "key": "RANGE (created_at)", "defaultOnly": true },
+      "physicalPartition": { "key": "RANGE (created_at)", "defaultOnly": true, "defaultOnlyRequiresLeaf": true },
       "columns": {
         "created_at": {
           "dataType": "timestamp with time zone",

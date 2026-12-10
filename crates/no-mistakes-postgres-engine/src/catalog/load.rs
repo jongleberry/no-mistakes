@@ -1,6 +1,6 @@
 use super::snapshot::Snapshot;
 use anyhow::{bail, Result};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 #[derive(Debug)]
 pub struct UnsupportedSavedCatalog(String);
@@ -103,30 +103,33 @@ fn correct_legacy_default_only(snapshot: &mut Snapshot) {
         let (owner, relation) = super::names::split_name(name);
         (owner.unwrap_or_else(|| schema.to_owned()), relation)
     };
-    // Older catalogs counted direct children. A retained partitioned child disproves a sole leaf.
-    let branch_parents: BTreeSet<_> = snapshot
-        .tables
-        .values()
-        .filter(|table| {
-            table
+    // Older catalogs counted direct children and could omit partitioned branches.
+    let mut sole_leaf_children = BTreeMap::new();
+    for table in snapshot.tables.values() {
+        if let Some(parent) = &table.partition_of {
+            let is_leaf = !table
                 .relation_kind
-                .eq_ignore_ascii_case("partitioned table")
-        })
-        .filter_map(|table| table.partition_of.as_deref())
-        .map(identity)
-        .collect();
+                .eq_ignore_ascii_case("partitioned table");
+            sole_leaf_children
+                .entry(identity(parent))
+                .and_modify(|sole_leaf| *sole_leaf = false)
+                .or_insert(is_leaf);
+        }
+    }
     for (name, table) in &mut snapshot.tables {
-        if let Some(partition) = &mut table.physical_partition {
-            if !partition.default_only_requires_leaf
-                && partition.default_only == Some(true)
-                && (branch_parents.contains(&identity(name))
-                    || table
-                        .omitted_partition_leaves
-                        .is_some_and(|count| count > 1))
-            {
-                partition.default_only = Some(false);
-                partition.default_only_requires_leaf = true;
-            }
+        let Some(partition) = table.physical_partition.as_mut().filter(|partition| {
+            !partition.default_only_requires_leaf && partition.default_only == Some(true)
+        }) else {
+            continue;
+        };
+        let omitted = table.omitted_partition_leaves.unwrap_or_default();
+        let leaf_only = sole_leaf_children.get(&identity(name)).map_or_else(
+            || (omitted > 1).then_some(false),
+            |sole_leaf| Some(*sole_leaf && omitted == 0),
+        );
+        if let Some(leaf_only) = leaf_only {
+            partition.default_only = Some(leaf_only);
+            partition.default_only_requires_leaf = true;
         }
     }
 }

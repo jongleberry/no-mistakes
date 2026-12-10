@@ -4,7 +4,7 @@
   "tables": {
     "audit_events": {
       "relationKind": "partitioned table",
-      "physicalPartition": { "key": "RANGE (timestamp)", "defaultOnly": true }
+      "physicalPartition": { "key": "RANGE (timestamp)", "defaultOnly": true, "defaultOnlyRequiresLeaf": true }
     },
     "dated_events": {
       "relationKind": "partitioned table",
@@ -16,17 +16,17 @@
     },
     "list_events": {
       "relationKind": "partitioned table",
-      "physicalPartition": { "key": "LIST (kind)", "defaultOnly": true }
+      "physicalPartition": { "key": "LIST (kind)", "defaultOnly": true, "defaultOnlyRequiresLeaf": true }
     },
     "owned_events": {
       "relationKind": "partitioned table",
       "comment": "owner:retention",
-      "physicalPartition": { "key": "RANGE (timestamp)", "defaultOnly": true }
+      "physicalPartition": { "key": "RANGE (timestamp)", "defaultOnly": true, "defaultOnlyRequiresLeaf": true }
     },
     "plain_events": { "relationKind": "table" },
     "quiet_events": {
       "relationKind": "partitioned table",
-      "physicalPartition": { "key": "RANGE (timestamp)", "defaultOnly": true }
+      "physicalPartition": { "key": "RANGE (timestamp)", "defaultOnly": true, "defaultOnlyRequiresLeaf": true }
     }
   }
 }

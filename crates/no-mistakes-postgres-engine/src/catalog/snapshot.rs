@@ -173,6 +173,13 @@ pub(super) struct SnapshotPartition {
     pub(super) default_only_branch: bool,
 }
 
+impl SnapshotPartition {
+    pub(super) fn default_leaf_only(&self) -> Option<bool> {
+        self.default_only
+            .filter(|default_only| !default_only || self.default_only_requires_leaf)
+    }
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotFunction {

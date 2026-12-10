@@ -147,9 +147,12 @@ pub(in crate::migration::table_events) fn project_routine_drops<'a>(
         .iter_mut()
         .filter(|statement| statement.is_drop_routine())
         .filter_map(|statement| {
-            // The lenient parser's chunk ordinal omits empty statements.
-            let order = order_at((statement.line, statement.column))?;
-            statement.source_order = order.to_vec();
+            if statement.source_order.len() == 1 {
+                // The lenient parser's chunk ordinal omits empty statements.
+                let order = order_at((statement.line, statement.column))?;
+                statement.source_order = order.to_vec();
+            }
+            // Remapped statements already carry the enclosing execution path.
             Some(statement)
         })
         .collect();

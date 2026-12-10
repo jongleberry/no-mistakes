@@ -26,6 +26,8 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         ("committed-routine", "rolled-back-routine", "archive.yml"),
         ("rollback-policy", "rolled-back-routine", "policy.yml"),
         ("empty-statements", "empty-statements", "check.yml"),
+        ("rolled-back-execute", "rolled-back-execute", "check.yml"),
+        ("committed-execute", "committed-execute", "check.yml"),
         ("existing-schema", "existing-schema", "check.yml"),
         ("relation-only", "existing-schema", "relation-only.yml"),
         ("recreated-schema", "recreated-schema", "check.yml"),

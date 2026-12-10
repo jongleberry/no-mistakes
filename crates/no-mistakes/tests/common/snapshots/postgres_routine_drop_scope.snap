@@ -2,6 +2,26 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "committed-execute": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: dynamic EXECUTE cannot be replayed statically\nError: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_value(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: dynamic EXECUTE cannot be replayed statically\nError: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_value(`"
+      ]
+    }
+  },
   "committed-routine": {
     "exitCode": 1,
     "report": {
@@ -217,6 +237,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "DROP ROUTINE IF EXISTS app.other_value("
         }
       ],
+      "warnings": []
+    }
+  },
+  "rolled-back-execute": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

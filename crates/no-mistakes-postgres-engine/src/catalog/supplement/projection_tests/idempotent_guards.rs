@@ -128,6 +128,13 @@ fn postgres_idempotent_guard_keeps_names_scoped_through_rename_and_drop() {
 }
 
 fn idempotent_guard_fixture() -> std::path::PathBuf {
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture")
+    let workspace = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .unwrap();
+    no_mistakes_invocation::RepoPath::parse(
+        "test-cases/codebase-analysis/postgres-idempotent-guards/fixture",
+    )
+    .unwrap()
+    .to_os_path(workspace)
 }

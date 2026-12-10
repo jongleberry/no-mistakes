@@ -35,11 +35,13 @@ it("snapshots navigation tests that must perform a user action", async () => {
             spec("tag-on-test"),
             spec("tag-on-describe"),
             spec("named-suite-smoke"),
+            spec("unreachable-suite"),
             spec("fixture-registrar"),
             spec("suppressed"),
           ],
           invalid: [
             spec("navigation-only"),
+            spec("screenshot", undefined, "playwright-assert-after-navigation"),
             spec("wrapped-suite"),
             spec("frame-owner-no-action"),
             spec("setup-action"),

@@ -45,6 +45,7 @@ fn unresolved_frontend_root_keeps_partial_import_graph_and_strict_error() {
             graph_plan::PreparedInputs {
                 session: &session,
                 codebase_config: &codebase,
+                workspace: None,
                 tsconfig: &tsconfig,
                 visible_paths: &visible,
                 workflow_documents: None,
@@ -181,6 +182,7 @@ fn graph_preparation_merges_ready_facts_and_marks_only_failed_applications() {
         graph_plan::PreparedInputs {
             session: &session,
             codebase_config: &inputs.codebase_config,
+            workspace: None,
             tsconfig: &inputs.tsconfig,
             visible_paths: &inputs.visible_paths,
             workflow_documents: None,
@@ -216,6 +218,7 @@ fn graph_preparation_merges_ready_facts_and_marks_only_failed_applications() {
         graph_plan::PreparedInputs {
             session: &AnalysisSession::disabled(),
             codebase_config: &inputs.codebase_config,
+            workspace: None,
             tsconfig: &inputs.tsconfig,
             visible_paths: &inputs.visible_paths,
             workflow_documents: None,

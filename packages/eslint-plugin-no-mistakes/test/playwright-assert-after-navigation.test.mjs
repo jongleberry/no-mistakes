@@ -31,7 +31,12 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("described-locator"),
             spec("composed-locator"),
           ],
-          invalid: [spec("plain"), spec("aria-snapshot-missing"), spec("unawaited-wait-for-url")],
+          invalid: [
+            spec("plain"),
+            spec("aria-snapshot-missing"),
+            spec("unawaited-wait-for-url"),
+            spec("screenshot"),
+          ],
         },
       ),
     }),

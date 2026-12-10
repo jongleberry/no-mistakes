@@ -124,3 +124,11 @@ pub fn fact_plan(
 ) -> Result<Option<PlaywrightFactPlan>> {
     Ok(prepare(root, config_path, config)?.map(|prepared| prepared.fact_plan()))
 }
+
+impl PreparedPlaywrightRules {
+    pub(crate) fn module_resolution(
+        &self,
+    ) -> Option<&crate::codebase::check_facts::PlaywrightModuleResolution> {
+        self.fact_plan.module_resolution()
+    }
+}

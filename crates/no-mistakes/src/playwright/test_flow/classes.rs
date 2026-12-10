@@ -24,7 +24,7 @@ pub(super) fn collect(syntax: &Syntax<'_, '_>, class: &Class<'_>) -> Option<Clas
             let name = name(&field.key)?;
             facts
                 .fields
-                .insert(name, syntax.value(field.value.as_ref()?)?);
+                .insert(name, field_value(syntax, field.value.as_ref()?)?);
         }
         let ClassElement::MethodDefinition(method) = element else {
             continue;
@@ -92,7 +92,7 @@ fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFa
             return None;
         }
         let name = member.property.name.to_string();
-        let value = syntax.value(&assignment.right)?;
+        let value = field_value(syntax, &assignment.right)?;
         if let Value::Binding(symbol) = value {
             let index = facts.params.get(&symbol)?;
             if facts.fields.contains_key(&name)
@@ -107,6 +107,33 @@ fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFa
         }
     }
     Some(())
+}
+
+// Field facts are read lazily, so only retain expressions that cannot perform
+// actions when the instance is created.
+fn field_value(syntax: &Syntax<'_, '_>, expression: &Expression<'_>) -> Option<Value> {
+    let value = syntax.value(expression)?;
+    is_inert_field(&value).then_some(value)
+}
+
+fn is_inert_field(value: &Value) -> bool {
+    match value {
+        Value::Call(callee, args, false) => {
+            matches!(callee.as_ref(), Value::Member(owner, method)
+                if (super::LOCATORS.contains(&method.as_str())
+                    || matches!(method.as_str(), "frameLocator" | "contentFrame" | "owner" | "describe" | "and" | "or"))
+                    && is_inert_field(owner))
+                && args.iter().all(is_inert_field)
+        }
+        Value::Member(owner, _) => is_inert_field(owner),
+        Value::Binding(_)
+        | Value::Import(_)
+        | Value::This
+        | Value::Other
+        | Value::Boolean(_)
+        | Value::PopupEvent => true,
+        _ => false,
+    }
 }
 
 fn name(key: &PropertyKey<'_>) -> Option<String> {

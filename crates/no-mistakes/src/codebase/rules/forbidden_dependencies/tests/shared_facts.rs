@@ -31,6 +31,7 @@ pub(super) fn check_with_prepared_facts_and_session(
                 files: shared.graph_file_universe().to_vec(),
                 config_path,
                 facts: shared,
+                playwright: None,
                 prepared,
             },
             session.clone(),

@@ -1,11 +1,11 @@
 use super::syntax::{fixture, Syntax};
-use super::tags::{call_is_smoke, smoke_suite};
+use super::tags::{call_is_smoke, named_suite, smoke_suite};
 use super::{FileFacts, Test};
 use crate::codebase::dependencies::extract::ImportedBinding;
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use oxc_ast::ast::*;
 use oxc_ast_visit::{walk, Visit};
-use oxc_semantic::Semantic;
+use oxc_semantic::{NodeId, ScopeFlags, Semantic};
 
 pub(crate) fn collect<'ast>(
     program: &'ast Program<'ast>,
@@ -63,6 +63,18 @@ struct Collector<'a, 'ast> {
 }
 
 impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
+    fn visit_function(&mut self, function: &Function<'ast>, flags: ScopeFlags) {
+        self.in_named_suite(function.node_id(), |visitor| {
+            walk::walk_function(visitor, function, flags)
+        });
+    }
+
+    fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'ast>) {
+        self.in_named_suite(function.node_id(), |visitor| {
+            walk::walk_arrow_function_expression(visitor, function)
+        });
+    }
+
     fn visit_class(&mut self, class: &Class<'ast>) {
         if let Some(id) = &class.id {
             let scope = self.syntax.semantic.scoping();
@@ -113,6 +125,14 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
 }
 
 impl Collector<'_, '_> {
+    fn in_named_suite(&mut self, function: NodeId, visit: impl FnOnce(&mut Self)) {
+        let depth = self.smoke_suites.len();
+        self.smoke_suites
+            .extend(named_suite(&self.syntax, function));
+        visit(self);
+        self.smoke_suites.truncate(depth);
+    }
+
     fn test(&self, call: &CallExpression<'_>) -> Option<Test> {
         if call.optional || call.arguments.len() < 2 {
             return None;
@@ -169,19 +189,6 @@ impl Collector<'_, '_> {
             opaque_callback,
         })
     }
-    fn registrar(&self, callee: &Expression<'_>) -> Option<(ImportRef, bool)> {
-        let (callee, factory) = match callee.get_inner_expression() {
-            Expression::CallExpression(factory) if !factory.optional => (&factory.callee, true),
-            _ => (callee, false),
-        };
-        if !factory {
-            if let Some(import) = self.syntax.bound_registrar_factory(callee) {
-                return Some((import, true));
-            }
-        }
-        let super::Value::Import(import) = self.syntax.value(callee)? else {
-            return None;
-        };
-        Some((import, factory))
-    }
 }
+
+mod registrar;

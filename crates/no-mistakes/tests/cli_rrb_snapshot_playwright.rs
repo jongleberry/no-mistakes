@@ -230,3 +230,37 @@ fn playwright_test_flow_escapes_findings_and_matcher_warnings_in_logs() {
         }
     }
 }
+
+#[test]
+fn playwright_test_flow_fixture_covers_paths_format_for_an_existing_rule() {
+    let (_, root, config) = c(
+        "renderer-existing-rule",
+        "playwright-test-flow/renderer",
+        ".no-mistakes-paths.yml",
+    );
+    for format in ["paths", "json"] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(&root)
+            .arg("--config")
+            .arg(&config)
+            .args(["--format", format])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        if format == "paths" {
+            assert_eq!(
+                stdout.trim_end(),
+                r"e2e/sample\u{2028}record-##[sample].spec.ts:1"
+            );
+        } else {
+            let report: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+            assert_eq!(report["rules"][0]["rule"], "banned-paths");
+            assert_eq!(
+                report["rules"][0]["file"],
+                "e2e/sample\u{2028}record-##[sample].spec.ts"
+            );
+        }
+    }
+}

@@ -55,6 +55,9 @@ impl<'a> Frame<'a> {
                 };
             }
             Runtime::Page(_) if method == "context" => return Ok(Runtime::Context),
+            Runtime::Page(_) if method == "mainFrame" => {
+                return Err("could not analyze navigation or actions through a main frame");
+            }
             Runtime::Expect if method == "soft" => {
                 return Ok(Runtime::Assertion(args.first().and_then(assertion_subject)));
             }

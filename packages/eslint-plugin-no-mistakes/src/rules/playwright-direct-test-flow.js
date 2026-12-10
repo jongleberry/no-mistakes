@@ -60,6 +60,7 @@ const LOCATOR_MATCHERS = new Set([
 ]);
 const SHARED_MATCHERS = new Set(["toHaveScreenshot", "toMatchAriaSnapshot"]);
 const PAGE_MATCHERS = new Set(["toHaveTitle", "toHaveURL"]);
+const PAGE_READS = new Set(["title", "screenshot"]);
 const NON_ACTIONS = new Set(["hover", "setChecked", "waitForLoadState", "waitForURL"]);
 
 function imported(node, name, context) {
@@ -174,7 +175,7 @@ function directTestFlow(node, context) {
       const actionTrial = trial(expression.arguments.at(-1));
       if (actionTrial === null) return null;
       acts ||= !actionTrial;
-    } else if (!(NON_ACTIONS.has(method) || (target === "page" && method === "title"))) {
+    } else if (!(NON_ACTIONS.has(method) || (target === "page" && PAGE_READS.has(method)))) {
       return null;
     }
   }

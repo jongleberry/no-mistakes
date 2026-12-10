@@ -10,6 +10,8 @@ pub struct PreparedInputs<'a> {
     pub session: &'a no_mistakes::codebase::analysis_session::AnalysisSession,
     pub codebase_config: &'a no_mistakes::codebase::config::Config,
     pub tsconfig: &'a TsConfig,
+    pub workspace:
+        Option<&'a std::sync::Arc<no_mistakes::codebase::workspaces::IndexedWorkspaceMap>>,
     pub visible_paths: &'a VisiblePathSnapshot,
     pub workflow_documents: Option<
         &'a std::sync::Arc<no_mistakes::codebase::ci_workflows::PreparedWorkflowTopologyInputs>,
@@ -27,20 +29,18 @@ pub fn prepare(
     failures::initialize(inputs.session, config);
     let mut prepared_graph = graph_plan
         .map(|graph_plan| {
-            let test_filter = no_mistakes::codebase::test_filter::TestFileFilter::new(root, config);
-            let prepare = if inputs.session.partial_checks_enabled() {
-                no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter_partial
-            } else {
-                no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter
+            let prepare = |plan, partial| {
+                no_mistakes::codebase::dependencies::graph::prepare_check_graph_config(
+                    root,
+                    plan,
+                    inputs.codebase_config,
+                    config,
+                    inputs.visible_paths,
+                    inputs.workspace.cloned(),
+                    partial,
+                )
             };
-            let result = prepare(
-                root,
-                graph_plan,
-                inputs.codebase_config,
-                config,
-                inputs.visible_paths,
-                test_filter,
-            );
+            let result = prepare(graph_plan, inputs.session.partial_checks_enabled());
             match result {
                 Ok(value) => Ok(value),
                 Err(error) if graph_plan.playwright_routes || graph_plan.playwright_selectors => {
@@ -48,9 +48,7 @@ pub fn prepare(
                     let mut fallback = graph_plan;
                     fallback.playwright_routes = false;
                     fallback.playwright_selectors = false;
-                    let test_filter = no_mistakes::codebase::test_filter::TestFileFilter::new(root, config);
-                    let mut prepared = no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
-                        root, fallback, inputs.codebase_config, config, inputs.visible_paths, test_filter)?;
+                    let mut prepared = prepare(fallback, false)?;
                     prepared.disable_playwright();
                     Ok(prepared)
                 }

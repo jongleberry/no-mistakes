@@ -194,8 +194,8 @@ pub(super) fn prepare_with_settings(
 }
 mod add_settings;
 mod analysis_gaps;
-use analysis_gaps::{record_config_gaps, AnalysisGaps};
 use add_settings::add_settings_facts;
+use analysis_gaps::{record_config_gaps, AnalysisGaps};
 mod partial;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

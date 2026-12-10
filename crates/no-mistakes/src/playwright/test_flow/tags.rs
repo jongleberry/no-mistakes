@@ -17,6 +17,13 @@ pub(super) fn smoke_suite<'call, 'ast>(
     ) {
         return None;
     }
+    Some((suite_registrar(syntax, call)?, callback))
+}
+
+fn suite_registrar(syntax: &Syntax<'_, '_>, call: &CallExpression<'_>) -> Option<ImportRef> {
+    if call.optional {
+        return None;
+    }
     let mut callee = syntax.value(&call.callee)?;
     while let Value::Member(owner, method) = callee {
         match method.as_str() {
@@ -24,7 +31,7 @@ pub(super) fn smoke_suite<'call, 'ast>(
                 let Value::Import(registrar) = *owner else {
                     return None;
                 };
-                return Some((registrar, callback));
+                return Some(registrar);
             }
             "only" | "serial" | "parallel" | "skip" => callee = *owner,
             _ => return None,
@@ -32,6 +39,9 @@ pub(super) fn smoke_suite<'call, 'ast>(
     }
     None
 }
+
+mod named;
+pub(super) use named::named_suite;
 
 pub(super) fn call_is_smoke(call: &CallExpression<'_>) -> bool {
     smoke_title(call) || call.arguments.iter().any(smoke_details)

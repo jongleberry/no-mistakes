@@ -82,6 +82,7 @@ fn assert_prepared_projection(saved: PathBuf, audit: bool) {
             files,
             config_path: None,
             facts: &facts,
+            playwright: None,
             prepared: &prepared,
         },
         session,

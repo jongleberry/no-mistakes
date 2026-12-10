@@ -15,6 +15,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 4: could not analyze navigation or actions through a main frame at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 8: could not resolve a supported page-object class or constructor at the statement on line 9"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/expansion-budget.spec.ts",
           "message": "test on line 4: exceeded the page-object expansion limit at the statement on line 6"
         },
@@ -350,6 +360,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/named-suites.spec.ts",
+          "line": 19,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"confirms navigation in a callback reused outside smoke\", async ({ page }) => {"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
@@ -677,6 +694,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 4: could not analyze navigation or actions through a main frame at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 8: could not resolve a supported page-object class or constructor at the statement on line 9"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/expansion-budget.spec.ts",
           "message": "test on line 4: exceeded the page-object expansion limit at the statement on line 6"
         },
@@ -1012,6 +1039,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/named-suites.spec.ts",
+          "line": 19,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"confirms navigation in a callback reused outside smoke\", async ({ page }) => {"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",

@@ -1,5 +1,6 @@
 use super::path_match::is_external_terminal;
 use crate::codebase::analysis_session::PathInterner;
+use crate::codebase::ts_resolver::ImportResolutionCache;
 use dashmap::DashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -18,7 +19,7 @@ pub(super) struct CatalogModuleResolver {
     interner: Arc<PathInterner>,
     importer_scopes: DashMap<Arc<Path>, Option<usize>>,
     scopes: DashMap<Option<usize>, Arc<CatalogScopeResolver>>,
-    pub(super) classifications: DashMap<(Arc<Path>, Arc<str>), CatalogClassification>,
+    pub(super) classifications: ImportResolutionCache,
     pub(super) scope_selections: AtomicUsize,
     pub(super) scope_builds: AtomicUsize,
 }
@@ -44,7 +45,7 @@ impl CatalogModuleResolver {
             interner: Arc::new(PathInterner::new()),
             importer_scopes: DashMap::new(),
             scopes: DashMap::new(),
-            classifications: DashMap::new(),
+            classifications: ImportResolutionCache::default(),
             scope_selections: AtomicUsize::new(0),
             scope_builds: AtomicUsize::new(0),
         }
@@ -57,24 +58,18 @@ impl CatalogModuleResolver {
         workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     ) -> CatalogClassification {
         let importer = self.interner.intern_path(importer);
-        let specifier_key = self.interner.intern_str(specifier);
-        let key = (Arc::clone(&importer), Arc::clone(&specifier_key));
-        self.classifications
-            .entry(key)
-            .or_insert_with(|| {
-                let scope = self.scope_for(&importer);
-                let import_classification = scope.resolver.classify_import(
-                    specifier,
-                    &importer,
-                    workspace,
-                    &self.universe.shared_normalized_visible().as_ref(),
-                );
-                CatalogClassification {
-                    is_external_terminal: is_external_terminal(&scope.resolver, specifier),
-                    import_classification,
-                }
-            })
-            .clone()
+        let scope = self.scope_for(&importer);
+        let import_classification = scope.resolver.classify_with_cache(
+            specifier,
+            &importer,
+            workspace,
+            self.universe.shared_normalized_visible().as_ref(),
+            Some(&self.classifications),
+        );
+        CatalogClassification {
+            is_external_terminal: is_external_terminal(&scope.resolver, specifier),
+            import_classification,
+        }
     }
 
     fn scope_for(&self, importer: &Arc<Path>) -> Arc<CatalogScopeResolver> {

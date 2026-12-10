@@ -43,20 +43,44 @@ fn definite_server_cleanup_removes_partitions_after_a_possible_drop() {
 }
 
 #[test]
-fn recreated_server_can_use_a_wrapper_that_survives_the_cascade() {
-    let sql = include_str!(concat!(
+fn wrapper_cleanup_withholds_the_exemption_until_the_last_possible_binding_is_gone() {
+    let setup = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres/schema-supplement/foreign-partition/server-recreated-wrapper.sql"
     ));
-    let facts = extract_migration_facts(sql);
-    let state = SchemaState::from_named_files(&[("server-recreated-wrapper.sql", &facts)]);
-    let child = state.relation("public", "events_archive").unwrap();
-    assert!(child.coverage.partitions.allows_only_removal());
-    let parent = state.relation("public", "events").unwrap();
-    assert_eq!(
-        PartitionFacts::from_state(&state).default_only(parent),
-        (None, None)
-    );
+    let old = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/drop-old-wrapper.sql"
+    ));
+    let new = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/drop-new-wrapper.sql"
+    ));
+    let setup = extract_migration_facts(setup);
+    let old = extract_migration_facts(old);
+    let new = extract_migration_facts(new);
+    for (first, last) in [(&old, &new), (&new, &old)] {
+        let partial = SchemaState::from_named_files(&[("01.sql", &setup), ("02.sql", first)]);
+        let child = partial.relation("public", "events_archive").unwrap();
+        assert!(child.coverage.partitions.allows_only_removal());
+        let parent = partial.relation("public", "events").unwrap();
+        assert_eq!(
+            PartitionFacts::from_state(&partial).default_only(parent),
+            (None, None)
+        );
+
+        let cleaned = SchemaState::from_named_files(&[
+            ("01.sql", &setup),
+            ("02.sql", first),
+            ("03.sql", last),
+        ]);
+        assert!(cleaned.relation("public", "events_archive").is_none());
+        let parent = cleaned.relation("public", "events").unwrap();
+        assert_eq!(
+            PartitionFacts::from_state(&cleaned).default_only(parent),
+            (Some(true), Some(true))
+        );
+    }
 }
 
 #[test]

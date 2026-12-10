@@ -15,5 +15,3 @@ CREATE TABLE events (id integer) PARTITION BY RANGE (id);
 CREATE TABLE events_default PARTITION OF events DEFAULT;
 CREATE FOREIGN TABLE events_archive PARTITION OF events
   FOR VALUES FROM (MINVALUE) TO (100) SERVER archive_server;
-
-DROP FOREIGN DATA WRAPPER old_archive_fdw CASCADE;

@@ -26,6 +26,30 @@ pub(super) fn drop_targets(
     (servers, possible)
 }
 
+pub(super) fn forget_dropped_wrappers(
+    state: &mut SchemaState,
+    names: &[String],
+    possible_servers: &BTreeSet<String>,
+) {
+    let dropped: BTreeSet<_> = names.iter().map(String::as_str).collect();
+    for server in possible_servers {
+        let wrapper = state
+            .foreign_servers
+            .get_mut(server)
+            .expect("possible server");
+        let alternatives = state
+            .possible_foreign_wrappers
+            .get_mut(server)
+            .expect("partially targeted server has alternative wrappers");
+        alternatives.retain(|name| !dropped.contains(name.as_str()));
+        if dropped.contains(wrapper.as_str()) {
+            *wrapper = alternatives
+                .pop_first()
+                .expect("a possible binding survives");
+        }
+    }
+}
+
 pub(super) fn rename_wrapper(state: &mut SchemaState, old: &str, new: &str, conditional: bool) {
     for (server, wrapper) in &mut state.foreign_servers {
         let alternatives = state.possible_foreign_wrappers.get_mut(server);

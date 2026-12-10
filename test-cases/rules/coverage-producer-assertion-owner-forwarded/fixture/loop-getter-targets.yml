@@ -11,6 +11,11 @@ rules:
         - { file: loop-getter-targets.mts, symbol: writeKey }
         - { file: loop-getter-targets.mts, symbol: writeTemplateKey }
         - { file: loop-getter-targets.mts, symbol: writeQuotedKey }
+        - { file: loop-getter-targets.mts, symbol: inheritedSetter }
+        - { file: loop-getter-targets.mts, symbol: ownDataShadowsSetter }
+        - { file: loop-getter-targets.mts, symbol: ownGetterShadowsSetter }
+        - { file: loop-getter-targets.mts, symbol: nullPrototypeWrite }
+        - { file: loop-getter-targets.mts, symbol: inlinePrototypeDataWrite }
         - { file: loop-getter-targets.mts, symbol: readTargetKey }
         - { file: loop-getter-targets.mts, symbol: readTargetReceiver }
         - { file: loop-getter-targets.mts, symbol: updateValue }

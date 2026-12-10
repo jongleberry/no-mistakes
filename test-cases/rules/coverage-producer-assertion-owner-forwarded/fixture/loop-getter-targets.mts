@@ -35,3 +35,25 @@ export function writeTemplateKey() {
 export function writeQuotedKey() {
   for (({ set value(next: number) {}, slot: 0 })["slot"] of [1]) {}
 }
+
+const prototype = { set slot(value: number) { equal(value, 1) } };
+
+export function inheritedSetter() {
+  for (({ __proto__: prototype, set other(next: number) {} })[`slot`] of [1]) {}
+}
+
+export function ownDataShadowsSetter() {
+  for (({ __proto__: prototype, slot: 0 })[`slot`] of [1]) {}
+}
+
+export function ownGetterShadowsSetter() {
+  for (({ __proto__: prototype, get slot() { return 0 } })[`slot`] of [1]) {}
+}
+
+export function nullPrototypeWrite() {
+  for (({ __proto__: null, set other(next: number) {} })[`slot`] of [1]) {}
+}
+
+export function inlinePrototypeDataWrite() {
+  for (({ __proto__: { slot: 0 } })[`slot`] of [1]) {}
+}

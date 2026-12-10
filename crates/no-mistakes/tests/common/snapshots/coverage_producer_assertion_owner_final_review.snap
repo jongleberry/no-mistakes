@@ -95,6 +95,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function staticSetter() {",
           "target": "staticSetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 42,
+              "sourceLine": "for (({ __proto__: prototype, set other(next: number) {} })[`slot`] of [1]) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 41,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:42 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#inheritedSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function inheritedSetter() {",
+          "target": "inheritedSetter"
         }
       ],
       "codebase": [],
@@ -125,6 +143,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function writeQuotedKey() {",
           "target": "writeQuotedKey"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 45,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#ownDataShadowsSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function ownDataShadowsSetter() {",
+          "target": "ownDataShadowsSetter"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 49,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#ownGetterShadowsSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function ownGetterShadowsSetter() {",
+          "target": "ownGetterShadowsSetter"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 53,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#nullPrototypeWrite",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function nullPrototypeWrite() {",
+          "target": "nullPrototypeWrite"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 57,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#inlinePrototypeDataWrite",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function inlinePrototypeDataWrite() {",
+          "target": "inlinePrototypeDataWrite"
         },
         {
           "file": "loop-getter-targets.mts",

@@ -49,7 +49,7 @@ impl<'a> Projector<'a, '_> {
         expression: &Expression<'a>,
         depth: usize,
     ) -> bool {
-        if depth >= 16 {
+        if depth >= 16 || !self.module_meta_paths_stable() {
             return false;
         }
         match expression.get_inner_expression() {

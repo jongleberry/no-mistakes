@@ -16,6 +16,7 @@ mod loop_bindings;
 mod member_effects;
 pub(super) mod member_mutations;
 mod members;
+mod module_meta;
 mod nested_reads;
 mod nullish;
 mod object_paths;
@@ -59,7 +60,11 @@ impl<'a> Projector<'a, '_> {
                         "dirname" | "filename" | "url"
                     );
                 if module {
-                    PathOrigin::anchored(PathAnchor::Module)
+                    let mut origin = PathOrigin::anchored(PathAnchor::Module);
+                    if !self.module_meta_paths_stable() {
+                        origin.mark_inexact();
+                    }
+                    origin
                 } else {
                     self.member_origin(&member.object, member.property.name.as_str(), depth)
                         .unwrap_or_else(|| self.env_origin(expression))

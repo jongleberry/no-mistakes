@@ -1,0 +1,48 @@
+//! File-wide safety of the module metadata used as path anchors.
+use super::{member_mutations::member_assignment_target, Projector};
+use oxc_ast::{ast::Expression, AstKind};
+
+impl Projector<'_, '_> {
+    pub(super) fn module_meta_paths_stable(&mut self) -> bool {
+        *self.immutable.module_meta_paths.get_or_insert_with(|| {
+            let nodes = self.semantic.nodes();
+            nodes
+                .iter()
+                .filter(|node| matches!(node.kind(), AstKind::ImportMeta(_)))
+                .all(|meta| {
+                    let Some(member) = nodes.ancestors(meta.id()).find(|node| {
+                        !matches!(
+                            node.kind(),
+                            AstKind::ParenthesizedExpression(_)
+                                | AstKind::TSAsExpression(_)
+                                | AstKind::TSTypeAssertion(_)
+                                | AstKind::TSNonNullExpression(_)
+                                | AstKind::TSSatisfiesExpression(_)
+                        )
+                    }) else {
+                        return false;
+                    };
+                    let path_property = match member.kind() {
+                        AstKind::StaticMemberExpression(member) => {
+                            is_module_path(member.property.name.as_str())
+                        }
+                        AstKind::ComputedMemberExpression(member) => {
+                            match member.expression.get_inner_expression() {
+                                Expression::StringLiteral(key) => {
+                                    is_module_path(crate::ast::js_literal(key).as_ref())
+                                }
+                                _ => true,
+                            }
+                        }
+                        // An alias or an opaque use can mutate any metadata property.
+                        _ => return false,
+                    };
+                    !path_property || !member_assignment_target(nodes, member.id())
+                })
+        })
+    }
+}
+
+fn is_module_path(name: &str) -> bool {
+    matches!(name, "dirname" | "filename" | "url")
+}

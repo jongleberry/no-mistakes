@@ -1,0 +1,17 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [migrations-only.sql, shared.sql, embedded.ts]
+    options:
+      sqlInclude: [migrations-only.sql, shared.sql]
+      importSpecifier: "@example/db"
+      relations: [{table: accounts, requireColumns: [tenant_id]}]
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [catalog-only.sql, shared.sql, embedded.ts]
+    options:
+      sqlInclude: [catalog-only.sql, shared.sql]
+      importSpecifier: "@example/db"
+      schemaCatalogPath: schema.json
+      relations: [{table: orders, requireColumns: [tenant_id]}]

@@ -138,6 +138,19 @@ fn disabled_parse_failure_does_not_discard_independent_unique_export_application
             .any(|finding| { finding["exportName"] == "duplicate" }),
         "{report}"
     );
+    assert!(
+        !report["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|finding| {
+                finding["rule"] == "unused-disable-directive"
+                    && finding["file"]
+                        .as_str()
+                        .is_some_and(|file| file.ends_with("bad/valid.ts"))
+            }),
+        "{report}"
+    );
 }
 
 #[test]
@@ -173,22 +186,63 @@ fn failed_sql_helper_retains_independent_findings() {
 fn check_json_snapshot_partial_prerequisites() {
     let mut cases = [
         "partial-source",
+        "partial-query-callers",
+        "partial-entrypoint",
         "partial-playwright",
+        "partial-playwright-parse",
+        "partial-playwright-selector",
+        "partial-vitest-assertions",
+        "partial-vitest-exclude",
+        "partial-vitest-parity",
+        "partial-vitest-projects",
+        "partial-vitest-test-object",
+        "partial-vitest-partner",
         "partial-vitest",
         "partial-unique",
+        "partial-value-flow",
         "coverage-owner-partial",
         "sql-helper-prerequisite",
+        "storybook-directive-partial",
     ]
     .map(|name| {
         let root = fixture(name);
         (name, root.clone(), root.join(".no-mistakes.yml"))
     })
     .to_vec();
+    let root = fixture("partial-query-callers");
+    cases.push((
+        "forwarding-only-direct-sink",
+        root.clone(),
+        root.join("forwarding-only.yml"),
+    ));
+    cases.push((
+        "forwarding-only-local-callback",
+        root.clone(),
+        root.join("forwarding-only-callback.yml"),
+    ));
+    let root = fixture("partial-source");
+    cases.push((
+        "forbidden-calls-broken-barrel",
+        root.clone(),
+        root.join("broken-barrel.yml"),
+    ));
+    let root = fixture("partial-playwright-parse");
+    cases.push((
+        "playwright-portable-roots",
+        root.clone(),
+        root.join("portable-roots.yml"),
+    ));
     let root = fixture("../playwright/mixed-selection-prerequisites");
     cases.push((
         "mixed-playwright-selection",
         root.clone(),
         root.join(".no-mistakes.yml"),
+    ));
+    let root = fixture("storybook-directive-partial");
+    cases.push((
+        "storybook-directive-ignore",
+        root.clone(),
+        root.join("ignore.yml"),
     ));
     let root = fixture("storybook-partial");
     for (label, config) in [

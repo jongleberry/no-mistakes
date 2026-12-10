@@ -21,6 +21,7 @@ pub(super) fn collect(
                 request
                     .sources
                     .expect("coverage ownership requires prepared sources"),
+                session,
             )
         },
         findings,

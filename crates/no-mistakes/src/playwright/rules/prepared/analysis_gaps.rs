@@ -1,0 +1,106 @@
+use super::*;
+use crate::codebase::check_outcome::CheckFailure;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+impl PreparedPlaywrightRules {
+    pub fn record_check_failures(
+        &self,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) {
+        for failure in &self.failures {
+            if let Some(files) = self.analysis_gaps.get(failure) {
+                session.record_check_failure_analysis_gaps(failure, files.iter().cloned());
+            }
+            session.record_check_failure(failure.clone());
+        }
+    }
+
+    pub(crate) fn record_execution_analysis_gaps(
+        &self,
+        root: &Path,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) {
+        use super::super::{
+            PLAYWRIGHT_PREFER_TEST_ID_LOCATORS, PLAYWRIGHT_UNIQUE_HTML_IDS,
+            PLAYWRIGHT_UNIQUE_TEST_IDS,
+        };
+
+        let files = self.snapshot.paths_for(root);
+        let test_files = self.fact_plan.test_files_by_project();
+        // The combined check discards findings from every ready selection on failure.
+        for prepared in &self.selections {
+            let Prerequisite::Ready(settings) = &prepared.settings else {
+                continue;
+            };
+            let roots = frontend_roots(root, settings);
+            let tests = test_files
+                .iter()
+                .find(|(project, _)| project == &settings.project);
+            for consumer in prepared.selection.consumers() {
+                if consumer == PLAYWRIGHT_PREFER_TEST_ID_LOCATORS {
+                    if let Some((_, files)) = tests {
+                        for file in files.iter() {
+                            session.record_check_file_analysis_gap(consumer, &file.path);
+                        }
+                    }
+                } else if matches!(
+                    consumer,
+                    PLAYWRIGHT_UNIQUE_TEST_IDS | PLAYWRIGHT_UNIQUE_HTML_IDS
+                ) {
+                    for file in self.fact_plan.app_source_files(settings) {
+                        session.record_check_file_analysis_gap(consumer, file);
+                    }
+                } else {
+                    for file in files
+                        .iter()
+                        .filter(|path| roots.iter().any(|scope| path.starts_with(scope)))
+                    {
+                        session.record_check_file_analysis_gap(consumer, file);
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub(super) type AnalysisGaps = BTreeMap<CheckFailure, BTreeSet<PathBuf>>;
+
+pub(super) fn record_config_gaps(
+    root: &Path,
+    files: &[PathBuf],
+    settings: &config::Settings,
+    failures: &[CheckFailure],
+    gaps: &mut AnalysisGaps,
+) {
+    if failures.is_empty() {
+        return;
+    }
+    let roots = frontend_roots(root, settings);
+    for failure in failures {
+        let affected = gaps.entry(failure.clone()).or_default();
+        affected.extend(failure.file.iter().cloned());
+        affected.extend(
+            files
+                .iter()
+                .filter(|path| {
+                    // A failed config leaves the test roots unknown. Locator
+                    // findings can be in test files outside the frontend roots.
+                    failure.consumer == super::super::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS
+                        || roots.iter().any(|scope| path.starts_with(scope))
+                })
+                .cloned(),
+        );
+    }
+}
+
+fn frontend_roots(root: &Path, settings: &config::Settings) -> Vec<PathBuf> {
+    std::iter::once(&settings.frontend_root)
+        .chain(&settings.selector_roots)
+        .map(|scope| {
+            crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, scope),
+            )
+        })
+        .collect()
+}

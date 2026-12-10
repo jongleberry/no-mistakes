@@ -1,6 +1,5 @@
 //! Configured coverage producers require an assertion reachable in the canonical graph.
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::{
     CallRoot, DepGraph, EdgeKind, KnownCallTargetRef, NodeId, ResolvedCallSite, TsFactLookup,
 };
@@ -8,12 +7,15 @@ use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use crate::fx::{FxHashMap, FxHashSet};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 mod builtin_tables;
 mod builtins;
 pub(in crate::codebase::rules) mod config;
 mod external;
 mod ownership;
+mod producer_selection;
 mod source_failures;
 mod traversal;
 mod uncertainty;
@@ -27,6 +29,7 @@ pub(crate) fn check(
     graph: &DepGraph,
     facts: &dyn TsFactLookup,
     sources: &crate::codebase::ts_source::SourceStore,
+    session: Option<&AnalysisSession>,
 ) -> Result<AnalysisDiagnostics> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
@@ -68,11 +71,10 @@ pub(crate) fn check(
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let contracts = ownership::resolve(&root, &options, graph, facts)?;
         let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;
-        for producer in &options.producers {
-            let node = producer.resolve(&root, graph, facts)?;
-            if !filter.is_match(node.as_file().expect("callable file")) {
-                continue;
-            }
+        let producers = producer_selection::resolve(&options, &root, graph, facts, &filter);
+        let declaration_files = producer_selection::declaration_files(&producers);
+        for (producer, node) in producers {
+            let node = node?;
             let outcome = traversal::analyze(
                 &node,
                 &options,
@@ -81,7 +83,8 @@ pub(crate) fn check(
                 (&sites, &call_index),
                 &contracts,
             );
-            source_failures::require_sources(&root, &outcome)?;
+            source_failures::require_sources(&root, &outcome)
+                .inspect_err(|_| producer_selection::record_gaps(session, &declaration_files))?;
             let reason = if outcome.uncertain() {
                 outcome.reason(&root)
             } else if !outcome.assertion {
@@ -105,7 +108,8 @@ pub(crate) fn check(
                     outcome.finding_causes(&root)
                 } else {
                     Vec::new()
-                }, uncovered_lines: Vec::new()
+                },
+                uncovered_lines: Vec::new(),
             };
             if outcome.uncertain() {
                 diagnostics.unanalyzable(policy, finding);

@@ -1,0 +1,12 @@
+version: 2
+reportUnusedDisableDirectives: report
+effects:
+  postgres:
+    targets:
+      - { module: '@db', export: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    include: [callback-control.ts, callback-incomplete.ts, entry.ts, forwarded.ts, forwarded-pure.ts, healthy.ts, transitive.ts]
+    options:
+      effects: [postgres]

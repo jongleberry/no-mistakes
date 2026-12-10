@@ -200,7 +200,7 @@ fn reachable_call_chain_reports_deep_failed_sources_and_honors_exclusions() {
         .iter()
         .find(|site| site.source_callee == "leaf")
         .unwrap();
-    let error = require_reachable(&graph, [entry], &[], None).unwrap_err();
+    let error = require_reachable(&graph, [(entry, None)], &[], None).unwrap_err();
     let failure = error
         .downcast_ref::<crate::codebase::check_outcome::CheckInputFailure>()
         .unwrap();
@@ -211,7 +211,7 @@ fn reachable_call_chain_reports_deep_failed_sources_and_honors_exclusions() {
     let mut excluded: Vec<_> = leaf.target_nodes().cloned().collect();
     assert!(!excluded.is_empty());
     excluded.sort();
-    require_reachable(&graph, [entry], &excluded, None).unwrap();
+    require_reachable(&graph, [(entry, None)], &excluded, None).unwrap();
     let roots: Vec<_> = entry.target_nodes().cloned().collect();
     let reached = reachable_sources(&graph, roots, &[]);
     assert!(leaf.target_nodes().all(|node| reached.contains(node)));

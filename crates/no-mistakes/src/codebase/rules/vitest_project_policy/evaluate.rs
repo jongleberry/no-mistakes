@@ -3,13 +3,16 @@ mod assertions;
 mod exclude;
 mod parity;
 
-pub(super) fn check(root: &Path, options: &Options, config: Value) -> Diagnostics {
+pub(super) fn check(
+    root: &Path,
+    options: &Options,
+    config: Value,
+    allowed: &BTreeSet<PathBuf>,
+) -> Diagnostics {
     let mut output = Diagnostics::default();
     let Some(root_test) = config.property("test") else {
         if options.enforces_project_literals() {
-            output
-                .incomplete
-                .push(incomplete(root, &config, "test.projects", "<root>"));
+            record_unresolved_projects(root, &config, allowed, &mut output);
         }
         return output;
     };
@@ -21,9 +24,7 @@ pub(super) fn check(root: &Path, options: &Options, config: Value) -> Diagnostic
         return output;
     };
     let Kind::Array(projects) = &projects.kind else {
-        output
-            .incomplete
-            .push(incomplete(root, &projects, "test.projects", "<root>"));
+        record_unresolved_projects(root, &projects, allowed, &mut output);
         return output;
     };
     let mut baselines = vec![None; options.parity.len()];
@@ -40,9 +41,13 @@ pub(super) fn check(root: &Path, options: &Options, config: Value) -> Diagnostic
             })
             .unwrap_or_else(|| format!("#{}", index + 1));
         if !matches!(test.kind, Kind::Object(_, _)) {
+            let failure = incomplete(root, project, "test", &name);
             output
-                .incomplete
-                .push(incomplete(root, project, "test", &name));
+                .analysis_gaps
+                .entry(failure.clone())
+                .or_default()
+                .insert(test.file.clone());
+            output.incomplete.push(failure);
             continue;
         }
         exclude::check(root, options, &test, &name, &mut output);
@@ -66,6 +71,35 @@ pub(super) fn check(root: &Path, options: &Options, config: Value) -> Diagnostic
         }
     }
     output
+}
+
+fn record_unresolved(
+    root: &Path,
+    value: &Value,
+    property: &str,
+    name: &str,
+    output: &mut Diagnostics,
+) {
+    let failure = incomplete(root, value, property, name);
+    output
+        .analysis_gaps
+        .entry(failure.clone())
+        .or_default()
+        .insert(value.file.clone());
+    output.incomplete.push(failure);
+}
+
+fn record_unresolved_projects(
+    root: &Path,
+    value: &Value,
+    allowed: &BTreeSet<PathBuf>,
+    output: &mut Diagnostics,
+) {
+    let failure = incomplete(root, value, "test.projects", "<root>");
+    output
+        .analysis_gaps
+        .insert(failure.clone(), allowed.clone());
+    output.incomplete.push(failure);
 }
 
 fn project_test(

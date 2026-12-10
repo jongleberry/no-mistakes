@@ -16,7 +16,10 @@ fn failed_required_sources_stay_incomplete_under_ignore_with_healthy_application
     assert_eq!(failures[0]["consumer"], RULE_ID);
     assert!(failures[0]["file"].as_str().unwrap().ends_with("broken.ts"));
     let findings = report["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings.len(), 2, "{report}");
+    assert_eq!(findings[0]["rule"], RULE_ID);
     assert_eq!(findings[0]["target"], "healthy");
+    assert_eq!(findings[1]["rule"], "unused-disable-directive");
+    assert_eq!(findings[1]["file"], "unrelated.ts");
     assert!(crate::codebase::rules::run_check(root, None, None).is_err());
 }

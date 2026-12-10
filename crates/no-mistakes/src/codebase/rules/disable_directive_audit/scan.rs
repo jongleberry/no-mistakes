@@ -69,10 +69,13 @@ pub(super) fn scan_scopes(
                     let omitted_integration = exclusions.omits_integration
                         && named.rule == "integration-test-no-mocks"
                         && !scope.enabled.contains(named.rule.as_str());
-                    if omitted_integration
-                        || exclusions.rules.contains(named.rule.as_str())
-                        || (scope.selector_skipped.contains(named.rule.as_str())
-                            && !scope.enabled.contains(named.rule.as_str()))
+                    if omitted_integration || exclusions.rules.contains(named.rule.as_str()) {
+                        return None;
+                    }
+                    let enabled = scope.enabled.contains(named.rule.as_str());
+                    let ineffective_placement = audit_hygiene && ineffective && !scope.unknown_only;
+                    if scope.selector_skipped.contains(named.rule.as_str())
+                        && !(ineffective_placement && enabled)
                     {
                         return None;
                     }
@@ -80,13 +83,13 @@ pub(super) fn scan_scopes(
                     if scope.unknown_only && known {
                         return None;
                     }
-                    let status = if audit_hygiene && ineffective && !scope.unknown_only {
+                    let status = if ineffective_placement {
                         DirectiveStatus::IneffectivePlacement
                     } else if !known {
                         DirectiveStatus::Unknown
                     } else if !audit_hygiene {
                         return None;
-                    } else if scope.enabled.contains(named.rule.as_str()) {
+                    } else if enabled {
                         DirectiveStatus::Enabled
                     } else if scope.skipped.contains(named.rule.as_str()) {
                         return None;

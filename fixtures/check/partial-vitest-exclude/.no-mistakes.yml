@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: vitest-project-policy
+    scope: repository
+    include: [vitest.config.ts]
+    options:
+      config: vitest.config.ts
+      requiredExcludeGlobs:
+        - "**/node_modules/**"
+        - "**/.git/**"

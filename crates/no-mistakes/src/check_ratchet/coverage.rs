@@ -43,7 +43,6 @@ mod advisory_scope;
 mod profile;
 mod runner_scope;
 pub(crate) use profile::{annotation_head_profile_id, profile_id};
-
 impl BaselineCoverage {
     pub fn planned(root: &Path, config: &NoMistakesConfig, plan: &CheckFactPlan) -> Result<Self> {
         let mut rules: BTreeMap<String, Vec<RulePathFilter>> = BTreeMap::new();
@@ -78,6 +77,13 @@ impl BaselineCoverage {
     pub fn set_runner_directory_covered(&mut self, covered: bool) {
         if let Self::Complete { scopes, .. } = self {
             scopes.runner_policy.set_directory_covered(covered);
+        }
+    }
+    #[doc(hidden)]
+    pub fn set_incomplete_unused_directive_paths(&mut self, paths: BTreeSet<PathBuf>) {
+        if let Self::Complete { scopes, .. } = self {
+            // Stored fingerprints cannot identify the target rule of an unmatched directive.
+            scopes.observed_advisories.incomplete_unused_directives = paths;
         }
     }
 

@@ -18,9 +18,14 @@ reportUnusedDisableDirectives: advise
 | `ignore` | Report unknown rule IDs in `advisories` and omit other hygiene diagnostics. |
 
 `unused-disable-directive` means the named check rule is enabled but the
-comment hid nothing. `invalid-disable-directive` separately identifies an
-unknown rule name, a known rule that is disabled, or an ineffective comment
-placement. Use the canonical rule ID,
+comment hid nothing. The audit does not call a directive stale for a file the
+rule did not fully analyze in the same invocation; inspect the `incomplete`
+entry, repair that input, and rerun before removing the exception. When the
+failure cannot be attributed to the files the rule would have analyzed, the
+incomplete rule invocation keeps its unused directives out of the audit.
+`invalid-disable-directive` separately
+identifies an unknown rule name, a known rule that is disabled, or an
+ineffective comment placement. Use the canonical rule ID,
 which is the configured `rule` value. The structured finding's `target` contains
 the ID and its `rule` identifies the hygiene diagnostic.
 
@@ -56,9 +61,12 @@ the configured project scopes. If there are no projects, the check uses
 the existing repository source inventory.
 
 [Check selectors](../cli/check.md#selecting-rules-with---only-and---skip)
-exempt directives for skipped rule applications during a partial run. If a
-retained application covers the same file, its directives are still audited.
-An `--only` run also exempts directives for omitted queue and integration
+defer unused-directive findings during a partial run if a selector excludes
+any application of the rule that could cover the directive's file. The
+excluded application's findings are unknowable. An ineffective Rust
+documentation comment still gets an invalid-placement finding when a
+retained application of the rule covers the file. An `--only` run also
+exempts directives for omitted queue and integration
 checks. Unknown directive IDs still get reported in declared rule scopes
 within the check’s file inventory. This includes files that a skipped
 application explicitly includes under a directory excluded by

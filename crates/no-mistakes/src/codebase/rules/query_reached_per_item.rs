@@ -47,7 +47,7 @@ pub(crate) fn check_with_graph_and_session(
         let scoped_sites = candidates::select(graph, facts, &filter);
         let param_index = callback_params::PerItemParamIndex::build(graph, facts);
         let observer = crate::diagnostics::current();
-        let effects = if scoped_sites.is_empty() && !param_index.has_any() {
+        let effects = if scoped_sites.is_empty() && !param_index.has_any() && graph.parse_errors().next().is_none() {
             if let Some(observer) = &observer {
                 observer.increment(SINK_SITES_METRIC, 0);
             }
@@ -107,14 +107,17 @@ pub(crate) fn check_with_graph_and_session(
             let mut roots: Vec<_> = candidates
                 .iter()
                 .flat_map(|(site, _)| site.target_nodes().cloned())
-                .chain(arg_candidates.iter().flat_map(|c| c.arg_nodes.iter().cloned()))
+                .chain(arg_candidates.iter().flat_map(|c| c.effect_roots().cloned()))
                 .collect();
             roots.sort();
             roots.dedup();
             roots.retain(|node| excluded.binary_search(node).is_err());
             prerequisites::require_reachable(
                 graph,
-                candidates.iter().map(|(s, _)| *s).chain(arg_candidates.iter().map(|c| c.site)),
+                candidates
+                    .iter()
+                    .map(|(site, _)| (*site, None))
+                    .chain(arg_candidates.iter().flat_map(|candidate| candidate.prerequisite_inputs())),
                 &excluded,
                 session,
             )?;
@@ -170,7 +173,7 @@ pub(crate) fn check_with_graph_and_session(
             callback_params::emit_findings(
                 &callback_params::EmitContext {
                     root, options: &options, audit: &audit, kind, message,
-                    excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets,
+                    excluded: &excluded, reachable: &reachable, reported_offsets: &reported_offsets, session,
                 },
                 arg_candidates,
                 &mut findings,

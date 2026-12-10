@@ -12,10 +12,8 @@ mod entry;
 mod playwright;
 mod setup;
 pub(super) use entry::run_all_with_session_options;
-pub use entry::{
-    run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts, write_baseline,
-    AnalysisOptions,
-};
+pub use entry::{run_all_with_evidence, run_all_with_options, write_baseline};
+pub use entry::{run_all_with_sql_verdicts, AnalysisOptions};
 fn run(
     session: &Arc<no_mistakes::codebase::analysis_session::AnalysisSession>,
     root: PathBuf,
@@ -171,6 +169,7 @@ fn run(
         run_domain_checks_with_catalogs(inputs, &options)
     })?;
     check_timeout()?;
+    let completed = results::retain_domain_checks(&session, domain_checks);
     let mut results = results::finalize_domain_checks(results::FinalizeInput {
         root: &root,
         facts: &facts,
@@ -185,11 +184,12 @@ fn run(
         react_warning: None,
         discover_duration,
         facts_duration,
-        completed: results::retain_domain_checks(&session, domain_checks),
+        completed,
         include_suppressed,
         unproven_member_query_sql: facts.unproven_member_query_sql(),
         sql_verdicts: facts.sql_verdicts(),
         include_sql_verdicts: options.include_sql_verdicts,
+        session: session.as_ref(),
     })?;
     results.incomplete.extend(session.check_failures());
     coverage.set_runner_directory_covered(session.runner_bare_required_covered());

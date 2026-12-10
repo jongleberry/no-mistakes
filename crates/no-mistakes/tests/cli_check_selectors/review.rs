@@ -2,6 +2,20 @@ use super::{assert_saved_fixture_with_env_and_args, fixture_root, run_cli};
 use serde_json::{json, Value};
 use std::{path::PathBuf, process::Output};
 
+#[test]
+fn check_json_snapshot_selector_keeps_invalid_placement_in_retained_scope() {
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_invalid_placement",
+        &[(
+            "doc_placement",
+            fixture_root("doc-placement"),
+            PathBuf::new(),
+        )],
+        &[],
+        &["--skip", "requires:schemaCatalogPath"],
+    );
+}
+
 fn assert_one_directive_index_build(output: &Output) {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
@@ -35,9 +49,7 @@ fn check_selectors_split_applications_of_the_same_rule() {
     assert_eq!(catalog_run.status.code(), Some(1), "{catalog_run:?}");
     let report: Value = serde_json::from_slice(&catalog_run.stdout).unwrap();
     let findings = report["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1, "{report}");
-    assert_eq!(findings[0]["rule"], "unused-disable-directive");
-    assert_eq!(findings[0]["file"], "catalog/001.sql");
+    assert!(findings.is_empty(), "{report}");
     assert_eq!(
         report["incomplete"][0]["consumer"],
         "postgres-redundant-index"
@@ -192,5 +204,30 @@ fn check_selectors_keep_trigger_only_and_optional_catalog_applications_static() 
             "selector": selector,
             "applicationIndex": 2,
         }])
+    );
+}
+
+#[test]
+fn check_selectors_excluded_application_never_judges_its_directives() {
+    let selector = "requires:schemaCatalogPath";
+    let root = fixture_root("excluded-application");
+    let fixture = [("excluded_application", root.clone(), PathBuf::new())];
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_excluded_application_only",
+        &fixture,
+        &[],
+        &["--only", selector],
+    );
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_excluded_application_skip",
+        &fixture,
+        &[],
+        &["--skip", selector],
+    );
+    assert_saved_fixture_with_env_and_args(
+        "check_selectors_excluded_application_control",
+        &fixture,
+        &[],
+        &[],
     );
 }

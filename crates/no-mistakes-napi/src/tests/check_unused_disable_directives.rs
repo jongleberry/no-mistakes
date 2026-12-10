@@ -2,6 +2,56 @@ use super::*;
 use serde_json::{json, Value};
 
 #[test]
+fn mixed_catalog_reports_match_standalone_directive_audits() {
+    const CONNECTION_ENV: &str = "NO_MISTAKES_TEST_POSTGRES_URL";
+    if std::env::var_os(CONNECTION_ENV).is_none() {
+        assert!(
+            std::env::var_os("CI").is_none(),
+            "CI must provide {CONNECTION_ENV}"
+        );
+        return;
+    }
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/mixed-catalog-directives");
+    let offline_options = json!({ "root": root });
+    let live_options = json!({ "root": root, "connectionEnv": CONNECTION_ENV });
+    let offline: Value = serde_json::from_str(
+        &check_json_impl(crate::options::test_json_arg(offline_options.to_string())).unwrap(),
+    )
+    .unwrap();
+    let live: Value = serde_json::from_str(
+        &check_json_impl(crate::options::test_json_arg(live_options.to_string())).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(offline["rules"], json!([]), "{offline}");
+    assert_eq!(live["rules"].as_array().unwrap().len(), 1, "{live}");
+    assert_eq!(
+        live["rules"][0]["rule"], "unused-disable-directive",
+        "{live}"
+    );
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(1)
+        .build()
+        .unwrap();
+    let output = pool
+        .install(|| {
+            crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                json!({
+                    "root": root,
+                    "reports": [{ "type": "check" }, {
+                        "type": "check", "connectionEnv": CONNECTION_ENV
+                    }]
+                })
+                .to_string(),
+            ))
+        })
+        .unwrap();
+    let batch: Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(batch["reports"][0]["result"], offline);
+    assert_eq!(batch["reports"][1]["result"], live);
+}
+
+#[test]
 fn host_language_comments_and_fixture_exclusions_match_batched_check() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/check/suppression-comment-boundaries");

@@ -10,9 +10,9 @@ pub(super) fn check(
 ) {
     for (property, required) in &options.required {
         match test.property(property) {
-            Some(value) if value.literal().is_none() => output
-                .incomplete
-                .push(incomplete(root, &value, property, name)),
+            Some(value) if value.literal().is_none() => {
+                record_unresolved(root, &value, property, name, output);
+            }
             Some(value)
                 if value
                     .literal()
@@ -28,9 +28,7 @@ pub(super) fn check(
     for property in &options.forbidden {
         if let Some(value) = test.property(property) {
             if matches!(value.kind, Kind::Unknown) {
-                output
-                    .incomplete
-                    .push(incomplete(root, &value, property, name));
+                record_unresolved(root, &value, property, name, output);
             } else {
                 output.findings.push(finding(
                     root,

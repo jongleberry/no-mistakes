@@ -49,16 +49,15 @@ impl CheckResults {
     pub fn finish_baseline(
         &mut self,
         baseline: Option<BaselineRun>,
-        coverage: BaselineCoverage,
+        mut coverage: BaselineCoverage,
     ) -> Result<()> {
         if let Some(baseline) = baseline {
-            let coverage = if self.incomplete.is_empty()
-                && self.warnings.len() == self.analysis_warning_count
-            {
-                coverage
-            } else {
-                BaselineCoverage::Incomplete
-            };
+            if !self.incomplete.is_empty() || self.warnings.len() != self.analysis_warning_count {
+                coverage = BaselineCoverage::Incomplete;
+            }
+            coverage.set_incomplete_unused_directive_paths(std::mem::take(
+                &mut self.incomplete_unused_directive_paths,
+            ));
             self.baseline_ratchet =
                 Some(baseline.finish(std::mem::take(&mut self.baseline_sites), coverage)?);
         }

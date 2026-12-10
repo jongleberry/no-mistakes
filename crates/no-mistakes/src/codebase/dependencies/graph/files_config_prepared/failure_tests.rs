@@ -10,31 +10,44 @@ fn graph_failure_preserves_unrelated_project_and_app_consumers() {
         "../../../../../../../fixtures/playwright/partial-config-failure/graph-scopes.yml"
     ))
     .unwrap();
-    let files = [root.join("good/page.tsx"), root.join("broken/page.tsx")];
+    let files = [
+        root.join("good/page.tsx"),
+        root.join("broken/src/page.tsx"),
+        root.join("broken/helper.ts"),
+    ];
     let failure = PlaywrightPreparationFailure {
         file: Some(root.join("playwright.projects.config.ts")),
         project: Some("broken".into()),
         config_name: None,
         message: "expected string literal for testDir".into(),
-        roots: vec![root.join("broken")],
+        roots: vec![root.join("broken/src")],
     };
-    assert!(!failure
-        .affects_rule(&root, &config, &config.rules[0], &files)
-        .unwrap());
+    assert_eq!(
+        failure
+            .analysis_files(&root, &config, &config.rules[1], &files)
+            .unwrap(),
+        Some(vec![
+            root.join("broken/src/page.tsx"),
+            root.join("broken/helper.ts")
+        ])
+    );
     assert!(failure
-        .affects_rule(&root, &config, &config.rules[1], &files)
-        .unwrap());
+        .analysis_files(&root, &config, &config.rules[0], &files)
+        .unwrap()
+        .is_none());
     let mut app_only = config.rules[0].clone();
     app_only.tests.playwright.clear();
-    assert!(!failure
-        .affects_rule(&root, &config, &app_only, &files)
-        .unwrap());
+    assert!(failure
+        .analysis_files(&root, &config, &app_only, &files)
+        .unwrap()
+        .is_none());
     let mut shared_failure = failure;
     shared_failure.project = None;
     shared_failure.roots = vec![root.join("good"), root.join("broken")];
     assert!(shared_failure
-        .affects_rule(&root, &config, &config.rules[0], &files)
-        .unwrap());
+        .analysis_files(&root, &config, &config.rules[0], &files)
+        .unwrap()
+        .is_some());
 }
 
 fn partial_graph_fixture() -> (

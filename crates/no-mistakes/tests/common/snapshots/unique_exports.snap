@@ -48,24 +48,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "edge_cases": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "src/disabled-target.ts",
-          "line": 1,
-          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "// no-mistakes-disable-file unique-exports",
-          "target": "unique-exports"
-        },
-        {
-          "file": "src/skip-target.ts",
-          "line": 1,
-          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "// no-mistakes-disable-next-line unique-exports",
-          "target": "unique-exports"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "incomplete": [
         {

@@ -97,6 +97,24 @@ pub(super) fn comment_scopes<'a>(
     Ok(scopes)
 }
 
+pub(super) fn selector_skipped_paths(
+    scopes: &BTreeMap<PathBuf, FileCommentScope<'_>>,
+) -> BTreeMap<PathBuf, BTreeSet<String>> {
+    scopes
+        .iter()
+        .filter(|(_, scope)| !scope.selector_skipped.is_empty())
+        .map(|(file, scope)| {
+            let rules = scope
+                .selector_skipped
+                .iter()
+                .copied()
+                .map(str::to_owned)
+                .collect();
+            (file.clone(), rules)
+        })
+        .collect()
+}
+
 fn reopened_comment_files(
     root: &Path,
     config: &NoMistakesConfig,

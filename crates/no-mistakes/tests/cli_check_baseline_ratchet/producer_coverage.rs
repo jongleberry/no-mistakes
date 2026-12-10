@@ -1,6 +1,32 @@
 use super::*;
 
 #[test]
+fn baseline_ratchet_preserves_directives_skipped_after_suppressed_vitest_gap() {
+    let original = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/partial-vitest-parity");
+    let saved = super::super::saved_fixture::materialize_path(&original);
+    let root = saved.path();
+    let config = root.join("vitest.config.ts");
+    let baseline = root.join("baseline.json");
+    fs::copy(root.join("known-config.txt"), &config).unwrap();
+    let args = ["--config", "baseline.yml"];
+    let write = ["--config", "baseline.yml", "--write-baseline"];
+    let (status, initial) = check(root, &write);
+    assert_eq!(status, 0, "{initial}");
+    let kind = "advisory:unused-disable-directive";
+    assert_eq!(initial["baselineRatchet"]["counts"][kind]["baselined"], 1);
+    let before = fs::read(&baseline).unwrap();
+
+    fs::copy(original.join("vitest.config.ts"), &config).unwrap();
+    for command in [&args[..], &write[..]] {
+        let (status, skipped) = check(root, command);
+        assert_eq!(status, 0, "{skipped}");
+        assert_eq!(skipped["baselineRatchet"]["stale"], json!([]));
+        assert_eq!(fs::read(&baseline).unwrap(), before);
+    }
+}
+
+#[test]
 fn baseline_ratchet_preserves_sql_allowances_in_skipped_directories() {
     let saved = super::super::saved_fixture::materialize_path(&fixture("producer-coverage"));
     let root = saved.path();

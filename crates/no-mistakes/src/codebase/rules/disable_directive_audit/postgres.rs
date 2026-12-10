@@ -1,3 +1,4 @@
+use super::analysis_gaps::AnalysisGaps;
 use super::scan::project;
 use super::*;
 use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
@@ -13,6 +14,7 @@ struct AuditScope<'a> {
     rule: &'a str,
     selected: &'a BTreeSet<PathBuf>,
     sources: &'a SourceStore,
+    selector_skipped: &'a BTreeMap<PathBuf, BTreeSet<String>>,
 }
 
 impl PreparedDisableDirectives {
@@ -24,13 +26,15 @@ impl PreparedDisableDirectives {
         sources: &SourceStore,
         facts: &CheckFactMap,
         consumed: &[ConsumedDisableDirective],
-    ) -> Result<Vec<RuleFinding>> {
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> Result<DirectiveAudit> {
         let unparsed_files: BTreeSet<String> = facts
             .ts
             .iter()
             .filter(|(_, file_facts)| file_facts.parse_error.is_some())
             .map(|(path, _)| relative_slash_path(&self.root, path))
             .collect();
+        let gaps = AnalysisGaps::new(&self.root, session, unparsed_files);
         let mut consumed = std::borrow::Cow::Borrowed(consumed);
         if let Some(sink) = &facts.baseline_sql_gaps {
             let exemptions = sink.consumed.lock().unwrap();
@@ -38,9 +42,9 @@ impl PreparedDisableDirectives {
                 consumed.to_mut().extend(exemptions.iter().cloned());
             }
         }
-        let mut findings = self.findings_excluding_unparsed(&consumed, &unparsed_files);
+        let mut audit = self.audit_consumed(&consumed, &gaps);
         if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
-            return Ok(findings);
+            return Ok(audit);
         }
         let mut comments = Vec::new();
         for rule_id in crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS {
@@ -61,6 +65,7 @@ impl PreparedDisableDirectives {
                     rule: rule_id,
                     selected: &selected,
                     sources,
+                    selector_skipped: &self.selector_skipped,
                 };
                 let extra: Vec<_> = selected
                     .par_iter()
@@ -113,17 +118,20 @@ impl PreparedDisableDirectives {
                 comments.extend(extra);
             }
         }
-        findings.extend(
-            Self {
-                baseline_paths: Default::default(),
-                root: self.root.clone(),
-                comments,
-                read_failures: Vec::new(),
-            }
-            .findings_excluding_unparsed(&consumed, &unparsed_files),
-        );
-        super::super::sort_findings(&mut findings);
-        Ok(findings)
+        let sql = Self {
+            baseline_paths: Default::default(),
+            selector_skipped: Default::default(),
+            root: self.root.clone(),
+            comments,
+            read_failures: Vec::new(),
+        }
+        .audit_consumed(&consumed, &gaps);
+        audit.findings.extend(sql.findings);
+        audit
+            .incomplete_unused_paths
+            .extend(sql.incomplete_unused_paths);
+        super::super::sort_findings(&mut audit.findings);
+        Ok(audit)
     }
 }
 

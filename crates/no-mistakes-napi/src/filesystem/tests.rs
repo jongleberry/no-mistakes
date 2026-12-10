@@ -5,6 +5,7 @@ use super::{
     ReleasePlanningArtifactLockTask, RenameNoReplaceTask,
 };
 use napi::{CleanupEnvHook, Env, Task};
+use std::path::Path;
 use std::sync::atomic::AtomicU32;
 
 #[test]
@@ -105,12 +106,16 @@ fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
         2
     );
 
-    let directory = tempfile::tempdir().unwrap();
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/planning-artifact-lock");
+    let directory = no_mistakes::test_support::materialize_saved_fixture(&source);
     let lock_path = directory.path().join("artifact.lock");
 
     let held = AcquirePlanningArtifactLockTask::new(lock_path.clone())
         .compute()
         .unwrap();
+    // A child can retain the same open file description between fork and exec.
+    let inherited = held.try_clone().unwrap();
     let hook_err = register_lock(held, |_| {
         Err::<Option<CleanupEnvHook<u32>>, _>(napi::Error::from_reason("hook failed"))
     })
@@ -124,6 +129,7 @@ fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
     let held = AcquirePlanningArtifactLockTask::new(lock_path.clone())
         .compute()
         .unwrap();
+    drop(inherited);
     let token = register_lock(held, |_| Ok(None::<CleanupEnvHook<u32>>)).unwrap();
     assert_ne!(token, 0);
 
@@ -133,12 +139,18 @@ fn planning_artifact_lock_token_lifecycle_registers_releases_and_cleans_up() {
         .resolve(Env::from_raw(std::ptr::null_mut()), ())
         .unwrap();
 
-    let second_held = AcquirePlanningArtifactLockTask::new(lock_path)
+    let second_held = AcquirePlanningArtifactLockTask::new(lock_path.clone())
         .compute()
         .unwrap();
+    let inherited = second_held.try_clone().unwrap();
     let cleanup_token = register_lock(second_held, |_| Ok(None::<CleanupEnvHook<u32>>)).unwrap();
     assert_ne!(cleanup_token, token);
     cleanup_lock(cleanup_token);
+    let released = AcquirePlanningArtifactLockTask::new(lock_path)
+        .compute()
+        .unwrap();
+    drop(inherited);
+    unlock_planning_artifact_lock_impl(&released).unwrap();
 
     let unknown = ReleasePlanningArtifactLockTask::new(cleanup_token)
         .compute()

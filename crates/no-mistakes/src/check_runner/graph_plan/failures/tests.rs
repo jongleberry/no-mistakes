@@ -75,6 +75,37 @@ fn prepared_failure_keeps_non_test_directory_error_location() {
 }
 
 #[test]
+fn prepared_failure_records_failed_application_files_as_analysis_gaps() {
+    let (root, config, visible, failure) = fixture_failure();
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    initialize(&session, &config);
+    record_prepared(
+        &root,
+        &session,
+        &config,
+        &visible.paths_for(&root),
+        &failure,
+    )
+    .unwrap();
+    let gaps = session.check_file_analysis_gaps();
+    for file in ["broken/graph.ts", "broken/page.tsx"] {
+        assert!(
+            gaps.iter().any(|(consumer, gap)| {
+                consumer == "forbidden-dependencies" && gap.ends_with(file)
+            }),
+            "{file}: {gaps:?}"
+        );
+    }
+    assert!(
+        !gaps
+            .iter()
+            .any(|(_, gap)| gap.starts_with(root.join("good"))),
+        "{gaps:?}"
+    );
+}
+
+#[test]
 fn failure_attribution_preserves_invalid_rule_demand_and_filter_errors() {
     let (root, config, visible, failure) = fixture_failure();
     for invalid_filter in [false, true] {
@@ -112,4 +143,44 @@ fn failure_attribution_preserves_invalid_rule_demand_and_filter_errors() {
             assert_eq!(failures[0].message, "source failure");
         }
     }
+}
+
+#[test]
+fn prepared_failure_marks_application_failed_when_skips_empty_the_file_selection() {
+    let (root, config, visible, failure) = fixture_failure();
+    let mut config = config.clone();
+    let broken_rule = config
+        .rules
+        .iter_mut()
+        .find(|rule| rule.projects.iter().any(|project| project == "broken"))
+        .unwrap();
+    broken_rule.projects = Vec::new();
+    broken_rule.scope = Some(no_mistakes::config::v2::schema::RuleScope::Repository);
+    broken_rule.include = vec!["broken/**".into()];
+    config.filesystem.skip_directories = vec!["broken".into()];
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    initialize(&session, &config);
+    record_prepared(
+        &root,
+        &session,
+        &config,
+        &visible.paths_for(&root),
+        &failure,
+    )
+    .unwrap();
+    let failures = session.check_failures();
+    assert!(
+        failures
+            .iter()
+            .any(|failure| failure.consumer == "forbidden-dependencies"),
+        "{failures:?}"
+    );
+    let gaps = session.check_file_analysis_gaps();
+    assert!(
+        !gaps
+            .iter()
+            .any(|(consumer, _)| consumer == "forbidden-dependencies"),
+        "{gaps:?}"
+    );
 }

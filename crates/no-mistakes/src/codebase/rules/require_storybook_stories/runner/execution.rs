@@ -86,7 +86,7 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         &all_component_keys,
         Some(&catalog_sources),
     );
-    let covered = if low {
+    let mut covered = if low {
         direct.clone()
     } else {
         transitive_covered_components(
@@ -98,16 +98,13 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
             Some(&catalog_sources),
         )
     };
-    let test_covered = if opts.allow_colocated_tests {
-        colocated_test_covered_components(shared, &components)
-    } else {
-        Default::default()
-    };
+    if opts.allow_colocated_tests {
+        covered.extend(colocated_test_covered_components(shared, &components));
+    }
     let needs_boundary = !catalog_sources.failed()
         && components.iter().any(|component| {
             !component.explicit
                 && !covered.contains(&component.key)
-                && !test_covered.contains(&component.key)
                 && !opts.allow_components.contains_key(&component.key)
                 && !allow_files.is_match(&component.project_file)
         });
@@ -144,20 +141,21 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         Some((&scope, &selected_sources, &catalog_sources)),
     ));
     for component in components {
-        if covered.contains(&component.key) || test_covered.contains(&component.key) {
-            continue;
-        }
-        if !component.explicit
-            && boundary_files.contains(&component.file)
-            && !direct.contains(&component.key)
+        if covered.contains(&component.key)
+            || (!component.explicit
+                && boundary_files.contains(&component.file)
+                && !direct.contains(&component.key))
+            || opts.allow_components.contains_key(&component.key)
+            || allow_files.is_match(&component.project_file)
         {
             continue;
         }
-        if opts.allow_components.contains_key(&component.key)
-            || allow_files.is_match(&component.project_file)
-            || (!defer_suppression
-                && (file_disabled(shared, &component.file)
-                    || component_disabled(shared, &component.file, component.line)))
+        if let Some(session) = session.filter(|_| incomplete) {
+            session.record_check_file_analysis_gap(RULE_ID, &component.file);
+        }
+        if !defer_suppression
+            && (file_disabled(shared, &component.file)
+                || component_disabled(shared, &component.file, component.line))
         {
             continue;
         }

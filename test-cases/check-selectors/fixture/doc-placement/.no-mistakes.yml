@@ -1,0 +1,15 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [shared.rs]
+    options:
+      executorNames: []
+      relations: [{table: accounts, requireColumns: [tenant_id]}]
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [shared.rs, catalog-only.rs]
+    options:
+      executorNames: []
+      schemaCatalogPath: schema.json
+      relations: [{table: orders, requireColumns: [tenant_id]}]

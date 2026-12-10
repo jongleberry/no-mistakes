@@ -5,9 +5,32 @@ use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 use std::time::Duration;
 
+pub struct FinalizeInput<'a> {
+    pub root: &'a std::path::Path,
+    pub facts: &'a no_mistakes::codebase::check_facts::CheckFactMap,
+    pub runner_config_deadlines:
+        Option<Vec<no_mistakes::integration_tests::RunnerConfigDeadlineEvidence>>,
+    pub config: &'a no_mistakes::config::v2::NoMistakesConfig,
+    pub disable_directives:
+        &'a no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives,
+    pub filesystem_files: &'a [std::path::PathBuf],
+    pub sources: &'a no_mistakes::codebase::ts_source::SourceStore,
+    pub filesystem_rules_enabled: bool,
+    pub react_warning: Option<String>,
+    pub discover_duration: Duration,
+    pub facts_duration: Duration,
+    pub completed: super::CompletedDomainChecks,
+    pub include_suppressed: bool,
+    pub unproven_member_query_sql: u32,
+    pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
+    pub include_sql_verdicts: bool,
+    pub session: &'a no_mistakes::codebase::analysis_session::AnalysisSession,
+}
+
 pub struct CheckResults {
     pub baseline_ratchet: Option<no_mistakes::check_ratchet::BaselineReport>,
     pub(super) baseline_sites: Vec<no_mistakes::check_ratchet::BaselineSite>,
+    pub(super) incomplete_unused_directive_paths: std::collections::BTreeSet<std::path::PathBuf>,
     pub incomplete: Vec<no_mistakes::codebase::check_outcome::CheckFailure>,
     pub react: Vec<react_traits::Violation>,
     pub queues: Vec<CheckFinding>,

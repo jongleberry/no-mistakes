@@ -323,8 +323,10 @@ no-mistakes disable comments using the selected configuration's
 `CheckReport.advisories`. The `report` mode puts them in `CheckReport.rules`.
 The `ignore` mode keeps unknown rule IDs in `CheckReport.advisories` and omits
 other hygiene diagnostics. Locations refer to the comment. Unknown and disabled
-rule IDs have distinct messages. `includeSuppressed` controls only the optional
-ledger of hidden findings. See [suppression hygiene](configuration/suppressions.md).
+rule IDs have distinct messages. A rule/file pair left incomplete in the same
+invocation is not reported as unused. `includeSuppressed` controls only the
+optional ledger of hidden findings. See
+[suppression hygiene](configuration/suppressions.md).
 
 `check()` and `analyzeProject()` check reports include optional
 `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`) when a

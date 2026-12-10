@@ -5,9 +5,11 @@ use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod arguments;
 mod eager;
 mod effect_index;
 mod emit;
+mod forward;
 mod index;
 mod page_reads;
 mod propagate;
@@ -39,14 +41,17 @@ pub(super) struct PerItemParamIndex {
 
 pub(super) struct EffectParamIndex<'a> {
     shared: &'a PerItemParamIndex,
-    params: BTreeMap<(PathBuf, CallableId), BTreeSet<usize>>,
+    params: ParamIndices,
+    incomplete_params: ParamIndices,
     param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId>,
 }
 
+type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeSet<usize>>;
+
 pub(super) struct CallbackArgCandidate<'a> {
     pub site: &'a ResolvedCallSite,
-    pub arg_nodes: Vec<NodeId>,
-    pub direct_sink: Option<(String, bool)>,
+    pub known: ArgOutcome,
+    pub incomplete: ArgOutcome,
 }
 
 #[derive(Default)]
@@ -56,6 +61,10 @@ pub(super) struct ArgOutcome {
 }
 
 impl ArgOutcome {
+    fn has_targets(&self) -> bool {
+        self.direct_sink.is_some() || !self.arg_nodes.is_empty()
+    }
+
     pub(super) fn push_node(&mut self, excluded: &[NodeId], node: NodeId) {
         if excluded.binary_search(&node).is_err() {
             self.arg_nodes.push(node);

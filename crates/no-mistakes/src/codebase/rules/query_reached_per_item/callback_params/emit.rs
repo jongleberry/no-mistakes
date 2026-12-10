@@ -2,7 +2,8 @@ use super::super::allow as allow_rules;
 use super::super::config::{Allowance, Options};
 use super::super::traces::{build_finding, prefer_nontransaction, shortest, Reach, SiteFinding};
 use super::super::NodeId;
-use super::CallbackArgCandidate;
+use super::{ArgOutcome, CallbackArgCandidate};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::allow_audit::AllowAudit;
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -18,6 +19,7 @@ pub(in super::super) struct EmitContext<'a> {
     pub excluded: &'a [NodeId],
     pub reachable: &'a BTreeMap<NodeId, Option<Reach>>,
     pub reported_offsets: &'a BTreeSet<(PathBuf, u32)>,
+    pub session: Option<&'a AnalysisSession>,
 }
 
 pub(in super::super) fn emit_findings(
@@ -32,33 +34,23 @@ pub(in super::super) fn emit_findings(
         {
             continue;
         }
-        let direct = candidate.direct_sink.map(|(name, transaction)| Reach {
-            path: vec![name],
-            transaction,
-        });
-        let transitive = shortest(
-            candidate
-                .arg_nodes
-                .iter()
-                .filter(|node| ctx.excluded.binary_search(node).is_err())
-                .filter_map(|node| ctx.reachable.get(node).cloned().flatten()),
-        );
-        let Some(mut reach) = direct
-            .into_iter()
-            .chain(transitive)
-            .reduce(prefer_nontransaction)
-        else {
+        if let Some(session) = ctx
+            .session
+            .filter(|_| ctx.effect(candidate.incomplete).is_some())
+        {
+            session.record_check_file_analysis_gap(super::super::RULE_ID, &candidate.site.file);
+        }
+        let Some(mut reach) = ctx.effect(candidate.known) else {
             continue;
         };
         let file = relative_slash_path(ctx.root, &candidate.site.file);
-        if ctx.audit.usage.suppress(
-            ctx.options
-                .allow
-                .iter()
-                .map(|entry: &Allowance| {
-                    allow_rules::matches(entry, &file, candidate.site, candidate.site.line)
-                }),
-        ) {
+        if ctx
+            .audit
+            .usage
+            .suppress(ctx.options.allow.iter().map(|entry: &Allowance| {
+                allow_rules::matches(entry, &file, candidate.site, candidate.site.line)
+            }))
+        {
             continue;
         }
         reach.path.insert(0, candidate.site.source_callee.clone());
@@ -75,5 +67,24 @@ pub(in super::super) fn emit_findings(
             },
             &reach,
         ));
+    }
+}
+
+impl EmitContext<'_> {
+    fn effect(&self, args: ArgOutcome) -> Option<Reach> {
+        let direct = args.direct_sink.map(|(name, transaction)| Reach {
+            path: vec![name],
+            transaction,
+        });
+        let transitive = shortest(
+            args.arg_nodes
+                .iter()
+                .filter(|node| self.excluded.binary_search(node).is_err())
+                .filter_map(|node| self.reachable.get(node).cloned().flatten()),
+        );
+        direct
+            .into_iter()
+            .chain(transitive)
+            .reduce(prefer_nontransaction)
     }
 }

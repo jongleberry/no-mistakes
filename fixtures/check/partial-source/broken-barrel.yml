@@ -1,0 +1,8 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      traversal: transitive
+      roots: [{function: {file: caller.ts, symbol: caller}}]
+      targets: [{global: setTimeout}]

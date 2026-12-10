@@ -85,7 +85,7 @@ fn prepared_coverage_graph_reuses_sources_and_parse_and_keeps_call_output_stable
                 .unwrap();
         assert!(
             crate::codebase::rules::coverage_producer_assertion_owner::check(
-                &root, &invalid, &graph, &facts, &sources
+                &root, &invalid, &graph, &facts, &sources, None
             )
             .is_err(),
             "{name}"
@@ -105,7 +105,7 @@ fn prepared_coverage_graph_reuses_sources_and_parse_and_keeps_call_output_stable
     );
     let before = sources.physical_read_count();
     let diagnostics = crate::codebase::rules::coverage_producer_assertion_owner::check(
-        &root, &config, &graph, &facts, &sources,
+        &root, &config, &graph, &facts, &sources, None,
     )
     .unwrap();
     assert!(!diagnostics.findings.is_empty());

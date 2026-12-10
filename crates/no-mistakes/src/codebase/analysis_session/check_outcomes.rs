@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod analysis_gaps;
 mod vitest_project_policy;
 
 #[derive(Default)]
@@ -17,12 +18,34 @@ pub(super) struct CheckOutcomes {
     >,
     demands: DashMap<String, BTreeSet<PathBuf>>,
     failures: DashMap<CheckFailure, ()>,
+    failures_with_file_analysis_gaps: DashMap<CheckFailure, ()>,
+    file_analysis_gaps: DashMap<(String, PathBuf), ()>,
     source_failures: DashMap<PathBuf, String>,
     prerequisites: DashMap<String, crate::codebase::check_outcome::Prerequisite<()>>,
     runner_bare_required_covered: AtomicBool,
 }
 
 impl AnalysisSession {
+    /// Start a report with the completed scope's preparation evidence.
+    pub fn check_report_session(&self) -> std::sync::Arc<Self> {
+        let prepared = &self.check_outcomes;
+        std::sync::Arc::new(Self {
+            resources: std::sync::Arc::clone(&self.resources),
+            check_outcomes: CheckOutcomes {
+                partial: AtomicBool::new(self.partial_checks_enabled()),
+                integration_discovery: prepared.integration_discovery.clone(),
+                vitest_project_policy: prepared.vitest_project_policy.clone(),
+                demands: prepared.demands.clone(),
+                failures: prepared.failures.clone(),
+                failures_with_file_analysis_gaps: prepared.failures_with_file_analysis_gaps.clone(),
+                file_analysis_gaps: prepared.file_analysis_gaps.clone(),
+                source_failures: prepared.source_failures.clone(),
+                prerequisites: prepared.prerequisites.clone(),
+                runner_bare_required_covered: AtomicBool::new(self.runner_bare_required_covered()),
+            },
+        })
+    }
+
     pub fn scoped_checks(&self) -> std::sync::Arc<Self> {
         let scoped = std::sync::Arc::new(Self {
             resources: std::sync::Arc::clone(&self.resources),

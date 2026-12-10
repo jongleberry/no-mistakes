@@ -82,14 +82,25 @@ pub(super) fn register_lock<H: Into<Option<CleanupEnvHook<u32>>>>(
     add_hook: impl FnOnce(u32) -> napi::Result<H>,
 ) -> napi::Result<u32> {
     let token = allocate_planning_artifact_lock_token();
-    let hook = add_hook(token)?.into().map(SendCleanupHook);
+    let hook = match add_hook(token) {
+        Ok(hook) => hook.into().map(SendCleanupHook),
+        Err(error) => {
+            // A child may still hold a copy of the descriptor before exec.
+            let _ = unlock_planning_artifact_lock_impl(&file);
+            return Err(error);
+        }
+    };
     insert_planning_artifact_lock(token, file, hook);
     Ok(token)
 }
 
 pub(super) fn cleanup_lock(token: u32) {
-    if let Ok(mut locks) = planning_artifact_locks().lock() {
-        locks.remove(&token);
+    let lock = planning_artifact_locks()
+        .lock()
+        .ok()
+        .and_then(|mut locks| locks.remove(&token));
+    if let Some(lock) = lock {
+        let _ = unlock_planning_artifact_lock_impl(&lock.file);
     }
 }
 

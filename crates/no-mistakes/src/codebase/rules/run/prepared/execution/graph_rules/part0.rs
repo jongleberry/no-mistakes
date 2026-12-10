@@ -70,7 +70,14 @@ pub(super) fn collect(
                 Ok(())
             })();
             if let Some(session) = session {
-                session.capture_check_result(consumer, result)?;
+                if session.capture_check_result(consumer, result)?.is_none() {
+                    session.record_application_failure_analysis_gaps(
+                        root,
+                        config,
+                        consumer,
+                        shared.graph_file_universe(),
+                    )?;
+                }
             } else {
                 result?;
             }
@@ -105,7 +112,14 @@ pub(super) fn collect(
                 Ok(())
             })();
             if let Some(session) = session {
-                session.capture_check_result(consumer, result)?;
+                if session.capture_check_result(consumer, result)?.is_none() {
+                    session.record_application_failure_analysis_gaps(
+                        root,
+                        config,
+                        consumer,
+                        shared.graph_file_universe(),
+                    )?;
+                }
             } else {
                 result?;
             }

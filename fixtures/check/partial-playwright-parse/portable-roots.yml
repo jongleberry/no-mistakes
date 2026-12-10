@@ -1,0 +1,13 @@
+reportUnusedDisableDirectives: report
+projects:
+  web:
+    type: nextjs
+    root: web
+tests:
+  playwright:
+    configs: dynamic.config.ts
+    frontendRoot: 'web\app'
+    selectorRoots: ['web\app']
+rules:
+  - rule: playwright-coverage
+    projects: [web]

@@ -63,7 +63,7 @@ impl SharedCheckContext {
         };
         use no_mistakes::check_ratchet::{BaselineCoverage, BaselineRun};
         use no_mistakes::check_runner::{results, CheckResults};
-        let session = self.session.clone();
+        let session = self.session.check_report_session();
         let all_files = self
             .fact_files
             .iter()
@@ -71,9 +71,7 @@ impl SharedCheckContext {
             .chain(&self.supplemental_call_site_files);
         facts.register_fact_panics(&session, all_files);
         if let Some(prepared) = &self.prepared.playwright {
-            for failure in prepared.failures() {
-                session.record_check_failure(failure.clone());
-            }
+            prepared.record_check_failures(&session);
         }
         let runner_config_deadlines = include_runner_config_deadlines
             .then(|| {
@@ -155,8 +153,7 @@ impl SharedCheckContext {
                 || config.audits_disable_directives()
                 || baseline.is_some(),
         }, &catalog_options)?;
-        let report_outcomes = session.scoped_checks();
-        let completed = results::retain_domain_checks(&report_outcomes, domain_checks);
+        let completed = results::retain_domain_checks(&session, domain_checks);
         let mut results = results::finalize_domain_checks(results::FinalizeInput {
             root: &self.root,
             facts,
@@ -174,9 +171,9 @@ impl SharedCheckContext {
             unproven_member_query_sql: facts.unproven_member_query_sql(),
             sql_verdicts: facts.sql_verdicts(),
             include_sql_verdicts,
+            session: session.as_ref(),
         })?;
         results.incomplete.extend(session.check_failures());
-        results.incomplete.extend(report_outcomes.check_failures());
         results.incomplete.sort();
         results.incomplete.dedup();
         if let Some(baseline) = baseline {

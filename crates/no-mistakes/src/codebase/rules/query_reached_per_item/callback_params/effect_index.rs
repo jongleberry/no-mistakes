@@ -1,8 +1,10 @@
 use super::super::config::{exempt, sink, Sinks};
 use super::super::traces::source_node;
 use super::super::{CheckFactMap, DepGraph, NodeId, ResolvedCallSite};
-use super::{node_callable_key, resolve, usable_ts, ArgOutcome, CallbackArgCandidate, EffectParamIndex};
-use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
+use super::{
+    node_callable_key, resolve, usable_ts, CallbackArgCandidate, EffectParamIndex, ParamIndices,
+};
+use crate::codebase::dependencies::extract::{CallableId, ValueCall};
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::schema::EffectKindConfig;
@@ -59,7 +61,7 @@ impl EffectParamIndex<'_> {
         effect: &EffectKindConfig,
         excluded: &[NodeId],
     ) -> Vec<CallbackArgCandidate<'a>> {
-        if self.params.is_empty() {
+        if self.params.is_empty() && self.incomplete_params.is_empty() {
             return Vec::new();
         }
         let mut candidates = Vec::new();
@@ -74,76 +76,36 @@ impl EffectParamIndex<'_> {
             {
                 continue;
             }
-            let target_params = self.target_params(facts, site, excluded);
-            if target_params.is_empty() {
+            let known_params = Self::target_params(&self.params, facts, site, excluded);
+            let incomplete_params =
+                Self::target_params(&self.incomplete_params, facts, site, excluded);
+            if known_params.is_empty() && incomplete_params.is_empty() {
                 continue;
             }
             let Some(ts) = usable_ts(facts, &site.file) else {
                 continue;
             };
-            let Some(call) = self.call_at(&site.file, ts, site.offset, &site.source_callee)
-            else {
+            let Some(call) = self.call_at(&site.file, ts, site.offset, &site.source_callee) else {
                 continue;
             };
-            let mut out = ArgOutcome::default();
-            for (idx, owners) in target_params {
-                if call.spread_at.is_some_and(|spread| idx >= spread) {
-                    continue;
-                }
-                let arg = ts
-                    .value_flow
-                    .callbacks
-                    .arguments
-                    .get(&(call.offset, call.end, idx))
-                    .or_else(|| call.arguments.get(idx));
-                match arg {
-                    Some(arg) if !matches!(arg, ValueExpression::Undefined) => {
-                        let ctx = resolve::ResolveContext {
-                            graph,
-                            facts,
-                            ts,
-                            file: &site.file,
-                            sinks,
-                            effect,
-                            excluded,
-                            mutated_exported_objects: &self.shared.mutated_exported_objects,
-                            depth: 0,
-                        };
-                        resolve::resolve_arg(&ctx, arg, &mut out);
-                    }
-                    _ => {
-                        for (target_file, owner) in owners {
-                            let Some(default_expr) = self
-                                .shared
-                                .param_defaults
-                                .get(&(target_file.clone(), owner, idx))
-                            else {
-                                continue;
-                            };
-                            let Some(target_ts) = usable_ts(facts, &target_file) else {
-                                continue;
-                            };
-                            let ctx = resolve::ResolveContext {
-                                graph,
-                                facts,
-                                ts: target_ts,
-                                file: &target_file,
-                                sinks,
-                                effect,
-                                excluded,
-                                mutated_exported_objects: &self.shared.mutated_exported_objects,
-                                depth: 0,
-                            };
-                            resolve::resolve_arg(&ctx, default_expr, &mut out);
-                        }
-                    }
-                }
-            }
-            if !out.arg_nodes.is_empty() || out.direct_sink.is_some() {
+            let ctx = resolve::ResolveContext {
+                graph,
+                facts,
+                ts,
+                file: &site.file,
+                sinks,
+                effect,
+                excluded,
+                mutated_exported_objects: &self.shared.mutated_exported_objects,
+                depth: 0,
+            };
+            let known = self.resolve_args(&ctx, call, known_params);
+            let incomplete = self.resolve_args(&ctx, call, incomplete_params);
+            if known.has_targets() || incomplete.has_targets() {
                 candidates.push(CallbackArgCandidate {
                     site,
-                    arg_nodes: out.arg_nodes,
-                    direct_sink: out.direct_sink,
+                    known,
+                    incomplete,
                 });
             }
         }
@@ -166,7 +128,7 @@ impl EffectParamIndex<'_> {
     }
 
     fn target_params(
-        &self,
+        params: &ParamIndices,
         facts: &CheckFactMap,
         site: &ResolvedCallSite,
         excluded: &[NodeId],
@@ -177,7 +139,7 @@ impl EffectParamIndex<'_> {
                 continue;
             }
             if let Some(key) = node_callable_key(facts, node) {
-                if let Some(found) = self.params.get(&key) {
+                if let Some(found) = params.get(&key) {
                     for &idx in found {
                         by_idx.entry(idx).or_default().push(key.clone());
                     }

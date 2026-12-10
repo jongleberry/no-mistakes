@@ -14,9 +14,7 @@ pub(super) fn check(
         return;
     };
     match missing_globs(&exclude, &options.required_exclude_globs) {
-        None => output
-            .incomplete
-            .push(incomplete(root, &exclude, "test.exclude", project)),
+        None => record_unresolved(root, &exclude, "test.exclude", project, output),
         Some(missing) if missing.is_empty() => {}
         Some(missing) => output
             .findings

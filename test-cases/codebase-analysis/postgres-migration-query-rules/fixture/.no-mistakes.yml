@@ -1,3 +1,4 @@
+reportUnusedDisableDirectives: report
 postgresCatalog:
   schema: public
   sqlInclude: ["migrations/*.sql"]
@@ -58,6 +59,7 @@ rules:
       bannedShapes: [vacuous-not-null-or]
   - rule: postgres-conflict-ordering
     scope: repository
+    include: ["queries/write.sql"]
     options:
       executorNames: []
       sqlInclude: ["queries/write.sql"]

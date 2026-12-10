@@ -31,8 +31,21 @@ impl AnalysisSession {
     }
 
     pub fn set_prepared_vitest_project_policy(&self, diagnostics: Arc<Diagnostics>) {
+        for (failure, files) in &diagnostics.analysis_gaps {
+            self.record_check_failure_analysis_gaps(
+                failure,
+                files.iter().chain(failure.file.iter()).cloned(),
+            );
+        }
         for failure in &diagnostics.incomplete {
             self.record_check_failure(failure.clone());
+            if let Some(file) = failure
+                .file
+                .as_ref()
+                .filter(|_| !diagnostics.analysis_gaps.contains_key(failure))
+            {
+                self.record_check_failure_analysis_gaps(failure, [file.clone()]);
+            }
         }
         let _ = self.check_outcomes.vitest_project_policy.set(diagnostics);
     }

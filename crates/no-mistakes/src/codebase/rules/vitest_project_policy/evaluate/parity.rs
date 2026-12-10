@@ -24,7 +24,7 @@ pub(super) fn check(
     } = project;
     let [left, right] = &pair.properties;
     let values = [test.property(left), test.property(right)];
-    if unknown_values(root, pair, &values, name, output) {
+    if unknown_values(root, pair, &values, project, name, output) {
         return;
     }
     match values {
@@ -65,6 +65,7 @@ fn unknown_values(
     root: &Path,
     pair: &Parity,
     values: &[Option<Value>; 2],
+    project: &Value,
     name: &str,
     output: &mut Diagnostics,
 ) -> bool {
@@ -72,7 +73,14 @@ fn unknown_values(
     for (key, value) in pair.properties.iter().zip(values) {
         if let Some(value) = value {
             if value.literal().is_none() {
-                output.incomplete.push(incomplete(root, value, key, name));
+                let failure = incomplete(root, value, key, name);
+                let affected = output.analysis_gaps.entry(failure.clone()).or_default();
+                affected.extend(
+                    values
+                        .iter()
+                        .map(|value| value.as_ref().unwrap_or(project).file.clone()),
+                );
+                output.incomplete.push(failure);
                 unknown = true;
             }
         }
@@ -89,20 +97,24 @@ fn compare_root(
     output: &mut Diagnostics,
 ) {
     for ((key, actual), location) in pair.properties.iter().zip(values).zip(locations) {
-        match root_test.property(key) {
-            Some(expected) if expected.literal().is_none() => output
-                .incomplete
-                .push(incomplete(root, &expected, key, "<root>")),
-            Some(expected) if expected.literal() == Some(actual) => {}
-            Some(_) => output.findings.push(finding(
-                root,
-                location,
-                name,
-                format!("test.{key} must match the root test.{key}"),
-            )),
-            None => output
-                .incomplete
-                .push(incomplete(root, root_test, key, "<root>")),
+        let expected = root_test.property(key);
+        if let Some(expected) = expected.as_ref().and_then(Value::literal) {
+            if expected != actual {
+                output.findings.push(finding(
+                    root,
+                    location,
+                    name,
+                    format!("test.{key} must match the root test.{key}"),
+                ));
+            }
+            continue;
         }
+        let failure = incomplete(root, expected.as_ref().unwrap_or(root_test), key, "<root>");
+        output
+            .analysis_gaps
+            .entry(failure.clone())
+            .or_default()
+            .insert(location.file.clone());
+        output.incomplete.push(failure);
     }
 }

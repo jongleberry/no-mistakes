@@ -14,7 +14,7 @@ impl ParsedProgramCache {
         let entries = self.entries.borrow();
         let cached = [
             ParseMode::Standard,
-            ParseMode::CommonJs,
+            ParseMode::WithTopLevelReturn,
             ParseMode::LegacySymbols,
         ]
         .into_iter()

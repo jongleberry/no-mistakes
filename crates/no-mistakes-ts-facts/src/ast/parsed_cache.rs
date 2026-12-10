@@ -26,7 +26,7 @@ struct ParsedProgram<'a> {
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 enum ParseMode {
     Standard,
-    CommonJs,
+    WithTopLevelReturn,
     TypeScriptFallback,
     LegacySymbols,
 }

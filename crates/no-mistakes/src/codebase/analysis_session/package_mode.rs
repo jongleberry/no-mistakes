@@ -14,7 +14,7 @@ impl AnalysisSession {
             && source.contains("return")
             && self.has_commonjs_package(path)
         {
-            crate::ast::with_commonjs_path(path, parse)
+            crate::ast::with_top_level_return(path, parse)
         } else {
             parse()
         }

@@ -14,8 +14,8 @@ pub fn legacy_symbols_share_standard_parse(path: &Path) -> bool {
 
 impl ParseMode {
     pub(super) fn for_path(self, path: &Path) -> Self {
-        if self == Self::Standard && crate::ast::package_mode::is_commonjs(path) {
-            Self::CommonJs
+        if self == Self::Standard && crate::ast::package_mode::allows_top_level_return(path) {
+            Self::WithTopLevelReturn
         } else {
             self
         }
@@ -70,8 +70,9 @@ pub(super) fn parse_program(
 
 fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {
     match mode {
-        ParseMode::Standard => SourceType::from_path(path).map_err(Into::into),
-        ParseMode::CommonJs => Ok(SourceType::from_path(path)?.with_commonjs(true)),
+        ParseMode::Standard | ParseMode::WithTopLevelReturn => {
+            SourceType::from_path(path).map_err(Into::into)
+        }
         ParseMode::TypeScriptFallback => SourceType::from_path(path).or(Ok(SourceType::ts())),
         ParseMode::LegacySymbols => {
             let is_tsx = matches!(

@@ -2,23 +2,23 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 thread_local! {
-    static COMMONJS_PATH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    static TOP_LEVEL_RETURN_PATH: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
 }
 
 struct Restore(Option<PathBuf>);
 
 impl Drop for Restore {
     fn drop(&mut self) {
-        COMMONJS_PATH.replace(self.0.take());
+        TOP_LEVEL_RETURN_PATH.replace(self.0.take());
     }
 }
 
-pub(super) fn is_commonjs(path: &Path) -> bool {
-    COMMONJS_PATH.with(|current| current.borrow().as_deref() == Some(path))
+pub(super) fn allows_top_level_return(path: &Path) -> bool {
+    TOP_LEVEL_RETURN_PATH.with(|current| current.borrow().as_deref() == Some(path))
 }
 
 #[doc(hidden)]
-pub fn with_commonjs_path<T>(path: &Path, run: impl FnOnce() -> T) -> T {
-    let _restore = Restore(COMMONJS_PATH.replace(Some(path.to_path_buf())));
+pub fn with_top_level_return<T>(path: &Path, run: impl FnOnce() -> T) -> T {
+    let _restore = Restore(TOP_LEVEL_RETURN_PATH.replace(Some(path.to_path_buf())));
     run()
 }

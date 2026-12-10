@@ -166,4 +166,10 @@ fn test_no_duplicate_bodies_allows_top_level_return_only_in_commonjs_package() {
     let incomplete = report["incomplete"].as_array().unwrap();
     assert_eq!(incomplete.len(), 1, "{report}");
     assert_eq!(incomplete[0]["file"], "nested/wrapper.test.js");
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["file"], "transpiled.test.js");
+    let message = findings[0]["message"].as_str().unwrap();
+    assert!(message.contains("first transpiled case"), "{message}");
+    assert!(message.contains("second transpiled case"), "{message}");
 }

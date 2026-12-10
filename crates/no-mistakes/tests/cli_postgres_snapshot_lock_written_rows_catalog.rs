@@ -222,6 +222,11 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
                 root.clone(),
                 root.join("routine-moves-and-path.yml"),
             ),
+            (
+                "routine_path_scope",
+                root.clone(),
+                root.join("routine-path-scope.yml"),
+            ),
         ],
         &[],
         &[],
@@ -310,6 +315,13 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
     assert_eq!(report["conditional_routine"]["exitCode"], 1);
     assert_eq!(report["scoped_and_restored_routines"]["exitCode"], 0);
     assert_eq!(report["routine_moves_and_path"]["exitCode"], 1);
+    let scoped_path = &report["routine_path_scope"]["report"];
+    assert!(scoped_path.get("incomplete").is_none(), "{scoped_path}");
+    assert_eq!(
+        scoped_path["rules"].as_array().unwrap().len(),
+        2,
+        "{scoped_path}"
+    );
     assert_eq!(
         report["routine_moves_and_path"]["report"]["rules"],
         serde_json::json!([])

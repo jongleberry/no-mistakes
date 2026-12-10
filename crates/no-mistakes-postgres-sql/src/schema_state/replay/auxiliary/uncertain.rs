@@ -149,12 +149,10 @@ pub(super) fn routine_targets(
     let name = &target.name;
     let signature = target.argument_types.as_deref();
     if replace {
-        if let Some(key) = super::routine_gaps::replacement_key(state, target, known_path) {
-            return state
-                .functions
-                .contains_key(&key)
-                .then_some(key)
+        if let Some(keys) = super::routine_gaps::replacement_keys(state, target, known_path) {
+            return keys
                 .into_iter()
+                .filter(|key| state.functions.contains_key(key))
                 .collect();
         }
     } else if known_path {

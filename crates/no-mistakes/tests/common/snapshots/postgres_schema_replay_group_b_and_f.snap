@@ -187,6 +187,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "routine_path_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "routine-path-scope.sql",
+          "line": 3,
+          "message": "routine-path-scope.sql: function:first_label(): function body duplicates 1 other function(s) after normalizing names and literals: other_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION public.first_label() RETURNS integer LANGUAGE sql RETURN 1;",
+          "target": "function:first_label()"
+        },
+        {
+          "file": "routine-path-scope.sql",
+          "line": 4,
+          "message": "routine-path-scope.sql: function:other_label(): function body duplicates 1 other function(s) after normalizing names and literals: first_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION public.other_label() RETURNS integer LANGUAGE sql RETURN 2;",
+          "target": "function:other_label()"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scoped_and_restored_routines": {
     "exitCode": 0,
     "report": {

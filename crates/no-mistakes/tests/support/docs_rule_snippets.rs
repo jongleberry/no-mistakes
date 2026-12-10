@@ -460,15 +460,16 @@ fn write_path(root: &Path, relative: &str, body: &str) {
 
 #[path = "docs_rule_report.rs"]
 mod report;
+pub(crate) use super::docs_rule_pages::RulePages;
 pub use report::{check_report, execute_rule_snippets, run_rule};
 
-pub fn page_path(repo_root: &Path, rule_id: &str) -> PathBuf {
-    super::docs_rule_pages::rule_page_path(repo_root, rule_id)
+pub fn page_path(pages: &RulePages, rule_id: &str) -> PathBuf {
+    pages.rule_page_path(rule_id)
 }
 
-pub fn load_page(repo_root: &Path, rule_id: &str) -> RulePage {
+pub fn load_page(pages: &RulePages, rule_id: &str) -> RulePage {
     let file = format!("{rule_id}.md");
-    let path = page_path(repo_root, rule_id);
+    let path = page_path(pages, rule_id);
     RulePage {
         file,
         body: std::fs::read_to_string(&path)

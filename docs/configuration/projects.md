@@ -150,7 +150,7 @@ non-failing advisories. Project `ignore` suppresses only SQL diagnostic advice;
 proven grouping advisories remain. A rule's canonical `options.unanalyzable`
 can override the inherited policy; restating the legacy project key on the rule
 is still a configuration error.
-[`postgres-lock-inventory`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-inventory.md#options) does not
+[`postgres-lock-inventory`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-inventory.md#options-and-defaults) does not
 inherit uncertainty policies: by default (`baselineUnanalyzed: false`) every
 inventory gap produces a finding. With `baselineUnanalyzed: true`, unresolved
 growth, unused fingerprinted allowances (`stale-baseline`), and whole-file scan

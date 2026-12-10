@@ -4,6 +4,8 @@
 pub(super) mod docs_rule_snippets;
 use crate::docs_rule_pages;
 
+#[path = "support/docs_action_snippets.rs"]
+mod action_snippets;
 #[path = "support/docs_materialized_view_snippets.rs"]
 mod materialized_view_snippets;
 
@@ -15,6 +17,11 @@ use std::path::{Path, PathBuf};
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn load_page(rule: &str) -> docs_rule_snippets::RulePage {
+    let pages = docs_rule_snippets::RulePages::load(&repo_root());
+    docs_rule_snippets::load_page(&pages, rule)
 }
 
 fn read(path: &Path) -> String {
@@ -83,6 +90,7 @@ fn rule_docs_execute_valid_and_counterexample_snippets() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Mutex;
     let root = repo_root();
+    let pages = docs_rule_snippets::RulePages::load(&root);
     let rules: Vec<String> = rule_ids_from_source(&root).into_iter().collect();
     let next = AtomicUsize::new(0);
     let slots: Vec<Mutex<Vec<String>>> = (0..rules.len()).map(|_| Mutex::new(Vec::new())).collect();
@@ -97,7 +105,7 @@ fn rule_docs_execute_valid_and_counterexample_snippets() {
                 if idx >= rules.len() {
                     break;
                 }
-                let local = docs_rule_snippets::execute_rule_snippets(&root, &rules[idx]);
+                let local = docs_rule_snippets::execute_rule_snippets(&pages, &rules[idx]);
                 *slots[idx].lock().unwrap_or_else(|e| e.into_inner()) = local;
             });
         }
@@ -166,7 +174,7 @@ fn known_gap_prefixes_fail_once_they_stop_reproducing() {
 #[test]
 fn nextjs_caching_documentation_examples_execute() {
     let rule = "nextjs-no-caching";
-    let page = docs_rule_snippets::load_page(&repo_root(), rule);
+    let page = load_page(rule);
     let config = docs_rule_snippets::rule_config_yaml(&page.body, rule);
     for (heading, expected) in [("Valid example", 0), ("Counterexample", 1)] {
         let section = docs_rule_snippets::heading_section(&page.body, heading);
@@ -183,7 +191,7 @@ fn nextjs_caching_documentation_examples_execute() {
 #[test]
 fn no_mistakes_config_examples_execute_unknown_key_and_missing_root_independently() {
     let rule = "no-mistakes-config";
-    let page = docs_rule_snippets::load_page(&repo_root(), rule);
+    let page = load_page(rule);
     let fallback = docs_rule_snippets::rule_config_yaml(&page.body, rule);
     for (heading, unknown_key) in [
         ("Unknown configuration keys", true),
@@ -222,7 +230,7 @@ fn no_mistakes_config_examples_execute_unknown_key_and_missing_root_independentl
 #[test]
 fn no_mistakes_config_documented_line_suppression_targets_the_real_entry() {
     let rule = "no-mistakes-config";
-    let page = docs_rule_snippets::load_page(&repo_root(), rule);
+    let page = load_page(rule);
     let section = docs_rule_snippets::heading_section(&page.body, "Suppression");
     let fences = docs_rule_snippets::fences(&section);
     let runs = docs_rule_snippets::snippet_runs(&fences);
@@ -254,7 +262,7 @@ fn no_mistakes_config_documented_line_suppression_targets_the_real_entry() {
 #[test]
 fn playwright_locator_documented_fix_targets_the_counterexample_element() {
     let rule = "playwright-prefer-test-id-locators";
-    let page = docs_rule_snippets::load_page(&repo_root(), rule);
+    let page = load_page(rule);
     let fixes = regex::Regex::new(r#"page\.getByTestId\("([^"]+)"\)"#).unwrap();
     let fix = fixes.captures(&page.body).expect("documented literal fix");
     let config = docs_rule_snippets::rule_config_yaml(&page.body, rule);
@@ -418,49 +426,6 @@ fn text_at_prefixed_paths_are_path_listings() {
 }
 
 #[test]
-fn composite_action_doc_snippets_materialize_under_github_actions() {
-    for rule in [
-        "github-actions-download-integrity",
-        "github-actions-script-expressions",
-    ] {
-        let page = docs_rule_snippets::load_page(&repo_root(), rule);
-        let valid = docs_rule_snippets::heading_section(&page.body, "Valid example");
-        let composite = docs_rule_snippets::fences(&valid)
-            .into_iter()
-            .find(|(lang, code)| lang == "yaml" && code.contains("using: composite"))
-            .unwrap_or_else(|| panic!("{rule}: composite valid example required"));
-        let config = docs_rule_snippets::rule_config_yaml(&page.body, rule);
-        let fixture = docs_rule_snippets::materialize_snippet(&config, &[composite]);
-        let action = fixture.path().join(".github/actions/example/action.yml");
-        assert!(action.exists(), "{rule}: composite action missing");
-        assert!(!fixture.path().join("config.yml").exists(), "{rule}");
-        let findings = docs_rule_snippets::run_rule(fixture.path(), rule).unwrap();
-        assert!(findings.is_empty(), "{rule}: {findings:?}");
-    }
-}
-
-#[test]
-fn composite_action_yaml_is_not_wrapped_as_a_workflow() {
-    let fixture = docs_rule_snippets::materialize_snippet(
-        "rules:\n  - rule: github-actions-composite-step-schema\n    scope: repository\n",
-        &[(
-            "yaml".into(),
-            "# actions/timeout/action.yml\nname: Timeout Action\nruns:\n  using: composite\n  steps:\n    - run: echo hello\n      shell: bash\n      timeout-minutes: 5\n"
-                .into(),
-        )],
-    );
-    let body = std::fs::read_to_string(fixture.path().join("actions/timeout/action.yml")).unwrap();
-    assert!(
-        body.contains("using: composite"),
-        "composite metadata must stay an action file: {body}"
-    );
-    assert!(
-        !body.contains("jobs:"),
-        "timeout-minutes on a composite step must not wrap the file as a workflow: {body}"
-    );
-}
-
-#[test]
 fn heading_sections_and_fences_share_delimiter_and_title_boundaries() {
     // Fake headings and malformed closers must remain inside their saved fence.
     let body = read(&repo_root().join("fixtures/docs-coverage/fence-sections/page.md"));
@@ -483,7 +448,7 @@ fn heading_sections_and_fences_share_delimiter_and_title_boundaries() {
 #[test]
 fn conflict_ordering_examples_keep_sql_scope_before_intentional_exclusions() {
     let rule = "postgres-conflict-ordering";
-    let page = docs_rule_snippets::load_page(&repo_root(), rule);
+    let page = load_page(rule);
     let config = docs_rule_snippets::rule_config_yaml(&page.body, rule);
     let config: serde_yaml::Value = serde_yaml::from_str(&config).unwrap();
     let options = &config["rules"][0]["options"];

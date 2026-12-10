@@ -289,7 +289,8 @@ fn reviewed_caveats_stay_explicit() {
 fn generated_and_trigger_write_counterexamples_execute_independently() {
     use crate::docs_rule_snippet_execution::docs_rule_snippets as snippets;
 
-    let page = snippets::load_page(&super::repo_root(), "postgres-no-generated-column-writes");
+    let pages = snippets::RulePages::load(&super::repo_root());
+    let page = snippets::load_page(&pages, "postgres-no-generated-column-writes");
     let counter = snippets::counterexample_section(&page.body);
     let runs = snippets::snippet_runs(&snippets::fences(&counter));
     // A generated-column finding must not cover for a missing trigger-column finding.

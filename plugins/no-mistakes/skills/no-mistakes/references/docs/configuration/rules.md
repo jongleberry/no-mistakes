@@ -227,7 +227,7 @@ invalid alias remains a configuration error even when the canonical key is
 valid. Legacy PostgreSQL applications that historically ignored this
 `unanalyzableSql` payload continue to ignore it for compatibility.
 
-[`postgres-lock-inventory`](../../rules/postgres-lock-inventory.md#options) uses
+[`postgres-lock-inventory`](../../rules/postgres-lock-inventory.md#options-and-defaults) uses
 one analysis mode and by default (`baselineUnanalyzed: false`) reports every
 incomplete SQL input; when `baselineUnanalyzed: true` is configured, it keys
 unresolved allowances by a stable fingerprint plus duplicate ordinal and reports

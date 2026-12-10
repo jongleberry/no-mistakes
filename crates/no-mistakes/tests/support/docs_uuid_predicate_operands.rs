@@ -3,7 +3,8 @@ use super::{docs_rule_snippets, repo_root};
 #[test]
 fn uuid_predicate_docs_execute_aggregate_values_and_every_transformed_operand() {
     let rule = "postgres-no-transformed-uuid-predicates";
-    let page = docs_rule_snippets::load_page(&repo_root(), rule);
+    let pages = docs_rule_snippets::RulePages::load(&repo_root());
+    let page = docs_rule_snippets::load_page(&pages, rule);
     let config = docs_rule_snippets::rule_config_yaml(&page.body, rule);
     for (heading, expected) in [("Valid example", 0), ("Counterexample", 11)] {
         let section = docs_rule_snippets::heading_section(&page.body, heading);

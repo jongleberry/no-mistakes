@@ -69,20 +69,38 @@ pub(super) fn is_import_meta_glob(site: &ResolvedCallSite) -> bool {
 pub(super) fn uses_glob_cwd(site: &ResolvedCallSite) -> bool {
     !site.has_unknown_target()
         && !site.targets().is_empty()
-        && site.targets().all(|candidate| match candidate.target {
-            KnownCallTargetRef::ModuleExport {
-                specifier,
-                export_path,
-                ..
-            } => {
-                let module = specifier.strip_prefix("node:").unwrap_or(specifier);
-                let path = export_path.strip_prefix("default.").unwrap_or(export_path);
-                let path = path.strip_prefix("promises.").unwrap_or(path);
-                GLOB_MODULES.contains(&module)
-                    || FS_MODULES.contains(&module) && matches!(path, "glob" | "globSync")
-            }
-            _ => false,
-        })
+        && site
+            .targets()
+            .all(|candidate| glob_target(candidate.target))
+}
+
+pub(super) fn is_glob(site: &ResolvedCallSite) -> bool {
+    is_import_meta_glob(site)
+        || site
+            .targets()
+            .any(|candidate| glob_target(candidate.target))
+}
+
+fn glob_target(target: KnownCallTargetRef<'_>) -> bool {
+    let KnownCallTargetRef::ModuleExport {
+        specifier,
+        export_path,
+        ..
+    } = target
+    else {
+        return false;
+    };
+    let module = specifier.strip_prefix("node:").unwrap_or(specifier);
+    let path = export_path.strip_prefix("default.").unwrap_or(export_path);
+    let path = path.strip_prefix("promises.").unwrap_or(path);
+    GLOB_MODULES.contains(&module)
+        || FS_MODULES.contains(&module) && matches!(path, "glob" | "globSync")
+}
+
+pub(super) fn simple_glob_pattern(pattern: &str) -> bool {
+    !pattern.starts_with('!')
+        && !pattern.contains(['\\', '{', '}', '(', ')', '[', ']'])
+        && !pattern.split('/').any(|part| part == "..")
 }
 
 /// A mocked method name that enumerates, so forwarding it is a pass-through.

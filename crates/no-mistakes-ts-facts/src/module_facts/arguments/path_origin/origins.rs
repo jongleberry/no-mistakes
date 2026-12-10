@@ -11,6 +11,8 @@ impl PathOrigin {
             anchor: PathAnchor::Unknown,
             segments: Vec::new(),
             dynamic: true,
+            ambiguous_segments: false,
+            parameter_parent: false,
             env: None,
             env_diagnostic: None,
             captured_getter: None,
@@ -36,6 +38,8 @@ impl PathOrigin {
             anchor,
             segments: Vec::new(),
             dynamic: false,
+            ambiguous_segments: false,
+            parameter_parent: false,
             env: None,
             env_diagnostic: None,
             captured_getter: None,
@@ -66,6 +70,8 @@ impl PathOrigin {
             },
             segments: Vec::new(),
             dynamic: false,
+            ambiguous_segments: false,
+            parameter_parent: false,
             env: None,
             env_diagnostic: None,
             captured_getter: None,
@@ -80,11 +86,11 @@ impl PathOrigin {
             alternatives: Vec::new(),
             param_default: None,
         };
-        origin.extend(
-            text.split(['/', '\\'])
-                .filter(|part| !part.is_empty() && *part != ".")
-                .take(32),
-        );
+        let mut parts = text
+            .split(['/', '\\'])
+            .filter(|part| !part.is_empty() && *part != ".");
+        origin.extend(parts.by_ref().take(32));
+        origin.ambiguous_segments = text.contains('\\') || parts.next().is_some();
         origin
     }
 
@@ -96,15 +102,19 @@ impl PathOrigin {
         self
     }
 
-    pub(super) fn parent(mut self) -> Self {
+    pub(super) fn parent(mut self, native_dirname: bool) -> Self {
         if !self.alternatives.is_empty() {
             return Self::alternatives(
                 self.atoms()
                     .iter()
-                    .map(|atom| atom.clone().parent())
+                    .map(|atom| atom.clone().parent(native_dirname))
                     .collect(),
             );
         }
+        self.parameter_parent = native_dirname
+            && self.value_kind == PathValueKind::Unknown
+            && self.param.is_some()
+            && self.segments.is_empty();
         if self.segments.last().is_some_and(|last| last != "..") {
             self.segments.pop();
         } else if self.anchor == PathAnchor::Temp
@@ -149,6 +159,8 @@ impl PathOrigin {
     }
 
     fn append_single(mut self, tail: Self) -> Self {
+        self.parameter_parent = false;
+        self.ambiguous_segments |= tail.ambiguous_segments;
         if (self.getter.is_some()
             || self.environment().is_some()
             || self.anchor == PathAnchor::Temp)

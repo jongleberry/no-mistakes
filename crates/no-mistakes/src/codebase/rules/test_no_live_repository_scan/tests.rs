@@ -13,6 +13,8 @@ fn origin(anchor: PathAnchor, segments: &[&str]) -> PathOrigin {
         captured_getter: None,
         getter: None,
         root_tails: Vec::new(),
+        ambiguous_segments: false,
+        parameter_parent: false,
         captured_env: None,
         param: None,
         param_member: None,

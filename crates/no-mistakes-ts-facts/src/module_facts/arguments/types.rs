@@ -6,7 +6,6 @@ use crate::fx::FxHashMap;
 pub use array_guard::ArrayGuard;
 pub use path_default::PathDefault;
 use serde_json::Value;
-
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArgumentValue {
     Scalar(Value),
@@ -14,7 +13,6 @@ pub enum ArgumentValue {
     Object(FxHashMap<String, ArgumentValue>),
     Unknown,
 }
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArgumentValues {
     pub values: Vec<ArgumentValue>,
@@ -23,7 +21,6 @@ pub struct ArgumentValues {
     /// imported binding. `None` for every other call.
     pub path: Option<PathOrigin>,
 }
-
 /// The base a path expression is resolved against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PathAnchor {
@@ -41,7 +38,6 @@ pub enum PathAnchor {
     /// A parameter, mutable binding, or any expression this pass cannot follow.
     Unknown,
 }
-
 /// Static provenance of a path-valued expression; it never evaluates code.
 #[derive(Debug, Clone)]
 pub struct PathOrigin {
@@ -54,6 +50,10 @@ pub struct PathOrigin {
     pub segments: Vec<String>,
     /// True when a component after the anchor is not a literal.
     pub dynamic: bool,
+    /// Component projection lost information or depends on the path separator.
+    pub ambiguous_segments: bool,
+    /// Native dirname of a caller-supplied parameter whose parent is still unknown.
+    pub parameter_parent: bool,
     /// The `process.env` variable the leading component reads, if any.
     pub env: Option<String>,
     pub env_diagnostic: Option<Box<super::EnvDiagnostic>>,

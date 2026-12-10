@@ -22,6 +22,8 @@ fn parameter_origin(owner: u32) -> PathOrigin {
         captured_getter: None,
         getter: None,
         root_tails: Vec::new(),
+        ambiguous_segments: false,
+        parameter_parent: false,
         captured_env: None,
         param: Some(0),
         param_member: None,

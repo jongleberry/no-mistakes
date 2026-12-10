@@ -58,8 +58,8 @@ impl Owners<'_> {
                 || origin.anchor == PathAnchor::Temp);
         if climbs {
             if let Some(index) = origin.param.filter(|_| origin.environment().is_none()) {
-                if origin.root_tails.is_empty()
-                    && origin.segments.iter().all(|part| part == "..")
+                if origin.parameter_parent
+                    && origin.root_tails.is_empty()
                     && self
                         .param_cause(index, origin, site, facts, fixture_dirs)
                         .is_ok()

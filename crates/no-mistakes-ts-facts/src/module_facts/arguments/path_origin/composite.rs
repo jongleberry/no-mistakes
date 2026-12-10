@@ -110,15 +110,9 @@ impl<'a> Projector<'a, '_> {
                     PathValueKind::Scalar
                 };
                 if name == "dirname" {
-                    let parameter_value = origin.value_kind == PathValueKind::Unknown;
-                    let mut parent = origin.parent().with_value_kind(kind);
-                    if parent.param.is_some()
-                        && parent.segments.first().is_some_and(|part| part == "..")
-                        && !(parameter_value && self.imported_dirname(callee))
-                    {
-                        parent.root_tails.push(PathOrigin::unknown());
-                    }
-                    parent
+                    origin
+                        .parent(self.imported_dirname(callee))
+                        .with_value_kind(kind)
                 } else {
                     origin.with_value_kind(kind)
                 }

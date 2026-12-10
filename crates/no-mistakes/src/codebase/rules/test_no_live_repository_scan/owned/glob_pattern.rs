@@ -3,7 +3,9 @@ use super::super::super::parameters::argument_path;
 use super::super::super::{path_provenance, Owners};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::rules::call_policy::call_argument_values;
-use crate::codebase::rules::test_no_live_repository_scan::enumerators::uses_glob_cwd;
+use crate::codebase::rules::test_no_live_repository_scan::enumerators::{
+    simple_glob_pattern, uses_glob_cwd,
+};
 use crate::codebase::ts_source::module_facts::arguments::{
     ArgumentValue, PathAnchor, PathOrigin, PathValueKind,
 };
@@ -72,7 +74,5 @@ fn plain_parameter(origin: &PathOrigin) -> bool {
 
 // Glob syntax can turn an apparently relative path into an absolute or climbing path.
 fn bounded_glob_pattern(pattern: &str) -> bool {
-    !pattern.starts_with(['/', '!'])
-        && !pattern.contains(['\\', ':', '{', '}', '(', ')'])
-        && !pattern.split('/').any(|part| part == "..")
+    !pattern.starts_with('/') && !pattern.contains(':') && simple_glob_pattern(pattern)
 }

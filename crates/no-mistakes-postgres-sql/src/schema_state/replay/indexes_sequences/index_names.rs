@@ -78,20 +78,42 @@ pub(super) fn mark_uncertain_drop(
     {
         return false;
     }
-    let categories: &[SchemaCoverageCategory] = if cascade {
-        &[
-            SchemaCoverageCategory::Indexes,
-            SchemaCoverageCategory::Constraints,
-        ]
+    let reason = "DROP INDEX may reach a later search-path binding";
+    if cascade {
+        resolve::poison_all_defined(
+            state,
+            &[
+                SchemaCoverageCategory::Indexes,
+                SchemaCoverageCategory::Constraints,
+            ],
+            reason,
+            provenance,
+        );
     } else {
-        &[SchemaCoverageCategory::Indexes]
-    };
-    resolve::poison_all_defined(
-        state,
-        categories,
-        "DROP INDEX may reach a later search-path binding",
-        provenance,
-    );
+        let schemas = resolve::effective_search_path(state);
+        let owners = state
+            .relations
+            .iter()
+            .filter(|((schema, _), relation)| {
+                schemas.contains(schema) && relation.indexes.contains_key(&name.name)
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
+        let affected = super::super::dependencies::possible_partition_descendants(state, owners);
+        for (schema, name) in affected {
+            let table = SqlQualifiedName {
+                schema: Some(schema),
+                name,
+            };
+            resolve::apply_scoped_opaque(
+                state,
+                &table,
+                &[SchemaCoverageCategory::Indexes],
+                reason,
+                provenance,
+            );
+        }
+    }
     true
 }
 

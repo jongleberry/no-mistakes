@@ -485,7 +485,9 @@ mod final_review;
 
 #[test]
 fn opaque_index_facts_drop_can_reach_a_later_binding() {
-    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["final-index-fallback.sql"]);
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture");
+    let loaded = load_sql_files(&fixture, &["final-index-fallback.sql"]);
     let replay = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
     let relation = replay
         .relation("public", "readers")

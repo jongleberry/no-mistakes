@@ -3,6 +3,7 @@ CREATE TABLE staging.readers (id integer);
 CREATE TABLE public.readers (id integer);
 CREATE UNIQUE INDEX readers_id_uidx ON staging.readers (id);
 CREATE UNIQUE INDEX readers_id_uidx ON public.readers (id);
+CREATE TABLE public.entries (id integer PRIMARY KEY);
 SET search_path = staging, public;
 
 DO $$ BEGIN

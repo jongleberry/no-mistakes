@@ -215,6 +215,7 @@ fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let cases = [
         "final-index-drop",
+        "final-index-fallback",
         "final-ordered-create",
         "final-partition-drop",
         "final-search-path-drop",
@@ -232,6 +233,7 @@ fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
     );
     for (case, _, _) in cases {
         let target = match case {
+            "final-index-fallback" => "table:entries",
             "final-search-path-drop" => "table:items",
             "final-view-drop-do" => "table:reader_view",
             "final-view-replacement" => "view:renamed_readers",

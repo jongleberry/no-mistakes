@@ -21,6 +21,14 @@ fn test_no_duplicate_bodies_ratchets_configured_sibling_advisories() {
     assert_eq!(checked["baselineRatchet"]["counts"][kind]["baselined"], 1);
     assert_eq!(checked["baselineRatchet"]["counts"][kind]["stale"], 0);
 
+    let overlapping = root.join("advisory-overlap.yml");
+    let unchanged = check(&root, &overlapping, &["--write-baseline"], 0);
+    assert_eq!(unchanged["baselineRatchet"]["counts"][kind]["baselined"], 1);
+    assert_eq!(
+        std::fs::read_to_string(root.join("baseline.json")).unwrap(),
+        baseline
+    );
+
     let narrowed = root.join("advisory-first.yml");
     let stale = check(&root, &narrowed, &[], 1);
     assert_eq!(stale["baselineRatchet"]["counts"][kind]["stale"], 1);

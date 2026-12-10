@@ -1,6 +1,6 @@
-/*
+const value = 1; /*
   // no-mistakes-disable-next-line test-no-duplicate-bodies: example inside a block comment
-*/ test("first", () => verifyComment());
-test("second", () => verifyComment());
+*/ test("first", () => verifyComment(value));
+test("second", () => verifyComment(value));
 // no-mistakes-disable-next-line test-no-duplicate-bodies: intentional comparison case
-test("intentional", () => verifyComment());
+test("intentional", () => verifyComment(value));

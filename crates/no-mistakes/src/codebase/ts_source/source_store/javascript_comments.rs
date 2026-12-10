@@ -26,14 +26,22 @@ pub(super) fn project(path: &Path, source: &Arc<str>) -> Arc<str> {
                     masked[offset..offset + character.len_utf8()].fill(b'x');
                 }
             }
-            for span in program
-                .comments
-                .iter()
-                .map(|comment| comment.span)
-                .chain(program.hashbang.iter().map(|hashbang| hashbang.span))
-            {
-                let range = span.start as usize..span.end as usize;
+            let mut restore = |start: u32, end: u32| {
+                let range = start as usize..end as usize;
                 masked[range.clone()].copy_from_slice(&original[range]);
+            };
+            if let Some(hashbang) = &program.hashbang {
+                restore(hashbang.span.start, hashbang.span.end);
+            }
+            for comment in &program.comments {
+                if comment.is_line() {
+                    restore(comment.span.start, comment.span.end);
+                } else {
+                    // Keep block framing for file headers and leave example text masked.
+                    let body = comment.content_span();
+                    restore(comment.span.start, body.start);
+                    restore(body.end, comment.span.end);
+                }
             }
             Some(String::from_utf8(masked).expect("comment projection preserves UTF-8"))
         },

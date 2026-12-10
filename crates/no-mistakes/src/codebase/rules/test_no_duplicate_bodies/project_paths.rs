@@ -1,8 +1,9 @@
+use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use no_mistakes_invocation::RepoPath;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 const PREFIX: &str = "@project/";
@@ -14,6 +15,7 @@ struct Project {
     name: String,
     id: String,
     root: PathBuf,
+    applications: Vec<RulePathFilter>,
 }
 
 pub(crate) struct ExternalPath<'a> {
@@ -23,23 +25,36 @@ pub(crate) struct ExternalPath<'a> {
 
 impl ProjectPaths {
     pub(crate) fn new(root: &Path, config: &NoMistakesConfig) -> Self {
-        let names: BTreeSet<_> = config
-            .rule_applications(super::RULE_ID)
-            .into_iter()
-            .flat_map(|rule| &rule.projects)
-            .collect();
-        let mut projects = names
-            .into_iter()
-            .filter_map(|name| {
-                let configured = config.projects.get(name)?.root.as_deref()?;
+        let mut projects = BTreeMap::new();
+        for rule in config.rule_applications(super::RULE_ID) {
+            for name in &rule.projects {
+                let Some(configured) = config.projects.get(name).and_then(|p| p.root.as_deref())
+                else {
+                    continue;
+                };
                 let path = normalize_path(&crate::config::resolve(root, Path::new(configured)));
-                (!path.starts_with(root)).then(|| Project {
-                    name: name.clone(),
-                    id: crate::check_ratchet::fingerprint([name.as_str()]),
-                    root: path,
-                })
-            })
-            .collect::<Vec<_>>();
+                if path.starts_with(root) {
+                    continue;
+                }
+                let mut application = rule.clone();
+                application.projects.retain(|project| project == name);
+                // The producer reports invalid filters through its normal selection path.
+                let Ok(filter) = RulePathFilter::new(root, config, &application) else {
+                    continue;
+                };
+                projects
+                    .entry(name)
+                    .or_insert_with(|| Project {
+                        name: name.clone(),
+                        id: crate::check_ratchet::fingerprint([name.as_str()]),
+                        root: path,
+                        applications: Vec::new(),
+                    })
+                    .applications
+                    .push(filter);
+            }
+        }
+        let mut projects: Vec<_> = projects.into_values().collect();
         projects.sort_by_key(|project| std::cmp::Reverse(project.root.components().count()));
         Self(projects)
     }
@@ -53,7 +68,9 @@ impl ProjectPaths {
     pub(crate) fn external<'a>(&'a self, path: &'a Path) -> Option<ExternalPath<'a>> {
         self.0.iter().find_map(|project| {
             let relative = path.strip_prefix(&project.root).ok()?;
-            Some(ExternalPath { project, relative })
+            project
+                .includes(path)
+                .then_some(ExternalPath { project, relative })
         })
     }
 
@@ -66,7 +83,14 @@ impl ProjectPaths {
         };
         let (id, relative) = external.split_once('/')?;
         let project = self.0.iter().find(|project| project.id == id)?;
-        Some(RepoPath::parse(relative).ok()?.to_os_path(&project.root))
+        let path = RepoPath::parse(relative).ok()?.to_os_path(&project.root);
+        project.includes(&path).then_some(path)
+    }
+}
+
+impl Project {
+    fn includes(&self, path: &Path) -> bool {
+        self.applications.iter().any(|filter| filter.is_match(path))
     }
 }
 

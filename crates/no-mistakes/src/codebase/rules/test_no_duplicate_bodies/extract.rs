@@ -3,7 +3,7 @@ use crate::ast::{js_literal, template_quasi_text, Token, TokenKind};
 use crate::fx::FxHashMap;
 use oxc_ast::{ast::*, AstKind};
 use oxc_ast_visit::Visit;
-use oxc_semantic::Semantic;
+use oxc_semantic::{NodeId, Semantic};
 use oxc_span::{GetSpan, Span};
 use std::{
     hash::{Hash, Hasher},
@@ -38,6 +38,14 @@ pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -
         let Some((registration, callback)) = registration(semantic, call) else {
             continue;
         };
+        if registration != Registration::Test {
+            let suite = (registration == Registration::Suite).then_some(call.span.start);
+            suites.insert(callback.span().start, suite);
+            continue;
+        }
+        let Ok(suite) = enclosing_suite(semantic, node_id, &suites) else {
+            continue;
+        };
         let (body, expression) = match callback {
             Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
                 ArrowFunctionBody::FunctionBody(body) => (Some(body.as_ref()), None),
@@ -46,12 +54,6 @@ pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -
             Expression::FunctionExpression(function) => (function.body.as_deref(), None),
             _ => continue,
         };
-        if registration == Registration::Suite {
-            if let Some(body) = body {
-                suites.insert(body.span.start, call.span.start);
-            }
-            continue;
-        }
         let segments = if let Some(body) = body {
             body.directives
                 .iter()
@@ -76,15 +78,6 @@ pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -
         if segments.is_empty() {
             continue;
         }
-        let suite = semantic
-            .nodes()
-            .ancestor_kinds(node_id)
-            .find_map(|ancestor| {
-                let AstKind::FunctionBody(body) = ancestor else {
-                    return None;
-                };
-                suites.get(&body.span.start).copied()
-            });
         tests.push(TestBody {
             line: newlines.partition_point(|offset| *offset < call.span.start as usize) + 1,
             title: call.arguments.first().and_then(|title| match title {
@@ -101,6 +94,26 @@ pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -
         });
     }
     tests
+}
+
+fn enclosing_suite(
+    semantic: &Semantic<'_>,
+    node: NodeId,
+    suites: &FxHashMap<u32, Option<u32>>,
+) -> Result<Option<u32>, ()> {
+    let mut nearest = None;
+    for ancestor in semantic.nodes().ancestor_kinds(node) {
+        let start = match ancestor {
+            AstKind::ArrowFunctionExpression(callback) => callback.span.start,
+            AstKind::Function(callback) => callback.span.start,
+            _ => continue,
+        };
+        if let Some(suite) = suites.get(&start) {
+            let suite = suite.ok_or(())?;
+            nearest.get_or_insert(suite);
+        }
+    }
+    Ok(nearest)
 }
 
 #[derive(Default)]

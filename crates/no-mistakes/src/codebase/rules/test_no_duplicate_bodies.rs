@@ -25,15 +25,18 @@ fn selected(
     files: &[PathBuf],
     sources: &SourceStore,
 ) -> Result<Vec<PathBuf>> {
-    super::selected_rule_files_matching_with_sources(root, config, rule, files, sources, |path| {
-        if !super::complexity::is_ts_source(path) {
-            return false;
-        }
-        let relative = relative_slash_path(root, path);
-        !rule.include.is_empty()
-            || relative.starts_with("__tests__/")
-            || crate::codebase::ts_source::is_test_file(&relative)
-    })
+    anyhow::ensure!(
+        !rule.include.is_empty(),
+        "{RULE_ID} requires a rule-level include listing the test files to compare"
+    );
+    super::selected_rule_files_matching_with_sources(
+        root,
+        config,
+        rule,
+        files,
+        sources,
+        super::complexity::is_ts_source,
+    )
 }
 
 #[doc(hidden)]

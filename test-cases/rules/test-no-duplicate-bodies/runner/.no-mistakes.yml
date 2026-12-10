@@ -7,4 +7,4 @@ rules:
     scope: repository
   - rule: test-no-duplicate-bodies
     scope: repository
-    include: ["tests/**/*.ts"]
+    include: ["tests/**/*.{test,case}.ts"]

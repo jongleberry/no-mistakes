@@ -1,6 +1,8 @@
 use super::text::diagnostic_line;
 use super::SafeText;
-use no_mistakes::codebase::rules::{RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY};
+use no_mistakes::codebase::rules::{
+    test_no_duplicate_bodies, RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY,
+};
 use std::fmt::{self, Write};
 
 pub(super) struct MarkdownText<'a>(pub(super) &'a str);
@@ -54,7 +56,10 @@ impl fmt::Display for MarkdownCode<'_> {
 }
 
 pub(super) fn print_rule(f: &RuleFinding) {
-    if f.rule == GITHUB_ACTIONS_RUNNER_POLICY {
+    if matches!(
+        f.rule.as_str(),
+        GITHUB_ACTIONS_RUNNER_POLICY | test_no_duplicate_bodies::RULE_ID
+    ) {
         diagnostic_line!(
             "- {}:{} {} {}",
             MarkdownCode(&f.file),

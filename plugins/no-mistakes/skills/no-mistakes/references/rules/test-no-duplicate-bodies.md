@@ -13,9 +13,8 @@ rules:
 
 ## Options and defaults
 
-Use `include` and `exclude` to define the test files to compare. By
-default, an empty `include` selects JavaScript and TypeScript files named
-`*.test.*`, `*.spec.*`, or under `__tests__/` in the selected scope.
+Set the required rule-level `include` to the JavaScript and TypeScript test
+files to compare. Use `exclude` to omit files from the comparison.
 The rule recognizes globals and direct named imports from Vitest, Playwright,
 `@jest/globals`, and `node:test`, plus the default `node:test` import. Indirect callbacks and parameterized
 registrations such as `it.each` are skipped. The rule has no rule-local options.

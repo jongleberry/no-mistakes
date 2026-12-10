@@ -7,6 +7,16 @@ use std::borrow::Cow;
 pub(super) enum Registration {
     Test,
     Suite,
+    RejectedSuite,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Runner {
+    Global,
+    Jest,
+    Node,
+    Playwright,
+    Vitest,
 }
 
 pub(super) fn registration<'a>(
@@ -19,27 +29,50 @@ pub(super) fn registration<'a>(
         callee => (callee, false),
     };
     let (binding, describe) = registration_binding(callee, curried)?;
-    let (name, optional_name) = binding_name(semantic, binding)?;
+    let (name, runner) = binding_name(semantic, binding)?;
     let kind = match (name.as_ref(), describe, curried) {
         ("test" | "it", false, false) => Registration::Test,
         ("test", true, _) | ("describe", false, _) => Registration::Suite,
+        ("suite", false, false) if runner == Runner::Node => Registration::Suite,
         _ => return None,
     };
-    let callback = match call.arguments.as_slice() {
-        [callback] if optional_name || kind == Registration::Suite => callback,
-        [_, callback] => callback,
-        [_, second, last] => {
-            // Vitest and Jest accept a timeout after the callback. Playwright
-            // and Vitest also accept options before the callback.
-            if inline_callback(second).is_some() {
-                second
-            } else {
-                last
-            }
+    let args = call.arguments.as_slice();
+    if let Some(callback) = registered_callback(runner, &kind, args) {
+        return Some((kind, callback));
+    }
+    if kind == Registration::Suite {
+        return args.iter().find_map(inline_callback).map(|callback| (Registration::RejectedSuite, callback));
+    }
+    None
+}
+
+fn registered_callback<'a>(
+    runner: Runner,
+    kind: &Registration,
+    args: &'a [Argument<'a>],
+) -> Option<&'a Expression<'a>> {
+    match args {
+        [callback] if runner == Runner::Node || (runner == Runner::Playwright && *kind == Registration::Suite) => {
+            inline_callback(callback)
         }
-        _ => return None,
-    };
-    Some((kind, inline_callback(callback)?))
+        [_, callback] => inline_callback(callback),
+        [_, second, last] => match runner {
+            Runner::Node | Runner::Playwright => inline_callback(last),
+            Runner::Vitest | Runner::Global => inline_callback(last).or_else(|| callback_with_timeout(second, last)),
+            Runner::Jest => callback_with_timeout(second, last),
+        },
+        _ => None,
+    }
+}
+
+fn callback_with_timeout<'a>(
+    callback: &'a Argument<'a>,
+    timeout: &'a Argument<'a>,
+) -> Option<&'a Expression<'a>> {
+    if matches!(timeout.as_expression()?.get_inner_expression(), Expression::ObjectExpression(_)) {
+        return None;
+    }
+    inline_callback(callback)
 }
 
 fn inline_callback<'a>(arg: &'a Argument<'a>) -> Option<&'a Expression<'a>> {
@@ -74,13 +107,13 @@ fn registration_binding<'a>(
 fn binding_name<'a>(
     semantic: &Semantic<'a>,
     identifier: &'a IdentifierReference<'a>,
-) -> Option<(Cow<'a, str>, bool)> {
+) -> Option<(Cow<'a, str>, Runner)> {
     let scope = semantic.scoping();
     let Some(symbol) = scope
         .get_reference(identifier.reference_id.get()?)
         .symbol_id()
     else {
-        return Some((identifier.name.as_str().into(), false));
+        return Some((identifier.name.as_str().into(), Runner::Global));
     };
     let nodes = semantic.nodes();
     let declaration = scope.symbol_declaration(symbol);
@@ -90,18 +123,18 @@ fn binding_name<'a>(
     if import.import_kind.is_type() {
         return None;
     }
-    let source = js_literal(&import.source);
+    let runner = match js_literal(&import.source).as_ref() {
+        "vitest" => Runner::Vitest,
+        "@jest/globals" => Runner::Jest,
+        "@playwright/test" => Runner::Playwright,
+        "node:test" => Runner::Node,
+        _ => return None,
+    };
     match nodes.kind(declaration) {
-        AstKind::ImportSpecifier(specifier)
-            if !specifier.import_kind.is_type()
-                && matches!(
-                    source.as_ref(),
-                    "vitest" | "@jest/globals" | "@playwright/test" | "node:test"
-                ) =>
-        {
-            Some((module_export_name(&specifier.imported), source == "node:test"))
+        AstKind::ImportSpecifier(specifier) if !specifier.import_kind.is_type() => {
+            Some((module_export_name(&specifier.imported), runner))
         }
-        AstKind::ImportDefaultSpecifier(_) if source == "node:test" => Some(("test".into(), true)),
+        AstKind::ImportDefaultSpecifier(_) if runner == Runner::Node => Some(("test".into(), runner)),
         _ => None,
     }
 }

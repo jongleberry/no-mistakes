@@ -93,7 +93,8 @@ fn test_no_duplicate_bodies_reuses_runner_helpers_and_matches_callback_forms() {
     );
     let report = &reports["runner"]["report"];
     assert!(report["incomplete"].is_null(), "{report}");
-    assert_eq!(report["rules"].as_array().unwrap().len(), 2, "{report}");
+    assert!(report["incomplete"].is_null(), "{report}");
+    assert_eq!(report["rules"].as_array().unwrap().len(), 4, "{report}");
 }
 
 #[test]
@@ -107,13 +108,19 @@ fn test_no_duplicate_bodies_standalone_and_partial_sources() {
         ".no-mistakes.yml",
     );
     let files = ["first.test.ts", "second.test.ts", "control.ts"].map(|file| root.join(file));
-    let mut config = load_v2_config(&root, None).unwrap();
-    config.rules[0].include.clear();
+    let config = load_v2_config(&root, None).unwrap();
     let findings = test_no_duplicate_bodies::check_with_files(&root, &config, &files).unwrap();
     assert_eq!(findings.len(), 3, "{findings:?}");
     assert!(findings
         .iter()
         .all(|finding| !finding.message.contains("control.ts")));
+
+    let config = load_v2_config(&root, Some(&root.join("without-include.yml"))).unwrap();
+    let error = test_no_duplicate_bodies::check_with_files(&root, &config, &files).unwrap_err();
+    assert!(
+        error.to_string().contains("requires a rule-level include"),
+        "{error:#}"
+    );
 
     let partial = c(
         "partial",
@@ -134,6 +141,32 @@ fn test_no_duplicate_bodies_standalone_and_partial_sources() {
     assert_eq!(failures.len(), 1, "{report}");
     assert_eq!(failures[0]["consumer"], test_no_duplicate_bodies::RULE_ID);
     assert_eq!(failures[0]["file"], "broken.test.ts");
+}
+
+#[test]
+fn test_no_duplicate_bodies_renders_titles_literally_in_markdown() {
+    let (_, root, config) = c(
+        "runner",
+        "test-no-duplicate-bodies/runner",
+        ".no-mistakes.yml",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--format", "md", "--root"])
+        .arg(root)
+        .arg("--config")
+        .arg(config)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let markdown = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        markdown.contains(r"\[open\]\(https\://example\.com\)"),
+        "{markdown}"
+    );
+    assert!(
+        markdown.contains(r"\!\[status\]\(https\://example\.com/status\.png\)"),
+        "{markdown}"
+    );
 }
 
 #[test]

@@ -24,6 +24,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Identical test bodies: \"reads published books\" at tests/catalog.test.ts:3, \"reads books from the public list\" at tests/catalog.test.ts:6, \"reads books with the Node runner\" at tests/node.test.ts:3, tests/node.test.ts:7. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "it(\"reads published books\", () => {"
+        },
+        {
+          "file": "tests/scoped.case.ts",
+          "line": 15,
+          "message": "Strict-prefix test bodies in one describe: \"opens the concise catalog\" at tests/scoped.case.ts:15, \"opens and pages the concise catalog\" at tests/scoped.case.ts:18. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it(\"opens the concise catalog\", () => {"
+        },
+        {
+          "file": "tests/scoped.case.ts",
+          "line": 5,
+          "message": "Strict-prefix test bodies in one describe: \"[open](https://example.com)\" at tests/scoped.case.ts:5, \"![status](https://example.com/status.png)\" at tests/scoped.case.ts:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"[open](https://example.com)\", () => {"
         }
       ],
       "suppressed": [

@@ -13,7 +13,12 @@ behaviors even when both tests run the same code.
 The rule compares inline `it` and `test` callback bodies within and across
 files. It ignores titles, comments, formatting whitespace, and optional
 statement-ending semicolons. It also compares siblings in the same `describe`
-or `test.describe` for strict prefixes of complete statements. Each finding lists the tests and their source locations.
+or `test.describe`, including Node’s `suite` alias, for strict prefixes of complete statements. Each finding lists the tests and their source locations.
+
+## Configuration
+
+Set a rule-level `include` to the JavaScript and TypeScript test files you
+want to compare. Use `exclude` to omit individual files or directories.
 
 ## Counterexample
 

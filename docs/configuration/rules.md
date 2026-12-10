@@ -969,6 +969,13 @@ one named import). Optional
 attributes use the shared `options.unanalyzable` policy (`report` by default,
 with `advise` and `ignore` available).
 
+### Duplicate test bodies
+
+[`test-no-duplicate-bodies`](../rules/test-no-duplicate-bodies.md) compares
+identical test bodies across files and strict statement prefixes within a
+suite. Set the required rule-level `include` to your test file globs. Use
+`exclude` to omit files from the comparison.
+
 ### Vitest discovery exclusions
 
 [`vitest-default-excludes`](../rules/vitest-default-excludes.md) checks literal

@@ -70,7 +70,7 @@ fn runner_config_helpers_share_tokens_with_duplicate_test_bodies() {
         let (active, active_counts) = report(".no-mistakes.yml");
         let (baseline, baseline_counts) = report("without-duplicate-rule.yml");
         assert!(active["incomplete"].is_null(), "{active}");
-        assert_eq!(active["rules"].as_array().unwrap().len(), 2, "{active}");
+        assert_eq!(active["rules"].as_array().unwrap().len(), 4, "{active}");
         assert!(
             baseline["rules"].as_array().unwrap().is_empty(),
             "{baseline}"

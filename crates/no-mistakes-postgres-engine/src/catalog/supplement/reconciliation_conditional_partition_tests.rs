@@ -145,3 +145,17 @@ fn reused_unreplayed_partition_parent_name_cannot_prove_leaf_absence() {
     assert!(projection.table("catalog_archive").is_some());
     assert!(shape.table("catalog_archive").is_some());
 }
+
+#[test]
+fn conditional_partition_attachment_to_unreplayed_child_withholds_parent_topology() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "conditional-attach-unreplayed-child.sql";
+    let sql = std::fs::read_to_string(root.join(name)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let parent = state.relation("public", "archive_events").unwrap();
+    assert!(parent.coverage.columns.is_proven());
+    assert!(!parent.coverage.partitions.is_proven());
+    let isolated = state.relation("public", "isolated_events").unwrap();
+    assert!(isolated.coverage.partitions.is_proven());
+}

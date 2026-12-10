@@ -242,3 +242,70 @@ fn server_cascades_remove_only_replacements_bound_to_the_dropped_servers() {
         );
     }
 }
+
+#[test]
+fn detached_replacements_survive_a_former_parent_drop() {
+    let [setup, old, new] = wrapper_migrations();
+    let replace = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-dropped-foreign-partition.sql"
+    )));
+    let definite = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/detach-replacement-and-drop-parent.sql"
+    ));
+    let conditional = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/conditionally-detach-replacement-and-drop-parent.sql"
+    ));
+    for sql in [definite, conditional] {
+        let detach = extract_migration_facts(sql);
+        let state = SchemaState::from_named_files(&[
+            ("01.sql", &setup),
+            ("02.sql", &old),
+            ("03.sql", &replace),
+            ("04.sql", &new),
+            ("05.sql", &replace),
+            ("06.sql", &detach),
+        ]);
+        let archive = state.relation("public", "events_archive").unwrap();
+        assert!(archive.possible_replacement_parents.is_empty());
+        assert!(!state
+            .dropped_tables
+            .contains_key(&("public".into(), "events_archive".into())));
+    }
+}
+
+#[test]
+fn surviving_replacement_withholds_proof_for_dependencies_on_the_original() {
+    let [setup, old, new] = wrapper_migrations();
+    let replace = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-dropped-foreign-partition.sql"
+    )));
+    let dependencies = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replacement-expression-dependencies.sql"
+    )));
+    let state = SchemaState::from_named_files(&[
+        ("01.sql", &setup),
+        ("02.sql", &old),
+        ("03.sql", &replace),
+        ("04.sql", &dependencies),
+        ("05.sql", &new),
+    ]);
+    let settings = state.relation("public", "archive_settings").unwrap();
+    assert!(!settings.coverage.columns.is_proven());
+    assert!(!settings.coverage.triggers.is_proven());
+    let observed = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replacement-expression-catalog.json"
+    ))).unwrap();
+    let supplement =
+        crate::catalog::supplement::supplement_from_value(&state, Some("public"), observed)
+            .unwrap();
+    assert!(supplement
+        .conflicts
+        .iter()
+        .all(|item| item.relation != "public.archive_settings"));
+}

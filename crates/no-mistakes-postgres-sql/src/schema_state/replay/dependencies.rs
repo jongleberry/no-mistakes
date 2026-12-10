@@ -3,6 +3,8 @@ use crate::schema_state::{
 };
 
 pub(super) mod expressions;
+mod possible_relations;
+pub(super) use possible_relations::invalidate as invalidate_possible_relation_dependencies;
 
 pub(super) fn invalidate_referencing_constraints(
     state: &mut SchemaState,

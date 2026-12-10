@@ -105,3 +105,41 @@ fn retain_orphaned_not_null(state: &mut SchemaState, child: &RelationKey, parent
         }
     }
 }
+
+/// Updates the alternative edges and reports whether the primary edge also matches.
+pub(super) fn detach_replacements(
+    state: &mut SchemaState,
+    key: &RelationKey,
+    parent: &RelationKey,
+    conditional: bool,
+) -> bool {
+    let relation = state
+        .relations
+        .get_mut(key)
+        .expect("existing partition target");
+    if conditional {
+        let detached: Vec<_> = relation
+            .possible_replacements
+            .iter()
+            .filter(|replacement| replacement.partition_of.as_ref() == Some(parent))
+            .cloned()
+            .map(|mut replacement| {
+                replacement.partition_of = None;
+                replacement
+            })
+            .collect();
+        for replacement in detached {
+            if !relation.possible_replacements.contains(&replacement) {
+                relation.possible_replacements.push(replacement);
+            }
+        }
+    } else {
+        for replacement in &mut relation.possible_replacements {
+            if replacement.partition_of.as_ref() == Some(parent) {
+                replacement.partition_of = None;
+            }
+        }
+        relation.refresh_replacement_parents();
+    }
+    relation.partition_of.as_ref() == Some(parent)
+}

@@ -145,7 +145,7 @@ pub(super) fn detach(
         );
         return;
     };
-    if state.relations[&key].partition_of.as_ref() != Some(&parent) {
+    if !inheritance::detach_replacements(state, &key, &parent, conditional) {
         return;
     }
     index_attach::retain_incomplete_parent_coverage(

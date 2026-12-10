@@ -98,6 +98,11 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
             .chain(indexes)
             .collect();
         auxiliary::cascade_relation_dependents(state, &roots, provenance);
+        dependencies::invalidate_possible_relation_dependencies(
+            state,
+            possible_replacements,
+            provenance,
+        );
         let possible: Vec<_> = possible_replacements.iter().cloned().collect();
         auxiliary::invalidate_possible_relation_removals(
             state,

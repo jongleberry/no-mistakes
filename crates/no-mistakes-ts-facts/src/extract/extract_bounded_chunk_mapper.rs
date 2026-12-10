@@ -1,7 +1,7 @@
-fn mapper_value<'a>(
+fn mapper_value(
     mapper: &Expression<'_>,
     spans: &FxHashMap<u32, u32>,
-    tracked: &FxHashMap<&'a str, ChunkBinding<'a>>,
+    tracked: &FxHashMap<&str, ChunkBinding>,
 ) -> Option<ChunkValue> {
     let params = match mapper {
         Expression::ArrowFunctionExpression(function) => &function.params,
@@ -50,7 +50,7 @@ fn binding_offset(spans: &FxHashMap<u32, u32>, identifier: u32) -> u32 {
 struct MapperReads<'a, 'c> {
     spans: &'c FxHashMap<u32, u32>,
     bindings: FxHashSet<u32>,
-    tracked: &'c FxHashMap<&'a str, ChunkBinding<'a>>,
+    tracked: &'c FxHashMap<&'a str, ChunkBinding>,
     parameter: bool,
     captures: bool,
 }

@@ -4,15 +4,12 @@ impl<'a> ChunkCalls<'_, 'a> {
             return;
         };
         let name = identifier.name.as_str();
-        if self.guards.shadowed_bindings.contains(name) {
-            return;
-        }
         let value = self.argument(init);
         if value == ChunkValue::Independent {
             return;
         }
         let mut tracked = self.alias_binding(init).cloned().unwrap_or(ChunkBinding {
-            origin: name,
+            origin: identifier.span.start,
             declaration: identifier.span.start,
             aliases: FxHashSet::default(),
             contained: FxHashSet::default(),
@@ -40,7 +37,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         self.values.insert(name, tracked);
     }
 
-    fn alias_binding(&self, expression: &Expression<'_>) -> Option<&ChunkBinding<'a>> {
+    fn alias_binding(&self, expression: &Expression<'_>) -> Option<&ChunkBinding> {
         let Expression::Identifier(id) = crate::syntax_helpers::unwrap_ts_wrappers(expression) else {
             return None;
         };
@@ -91,9 +88,10 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
         let mut hidden = Vec::new();
         for statement in &block.body {
             if let Statement::VariableDeclaration(decl) = statement {
+                let function_scoped = decl.kind == VariableDeclarationKind::Var;
                 for binding in &decl.declarations {
                     self.visit_variable_declarator(binding);
-                    if decl.kind != VariableDeclarationKind::Var {
+                    if !function_scoped {
                         for identifier in binding.id.get_binding_identifiers() {
                             let name = identifier.name.as_str();
                             hidden.push((name, self.values.remove(name), self.mutable_items.remove(name)));
@@ -104,7 +102,7 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
                     } else if decl.kind == VariableDeclarationKind::Const {
                         self.remember_binding(binding);
                     } else {
-                        self.remember_mutable_item(binding);
+                        self.remember_mutable_item(binding, function_scoped, block.span.start);
                     }
                 }
                 continue;

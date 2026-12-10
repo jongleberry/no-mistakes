@@ -35,11 +35,11 @@ impl ImportCollector {
         }
         let mut calls = ChunkCalls {
             collector: self,
-            guards: &guards,
             written_roots,
             counter,
             array,
             step,
+            body_start: statement.body.span().start,
             values: FxHashMap::default(),
             mutable_items: FxHashMap::default(),
             invalidated: FxHashSet::default(),

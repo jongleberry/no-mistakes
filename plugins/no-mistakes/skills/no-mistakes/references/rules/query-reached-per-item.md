@@ -284,6 +284,8 @@ also counts. A batch length can accompany the batch. Calls that take a single
 element such as `chunk[0]` or `ids[i]` still report, including when the element
 comes from a later assignment to a local variable. A definite scalar-literal
 replacement in the variable's declaring block clears that earlier dependency.
+A `var` redeclaration with a scalar initializer directly in the loop body
+also clears it.
 An object replacement can acquire an item again through a property write, so
 the rule keeps the dependency. Queries inside a mapper or an enclosing
 open-ended per-item loop also report. A local batch loses its proof

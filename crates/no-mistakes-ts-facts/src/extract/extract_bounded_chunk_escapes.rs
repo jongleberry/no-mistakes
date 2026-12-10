@@ -1,5 +1,5 @@
-impl<'a> ChunkCalls<'_, 'a> {
-    fn alternative_alias_origins(&self, expression: &Expression<'_>, origins: &mut FxHashSet<&'a str>) {
+impl ChunkCalls<'_, '_> {
+    fn alternative_alias_origins(&self, expression: &Expression<'_>, origins: &mut FxHashSet<u32>) {
         let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
         if let Some((left, right)) = chunk_alternatives(expression) {
             self.alternative_alias_origins(left, origins);
@@ -13,7 +13,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         &self,
         expression: &Expression<'_>,
         spread: bool,
-        origins: &mut FxHashSet<&'a str>,
+        origins: &mut FxHashSet<u32>,
     ) {
         use oxc_ast::ast::ArrayExpressionElement;
 

@@ -1,14 +1,20 @@
 struct ChunkCalls<'c, 'a> {
     collector: &'c ImportCollector,
-    guards: &'c CursorGuards,
     written_roots: FxHashSet<&'c str>,
     counter: &'a str,
     array: &'a str,
     step: ChunkStep<'a>,
-    values: FxHashMap<&'a str, ChunkBinding<'a>>,
-    mutable_items: FxHashMap<&'a str, u32>,
-    invalidated: FxHashSet<&'a str>,
+    body_start: u32,
+    values: FxHashMap<&'a str, ChunkBinding>,
+    mutable_items: FxHashMap<&'a str, MutableChunkBinding>,
+    invalidated: FxHashSet<u32>,
     offsets: Vec<u32>,
+}
+
+#[derive(Clone, Copy)]
+struct MutableChunkBinding {
+    declaration: u32,
+    function_scoped: bool,
 }
 
 // Higher values take precedence when a call receives multiple arguments.
@@ -21,21 +27,21 @@ enum ChunkValue {
 }
 
 #[derive(Clone)]
-struct ChunkBinding<'a> {
-    origin: &'a str,
+struct ChunkBinding {
+    origin: u32,
     declaration: u32,
-    aliases: FxHashSet<&'a str>,
-    contained: FxHashSet<&'a str>,
+    aliases: FxHashSet<u32>,
+    contained: FxHashSet<u32>,
     value: ChunkValue,
     counter_snapshot: bool,
 }
 
-impl<'a> ChunkBinding<'a> {
-    fn direct_origins(&self) -> impl Iterator<Item = &'a str> + '_ {
+impl ChunkBinding {
+    fn direct_origins(&self) -> impl Iterator<Item = u32> + '_ {
         std::iter::once(self.origin).chain(self.aliases.iter().copied())
     }
 
-    fn retained_origins(&self, spread: bool) -> impl Iterator<Item = &'a str> + '_ {
+    fn retained_origins(&self, spread: bool) -> impl Iterator<Item = u32> + '_ {
         // A shallow copy carries nested references, but cannot escape its source array.
         let retain_origin = !spread || self.value == ChunkValue::PerItem;
         std::iter::once(self.origin).filter(move |_| retain_origin)
@@ -63,7 +69,7 @@ impl ChunkCalls<'_, '_> {
         match expression {
             Expression::Identifier(id) => {
                 if let Some(binding) = self.values.get(id.name.as_str()) {
-                    return if binding.retained_origins(false).any(|origin| self.invalidated.contains(origin))
+                    return if binding.retained_origins(false).any(|origin| self.invalidated.contains(&origin))
                     {
                         ChunkValue::PerItem
                     } else {

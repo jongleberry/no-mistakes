@@ -115,3 +115,64 @@ export async function literalDefault(ids: Ids = [1, 2]) {
     await read(ids.slice(i, i + CAP));
   }
 }
+
+export async function shadowedItemInitializer(ids: number[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const filter = { key: 0 };
+    const key = 0;
+    {
+      const filter = { key: ids[i] };
+      await read(ids.slice(i, i + CAP), filter);
+    }
+    {
+      const { key } = { key: ids[i] };
+      await read(ids.slice(i, i + CAP), key);
+    }
+    await read(ids.slice(i, i + CAP), filter, key);
+  }
+}
+
+export async function shadowedBatchEscape(ids: number[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    {
+      const chunk = ids.slice(i, i + CAP);
+      await read(chunk);
+    }
+    await read(chunk);
+  }
+}
+
+export async function varScalarReset(ids: number[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    {
+      var key = ids[i];
+    }
+    var key;
+    await read(ids.slice(i, i + CAP), key);
+    var key = 0;
+    await read(ids.slice(i, i + CAP), key);
+  }
+}
+
+export async function controlConditionalVarReset(ids: number[], reset: boolean) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    var key = ids[i];
+    if (reset) {
+      var key = 0;
+    }
+    await read(ids.slice(i, i + CAP), key);
+  }
+}
+
+export async function controlConditionalVarAssignment(ids: number[], reset: boolean) {
+  var key: number;
+  for (let i = 0; i < ids.length; i += CAP) {
+    key = ids[i];
+    if (reset) {
+      var key: number;
+      key = 0;
+    }
+    await read(ids.slice(i, i + CAP), key);
+  }
+}

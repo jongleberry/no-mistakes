@@ -1,16 +1,28 @@
 impl<'a> ChunkCalls<'_, 'a> {
-    fn remember_mutable_item(&mut self, binding: &oxc_ast::ast::VariableDeclarator<'a>) {
+    fn remember_mutable_item(
+        &mut self,
+        binding: &oxc_ast::ast::VariableDeclarator<'a>,
+        function_scoped: bool,
+        block_start: u32,
+    ) {
         let Some(identifier) = binding.id.get_binding_identifier() else {
             return;
         };
         let name = identifier.name.as_str();
-        if let Some(init) = &binding.init {
-            self.invalidate_references(init, false);
-        }
-        self.mutable_items.insert(name, identifier.span.start);
-        if binding.init.as_ref().is_some_and(|init| self.argument(init) == ChunkValue::PerItem) {
-            self.mark_mutable_per_item(name, identifier.span.start);
-        }
+        let local = *self.mutable_items.entry(name).or_insert(MutableChunkBinding {
+            declaration: identifier.span.start,
+            function_scoped,
+        });
+        let Some(init) = &binding.init else {
+            return;
+        };
+        self.invalidate_references(init, false);
+        self.record_mutable_item_value(
+            name,
+            local.declaration,
+            init,
+            function_scoped && block_start == self.body_start,
+        );
     }
 
     fn track_mutable_assignment(
@@ -21,18 +33,37 @@ impl<'a> ChunkCalls<'_, 'a> {
         let Some((name, member_write)) = chunk_assignment_root(&assignment.left) else {
             return;
         };
-        let value = self.argument(&assignment.right);
-        let local_declaration = self.mutable_items.get(name).copied();
-        if value == ChunkValue::PerItem {
-            let declaration = local_declaration.unwrap_or(assignment.span.start);
-            self.mark_mutable_per_item(name, declaration);
-        } else if !member_write
-            && value == ChunkValue::Independent
+        let local = self.mutable_items.get(name).copied();
+        let definite_replacement = !member_write
             && assignment.operator == oxc_ast::ast::AssignmentOperator::Assign
-            && local_declaration.zip(statement_block).is_some_and(|(declaration, block)| {
-                block.start <= declaration && declaration < block.end
-            })
-            && scalar_overwrite(&assignment.right)
+            && local.zip(statement_block).is_some_and(|(local, block)| {
+                if local.function_scoped {
+                    block.start == self.body_start
+                } else {
+                    block.start <= local.declaration && local.declaration < block.end
+                }
+            });
+        self.record_mutable_item_value(
+            name,
+            local.map_or(assignment.span.start, |local| local.declaration),
+            &assignment.right,
+            definite_replacement,
+        );
+    }
+
+    fn record_mutable_item_value(
+        &mut self,
+        name: &'a str,
+        declaration: u32,
+        expression: &Expression<'_>,
+        definite_replacement: bool,
+    ) {
+        let value = self.argument(expression);
+        if value == ChunkValue::PerItem {
+            self.mark_mutable_per_item(name, declaration);
+        } else if value == ChunkValue::Independent
+            && definite_replacement
+            && scalar_overwrite(expression)
         {
             // Only a scalar replacement cannot acquire an item through a later property write.
             self.values.remove(name);
@@ -41,7 +72,7 @@ impl<'a> ChunkCalls<'_, 'a> {
 
     fn mark_mutable_per_item(&mut self, name: &'a str, declaration: u32) {
         self.values.insert(name, ChunkBinding {
-            origin: name,
+            origin: declaration,
             declaration,
             aliases: FxHashSet::default(),
             contained: FxHashSet::default(),
@@ -90,19 +121,17 @@ impl<'a> ChunkCalls<'_, 'a> {
         self.retained_origins(init, false, &mut contained);
         for identifier in declaration.id.get_binding_identifiers() {
             let name = identifier.name.as_str();
-            if !self.guards.shadowed_bindings.contains(name) {
-                self.values.insert(
-                    name,
-                    ChunkBinding {
-                        origin: name,
-                        declaration: identifier.span.start,
-                        aliases: FxHashSet::default(),
-                        contained: contained.clone(),
-                        value: ChunkValue::PerItem,
-                        counter_snapshot: false,
-                    },
-                );
-            }
+            self.values.insert(
+                name,
+                ChunkBinding {
+                    origin: identifier.span.start,
+                    declaration: identifier.span.start,
+                    aliases: FxHashSet::default(),
+                    contained: contained.clone(),
+                    value: ChunkValue::PerItem,
+                    counter_snapshot: false,
+                },
+            );
         }
     }
 }

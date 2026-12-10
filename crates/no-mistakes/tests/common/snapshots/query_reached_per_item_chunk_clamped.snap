@@ -305,6 +305,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "final-review-provenance.mts",
           "import": "read",
+          "line": 125,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadowedItemInitializer → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP), filter);",
+          "target": "postgres: shadowedItemInitializer → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 129,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadowedItemInitializer → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP), key);",
+          "target": "postgres: shadowedItemInitializer → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 152,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via varScalarReset → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP), key);",
+          "target": "postgres: varScalarReset → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 164,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlConditionalVarReset → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP), key);",
+          "target": "postgres: controlConditionalVarReset → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 176,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlConditionalVarAssignment → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP), key);",
+          "target": "postgres: controlConditionalVarAssignment → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
           "line": 21,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlPropertyItem → read",
           "rule": "query-reached-per-item",

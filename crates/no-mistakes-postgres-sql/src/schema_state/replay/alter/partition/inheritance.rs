@@ -10,12 +10,14 @@ pub(in crate::schema_state::replay::alter) fn set_inheritance(
     let Some(parent) =
         super::super::super::possible_tables::inheritance_parent(state, &child, parent, inherit)
     else {
-        let relation = state
-            .relations
-            .get_mut(&child)
-            .expect("existing mutation target");
-        relation.coverage.mark_unknown(
-            Cat::Partitions,
+        let target = SqlQualifiedName {
+            schema: Some(child.0),
+            name: child.1,
+        };
+        super::super::super::resolve::apply_scoped_opaque(
+            state,
+            &target,
+            &[Cat::Partitions],
             "inheritance parent cannot be resolved",
             provenance,
         );

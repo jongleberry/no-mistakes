@@ -154,7 +154,7 @@ fn known_constraint(relation: &crate::schema_state::SchemaRelation, name: &str) 
         && relation
             .indexes
             .get(name)
-            .is_none_or(|index| !index.name_uncertain))
+            .is_none_or(|index| !index.constraint_backed || !index.name_uncertain))
         || (relation.coverage.triggers.is_proven()
             && relation
                 .triggers

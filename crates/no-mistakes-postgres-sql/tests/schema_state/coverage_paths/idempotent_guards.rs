@@ -298,3 +298,51 @@ fn postgres_replay_withholds_facts_for_feasible_shadow_bindings() {
         .possible_inheritance_parents()
         .any(|(schema, table)| { schema == "middle" && table == "inheritance_parent" }));
 }
+
+#[test]
+fn postgres_replay_recreates_a_name_freed_by_repeated_drops() {
+    let state = replay_review_fixture("review-drop-and-inherit.sql");
+    assert_eq!(
+        state
+            .relation("app", "items")
+            .unwrap()
+            .primary_key
+            .as_ref()
+            .unwrap()
+            .columns,
+        ["id"]
+    );
+    assert!(!state
+        .relation("archive", "items")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+}
+
+#[test]
+fn postgres_replay_keeps_unresolved_inheritance_gaps_on_the_child() {
+    use no_mistakes_postgres_sql::SchemaCoverageCategory;
+    let state = replay_review_fixture("review-drop-and-inherit.sql");
+    assert!(state.opaque_statements.iter().any(|gap| {
+        gap.categories.contains(&SchemaCoverageCategory::Partitions)
+            && gap
+                .target
+                .as_ref()
+                .is_some_and(|(schema, name)| schema == "public" && name == "child")
+    }));
+    assert!(state
+        .relation("public", "untouched")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn postgres_guards_recognize_a_check_despite_an_uncertain_standalone_index_name() {
+    let state = replay_review_fixture("review-drop-and-inherit.sql");
+    let relation = state.relation("public", "named_check").unwrap();
+    assert!(relation.indexes.contains_key("named_check_id_idx"));
+    assert!(relation.coverage.constraints.is_proven());
+    assert!(relation.unique_constraints.is_empty());
+}

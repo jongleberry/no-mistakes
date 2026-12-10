@@ -60,10 +60,19 @@ pub(super) fn invalidate_shadowed_target(
         .iter()
         .take_while(|schema| *schema != &first.0)
         .all(|schema| !may_have_untracked_binding(state, schema, name));
-    if drops_binding && can_clear_first && !state.relations.contains_key(first) {
-        state.possible_tables.remove(first);
+    let mut range = candidates.into_iter();
+    if can_clear_first && drops_binding {
+        let first = range.next().expect("first candidate was present");
+        if !state.relations.contains_key(&first) {
+            state.possible_tables.remove(&first);
+        } else if let Kind::DropTable { cascade, .. } = event {
+            super::apply_table::drop_resolved_key(state, first, *cascade, provenance);
+        } else {
+            // A retained, possibly absent source still needs rename destination tracking.
+            invalidate_known_target(state, event, first, true, provenance);
+        }
     }
-    for key in candidates {
+    for key in range {
         if state.relations.contains_key(&key) {
             invalidate_known_target(state, event, key, drops_binding, provenance);
         }

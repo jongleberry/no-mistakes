@@ -15,13 +15,16 @@ CREATE FOREIGN TABLE retired_archive PARTITION OF retired
 
 DO $migration$
 BEGIN
-  BEGIN
+  <<perform>> BEGIN
+    NULL;
     DROP SERVER retained CASCADE;
     RAISE EXCEPTION 'rollback nested changes';
   EXCEPTION
     WHEN raise_exception THEN NULL;
-  END;
-  DROP SERVER removed CASCADE;
+  END perform;
+  <<return>> BEGIN
+    DROP SERVER removed CASCADE;
+  END return;
   PERFORM 1 AS exception;
 END
 $migration$;

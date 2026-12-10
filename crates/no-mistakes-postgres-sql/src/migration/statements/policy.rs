@@ -139,6 +139,13 @@ pub(in crate::migration) fn statement_start(
     }
     let mut at = 0;
     while at < code.len() {
+        if procedural
+            && crate::source::plpgsql_opening_label(code[at..].iter().map(|token| &token.token))
+                .is_some()
+        {
+            at += 3;
+            continue;
+        }
         if [
             "CREATE", "ALTER", "DROP", "SET", "SELECT", "PERFORM", "RETURN",
         ]

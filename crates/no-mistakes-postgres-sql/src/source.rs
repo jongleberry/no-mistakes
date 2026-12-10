@@ -46,6 +46,8 @@ mod parsing;
 mod procedural;
 mod procedural_classify;
 pub(crate) use procedural_classify::{plpgsql_label_word, stored_plpgsql_label};
+mod procedural_label;
+pub(crate) use procedural_label::plpgsql_opening_label;
 mod procedural_occurrences;
 mod procedural_omit;
 mod procedural_prepare;

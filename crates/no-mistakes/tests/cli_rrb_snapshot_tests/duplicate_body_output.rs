@@ -87,4 +87,14 @@ fn test_no_duplicate_bodies_sibling_uses_one_locationless_github_annotation() {
         "{stdout}"
     );
     assert!(stdout.contains("first external case"), "{stdout}");
+
+    let config = root.join(".no-mistakes.yml");
+    let output = duplicate_bodies_cli(&root, &config, "github");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(stdout.lines().count(), 1, "{stdout}");
+    assert!(
+        stdout.starts_with("::error title=test-no-duplicate-bodies::"),
+        "{stdout}"
+    );
 }

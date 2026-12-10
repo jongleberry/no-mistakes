@@ -89,6 +89,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "bindings.test.ts",
+          "line": 6,
+          "message": "Identical test bodies: \"default import\" at bindings.test.ts:6, \"named runtime import\" at bindings.test.ts:7, \"named Jest import\" at bindings.test.ts:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "nodeTest(\"default import\", () => verifyBinding());"
+        },
+        {
           "file": "modifiers.test.js",
           "line": 12,
           "message": "Identical test bodies: \"supported skip\" at modifiers.test.js:12, \"supported only\" at modifiers.test.js:13. Merge these cases into one test or make each assert something different.",

@@ -46,6 +46,15 @@ fn test_no_duplicate_bodies_ratchets_configured_sibling_advisories() {
     let narrowed = root.join("advisory-first.yml");
     let stale = check(&root, &narrowed, &[], 1);
     assert_eq!(stale["baselineRatchet"]["counts"][kind]["stale"], 1);
+    let output = super::duplicate_bodies_cli(&root, &narrowed, "github");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let annotation = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(annotation.lines().count(), 1, "{annotation}");
+    assert!(
+        annotation
+            .starts_with("::error title=advisory%3Atest-no-duplicate-bodies::Stale baseline entry"),
+        "{annotation}"
+    );
     check(&root, &narrowed, &["--write-baseline"], 0);
     let baseline: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(root.join("baseline.json")).unwrap())

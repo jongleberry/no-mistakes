@@ -14,15 +14,18 @@ pub fn evaluate(
     catalog: &SchemaCatalog,
     usage: Option<&SqlCatalogUsage>,
 ) -> Result<Vec<RuleFinding>> {
+    let gaps = super::usage::write_only_gaps(&compiled, catalog);
     let findings = if compiled.usage_active() {
         let usage = usage.context(
             "postgres-table-shape SQL usage: missing; pass SqlCatalogUsage when usage reporting is enabled",
         )?;
-        super::usage::collect(&compiled, catalog, usage)?
+        super::usage::collect(&compiled, catalog, usage, gaps.is_empty())?
     } else {
         Vec::new()
     };
-    Ok(scan(compiled, catalog, findings))
+    let mut findings = scan(compiled, catalog, findings);
+    findings.extend(gaps);
+    Ok(findings)
 }
 
 fn scan(

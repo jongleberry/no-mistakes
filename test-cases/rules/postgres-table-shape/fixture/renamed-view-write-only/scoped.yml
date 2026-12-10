@@ -6,6 +6,7 @@ rules:
   - rule: postgres-table-shape
     scope: repository
     include: [migration.sql, schema.json]
+    message: Review database policy
     options:
       schemaCatalogPath: schema.json
       sqlInclude: [usage.sql]

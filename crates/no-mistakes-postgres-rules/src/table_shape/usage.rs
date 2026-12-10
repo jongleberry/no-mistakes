@@ -10,6 +10,7 @@ pub(super) fn collect(
     compiled: &Compiled,
     catalog: &SchemaCatalog,
     usage: &SqlCatalogUsage,
+    view_evidence_ready: bool,
 ) -> Result<Vec<RuleFinding>> {
     let used_tables: BTreeSet<_> = usage
         .relations
@@ -39,7 +40,7 @@ pub(super) fn collect(
         })
         .collect();
     let mut findings = Vec::new();
-    let write_only = compiled.write_only && write_only_ready(compiled, catalog, &mut findings);
+    let write_only = compiled.write_only && view_evidence_ready;
     let mut write_only_reads = SqlCatalogUsage::default();
     if write_only {
         for view in catalog.views() {
@@ -142,14 +143,12 @@ pub(super) fn collect(
     Ok(findings)
 }
 
-fn write_only_ready(
-    compiled: &Compiled,
-    catalog: &SchemaCatalog,
-    findings: &mut Vec<RuleFinding>,
-) -> bool {
-    if catalog.migration_anchor().is_none() && !catalog.from_migrations() {
-        return true;
+pub(super) fn write_only_gaps(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
+    if !compiled.write_only || (catalog.migration_anchor().is_none() && !catalog.from_migrations())
+    {
+        return Vec::new();
     }
+    let mut findings = Vec::new();
     for view in catalog.views().filter(|view| view.definition.is_empty()) {
         let object = if view.materialized {
             CatalogObjectRef::MaterializedView(view.name.clone())
@@ -165,7 +164,7 @@ fn write_only_ready(
         finding.target = None;
         findings.push(finding);
     }
-    findings.is_empty()
+    findings
 }
 
 fn catalog_wildcard_reads<'a>(

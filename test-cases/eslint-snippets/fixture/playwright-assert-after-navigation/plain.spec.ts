@@ -18,3 +18,8 @@ test("ignores a helper", async ({ page }) => {
   await page.goto("/orders");
   await openOrders(page);
 });
+
+test("a load wait does not check or interact with the destination", async ({ page }) => {
+  await page.goto("/orders");
+  await page.waitForLoadState("domcontentloaded");
+});

@@ -60,7 +60,7 @@ const LOCATOR_MATCHERS = new Set([
 ]);
 const SHARED_MATCHERS = new Set(["toHaveScreenshot", "toMatchAriaSnapshot"]);
 const PAGE_MATCHERS = new Set(["toHaveTitle", "toHaveURL"]);
-const NON_ACTIONS = new Set(["hover", "setChecked", "waitForURL"]);
+const NON_ACTIONS = new Set(["hover", "setChecked", "waitForLoadState", "waitForURL"]);
 
 function imported(node, name, context) {
   if (node?.type !== "Identifier") return false;
@@ -175,9 +175,10 @@ function enclosingPlaywrightSuites(node, context) {
     const registration = call(ancestor);
     const callee = member(registration?.callee);
     if (!callee || !ancestors.includes(registration.arguments.at(-1))) return false;
-    const describe = ["only", "serial", "parallel"].includes(callee.property.name)
-      ? member(callee.object)
-      : callee;
+    let describe = callee;
+    while (describe && ["only", "serial", "parallel"].includes(describe.property.name)) {
+      describe = member(describe.object);
+    }
     return describe?.property.name === "describe" && imported(describe.object, "test", context);
   });
 }

@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import AssignedOrders, { ComputedFieldOrders, ConfiguredOrders, InheritedOrders } from "../support/assigned";
+import AssignedOrders, { ComputedFieldOrders, ConfiguredOrders, DefaultedLocatorOrders, InheritedOrders } from "../support/assigned";
 import { expect as fixtureExpect, test } from "../support/index";
 import { test as ambiguous } from "../support/ambiguous";
 import { test as unrelated } from "../support/other-runner";
@@ -88,4 +88,11 @@ test("skips a constructor with runtime setup", async ({ page }) => {
 test("skips a constructor with a computed field assignment", async ({ page }) => {
   const orders = new ComputedFieldOrders(page);
   await orders.open();
+});
+
+test("skips callbacks whose page object uses defaulted constructor parameters", async ({ page }) => {
+  const orders = new DefaultedLocatorOrders(page);
+  await orders.open();
+  await expect(orders.heading).toBeVisible();
+  await page.getByRole("button", { name: "Filter" }).click();
 });

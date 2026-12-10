@@ -26,10 +26,11 @@ rules:
 
 The check follows named imports and re-exports of a shared registrar derived
 from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
-For imported page-object classes, it follows pages passed to the constructor,
-statically initialized locator fields, and awaited zero-argument methods whose
+For imported page-object classes, it follows explicitly supplied constructor
+arguments, statically initialized locator fields, and awaited zero-argument methods whose
 bodies use or return those fields. The check follows returned navigation
-promises and locators. Assertions on another page and generic boolean
+promises and locators. It skips classes with defaulted constructor parameters.
+Assertions on another page and generic boolean
 assertions leave the navigation unchecked.
 
 ## Counterexample

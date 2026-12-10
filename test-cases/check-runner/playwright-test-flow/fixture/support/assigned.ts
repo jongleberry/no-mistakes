@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 export default class AssignedOrders {
   static path() {
@@ -47,6 +47,14 @@ export class ComputedFieldOrders {
   constructor(page: Page) {
     this["page"] = page;
   }
+
+  async open() {
+    await this.page.goto("/orders");
+  }
+}
+
+export class DefaultedLocatorOrders {
+  constructor(readonly page: Page, readonly heading: Locator = page.getByRole("heading")) {}
 
   async open() {
     await this.page.goto("/orders");

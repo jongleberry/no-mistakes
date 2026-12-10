@@ -57,6 +57,14 @@ pub(super) fn collect(syntax: &Syntax<'_, '_>, class: &Class<'_>) -> Option<Clas
 }
 
 fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFacts) -> Option<()> {
+    if ctor
+        .params
+        .items
+        .iter()
+        .any(|param| param.initializer.is_some())
+    {
+        return None;
+    }
     for (index, param) in ctor.params.items.iter().enumerate() {
         let BindingPattern::BindingIdentifier(id) = &param.pattern else {
             return None;

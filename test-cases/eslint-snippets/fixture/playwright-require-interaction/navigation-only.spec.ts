@@ -9,3 +9,8 @@ test("does not count a trial click as interaction", async ({ page }) => {
   await page.goto("/orders");
   await page.getByRole("button", { name: "Filter" }).click({ trial: true });
 });
+
+test("a load wait does not check or interact with the destination", async ({ page }) => {
+  await page.goto("/orders");
+  await page.waitForLoadState("domcontentloaded");
+});

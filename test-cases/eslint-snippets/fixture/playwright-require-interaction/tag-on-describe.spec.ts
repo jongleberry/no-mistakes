@@ -7,7 +7,7 @@ test.describe("home @smoke", () => {
   });
 });
 
-test.describe.serial("tagged option", { tag: "@smoke" }, () => {
+test.describe.serial.only("tagged option", { tag: "@smoke" }, () => {
   test("loads", async ({ page }) => {
     await page.goto("/tagged");
     await expect(page).toHaveTitle("Tagged");

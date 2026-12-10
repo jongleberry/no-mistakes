@@ -1,6 +1,6 @@
 use crate::schema_state::{SchemaState, SqlSchemaFunctionRef};
 
-fn catalog_is_first(state: &SchemaState) -> bool {
+pub(super) fn catalog_is_first(state: &SchemaState) -> bool {
     // PostgreSQL searches its catalog implicitly first unless it appears in
     // search_path, and never searches the temporary schema for routines.
     state

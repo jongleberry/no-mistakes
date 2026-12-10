@@ -67,7 +67,7 @@ pub(super) fn reconcile_view(
     if migration_definition.is_none() {
         baseline.definition.clone_from(&candidate.definition);
     }
-    if definitions_match && baseline.columns.is_none() {
+    if definitions_match && candidate.columns.is_some() {
         baseline.columns.clone_from(&candidate.columns);
     }
     merge_indexes(relation, baseline, candidate, context);

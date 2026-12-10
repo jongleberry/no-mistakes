@@ -115,6 +115,14 @@ fn record_inner(
         Statement::AlterTable(alter) => {
             alter::extract_alter_table(alter, tokens, line, &source_order, out)
         }
+        Statement::AlterView(view)
+            if matches!(
+                view.operation,
+                sqlparser::ast::AlterViewOperation::RenameColumn { .. }
+            ) =>
+        {
+            views::record_column_rename(view, line, source_order, out);
+        }
         Statement::CreateIndex(index) => {
             table::record_create_index(index, tokens, line, source_order, out)
         }

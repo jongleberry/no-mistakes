@@ -1,4 +1,4 @@
-use super::{load_sql_files, SchemaState};
+use super::{fixture_dir, load_sql_files, SchemaState};
 use std::path::Path;
 
 #[test]
@@ -46,4 +46,31 @@ fn materialized_view_definitions_preserve_output_names_and_types() {
             assert!(!relation.coverage.columns.is_proven(), "{view}");
         }
     }
+}
+
+#[test]
+fn view_output_evidence_respects_creation_types_and_later_column_renames() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-auxiliary-replay"),
+        &["view-output-binding.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let catalog = state.relation("public", "catalog_cast").unwrap();
+    assert!(catalog.coverage.columns.is_proven());
+    assert_eq!(catalog.columns[0].data_type, "text");
+    assert!(catalog.columns[0].enum_type.is_none());
+
+    let shadowed = state.relation("public", "shadowed_cast").unwrap();
+    assert!(!shadowed.coverage.columns.is_proven());
+    let application = state.relation("public", "application_cast").unwrap();
+    assert!(!application.coverage.columns.is_proven());
+
+    let fixed = state.relation("public", "fixed_casts").unwrap();
+    assert!(fixed.coverage.columns.is_proven());
+    assert_eq!(fixed.columns[0].data_type, "integer");
+    assert_eq!(fixed.columns[1].data_type, "integer[]");
+
+    let renamed = state.relation("public", "renamed_output").unwrap();
+    assert_eq!(renamed.columns[0].name, "widget_id");
+    assert!(!renamed.view.as_ref().unwrap().has_proven_definition());
 }

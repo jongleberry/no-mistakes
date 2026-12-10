@@ -1,12 +1,12 @@
 use crate::idents::{ident_key, unwrap_expr};
-use crate::output_label::{implicit_output_label, type_label};
+use crate::output_label::implicit_output_label;
 use crate::schema_state::{
-    call_arguments::count_star, pg_type, SchemaColumn, SchemaProvenance, SchemaState,
-    SqlSchemaCreateView,
+    call_arguments::count_star, SchemaColumn, SchemaProvenance, SchemaState, SqlSchemaCreateView,
 };
-use sqlparser::ast::{DataType, Expr, Query, SelectItem, SetExpr, Value};
+use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod casts;
 mod source;
 use source::Source;
 
@@ -121,13 +121,13 @@ fn project(state: &SchemaState, query: &Query, outer: &Ctes<'_>) -> Option<Vec<O
                 SelectItem::UnnamedExpr(expr) => (expr, implicit_output_label(expr)?),
                 _ => return None,
             };
-            let kind = output_type(expr, source.as_ref())?;
+            let kind = output_type(state, expr, source.as_ref())?;
             Some(Output { name, kind })
         })
         .collect()
 }
 
-fn output_type(expr: &Expr, source: Option<&Source>) -> Option<OutputType> {
+fn output_type(state: &SchemaState, expr: &Expr, source: Option<&Source>) -> Option<OutputType> {
     let expr = unwrap_expr(expr);
     let scalar = match expr {
         Expr::Identifier(name) => return Some(source?.column(&[], name)?.kind.clone()),
@@ -135,9 +135,7 @@ fn output_type(expr: &Expr, source: Option<&Source>) -> Option<OutputType> {
             let (name, qualifier) = parts.split_last()?;
             return Some(source?.column(qualifier, name)?.kind.clone());
         }
-        Expr::Cast { data_type, .. } if builtin_cast(data_type) => {
-            pg_type::format_pg_type(data_type)
-        }
+        Expr::Cast { data_type, .. } => casts::builtin_type(state, data_type)?,
         Expr::Function(call) if count_star(call).is_some() => "bigint".to_string(),
         Expr::Value(value) => match &value.value {
             Value::Boolean(_) => "boolean".to_string(),
@@ -151,12 +149,4 @@ fn output_type(expr: &Expr, source: Option<&Source>) -> Option<OutputType> {
         data_type: scalar,
         enum_type: None,
     })
-}
-
-fn builtin_cast(data_type: &DataType) -> bool {
-    match data_type {
-        DataType::Custom(..) => false,
-        DataType::Array(..) => pg_type::array_element(data_type).is_some_and(builtin_cast),
-        _ => type_label(data_type).is_some(),
-    }
 }

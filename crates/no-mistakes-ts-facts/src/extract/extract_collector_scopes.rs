@@ -91,16 +91,17 @@ impl ImportCollector {
             }
             self.function_stack.push(scope);
             self.function_id_stack.push((id, false));
-            self.var_scope_stack.push(self.local_stack.len());
-            self.local_stack.push(fx_set());
-            let lexical_scope_id = self.next_lexical_scope_id;
-            self.lexical_scope_parents
-                .insert(lexical_scope_id, self.lexical_scope_ids.last().copied());
-            self.lexical_scope_ids.push(lexical_scope_id);
-            self.next_lexical_scope_id += 1;
-            self.type_local_stack.push(fx_set());
-            self.type_parameter_stack.push(fx_set());
         }
+        // Computed methods can lack a graph name and still own their bindings.
+        self.var_scope_stack.push(self.local_stack.len());
+        self.local_stack.push(fx_set());
+        let lexical_scope_id = self.next_lexical_scope_id;
+        self.lexical_scope_parents
+            .insert(lexical_scope_id, self.lexical_scope_ids.last().copied());
+        self.lexical_scope_ids.push(lexical_scope_id);
+        self.next_lexical_scope_id += 1;
+        self.type_local_stack.push(fx_set());
+        self.type_parameter_stack.push(fx_set());
     }
 
     fn callable_scope_name(&self, name: &str) -> String {
@@ -122,12 +123,12 @@ impl ImportCollector {
         if pushed {
             self.function_stack.pop();
             self.function_id_stack.pop();
-            self.var_scope_stack.pop();
-            self.local_stack.pop();
-            self.lexical_scope_ids.pop();
-            self.type_local_stack.pop();
-            self.type_parameter_stack.pop();
         }
+        self.var_scope_stack.pop();
+        self.local_stack.pop();
+        self.lexical_scope_ids.pop();
+        self.type_local_stack.pop();
+        self.type_parameter_stack.pop();
     }
 
     fn current_syntactic_caller(&self) -> Option<String> {

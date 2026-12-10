@@ -61,13 +61,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "callee target is unknown",
               "file": "review-regressions.mts",
               "kind": "unresolved-dispatch",
-              "line": 55,
+              "line": 60,
               "sourceLine": "delete ({ get value() { verify(); return { nested: 0 } } })[key].nested"
             }
           ],
           "file": "review-regressions.mts",
-          "line": 54,
-          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:55 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#deleteWithNestedGetter",
+          "line": 59,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:60 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#deleteWithNestedGetter",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function deleteWithNestedGetter(key: 'value') {",
           "target": "deleteWithNestedGetter"
@@ -79,13 +79,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "callee target is unknown",
               "file": "review-regressions.mts",
               "kind": "unresolved-dispatch",
-              "line": 58,
+              "line": 63,
               "sourceLine": "delete ({ nested: 0 })[({ get value() { verify(); return 'nested' } })[key]]"
             }
           ],
           "file": "review-regressions.mts",
-          "line": 57,
-          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:58 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#deleteWithGetterKey",
+          "line": 62,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:63 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#deleteWithGetterKey",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function deleteWithGetterKey(key: 'value') {",
           "target": "deleteWithGetterKey"
@@ -97,13 +97,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "callee target is unknown",
               "file": "review-regressions.mts",
               "kind": "unresolved-dispatch",
-              "line": 61,
+              "line": 66,
               "sourceLine": "({ get [1e21]() { verify() }, '1000000000000000000000': 0 })[key]"
             }
           ],
           "file": "review-regressions.mts",
-          "line": 60,
-          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:61 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#numericGetter",
+          "line": 65,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:66 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#numericGetter",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function numericGetter(key: '1e+21') {",
           "target": "numericGetter"
@@ -115,13 +115,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "callee target is unknown",
               "file": "review-regressions.mts",
               "kind": "unresolved-dispatch",
-              "line": 64,
+              "line": 69,
               "sourceLine": "({ get '1e+21'() { verify() } })[1e21]"
             }
           ],
           "file": "review-regressions.mts",
-          "line": 63,
-          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:64 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#numericRead",
+          "line": 68,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:69 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#numericRead",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function numericRead() {",
           "target": "numericRead"
@@ -135,7 +135,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "review-regressions.mts",
-          "line": 25,
+          "line": 30,
           "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module review-regressions.mts#boundedNestedTable; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#boundedNestedTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function boundedNestedTable(key: keyof typeof mixed) {",
@@ -150,6 +150,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-regressions.mts",
           "line": 19,
+          "message": "runner table members have no reachable assertion owner (review-regressions.mts#noop); call an assertion-bearing helper from each member: review-regressions.mts#computedMethodShadow",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedMethodShadow() {",
+          "target": "computedMethodShadow"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 24,
           "message": "runner table members have no reachable assertion owner (review-regressions.mts#noop); call an assertion-bearing helper from each member: review-regressions.mts#fixedUnownedKey",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function fixedUnownedKey() {",
@@ -157,7 +165,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review-regressions.mts",
-          "line": 48,
+          "line": 53,
           "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#deleteOptionalGetter",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function deleteOptionalGetter(key: 'value') {",
@@ -165,7 +173,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review-regressions.mts",
-          "line": 51,
+          "line": 56,
           "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#deleteGetter",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function deleteGetter(key: 'value') {",
@@ -173,7 +181,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review-regressions.mts",
-          "line": 69,
+          "line": 74,
           "message": "runner table members have no reachable assertion owner (runner-factory.mts#runWithDefault); call an assertion-bearing helper from each member: review-regressions.mts#factoryTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function factoryTable(key: keyof typeof factories) {",

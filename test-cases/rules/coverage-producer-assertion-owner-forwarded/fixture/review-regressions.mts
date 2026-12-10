@@ -16,6 +16,11 @@ export function laterFixedKey() {
   for (const runner of mixed[laterKey]) invoke(runner)
 }
 const laterKey = 'verified'
+export function computedMethodShadow() {
+  const key = 'unowned'
+  for (const runner of mixed[key]) invoke(runner)
+  return { [Symbol.toPrimitive]() { const key = 'verified'; return key } }
+}
 export function fixedUnownedKey() {
   for (const runner of mixed['unowned']) invoke(runner)
 }

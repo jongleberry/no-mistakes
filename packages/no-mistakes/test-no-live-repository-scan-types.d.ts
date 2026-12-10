@@ -42,10 +42,7 @@ export interface TestNoLiveRepositoryScanOptions {
   enumerators?: TestNoLiveRepositoryScanEnumerator[];
   /** How unresolved scan roots are reported; default: `"advise"`. They are never omitted. */
   unresolvedRoot?: "advise" | "report";
-  /**
-   * Shipped asset roots. A literal read at or under one is listed as an advisory with
-   * target `runtime asset` instead of failing; other trees are still reported.
-   */
+  /** Shipped asset roots that allow literal reads at or under the declared paths. */
   runtimeAssets?: TestNoLiveRepositoryScanRuntimeAsset[];
   /**
    * Analyzer commands tests must not run against the live working directory.

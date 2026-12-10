@@ -1,7 +1,8 @@
 use super::parameters::{argument_path, argument_present, unproven_argument};
 use super::{path_provenance, Owners};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
-use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin};
+use crate::codebase::rules::call_policy::call_argument_values;
+use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnchor, PathOrigin};
 
 impl Owners<'_> {
     pub(super) fn safe_suffix(
@@ -32,6 +33,16 @@ impl Owners<'_> {
         let Some(callers) = self.callers.get(&source).filter(|calls| !calls.is_empty()) else {
             return false;
         };
+        if super::super::enumerators::uses_glob_cwd(site) {
+            return callers.iter().all(|caller| {
+                let value = facts
+                    .get_ts_facts(&caller.file)
+                    .and_then(|ts| call_argument_values(ts, caller.offset))
+                    .and_then(|args| args.values.get(index));
+                matches!(value, Some(ArgumentValue::Scalar(serde_json::Value::String(pattern)))
+                    if bounded_glob_pattern(pattern))
+            });
+        }
         callers.iter().all(|caller| {
             let Some(paths) = facts.get_ts_facts(&caller.file).and_then(path_provenance) else {
                 return false;
@@ -51,6 +62,13 @@ impl Owners<'_> {
                 .is_some_and(|argument| self.safe_suffix(argument, caller, facts, depth + 1))
         })
     }
+}
+
+// Keep an opaque pattern from overriding cwd with an absolute or expanding path.
+fn bounded_glob_pattern(pattern: &str) -> bool {
+    !pattern.starts_with(['/', '!'])
+        && !pattern.contains(['\\', ':', '{', '}', '(', ')'])
+        && !pattern.split('/').any(|part| part == "..")
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

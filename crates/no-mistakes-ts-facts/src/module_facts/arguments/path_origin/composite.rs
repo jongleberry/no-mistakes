@@ -1,7 +1,7 @@
 //! Composite path expressions: templates, `new URL`, and path-helper calls.
 use super::super::PathValueKind;
 use super::{PathAnchor, PathOrigin, Projector};
-use oxc_ast::ast::*;
+use oxc_ast::{ast::*, AstKind};
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn template(&mut self, template: &TemplateLiteral<'a>, depth: usize) -> PathOrigin {
@@ -37,6 +37,24 @@ impl<'a> Projector<'a, '_> {
         self.origin(base, depth + 1)
             .append(relative)
             .with_value_kind(PathValueKind::Mutable)
+    }
+
+    fn imported_dirname(&self, callee: &Expression<'a>) -> bool {
+        let Expression::Identifier(id) = callee else {
+            return false;
+        };
+        let Some(symbol) = self.binding_symbol(id) else {
+            return false;
+        };
+        let nodes = self.semantic.nodes();
+        let declaration = self.semantic.scoping().symbol_declaration(symbol);
+        matches!(
+            (nodes.kind(declaration), nodes.parent_kind(declaration)),
+            (AstKind::ImportSpecifier(binding), AstKind::ImportDeclaration(import))
+                if !binding.import_kind.is_type() && !import.import_kind.is_type()
+                    && matches!(&binding.imported, ModuleExportName::IdentifierName(name) if name.name == "dirname")
+                    && matches!(crate::ast::js_literal(&import.source).as_ref(), "path" | "node:path" | "path/posix" | "node:path/posix")
+        )
     }
 
     pub(super) fn call(&mut self, call: &CallExpression<'a>, depth: usize) -> PathOrigin {
@@ -92,7 +110,15 @@ impl<'a> Projector<'a, '_> {
                     PathValueKind::Scalar
                 };
                 if name == "dirname" {
-                    origin.parent().with_value_kind(kind)
+                    let parameter_value = origin.value_kind == PathValueKind::Unknown;
+                    let mut parent = origin.parent().with_value_kind(kind);
+                    if parent.param.is_some()
+                        && parent.segments.first().is_some_and(|part| part == "..")
+                        && !(parameter_value && self.imported_dirname(callee))
+                    {
+                        parent.root_tails.push(PathOrigin::unknown());
+                    }
+                    parent
                 } else {
                     origin.with_value_kind(kind)
                 }

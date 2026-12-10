@@ -1,5 +1,31 @@
 use super::super::{line_in, ArgumentValue, PathProvenance, Projector, RouteKind, RouteSite};
-use oxc_ast::ast::*;
+use oxc_ast::{ast::*, AstKind};
+use oxc_semantic::Semantic;
+use oxc_span::GetSpan;
+
+fn namespace_selectors(semantic: &Semantic<'_>, local: &str) -> Option<Vec<String>> {
+    let scoping = semantic.scoping();
+    let symbol = scoping.get_binding(scoping.root_scope_id(), local.into())?;
+    let mut names = Vec::new();
+    for reference in scoping.get_resolved_references(symbol) {
+        if !reference.flags().is_value() || reference.flags().is_value_as_type() {
+            continue;
+        }
+        let nodes = semantic.nodes();
+        let node = reference.node_id();
+        let AstKind::StaticMemberExpression(member) = nodes.parent_kind(node) else {
+            return None;
+        };
+        if member.object.span() != nodes.kind(node).span() {
+            return None;
+        }
+        let name = member.property.name.as_str();
+        if !names.iter().any(|known| known == name) {
+            names.push(name.to_owned());
+        }
+    }
+    Some(names)
+}
 
 const LOADERS: [&str; 8] = [
     "importActual",
@@ -86,9 +112,10 @@ pub(super) fn from_source(
 
 pub(super) fn from_facts(
     facts: &super::super::super::TypeScriptModuleFacts,
-    source: &str,
+    semantic: &Semantic<'_>,
     out: &mut PathProvenance,
 ) {
+    let source = semantic.source_text();
     for import in &facts.imports {
         let unsafe_binding = import.bindings.iter().any(|binding| {
             !binding.type_only
@@ -113,6 +140,11 @@ pub(super) fn from_facts(
                 None
             };
             if let Some(kind) = kind {
+                if kind == RouteKind::Namespace && !out.dynamic_scope {
+                    if let Some(names) = namespace_selectors(semantic, &binding.local) {
+                        out.namespace_selectors.insert(binding.span.start, names);
+                    }
+                }
                 out.route_sites.push(RouteSite::at(
                     source,
                     binding.span.start,

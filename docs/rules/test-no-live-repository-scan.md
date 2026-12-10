@@ -152,8 +152,7 @@ An enumeration passes when its root is provably bounded:
   owned root (see [Owned parameters and env vars](#owned-parameters-and-env-vars)).
 - The call forwards a mock's own arguments unchanged
   (see [Pass-through mocks](#pass-through-mocks)).
-- The read is under a declared [runtime asset](#runtime-assets); it is listed
-  separately instead of failing.
+- The read is under a declared [runtime asset](#runtime-assets).
 
 `readdirSync(tmpdir())` and a predictable child such as
 `readdirSync(join(tmpdir(), "policy"))` are reported: the shared temporary
@@ -518,9 +517,13 @@ the call graph cannot see may pass anything:
   and discarded values such as `void (scan as unknown)` do not escape the
   function. Runtime arguments such as `consume(scan as unknown)` still do.
 - Every test-reachable file that consumes its module does so through named static imports
-  (`import { sync } from "./sync"`) whose uses are all direct calls. A namespace
-  import, a default import, `require`, a namespace re-export (`export * as ns`),
-  and `vi.mock`/`vi.importActual` of the module make its consumers unknowable.
+  (`import { sync } from "./sync"`) whose uses are all direct calls. A resolved
+  default import affects the default export and the functions it reaches.
+  A static namespace member selects its export when the analysis can prove
+  that the export is independent of its receiver. An unused namespace import
+  leaves the caller proof intact. A broad namespace use, `require`, a
+  namespace re-export (`export * as ns`), and `vi.mock`/`vi.importActual` of the
+  module can make its consumers unknowable.
   A literal dynamic import whose result is discarded, or whose awaited
   namespace binding is unused, does not expose every export. An unexported
   promise binding whose only reads discard its value with `void` is also inert. Proven named
@@ -909,8 +912,8 @@ binding (an index write, `splice`, `push`, `length = ...`, or a nested closure),
 
 Ordinary root provenance can independently prove a rewritten argument. For example,
 an unconditional `args[0] = ownedRoot` before forwarding passes when `ownedRoot`
-is a fixture path or owned temporary root. This does not use the identity-only
-mock exemption.
+is a fixture path or owned temporary root. You can also call
+`originalReaddir(ownedRoot, options)` with explicit arguments in the mock.
 
 A conditional rewrite such as `if (args[0] === migrations) args[0] = root`
 before `original(...args)` remains unresolved. This is no longer identity
@@ -920,6 +923,13 @@ argument tuple, and other argument values pass through unchanged. A
 but does not prove that the forwarding call receives only bounded roots. Use
 an explicit bounded path in the replacement implementation, or suppress that
 forwarding call with the reason its callers are safe.
+
+When a cleanup hook scans a session directory, pass the owned session path
+directly to cleanup. Derive it from the `mkdtemp` result while creating the
+session, save that path, and have `afterEach` enumerate it directly. Use
+`mkdtemp` for the session directory when the suffix would otherwise be
+dynamic. This keeps the scan independent of which test set or restored
+`TMPDIR` and avoids rebuilding the path from a mutable session ID.
 
 ## Runtime assets
 
@@ -937,12 +947,11 @@ rules:
           reason: shipped migration files read to report status
 ```
 
-A literal path (no non-literal components) at or under a declared root is
-reported as an advisory with target `runtime asset` and the reason in its
-message. Matching is by whole path segment, so `assets/migrations-src` and the
-parent `assets` are still reported, as is a path with a dynamic component. `root`
-is relative to the invocation root and may not contain `..`; `reason` is
-required. Delete the entry to make the read a finding again.
+A literal path at or under a declared root is allowed. Matching uses whole
+path segments, so `assets/migrations-src` and the parent `assets` still report,
+as does a path with a dynamic component. Set `root` relative to the invocation
+root using segments other than `..`, and give a `reason` that identifies the
+shipped input. Delete the entry to report the read again.
 
 ## Analyzer subprocesses
 
@@ -1179,6 +1188,12 @@ The default string-returning temporary-directory overload retains the string
 proof. Literal property keys containing dots are not interpreted as nested
 selectors. Absolute, unknown, and climbing suffixes keep the finding. Rewrite
 them to literal relative paths or pass an owned root explicitly.
+A parent lookup can use a file path supplied by the test, such as
+`listParent(join(root, "notes.txt"))` followed by `readdir(dirname(file))`.
+Import `dirname` by name from Node's path module and pass a known child of
+an owned temporary root from each direct caller. For `glob(pattern, { cwd })`
+with caller-supplied arguments, pass an owned `cwd` and a simple relative
+pattern such as `**/*.txt` from every reachable caller.
 A relative suffix that climbs above the owned directory, or `dirname` of the
 owned directory itself, does not remain owned. Accessor-bearing objects and
 object literals that set `__proto__` remain opaque to property/default proofs.

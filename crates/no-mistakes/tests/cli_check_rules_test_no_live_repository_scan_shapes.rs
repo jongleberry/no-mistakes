@@ -73,3 +73,15 @@ fn remaining_enumeration_shapes_do_not_silently_pass() {
         );
     }
 }
+
+#[test]
+fn issue_6346_owned_roots_check_json_snapshot() {
+    let cases = ["issue-6346", "issue-6346-controls"].map(|name| {
+        let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6346",
+        &cases,
+    );
+}

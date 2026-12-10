@@ -11,7 +11,7 @@ use crate::codebase::rules::test_no_live_repository_scan::provenance::{
     classify, missing_block, ArgBlock, Verdict,
 };
 use crate::codebase::ts_source::module_facts::arguments::{
-    ArgumentText, PathOrigin, PathProvenance,
+    ArgumentText, PathAnchor, PathOrigin, PathProvenance,
 };
 
 impl Owners<'_> {
@@ -27,6 +27,7 @@ impl Owners<'_> {
             member,
             default,
             relative,
+            parents,
             require_scalar,
         } = parameter;
         let empty = PathProvenance::default();
@@ -75,7 +76,7 @@ impl Owners<'_> {
                 }))
             || argument.is_some_and(|argument| argument.nullish)
                 && default.is_some_and(|fallback| fallback.nullish);
-        if use_default {
+        if use_default && parents == 0 {
             if let Some(default) = default {
                 let steps = self.fallback_steps(
                     default,
@@ -85,6 +86,7 @@ impl Owners<'_> {
                         member,
                         default: Some(default),
                         relative,
+                        parents,
                         require_scalar,
                     },
                     facts,
@@ -121,6 +123,17 @@ impl Owners<'_> {
             .iter()
             .map(|argument| {
                 let mut argument = argument.clone();
+                if parents > 0 {
+                    if argument.anchor != PathAnchor::Temp
+                        || argument.dynamic
+                        || !argument.root_tails.is_empty()
+                        || argument.segments.len() < parents
+                        || argument.segments.iter().any(|part| part == "..")
+                    {
+                        return Step::Block(caller_cause(caller, ArgBlock::Forwarded, text));
+                    }
+                    argument.segments.truncate(argument.segments.len() - parents);
+                }
                 argument.relative |= relative;
                 argument.require_scalar |= require_scalar && argument.value_kind != crate::codebase::ts_source::module_facts::arguments::PathValueKind::Scalar;
                 let step = self.argument_step(&argument, caller, facts, fixture_dirs, text);

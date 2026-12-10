@@ -57,7 +57,15 @@ impl Owners<'_> {
                 || origin.environment().is_some()
                 || origin.anchor == PathAnchor::Temp);
         if climbs {
-            if origin.param.is_some() && origin.environment().is_none() {
+            if let Some(index) = origin.param.filter(|_| origin.environment().is_none()) {
+                if origin.root_tails.is_empty()
+                    && origin.segments.iter().all(|part| part == "..")
+                    && self
+                        .param_cause(index, origin, site, facts, fixture_dirs)
+                        .is_ok()
+                {
+                    return Ownership::Yes;
+                }
                 return Ownership::Parameter(Cause::new(
                     CauseKind::ClimbsOut,
                     site.file.clone(),
@@ -66,6 +74,18 @@ impl Owners<'_> {
                 ));
             }
             return Ownership::No;
+        }
+        if super::super::super::enumerators::uses_glob_cwd(site) {
+            if let [pattern] = origin.root_tails.as_slice() {
+                if let Some(index) = pattern.param {
+                    if !self.safe_suffix(pattern, site, facts, 0) {
+                        return match self.param_cause(index, pattern, site, facts, fixture_dirs) {
+                            Ok(()) => Ownership::No,
+                            Err(cause) => Ownership::Parameter(cause),
+                        };
+                    }
+                }
+            }
         }
         if origin.anchor == PathAnchor::Temp {
             return if origin

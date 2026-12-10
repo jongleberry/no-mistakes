@@ -985,8 +985,8 @@ through the existing asynchronous `check()` and `analyzeProject()` APIs; it adds
 no new entrypoint. Type its options with `TestNoLiveRepositoryScanOptions`
 (including `runtimeAssets` entries, `TestNoLiveRepositoryScanRuntimeAsset`,
 and opt-in `analyzers` entries, `TestNoLiveRepositoryScanAnalyzer`),
-exported from `no-mistakes`. Runtime-asset reads are advisories with
-target `runtime asset` in the check report. A configured analyzer launch
+exported from `no-mistakes`. The rule allows literal reads under declared
+runtime asset roots. A configured analyzer launch
 against the live working directory is an ordinary finding with target
 `analyzer subprocess`.
 

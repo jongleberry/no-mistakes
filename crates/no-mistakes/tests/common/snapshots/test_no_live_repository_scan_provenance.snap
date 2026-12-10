@@ -386,13 +386,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
-          "file": "src/migration-status.ts",
-          "import": "readdirSync",
+          "file": "src/migration-suppressed.ts",
           "line": 5,
-          "message": "runtime asset: `readdirSync` enumerates `assets/migrations`, which `runtimeAssets` declares as shipped input (shipped migration files read to report status). Listed for review, not a repository scan. If this tree is policy or source, remove the declaration so the read is reported.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "return readdirSync(join(import.meta.dirname, \"..\", \"assets\", \"migrations\"));",
-          "target": "runtime asset"
+          "message": "directive for `test-no-live-repository-scan` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line test-no-live-repository-scan -- reviewed shipped asset",
+          "target": "test-no-live-repository-scan"
         },
         {
           "file": "src/param-call.ts",

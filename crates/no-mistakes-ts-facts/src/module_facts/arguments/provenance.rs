@@ -150,6 +150,6 @@ pub(super) fn collect(
         }
     }
     value_refs::add_imported_names(facts, &mut result);
-    consumers::from_facts(facts, semantic.source_text(), &mut result);
+    consumers::from_facts(facts, semantic, &mut result);
     result
 }

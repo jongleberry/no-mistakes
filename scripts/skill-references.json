@@ -268,6 +268,10 @@
     "kind": "section"
   },
   {
+    "doc": "docs/rules/test-no-live-repository-scan.md",
+    "kind": "pure"
+  },
+  {
     "doc": "docs/rules/test-no-retries.md",
     "kind": "section"
   },

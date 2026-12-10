@@ -11,7 +11,6 @@ mod reachable;
 mod registry;
 mod requires;
 mod subprocess;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use super::call_policy::{expand_roots, site_source_node, SharedRoots};
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::ts_source::module_facts::arguments::PathAnchor;
@@ -20,6 +19,7 @@ use crate::perf_trace::trace;
 use anyhow::Result;
 use config::Options;
 use enumerators::{scan_of, Scan};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use provenance::{classify, Verdict};
 use std::path::{Path, PathBuf};
 
@@ -148,22 +148,16 @@ pub(crate) fn check_with_graph(
                     Verdict::Allowed => {}
                     _ if owned => {}
                     Verdict::Live(why) => {
-                        let asset = origin.and_then(|origin| {
+                        if !origin.is_some_and(|origin| {
                             assets::declared(origin, &root, &site.file, &options.runtime_assets)
-                        });
-                        match asset {
-                            Some(asset) => diagnostics.advisories.push(findings::runtime_asset(
-                                &root,
-                                application,
-                                site,
-                                asset,
-                            )),
-                            None => diagnostics.findings.push(findings::live(
+                                .is_some()
+                        }) {
+                            diagnostics.findings.push(findings::live(
                                 &root,
                                 application,
                                 site,
                                 why,
-                            )),
+                            ));
                         }
                     }
                     Verdict::Unresolved(why) => {

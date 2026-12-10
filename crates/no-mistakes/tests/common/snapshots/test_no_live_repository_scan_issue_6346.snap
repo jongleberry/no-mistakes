@@ -1,0 +1,95 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "issue-6346": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/05-remap.test.ts",
+          "import": "originalReaddir",
+          "line": 11,
+          "message": "unresolved root: `originalReaddir` enumerates a directory whose root is a parameter, but callers are unknowable because tests/05-remap.test.ts:9 is not a named function. Fix: declare the helper as a named function and pass an owned root from each caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return originalReaddir(...args);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/09-cleanup.test.ts",
+          "import": "readdir",
+          "line": 12,
+          "message": "live repository scan: `readdir` enumerates the shared temporary directory, which the test does not own, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await readdir(join(tmpdir(), \"sessions\", sessionId));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/live.test.ts",
+          "import": "readdir",
+          "line": 5,
+          "message": "live repository scan: `readdir` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(resolve(\"assets/migrations-source\"));",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-6346-controls": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/archive.ts",
+          "import": "readdir",
+          "line": 3,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but callers are unknowable because tests/archive.test.ts:6 imports `../src/archive.js` through a namespace import. Fix: import the helper with a named static import and pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(sourceDir);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/parent.ts",
+          "import": "readdir",
+          "line": 4,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but src/parent.ts:4 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 3,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:8 passes `\"**/../../*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return (await glob(pattern, { cwd: root })).length;",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/parent.test.ts",
+          "import": "readdir",
+          "line": 13,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/parent.test.ts:13 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file));",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

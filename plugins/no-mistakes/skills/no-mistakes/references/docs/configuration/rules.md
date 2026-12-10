@@ -515,12 +515,11 @@ Fix or exclude the affected files, or set `options.unanalyzable` to `advise` or
 `ignore` to keep uncertainty from changing the exit status. Definite findings
 remain failures under every policy.
 
-`test-no-live-repository-scan` reports
+[`test-no-live-repository-scan`](../../rules/test-no-live-repository-scan.md) reports
 unresolved scan roots as advisories by default; `options.unresolvedRoot: report`
 makes them blocking unless the rule sets `severity: advisory`.
 `options.runtimeAssets` declares shipped asset roots (each with a required
-`reason`); a literal read at or under one is listed as an advisory with target
-`runtime asset` instead of failing.
+`reason`). The rule allows literal reads at or under those roots.
 `options.analyzers` is an opt-in list of `{ command, args }` analyzer commands
 tests must not run against the live working directory. A matching `exec`,
 `execFile`, `execFileSync`, `execSync`, `fork`, `spawn`, or `spawnSync` call

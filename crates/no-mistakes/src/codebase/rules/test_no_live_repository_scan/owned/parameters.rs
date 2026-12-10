@@ -9,6 +9,7 @@ pub(super) struct Parameter<'a> {
     pub(super) member: Option<&'a str>,
     pub(super) default: Option<&'a PathDefault>,
     pub(super) relative: bool,
+    pub(super) parents: usize,
     pub(super) require_scalar: bool,
 }
 

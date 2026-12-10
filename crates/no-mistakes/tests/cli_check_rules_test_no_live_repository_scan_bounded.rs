@@ -118,7 +118,7 @@ fn bounded_forms_without_caller_proof_stay_advisory() {
     for (name, expected) in [
         ("glob-options-flow", vec!["unresolved root"]),
         ("hook-env-restore", vec!["unresolved root"]),
-        ("rewritten-spread", vec!["runtime asset", "unresolved root"]),
+        ("rewritten-spread", vec!["unresolved root"]),
     ] {
         let report = report(name);
         assert_eq!(advisory_targets(&report), expected, "{name}: {report}");

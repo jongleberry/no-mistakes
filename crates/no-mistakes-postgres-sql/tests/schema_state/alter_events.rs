@@ -282,8 +282,9 @@ fn conditional_alter_leaves_only_affected_schema_categories_unproven() {
             &[Cat::Columns, Cat::Constraints, Cat::Indexes],
         ),
         ("unique_target", &[Cat::Constraints, Cat::Indexes]),
+        ("partition_target", &[]),
         (
-            "partition_target",
+            "partition_candidate",
             &[
                 Cat::Partitions,
                 Cat::Columns,
@@ -308,6 +309,12 @@ fn conditional_alter_leaves_only_affected_schema_categories_unproven() {
             );
         }
     }
+    let child = state.relation("public", "partition_candidate").unwrap();
+    assert_eq!(
+        child.partition_of.as_ref(),
+        Some(&("public".into(), "partition_target".into()))
+    );
+    assert!(child.coverage.partitions.allows_only_removal());
 }
 
 #[test]

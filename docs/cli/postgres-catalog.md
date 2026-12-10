@@ -297,15 +297,10 @@ with query diagnostics. Quantified equality does not add an ordinary equality
 fact or evaluate array contents. An otherwise supported `INSERT ... SELECT`
 with `x = ANY(t.aliases)` can therefore be complete.
 
-Complete catalogs record `physicalPartition.defaultOnly` on partitioned
-tables. When `physicalPartition.defaultOnlyRequiresLeaf` is true,
-`defaultOnly` is true only when the sole direct child is a DEFAULT leaf.
-This includes leaves that the catalog rolls into their parent. Older
-catalogs can count a partitioned DEFAULT child as default-only. Migration
-replay uses proven partition topology to resolve this ambiguity. With an
-older catalog alone, the exemption requires a retained DEFAULT leaf.
-Regenerate the catalog if relation selection omitted the child.
-
-`physicalPartition.defaultOnlyDirectChild` records whether the sole direct child
-is DEFAULT, including a partitioned DEFAULT child. The table-shape selector
-uses this field and can read the older direct-child `defaultOnly` flag.
+Complete catalogs record `physicalPartition.defaultOnly` when a partitioned
+table's sole direct child is DEFAULT, including a partitioned DEFAULT child.
+The table-shape selector uses this fact. The partition-key predicate exemption
+uses `physicalPartition.defaultLeafOnly`, which requires a sole DEFAULT leaf.
+Older catalogs omit `defaultLeafOnly`. Migration replay can establish the
+partition topology, and an older catalog alone can prove a retained DEFAULT leaf.
+Regenerate older catalogs if relation selection omitted the child.

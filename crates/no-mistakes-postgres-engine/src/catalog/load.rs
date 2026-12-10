@@ -52,7 +52,7 @@ pub(super) fn parse_snapshot(
         }
         bail!("schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {HINT}");
     }
-    serde_path_to_error::deserialize(value).map_err(|error| {
+    let mut snapshot: Snapshot = serde_path_to_error::deserialize(value).map_err(|error| {
         let field = error.path().to_string();
         let message = error.inner();
         if field == "." {
@@ -62,7 +62,9 @@ pub(super) fn parse_snapshot(
                 "schemaCatalogPath {path} has an invalid schema: {field}: {message}; {HINT}"
             )
         }
-    })
+    })?;
+    infer_legacy_default_leaf(&mut snapshot);
+    Ok(snapshot)
 }
 
 pub(super) fn read_snapshot(
@@ -92,12 +94,11 @@ pub(super) fn read_snapshot(
         .value
         .ok_or_else(|| anyhow::anyhow!("schemaCatalogPath {} is empty", path.display()))?;
     let locations = super::locations::catalog_locations(&value, &source);
-    let mut snapshot = parse_snapshot(&path.display().to_string(), value.into(), true)?;
-    correct_legacy_default_only(&mut snapshot);
+    let snapshot = parse_snapshot(&path.display().to_string(), value.into(), true)?;
     Ok((path, snapshot, locations))
 }
 
-fn correct_legacy_default_only(snapshot: &mut Snapshot) {
+fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
     let schema = snapshot.schema.as_deref().unwrap_or("public");
     let identity = |name: &str| {
         let (owner, relation) = super::names::split_name(name);
@@ -118,7 +119,7 @@ fn correct_legacy_default_only(snapshot: &mut Snapshot) {
     }
     for (name, table) in &mut snapshot.tables {
         let Some(partition) = table.physical_partition.as_mut().filter(|partition| {
-            !partition.default_only_requires_leaf && partition.default_only == Some(true)
+            partition.default_leaf_only.is_none() && partition.default_only == Some(true)
         }) else {
             continue;
         };
@@ -127,10 +128,6 @@ fn correct_legacy_default_only(snapshot: &mut Snapshot) {
             || (omitted > 1).then_some(false),
             |sole_leaf| Some(*sole_leaf && omitted == 0),
         );
-        if let Some(leaf_only) = leaf_only {
-            partition.default_only_direct_child = partition.default_direct_only();
-            partition.default_only = Some(leaf_only);
-            partition.default_only_requires_leaf = true;
-        }
+        partition.default_leaf_only = leaf_only;
     }
 }

@@ -141,7 +141,7 @@ pub enum PartitionStrategy {
 pub struct PartitionKey {
     pub strategy: PartitionStrategy,
     pub default_only: Option<bool>,
-    pub default_only_direct_child: Option<bool>,
+    pub default_leaf_only: Option<bool>,
     pub elements: Vec<PartitionKeyElement>,
 }
 

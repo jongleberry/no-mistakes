@@ -41,7 +41,7 @@ pub(in super::super) fn catalog_findings(
             ));
             continue;
         };
-        if default_only_range(key) {
+        if default_leaf_only_range(key) {
             continue;
         }
         let expression: Vec<_> = key
@@ -105,7 +105,7 @@ pub(super) fn partition_columns<'a>(
     let Some(key) = table
         .partition_key
         .as_ref()
-        .filter(|key| !default_only_range(key))
+        .filter(|key| !default_leaf_only_range(key))
     else {
         return Vec::new();
     };
@@ -126,8 +126,8 @@ pub(super) fn partition_columns<'a>(
         .collect()
 }
 
-pub(super) fn default_only_range(key: &PartitionKey) -> bool {
-    key.strategy == PartitionStrategy::Range && key.default_only == Some(true)
+pub(super) fn default_leaf_only_range(key: &PartitionKey) -> bool {
+    key.strategy == PartitionStrategy::Range && key.default_leaf_only == Some(true)
 }
 
 pub(super) fn column_element(element: &PartitionKeyElement) -> Option<&str> {

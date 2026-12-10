@@ -8,7 +8,7 @@
       "physicalPartition": {
         "key": "RANGE (id)",
         "defaultOnly": true,
-        "defaultOnlyRequiresLeaf": true
+        "defaultLeafOnly": true
       },
       "columns": { "id": { "dataType": "integer", "ordinalPosition": 1 } }
     }

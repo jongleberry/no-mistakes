@@ -137,7 +137,7 @@ fn judge(
                     };
                     let key = match &info.partition_key {
                         _ if info.relation_kind != RelationKind::PartitionedTable => continue,
-                        Some(key) if catalog::default_only_range(key) => continue,
+                        Some(key) if catalog::default_leaf_only_range(key) => continue,
                         Some(key) => key,
                         None => {
                             uncertainty.get_or_insert("missing-partition-key-catalog");

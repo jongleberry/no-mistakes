@@ -46,6 +46,15 @@ impl Scope {
         RollbackableBlocks::new(self.rollbackable_blocks)
     }
 
+    pub(in crate::migration) fn is_unconditional(&self) -> bool {
+        !self.execution_stopped
+            && !self.conditional_return
+            && self.returned_at.is_none()
+            && self.raised_at.is_none()
+            && self.skipped_until.is_none()
+            && self.unconditional()
+    }
+
     pub(in crate::migration) fn advance(&mut self, code: &[&TokenWithSpan]) -> bool {
         self.advance_state(code) == ExecutionState::Definite
     }

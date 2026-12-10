@@ -1,4 +1,8 @@
 use super::{query_schema_complete, Category, Evidence, SchemaState};
+use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_sql::CategoryCoverage;
+use std::collections::BTreeSet;
+use std::sync::Arc;
 
 pub(super) fn for_queries(state: &SchemaState, schema: Option<&str>) -> Evidence {
     let query_category_proven = |category| {
@@ -53,4 +57,84 @@ fn static_category_complete(state: &SchemaState, category: Category) -> bool {
         .opaque_statements
         .iter()
         .all(|statement| !statement.categories.contains(&category))
+}
+
+/// Check unaffected relations when replay can identify every relevant gap.
+pub(super) fn scoped_projection(
+    state: &SchemaState,
+    schema: Option<&str>,
+    evidence: Evidence,
+) -> anyhow::Result<Option<(Arc<SchemaCatalog>, Evidence)>> {
+    if evidence.query_schema_complete {
+        return Ok(None);
+    }
+    let mut skipped = BTreeSet::new();
+    let mut local_gaps = BTreeSet::new();
+    for gap in &state.opaque_statements {
+        let Some(target) = &gap.target else {
+            if gap.categories.iter().any(|cat| query_category(*cat)) {
+                return Ok(None);
+            }
+            continue;
+        };
+        if matches_scope(&target.0, schema) {
+            for cat in gap
+                .categories
+                .iter()
+                .copied()
+                .filter(|cat| query_category(*cat))
+            {
+                local_gaps.insert((gap.file.as_str(), gap.line, cat));
+                skipped.insert(target.clone());
+            }
+        }
+    }
+    for (key, relation) in &state.relations {
+        if relation.temporary || !matches_scope(&key.0, schema) {
+            continue;
+        }
+        for cat in Category::ALL.into_iter().filter(|cat| query_category(*cat)) {
+            let CategoryCoverage::Unknown { file, line, .. } = relation.coverage.category(cat)
+            else {
+                continue;
+            };
+            if cat == Category::Columns
+                && relation
+                    .view
+                    .as_ref()
+                    .is_some_and(|view| view.has_proven_definition())
+            {
+                continue;
+            }
+            if !local_gaps.contains(&(file.as_str(), *line, cat)) {
+                return Ok(None);
+            }
+            skipped.insert(key.clone());
+        }
+    }
+    if skipped.is_empty() {
+        return Ok(None);
+    }
+    let catalog = no_mistakes_postgres_engine::catalog::supplement::static_query_projection(
+        state, schema, skipped,
+    )?;
+    Ok(Some((
+        Arc::new(catalog),
+        Evidence {
+            query_columns_complete: true,
+            query_schema_complete: true,
+            ..evidence
+        },
+    )))
+}
+
+fn matches_scope(owner: &str, schema: Option<&str>) -> bool {
+    schema.is_none_or(|schema| schema == owner)
+}
+
+fn query_category(category: Category) -> bool {
+    matches!(
+        category,
+        Category::Columns | Category::Constraints | Category::Partitions | Category::Indexes
+    )
 }

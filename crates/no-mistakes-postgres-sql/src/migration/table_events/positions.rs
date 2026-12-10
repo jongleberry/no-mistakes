@@ -4,10 +4,11 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 mod coordinates;
-mod do_scope;
+mod do_blocks;
 mod foreign;
 mod procedural;
 use coordinates::{object_name, word, OrderIndex};
+use do_blocks::CatalogGuard;
 use foreign::ForeignEvents;
 
 /// Lexical statement ordinals retain ordering even when lenient ASTs lose spans.
@@ -20,6 +21,7 @@ pub(crate) struct Positions(
     ForeignEvents,
     BTreeMap<usize, RollbackableBlocks>,
     BTreeSet<usize>,
+    BTreeMap<Vec<usize>, CatalogGuard>,
 );
 
 impl Positions {
@@ -79,6 +81,10 @@ impl Positions {
 
     pub(in super::super) fn executed(&self, order: &[usize]) -> bool {
         !self.1.contains_key(order)
+    }
+
+    pub(in crate::migration) fn catalog_guard(&self, order: &[usize]) -> Option<&CatalogGuard> {
+        self.7.get(order)
     }
 
     pub(in super::super) fn conditional(&self, order: &[usize]) -> bool {

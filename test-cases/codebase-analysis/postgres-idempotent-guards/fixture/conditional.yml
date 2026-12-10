@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ["conditional/*.sql"]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/*.sql"]

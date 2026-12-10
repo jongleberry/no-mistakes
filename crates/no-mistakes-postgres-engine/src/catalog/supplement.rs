@@ -1,8 +1,10 @@
 use super::{build, load, CatalogCoverage, SchemaCatalog};
 use anyhow::Result;
 use coverage::{static_snapshot, withhold_index_state};
+mod static_catalog;
 use no_mistakes_postgres_sql::SchemaState;
 use no_mistakes_ts_analysis::source_access::SourceAccess;
+pub use static_catalog::{static_projection, static_query_projection};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -90,18 +92,6 @@ impl CatalogSupplement {
             }),
         )
     }
-}
-
-pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
-    let snapshot = static_snapshot(state, schema);
-    let mut locations = super::locations::CatalogLocations::default();
-    locations.record_migration_indexes(&snapshot);
-    let mut catalog = build::from_snapshot("<static-schema>", snapshot)?;
-    catalog.locations = locations;
-    catalog
-        .locations
-        .record_schema_locations(state, schema, true);
-    Ok(catalog)
 }
 
 pub fn supplement_from_file(

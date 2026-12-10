@@ -61,6 +61,27 @@ pub(super) fn apply_opaque(
     });
 }
 
+pub(super) fn apply_scoped_opaque(
+    state: &mut SchemaState,
+    target: &SqlQualifiedName,
+    categories: &[SchemaCoverageCategory],
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    if relation_key(state, target).is_some() {
+        apply_opaque(state, Some(target), categories, reason, provenance);
+    } else {
+        let schema = creation_schema(state, target.schema.as_deref());
+        state.opaque_statements.push(OpaqueSchemaStatement {
+            file: provenance.file.clone(),
+            line: provenance.line,
+            reason: reason.to_string(),
+            target: Some((schema, target.name.clone())),
+            categories: categories.to_vec(),
+        });
+    }
+}
+
 pub(super) fn apply_additive_index_opaque(
     state: &mut SchemaState,
     key: (String, String),

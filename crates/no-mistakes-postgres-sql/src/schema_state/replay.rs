@@ -12,6 +12,7 @@ mod columns;
 mod dependencies;
 mod dispatch;
 mod foreign_servers;
+mod guards;
 mod indexes_sequences;
 mod names;
 mod resolve;
@@ -163,6 +164,17 @@ fn apply_event<'a>(
             local,
         } => tx.set_search_path(state, schemas, *default, *local, steps::default_search_path),
         Kind::CreateTable(create) => apply_table::create_table(state, ctx, tx, create, &provenance),
+        Kind::AddConstraint {
+            table,
+            only,
+            constraint,
+            guard: Some(guard),
+            ..
+        } => {
+            if guards::constraint_missing(state, table, *only, constraint, guard, &provenance) {
+                pending.apply_or_defer(state, &event.kind, &provenance);
+            }
+        }
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             pending.apply_or_defer(state, &event.kind, &provenance)
         }

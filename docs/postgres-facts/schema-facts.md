@@ -135,6 +135,14 @@ categories for every relation defined before it. Later definitions can establish
 If a search-path change cannot be evaluated, replay skips statements whose
 object identities depend on that path until a definite assignment restores it.
 
+A static `IF NOT EXISTS` guard around a single creation can establish an
+object in replay. The catalog predicate and creation must identify the same
+object. Replay keeps an existing definition when the guard would skip the
+creation, so later operations such as `VALIDATE CONSTRAINT` have the right
+definition to update. Unresolved branches record uncertainty on the relations
+and categories they can affect. Query rules can use the remaining proven
+relations when replay can scope every relevant gap.
+
 Replay retains table and column renames, dropped columns, type, default, and
 nullability changes, and named constraint and index mutations. The replay
 maintains the indexes PostgreSQL creates for primary and unique keys, including

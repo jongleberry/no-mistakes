@@ -68,6 +68,7 @@ pub(super) fn extract_alter_table(
                     table_if_exists: alter.if_exists,
                     only: alter.only,
                     constraint,
+                    guard: None,
                 },
                 None => opaque_alter(
                     &table,

@@ -4,7 +4,7 @@ use sqlparser::ast::{
     ValueWithSpan,
 };
 
-pub(super) fn literal<'a>(expression: &'a Expr, type_name: &str) -> Option<&'a ValueWithSpan> {
+pub(crate) fn literal<'a>(expression: &'a Expr, type_name: &str) -> Option<&'a ValueWithSpan> {
     match expression {
         Expr::Cast {
             expr, data_type, ..

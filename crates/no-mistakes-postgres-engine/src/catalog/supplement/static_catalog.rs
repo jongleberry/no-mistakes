@@ -1,0 +1,59 @@
+use super::{build, skip, static_snapshot, Result, SchemaCatalog, SchemaState};
+
+pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
+    build_static(
+        state,
+        schema,
+        static_snapshot(state, schema),
+        Default::default(),
+    )
+}
+
+pub fn static_query_projection(
+    state: &SchemaState,
+    schema: Option<&str>,
+    omitted: std::collections::BTreeSet<(String, String)>,
+) -> Result<SchemaCatalog> {
+    let mut snapshot = static_snapshot(state, schema);
+    let omitted = omitted
+        .into_iter()
+        .map(|(owner, name)| crate::catalog::from_state::format_relation_key(&owner, &name, schema))
+        .collect();
+    let skipped = skip::SkippedObjects::from_tables(omitted).apply(&mut snapshot);
+    let catalog = build_static(state, schema, snapshot, skipped)?;
+    if schema.is_none() {
+        preserve_bare_name_ambiguity(&catalog);
+    }
+    Ok(catalog)
+}
+
+// A qualified relation omitted for uncertain coverage can still be the target of a bare name.
+fn preserve_bare_name_ambiguity(catalog: &SchemaCatalog) {
+    use crate::catalog::{fallback, names};
+    let mut tables = fallback::build(&catalog.model_tables);
+    let mut views = fallback::build(&catalog.views);
+    for key in &catalog.skipped.tables {
+        let (_, bare) = names::split_key(key);
+        tables.unique.insert(bare.clone(), None);
+        views.unique.insert(bare, None);
+    }
+    let _ = catalog.relation_fallback.set(tables);
+    let _ = catalog.view_fallback.set(views);
+}
+
+fn build_static(
+    state: &SchemaState,
+    schema: Option<&str>,
+    snapshot: crate::catalog::snapshot::Snapshot,
+    skipped: crate::catalog::skipped::SkippedCatalogObjects,
+) -> Result<SchemaCatalog> {
+    let mut locations = crate::catalog::locations::CatalogLocations::default();
+    locations.record_migration_indexes(&snapshot);
+    let mut catalog = build::from_snapshot("<static-schema>", snapshot)?;
+    catalog.locations = locations;
+    catalog.skipped = skipped;
+    catalog
+        .locations
+        .record_schema_locations(state, schema, true);
+    Ok(catalog)
+}

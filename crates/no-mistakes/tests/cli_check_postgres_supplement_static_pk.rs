@@ -110,3 +110,121 @@ fn postgres_migration_uuid_verdict_abstains_on_unobserved_expression_index() {
         );
     }
 }
+
+#[test]
+fn postgres_idempotent_guard_keeps_unrelated_query_findings() {
+    let root = idempotent_guard_fixture();
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_queries",
+        &[
+            ("matched", root.clone(), PathBuf::new()),
+            ("mismatched", root.clone(), root.join("conditional.yml")),
+            (
+                "multiple-actions",
+                root.clone(),
+                root.join("multi-action.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+}
+
+#[test]
+fn postgres_idempotent_guard_replays_and_validates_only_the_matching_constraint() {
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let root = idempotent_guard_fixture();
+    let replay = |relative: &str| {
+        let sql = std::fs::read_to_string(root.join(relative)).unwrap();
+        let facts = extract_migration_facts(&sql);
+        SchemaState::from_named_files(&[(relative, &facts)])
+    };
+
+    let matched = replay("migrations/001.sql");
+    let books = &matched.relations[&("public".into(), "books".into())];
+    let fk = &books.foreign_keys["books_shelf_fkey"];
+    assert_eq!(fk.referenced_table, "shelves");
+    assert!(fk.validated);
+    assert!(matched.opaque_statements.is_empty());
+
+    let mismatched = replay("conditional/001.sql");
+    let books = &mismatched.relations[&("public".into(), "books".into())];
+    assert!(books.foreign_keys.is_empty());
+    assert!(!books.coverage.constraints.is_proven());
+    assert!(books.coverage.columns.is_proven() && books.coverage.indexes.is_proven());
+    let readers = &mismatched.relations[&("public".into(), "readers".into())];
+    assert!(readers.coverage.all_proven());
+
+    let multi = replay("multi-action/001.sql");
+    let books = &multi.relations[&("public".into(), "books".into())];
+    assert!(books.foreign_keys.is_empty());
+    assert!(!books.coverage.columns.is_proven());
+}
+
+#[test]
+fn postgres_idempotent_guard_matches_named_catalog_objects() {
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql =
+        std::fs::read_to_string(idempotent_guard_fixture().join("catalog-lookups.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    assert!(
+        state.opaque_statements.is_empty(),
+        "{:?}",
+        state.opaque_statements
+    );
+    let books = &state.relations[&("public".into(), "books".into())];
+    assert_eq!(books.primary_key.as_ref().unwrap().columns, ["id"]);
+    assert!(books.check_constraints.contains_key("books_min_id"));
+    assert!(books.indexes.contains_key("books_shelf_idx"));
+    assert!(books.columns.iter().any(|column| column.name == "title"));
+    assert!(state
+        .relations
+        .contains_key(&("public".into(), "shelves".into())));
+    let readers = &state.relations[&("public".into(), "readers".into())];
+    assert_eq!(readers.columns[0].name, "id");
+}
+
+#[test]
+fn postgres_idempotent_guard_uncertainty_respects_schema_qualified_targets() {
+    use no_mistakes_postgres_engine::catalog::supplement::static_query_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql = std::fs::read_to_string(idempotent_guard_fixture().join("uncertain.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    let targets: Vec<_> = state
+        .opaque_statements
+        .iter()
+        .map(|statement| {
+            statement
+                .target
+                .as_ref()
+                .map(|(schema, relation)| (schema.as_str(), relation.as_str()))
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            Some(("public", "books")),
+            Some(("public", "books")),
+            Some(("public", "pending"))
+        ]
+    );
+    assert!(state.relations[&("archive".into(), "books".into())]
+        .coverage
+        .all_proven());
+    assert!(state.relations[&("public".into(), "readers".into())]
+        .coverage
+        .all_proven());
+
+    let catalog =
+        static_query_projection(&state, None, [("public".into(), "books".into())].into()).unwrap();
+    assert!(catalog.bounded_relation("books").is_none());
+    assert!(catalog.bounded_relation("archive.books").is_some());
+    assert!(catalog.bounded_relation("public.books").is_none());
+}
+
+fn idempotent_guard_fixture() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture")
+}

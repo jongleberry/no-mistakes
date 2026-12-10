@@ -1,12 +1,12 @@
 use super::SqlQualifiedName;
 use sqlparser::ast::{Expr, Value, ValueWithSpan};
 
-pub(super) enum Reference {
+pub(crate) enum Reference {
     Name(SqlQualifiedName),
     UnresolvedLiteral,
 }
 
-pub(super) fn reference(expression: &Expr) -> Option<Reference> {
+pub(crate) fn reference(expression: &Expr) -> Option<Reference> {
     literal_reference(super::oid_literals::literal(expression, "regclass")?)
 }
 

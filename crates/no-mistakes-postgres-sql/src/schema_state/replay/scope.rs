@@ -22,7 +22,7 @@ pub(super) fn opaque_alter(
     kind: &Kind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) {
-    use super::resolve::{apply_opaque, descendant_closure, relation_key};
+    use super::resolve::{apply_scoped_opaque, relation_key};
     use crate::schema_state::SchemaCoverageCategory as Cat;
     let Kind::OpaqueAlter {
         table,
@@ -54,18 +54,7 @@ pub(super) fn opaque_alter(
     if *if_exists && key.is_none() {
         return;
     }
-    apply_opaque(state, Some(table), categories, reason, provenance);
-    if let Some(target) = key.clone().filter(|_| !only) {
-        for child in descendant_closure(state, target, true).into_iter().skip(1) {
-            let relation = state
-                .relations
-                .get_mut(&child)
-                .expect("existing descendant");
-            for category in categories {
-                relation.mark_unknown(*category, reason, provenance);
-            }
-        }
-    }
+    mark_table_change(state, table, *only, categories, reason, provenance);
     if *invalidate_incoming_foreign_keys {
         super::dependencies::invalidate_referencing_constraints(
             state,
@@ -75,9 +64,9 @@ pub(super) fn opaque_alter(
         );
     }
     if let Some(partition) = partition {
-        apply_opaque(
+        apply_scoped_opaque(
             state,
-            Some(partition),
+            partition,
             &[
                 Cat::Partitions,
                 Cat::Indexes,
@@ -88,6 +77,30 @@ pub(super) fn opaque_alter(
             reason,
             provenance,
         );
+    }
+}
+
+pub(super) fn mark_table_change(
+    state: &mut crate::schema_state::SchemaState,
+    table: &SqlQualifiedName,
+    only: bool,
+    categories: &[crate::schema_state::SchemaCoverageCategory],
+    reason: &str,
+    provenance: &crate::schema_state::SchemaProvenance,
+) {
+    use super::resolve::{apply_scoped_opaque, descendant_closure, relation_key};
+    let key = relation_key(state, table);
+    apply_scoped_opaque(state, table, categories, reason, provenance);
+    if let Some(target) = key.filter(|_| !only) {
+        for child in descendant_closure(state, target, true).into_iter().skip(1) {
+            let relation = state
+                .relations
+                .get_mut(&child)
+                .expect("existing descendant");
+            for category in categories {
+                relation.mark_unknown(*category, reason, provenance);
+            }
+        }
     }
 }
 

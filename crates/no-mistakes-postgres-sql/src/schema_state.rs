@@ -9,9 +9,9 @@ mod events;
 pub(crate) mod extract;
 mod model;
 mod objects;
-mod oid_literals;
+pub(crate) mod oid_literals;
 mod pg_type;
-mod regclass;
+pub(crate) mod regclass;
 mod replay;
 mod routine_gaps;
 mod type_identity;
@@ -20,10 +20,10 @@ use routine_gaps::OpaqueRoutineScope;
 pub use auxiliary::*;
 pub use events::auxiliary::*;
 pub use events::{
-    OpaqueTablePresence, SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef,
-    SqlSchemaConstraintDef, SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent,
-    SqlSchemaEventKind, SqlSchemaForeignServerChange, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
-    SqlSchemaTableMutation,
+    ConstraintGuard, OpaqueTablePresence, SqlQualifiedName, SqlSchemaAttachIndex,
+    SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex, SqlSchemaCreateTable,
+    SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaForeignServerChange, SqlSchemaIndexKeyDef,
+    SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,

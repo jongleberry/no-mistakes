@@ -86,6 +86,7 @@ pub enum SqlSchemaEventKind {
         table_if_exists: bool,
         only: bool,
         constraint: SqlSchemaConstraintDef,
+        guard: Option<ConstraintGuard>,
     },
     ValidateConstraint {
         table: SqlQualifiedName,
@@ -159,6 +160,12 @@ pub enum SqlSchemaEventKind {
         name: SqlQualifiedName,
         reason: String,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConstraintGuard {
+    Relation(SqlQualifiedName),
+    Global,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

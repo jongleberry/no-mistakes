@@ -34,7 +34,17 @@ pub(in crate::migration) fn record_schema_events(
         schema_events,
     );
     if !executed {
-        record_uncertainty(&mut schema_events[start..]);
+        let events = &mut schema_events[start..];
+        let settled = if let [event] = events {
+            table_positions
+                .catalog_guard(&event.source_order)
+                .is_some_and(|guard| guard.apply(statement, &mut event.kind))
+        } else {
+            false
+        };
+        if !settled {
+            record_uncertainty(events);
+        }
     }
     for event in &mut schema_events[start..] {
         event.search_path = active_path.clone();
@@ -122,19 +132,29 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                 table_if_exists,
                 only,
                 ..
-            }
-            | Kind::AddConstraint {
+            } => event.kind = conditional_table_change(table, *table_if_exists, *only, cats()),
+            Kind::AddConstraint {
                 table,
                 table_if_exists,
                 only,
+                constraint,
                 ..
-            } => event.kind = conditional_table_change(table, *table_if_exists, *only, cats()),
+            } => {
+                event.kind = conditional_table_change(
+                    table,
+                    *table_if_exists,
+                    *only,
+                    constraint.affected_categories(),
+                );
+            }
             Kind::SetColumnDefault { table, only, .. } => {
                 event.kind = conditional_table_change(table, false, *only, vec![Cat::Columns]);
             }
-            Kind::SetColumnNotNull { table, only, .. }
-            | Kind::ValidateConstraint { table, only, .. } => {
+            Kind::SetColumnNotNull { table, only, .. } => {
                 event.kind = conditional_table_change(table, false, *only, cats());
+            }
+            Kind::ValidateConstraint { table, only, .. } => {
+                event.kind = conditional_table_change(table, false, *only, vec![Cat::Constraints]);
             }
             Kind::RenameIndex(index) => {
                 let mut index = index.clone();

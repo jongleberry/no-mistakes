@@ -161,3 +161,10 @@ function restInitializer(
 ) { return result }
 
 export function explicitRestInitializerOverride() { restInitializer(scenario, null) }
+
+function computedKey() { return 'method' }
+function outerInitializer(callback: () => Promise<void>, result: Promise<void> | null = callback()) {
+  void ({ [computedKey()](value = 1) { return value } })
+  return result
+}
+export function explicitComputedInitializerOverride() { outerInitializer(scenario, null) }

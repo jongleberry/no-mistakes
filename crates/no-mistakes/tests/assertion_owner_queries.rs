@@ -89,6 +89,7 @@ fn assertion_owner_queries_do_not_credit_conditional_parameter_initializers() {
         "explicitInitializerOverride",
         "omittedInitializer",
         "explicitRestInitializerOverride",
+        "explicitComputedInitializerOverride",
     ] {
         let producer = format!("boundaries.mts#{producer}");
         let report = dependency_report(&root, &producer, &["assertion-owner"]);

@@ -126,9 +126,10 @@ fn normalize_unreachable_call_ranges(
 fn record_formal_parameter_span(
     collector: &mut ImportCollector,
     params: &oxc_ast::ast::FormalParameters<'_>,
+    owner_entered: bool,
 ) {
     use oxc_ast::ast::BindingPattern::BindingIdentifier;
-    if !collector.collect_call_eligibility {
+    if !collector.collect_call_eligibility || !owner_entered {
         return;
     }
     let conditional = params.items.iter().any(|param| {

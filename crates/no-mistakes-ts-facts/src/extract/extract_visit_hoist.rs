@@ -27,7 +27,7 @@ pub(super) fn walk_function_with_body_bindings<'a>(
         // Default parameters run in the parameter environment, before the body
         // lexical environment exists. Visit them before introducing body bindings.
         visit_type_parameter_constraints(collector, function.type_parameters.as_deref());
-        record_formal_parameter_span(collector, &function.params);
+        record_formal_parameter_span(collector, &function.params, owner_entered);
         walk::walk_formal_parameters(collector, &function.params);
         if let Some(return_type) = &function.return_type {
             walk::walk_ts_type_annotation(collector, return_type);
@@ -63,7 +63,7 @@ pub(super) fn walk_arrow_function_with_body_bindings<'a>(
         collector.record_callable_result_kind(arrow.r#async, false, false);
         // Default parameters run before the body lexical environment exists.
         visit_type_parameter_constraints(collector, arrow.type_parameters.as_deref());
-        record_formal_parameter_span(collector, &arrow.params);
+        record_formal_parameter_span(collector, &arrow.params, owner_entered);
         walk::walk_formal_parameters(collector, &arrow.params);
         if let Some(return_type) = &arrow.return_type {
             walk::walk_ts_type_annotation(collector, return_type);

@@ -40,8 +40,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries/write.sql",
-          "line": 5,
-          "message": "queries/write.sql:5: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "line": 6,
+          "message": "queries/write.sql:6: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "VALUES (2026, '{\"accountId\":\"c95248da-139a-43ba-a057-1baefb4fc27c\"}'::jsonb, now());",
           "target": "column:events.payload"

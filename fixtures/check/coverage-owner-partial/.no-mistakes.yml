@@ -1,9 +1,12 @@
+reportUnusedDisableDirectives: report
 rules:
   - name: failed-source
     rule: coverage-producer-assertion-owner
     scope: repository
     options:
-      producers: [{file: producer.ts, symbol: produce}]
+      producers:
+        - {file: sibling.ts, symbol: sibling}
+        - {file: producer.ts, symbol: produce}
       assertions: [{module: 'node:assert', export: strictEqual}]
       unanalyzable: ignore
   - name: healthy-owner-check

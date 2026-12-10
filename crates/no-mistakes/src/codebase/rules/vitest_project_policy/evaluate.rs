@@ -3,13 +3,16 @@ mod assertions;
 mod exclude;
 mod parity;
 
-pub(super) fn check(root: &Path, options: &Options, config: Value) -> Diagnostics {
+pub(super) fn check(
+    root: &Path,
+    options: &Options,
+    config: Value,
+    allowed: &BTreeSet<PathBuf>,
+) -> Diagnostics {
     let mut output = Diagnostics::default();
     let Some(root_test) = config.property("test") else {
         if options.enforces_project_literals() {
-            output
-                .incomplete
-                .push(incomplete(root, &config, "test.projects", "<root>"));
+            record_unresolved_projects(root, &config, allowed, &mut output);
         }
         return output;
     };
@@ -21,9 +24,7 @@ pub(super) fn check(root: &Path, options: &Options, config: Value) -> Diagnostic
         return output;
     };
     let Kind::Array(projects) = &projects.kind else {
-        output
-            .incomplete
-            .push(incomplete(root, &projects, "test.projects", "<root>"));
+        record_unresolved_projects(root, &projects, allowed, &mut output);
         return output;
     };
     let mut baselines = vec![None; options.parity.len()];
@@ -66,6 +67,19 @@ pub(super) fn check(root: &Path, options: &Options, config: Value) -> Diagnostic
         }
     }
     output
+}
+
+fn record_unresolved_projects(
+    root: &Path,
+    value: &Value,
+    allowed: &BTreeSet<PathBuf>,
+    output: &mut Diagnostics,
+) {
+    let failure = incomplete(root, value, "test.projects", "<root>");
+    output
+        .analysis_gaps
+        .insert(failure.clone(), allowed.clone());
+    output.incomplete.push(failure);
 }
 
 fn project_test(

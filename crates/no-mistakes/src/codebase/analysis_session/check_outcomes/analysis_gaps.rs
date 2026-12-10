@@ -41,6 +41,20 @@ impl AnalysisSession {
 }
 
 impl AnalysisSession {
+    #[doc(hidden)]
+    pub fn record_rule_application_analysis_gaps(
+        &self,
+        root: &Path,
+        config: &crate::config::v2::NoMistakesConfig,
+        rule: &crate::config::v2::schema::RuleDef,
+        files: &[PathBuf],
+    ) -> anyhow::Result<()> {
+        for file in crate::codebase::rules::selected_rule_files(root, config, rule, files)? {
+            self.record_check_file_analysis_gap(&rule.rule, &file);
+        }
+        Ok(())
+    }
+
     /// A rule application that aborts before producing anything analyzed none
     /// of its files, so every file it would have analyzed is a gap, not only
     /// the file named in the diagnostic.
@@ -60,10 +74,7 @@ impl AnalysisSession {
             return Ok(());
         }
         for rule in config.rule_applications(consumer) {
-            let selected = crate::codebase::rules::selected_rule_files(root, config, rule, files)?;
-            for file in selected {
-                self.record_check_file_analysis_gap(consumer, &file);
-            }
+            self.record_rule_application_analysis_gaps(root, config, rule, files)?;
         }
         for failure in &failures {
             self.record_check_failure_analysis_gaps(failure, []);

@@ -27,6 +27,22 @@ pub(super) struct RuleSelection {
     pub(super) cover_selectors: bool,
 }
 
+impl RuleSelection {
+    pub(super) fn consumers(&self) -> impl Iterator<Item = &'static str> {
+        [
+            (self.coverage, PLAYWRIGHT_COVERAGE),
+            (self.unique_test_ids, PLAYWRIGHT_UNIQUE_TEST_IDS),
+            (self.unique_html_ids, PLAYWRIGHT_UNIQUE_HTML_IDS),
+            (
+                self.prefer_test_id_locators,
+                PLAYWRIGHT_PREFER_TEST_ID_LOCATORS,
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(enabled, rule)| enabled.then_some(rule))
+    }
+}
+
 impl Default for RuleSelection {
     fn default() -> Self {
         Self {

@@ -24,7 +24,7 @@ pub(super) fn check(
     } = project;
     let [left, right] = &pair.properties;
     let values = [test.property(left), test.property(right)];
-    if unknown_values(root, pair, &values, name, output) {
+    if unknown_values(root, pair, &values, project, name, output) {
         return;
     }
     match values {
@@ -65,6 +65,7 @@ fn unknown_values(
     root: &Path,
     pair: &Parity,
     values: &[Option<Value>; 2],
+    project: &Value,
     name: &str,
     output: &mut Diagnostics,
 ) -> bool {
@@ -72,7 +73,14 @@ fn unknown_values(
     for (key, value) in pair.properties.iter().zip(values) {
         if let Some(value) = value {
             if value.literal().is_none() {
-                output.incomplete.push(incomplete(root, value, key, name));
+                let failure = incomplete(root, value, key, name);
+                let affected = output.analysis_gaps.entry(failure.clone()).or_default();
+                affected.extend(
+                    values
+                        .iter()
+                        .map(|value| value.as_ref().unwrap_or(project).file.clone()),
+                );
+                output.incomplete.push(failure);
                 unknown = true;
             }
         }

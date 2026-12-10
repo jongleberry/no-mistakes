@@ -189,7 +189,10 @@ fn check_json_snapshot_partial_prerequisites() {
         "partial-entrypoint",
         "partial-playwright",
         "partial-playwright-parse",
+        "partial-playwright-selector",
         "partial-vitest-parity",
+        "partial-vitest-projects",
+        "partial-vitest-partner",
         "partial-vitest",
         "partial-unique",
         "partial-value-flow",
@@ -201,6 +204,12 @@ fn check_json_snapshot_partial_prerequisites() {
         (name, root.clone(), root.join(".no-mistakes.yml"))
     })
     .to_vec();
+    let root = fixture("partial-source");
+    cases.push((
+        "forbidden-calls-broken-barrel",
+        root.clone(),
+        root.join("broken-barrel.yml"),
+    ));
     let root = fixture("partial-playwright-parse");
     cases.push((
         "playwright-portable-roots",

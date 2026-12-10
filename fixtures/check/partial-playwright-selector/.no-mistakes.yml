@@ -1,0 +1,13 @@
+reportUnusedDisableDirectives: report
+projects:
+  web:
+    type: nextjs
+    root: web
+tests:
+  playwright:
+    configs: playwright.config.ts
+rules:
+  - rule: playwright-unique-test-ids
+    projects: [web]
+  - rule: playwright-prefer-test-id-locators
+    scope: repository

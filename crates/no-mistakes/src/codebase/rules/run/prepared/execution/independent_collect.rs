@@ -148,6 +148,11 @@ pub(super) fn playwright(req: &IndependentRuleRequest<'_>) -> Result<RuleChunk> 
                 req.shared,
             ),
         }
+    })
+    .inspect_err(|_| {
+        if let Some(prepared) = req.prepared_playwright {
+            prepared.record_execution_analysis_gaps(req.root, req.session);
+        }
     })?;
     Ok(RuleChunk {
         suppression_sources: std::iter::repeat_n(None, output.findings.len()).collect(),

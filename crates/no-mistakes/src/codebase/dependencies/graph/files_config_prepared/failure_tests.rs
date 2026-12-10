@@ -22,33 +22,32 @@ fn graph_failure_preserves_unrelated_project_and_app_consumers() {
         message: "expected string literal for testDir".into(),
         roots: vec![root.join("broken/src")],
     };
-    assert!(!failure
-        .affects_rule(&root, &config, &config.rules[0], &files)
-        .unwrap());
-    assert!(failure
-        .affects_rule(&root, &config, &config.rules[1], &files)
-        .unwrap());
     assert_eq!(
         failure
             .analysis_files(&root, &config, &config.rules[1], &files)
             .unwrap(),
-        vec![root.join("broken/src/page.tsx"), root.join("broken/helper.ts")]
+        Some(vec![
+            root.join("broken/src/page.tsx"),
+            root.join("broken/helper.ts")
+        ])
     );
     assert!(failure
         .analysis_files(&root, &config, &config.rules[0], &files)
         .unwrap()
-        .is_empty());
+        .is_none());
     let mut app_only = config.rules[0].clone();
     app_only.tests.playwright.clear();
-    assert!(!failure
-        .affects_rule(&root, &config, &app_only, &files)
-        .unwrap());
+    assert!(failure
+        .analysis_files(&root, &config, &app_only, &files)
+        .unwrap()
+        .is_none());
     let mut shared_failure = failure;
     shared_failure.project = None;
     shared_failure.roots = vec![root.join("good"), root.join("broken")];
     assert!(shared_failure
-        .affects_rule(&root, &config, &config.rules[0], &files)
-        .unwrap());
+        .analysis_files(&root, &config, &config.rules[0], &files)
+        .unwrap()
+        .is_some());
 }
 
 fn partial_graph_fixture() -> (

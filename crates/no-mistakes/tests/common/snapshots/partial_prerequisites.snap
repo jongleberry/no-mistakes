@@ -30,6 +30,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "forbidden-calls-broken-barrel": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "file": "barrel.ts",
+          "message": "forbidden-calls: required source barrel.ts could not be analyzed: parsing barrel.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 62, end: 63 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "mixed-playwright-selection": {
     "exitCode": 1,
     "report": {
@@ -116,6 +135,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-coverage",
           "file": "playwright.config.ts",
           "message": "failed to parse playwright.config.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 88, end: 89 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "partial-playwright-selector": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright",
+          "message": "failed to parse selector source web/app/broken.tsx: parsing web/app/broken.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 51, end: 53 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
         }
       ],
       "integration": [],
@@ -247,6 +284,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "partial-vitest-parity": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "partial-vitest-partner": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -254,9 +303,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "vitest-project-policy",
-          "file": "vitest.config.ts",
-          "message": "Vitest project <root> is incomplete: fileParallelism is not statically known; replace dynamic configuration with literal properties in the config or declared helpers",
+          "file": "unknown.ts",
+          "message": "Vitest project #1 is incomplete: fileParallelism is not statically known; replace dynamic configuration with literal properties in the config or declared helpers",
           "property": "fileParallelism"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "partial-vitest-projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "vitest-project-policy",
+          "file": "projects.config.ts",
+          "message": "Vitest project <root> is incomplete: test.projects is not statically known; replace dynamic configuration with literal properties in the config or declared helpers",
+          "property": "test.projects"
         }
       ],
       "integration": [],

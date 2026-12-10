@@ -1,0 +1,8 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      traversal: transitive
+      roots: [{file: caller.ts}]
+      targets: [{moduleExport: {module: './leaf', export: forbidden}}]

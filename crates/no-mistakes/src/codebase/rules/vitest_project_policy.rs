@@ -1,9 +1,9 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
 use crate::integration_tests::vitest_lexical_policy::{Kind, Reader, Value};
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -59,7 +59,7 @@ pub fn diagnostics_with_files_and_sources(
             let mut application = Diagnostics::default();
             if options.check_effective() {
                 let mut reader = Reader::new(sources, allowed.clone());
-                application = evaluate::check(root, &options, reader.read(&path));
+                application = evaluate::check(root, &options, reader.read(&path), &allowed);
             }
             let declaration_paths = allowed
                 .into_iter()
@@ -74,8 +74,8 @@ pub fn diagnostics_with_files_and_sources(
                     sources
                         .read_path(&crate::config::resolve(root, file))
                         .is_ok_and(|source| {
-                        crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
-                    })
+                            crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
+                        })
                 })
             });
             if !defer_suppression {
@@ -91,7 +91,11 @@ pub fn diagnostics_with_files_and_sources(
                 }
             }
             for (failure, files) in application.analysis_gaps {
-                output.analysis_gaps.entry(failure).or_default().extend(files);
+                output
+                    .analysis_gaps
+                    .entry(failure)
+                    .or_default()
+                    .extend(files);
             }
             output.findings.extend(application.findings);
             output.incomplete.extend(application.incomplete);

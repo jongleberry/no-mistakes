@@ -1,3 +1,4 @@
+// no-mistakes-disable-file vitest-project-policy: dynamic root setting
 import { project } from './project';
 
 export default {

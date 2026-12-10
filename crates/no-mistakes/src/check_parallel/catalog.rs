@@ -35,6 +35,7 @@ pub fn run_domain_checks_with_catalogs(
     else {
         return Ok(run_domain_checks(inputs));
     };
+    record_skipped_application_gaps(&inputs, &projection)?;
     let mut results = run_domain_checks(DomainCheckInputs {
         config: &projection.config,
         facts: &projection.facts,
@@ -68,6 +69,35 @@ pub fn run_domain_checks_with_catalogs(
         }
     }
     Ok(results)
+}
+
+fn record_skipped_application_gaps(
+    inputs: &DomainCheckInputs<'_>,
+    projection: &CatalogCheckProjection,
+) -> Result<()> {
+    for (index, (rule, effective)) in inputs
+        .config
+        .rules
+        .iter()
+        .zip(&projection.config.rules)
+        .enumerate()
+    {
+        if rule.enabled
+            && !effective.enabled
+            && !projection
+                .alternate
+                .as_ref()
+                .is_some_and(|(config, _)| config.rules[index].enabled)
+        {
+            inputs.session.record_rule_application_analysis_gaps(
+                inputs.root,
+                inputs.config,
+                rule,
+                inputs.discovered_files,
+            )?;
+        }
+    }
+    Ok(())
 }
 
 fn append_alternate(

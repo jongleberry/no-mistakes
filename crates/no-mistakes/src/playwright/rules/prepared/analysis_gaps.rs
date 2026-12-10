@@ -15,6 +15,43 @@ impl PreparedPlaywrightRules {
             session.record_check_failure(failure.clone());
         }
     }
+
+    pub(crate) fn record_execution_analysis_gaps(
+        &self,
+        root: &Path,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) {
+        use super::super::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS;
+
+        let files = self.snapshot.paths_for(root);
+        let test_files = self.fact_plan.test_files_by_project();
+        // The combined check discards findings from every ready selection on failure.
+        for prepared in &self.selections {
+            let Prerequisite::Ready(settings) = &prepared.settings else {
+                continue;
+            };
+            let roots = frontend_roots(root, settings);
+            let tests = test_files
+                .iter()
+                .find(|(project, _)| project == &settings.project);
+            for consumer in prepared.selection.consumers() {
+                if consumer == PLAYWRIGHT_PREFER_TEST_ID_LOCATORS {
+                    if let Some((_, files)) = tests {
+                        for file in files.iter() {
+                            session.record_check_file_analysis_gap(consumer, &file.path);
+                        }
+                    }
+                } else {
+                    for file in files
+                        .iter()
+                        .filter(|path| roots.iter().any(|scope| path.starts_with(scope)))
+                    {
+                        session.record_check_file_analysis_gap(consumer, file);
+                    }
+                }
+            }
+        }
+    }
 }
 
 pub(super) type AnalysisGaps = BTreeMap<CheckFailure, BTreeSet<PathBuf>>;
@@ -29,14 +66,7 @@ pub(super) fn record_config_gaps(
     if failures.is_empty() {
         return;
     }
-    let roots: Vec<_> = std::iter::once(&settings.frontend_root)
-        .chain(&settings.selector_roots)
-        .map(|scope| {
-            crate::codebase::ts_resolver::normalize_path(
-                &no_mistakes_invocation::RepoPath::resolve_os_path(root, scope),
-            )
-        })
-        .collect();
+    let roots = frontend_roots(root, settings);
     for failure in failures {
         let affected = gaps.entry(failure.clone()).or_default();
         affected.extend(failure.file.iter().cloned());
@@ -52,4 +82,15 @@ pub(super) fn record_config_gaps(
                 .cloned(),
         );
     }
+}
+
+fn frontend_roots(root: &Path, settings: &config::Settings) -> Vec<PathBuf> {
+    std::iter::once(&settings.frontend_root)
+        .chain(&settings.selector_roots)
+        .map(|scope| {
+            crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, scope),
+            )
+        })
+        .collect()
 }

@@ -8,33 +8,18 @@ pub(super) fn selection_failures(
     file: Option<&PathBuf>,
     error: &anyhow::Error,
 ) -> Vec<CheckFailure> {
-    [
-        (selection.coverage, super::super::PLAYWRIGHT_COVERAGE),
-        (
-            selection.unique_test_ids,
-            super::super::PLAYWRIGHT_UNIQUE_TEST_IDS,
-        ),
-        (
-            selection.unique_html_ids,
-            super::super::PLAYWRIGHT_UNIQUE_HTML_IDS,
-        ),
-        (
-            selection.prefer_test_id_locators,
-            super::super::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS,
-        ),
-    ]
-    .into_iter()
-    .filter(|(enabled, _)| *enabled)
-    .map(|(_, consumer)| CheckFailure {
-        consumer: consumer.to_string(),
-        file: file.cloned(),
-        property: error
-            .to_string()
-            .contains("testDir")
-            .then(|| "testDir".to_string()),
-        message: format!("{error:#}"),
-    })
-    .collect()
+    selection
+        .consumers()
+        .map(|consumer| CheckFailure {
+            consumer: consumer.to_string(),
+            file: file.cloned(),
+            property: error
+                .to_string()
+                .contains("testDir")
+                .then(|| "testDir".to_string()),
+            message: format!("{error:#}"),
+        })
+        .collect()
 }
 
 type LoadedConfigs = Vec<(PathBuf, PlaywrightConfig)>;

@@ -1,8 +1,10 @@
+mod inheritance_pair;
 mod uncertain_temp;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SqlSchemaEvent, SqlSchemaEventKind as Kind,
 };
 use crate::types::SqlUnanalyzableStatement;
+pub(super) use inheritance_pair::{inheritance_pair, restore_inheritance};
 pub(in crate::schema_state::replay) use uncertain_temp::invalidate_uncertain_temp_shadow;
 pub(super) use uncertain_temp::unqualified_target_name;
 

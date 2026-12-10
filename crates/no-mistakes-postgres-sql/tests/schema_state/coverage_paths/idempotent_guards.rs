@@ -346,3 +346,29 @@ fn postgres_guards_recognize_a_check_despite_an_uncertain_standalone_index_name(
     assert!(relation.coverage.constraints.is_proven());
     assert!(relation.unique_constraints.is_empty());
 }
+
+#[test]
+fn postgres_replay_retires_reversed_possible_inheritance_edges() {
+    let state = replay_review_fixture("review-inheritance-reversal.sql");
+    let parents: std::collections::BTreeSet<_> = state
+        .possible_inheritance_parents()
+        .map(|(schema, table)| (schema.as_str(), table.as_str()))
+        .collect();
+    assert_eq!(
+        parents,
+        [("earlier", "other_parent"), ("middle", "other_parent")].into()
+    );
+}
+
+#[test]
+fn postgres_replay_preserves_feasible_rename_destinations_after_a_shadowed_drop() {
+    let state = replay_review_fixture("review-drop-and-inherit.sql");
+    for schema in ["app", "archive"] {
+        assert!(state.relation(schema, "possible_destination").is_none());
+        assert!(state.opaque_statements.iter().any(|gap| {
+            gap.target
+                .as_ref()
+                .is_some_and(|(owner, name)| owner == schema && name == "possible_destination")
+        }));
+    }
+}

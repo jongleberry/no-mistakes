@@ -59,7 +59,8 @@ fn replay_file(
     let mut pending = scope::PendingForeignKeys::default();
     let mut previous = None;
     let mut active_do = None;
-    for step in steps {
+    let mut steps = steps.into_iter().peekable();
+    while let Some(step) = steps.next() {
         let order = step.sort_key().0;
         if previous != Some(order) {
             pending.flush(state, file);
@@ -68,6 +69,7 @@ fn replay_file(
         if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
             pending.flush(state, file);
         }
+        let reversed = steps::inheritance_pair(state, &step, steps.peek());
         match step {
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
             Step::Unanalyzable(stmt) => {
@@ -75,6 +77,7 @@ fn replay_file(
                 resolve::apply_unanalyzable(state, file, stmt);
             }
         }
+        steps::restore_inheritance(state, reversed);
     }
     pending.flush(state, file);
     if active_do.is_some() {

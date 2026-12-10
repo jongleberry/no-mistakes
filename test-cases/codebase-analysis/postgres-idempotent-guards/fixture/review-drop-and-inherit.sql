@@ -28,3 +28,15 @@ DO $$ BEGIN
     ALTER TABLE public.named_check ADD CONSTRAINT named_check_id_idx UNIQUE (id);
   END IF;
 END $$;
+
+CREATE TABLE app.rename_source (id integer);
+CREATE TABLE archive.rename_source (id integer);
+DO $$ BEGIN
+  IF current_setting('application_name') = 'shadow' THEN
+    CREATE TABLE front.rename_source (id integer);
+  END IF;
+END $$;
+DROP TABLE rename_source;
+ALTER TABLE rename_source RENAME TO possible_destination;
+CREATE TABLE IF NOT EXISTS app.possible_destination (replacement integer);
+CREATE TABLE IF NOT EXISTS archive.possible_destination (replacement integer);

@@ -168,6 +168,17 @@ fn foreign_partition_preserves_the_parents_key_and_detects_stale_catalog_keys() 
     assert_eq!(key.default_only, Some(false));
     assert_eq!(key.default_leaf_only, Some(false));
     assert!(catalog.table("events_archive").is_none());
+    let shape = super::super::migration_shape_projection(&state, Some("public"), None).unwrap();
+    assert_eq!(
+        shape
+            .migration_object_location("table:events")
+            .unwrap()
+            .file,
+        name
+    );
+    assert!(shape
+        .migration_object_location("table:events_archive")
+        .is_none());
     let key = catalog
         .table("live_events")
         .unwrap()

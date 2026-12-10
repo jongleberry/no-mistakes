@@ -13,6 +13,7 @@ use std::{
 
 mod extract;
 mod groups;
+mod registrations;
 pub(crate) use extract::{collect, TestBody};
 
 pub const RULE_ID: &str = "test-no-duplicate-bodies";

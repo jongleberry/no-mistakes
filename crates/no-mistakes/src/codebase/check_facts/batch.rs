@@ -35,15 +35,21 @@ pub(in crate::codebase::check_facts) fn collect_check_fact_batch_with_sql_seeds(
     // Runner evaluation may visit helper programs before facts are collected.
     // Only already-requested runner plans are evaluated; ordinary source
     // queries do not activate runner discovery.
-    let mut runner_plans = crate::fx::FxHashSet::default();
-    for runner in requests
+    let token_paths = requests
         .iter()
-        .filter_map(|request| request.plan.integration_runner_configs.as_ref())
-    {
-        if runner_plans.insert(Arc::as_ptr(runner)) {
-            (crate::codebase::testing_analysis::hooks().runner_warm_parse_all)(runner);
+        .flat_map(|request| request.plan.test_body_paths.iter().cloned())
+        .collect();
+    crate::ast::with_token_paths(Arc::new(token_paths), || {
+        let mut runner_plans = crate::fx::FxHashSet::default();
+        for runner in requests
+            .iter()
+            .filter_map(|request| request.plan.integration_runner_configs.as_ref())
+        {
+            if runner_plans.insert(Arc::as_ptr(runner)) {
+                (crate::codebase::testing_analysis::hooks().runner_warm_parse_all)(runner);
+            }
         }
-    }
+    });
     let mut demands = demands_by_path(&requests);
     let mut collected = super::sql_scope::collect(session, &requests, &mut demands, sql_seeds);
     collected.extend(super::flow_scope::collect(session, &requests, &mut demands));

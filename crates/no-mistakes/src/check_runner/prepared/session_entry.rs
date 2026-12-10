@@ -27,6 +27,7 @@ pub(super) fn prepare_with_session(
         map: consumers::needs_workspace(&config, tsconfig_path, deadlines)
             .then(|| session.workspace(root)),
         deadlines,
+        test_body_paths: None,
     };
     let prepared = prepare_from_shared(
         root,

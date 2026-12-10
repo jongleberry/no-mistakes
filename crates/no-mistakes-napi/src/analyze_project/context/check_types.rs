@@ -1,4 +1,5 @@
 struct SharedCheckPreparationOptions<'a> {
+    test_body_paths: Option<std::sync::Arc<std::collections::BTreeSet<PathBuf>>>,
     config_path: Option<&'a Path>,
     tsconfig_path: Option<&'a Path>,
     deadlines: bool,
@@ -25,12 +26,16 @@ fn requested_check_preparation<'a>(
         .transpose()?
         .unwrap_or_default();
     Ok(SharedCheckPreparationOptions {
+        test_body_paths: None,
         config_path,
         tsconfig_path: options.tsconfig.as_deref().map(Path::new),
         deadlines: requested_deadline_evidence(options)?,
         live_catalog: options.reports.iter().any(|request| {
             request.report_type == "check"
-                && request.options.get("connectionEnv").is_some_and(serde_json::Value::is_string)
+                && request
+                    .options
+                    .get("connectionEnv")
+                    .is_some_and(serde_json::Value::is_string)
         }),
         effort: requested_check_effort(options)?,
         selection,
@@ -49,7 +54,8 @@ struct SharedCheckContext {
     supplemental_call_site_files: Vec<PathBuf>,
     graph_files: Vec<PathBuf>,
     fs_files: Vec<PathBuf>,
-    disable_directives: no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives,
+    disable_directives:
+        no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives,
     prepared_graph: Option<no_mistakes::codebase::dependencies::graph::PreparedGraphConfig>,
     react_enabled: bool,
     queues_enabled: bool,
@@ -69,10 +75,34 @@ fn prepare_selected_config(
     if !check.selection.is_empty() || check.effort.is_some() {
         let selected = std::sync::Arc::make_mut(&mut config);
         selected.effort_override = check.effort;
-        check.selection.apply_to_config(root, selected, &session.visible_paths(root).paths_for(root));
+        check.selection.apply_to_config(
+            root,
+            selected,
+            &session.visible_paths(root).paths_for(root),
+        );
     }
     no_mistakes::codebase::rules::validate_rule_options_for_session(
-        session, root, check.config_path, &config,
+        session,
+        root,
+        check.config_path,
+        &config,
     )?;
     Ok(config)
+}
+
+fn prepare_test_body_paths(
+    include_check: bool,
+    root: &Path,
+    config: &no_mistakes::config::v2::NoMistakesConfig,
+    visible: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
+) -> Result<std::sync::Arc<std::collections::BTreeSet<PathBuf>>> {
+    if !include_check {
+        return Ok(Default::default());
+    }
+    no_mistakes::codebase::rules::test_no_duplicate_bodies::required_files(
+        root,
+        config,
+        &visible.paths_for(root),
+        &visible.source_store_for(root),
+    )
 }

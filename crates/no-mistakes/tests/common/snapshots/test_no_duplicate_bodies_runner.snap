@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "runner": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/catalog.test.ts",
+          "line": 11,
+          "message": "Strict-prefix test bodies in one describe: \"loads the catalog\" at tests/catalog.test.ts:11, \"loads and refreshes the catalog\" at tests/catalog.test.ts:14. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it(\"loads the catalog\", () => {"
+        },
+        {
+          "file": "tests/catalog.test.ts",
+          "line": 3,
+          "message": "Identical test bodies: \"reads published books\" at tests/catalog.test.ts:3, \"reads books from the public list\" at tests/catalog.test.ts:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it(\"reads published books\", () => {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

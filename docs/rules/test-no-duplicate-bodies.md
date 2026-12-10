@@ -11,7 +11,8 @@ behaviors even when both tests run the same code.
 ## What it catches
 
 The rule compares inline `it` and `test` callback bodies within and across
-files. It ignores titles, comments, and formatting whitespace. It also compares
+files. It ignores titles, comments, formatting whitespace, and optional
+statement-ending semicolons. It also compares
 siblings in the same `describe` or `test.describe` for strict prefixes of
 complete statements. Each finding lists the tests and their source locations.
 

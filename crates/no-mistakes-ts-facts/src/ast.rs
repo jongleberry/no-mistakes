@@ -107,7 +107,7 @@ pub fn with_owned_request_parse_cache<T>(collect: impl FnOnce() -> T) -> T {
 }
 
 mod token_demand;
-pub use token_demand::{with_cached_tokens, with_token_demand};
+pub use token_demand::{with_cached_tokens, with_token_demand, with_token_paths};
 
 pub fn parse<'a>(
     path: &Path,

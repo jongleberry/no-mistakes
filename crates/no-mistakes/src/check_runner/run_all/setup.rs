@@ -70,6 +70,7 @@ pub(super) fn build(
         unique_exports: unique_exports_enabled,
         embedded_sql: enabled.embedded_sql,
     });
+    plan.test_body_paths = std::sync::Arc::clone(&prepared.test_body_paths);
     no_mistakes::codebase::rules::nextjs_no_caching::configure_effort_plan(config, &mut plan)?;
     no_mistakes::codebase::rules::require_storybook_stories::configure_effort_plan(
         config, &mut plan,

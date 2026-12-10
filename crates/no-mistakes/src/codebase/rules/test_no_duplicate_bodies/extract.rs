@@ -1,8 +1,9 @@
-use crate::ast::{js_literal, module_export_name};
+use super::registrations::{registration, Registration};
+use crate::ast::js_literal;
 use crate::fx::FxHashMap;
 use oxc_ast::{ast::*, AstKind};
 use oxc_ast_visit::Visit;
-use oxc_parser::Token;
+use oxc_parser::{Kind, Token};
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
 use std::{
@@ -99,93 +100,48 @@ pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -
     tests
 }
 
-#[derive(PartialEq, Eq)]
-enum Registration {
-    Test,
-    Suite,
-}
-
-fn registration<'a>(
-    semantic: &Semantic<'a>,
-    call: &'a CallExpression<'a>,
-) -> Option<(Registration, &'a Expression<'a>)> {
-    let (callback, args) = call.arguments.split_last()?;
-    let callback = callback.as_expression()?;
-    let mut callee = &call.callee;
-    let mut describe = false;
-    while let Expression::StaticMemberExpression(member) = callee {
-        match member.property.name.as_str() {
-            "only" | "skip" | "concurrent" | "serial" | "parallel" => {}
-            "describe" if !describe => describe = true,
-            _ => return None,
-        }
-        callee = &member.object;
-    }
-    let Expression::Identifier(identifier) = callee else {
-        return None;
-    };
-    let name = binding_name(semantic, identifier)?;
-    let registration = match (name.as_ref(), describe) {
-        ("test" | "it", false) => Registration::Test,
-        ("test", true) | ("describe", false) => Registration::Suite,
-        _ => return None,
-    };
-    (registration == Registration::Suite || args.first()?.as_expression().is_some())
-        .then_some((registration, callback))
-}
-
-fn binding_name<'a>(
-    semantic: &Semantic<'a>,
-    identifier: &'a IdentifierReference<'a>,
-) -> Option<std::borrow::Cow<'a, str>> {
-    let scope = semantic.scoping();
-    let Some(symbol) = scope
-        .get_reference(identifier.reference_id.get()?)
-        .symbol_id()
-    else {
-        return Some(identifier.name.as_str().into());
-    };
-    let nodes = semantic.nodes();
-    let declaration = scope.symbol_declaration(symbol);
-    let AstKind::ImportSpecifier(specifier) = nodes.kind(declaration) else {
-        return None;
-    };
-    let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
-        return None;
-    };
-    if specifier.import_kind.is_type()
-        || import.import_kind.is_type()
-        || !matches!(
-            js_literal(&import.source).as_ref(),
-            "vitest" | "@jest/globals" | "@playwright/test" | "node:test"
-        )
-    {
-        return None;
-    }
-    Some(module_export_name(&specifier.imported))
-}
-
 #[derive(Default)]
-struct Shape(Vec<u64>);
+struct Shape {
+    nodes: Vec<u64>,
+    statement_ends: Vec<u32>,
+}
 
 impl<'a> Visit<'a> for Shape {
+    fn visit_statement(&mut self, statement: &Statement<'a>) {
+        if !matches!(statement, Statement::EmptyStatement(_)) {
+            self.statement_ends.push(statement.span().end);
+        }
+        oxc_ast_visit::walk::walk_statement(self, statement);
+    }
+
+    fn visit_directive(&mut self, directive: &Directive<'a>) {
+        self.statement_ends.push(directive.span.end);
+        oxc_ast_visit::walk::walk_directive(self, directive);
+    }
+
     fn enter_node(&mut self, kind: AstKind<'a>) {
         // Discriminants carry the node type without retaining the AST.
         let mut hash = rustc_hash::FxHasher::default();
         discriminant(&kind).hash(&mut hash);
-        self.0.push(hash.finish());
+        self.nodes.push(hash.finish());
     }
 }
 
 fn segment(source: &str, tokens: &[Token], span: Span, visit: impl FnOnce(&mut Shape)) -> Segment {
     let mut shape = Shape::default();
     visit(&mut shape);
+    shape.statement_ends.sort_unstable();
     let start = tokens.partition_point(|token| token.start() < span.start);
     let mut normalized = Vec::new();
     for token in tokens[start..]
         .iter()
         .take_while(|token| token.end() <= span.end && token.start() < span.end)
     {
+        if token.kind() == Kind::Semicolon
+            && shape.statement_ends.binary_search(&token.end()).is_ok()
+        {
+            continue;
+        }
         let value = &source.as_bytes()[token.start() as usize..token.end() as usize];
         // Length prefixes preserve token boundaries and literal bytes.
         normalized.extend_from_slice(&(token.end() - token.start()).to_le_bytes());
@@ -193,6 +149,6 @@ fn segment(source: &str, tokens: &[Token], span: Span, visit: impl FnOnce(&mut S
     }
     Segment {
         tokens: normalized,
-        syntax: shape.0,
+        syntax: shape.nodes,
     }
 }

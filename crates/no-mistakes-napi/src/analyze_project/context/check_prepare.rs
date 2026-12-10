@@ -13,26 +13,21 @@ impl SharedCheckContext {
             fact_plan, integration_configured, ConfiguredChecks, EnabledChecks,
         };
         use no_mistakes::check_tasks as tasks;
-        let SharedCheckPreparationOptions {
-            config_path,
-            tsconfig_path,
-            deadlines,
-            live_catalog,
-            ..
-        } = options;
+        let deadlines = options.deadlines;
         let session = session.scoped_checks();
         session.enable_partial_checks();
         let root = root.to_path_buf();
         let prepared = no_mistakes::check_runner::prepared::prepare_from_shared(
             &root,
-            config_path,
-            tsconfig_path,
+            options.config_path,
+            options.tsconfig_path,
             visible_paths,
             config.clone(),
             tsconfig.clone(),
             no_mistakes::check_runner::prepared::SharedWorkspace {
                 map: Some(workspace),
                 deadlines,
+                test_body_paths: options.test_body_paths,
             },
         )?;
         session.prepare_vitest_project_policy(
@@ -72,6 +67,7 @@ impl SharedCheckContext {
             unique_exports: unique_exports_enabled,
             embedded_sql: enabled.embedded_sql,
         });
+        plan.test_body_paths = std::sync::Arc::clone(&prepared.test_body_paths);
         no_mistakes::codebase::rules::nextjs_no_caching::configure_effort_plan(config, &mut plan)?;
         no_mistakes::codebase::rules::require_storybook_stories::configure_effort_plan(
             config, &mut plan,
@@ -88,7 +84,11 @@ impl SharedCheckContext {
         plan.graph.imports |= !plan.production_import_paths.is_empty();
         configure_scopes((&session, &root), &prepared, config, &mut plan)?;
         (postgres.configure_plan)(&root, config, &mut plan)?;
-        no_mistakes::codebase::postgres::configure_catalog_supplement_plan(config, &mut plan, live_catalog)?;
+        no_mistakes::codebase::postgres::configure_catalog_supplement_plan(
+            config,
+            &mut plan,
+            options.live_catalog,
+        )?;
         let prepare_runner_configs = if deadlines {
             no_mistakes::integration_tests::prepare_runner_configs_with_deadline_evidence
         } else {
@@ -163,18 +163,20 @@ impl SharedCheckContext {
         };
         let supplemental_call_site_files =
             fact_demand.supplemental_call_site_files(&fact_files, &graph_files);
-        let fs_files =
-            if filesystem_rules_enabled || config.audits_disable_directives() || config.baseline_ratchet.is_some() {
-                discovered
-            } else {
-                Default::default()
-            };
+        let keep_filesystem_scope = filesystem_rules_enabled
+            || config.audits_disable_directives()
+            || config.baseline_ratchet.is_some();
+        let fs_files = if keep_filesystem_scope {
+            discovered
+        } else {
+            Vec::new()
+        };
         Ok(Self {
             session,
             disable_directives,
             root,
-            config_path: config_path.map(Path::to_path_buf),
-            tsconfig_path: tsconfig_path.map(Path::to_path_buf),
+            config_path: options.config_path.map(Path::to_path_buf),
+            tsconfig_path: options.tsconfig_path.map(Path::to_path_buf),
             prepared,
             plan,
             playwright_fact_plan,

@@ -80,6 +80,23 @@ fn test_no_duplicate_bodies_json_matches_snapshot() {
 }
 
 #[test]
+fn test_no_duplicate_bodies_reuses_runner_helpers_and_matches_callback_forms() {
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_runner",
+        &[c(
+            "runner",
+            "test-no-duplicate-bodies/runner",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    let report = &reports["runner"]["report"];
+    assert!(report["incomplete"].is_null(), "{report}");
+    assert_eq!(report["rules"].as_array().unwrap().len(), 2, "{report}");
+}
+
+#[test]
 fn test_no_duplicate_bodies_standalone_and_partial_sources() {
     use no_mistakes::codebase::rules::test_no_duplicate_bodies;
     use no_mistakes::config::v2::load_v2_config;

@@ -33,3 +33,53 @@ fn duplicate_test_bodies_share_prepared_parses_with_dependency_queries() {
         assert_eq!(counts.get(&path), Some(&1), "{counts:?}");
     }
 }
+
+#[test]
+fn runner_config_helpers_share_tokens_with_duplicate_test_bodies() {
+    use no_mistakes_invocation::RepoPath;
+
+    let fixture = no_mistakes::test_support::rule_fixture_root("test-no-duplicate-bodies");
+    let saved = RepoPath::resolve_os_path(fixture.parent().unwrap(), "runner");
+    let materialized = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let root = materialized.path();
+    let helper = RepoPath::resolve_os_path(root, "tests/suite-options.ts");
+    for aggregate in [false, true] {
+        let report = |config: &str| {
+            no_mistakes::ast::begin_parse_count(root);
+            let config = RepoPath::resolve_os_path(root, config);
+            let value = if aggregate {
+                crate::analyze_project_json_impl(crate::options::test_json_arg(serde_json::json!({
+                    "root": root, "config": config,
+                    "reports": [{ "type": "check" }]
+                })))
+            } else {
+                crate::check_json_impl(crate::options::test_json_arg(serde_json::json!({
+                    "root": root, "config": config
+                })))
+            }
+            .unwrap();
+            let counts = no_mistakes::ast::finish_parse_count(root);
+            let output: serde_json::Value = serde_json::from_str(&value).unwrap();
+            let report = if aggregate {
+                output["reports"][0]["result"].clone()
+            } else {
+                output
+            };
+            (report, counts)
+        };
+        let (active, active_counts) = report(".no-mistakes.yml");
+        let (baseline, baseline_counts) = report("without-duplicate-rule.yml");
+        assert!(active["incomplete"].is_null(), "{active}");
+        assert_eq!(active["rules"].as_array().unwrap().len(), 2, "{active}");
+        assert!(
+            baseline["rules"].as_array().unwrap().is_empty(),
+            "{baseline}"
+        );
+        assert!(active_counts.contains_key(&helper), "{active_counts:?}");
+        assert_eq!(
+            active_counts.get(&helper),
+            baseline_counts.get(&helper),
+            "aggregate={aggregate}: active {active_counts:?}, baseline {baseline_counts:?}"
+        );
+    }
+}

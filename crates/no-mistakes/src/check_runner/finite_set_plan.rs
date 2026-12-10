@@ -79,10 +79,6 @@ impl PreparedFactDemand {
             plan.vitest_default_exclude_paths.iter().cloned().collect();
         self.csp_allowed_origins_files = plan.csp_allowed_origins_paths.iter().cloned().collect();
         self.complexity_files = plan.complexity_paths.keys().cloned().collect();
-        plan.test_body_paths =
-            no_mistakes::codebase::rules::test_no_duplicate_bodies::required_files(
-                root, config, files, sources,
-            )?;
         self.test_body_files = plan.test_body_paths.iter().cloned().collect();
         Ok(())
     }

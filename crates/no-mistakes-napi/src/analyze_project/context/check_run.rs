@@ -157,6 +157,10 @@ impl SharedCheckContext {
         }, &catalog_options)?;
         let report_outcomes = session.scoped_checks();
         let completed = results::retain_domain_checks(&report_outcomes, domain_checks);
+        let mut check_failures = session.check_failures();
+        check_failures.extend(report_outcomes.check_failures());
+        check_failures.sort();
+        check_failures.dedup();
         let mut results = results::finalize_domain_checks(results::FinalizeInput {
             root: &self.root,
             facts,
@@ -174,9 +178,9 @@ impl SharedCheckContext {
             unproven_member_query_sql: facts.unproven_member_query_sql(),
             sql_verdicts: facts.sql_verdicts(),
             include_sql_verdicts,
+            check_failures: &check_failures,
         })?;
-        results.incomplete.extend(session.check_failures());
-        results.incomplete.extend(report_outcomes.check_failures());
+        results.incomplete.extend(check_failures);
         results.incomplete.sort();
         results.incomplete.dedup();
         if let Some(baseline) = baseline {

@@ -368,6 +368,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             {
               "callee": "callback",
               "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 147,
+              "sourceLine": "result: Promise<void> | null = callback(),"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 155,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:147 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#explicitInitializerOverride",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function explicitInitializerOverride() { conditionalInitializer(scenario, null) }",
+          "target": "explicitInitializerOverride"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
               "file": "final-review.mts",
               "kind": "unresolved-dispatch",
               "line": 21,

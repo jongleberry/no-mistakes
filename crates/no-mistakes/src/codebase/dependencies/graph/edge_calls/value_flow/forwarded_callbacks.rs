@@ -19,7 +19,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
 ) {
     let mut parameter_calls: ParameterCalls<'_> = fx_map();
     for site in &pass.sites {
-        if let Some(index) = invoked_parameter(site, facts, indexes) {
+        if let Some((parameter, in_body)) = invoked_parameter(site, facts, indexes) {
             if let Some(owner) = site.caller_id {
                 pass.assertion_sites
                     .parameter_invocations
@@ -33,10 +33,14 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                             canonical_parameter: None,
                         },
                     );
-                parameter_calls
-                    .entry((site.file.clone(), owner))
-                    .or_default()
-                    .push((site, index));
+                // Parameter initializers execute conditionally. Preserve the
+                // unknown occurrence until the active entry can prove it runs.
+                if in_body {
+                    parameter_calls
+                        .entry((site.file.clone(), owner))
+                        .or_default()
+                        .push((site, parameter));
+                }
             }
         }
     }

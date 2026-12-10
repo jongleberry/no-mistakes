@@ -141,3 +141,23 @@ export async function unreachableEntry() {
   return
   await runStep(scenario.name, scenario)
 }
+
+function conditionalInitializer(
+  callback: () => Promise<void>,
+  result: Promise<void> | null = callback(),
+) { return result }
+
+const arrowInitializer = (
+  callback: () => Promise<void>,
+  result: Promise<void> | null = callback(),
+) => result
+
+export function explicitInitializerOverride() { conditionalInitializer(scenario, null) }
+export function omittedInitializer() { arrowInitializer(scenario) }
+
+function restInitializer(
+  callback: () => Promise<void>,
+  ...[result = callback()]: [(Promise<void> | null)?]
+) { return result }
+
+export function explicitRestInitializerOverride() { restInitializer(scenario, null) }

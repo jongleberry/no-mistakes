@@ -15,7 +15,7 @@ pub(super) fn invoked_parameter(
     site: &ResolvedCallSite,
     facts: &dyn TsFactLookup,
     indexes: &CallableResolutionIndexes,
-) -> Option<ValueParameter> {
+) -> Option<(ValueParameter, bool)> {
     if site.invocation != InvocationKind::Call {
         return None;
     }
@@ -28,8 +28,13 @@ pub(super) fn invoked_parameter(
     {
         return None;
     }
-    site.is_reachable(facts.get_ts_facts(&site.file)?)
-        .then(|| parameter.clone())
+    let facts = facts.get_ts_facts(&site.file)?;
+    let in_body = !facts
+        .value_flow
+        .formal_parameter_spans
+        .get(&parameter.owner)
+        .is_some_and(|&(start, end)| (start..end).contains(&site.offset));
+    site.is_reachable(facts).then(|| (parameter.clone(), in_body))
 }
 
 pub(super) fn value_call<'a>(

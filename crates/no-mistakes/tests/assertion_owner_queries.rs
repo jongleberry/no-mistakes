@@ -81,3 +81,17 @@ fn assertion_owner_queries_require_an_executed_callback() {
     );
     assert_eq!(report["files"], serde_json::json!([]), "{report}");
 }
+
+#[test]
+fn assertion_owner_queries_do_not_credit_conditional_parameter_initializers() {
+    let root = forwarded_fixture();
+    for producer in [
+        "explicitInitializerOverride",
+        "omittedInitializer",
+        "explicitRestInitializerOverride",
+    ] {
+        let producer = format!("boundaries.mts#{producer}");
+        let report = dependency_report(&root, &producer, &["assertion-owner"]);
+        assert_eq!(report["files"], serde_json::json!([]), "{report}");
+    }
+}

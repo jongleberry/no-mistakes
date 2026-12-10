@@ -121,3 +121,28 @@ fn normalize_unreachable_call_ranges(
     ranges.truncate(written);
     ranges
 }
+
+
+fn record_formal_parameter_span(
+    collector: &mut ImportCollector,
+    params: &oxc_ast::ast::FormalParameters<'_>,
+) {
+    use oxc_ast::ast::BindingPattern::BindingIdentifier;
+    if !collector.collect_call_eligibility {
+        return;
+    }
+    let conditional = params.items.iter().any(|param| {
+        param.initializer.is_some() || !matches!(&param.pattern, BindingIdentifier(_))
+    }) || params
+        .rest
+        .as_ref()
+        .is_some_and(|rest| !matches!(&rest.rest.argument, BindingIdentifier(_)));
+    if conditional {
+        if let Some(owner) = collector.current_function_id() {
+            collector
+                .value_flow
+                .formal_parameter_spans
+                .insert(owner, (params.span.start, params.span.end));
+        }
+    }
+}

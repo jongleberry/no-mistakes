@@ -330,7 +330,7 @@ export function owned(items: number[]) { items.map((item) => assertItem(item)); 
 export function opaque(items: number[], fn: (item: number) => void) { items.map(fn); } // unanalyzable: `fn`
 ```
 
-When a repository helper invokes a callback parameter directly, the rule
+When a repository helper invokes a callback parameter directly in its body, the rule
 resolves that parameter from the argument at the incoming call. A call that
 passes an unknown callback follows `unanalyzable`. Other calls to the same
 helper can still prove their own assertion owners. When a helper forwards its
@@ -339,7 +339,9 @@ producer's call supplies the same callback. A configured producer starts with
 its callback parameters unknown until a call supplies a target. A runner table
 member can prove a callback supplied by its own `.bind()` arguments.
 An omitted or explicitly undefined argument uses a default when its callable
-target is provable for that invocation. Otherwise the callback remains unknown. Construction
+target is provable for that invocation. Otherwise the callback remains unknown.
+A callback call inside a parameter initializer requires separate proof of
+initializer execution and currently stays uncertain. Construction
 executes the instance constructor. Static members named `constructor` can
 contribute an owner through their own invocation.
 
@@ -461,6 +463,10 @@ using the same asynchronous prepared-analysis path and findings/advisories.
 ## Fix
 
 Call an assertion-bearing owner from the producer, directly or through resolved helpers.
+
+Keep callback invocation in the helper body when its execution should prove
+ownership. Callback calls made in parameter initializers stay uncertain because
+the supplied arguments can bypass them.
 
 For a bounded runner table, keep the `as const` object and any referenced
 `as const` arrays module-private. Use literal callable entries, with at most 32

@@ -7,13 +7,13 @@ impl DepGraph {
 #[derive(Default)]
 struct AssertionCallSites {
     sites: Vec<ResolvedCallSite>,
-    forwarded: FxHashMap<PathBuf, FxHashMap<u32, Vec<ForwardedAssertionSite>>>,
+    forwarded: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<ForwardedAssertionSite>>>,
     inputs: AssertionInputs,
     parameter_invocations: FxHashMap<PathBuf, FxHashMap<u32, ForwardedAssertionSite>>,
 }
 
 /// The supplied target belongs to one incoming call and one parameter invocation.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq, Hash)]
 pub(crate) struct ForwardedAssertionSite {
     pub(crate) site: ResolvedCallSite,
     pub(crate) table_members: Option<Vec<Vec<ForwardedAssertionSite>>>,
@@ -28,7 +28,7 @@ impl DepGraph {
         self.assertion_call_sites
             .forwarded
             .get(&site.file)
-            .and_then(|calls| calls.get(&site.offset))
+            .and_then(|calls| calls.get(&(site.offset, site.invocation)))
             .map_or(&[], Vec::as_slice)
     }
 }
@@ -76,5 +76,10 @@ impl DepGraph {
             .parameter_invocations
             .get(&site.file)?
             .get(&site.offset)
+            .filter(|projected| {
+                projected.site.invocation == site.invocation
+                    && projected.site.caller_id == site.caller_id
+                    && projected.site.source_callee == site.source_callee
+            })
     }
 }

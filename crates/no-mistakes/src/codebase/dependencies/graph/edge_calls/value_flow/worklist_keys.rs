@@ -20,10 +20,3 @@ fn site_argument(
 ) -> ParameterInput {
     ParameterInput::from_site(site, indexes, facts)
 }
-
-fn site_source(inputs: &GraphEdgeBuildInputs<'_>, site: &ResolvedCallSite) -> NodeId {
-    site.caller.as_deref().map_or_else(
-        || NodeId::file_in(&inputs.interner, &site.file),
-        |caller| NodeId::scoped_in(&inputs.interner, &site.file, caller, site.caller_id),
-    )
-}

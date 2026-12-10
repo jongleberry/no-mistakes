@@ -485,6 +485,15 @@ fn coverage_producer_assertion_owner_forwarded_callbacks_match_snapshot() {
         &[
             ("forwarded", root.clone(), root.join(".no-mistakes.yml")),
             ("boundaries", root.clone(), root.join("boundaries.yml")),
+            ("final-review", root.clone(), root.join("final-review.yml")),
+            (
+                "compatibility",
+                root.clone(),
+                root.join("compatibility.yml"),
+            ),
         ],
     );
 }
+
+#[path = "assertion_owner_queries.rs"]
+mod assertion_owner_queries;

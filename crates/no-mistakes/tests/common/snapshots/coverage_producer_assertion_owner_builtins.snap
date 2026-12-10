@@ -2669,78 +2669,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "callee target is unknown",
               "file": "src/storage-forwarded.mts",
               "kind": "unresolved-dispatch",
-              "line": 15,
-              "sourceLine": "function invokeMissing(fn: () => void) { fn(); }"
-            }
-          ],
-          "file": "src/storage-forwarded.mts",
-          "line": 16,
-          "message": "unanalyzable coverage producer: unresolved dispatch at src/storage-forwarded.mts:15 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: src/storage-forwarded.mts#missingAlternate",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function missingAlternate() {",
-          "target": "missingAlternate"
-        },
-        {
-          "causes": [
-            {
-              "callee": "fn",
-              "detail": "callee target is unknown",
-              "file": "src/storage-forwarded.mts",
-              "kind": "unresolved-dispatch",
-              "line": 20,
-              "sourceLine": "function invokePromise(fn: () => void) { fn(); }"
-            }
-          ],
-          "file": "src/storage-forwarded.mts",
-          "line": 21,
-          "message": "unanalyzable coverage producer: unresolved dispatch at src/storage-forwarded.mts:20 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: src/storage-forwarded.mts#promiseAlternate",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function promiseAlternate() {",
-          "target": "promiseAlternate"
-        },
-        {
-          "causes": [
-            {
-              "callee": "fn",
-              "detail": "callee target is unknown",
-              "file": "src/storage-forwarded.mts",
-              "kind": "unresolved-dispatch",
-              "line": 25,
-              "sourceLine": "function invokeArray(fn: () => void) { fn(); }"
-            }
-          ],
-          "file": "src/storage-forwarded.mts",
-          "line": 26,
-          "message": "unanalyzable coverage producer: unresolved dispatch at src/storage-forwarded.mts:25 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: src/storage-forwarded.mts#arrayAlternate",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function arrayAlternate() {",
-          "target": "arrayAlternate"
-        },
-        {
-          "causes": [
-            {
-              "callee": "fn",
-              "detail": "callee target is unknown",
-              "file": "src/storage-forwarded.mts",
-              "kind": "unresolved-dispatch",
-              "line": 30,
-              "sourceLine": "function invokeTimer(fn: () => void) { fn(); }"
-            }
-          ],
-          "file": "src/storage-forwarded.mts",
-          "line": 31,
-          "message": "unanalyzable coverage producer: unresolved dispatch at src/storage-forwarded.mts:30 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: src/storage-forwarded.mts#timerAlternate",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function timerAlternate() {",
-          "target": "timerAlternate"
-        },
-        {
-          "causes": [
-            {
-              "callee": "fn",
-              "detail": "callee target is unknown",
-              "file": "src/storage-forwarded.mts",
-              "kind": "unresolved-dispatch",
               "line": 35,
               "sourceLine": "function ordinaryArrayInvoke(fn: () => void) { fn(); }"
             }
@@ -2787,24 +2715,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function ordinaryTimerAlternate() { setTimeout(ordinaryTimerInvoke); }",
           "target": "ordinaryTimerAlternate"
-        },
-        {
-          "causes": [
-            {
-              "callee": "fn",
-              "detail": "callee target is unknown",
-              "file": "src/storage-forwarded.mts",
-              "kind": "unresolved-dispatch",
-              "line": 6,
-              "sourceLine": "function conflicting(fn: () => void) { fn(); }"
-            }
-          ],
-          "file": "src/storage-forwarded.mts",
-          "line": 9,
-          "message": "unanalyzable coverage producer: unresolved dispatch at src/storage-forwarded.mts:6 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: src/storage-forwarded.mts#forwardedConflict",
-          "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function forwardedConflict() { storage.run('id', conflicting, owner); }",
-          "target": "forwardedConflict"
         }
       ],
       "warnings": []

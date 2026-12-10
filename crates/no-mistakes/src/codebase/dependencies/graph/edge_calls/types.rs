@@ -29,6 +29,15 @@ pub struct ResolvedCallSite {
     pub target_node: Option<NodeId>,
 }
 
+impl ResolvedCallSite {
+    fn source_node(&self, interner: &crate::codebase::analysis_session::PathInterner) -> NodeId {
+        self.caller.as_deref().map_or_else(
+            || NodeId::file_in(interner, &self.file),
+            |caller| NodeId::scoped_in(interner, &self.file, caller, self.caller_id),
+        )
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ResolvedCallTarget {
     Global {

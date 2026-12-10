@@ -4,8 +4,11 @@ use std::path::PathBuf;
 mod bound_members;
 #[path = "forwarded_input_tracking.rs"]
 mod tracking;
+#[path = "forwarded_sites.rs"]
+mod sites;
+use sites::{invoked_parameter, record_edges, unknown_projection, value_call};
 
-type ParameterCalls<'a> = FxHashMap<(PathBuf, CallableId), Vec<(&'a ResolvedCallSite, usize)>>;
+type ParameterCalls<'a> = FxHashMap<(PathBuf, CallableId), Vec<(&'a ResolvedCallSite, ValueParameter)>>;
 
 pub(in super::super::super) fn project_forwarded_callbacks(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -59,16 +62,17 @@ pub(in super::super::super) fn project_forwarded_callbacks(
     );
 
     let mut demands = Vec::new();
-    for outer in pass
-        .sites
-        .iter()
-        .filter(|site| site.invocation == InvocationKind::Call)
-    {
-        let Some(NodeId::Symbol {
+    for outer in pass.sites.iter().chain(&pass.assertion_sites.sites) {
+        let Some(target) = &outer.target_node else {
+            continue;
+        };
+        let target =
+            constructors::invocation_target(&pass.constructor_routes, outer.invocation, target);
+        let NodeId::Symbol {
             file,
             callable_id: Some(owner),
             ..
-        }) = &outer.target_node
+        } = target
         else {
             continue;
         };
@@ -78,20 +82,28 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         let Some(index) = indexes.file(facts, &outer.file) else {
             continue;
         };
+        let forwards_arguments = match outer.invocation {
+            InvocationKind::Call | InvocationKind::Construct => true,
+            InvocationKind::Callback => index.values.forwarded_callbacks.contains(&outer.offset),
+            _ => false,
+        };
+        if !forwards_arguments {
+            continue;
+        }
         let Some(call) = value_call(outer, &index) else {
             continue;
         };
         let table = facts
             .get_ts_facts(&outer.file)
             .and_then(|file| file.value_flow.for_of.runner_dispatches.get(&outer.offset));
-        for (inner, argument) in calls {
+        for (inner, parameter) in calls {
             let mut require_all_targets = false;
             let mut canonical_parameter = None;
             let value = flow
                 .invocation_argument_with(
                     &outer.file,
                     call,
-                    *argument,
+                    parameter.index,
                     |flow, file, position, expression| {
                         if let Some((_, members)) =
                             table.filter(|(argument, _)| Some(*argument) == position)
@@ -113,7 +125,8 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                         flow.value(file, expression)
                     },
                 )
-                .unwrap_or(FlowValue::Unknown);
+                .filter(|value| !value.is_undefined())
+                .unwrap_or_else(|| flow.parameter_default(file, parameter));
             if let (Some(caller), Some(parameter)) = (outer.caller_id, canonical_parameter) {
                 demands.push((outer.file.clone(), caller, parameter));
             }
@@ -127,25 +140,18 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                     &parameter_calls,
                     members,
                     &site.alternatives,
-                    &mut pass.assertion_edges,
+                    inner,
                 );
                 (site, Some(projections))
             } else {
                 (tracking::exact_callback(&flow, inner, value), None)
             };
-            pass.assertion_edges
-                .extend(site.target_nodes().map(|target| {
-                    (
-                        outer.target_node.clone().expect("helper callable"),
-                        target.clone(),
-                        EdgeKind::AssertionOwner,
-                    )
-                }));
+            record_edges(inputs, outer, &site, &mut pass.assertion_edges);
             pass.assertion_sites
                 .forwarded
                 .entry(outer.file.clone())
                 .or_default()
-                .entry(outer.offset)
+                .entry((outer.offset, outer.invocation))
                 .or_default()
                 .push(ForwardedAssertionSite {
                     site,
@@ -161,38 +167,4 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         &pass.constructor_routes,
         demands,
     );
-}
-
-fn unknown_projection(site: &ResolvedCallSite) -> ResolvedCallSite {
-    let mut site = site.clone();
-    site.target = ResolvedCallTarget::Unknown;
-    site.target_node = None;
-    site.alternatives.clear();
-    site.returned_from.clear();
-    site.typed_from.clear();
-    site.returned_member_from.clear();
-    site
-}
-
-fn invoked_parameter(
-    site: &ResolvedCallSite,
-    facts: &dyn TsFactLookup,
-    indexes: &CallableResolutionIndexes,
-) -> Option<usize> {
-    if site.invocation != InvocationKind::Call {
-        return None;
-    }
-    let index = indexes.file(facts, &site.file)?;
-    let call = value_call(site, &index)?;
-    let parameter = invocation_argument::direct_parameter(&index, &call.callee)?;
-    (!call.bound && parameter.name == site.source_callee).then_some(parameter.index)
-}
-
-fn value_call<'a>(site: &ResolvedCallSite, index: &'a CallableFileIndex) -> Option<&'a ValueCall> {
-    let key = index
-        .values
-        .sites
-        .get(&site.offset)?
-        .get(&site.source_callee)?;
-    index.values.calls.get(key)
 }

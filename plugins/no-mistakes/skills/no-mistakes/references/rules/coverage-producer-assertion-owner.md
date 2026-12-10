@@ -132,7 +132,12 @@ uncertain result. Those results never supply assertion evidence, but they are
 deferred: the rule asks whether some owner is reached, so once any owner is
 reached the producer passes even when another call is dynamic, hits a bound, or
 is an unmodeled external module call such as a PostgreSQL client or another
-Node builtin. With no owner reached, any such uncertainty is reported with
+Node builtin. Recognized bounded runner tables require ownership for every
+member, even when a separate assertion is reached. An unresolved member or
+a bound reached while checking that member follows `unanalyzable`.
+Equivalent invocations of the same callable with the same callback proof
+share a node slot within a traversal. Distinct bindings use separate slots.
+With no owner reached, any such uncertainty is reported with
 a cause-specific `unanalyzable` message. Standard built-ins are not uncertainty
 (see [Built-in calls](#built-in-calls)); external process calls need contracts.
 
@@ -331,7 +336,8 @@ own parameter, the rule can reuse an existing proof through the chain if the
 producer's call supplies the same callback. A configured producer starts with
 its callback parameters unknown until a call supplies a target. A runner table
 member can prove a callback supplied by its own `.bind()` arguments.
-Callback parameters stay unknown when no argument supplies them. Construction
+An omitted or explicitly undefined argument uses a default when its callable
+target is provable for that invocation. Otherwise the callback remains unknown. Construction
 executes the instance constructor. Static members named `constructor` can
 contribute an owner through their own invocation.
 
@@ -453,6 +459,22 @@ using the same asynchronous prepared-analysis path and findings/advisories.
 ## Fix
 
 Call an assertion-bearing owner from the producer, directly or through resolved helpers.
+
+For a bounded runner table, keep the `as const` object and any referenced
+`as const` arrays module-private. Use literal callable entries, with at most 32
+entries across the arrays. Iterate with `for (const runner of table[key])` and
+pass `runner` to a helper that directly invokes its callback parameter. Use one
+unconditional call or awaited call in the loop body. Use literals or
+`runner.name` for other arguments. For bound helpers, count preset arguments
+when identifying the parameter that receives the runner.
+
+Each recognized member must call a configured assertion or reach an owner
+through its own calls. A direct assertion elsewhere in the producer cannot
+cover a missing member. Add an assertion-bearing call to each listed member.
+Unknown member targets and member proofs truncated by `maxDepth` or
+`maxNodes` follow `unanalyzable`. Keep runner entries statically resolvable and
+avoid escaping the table or arrays. Inspect the named callable before raising
+a traversal bound.
 
 ## Related rules
 

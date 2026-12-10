@@ -1,5 +1,6 @@
 use super::*;
 use no_mistakes_rule_kernel::finding::FindingCause;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// Causes named in the message; `causes` carries up to `STRUCTURED_CAUSES`.
@@ -27,7 +28,16 @@ fn display_node(root: &Path, node: &NodeId) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&node.display_name(root)))
 }
 
-impl traversal::Outcome {
+#[derive(Default)]
+pub(super) struct Outcome {
+    pub(super) assertion: bool,
+    pub(super) missing_members: BTreeSet<NodeId>,
+    pub(super) unresolved_members: bool,
+    pub(super) causes: BTreeSet<Cause>,
+    pub(super) source_failures: BTreeMap<PathBuf, String>,
+}
+
+impl Outcome {
     pub(super) fn uncertain(&self) -> bool {
         self.missing_members.is_empty()
             && (self.unresolved_members || (!self.assertion && !self.causes.is_empty()))

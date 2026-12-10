@@ -89,7 +89,6 @@ pub(super) fn direct_parameter<'a>(
     let parameter = scoped_name(&file.values.parameters, *scope, name)?;
     (Some(parameter.owner) == *context
         && parameter.projection.is_empty()
-        && parameter.default == ValueExpression::Unknown
         && parameter.invalidated_at.is_none()
         && parameter.mutation_contexts.is_empty())
     .then_some(parameter)

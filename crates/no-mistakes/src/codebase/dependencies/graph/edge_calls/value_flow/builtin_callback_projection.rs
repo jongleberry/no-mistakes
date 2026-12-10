@@ -103,12 +103,8 @@ pub(in super::super) fn project_builtin_callbacks(
     sites.retain(|site| site.invocation != InvocationKind::Call || !site.targets().is_empty());
     for site in &sites {
         for target in site.target_nodes() {
-            let source = site.caller.as_deref().map_or_else(
-                || NodeId::file_in(&inputs.interner, &site.file),
-                |caller| NodeId::scoped_in(&inputs.interner, &site.file, caller, site.caller_id),
-            );
             pass.assertion_edges.push((
-                source,
+                site.source_node(&inputs.interner),
                 target.clone(),
                 EdgeKind::AssertionOwner,
             ));

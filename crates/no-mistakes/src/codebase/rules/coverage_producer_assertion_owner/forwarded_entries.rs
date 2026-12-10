@@ -5,24 +5,20 @@ type Bindings<'a> = Vec<(usize, &'a AssertionInput)>;
 
 #[derive(Default, Clone, PartialEq, Eq, Hash)]
 pub(super) struct EntryKey<'a> {
-    position: Option<(&'a Path, u32)>,
+    projections: &'a [ForwardedAssertionSite],
     supplied: Bindings<'a>,
     caller: Bindings<'a>,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(in super::super) struct Entry<'a> {
-    projections: &'a [ForwardedAssertionSite],
     key: EntryKey<'a>,
-    root: bool,
 }
 
 impl<'a> Entry<'a> {
     pub(in super::super) fn root(projections: &'a [ForwardedAssertionSite]) -> Self {
         Self {
-            projections,
-            root: true,
-            ..Self::default()
+            key: EntryKey { projections, ..EntryKey::default() },
         }
     }
 
@@ -31,16 +27,15 @@ impl<'a> Entry<'a> {
         graph: &'a DepGraph,
         site: &ResolvedCallSite,
     ) -> Option<&'a ForwardedAssertionSite> {
-        let projected = self.projections.iter().find(|projected| {
+        let projected = self.key.projections.iter().find(|projected| {
             projected.site.file == site.file
                 && projected.site.caller_id == site.caller_id
                 && projected.site.offset == site.offset
                 && projected.site.source_callee == site.source_callee
         });
-        if self.root {
-            return projected.or_else(|| graph.assertion_parameter_invocation(site));
-        }
-        let projected = projected?;
+        let Some(projected) = projected else {
+            return graph.assertion_parameter_invocation(site);
+        };
         let proven = projected
             .canonical_parameter
             .and_then(|slot| binding(&self.key.caller, slot))
@@ -57,13 +52,7 @@ impl<'a> Entry<'a> {
             site.invocation,
             &site.source_callee,
         ) {
-            return Self {
-                key: EntryKey {
-                    supplied: self.key.supplied.clone(),
-                    ..EntryKey::default()
-                },
-                ..Self::default()
-            };
+            return self.clone();
         }
         let projections = graph.forwarded_assertion_sites(site);
         let mut supplied: Bindings<'a> = graph
@@ -89,10 +78,8 @@ impl<'a> Entry<'a> {
             Vec::new()
         };
         Self {
-            projections,
-            root: false,
             key: EntryKey {
-                position: (!projections.is_empty()).then_some((site.file.as_path(), site.offset)),
+                projections,
                 supplied,
                 caller,
             },

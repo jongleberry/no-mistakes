@@ -8,11 +8,17 @@ pub(super) use entries::Entry;
 pub(super) struct Targets<'a> {
     ordinary: FxHashMap<NodeId, Vec<Entry<'a>>>,
     required: FxHashMap<NodeId, Vec<&'a [ForwardedAssertionSite]>>,
+    scoped: BTreeSet<NodeId>,
 }
 
 impl<'a> Targets<'a> {
     pub(super) fn add(&mut self, target: &NodeId, entry: Entry<'a>) {
         self.ordinary.entry(target.clone()).or_default().push(entry);
+    }
+
+    pub(super) fn add_scoped(&mut self, target: &NodeId) {
+        self.scoped.insert(target.clone());
+        self.add(target, Entry::default());
     }
 
     pub(super) fn require(
@@ -35,8 +41,9 @@ impl<'a> Targets<'a> {
                     out.assertion = true;
                 } else if let Some(target) = candidate.node {
                     let entries = self.required.entry(target.clone()).or_default();
-                    if !projections.is_empty() || !entries.iter().any(|entry| entry.is_empty()) {
+                    if !entries.contains(&projections.as_slice()) {
                         entries.push(projections);
+                        self.scoped.insert(target.clone());
                     }
                     out.assertion = true;
                 } else {
@@ -90,10 +97,16 @@ impl<'a> Frontier<'a> {
         let max_nodes = cx.options.max_nodes.unwrap_or(10000);
         let mut ordinary = targets.ordinary;
         let mut members = targets.required;
-        for (target, kind) in cx.graph.dependencies_of_node(node).into_iter().flatten() {
-            if !matches!(kind, EdgeKind::Call | EdgeKind::AssertionOwner) {
-                continue;
-            }
+        let mut reachable = targets.scoped;
+        reachable.extend(
+            cx.graph
+                .dependencies_of_node(node)
+                .into_iter()
+                .flatten()
+                .filter(|(_, kind)| matches!(kind, EdgeKind::Call | EdgeKind::AssertionOwner))
+                .map(|(target, _)| target.clone()),
+        );
+        for target in &reachable {
             for projections in members.remove(target).into_iter().flatten() {
                 if admit(node, depth, (max_depth, max_nodes), remaining, out) {
                     required.push_back(Visit {

@@ -4,14 +4,7 @@ use std::collections::{BTreeSet, VecDeque};
 #[path = "forwarded_traversal.rs"]
 mod forwarded;
 use forwarded::{Entry, Frontier, Targets, Visit};
-#[derive(Default)]
-pub(super) struct Outcome {
-    pub assertion: bool,
-    pub(super) missing_members: BTreeSet<NodeId>,
-    pub(super) unresolved_members: bool,
-    pub(super) causes: std::collections::BTreeSet<uncertainty::Cause>,
-    pub(super) source_failures: std::collections::BTreeMap<std::path::PathBuf, String>,
-}
+pub(super) use uncertainty::Outcome;
 
 struct Context<'a, 'f> {
     options: &'a Options,
@@ -114,12 +107,12 @@ fn visit_node<'a>(
             visit_site(
                 cx,
                 scope,
-                &projected.site,
+                (&projected.site, true),
                 (&mut targets, &mut live_fs),
                 out,
             );
         } else {
-            visit_site(cx, scope, site, (&mut targets, &mut live_fs), out);
+            visit_site(cx, scope, (site, false), (&mut targets, &mut live_fs), out);
         }
     }
     // Reachability of a synthetic callback is not recorded; a live `fs` call
@@ -135,7 +128,7 @@ fn visit_node<'a>(
 fn visit_site<'a>(
     cx: &Context<'a, '_>,
     (node, node_sites, entry): (&NodeId, &[&'a ResolvedCallSite], &Entry<'a>),
-    site: &'a ResolvedCallSite,
+    (site, projected): (&'a ResolvedCallSite, bool),
     (targets, live_fs): (&mut Targets<'a>, &mut Vec<&'a ResolvedCallSite>),
     out: &mut Outcome,
 ) {
@@ -162,10 +155,15 @@ fn visit_site<'a>(
     }
     let modeled = forwarded::model_contracts(cx, node, site, out);
     for contract in &modeled {
-        targets.add(&contract.to, Entry::default());
+        targets.add_scoped(&contract.to);
     }
     for target in site.target_nodes() {
-        targets.add(target, entry.for_call(cx.graph, site));
+        if projected {
+            // This target has no incoming argument proof for its own parameters.
+            targets.add_scoped(target);
+        } else {
+            targets.add(target, entry.for_call(cx.graph, site));
+        }
     }
     // External calls are opaque boundaries unless explicitly modeled. Node `fs`
     // is modeled I/O; known globals remain syntactically classified, while
@@ -175,7 +173,7 @@ fn visit_site<'a>(
             visit_site(
                 cx,
                 (node, node_sites, entry),
-                callback,
+                (callback, false),
                 (targets, live_fs),
                 out,
             );

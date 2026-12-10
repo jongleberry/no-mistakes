@@ -1,0 +1,55 @@
+use super::*;
+
+pub(super) fn unknown_projection(site: &ResolvedCallSite) -> ResolvedCallSite {
+    let mut site = site.clone();
+    site.target = ResolvedCallTarget::Unknown;
+    site.target_node = None;
+    site.alternatives.clear();
+    site.returned_from.clear();
+    site.typed_from.clear();
+    site.returned_member_from.clear();
+    site
+}
+
+pub(super) fn invoked_parameter(
+    site: &ResolvedCallSite,
+    facts: &dyn TsFactLookup,
+    indexes: &CallableResolutionIndexes,
+) -> Option<ValueParameter> {
+    if site.invocation != InvocationKind::Call {
+        return None;
+    }
+    let index = indexes.file(facts, &site.file)?;
+    let call = value_call(site, &index)?;
+    let parameter = invocation_argument::direct_parameter(&index, &call.callee)?;
+    (!call.bound && parameter.name == site.source_callee).then(|| parameter.clone())
+}
+
+pub(super) fn value_call<'a>(
+    site: &ResolvedCallSite,
+    index: &'a CallableFileIndex,
+) -> Option<&'a ValueCall> {
+    let key = index
+        .values
+        .sites
+        .get(&site.offset)?
+        .get(&site.source_callee)?;
+    index.values.calls.get(key)
+}
+
+pub(super) fn record_edges(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    incoming: &ResolvedCallSite,
+    callback: &ResolvedCallSite,
+    edges: &mut Vec<Edge>,
+) {
+    // Attribute the relationship to the caller that supplied the callback.
+    // The shared helper does not independently prove that target.
+    edges.extend(callback.target_nodes().map(|target| {
+        (
+            incoming.source_node(&inputs.interner),
+            target.clone(),
+            EdgeKind::AssertionOwner,
+        )
+    }));
+}

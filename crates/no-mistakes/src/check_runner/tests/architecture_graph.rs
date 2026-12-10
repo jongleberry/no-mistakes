@@ -34,7 +34,9 @@ fn prepared_graph_config_reuses_a_supplied_test_filter() {
     }
     assert!(graph_plan.contains("TestFileFilter::new(root, config)"));
     assert!(graph_plan.contains("let result = prepare("));
-    assert!(graph_plan.contains("prepare_graph_config_with_test_filter_partial"));
+    assert!(graph_plan.contains("prepare_graph_config_with_test_filter_and_shared_workspace"));
+    assert!(graph_plan.contains("(test_filter, inputs.workspace.cloned())"));
+    assert!(graph_plan.contains("inputs.session.partial_checks_enabled()"));
 }
 
 #[test]

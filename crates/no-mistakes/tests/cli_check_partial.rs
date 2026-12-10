@@ -74,7 +74,7 @@ fn unsupported_config_retains_filesystem_findings_and_names_property() {
 
 #[test]
 fn failed_playwright_flow_config_does_not_report_an_unchecked_suppression_as_unused() {
-    let (status, report) = check("partial-playwright", "flow-suppression.yml", "2");
+    let (status, report) = check("partial-playwright-flow", ".no-mistakes.yml", "2");
     assert_ne!(status, 0);
     assert!(
         report["incomplete"]

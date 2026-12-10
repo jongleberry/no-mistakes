@@ -30,13 +30,14 @@ pub fn prepare(
     let mut prepared_graph = graph_plan
         .map(|graph_plan| {
             let prepare = |plan, partial| {
-                no_mistakes::codebase::dependencies::graph::prepare_check_graph_config(
+                let test_filter = no_mistakes::codebase::test_filter::TestFileFilter::new(root, config);
+                no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter_and_shared_workspace(
                     root,
                     plan,
                     inputs.codebase_config,
                     config,
                     inputs.visible_paths,
-                    inputs.workspace.cloned(),
+                    (test_filter, inputs.workspace.cloned()),
                     partial,
                 )
             };

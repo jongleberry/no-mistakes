@@ -234,7 +234,7 @@ fn graph_preparation_merges_ready_facts_and_marks_only_failed_applications() {
 
 #[test]
 fn failed_playwright_flow_config_gaps_follow_the_rule_filter() {
-    let inputs = prepare_fixture("check/partial-playwright", "flow-suppression.yml");
+    let inputs = prepare_fixture("check/partial-playwright-flow", ".no-mistakes.yml");
     let session = AnalysisSession::new(None);
     prepared::failures::record(&session, &inputs);
     let gaps = session.check_file_analysis_gaps();

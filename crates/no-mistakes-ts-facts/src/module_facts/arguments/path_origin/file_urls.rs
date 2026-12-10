@@ -12,8 +12,7 @@ impl<'a> Projector<'a, '_> {
         else {
             return PathOrigin::unknown();
         };
-        let exact = matches!(base.get_inner_expression(), Expression::StaticMemberExpression(member)
-            if matches!(member.object, Expression::ImportMeta(_)) && member.property.name == "url")
+        let exact = meta_property(base, "url")
             && matches!(self.value(relative, depth + 1),
                 ArgumentValue::Scalar(serde_json::Value::String(path)) if simple_url_path(&path));
         let mut path = self
@@ -29,18 +28,55 @@ impl<'a> Projector<'a, '_> {
         let Expression::Identifier(id) = callee.get_inner_expression() else {
             return false;
         };
-        let Some(symbol) = self.binding_symbol(id) else {
-            return id.name == "URL";
-        };
+        self.binding_symbol(id).map_or(id.name == "URL", |symbol| {
+            self.node_url_import(symbol, "URL")
+        })
+    }
+
+    fn node_url_import(&self, symbol: oxc_semantic::SymbolId, export: &str) -> bool {
         let nodes = self.semantic.nodes();
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
         matches!(nodes.kind(declaration), AstKind::ImportSpecifier(binding)
             if !binding.import_kind.is_type()
-            && matches!(&binding.imported, ModuleExportName::IdentifierName(name) if name.name == "URL"))
+            && matches!(&binding.imported, ModuleExportName::IdentifierName(name) if name.name == export))
             && matches!(nodes.parent_kind(declaration), AstKind::ImportDeclaration(import)
                 if !import.import_kind.is_type()
                 && matches!(crate::ast::js_literal(&import.source).as_ref(), "node:url" | "url"))
     }
+
+    pub(super) fn module_file_reference(
+        &mut self,
+        expression: &Expression<'a>,
+        depth: usize,
+    ) -> bool {
+        if depth >= 16 {
+            return false;
+        }
+        match expression.get_inner_expression() {
+            Expression::Identifier(id) => {
+                (id.name == "__filename" && self.binding_symbol(id).is_none())
+                    || self
+                        .const_init(id)
+                        .is_some_and(|init| self.module_file_reference(init, depth + 1))
+            }
+            Expression::CallExpression(call) => {
+                let [arg] = call.arguments.as_slice() else {
+                    return false;
+                };
+                matches!(call.callee.get_inner_expression(), Expression::Identifier(id)
+                    if self.binding_symbol(id).is_some_and(|symbol| self.node_url_import(symbol, "fileURLToPath")))
+                    && arg
+                        .as_expression()
+                        .is_some_and(|arg| meta_property(arg, "url"))
+            }
+            other => meta_property(other, "filename"),
+        }
+    }
+}
+
+fn meta_property(expression: &Expression<'_>, name: &str) -> bool {
+    matches!(expression.get_inner_expression(), Expression::StaticMemberExpression(member)
+        if matches!(member.object, Expression::ImportMeta(_)) && member.property.name == name)
 }
 
 // Other bases and URL syntax need resolution semantics that component append lacks.

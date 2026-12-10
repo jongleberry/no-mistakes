@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import nativePath from "node:path";
 import { dirname, join } from "node:path/posix";
-import { URL as NodeURL } from "node:url";
+import { fileURLToPath, URL as NodeURL } from "node:url";
 import { test } from "vitest";
 import { readAssetContainingChild, readParentOfAsset } from "../assets/migrations/local/parent.js";
 import { dirname as redirected } from "../src/redirected-path.js";
@@ -79,4 +79,17 @@ test("the parent of an asset child stays inside the declaration", () => {
 
 test("the parent of the working directory cannot prove asset containment", () => {
   readdirSync(nativePath.join(nativePath.dirname(process.cwd()), "assets/migrations"));
+});
+
+test("the current module filename resolves to its containing directory", () => {
+  const file = import.meta.filename;
+  readdirSync(nativePath.join(nativePath.dirname(file), "../assets/migrations"));
+});
+
+test("a converted module URL resolves to the same containing directory", () => {
+  readdirSync(nativePath.join(nativePath.dirname(fileURLToPath(import.meta.url)), "../assets/migrations"));
+});
+
+test("taking the parent of a module directory climbs out of it", () => {
+  readdirSync(nativePath.join(nativePath.dirname(import.meta.dirname), "../assets/migrations"));
 });

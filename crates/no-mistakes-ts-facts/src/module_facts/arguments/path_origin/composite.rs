@@ -96,6 +96,9 @@ impl<'a> Projector<'a, '_> {
                 };
                 if name == "dirname" {
                     let native = self.node_path_helper(callee, name, &call.arguments);
+                    if native && self.module_file_reference(inner, depth + 1) {
+                        return PathOrigin::anchored(PathAnchor::Module);
+                    }
                     if !native || self.dirname_has_lexical_dot(inner, depth) {
                         origin.mark_inexact();
                     }

@@ -1,0 +1,133 @@
+use super::replay_review_fixture;
+
+#[test]
+fn postgres_replay_preserves_possible_edges_across_rename_and_native_create() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let parents: std::collections::BTreeSet<_> = state
+        .possible_inheritance_parents()
+        .map(|(schema, table)| (schema.as_str(), table.as_str()))
+        .collect();
+    for expected in [
+        ("fallback", "renamed_parent"),
+        ("public", "inheritance_root"),
+        ("deployed", "rename_root"),
+    ] {
+        assert!(parents.contains(&expected), "{expected:?}");
+    }
+}
+
+#[test]
+fn postgres_replay_invalidates_feasible_drop_and_attachment_dependents() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let fallback = state.relation("fallback", "drop_leaf").unwrap();
+    assert!(!fallback.coverage.columns.is_proven());
+    for (name, survives) in [("dependent_view", false), ("independent_view", true)] {
+        let view = state
+            .relation("public", name)
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap();
+        assert_eq!(view.has_proven_presence(), survives, "{name}");
+    }
+    for name in ["attach_child", "attach_leaf"] {
+        let coverage = &state.relation("deployed", name).unwrap().coverage;
+        assert!(!coverage.indexes.is_proven(), "{name}");
+        assert!(!coverage.constraints.is_proven(), "{name}");
+        assert!(!coverage.columns.is_proven(), "{name}");
+    }
+}
+
+#[test]
+fn postgres_replay_scopes_incoming_foreign_keys_for_possible_alter_targets() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let readers = state.relation("public", "unrelated_reader").unwrap();
+    assert!(readers.coverage.constraints.is_proven());
+    assert!(state
+        .opaque_statements
+        .iter()
+        .all(|gap| gap.target.is_some()));
+}
+
+#[test]
+fn postgres_replay_keeps_the_fallback_for_unresolved_alter_dependencies() {
+    use no_mistakes_postgres_sql::SchemaCoverageCategory;
+    let state = replay_review_fixture("review-conditional-alter-fallback.sql");
+    assert!(state.opaque_statements.iter().any(|gap| {
+        gap.target.is_none()
+            && gap
+                .categories
+                .contains(&SchemaCoverageCategory::Constraints)
+    }));
+    assert!(!state
+        .relation("public", "readers")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+}
+
+#[test]
+fn postgres_replay_withholds_foreign_keys_that_reference_feasible_cascade_partitions() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let reader = state.relation("public", "cascade_reader").unwrap();
+    assert!(!reader.coverage.constraints.is_proven());
+    assert!(state
+        .relation("public", "unrelated_reader")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn postgres_replay_does_not_treat_an_attachment_as_creating_its_child() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let events = state.relation("public", "shadow_events").unwrap();
+    assert!(events.columns.iter().any(|column| column.name == "payload"));
+    assert!(events.coverage.columns.is_proven());
+}
+
+#[test]
+fn postgres_replay_does_not_invalidate_leaf_references_when_only_the_parent_is_renamed() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let parent = state.relation("public", "parent_receipts").unwrap();
+    assert!(!parent.coverage.constraints.is_proven());
+    let leaf = state.relation("public", "leaf_receipts").unwrap();
+    assert!(leaf.coverage.constraints.is_proven());
+}
+
+#[test]
+fn postgres_replay_retains_possible_untracked_attachment_targets() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let events = state.relation("public", "external_shadow_events").unwrap();
+    assert!(events.unique_constraints.is_empty());
+    assert!(!events.coverage.constraints.is_proven());
+}
+
+#[test]
+fn postgres_replay_accounts_for_dependencies_behind_uncertain_search_path_bindings() {
+    let state = replay_review_fixture("review-dependent-fallbacks.sql");
+    let fallback = state.relation("archive", "dropped_child").unwrap();
+    assert!(!fallback.coverage.columns.is_proven());
+    let view = state
+        .relation("archive", "view_name")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(!view.has_proven_presence());
+    let keep_view = state
+        .relation("public", "keep_view")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(keep_view.has_proven_presence());
+    let consumer = state.relation("public", "leaf_consumer").unwrap();
+    assert!(!consumer.coverage.constraints.is_proven());
+    assert!(state
+        .relation("public", "keep_table")
+        .unwrap()
+        .coverage
+        .all_proven());
+}

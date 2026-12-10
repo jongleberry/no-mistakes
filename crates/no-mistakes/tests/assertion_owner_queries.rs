@@ -54,6 +54,75 @@ fn assertion_owner_queries_do_not_follow_another_callers_callback() {
             );
         }
     }
+    for (producer, callback) in [
+        ("runner.mts#forwarded", "scenario"),
+        ("boundaries.mts#unownedArgument", "unowned"),
+    ] {
+        let report = dependency_report(&root, producer, &["call", "assertion-owner"]);
+        assert!(
+            report["files"].as_array().unwrap().iter().any(|node| {
+                node["symbol"] == callback
+                    && node["depth"] == 1
+                    && node["via"] == serde_json::json!(["assertion-owner"])
+            }),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn assertion_owner_mixed_queries_only_credit_executed_dispatch() {
+    let root = forwarded_fixture();
+    for (producer, proves_owner) in [
+        ("liveBuiltinDispatch", true),
+        ("deadBuiltinDispatch", false),
+        ("discardedGeneratorDispatch", false),
+        ("skipDispatchInitializer", false),
+        ("inheritedConstructor", true),
+    ] {
+        let report = dependency_report(
+            &root,
+            &format!("final-review.mts#{producer}"),
+            &["call", "assertion-owner"],
+        );
+        assert_eq!(
+            report["files"].as_array().unwrap().iter().any(|node| {
+                node["symbol"] == "verify"
+                    && node["via"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|kind| kind == "assertion-owner")
+            }),
+            proves_owner,
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn assertion_owner_storage_callback_proof_belongs_to_the_supplying_invocation() {
+    let root = crate::check_json_snapshot::rules_path(
+        "coverage-producer-assertion-owner-builtins",
+        "fixture",
+        "",
+    );
+    for (producer, proves_owner) in [("forwardedRun", true), ("invokeRun", false)] {
+        let report = dependency_report(
+            &root,
+            &format!("src/storage-forwarded.mts#{producer}"),
+            &["assertion-owner"],
+        );
+        assert_eq!(
+            report["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|node| { node["symbol"] == "owner" && node["depth"] == 1 }),
+            proves_owner,
+            "{report}"
+        );
+    }
 }
 
 #[test]

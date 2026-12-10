@@ -6,7 +6,8 @@ mod bound_members;
 mod tracking;
 #[path = "forwarded_sites.rs"]
 mod sites;
-use sites::{invoked_parameter, record_edges, unknown_projection, value_call};
+pub(super) use sites::{assertion_execution_site, invoked_parameter};
+use sites::{record_edges, unknown_projection, value_call};
 
 type ParameterCalls<'a> = FxHashMap<(PathBuf, CallableId), Vec<(&'a ResolvedCallSite, ValueParameter)>>;
 
@@ -99,7 +100,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         else {
             continue;
         };
-        if !outer.is_reachable(file_facts) {
+        if !assertion_execution_site(outer, file_facts) {
             continue;
         }
         let table = file_facts.value_flow.for_of.runner_dispatches.get(&outer.offset);

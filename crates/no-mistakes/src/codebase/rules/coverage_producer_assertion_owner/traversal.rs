@@ -1,11 +1,9 @@
 use super::*;
 use std::collections::{BTreeSet, VecDeque};
-
 #[path = "forwarded_traversal.rs"]
 mod forwarded;
 use forwarded::{Entry, Frontier, Targets, Visit};
 pub(super) use uncertainty::Outcome;
-
 struct Context<'a, 'f> {
     options: &'a Options,
     graph: &'a DepGraph,
@@ -13,7 +11,6 @@ struct Context<'a, 'f> {
     calls: &'a builtins::CallIndex<'f>,
     contracts: &'a [ownership::Contract],
 }
-
 pub(super) fn analyze<'f>(
     root: &NodeId,
     options: &Options,
@@ -57,7 +54,6 @@ pub(super) fn analyze<'f>(
     }
     out
 }
-
 fn walk<'a>(
     cx: &Context<'a, '_>,
     sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
@@ -83,7 +79,6 @@ fn walk<'a>(
     }
     out
 }
-
 fn visit_node<'a>(
     cx: &Context<'a, '_>,
     node: &NodeId,
@@ -93,13 +88,19 @@ fn visit_node<'a>(
 ) -> Targets<'a> {
     let mut targets = Targets::default();
     let mut live_fs = Vec::new();
+    let projections = entry.index_projections();
     for site in node_sites
         .iter()
         .copied()
         .filter(|site| eligible(site, cx.facts))
     {
+        if cx.facts.get_ts_facts(&site.file).is_some_and(|facts| site.in_conditional_parameters(facts)) {
+            out.dispatch(site, "parameter initialization executes conditionally");
+            continue;
+        }
         let scope = (node, node_sites, &entry);
-        if let Some(projected) = entry.projection(cx.graph, site) {
+        let projection = entry.projection(cx.graph, site, &projections);
+        if let Some((projected, false)) = projection {
             if let Some(members) = &projected.table_members {
                 targets.require(cx, projected, members, out);
                 continue;
@@ -112,6 +113,7 @@ fn visit_node<'a>(
                 out,
             );
         } else {
+            if projection.is_some() { targets.retain_proven_targets(site); }
             visit_site(cx, scope, (site, false), (&mut targets, &mut live_fs), out);
         }
     }
@@ -122,9 +124,9 @@ fn visit_node<'a>(
             out.dispatch(site, "callback execution alongside fs I/O is not modeled");
         }
     }
+    targets.forward_constructor(cx.graph, node, entry);
     targets
 }
-
 fn visit_site<'a>(
     cx: &Context<'a, '_>,
     (node, node_sites, entry): (&NodeId, &[&'a ResolvedCallSite], &Entry<'a>),

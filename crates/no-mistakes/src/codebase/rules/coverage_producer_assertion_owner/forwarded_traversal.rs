@@ -21,6 +21,16 @@ impl<'a> Targets<'a> {
         self.add(target, Entry::default());
     }
 
+    pub(super) fn retain_proven_targets(&mut self, site: &ResolvedCallSite) {
+        self.scoped.extend(site.target_nodes().cloned());
+    }
+
+    pub(super) fn forward_constructor(&mut self, graph: &DepGraph, class: &NodeId, entry: Entry<'a>) {
+        if let Some(constructor) = graph.implicit_assertion_constructor(class) {
+            self.add(constructor, entry);
+        }
+    }
+
     pub(super) fn require(
         &mut self,
         cx: &Context<'_, '_>,
@@ -124,6 +134,7 @@ impl<'a> Frontier<'a> {
                     continue;
                 }
                 if !admit(node, depth, (max_depth, max_nodes), remaining, out) {
+                    out.unresolved_members |= entry.has_required_members();
                     continue;
                 }
                 self.seen.insert(key);

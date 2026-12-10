@@ -31,6 +31,12 @@ impl ResolvedCallSite {
     pub(crate) fn is_unresolved_inline_getter(&self) -> bool {
         self.invocation == InvocationKind::Get && self.source_callee == Self::INLINE_GETTER
     }
+
+    pub(crate) fn in_conditional_parameters(&self, facts: &TsFileFacts) -> bool {
+        self.caller_id
+            .and_then(|owner| facts.value_flow.formal_parameter_spans.get(&owner))
+            .is_some_and(|&(start, end)| (start..end).contains(&self.offset))
+    }
 }
 
 #[derive(Default)]
@@ -39,6 +45,13 @@ struct AssertionCallSites {
     forwarded: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<ForwardedAssertionSite>>>,
     inputs: AssertionInputs,
     parameter_invocations: FxHashMap<PathBuf, FxHashMap<u32, ForwardedAssertionSite>>,
+    implicit_constructors: FxHashMap<NodeId, NodeId>,
+}
+
+impl DepGraph {
+    pub(crate) fn implicit_assertion_constructor(&self, class: &NodeId) -> Option<&NodeId> {
+        self.assertion_call_sites.implicit_constructors.get(class)
+    }
 }
 
 /// The supplied target belongs to one incoming call and one parameter invocation.

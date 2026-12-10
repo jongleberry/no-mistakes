@@ -16,6 +16,10 @@ pub(in super::super) struct Entry<'a> {
 }
 
 impl<'a> Entry<'a> {
+    pub(super) fn has_required_members(&self) -> bool {
+        self.key.projections.iter().any(|projection| projection.table_members.is_some())
+    }
+
     pub(in super::super) fn root(projections: &'a [ForwardedAssertionSite]) -> Self {
         Self {
             key: EntryKey { projections, ..EntryKey::default() },
@@ -26,21 +30,21 @@ impl<'a> Entry<'a> {
         &self,
         graph: &'a DepGraph,
         site: &ResolvedCallSite,
-    ) -> Option<&'a ForwardedAssertionSite> {
-        let projected = self.key.projections.iter().find(|projected| {
-            projected.site.file == site.file
-                && projected.site.caller_id == site.caller_id
-                && projected.site.offset == site.offset
-                && projected.site.source_callee == site.source_callee
-        });
+        projections: &ProjectionIndex<'a>,
+    ) -> Option<(&'a ForwardedAssertionSite, bool)> {
+        let projected = projections.get(&occurrence(site)).copied();
         let Some(projected) = projected else {
-            return graph.assertion_parameter_invocation(site);
+            return graph.assertion_parameter_invocation(site).map(|projected| (projected, false));
         };
         let proven = projected
             .canonical_parameter
             .and_then(|slot| binding(&self.key.caller, slot))
             .is_some_and(|input| input.proves(site));
-        (!proven).then_some(projected)
+        Some((projected, proven))
+    }
+
+    pub(in super::super) fn index_projections(&self) -> ProjectionIndex<'a> {
+        self.key.projections.iter().map(|projection| (occurrence(&projection.site), projection)).collect()
     }
 
     pub(in super::super) fn for_call(
@@ -89,6 +93,20 @@ impl<'a> Entry<'a> {
     pub(super) fn key(&self) -> EntryKey<'a> {
         self.key.clone()
     }
+}
+
+type Occurrence<'a> = (
+    &'a Path,
+    Option<crate::codebase::dependencies::extract::CallableId>,
+    u32,
+    crate::codebase::dependencies::extract::InvocationKind,
+    &'a str,
+);
+
+pub(in super::super) type ProjectionIndex<'a> = FxHashMap<Occurrence<'a>, &'a ForwardedAssertionSite>;
+
+fn occurrence(site: &ResolvedCallSite) -> Occurrence<'_> {
+    (&site.file, site.caller_id, site.offset, site.invocation, &site.source_callee)
 }
 
 fn binding<'a>(bindings: &Bindings<'a>, slot: usize) -> Option<&'a AssertionInput> {

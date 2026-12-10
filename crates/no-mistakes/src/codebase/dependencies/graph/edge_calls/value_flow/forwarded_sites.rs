@@ -11,7 +11,7 @@ pub(super) fn unknown_projection(site: &ResolvedCallSite) -> ResolvedCallSite {
     site
 }
 
-pub(super) fn invoked_parameter(
+pub(in super::super) fn invoked_parameter(
     site: &ResolvedCallSite,
     facts: &dyn TsFactLookup,
     indexes: &CallableResolutionIndexes,
@@ -29,12 +29,13 @@ pub(super) fn invoked_parameter(
         return None;
     }
     let facts = facts.get_ts_facts(&site.file)?;
-    let in_body = !facts
-        .value_flow
-        .formal_parameter_spans
-        .get(&parameter.owner)
-        .is_some_and(|&(start, end)| (start..end).contains(&site.offset));
+    let in_body = !site.in_conditional_parameters(facts);
     site.is_reachable(facts).then(|| (parameter.clone(), in_body))
+}
+
+pub(in super::super) fn assertion_execution_site(site: &ResolvedCallSite, facts: &TsFileFacts) -> bool {
+    site.is_reachable(facts) && !site.in_conditional_parameters(facts)
+        && site.caller_id.is_none_or(|owner| !facts.value_flow.generator_callables.contains(&owner))
 }
 
 pub(super) fn value_call<'a>(

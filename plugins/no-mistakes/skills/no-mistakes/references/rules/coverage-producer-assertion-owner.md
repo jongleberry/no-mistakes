@@ -467,6 +467,9 @@ Call an assertion-bearing owner from the producer, directly or through resolved 
 Keep callback invocation in the helper body when its execution should prove
 ownership. Callback calls made in parameter initializers stay uncertain because
 the supplied arguments can bypass them.
+An omitted or explicitly `undefined` argument can select a statically resolved
+callback default. Invoke that parameter from the helper body to prove ownership;
+an explicit replacement supplies its own callback instead.
 
 For a bounded runner table, keep the `as const` object and any referenced
 `as const` arrays module-private. Use literal callable entries, with at most 32

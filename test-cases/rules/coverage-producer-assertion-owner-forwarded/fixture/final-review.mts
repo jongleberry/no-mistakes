@@ -60,3 +60,15 @@ const suppliedMembers = { ordinary: [supplied] } as const
 export function tableMemberWithArgument(key: keyof typeof suppliedMembers) {
   for (const runner of suppliedMembers[key]) runWithProof(runner)
 }
+
+class InheritedConstructor extends DirectConstructor {}
+export function inheritedConstructor() { new InheritedConstructor(verify) }
+
+function* sleepingDispatch() { invoke(verify) }
+export function discardedGeneratorDispatch() { sleepingDispatch() }
+
+function initializerDispatch(value: void | null = invoke(verify)) { return value }
+export function skipDispatchInitializer() { initializerDispatch(null) }
+
+export function liveBuiltinDispatch() { [1].forEach(verify) }
+export function deadBuiltinDispatch() { if (false) { [1].forEach(verify) } }

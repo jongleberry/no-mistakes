@@ -1595,8 +1595,10 @@ rule shares prepared SQL statement facts across Rust, CLI `check`, async Node
 The configured coverage assertion-owner analysis supports a narrow TS/JS scenario
 table: unconditional no-argument member calls in a simple `const` `for...of` over a
 closed local or module-private literal array of plain object rows with statically imported callbacks.
-The CLI and async Node check APIs share this opt-in ownership projection. Ordinary
-call-query output is unchanged; dynamic, mutated, escaped, filtered, or prematurely
+The CLI and async Node check APIs share this opt-in ownership projection, including
+dynamic keys into bounded, module-private `as const` function tables whose members
+are passed to a statically resolved dispatch helper. Ordinary call-query output is
+unchanged. Unbounded dynamic lookups and mutated, escaped, filtered, or prematurely
 exited tables remain unproven. See the [rule](rules/coverage-producer-assertion-owner.md).
 
 The `test-no-live-repository-scan` rule shares owned temporary-root proof across

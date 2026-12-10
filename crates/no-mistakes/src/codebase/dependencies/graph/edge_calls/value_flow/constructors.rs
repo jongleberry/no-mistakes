@@ -49,6 +49,7 @@ pub(in super::super) fn prepare_constructor_routes(pass: &mut CallPass) {
             insert_route(&mut pass.super_constructors, constructor, target);
         } else {
             insert_route(&mut routes, &derived, target.clone());
+            pass.assertion_sites.implicit_constructors.insert(derived.clone(), target.clone());
             pass.edges.push((derived, target, EdgeKind::Call));
         }
     }

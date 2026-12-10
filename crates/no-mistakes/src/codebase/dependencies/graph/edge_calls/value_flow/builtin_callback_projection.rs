@@ -102,6 +102,13 @@ pub(in super::super) fn project_builtin_callbacks(
     }
     sites.retain(|site| site.invocation != InvocationKind::Call || !site.targets().is_empty());
     for site in &sites {
+        // Worklist refinement may pool callback arguments. Only the supplying
+        // invocation publishes the direct parameter's assertion-owner edge.
+        if forwarded::invoked_parameter(site, facts, &owner_indexes).is_some()
+            || !facts.get_ts_facts(&site.file).is_some_and(|file| forwarded::assertion_execution_site(site, file))
+        {
+            continue;
+        }
         for target in site.target_nodes() {
             pass.assertion_edges.push((
                 site.source_node(&inputs.interner),

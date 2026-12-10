@@ -193,3 +193,7 @@ export function overwriteInlineGetter() {
 export function readDynamicInlineGetter(key: number) {
   return ({ get [0]() { assert.equal(1, 1); return 1 } })[key]
 }
+
+export function overwriteDynamicInlineGetter(key: number) {
+  return ({ get [0]() { assert.equal(1, 1); return 1 }, [0]: false })[key]
+}

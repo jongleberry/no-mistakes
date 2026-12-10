@@ -29,6 +29,7 @@ fn record_inline_computed_getter_read(
 
 fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -> bool {
     use crate::ast::property_key_name;
+    let mut overwritten = fx_set();
     object.properties.iter().rev().find_map(|property| {
         let (key, getter) = match property {
             ObjectPropertyKind::ObjectProperty(property) => (&property.key, false),
@@ -38,11 +39,19 @@ fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -
             }
             _ => return None,
         };
-        match name.zip(property_key_name(key).as_deref()) {
-            Some((read, key)) if read == key => Some(getter),
-            None if getter => Some(true),
-            _ => None,
+        let key = property_key_name(key);
+        if let Some(read) = name {
+            return match key.as_deref() {
+                Some(key) if read == key => Some(getter),
+                None if getter => Some(true),
+                _ => None,
+            };
         }
+        if getter {
+            return key.as_ref().is_none_or(|key| !overwritten.contains(key)).then_some(true);
+        }
+        overwritten.extend(key);
+        None
     }).unwrap_or(false)
 }
 

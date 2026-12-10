@@ -491,6 +491,11 @@ fn coverage_producer_assertion_owner_forwarded_callbacks_match_snapshot() {
                 root.clone(),
                 root.join("compatibility.yml"),
             ),
+            (
+                "compatibility-budget",
+                root.clone(),
+                root.join("compatibility-budget.yml"),
+            ),
         ],
     );
 }

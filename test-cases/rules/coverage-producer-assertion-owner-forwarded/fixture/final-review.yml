@@ -21,10 +21,13 @@ rules:
         - { file: boundaries.mts, symbol: skipInlineGetter }
         - { file: boundaries.mts, symbol: overwriteInlineGetter }
         - { file: boundaries.mts, symbol: readDynamicInlineGetter }
+        - { file: boundaries.mts, symbol: overwriteDynamicInlineGetter }
         - { file: final-review.mts, symbol: withContract }
         - { file: final-review.mts, symbol: unknownDispatch }
         - { file: final-review.mts, symbol: knownConstructor }
         - { file: final-review.mts, symbol: unknownConstructor }
+        - { file: final-review.mts, symbol: inheritedConstructor }
+        - { file: final-review.mts, symbol: skipDispatchInitializer }
       assertions: [{ module: 'node:assert/strict', export: equal }]
       ownership:
         - producer: { file: final-review.mts, symbol: modeledDispatch }

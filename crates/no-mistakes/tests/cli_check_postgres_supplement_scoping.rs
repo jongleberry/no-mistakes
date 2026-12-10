@@ -15,6 +15,7 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         ("conditional-cascade", "conditional-cascade", "check.yml"),
         ("later-schema", "later-schema", "check.yml"),
         ("moved-schema", "moved-schema", "check.yml"),
+        ("shadowed-move", "shadowed-move", "check.yml"),
         ("savepoint", "savepoint", "check.yml"),
         ("existing-schema", "existing-schema", "check.yml"),
         ("relation-only", "existing-schema", "relation-only.yml"),

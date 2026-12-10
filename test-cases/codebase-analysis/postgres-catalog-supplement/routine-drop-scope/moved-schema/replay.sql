@@ -4,5 +4,6 @@ CREATE SCHEMA app;
 CREATE FUNCTION source_app.f() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
 ALTER FUNCTION source_app.f() SET SCHEMA app;
 CREATE FUNCTION source_app.g() RETURNS integer LANGUAGE sql AS $$ SELECT 2 + 3 $$;
-SET search_path TO source_app, public;
+CREATE SCHEMA earlier_app;
+SET search_path TO earlier_app, source_app, public;
 ALTER FUNCTION g() SET SCHEMA app;

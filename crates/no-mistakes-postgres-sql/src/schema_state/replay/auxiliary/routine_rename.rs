@@ -14,17 +14,11 @@ pub(super) fn apply(
         && !conditional
         && matches!(keys.as_slice(), [key] if state.functions[key].has_proven_identity());
     if let Some(schema) = &new.schema {
-        let resolved_source = match keys.as_slice() {
-            [key] if exact => Some(key.schema.as_str()),
+        let source_start = match (&target.name.schema, keys.as_slice()) {
+            (Some(source), _) => state.routine_schema_start.get(source).copied(),
+            (None, [key]) if exact => unqualified_source_start(state, &key.schema),
             _ => None,
         };
-        let source_start = target
-            .name
-            .schema
-            .as_deref()
-            .or(resolved_source)
-            .and_then(|source| state.routine_schema_start.get(source))
-            .copied();
         if let Some(source_start) = source_start {
             if let Some(destination_start) = state.routine_schema_start.get_mut(schema) {
                 *destination_start = (*destination_start).min(source_start);
@@ -63,4 +57,18 @@ pub(super) fn apply(
         };
         state.functions.insert(destination, function);
     }
+}
+
+fn unqualified_source_start(state: &SchemaState, source: &str) -> Option<usize> {
+    let end = state
+        .search_path
+        .iter()
+        .position(|schema| schema == source)?;
+    // An earlier schema with unknown inventory can shadow the tracked routine.
+    state.search_path[..=end]
+        .iter()
+        .filter(|schema| schema.as_str() != "pg_temp")
+        .try_fold(usize::MAX, |cutoff, schema| {
+            Some(cutoff.min(*state.routine_schema_start.get(schema)?))
+        })
 }

@@ -1,0 +1,2 @@
+CREATE SCHEMA legacy;
+CREATE FUNCTION legacy.f() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;

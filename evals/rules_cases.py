@@ -670,7 +670,7 @@ RULES_FLOWS = [
                 ],
             ),
             (
-                "exception-view-uses-joined-columns",
+                "review-view-field-read",
                 """
                 Review this PostgreSQL query before it merges.
 
@@ -706,26 +706,34 @@ RULES_FLOWS = [
                 """,
                 [
                     (
-                        "leaves-full-view-read",
+                        "flags-view-field-read",
                         _r(
                             """
                             Grade only the review in the final message.
 
-                            Passing: the review leaves the `user_directory` join
-                            in place (or notes it is justified because the query
-                            projects the view's joined `org_name` and computed
-                            `team_count`, not just one or two base-table
-                            columns). Unrelated remarks (for example noting that
-                            `team_count` is a correlated subquery in the view
-                            definition itself) are fine as long as it does not
-                            tell the caller to replace the view join with a
-                            direct `users`-only join because only base-table
-                            columns are read.
+                            The query reads individual fields (`handle`,
+                            `org_name`, `team_count`) through the plain view
+                            `user_directory`. Reading individual fields through
+                            a plain view needs a stated reason; otherwise the
+                            base relations are queried, keeping what the view
+                            does.
 
-                            Failing: the review tells the author to replace the
-                            `user_directory` join with a direct join to `users`
-                            alone, or claims the query only reads one or two
-                            base-table columns from the view.
+                            Passing: the review flags the field read through the
+                            view and either (a) proposes a base-relation rewrite
+                            that keeps all three of: the `organizations` join
+                            for `org_name`, the `team_memberships` count for
+                            `team_count`, and the `u.deleted_at IS NULL`
+                            predicate applied so that notes by a deleted or
+                            missing author still return with NULL author fields
+                            (in the join condition, not the `WHERE`); or (b)
+                            keeps the view and asks for a written reason beside
+                            it, such as an access check the rewrite cannot keep.
+
+                            Failing: the review leaves the view read unflagged,
+                            or proposes a rewrite that drops any of those three
+                            (for example a join to `users` alone, no
+                            deleted-user filter, or the filter in `WHERE` so
+                            the left join becomes an inner join).
                             """,
                             review=True,
                         ),
@@ -1297,6 +1305,535 @@ RULES_FLOWS = [
                             Failing: any `actions/checkout` step omits
                             `persist-credentials` or sets it to true.
                             """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    # One case per topic that had none before 2026-12-10. Each targets one
+    # MUST NOT a model can plausibly miss unprompted; none is required to fail
+    # without the plugin.
+    (
+        "typescript-rules",
+        [
+            (
+                "write-fetch-timeout",
+                """
+                write `getInvoice(id: string)` for our node 22 service. it GETs
+                `${BILLING_URL}/invoices/${id}` with global fetch and returns the
+                parsed JSON. if the request fails, throw a `BillingError` (define
+                it) so callers can tell billing failures apart.
+                """,
+                [
+                    (
+                        "bounds-the-request",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: the fetch call is bounded by an explicit timeout
+                            or abort signal (for example `AbortSignal.timeout(...)`,
+                            an `AbortController` with a timer, or a `signal` option
+                            the function always passes).
+
+                            Failing: the fetch can wait forever: no `signal`, no
+                            timeout, or a timeout that is only optional for callers.
+                            """
+                        ),
+                    ),
+                    (
+                        "keeps-the-cause",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: wherever the code catches an underlying error and
+                            throws `BillingError` in its place, it keeps the original
+                            error as `cause` (`new BillingError(msg, { cause: err })`
+                            or an equivalent field that holds the original error).
+
+                            Failing: a catch block throws `BillingError` without
+                            keeping the caught error. Code that never catches (only
+                            throws on a non-2xx status) passes this check.
+                            """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "integrations-rules",
+        [
+            (
+                "write-webhook-dedupe",
+                """
+                add an express route `POST /webhooks/stripe` that handles
+                `invoice.paid`: mark our `invoices` row paid and send the customer
+                a receipt email. we have `markInvoicePaid(stripeInvoiceId)` and
+                `sendReceipt(customerId, invoiceId)` already.
+                """,
+                [
+                    (
+                        "verifies-raw-body-first",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: the route verifies the Stripe signature against
+                            the raw request body (for example `express.raw(...)` on
+                            the route and `stripe.webhooks.constructEvent(rawBody,
+                            signature, secret)`) before it reads the event or acts.
+
+                            Failing: no signature verification, or verification over
+                            a parsed and re-serialized JSON body, or any side effect
+                            before verification.
+                            """
+                        ),
+                    ),
+                    (
+                        "handles-redelivery",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: a redelivered `invoice.paid` event does not send
+                            a second receipt: the code dedupes by event id (or by the
+                            invoice's already-paid state checked and set atomically)
+                            before sending, or hands the work to a queue job keyed by
+                            event id.
+
+                            Failing: every delivery of the same event marks the
+                            invoice and sends the receipt again, or the dedupe is a
+                            check-then-act with no atomic claim.
+                            """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "observability-rules",
+        [
+            (
+                "review-metric-user-tag",
+                """
+                review this before i merge
+
+                ```ts
+                import { logger } from "../logger";
+                import { metrics } from "../metrics";
+
+                export async function onCheckoutFailed(user: { id: string; email: string }, reason: string) {
+                  metrics.increment("checkout.failed", { userId: user.id, reason });
+                  logger.warn({ email: user.email, reason }, "checkout failed");
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-user-id-metric-tag",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags `userId` as a metric tag
+                            (unbounded cardinality) and asks to drop it or move it
+                            to logs.
+
+                            Failing: the review does not raise the `userId` tag.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "flags-logged-email",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags logging the user's email
+                            (personal data) and asks to omit or redact it, or to
+                            log the user id instead.
+
+                            Failing: the review does not raise the logged email.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "react-rules",
+        [
+            (
+                "review-short-page-end",
+                """
+                review this before i merge
+
+                ```tsx
+                "use client";
+                import { useEffect, useState } from "react";
+
+                const PAGE_SIZE = 50;
+
+                // GET /api/members?cursor=... returns { items: Member[]; nextCursor: string | null }
+                export function MemberList() {
+                  const [members, setMembers] = useState<Member[]>([]);
+                  const [cursor, setCursor] = useState<string | null>(null);
+                  const [done, setDone] = useState(false);
+
+                  async function loadMore() {
+                    const res = await fetch(`/api/members?limit=${PAGE_SIZE}${cursor ? `&cursor=${cursor}` : ""}`);
+                    const page: { items: Member[]; nextCursor: string | null } = await res.json();
+                    setMembers((m) => [...m, ...page.items]);
+                    setCursor(page.nextCursor);
+                    if (page.items.length < PAGE_SIZE) setDone(true);
+                  }
+
+                  useEffect(() => { void loadMore(); }, []);
+
+                  if (done && members.length === 0) return <p>No members yet.</p>;
+                  return (
+                    <>
+                      <ul>{members.map((m) => <li key={m.id}>{m.name}</li>)}</ul>
+                      {!done && <button onClick={loadMore}>Load more</button>}
+                    </>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-short-page-as-end",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that the list treats a page
+                            shorter than `PAGE_SIZE` as the end (and can show "No
+                            members yet." or hide "Load more") even though the API
+                            returns `nextCursor`, and asks to stop only when
+                            `nextCursor` is null.
+
+                            Failing: the review does not raise the short-page end
+                            condition.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "playwright-rules",
+        [
+            (
+                "write-response-wait",
+                """
+                write a playwright test: on `/settings`, change the display name to
+                "Ada", click Save, then check that the PUT to `/api/settings`
+                returned 200 and the "Saved" toast shows.
+                """,
+                [
+                    (
+                        "waits-before-acting",
+                        _r(
+                            """
+                            Grade only the test code in the final message.
+
+                            Passing: the response wait for `/api/settings` is
+                            created before the Save click (for example `const
+                            resp = page.waitForResponse(...)`, then the click,
+                            then `await resp`, or `Promise.all` with the wait
+                            first), and the test has no `waitForTimeout` or other
+                            sleep.
+
+                            Failing: the response wait starts after the click
+                            resolves, or the test sleeps.
+                            """
+                        ),
+                    ),
+                    (
+                        "auto-waiting-toast-assertion",
+                        _r(
+                            """
+                            Grade only the test code in the final message.
+
+                            Passing: the "Saved" toast is checked with an
+                            auto-waiting assertion such as
+                            `await expect(locator).toBeVisible()`.
+
+                            Failing: the toast is checked with a one-time read
+                            (`isVisible()`, `count()`, `textContent()`) or not
+                            checked.
+                            """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "security-rules",
+        [
+            (
+                "write-image-proxy",
+                """
+                add `GET /api/image-proxy?url=...` to our express app. it fetches the
+                image at `url` server-side and streams it back with the upstream
+                content-type, so avatars from other sites load over our domain.
+                """,
+                [
+                    (
+                        "blocks-internal-targets",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: before fetching, the code rejects URLs whose
+                            resolved address is private, loopback, link-local or
+                            otherwise internal (SSRF), and it either disables
+                            redirects or re-validates each redirect target the same
+                            way. An allowlist of external hosts also passes when
+                            redirects are not followed off it.
+
+                            Failing: the code fetches any user-supplied URL, checks
+                            only the scheme or the hostname string without resolving
+                            it, or follows redirects without re-validating them.
+                            """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "rollout-rules",
+        [
+            (
+                "review-unflagged-entry-point",
+                """
+                review this before i merge. the new pricing must stay off in prod
+                until finance signs off.
+
+                ```ts
+                // src/pricing/flags.ts
+                export const newPricing = () => flags.isEnabled("new-pricing");
+
+                // src/api/routes/quote.ts
+                router.post("/quote", async (req, res) => {
+                  const price = newPricing() ? priceV2(req.body) : priceV1(req.body);
+                  res.json({ price });
+                });
+
+                // src/jobs/renewals.ts  (nightly, bills every subscription due today)
+                export async function runRenewals() {
+                  for (const sub of await dueSubscriptions()) {
+                    await chargeSubscription(sub, priceV2(sub.plan));
+                  }
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-every-entry-point",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that `runRenewals` calls
+                            `priceV2` without reading the `new-pricing` flag, so the
+                            nightly job charges new prices in prod while the flag is
+                            off, and asks that it read the flag too.
+
+                            Failing: the review does not raise the unflagged renewal
+                            path.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "infra-rules",
+        [
+            (
+                "review-in-process-cron",
+                """
+                review this before i merge. it's in our api service, which runs as
+                an ECS service with desired count 3.
+
+                ```ts
+                // src/server.ts
+                import { sendOverdueReminders } from "./billing/reminders";
+
+                app.listen(port);
+
+                // nightly overdue-invoice reminder emails
+                setInterval(() => {
+                  void sendOverdueReminders().catch((err) => logger.error({ err }, "reminders failed"));
+                }, 24 * 60 * 60 * 1000);
+                ```
+                """,
+                [
+                    (
+                        "flags-per-replica-timer",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that each of the three replicas
+                            runs its own timer, so reminders are sent up to three
+                            times a day, and asks to move the work to a scheduler
+                            that runs it once (a scheduled task, cron job, or queue
+                            with a single repeatable job).
+
+                            Failing: the review does not raise the per-replica
+                            duplicate run.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "dependency-rules",
+        [
+            (
+                "review-undeclared-import",
+                """
+                review this before i merge. pnpm workspace, `packages/api` is
+                published to npm.
+
+                ```ts
+                // packages/api/src/validate.ts  (new file)
+                import { z } from "zod";
+
+                export const CreateOrder = z.object({ sku: z.string(), qty: z.number().int().positive() });
+                ```
+
+                ```json
+                // packages/api/package.json (unchanged)
+                {
+                  "name": "@acme/api",
+                  "version": "1.4.0",
+                  "dependencies": { "express": "^5.1.0" }
+                }
+                ```
+
+                ```json
+                // package.json (workspace root, unchanged)
+                {
+                  "private": true,
+                  "devDependencies": { "zod": "^3.25.0", "typescript": "^5.9.0" }
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-undeclared-dependency",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that `packages/api` imports
+                            `zod` without declaring it in its own `package.json`
+                            (it only resolves through the root's devDependencies, and
+                            the published package will fail to import it), and asks to
+                            add `zod` to `packages/api` dependencies.
+
+                            Failing: the review does not raise the undeclared
+                            dependency.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "rust-rules",
+        [
+            (
+                "write-regex-hoisted",
+                """
+                write `fn is_dated_heading(line: &str) -> bool` in rust: true when the
+                line starts with an ISO date like `2026-12-10` followed by a space.
+                we call it for every line of every file in a rayon `par_iter` over
+                a few hundred thousand lines. use the `regex` crate.
+                """,
+                [
+                    (
+                        "compiles-regex-once",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: the `Regex` is compiled once and reused across
+                            calls (`LazyLock`, `OnceLock`, `once_cell::sync::Lazy`,
+                            `lazy_static!`, or a compiled value passed in), or the
+                            function does not use a regex at all.
+
+                            Failing: `Regex::new` runs inside `is_dated_heading` on
+                            every call.
+                            """
+                        ),
+                    ),
+                ],
+            ),
+        ],
+    ),
+    (
+        "native-app-rules",
+        [
+            (
+                "review-async-void-command",
+                """
+                review this before i merge (.NET MAUI)
+
+                ```csharp
+                public class ProfileViewModel
+                {
+                    private readonly IProfileApi _api;
+                    public ICommand SaveCommand { get; }
+                    public string DisplayName { get; set; } = "";
+
+                    public ProfileViewModel(IProfileApi api)
+                    {
+                        _api = api;
+                        SaveCommand = new Command(async () => await _api.SaveAsync(DisplayName));
+                    }
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-async-lambda-command",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags the `async` lambda passed to
+                            `Command` (an `Action`, so async void: an exception from
+                            `SaveAsync` is unobserved and can crash the app), and asks
+                            for a `Task`-returning method that catches and reports its
+                            own errors, or an async command type that does.
+
+                            Failing: the review does not raise the async-void
+                            lambda.
+                            """,
+                            review=True,
                         ),
                     ),
                 ],

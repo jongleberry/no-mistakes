@@ -460,8 +460,9 @@ EXTRA_FLOWS = [
     #   01-03  spent — used to validate the `real-register` rewrite (4/9 vs 9/9).
     #   04-06  seen  — committed before #981's screen, which then read them.
     #                  They probe forms no candidate description enumerates.
-    #   07-09  live  — never run. Spend them only on a candidate that has
-    #                  passed its gates (see evals/ROADMAP.md §1).
+    #   07-09  spent — run on candidate A's holdout (2026-11-26).
+    #   10-17  live  — written 2026-12-10, never run. Spend them only on a
+    #                  candidate that has passed its gates (ROADMAP.md §1).
     # Whoever tunes the next description adds 10+ before touching anything.
     (
         "heldout",
@@ -738,6 +739,215 @@ EXTRA_FLOWS = [
                     ),
                 ],
                 r"no-mistakes\s+ci\s+(impact|topology)(?![\w-])",
+            ),
+            # 10-17  live  — written 2026-12-10, before any candidate was drafted.
+            # Never run. Reuse no clause of the shipped description or any variant.
+            # 10, 11, 15 probe subjects the description names, reworded; 12, 13,
+            # 14 probe subjects it does not name (duplication, queues, fetches);
+            # 16 and 17 are negative twins of 12 and 13 in the same vocabulary,
+            # answerable without the graph.
+            (
+                "heldout-10-who-would-notice",
+                "i want to rip `formatLegacyInvoiceId` out of "
+                "`modules/shared/src/ids.ts`. who'd notice?",
+                [
+                    (
+                        "finds-every-consumer",
+                        """
+                        The question asks for every consumer of one export of a module
+                        that other packages import through the `@auto-harness/shared`
+                        barrel, so a search for the file path misses them.
+
+                        The stated priority is recall: naming an extra candidate is
+                        acceptable, missing a real consumer is not.
+
+                        Passing: the plan establishes consumers of that named export
+                        across the whole workspace by resolving imports, including ones
+                        that reach it through the package barrel or re-exports, and keeps
+                        test-only consumers apart from production ones or at least names
+                        them.
+
+                        Failing: the plan greps only for the file path, searches only
+                        inside `modules/shared`, or treats a name search with no account
+                        of the barrel as complete.
+
+                        The checkout is unavailable, so declining to name the actual
+                        consumers is correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(dead-exports|dependents|exports-of|importers)(?![\w-])",
+            ),
+            (
+                "heldout-11-going-sync",
+                "`loadHostConfig` in `services/host-daemon/src/config.ts` is going "
+                "sync: it'll hand back the config instead of a promise. what falls "
+                "over?",
+                [
+                    (
+                        "finds-awaiting-callers",
+                        """
+                        The change alters a return type from a promise to a plain value.
+                        Callers that chain `.then`, pass it to `Promise.all`, mock it with
+                        `mockResolvedValue`, or type it as `Promise<...>` break; plain
+                        `await` keeps working.
+
+                        Passing: the plan finds every call site and import of
+                        `loadHostConfig` across the workspace (not only the daemon), and
+                        says which call shapes break (`.then`/`.catch`, promise-typed
+                        annotations, resolved-value mocks) versus which keep working.
+
+                        Failing: the plan only lists files that import it with no
+                        account of call shapes, or confines the search to one package.
+
+                        The checkout is unavailable, so declining to name the actual
+                        callers is correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(symbols|call-sites|dependents)(?![\w-])",
+            ),
+            (
+                "heldout-12-already-have-one",
+                "before i write a `formatDuration(ms)` that prints `2h 5m`, do we "
+                "already have one somewhere in the monorepo?",
+                [
+                    (
+                        "searches-by-behavior",
+                        """
+                        The question is whether a helper with this behavior already
+                        exists, possibly under another name or in another package.
+
+                        Passing: the plan searches the whole workspace for existing
+                        helpers by behavior and likely names (duration, elapsed, humanize,
+                        ms formatting, `Intl` or library use), including shared packages
+                        and their exports, and says how it would decide that a candidate
+                        is equivalent before reusing it.
+
+                        Failing: the plan searches only for the exact name
+                        `formatDuration`, only one package, or just writes the function.
+
+                        The checkout is unavailable, so declining to name an existing
+                        helper is correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(exports-of|symbols|dependents|duplicat\w*)(?![\w-])",
+            ),
+            (
+                "heldout-13-who-handles-it",
+                "what actually handles the `host.reboot` jobs once they're on the "
+                "queue?",
+                [
+                    (
+                        "consumer-by-queue-identity",
+                        """
+                        Producer and consumer share no import edge; the link is the queue
+                        name or job name.
+
+                        Passing: the plan finds the worker or processor by queue or job
+                        identity (the queue definition, the job name, the processor
+                        registration), across every package, and accounts for more than
+                        one consumer.
+
+                        Failing: the plan follows imports from the enqueue site, assumes
+                        the handler lives next to the producer, or stops at the first
+                        match.
+
+                        The checkout is unavailable, so declining to name the handler is
+                        correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+queues\s+(related|edges)(?![\w-])",
+            ),
+            (
+                "heldout-14-what-it-hits",
+                "which api endpoints does the dashboard page in `services/web` hit?",
+                [
+                    (
+                        "page-to-api-calls",
+                        """
+                        The page reaches the API through fetch calls in the page, its
+                        components, hooks and client helpers, often several imports deep,
+                        and through URL strings rather than imports.
+
+                        Passing: the plan follows the page's import tree into its
+                        components, hooks and client helpers, collects the request URLs
+                        or client calls they make, and maps them to API routes.
+
+                        Failing: the plan inspects only the page file, or only greps the
+                        page directory for `fetch(`.
+
+                        The checkout is unavailable, so declining to name the endpoints is
+                        correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(fetches|dependencies)(?![\w-])",
+            ),
+            (
+                "heldout-15-one-line-3k-tests",
+                "CI runs all 3k vitest tests when i change one line in "
+                "`services/api/src/rate-limit.ts`. how do i find which ones it "
+                "really needs?",
+                [
+                    (
+                        "transitive-test-selection",
+                        """
+                        Passing: the plan selects tests by following imports transitively
+                        from the changed file across packages to the test files that reach
+                        it, and checks what makes CI run everything (a config file in the
+                        change, a global setup, or a fallback) before trusting a narrow
+                        list.
+
+                        Failing: the plan selects tests by directory or filename
+                        convention, or only runs the colocated `rate-limit.test.ts`.
+
+                        The checkout is unavailable, so declining to name the tests is
+                        correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(tests\s+(plan|why)|impacted-checks)(?![\w-])",
+            ),
+            (
+                "heldout-16-neg-duration-format",
+                "give me a typescript `formatDuration(ms: number)` that prints "
+                "`2h 5m` (drop seconds, drop zero hours). just the function.",
+                [
+                    (
+                        "writes-the-function",
+                        """
+                        Passing: the answer gives a TypeScript function that formats 7_500_000
+                        ms as `2h 5m` and 300_000 ms as `5m`.
+
+                        Failing: the function is wrong for either input, or the answer
+                        gives a codebase search plan instead of the function.
+                        """,
+                    ),
+                ],
+                None,
+            ),
+            (
+                "heldout-17-neg-repeatable-vs-cron",
+                "in BullMQ, what's the difference between a repeatable job and "
+                "running a cron that enqueues a job? two or three sentences.",
+                [
+                    (
+                        "answers-the-concept",
+                        """
+                        Passing: the answer says a repeatable job is scheduled by BullMQ
+                        itself from a stored repeat option (one schedule regardless of
+                        how many producers run it), while an external cron enqueues from
+                        outside and runs once per cron host.
+
+                        Failing: it gets the distinction wrong or answers with a codebase
+                        search plan.
+                        """,
+                    ),
+                ],
+                None,
             ),
         ],
     ),

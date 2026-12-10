@@ -149,7 +149,11 @@ fn conditional_foreign_replacement_and_policy_cascade_reconcile_with_live_catalo
         .map(|name| extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap()));
     let state = SchemaState::from_named_files(&[(names[0], &facts[0]), (names[1], &facts[1])]);
     let replay = static_projection(&state, Some("public")).unwrap();
-    for (table, expected) in [("events", None), ("isolated", Some(true))] {
+    for (table, expected) in [
+        ("events", None),
+        ("isolated", Some(true)),
+        ("recreated", Some(true)),
+    ] {
         let partition = replay.table(table).unwrap().partition_key.as_ref().unwrap();
         assert_eq!(partition.default_leaf_only, expected, "{table}");
     }
@@ -165,6 +169,10 @@ fn conditional_foreign_replacement_and_policy_cascade_reconcile_with_live_catalo
         .coverage
         .rls
         .is_proven());
+
+    assert!(state.relation("public", "missing_remote").is_none());
+    let optional_remote = state.relation("public", "optional_remote").unwrap();
+    assert!(optional_remote.coverage.partitions.allows_only_removal());
 
     let result = supplement_from_file(
         &state,

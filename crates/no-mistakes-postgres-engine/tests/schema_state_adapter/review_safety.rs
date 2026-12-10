@@ -311,11 +311,9 @@ fn conditional_discard_temp_preserves_permanent_relation_coverage() {
         .coverage
         .columns
         .is_proven());
-    assert!(shadow
-        .relation("public", "untouched")
-        .unwrap()
-        .coverage
-        .all_proven());
+    let untouched = shadow.relation("public", "untouched").unwrap();
+    assert!(untouched.coverage.all_proven());
+    assert!(untouched.columns.iter().any(|column| column.name == "note"));
     assert_eq!(
         SchemaCatalog::from_schema_state(&shadow, Some("public"))
             .unwrap()

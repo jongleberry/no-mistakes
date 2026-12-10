@@ -1,12 +1,26 @@
-use crate::check_runner::{self, CheckResults};
-use no_mistakes::cli::{print_json, Format};
+use crate::check_runner::CheckResults;
+use no_mistakes::cli::Format;
 
 mod human;
 mod markdown;
+mod structured;
 
 use no_mistakes::codebase::rules::{
     test_no_duplicate_bodies, RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY,
 };
+
+fn has_literal_finding_fields(finding: &RuleFinding) -> bool {
+    has_literal_rule_fields(&finding.rule)
+        || (is_disable_audit(&finding.rule)
+            && finding.target.as_deref() == Some(test_no_duplicate_bodies::RULE_ID))
+}
+
+fn is_disable_audit(rule: &str) -> bool {
+    matches!(
+        rule,
+        "invalid-disable-directive" | "unused-disable-directive"
+    )
+}
 
 fn has_literal_rule_fields(rule: &str) -> bool {
     matches!(
@@ -17,14 +31,14 @@ fn has_literal_rule_fields(rule: &str) -> bool {
 
 fn has_literal_baseline_fields(kind: &str) -> bool {
     kind.strip_prefix("advisory:")
-        .is_some_and(has_literal_rule_fields)
+        .is_some_and(|rule| has_literal_rule_fields(rule) || is_disable_audit(rule))
 }
 
 struct RulePath<'a>(&'a RuleFinding);
 
 impl std::fmt::Display for RulePath<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if has_literal_rule_fields(&self.0.rule) {
+        if has_literal_finding_fields(self.0) {
             write!(formatter, "{}:{}", SafeText(&self.0.file), self.0.line)
         } else {
             write!(formatter, "{}:{}", self.0.file, self.0.line)
@@ -69,23 +83,12 @@ use text::{diagnostic_line, site_location, skipped_rule_label};
 
 pub(super) fn print(results: &CheckResults, format: Format) {
     match format {
-        Format::Json => print_check_json(results),
-        Format::Yml => print_check_yml(results),
+        Format::Json => structured::print(results, false),
+        Format::Yml => structured::print(results, true),
         Format::Md => print_check_md(results),
         Format::Paths => print_check_paths(results),
         Format::Human => human::print_check_human(results),
     }
-}
-
-fn print_check_json(results: &CheckResults) {
-    print_json(&check_runner::json_value(results));
-}
-
-fn print_check_yml(results: &CheckResults) {
-    println!(
-        "{}",
-        no_mistakes::cli::yaml_string(&check_runner::json_value(results))
-    );
 }
 
 fn print_check_md(results: &CheckResults) {

@@ -90,7 +90,7 @@ impl PreparedDisableDirectives {
             &exclusions,
         )?;
         let (comments, read_failures) =
-            scan_scopes(root, &exclusions, &scopes, sources, audit_hygiene);
+            scan_scopes(root, &exclusions, &scopes, sources, audit_hygiene, session);
         let selector_skipped = scopes::selector_skipped_paths(&scopes);
         let baseline_paths = if config.baseline_ratchet.is_some()
             && config.report_unused_disable_directives != DisableDirectivePolicy::Report

@@ -21,6 +21,13 @@ fn test_no_duplicate_bodies_ratchets_configured_sibling_advisories() {
     assert_eq!(checked["baselineRatchet"]["counts"][kind]["baselined"], 1);
     assert_eq!(checked["baselineRatchet"]["counts"][kind]["stale"], 0);
 
+    let shifted = saved.path().join("external/tests/second.test.js");
+    std::fs::copy(saved.path().join("shifted-second.js"), shifted).unwrap();
+    let checked = check(&root, &config, &[], 0);
+    assert_eq!(checked["baselineRatchet"]["counts"][kind]["baselined"], 1);
+    let message = checked["advisories"][0]["message"].as_str().unwrap();
+    assert!(message.contains("second.test.js:2"), "{checked}");
+
     let overlapping = root.join("advisory-overlap.yml");
     let unchanged = check(&root, &overlapping, &["--write-baseline"], 0);
     assert_eq!(unchanged["baselineRatchet"]["counts"][kind]["baselined"], 1);
@@ -44,6 +51,20 @@ fn test_no_duplicate_bodies_ratchets_configured_sibling_advisories() {
         serde_json::from_str(&std::fs::read_to_string(root.join("baseline.json")).unwrap())
             .unwrap();
     assert_eq!(baseline["entries"], serde_json::json!([]));
+
+    std::fs::copy(
+        saved.path().join("suppressed-first.js"),
+        saved.path().join("external/tests/first.test.js"),
+    )
+    .unwrap();
+    let exempted = check(&root, &config, &["--include-suppressed"], 0);
+    assert_eq!(exempted["baselineRatchet"]["counts"][kind]["exempted"], 1);
+    let site = &exempted["baselineRatchet"]["exempted"][0];
+    assert!(
+        site["file"].as_str().unwrap().starts_with("@project/"),
+        "{exempted}"
+    );
+    assert_eq!(site["exemption"], "mirrored external contract");
 }
 
 #[test]

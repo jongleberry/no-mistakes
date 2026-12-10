@@ -1,4 +1,4 @@
-import { describe, test } from "node:test";
+import { describe, it, test } from "node:test";
 
 test("valid", () => verifyUnique());
 test.concurrent("unsupported concurrent", () => verifyUnique());
@@ -24,3 +24,6 @@ test.describe.skip("supported test.describe.skip", () => {
 test.only.describe("unsupported opposite order", () => {
   test("unsupported nested case", () => verifyNested());
 });
+
+test.todo("test todo", () => verifyTodo());
+it.todo("it todo", () => verifyTodo());

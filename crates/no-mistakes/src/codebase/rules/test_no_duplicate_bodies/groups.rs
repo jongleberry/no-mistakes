@@ -1,8 +1,11 @@
+use super::baseline::ProjectLocation;
 use super::extract::{Segment, TestBody};
-use super::RULE_ID;
+use crate::codebase::ts_source::SourceStore;
 use crate::fx::FxHashMap;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHasher;
+
+mod report;
 use std::{
     hash::{Hash, Hasher},
     sync::Arc,
@@ -10,7 +13,7 @@ use std::{
 
 pub(super) struct Member<'a> {
     pub(super) file: Arc<str>,
-    pub(super) location: Option<Arc<str>>,
+    pub(super) location: Option<Arc<ProjectLocation>>,
     pub(super) body: &'a TestBody,
     pub(super) suppressed: bool,
 }
@@ -23,11 +26,13 @@ pub(super) fn findings(
     members: &[Member<'_>],
     message: Option<&str>,
     defer_suppression: bool,
+    baseline_sources: Option<&SourceStore>,
 ) -> Vec<RuleFinding> {
     let mut output = Report {
         findings: Vec::new(),
         message,
         defer_suppression,
+        baseline_sources,
     };
     let mut exact = ExactGroups::default();
     let mut suite_members = Vec::new();
@@ -108,6 +113,7 @@ struct Report<'a> {
     findings: Vec<RuleFinding>,
     message: Option<&'a str>,
     defer_suppression: bool,
+    baseline_sources: Option<&'a SourceStore>,
 }
 
 impl Report<'_> {
@@ -164,33 +170,5 @@ impl Report<'_> {
                 self.push(kind, member, &[member, counterpart]);
             }
         }
-    }
-
-    fn push(&mut self, kind: &str, anchor: &Member<'_>, group: &[&Member<'_>]) {
-        let locations = group
-            .iter()
-            .map(|member| {
-                let file = member.location.as_deref().unwrap_or(&member.file);
-                let location = format!("{file}:{}", member.body.line);
-                match &member.body.title {
-                    Some(title) => format!("{title:?} at {location}"),
-                    None => location,
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(", ");
-        let guidance = self
-            .message
-            .unwrap_or("Merge these cases into one test or make each assert something different.");
-        self.findings.push(RuleFinding {
-            rule: RULE_ID.into(),
-            file: anchor.file.to_string(),
-            line: anchor.body.line,
-            message: format!("{kind}: {locations}. {guidance}"),
-            import: None,
-            target: None,
-            causes: Vec::new(),
-            uncovered_lines: Vec::new(),
-        });
     }
 }

@@ -1,13 +1,13 @@
 use super::finite_set_consistency;
-use crate::codebase::check_facts::{
-    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactMap, CheckFactPlan,
-};
+use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_source::SourceStore;
 use crate::codebase::{analysis_session::AnalysisSession, rules::test_no_duplicate_bodies};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+mod collect;
 
 pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     use super::*;
@@ -112,14 +112,7 @@ pub(super) fn prepare_call_site_facts(
         lock_inventory_helpers,
         sources,
     )?;
-    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
-        root,
-        files,
-        Vec::new(),
-        plan,
-        None,
-        Arc::clone(sources),
-    );
+    let facts = collect::collect(root, files, plan, sources, session);
     Ok(Some(facts))
 }
 

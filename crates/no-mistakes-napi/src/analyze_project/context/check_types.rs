@@ -95,9 +95,10 @@ fn prepare_test_body_paths(
     root: &Path,
     config: &no_mistakes::config::v2::NoMistakesConfig,
     visible: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
+    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
 ) -> Result<std::sync::Arc<std::collections::BTreeSet<PathBuf>>> {
     if !include_check {
         return Ok(Default::default());
     }
-    no_mistakes::check_runner::prepared::prepare_test_body_paths(root, config, visible)
+    no_mistakes::check_runner::prepared::prepare_test_body_paths(root, config, visible, session)
 }

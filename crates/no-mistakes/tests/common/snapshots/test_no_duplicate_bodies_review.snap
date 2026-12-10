@@ -101,6 +101,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Identical test bodies: \"basic nested case\" at modifiers.test.js:16, \"only nested case\" at modifiers.test.js:19, \"skip nested case\" at modifiers.test.js:22. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "test(\"basic nested case\", () => verifyNested());"
+        },
+        {
+          "file": "modifiers.test.js",
+          "line": 28,
+          "message": "Identical test bodies: \"test todo\" at modifiers.test.js:28, \"it todo\" at modifiers.test.js:29. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test.todo(\"test todo\", () => verifyTodo());"
+        },
+        {
+          "file": "playwright.test.js",
+          "line": 9,
+          "message": "Identical test bodies: \"parallel registration\" at playwright.test.js:9, \"serial registration\" at playwright.test.js:12. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"parallel registration\", () => verifySuite());"
         }
       ],
       "suppressed": [],

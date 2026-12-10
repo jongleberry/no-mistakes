@@ -4,3 +4,4 @@ rules:
     scope: repository
     severity: advisory
     include: ["*.test.js"]
+    exclude: ["audit*.test.js"]

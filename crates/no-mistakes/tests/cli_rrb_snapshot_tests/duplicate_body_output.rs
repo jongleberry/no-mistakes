@@ -1,0 +1,90 @@
+use super::{c, duplicate_bodies_cli};
+
+#[test]
+fn test_no_duplicate_bodies_audit_advisory_breaks_an_empty_baseline() {
+    let (_, root, config) = c(
+        "audit advisory",
+        "test-no-duplicate-bodies/review/audit",
+        "advise.yml",
+    );
+    let output = duplicate_bodies_cli(&root, &config, "json");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["advisories"][0]["line"], 2);
+    assert_eq!(
+        report["advisories"][0]["target"],
+        "test-no-duplicate-bodies"
+    );
+    assert_eq!(
+        report["baselineRatchet"]["counts"]["advisory:invalid-disable-directive"]["new"],
+        1
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_audit_escapes_text_records() {
+    let (_, root, config) = c(
+        "audit output",
+        "test-no-duplicate-bodies/review/output",
+        "audit.yml",
+    );
+    for format in ["human", "paths", "md"] {
+        let output = duplicate_bodies_cli(&root, &config, format);
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert!(
+            !stdout.contains("##[") && !stdout.contains('\u{2028}'),
+            "{stdout}"
+        );
+        let locations = stdout
+            .lines()
+            .filter(|line| line.contains(r"audit\u{2028}\u{23}#[example].test.js"))
+            .count();
+        assert_eq!(locations, 1, "{stdout}");
+    }
+}
+
+#[test]
+fn test_no_duplicate_bodies_structured_output_preserves_decoded_delimiters() {
+    let (_, root, config) = c(
+        "structured output",
+        "test-no-duplicate-bodies/review/output",
+        ".no-mistakes.yml",
+    );
+    let json = duplicate_bodies_cli(&root, &config, "json");
+    let yaml = duplicate_bodies_cli(&root, &config, "yml");
+    for output in [&json, &yaml] {
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            !stdout.contains("##[") && !stdout.contains("::"),
+            "{stdout}"
+        );
+    }
+    let json: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    let yaml: serde_json::Value = serde_yaml::from_slice(&yaml.stdout).unwrap();
+    assert_eq!(json, yaml);
+    assert!(json["rules"][0]["file"].as_str().unwrap().contains("##["));
+    assert!(json["rules"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("##["));
+}
+
+#[test]
+fn test_no_duplicate_bodies_sibling_uses_one_locationless_github_annotation() {
+    let (_, root, config) = c(
+        "sibling annotations",
+        "test-no-duplicate-bodies/review/sibling/request",
+        "advisory-empty.yml",
+    );
+    let output = duplicate_bodies_cli(&root, &config, "github");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(stdout.lines().count(), 1, "{stdout}");
+    assert!(
+        stdout.starts_with("::error title=advisory%3Atest-no-duplicate-bodies::"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("first external case"), "{stdout}");
+}

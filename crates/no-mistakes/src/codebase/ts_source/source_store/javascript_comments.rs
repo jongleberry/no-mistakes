@@ -1,4 +1,6 @@
-use crate::codebase::{rules::test_no_duplicate_bodies::RULE_ID, ts_resolver::normalize_path};
+use crate::codebase::{
+    analysis_session::AnalysisSession, rules::test_no_duplicate_bodies::RULE_ID,
+};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -8,12 +10,9 @@ pub(super) fn contains_directive(path: &Path, source: &str) -> bool {
         && source.contains(RULE_ID)
 }
 
-pub(super) fn project(path: &Path, source: &Arc<str>) -> Arc<str> {
-    let comments = crate::ast::with_recovered_program_status_observed(
-        &normalize_path(path),
-        Arc::clone(source),
-        || {},
-        |program, text, _, panicked| {
+pub(super) fn project(session: &AnalysisSession, path: &Path, source: &Arc<str>) -> Arc<str> {
+    let comments =
+        session.with_recovered_program_status(path, source, |program, text, _, panicked| {
             if panicked {
                 return None;
             }
@@ -44,8 +43,7 @@ pub(super) fn project(path: &Path, source: &Arc<str>) -> Arc<str> {
                 }
             }
             Some(String::from_utf8(masked).expect("comment projection preserves UTF-8"))
-        },
-    );
+        });
     if let Ok(Some(comments)) = comments {
         return crate::text::normalize_js_line_breaks(&comments)
             .into_owned()

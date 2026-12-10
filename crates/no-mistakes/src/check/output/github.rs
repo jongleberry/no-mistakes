@@ -2,6 +2,16 @@
 //! See docs/cli/check.md#github-annotations.
 
 use crate::check_runner::CheckResults;
+use no_mistakes::codebase::rules::test_no_duplicate_bodies::RULE_ID;
+use std::path::Path;
+
+fn rule_location<'a>(rule: &str, file: &'a str, line: Option<usize>) -> (&'a str, Option<usize>) {
+    if rule == RULE_ID && Path::new(file).is_absolute() {
+        ("", None)
+    } else {
+        (file, line)
+    }
+}
 
 fn data(value: &str) -> String {
     value
@@ -74,13 +84,8 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
         ));
     }
     for f in &results.rules {
-        out.push(annotation(
-            "error",
-            &f.file,
-            Some(f.line),
-            &f.rule,
-            &f.message,
-        ));
+        let (file, line) = rule_location(&f.rule, &f.file, Some(f.line));
+        out.push(annotation("error", file, line, &f.rule, &f.message));
     }
     for f in &results.integration {
         let title = format!("integration:{}", f.framework);
@@ -105,7 +110,13 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
         .baseline_ratchet
         .iter()
         .flat_map(|report| &report.new)
-        .map(|site| (site.file.as_str(), site.line, site.message.as_deref()))
+        .map(|site| {
+            (
+                site.diagnostic_file.as_deref().unwrap_or(&site.file),
+                site.line,
+                site.message.as_deref(),
+            )
+        })
         .collect();
     // A new baseline site repeating an advisory's file, line, and message is the same finding.
     for f in results
@@ -113,34 +124,33 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
         .iter()
         .filter(|f| !new_sites.contains(&(f.file.as_str(), Some(f.line), Some(f.message.as_str()))))
     {
-        out.push(annotation(
-            "warning",
-            &f.file,
-            Some(f.line),
-            &f.rule,
-            &f.message,
-        ));
+        let (file, line) = rule_location(&f.rule, &f.file, Some(f.line));
+        out.push(annotation("warning", file, line, &f.rule, &f.message));
     }
     if let Some(report) = &results.baseline_ratchet {
         for site in &report.new {
             let message = site.message.as_deref().unwrap_or("new baseline site");
             let message = format!("New {}: {message}", site.kind);
-            out.push(annotation(
-                "error", &site.file, site.line, &site.kind, &message,
-            ));
+            let (file, line) = if site.diagnostic_file.is_some() {
+                ("", None)
+            } else {
+                (&*site.file, site.line)
+            };
+            out.push(annotation("error", file, line, &site.kind, &message));
         }
         for entry in &report.stale {
             let message = format!(
                 "Stale baseline entry ({}); prune with no-mistakes check --write-baseline",
                 entry.count
             );
-            out.push(annotation(
-                "error",
-                &entry.file,
-                None,
-                &entry.kind,
-                &message,
-            ));
+            let file = if entry.kind.strip_prefix("advisory:") == Some(RULE_ID)
+                && entry.file.starts_with("@project/")
+            {
+                ""
+            } else {
+                &entry.file
+            };
+            out.push(annotation("error", file, None, &entry.kind, &message));
         }
     }
     out

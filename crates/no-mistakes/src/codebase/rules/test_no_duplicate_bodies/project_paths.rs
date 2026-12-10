@@ -1,7 +1,7 @@
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -25,8 +25,16 @@ pub(crate) struct ExternalPath<'a> {
 
 impl ProjectPaths {
     pub(crate) fn new(root: &Path, config: &NoMistakesConfig) -> Self {
+        Self::for_applications(root, config, config.rule_applications(super::RULE_ID))
+    }
+
+    pub(super) fn for_applications<'a>(
+        root: &Path,
+        config: &NoMistakesConfig,
+        applications: impl IntoIterator<Item = &'a RuleDef>,
+    ) -> Self {
         let mut projects = BTreeMap::new();
-        for rule in config.rule_applications(super::RULE_ID) {
+        for rule in applications {
             for name in &rule.projects {
                 let Some(configured) = config.projects.get(name).and_then(|p| p.root.as_deref())
                 else {
@@ -59,13 +67,7 @@ impl ProjectPaths {
         Self(projects)
     }
 
-    pub(crate) fn advisory<'a>(&'a self, rule: &str, file: &'a str) -> Option<ExternalPath<'a>> {
-        (rule == super::RULE_ID)
-            .then(|| self.external(Path::new(file)))
-            .flatten()
-    }
-
-    pub(crate) fn external<'a>(&'a self, path: &'a Path) -> Option<ExternalPath<'a>> {
+    pub(super) fn external<'a>(&'a self, path: &'a Path) -> Option<ExternalPath<'a>> {
         self.0.iter().find_map(|project| {
             let relative = path.strip_prefix(&project.root).ok()?;
             project

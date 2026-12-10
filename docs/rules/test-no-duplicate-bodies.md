@@ -13,7 +13,12 @@ behaviors even when both tests run the same code.
 The rule compares inline `it` and `test` callback bodies within and across
 files. It ignores titles, comments, formatting whitespace, and optional
 statement-ending semicolons. It also compares siblings in the same `describe`
-or `test.describe`, including Node’s `suite` alias, for strict prefixes of complete statements. Each finding lists the tests and their source locations.
+or `test.describe`, including Node’s `suite` alias and Playwright’s parallel and
+serial suites, for strict prefixes of complete statements. Node’s `test.todo`
+and `it.todo` registrations are included when they have inline callbacks.
+Each finding lists the tests and their source locations. Advisory baselines
+track the normalized group, so moving a test within its file does not create
+a new baseline site.
 
 ## Counterexample
 

@@ -11,6 +11,7 @@ use std::{
     sync::Arc,
 };
 
+pub(crate) mod baseline;
 mod extract;
 mod groups;
 pub(crate) mod project_paths;
@@ -63,7 +64,7 @@ pub fn check_with_files(
     let test_body_paths = required_files(root, config, files, &sources)?;
     crate::ast::with_request_parse_cache(|| {
         crate::ast::with_token_paths(Arc::clone(&test_body_paths), || {
-            sources.prepare_duplicate_body_suppressions(test_body_paths.iter());
+            sources.prepare_duplicate_body_suppressions(test_body_paths.iter(), None);
             let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
                 root,
                 test_body_paths.iter().cloned().collect(),
@@ -89,9 +90,13 @@ pub(super) fn check_prepared(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
-    let project_paths = project_paths::ProjectPaths::new(root, config);
+    let baseline_sources = (defer_suppression
+        && config.baseline_ratchet.is_some()
+        && config.rule_is_advisory(RULE_ID))
+    .then_some(sources);
     super::run_rule_applications(config, RULE_ID, |rule| {
         let files = selected(root, config, rule, files, sources)?;
+        let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
         let mut members = Vec::new();
         for path in &files {
             let file = relative_slash_path(root, path);
@@ -124,9 +129,13 @@ pub(super) fn check_prepared(
                 }
                 continue;
             };
-            let location = project_paths
-                .external(Path::new(&file))
-                .map(|path| Arc::<str>::from(path.display()));
+            let location = project_paths.external(Path::new(&file)).map(|path| {
+                Arc::new(baseline::ProjectLocation {
+                    display: path.display(),
+                    key: path.key(),
+                    root: path.root().to_path_buf(),
+                })
+            });
             let file: Arc<str> = file.into();
             members.extend(bodies.iter().map(|body| groups::Member {
                 file: Arc::clone(&file),
@@ -139,6 +148,7 @@ pub(super) fn check_prepared(
             &members,
             rule.message.as_deref(),
             defer_suppression,
+            baseline_sources,
         ))
     })
 }

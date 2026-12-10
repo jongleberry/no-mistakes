@@ -1,6 +1,6 @@
 use super::{fingerprint, BaselineSite};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::{test_no_duplicate_bodies, RuleFinding, SuppressedFinding};
+use crate::codebase::rules::{RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::{resolve, v2::NoMistakesConfig};
 use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
@@ -9,12 +9,15 @@ use std::{
     path::Path,
 };
 mod detail;
+mod duplicate;
 mod merged;
 mod native;
 pub(super) mod offsets;
 mod owners;
 pub(super) mod source;
+use detail::site;
 pub(super) use detail::{detail, without_helper_lines};
+use duplicate::{duplicate_identity, duplicate_site};
 use source::{line_at, without_line_directive};
 type FindingKey = (String, String, usize, String);
 #[derive(Default)]
@@ -77,18 +80,24 @@ pub fn sites(
     sql: &mut SqlFingerprints,
 ) -> Vec<BaselineSite> {
     let mut files = BTreeMap::new();
-    let projects = test_no_duplicate_bodies::project_paths::ProjectPaths::new(root, config);
     let mut sites: Vec<_> = advisories
         .iter()
         .map(|finding| {
             let file = relative_slash_path(root, Path::new(&finding.file));
             let location = (finding.file.as_str(), finding.line, finding.rule.as_str());
-            let project = projects.advisory(&finding.rule, &finding.file);
-            let source_root = project.as_ref().map_or(root, |project| project.root());
-            let (source, span) = line_at(&mut files, sources, source_root, location);
+            if let Some(identity) = duplicate_identity(
+                sources,
+                &finding.rule,
+                location.0,
+                location.1,
+                &finding.message,
+            ) {
+                return duplicate_site(identity, file, finding.line, &finding.message, None);
+            }
+            let (source, span) = line_at(&mut files, sources, root, location);
             let mut site = site(
                 &finding.rule,
-                project.map_or(file, |project| project.key()),
+                file,
                 Some(finding.line),
                 source,
                 &finding.message,
@@ -112,8 +121,13 @@ pub fn sites(
     }) {
         let line = finding.line.map(|line| line.max(1));
         let file = relative_slash_path(root, Path::new(&finding.file));
-        let project = projects.advisory(&finding.rule, &finding.file);
-        let source_root = project.as_ref().map_or(root, |project| project.root());
+        let duplicate = line.and_then(|line| {
+            duplicate_identity(sources, &finding.rule, &finding.file, line, &finding.reason)
+        });
+        let source_root = duplicate
+            .as_ref()
+            .and_then(|identity| identity.project.as_ref())
+            .map_or(root, |project| project.root.as_path());
         let source_path = resolve(root, Path::new(&finding.source_file));
         let track_quotes =
             !no_mistakes_rule_kernel::suppression::markdown_prose(&finding.source_file);
@@ -123,9 +137,19 @@ pub fn sites(
             .and_then(|index| {
                 index.directive_reason(&finding.rule, &finding.directive, track_quotes)
             });
+        if let (Some(identity), Some(line)) = (duplicate, line) {
+            sites.push(duplicate_site(
+                identity,
+                file,
+                line,
+                &finding.reason,
+                reason,
+            ));
+            continue;
+        }
         let (source, sql_digest) = if let Some(line) = line {
             let location = (finding.file.as_str(), line, finding.rule.as_str());
-            let (mut source, span) = line_at(&mut files, sources, source_root, location);
+            let (mut source, span) = line_at(&mut files, sources, root, location);
             if finding.directive.kind == SuppressionDirectiveKind::Line
                 && finding.directive.line == line
                 && finding.source_file == finding.file
@@ -145,7 +169,7 @@ pub fn sites(
         };
         sites.push(site(
             &finding.rule,
-            project.map_or(file, |project| project.key()),
+            file,
             line,
             source,
             &finding.reason,
@@ -154,30 +178,4 @@ pub fn sites(
         ));
     }
     native::expand_findings(facts, sql.expand_owners(merged::expand(root, facts, sites)))
-}
-fn site(
-    rule: &str,
-    file: String,
-    line: Option<usize>,
-    source: &str,
-    message: &str,
-    exemption: Option<String>,
-    sql: Option<String>,
-) -> BaselineSite {
-    let detail = without_helper_lines(detail(&file, line, message));
-    let source = if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
-        ""
-    } else {
-        source
-    };
-    let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-    BaselineSite {
-        kind: format!("advisory:{rule}"),
-        analysis_profiles: Default::default(),
-        file,
-        line,
-        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail.as_ref()])),
-        exemption,
-        message: Some(message.to_owned()),
-    }
 }

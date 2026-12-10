@@ -1,7 +1,7 @@
-use crate::ast::{js_literal, module_export_name};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::ast::*;
 use oxc_semantic::Semantic;
-use std::borrow::Cow;
+mod bindings;
+use bindings::binding_name;
 
 #[derive(PartialEq, Eq)]
 pub(super) enum Registration {
@@ -51,7 +51,7 @@ pub(super) fn registration<'a>(
         || binding
             .factory
             .is_some_and(|modifier| runner.supports_factory(modifier));
-    if supported_curry && (runner != Runner::Node || binding.node_supported) {
+    if supported_curry && binding.supports_runner(runner) {
         if let Some(callback) = registered_callback(runner, &kind, args) {
             return Some((kind, callback));
         }
@@ -120,6 +120,18 @@ struct RegistrationBinding<'a> {
     describe: bool,
     factory: Option<&'a str>,
     node_supported: bool,
+    todo: bool,
+    suite_mode: bool,
+}
+
+impl RegistrationBinding<'_> {
+    fn supports_runner(&self, runner: Runner) -> bool {
+        match runner {
+            Runner::Node => self.node_supported,
+            Runner::Playwright => !self.todo && (!self.suite_mode || self.describe),
+            _ => !self.todo,
+        }
+    }
 }
 
 fn registration_binding<'a>(
@@ -129,14 +141,18 @@ fn registration_binding<'a>(
     let mut describe = false;
     let mut factory = None;
     let mut members = 0;
+    let mut todo = false;
+    let mut suite_mode = false;
     let mut node_supported = true;
     while let Expression::StaticMemberExpression(member) = callee {
         members += 1;
         let name = member.property.name.as_str();
         // A Node suite modifier follows describe: test.describe.only.
-        node_supported &= !describe && matches!(name, "only" | "skip" | "describe");
+        node_supported &= !describe && matches!(name, "only" | "skip" | "describe" | "todo");
         match name {
-            "only" | "skip" | "concurrent" | "serial" | "parallel" => {}
+            "only" | "skip" | "concurrent" => {}
+            "serial" | "parallel" => suite_mode = !describe,
+            "todo" => todo = true,
             modifier @ ("skipIf" | "runIf" | "each" | "for") if curried => factory = Some(modifier),
             "describe" if !describe => describe = true,
             _ => return None,
@@ -150,43 +166,10 @@ fn registration_binding<'a>(
         identifier,
         describe,
         factory,
-        node_supported: node_supported && members <= 1 + usize::from(describe),
+        node_supported: node_supported
+            && members <= 1 + usize::from(describe)
+            && (!todo || (members == 1 && !curried)),
+        todo,
+        suite_mode,
     })
-}
-
-fn binding_name<'a>(
-    semantic: &Semantic<'a>,
-    identifier: &'a IdentifierReference<'a>,
-) -> Option<(Cow<'a, str>, Runner)> {
-    let scope = semantic.scoping();
-    let Some(symbol) = scope
-        .get_reference(identifier.reference_id.get()?)
-        .symbol_id()
-    else {
-        return Some((identifier.name.as_str().into(), Runner::Global));
-    };
-    let nodes = semantic.nodes();
-    let declaration = scope.symbol_declaration(symbol);
-    let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
-        return None;
-    };
-    if import.import_kind.is_type() {
-        return None;
-    }
-    let runner = match js_literal(&import.source).as_ref() {
-        "vitest" => Runner::Vitest,
-        "@jest/globals" => Runner::Jest,
-        "@playwright/test" => Runner::Playwright,
-        "node:test" => Runner::Node,
-        _ => return None,
-    };
-    match nodes.kind(declaration) {
-        AstKind::ImportSpecifier(specifier) if !specifier.import_kind.is_type() => {
-            Some((module_export_name(&specifier.imported), runner))
-        }
-        AstKind::ImportDefaultSpecifier(_) if runner == Runner::Node => {
-            Some(("test".into(), runner))
-        }
-        _ => None,
-    }
 }

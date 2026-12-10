@@ -12,8 +12,8 @@ use std::{
 
 #[derive(Eq, Hash, PartialEq)]
 pub(super) struct Segment {
-    tokens: Vec<u8>,
-    syntax: Vec<u64>,
+    pub(super) tokens: Vec<u8>,
+    pub(super) syntax: Vec<u64>,
 }
 
 pub(crate) struct TestBody {

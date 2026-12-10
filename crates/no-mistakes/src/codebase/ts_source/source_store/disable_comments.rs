@@ -1,4 +1,5 @@
 use super::{once_lock_slot, SourceStore};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::test_no_duplicate_bodies;
 use crate::codebase::ts_source::{DisableCommentIndex, DisableDirective};
 use dashmap::DashMap;
@@ -20,16 +21,33 @@ pub struct SourceDisableComments {
     path: PathBuf,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     physical: DisableCommentIndex<Arc<str>>,
+    has_javascript_directive: OnceLock<bool>,
     javascript: OnceLock<(Arc<str>, DisableCommentIndex<Arc<str>>)>,
 }
 
 impl SourceDisableComments {
-    fn javascript(&self) -> Option<&(Arc<str>, DisableCommentIndex<Arc<str>>)> {
-        if !javascript_comments::contains_directive(&self.path, &self.source) {
+    fn has_javascript_directive(&self) -> bool {
+        *self
+            .has_javascript_directive
+            .get_or_init(|| javascript_comments::contains_directive(&self.path, &self.source))
+    }
+
+    fn javascript(
+        &self,
+        session: Option<&AnalysisSession>,
+    ) -> Option<&(Arc<str>, DisableCommentIndex<Arc<str>>)> {
+        if !self.has_javascript_directive() {
             return None;
         }
         Some(self.javascript.get_or_init(|| {
-            let source = javascript_comments::project(&self.path, &self.source);
+            let fallback;
+            let session = if let Some(session) = session {
+                session
+            } else {
+                fallback = AnalysisSession::new(self.observer.clone());
+                &fallback
+            };
+            let source = javascript_comments::project(session, &self.path, &self.source);
             let index =
                 DisableCommentIndex::new_observed(Arc::clone(&source), self.observer.clone())
                     .with_lexical_next_line();
@@ -39,7 +57,7 @@ impl SourceDisableComments {
 
     fn index_for_rule(&self, rule: &str) -> &DisableCommentIndex<Arc<str>> {
         if rule == test_no_duplicate_bodies::RULE_ID {
-            if let Some((_, index)) = self.javascript() {
+            if let Some((_, index)) = self.javascript(None) {
                 return index;
             }
         }
@@ -92,6 +110,7 @@ impl SourceStore {
     pub fn prepare_duplicate_body_suppressions<'a>(
         &self,
         paths: impl IntoIterator<Item = &'a PathBuf>,
+        session: Option<&AnalysisSession>,
     ) {
         use rayon::prelude::*;
         let paths: Vec<_> = paths.into_iter().collect();
@@ -99,23 +118,21 @@ impl SourceStore {
             .into_par_iter()
             .filter(|path| no_mistakes_ts_facts::extract::is_indexable(path))
             .filter_map(|path| {
-                let source = self.read_source_path(path).ok()?;
-                javascript_comments::contains_directive(path, &source).then_some(path)
+                let comments = self.suppressions_for_path(path)?;
+                comments.has_javascript_directive().then_some(comments)
             })
             .collect();
         // The fact collector reuses programs cached on the preparing thread.
-        for path in with_directives {
-            self.duplicate_body_directive_source(path);
+        for comments in with_directives {
+            comments.javascript(session);
         }
     }
 
     pub(crate) fn duplicate_body_directive_source(&self, path: &Path) -> Option<Arc<str>> {
-        let source = self.read_source_path(path).ok()?;
-        if !javascript_comments::contains_directive(path, &source) {
-            return None;
-        }
         let comments = self.suppressions_for_path(path)?;
-        comments.javascript().map(|(source, _)| Arc::clone(source))
+        comments
+            .javascript(None)
+            .map(|(source, _)| Arc::clone(source))
     }
 
     pub(crate) fn suppressions_for_path(&self, path: &Path) -> Option<SharedDisableComments> {
@@ -132,6 +149,7 @@ impl SourceStore {
                     source,
                     path: normalized,
                     observer: self.observer.clone(),
+                    has_javascript_directive: OnceLock::new(),
                     javascript: OnceLock::new(),
                 })
             })
@@ -159,3 +177,7 @@ impl SuppressionSources for SourceStore {
 
     const ALLOW_ABSOLUTE_PATHS: bool = true;
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "disable_comments_tests.rs"]
+mod tests;

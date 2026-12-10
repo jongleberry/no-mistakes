@@ -47,6 +47,8 @@ pub struct SourceStore {
     supplemental_reads: SupplementalReadSlots,
     source_projections: SupplementalReadSlots,
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
+    pub(crate) duplicate_body_identities:
+        crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities,
     validated_regular_paths: ValidatedPathCache,
     workflow_paths: validation::WorkflowPathCache,
     guarded_workflows: DashSet<PathBuf>,
@@ -60,7 +62,6 @@ impl SourceStore {
     pub fn new(inventory: Arc<FileInventory>) -> Self {
         Self::new_observed(inventory, None)
     }
-
     #[doc(hidden)]
     pub fn new_observed(
         inventory: Arc<FileInventory>,
@@ -83,6 +84,7 @@ impl SourceStore {
             supplemental_reads: DashMap::new(),
             source_projections: DashMap::new(),
             disable_comments: OnceLock::new(),
+            duplicate_body_identities: Default::default(),
             validated_regular_paths: DashMap::new(),
             workflow_paths: validation::WorkflowPathCache::default(),
             guarded_workflows: DashSet::new(),
@@ -101,12 +103,10 @@ impl SourceStore {
     pub(crate) fn inventory_is_complete(&self) -> bool {
         self.complete_inventory
     }
-
     #[doc(hidden)]
     pub fn inventory(&self) -> &Arc<FileInventory> {
         &self.inventory
     }
-
     pub(crate) fn observer(&self) -> Option<&Arc<crate::diagnostics::InvocationObserver>> {
         self.observer.as_ref()
     }

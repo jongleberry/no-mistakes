@@ -21,7 +21,7 @@ impl SharedCheckContext {
             &root,
             options.config_path,
             options.tsconfig_path,
-            visible_paths,
+            (visible_paths, &session),
             config.clone(),
             tsconfig.clone(),
             no_mistakes::check_runner::prepared::SharedWorkspace {

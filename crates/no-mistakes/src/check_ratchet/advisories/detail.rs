@@ -1,3 +1,5 @@
+use super::{fingerprint, BaselineSite};
+
 pub(in crate::check_ratchet) fn detail<'a>(
     file: &str,
     line: Option<usize>,
@@ -25,4 +27,32 @@ pub(in crate::check_ratchet) fn without_helper_lines(detail: &str) -> std::borro
         return std::borrow::Cow::Borrowed(detail);
     }
     std::borrow::Cow::Owned(format!("{}{}", &detail[..start], &rest[end + 1..]))
+}
+
+pub(super) fn site(
+    rule: &str,
+    file: String,
+    line: Option<usize>,
+    source: &str,
+    message: &str,
+    exemption: Option<String>,
+    sql: Option<String>,
+) -> BaselineSite {
+    let detail = without_helper_lines(detail(&file, line, message));
+    let source = if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
+        ""
+    } else {
+        source
+    };
+    let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
+    BaselineSite {
+        diagnostic_file: None,
+        kind: format!("advisory:{rule}"),
+        analysis_profiles: Default::default(),
+        file,
+        line,
+        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail.as_ref()])),
+        exemption,
+        message: Some(message.to_owned()),
+    }
 }

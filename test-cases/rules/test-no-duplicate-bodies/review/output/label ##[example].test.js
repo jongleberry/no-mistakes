@@ -1,2 +1,2 @@
-test("first ##[example]", () => verifyOutput());
+test("first ##[example] and :: delimiters", () => verifyOutput());
 test("second", () => verifyOutput());

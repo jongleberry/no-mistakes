@@ -20,6 +20,7 @@ fn entry(fp: &str, count: usize, analysis_profiles: &[&str]) -> BaselineEntry {
 
 fn site(fp: &str, analysis_profiles: &[&str]) -> BaselineSite {
     BaselineSite {
+        diagnostic_file: None,
         kind: "sql".to_string(),
         file: "src/db.ts".to_string(),
         line: Some(1),

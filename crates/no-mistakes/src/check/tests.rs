@@ -114,6 +114,7 @@ fn github_annotations_escape_data_and_properties() {
     results.advisories.push(finding("e.sql", "adv", "dup"));
     results.advisories.push(finding("e.sql", "adv", "kept"));
     let site = |message: Option<&str>, line: usize| no_mistakes::check_ratchet::BaselineSite {
+        diagnostic_file: None,
         kind: "unanalyzable".into(),
         file: "e.sql".into(),
         line: Some(line),

@@ -6,11 +6,11 @@ projects:
     root: ../external/tests
 rules:
   - rule: test-no-duplicate-bodies
-    projects: [external]
+    projects: [external, nested]
     severity: advisory
     include: ["tests/*.test.js"]
   - rule: test-no-duplicate-bodies
     projects: [nested]
     severity: advisory
-    include: ["new-independent.test.js"]
+    include: ["first.test.js"]
 baselineRatchet: baseline.json

@@ -1,3 +1,4 @@
+use super::CatalogGuardBinding;
 use serde::{Deserialize, Serialize};
 
 /// Decoded PostgreSQL object name retaining optional schema qualification.
@@ -18,7 +19,7 @@ pub struct SqlSchemaCreateIndex {
     pub predicate: Option<String>,
     pub ast: Box<sqlparser::ast::CreateIndex>,
     pub if_not_exists: bool,
-    pub bare_catalog_guard: bool,
+    pub catalog_guard: Option<CatalogGuardBinding>,
     pub only: bool,
 }
 

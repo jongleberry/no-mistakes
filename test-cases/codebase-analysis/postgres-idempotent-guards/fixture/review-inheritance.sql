@@ -21,3 +21,18 @@ CREATE TABLE IF NOT EXISTS public.shared_child () INHERITS (public.fallback_pare
 ALTER TABLE public.original RENAME TO replacement;
 DROP TABLE public.replacement CASCADE;
 CREATE TABLE public.replacement (id integer PRIMARY KEY);
+
+CREATE TABLE public.rename_source (legacy integer);
+CREATE TABLE public.drop_source (legacy integer);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_class WHERE relname = 'rename_source') THEN
+    CREATE TABLE public.rename_source (legacy integer);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_class WHERE relname = 'drop_source') THEN
+    CREATE TABLE public.drop_source (legacy integer);
+  END IF;
+END $$;
+ALTER TABLE public.rename_source RENAME TO rename_destination;
+DROP TABLE public.drop_source;
+CREATE TABLE IF NOT EXISTS public.rename_source (replacement integer);
+CREATE TABLE IF NOT EXISTS public.drop_source (replacement integer);

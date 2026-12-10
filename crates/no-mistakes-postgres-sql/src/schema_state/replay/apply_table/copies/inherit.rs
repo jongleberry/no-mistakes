@@ -85,7 +85,10 @@ impl Inherited {
         if let Some(&position) = self.columns.get(&column.name) {
             let existing = &mut destination.columns[position];
             existing.inheritance_count += 1;
-            existing.nullable &= column.nullable || column.not_null_no_inherit;
+            if existing.nullable && !column.nullable && !column.not_null_no_inherit {
+                existing.nullable = false;
+                existing.not_null_name.clone_from(&column.not_null_name);
+            }
             if existing.default_expression.is_none() {
                 existing.default_ast.clone_from(&column.default_ast);
                 existing
@@ -122,8 +125,11 @@ impl Inherited {
             column.provenance = destination.provenance.clone();
             column.local = false;
             column.local_not_null = false;
-            column.nullable |= column.not_null_no_inherit;
-            column.not_null_no_inherit = false;
+            if column.not_null_no_inherit {
+                column.nullable = true;
+                column.not_null_name = None;
+                column.not_null_no_inherit = false;
+            }
             column.inheritance_count = 1;
             column.identity = column.identity.filter(|_| partition);
             column.comment = None;
@@ -142,7 +148,10 @@ impl Inherited {
         existing.local = !partition;
         existing.local_not_null |= column.local_not_null;
         existing.provenance = column.provenance;
-        existing.nullable &= column.nullable;
+        if !column.nullable {
+            existing.nullable = false;
+            existing.not_null_name = column.not_null_name;
+        }
         if column.default_expression.is_some() {
             self.conflicting_defaults.remove(&column.name);
             existing.default_expression = column.default_expression;

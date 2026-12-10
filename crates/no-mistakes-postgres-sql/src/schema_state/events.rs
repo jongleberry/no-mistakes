@@ -162,6 +162,12 @@ pub enum SqlSchemaEventKind {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CatalogGuardBinding {
+    Qualified,
+    SearchPath,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConstraintGuard {
     pub relation: Option<SqlQualifiedName>,
@@ -187,7 +193,7 @@ pub struct SqlSchemaCreateTable {
     pub temporary: bool,
     pub on_commit_drop: bool,
     pub if_not_exists: bool,
-    pub bare_catalog_guard: bool,
+    pub catalog_guard: Option<CatalogGuardBinding>,
     pub kind: SchemaRelationKind,
     pub foreign_server: Option<String>,
     pub partition_default: bool,

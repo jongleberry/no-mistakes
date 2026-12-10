@@ -59,7 +59,7 @@ fn extract_create_index(index: &CreateIndex, only: bool) -> Option<SqlSchemaCrea
         predicate: index.predicate.as_ref().map(ToString::to_string),
         ast: Box::new(index.clone()),
         if_not_exists: index.if_not_exists,
-        bare_catalog_guard: false,
+        catalog_guard: None,
         only,
     })
 }

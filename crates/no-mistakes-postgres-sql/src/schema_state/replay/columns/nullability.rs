@@ -69,6 +69,9 @@ pub(in crate::schema_state::replay) fn set_not_null(
             .and_then(|rel| rel.columns.iter_mut().find(|col| col.name == column))
         {
             target.nullable = !not_null;
+            if target.nullable {
+                target.not_null_name = None;
+            }
         }
     }
 }

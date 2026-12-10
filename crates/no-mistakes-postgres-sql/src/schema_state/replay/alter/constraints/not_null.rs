@@ -1,4 +1,5 @@
 use super::{Cat, RelationKey, SchemaProvenance, SchemaState};
+use crate::schema_state::SqlQualifiedName;
 
 pub(super) fn rename(
     state: &mut SchemaState,
@@ -21,18 +22,18 @@ pub(super) fn rename(
                 .iter()
                 .any(|column| !column.nullable && column.not_null_name.is_none())
         {
-            for target in super::super::mutation_targets(state, key, only) {
-                state
-                    .relations
-                    .get_mut(&target)
-                    .expect("existing mutation target")
-                    .coverage
-                    .mark_unknown(
-                        Cat::Constraints,
-                        "RENAME CONSTRAINT may target a generated NOT NULL name",
-                        provenance,
-                    );
-            }
+            let (schema, name) = key;
+            super::super::super::scope::mark_table_change(
+                state,
+                &SqlQualifiedName {
+                    schema: Some(schema),
+                    name,
+                },
+                only,
+                &[Cat::Constraints],
+                "RENAME CONSTRAINT may target a generated NOT NULL name",
+                provenance,
+            );
         }
         return;
     };

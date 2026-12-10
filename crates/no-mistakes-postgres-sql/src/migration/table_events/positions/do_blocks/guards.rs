@@ -3,7 +3,7 @@ mod apply;
 mod query;
 use crate::schema_state::{
     regclass::{self, Reference},
-    SqlQualifiedName,
+    CatalogGuardBinding, SqlQualifiedName,
 };
 use sqlparser::ast::Expr;
 use sqlparser::dialect::PostgreSqlDialect;
@@ -18,12 +18,12 @@ pub(in crate::migration) enum CatalogGuard {
         catalog_qualified: bool,
     },
     Table {
-        bare_catalog: bool,
+        binding: CatalogGuardBinding,
         schema: String,
         name: String,
     },
     Index {
-        bare_catalog: bool,
+        binding: CatalogGuardBinding,
         schema: String,
         table: String,
         name: String,
@@ -77,6 +77,11 @@ impl CatalogGuard {
             [schema, catalog] => (schema.as_str(), catalog.as_str()),
             _ => return None,
         };
+        let binding = if parts.len() == 1 {
+            CatalogGuardBinding::SearchPath
+        } else {
+            CatalogGuardBinding::Qualified
+        };
         let field = |column| {
             pairs
                 .iter()
@@ -101,7 +106,7 @@ impl CatalogGuard {
                 })
             }
             ("pg_catalog", "pg_indexes", 3) => Some(Self::Index {
-                bare_catalog: parts.len() == 1,
+                binding,
                 schema: value("schemaname")?,
                 table: value("tablename")?,
                 name: value("indexname")?,
@@ -115,13 +120,13 @@ impl CatalogGuard {
                 .into_string()?;
                 let [schema] = crate::decoded_parts(&schema).try_into().ok()?;
                 Some(Self::Table {
-                    bare_catalog: parts.len() == 1,
+                    binding,
                     schema,
                     name: value("relname")?,
                 })
             }
             ("information_schema", "tables", 2) => Some(Self::Table {
-                bare_catalog: false,
+                binding,
                 schema: value("table_schema")?,
                 name: value("table_name")?,
             }),

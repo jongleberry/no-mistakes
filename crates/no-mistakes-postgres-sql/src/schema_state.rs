@@ -20,9 +20,10 @@ use routine_gaps::OpaqueRoutineScope;
 pub use auxiliary::*;
 pub use events::auxiliary::*;
 pub use events::{
-    ConstraintGuard, OpaqueTablePresence, SqlQualifiedName, SqlSchemaAttachIndex,
-    SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex, SqlSchemaCreateTable,
-    SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaForeignServerChange, SqlSchemaIndexKeyDef,
+    CatalogGuardBinding, ConstraintGuard, OpaqueTablePresence, SqlQualifiedName,
+    SqlSchemaAttachIndex, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex,
+    SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaForeignServerChange,
+    SqlSchemaIndexKeyDef,
     SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use model::{
@@ -158,6 +159,12 @@ impl SchemaState {
     }
 
     fn rename_possible_parent(&mut self, old: &(String, String), new: &(String, String)) {
+        if let Some(parents) = self.possible_tables.remove(old) {
+            self.possible_tables
+                .entry(new.clone())
+                .or_default()
+                .extend(parents);
+        }
         for parents in self.possible_tables.values_mut() {
             if parents.remove(old) {
                 parents.insert(new.clone());

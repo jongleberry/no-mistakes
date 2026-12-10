@@ -2,8 +2,10 @@ use crate::schema_state::events::{
     SqlQualifiedName, SqlSchemaConstraintDef, SqlSchemaEventKind as Kind,
 };
 
+mod coverage;
 pub(super) mod partition_rename;
 mod search_path;
+pub(super) use coverage::{mark_index_change, mark_table_change};
 pub(super) use search_path::{depends_on_search_path, unqualified};
 
 pub(super) fn qualified_alter_target(kind: &Kind) -> Option<(&SqlQualifiedName, bool)> {
@@ -77,30 +79,6 @@ pub(super) fn opaque_alter(
             reason,
             provenance,
         );
-    }
-}
-
-pub(super) fn mark_table_change(
-    state: &mut crate::schema_state::SchemaState,
-    table: &SqlQualifiedName,
-    only: bool,
-    categories: &[crate::schema_state::SchemaCoverageCategory],
-    reason: &str,
-    provenance: &crate::schema_state::SchemaProvenance,
-) {
-    use super::resolve::{apply_scoped_opaque, descendant_closure, relation_key};
-    let key = relation_key(state, table);
-    apply_scoped_opaque(state, table, categories, reason, provenance);
-    if let Some(target) = key.filter(|_| !only) {
-        for child in descendant_closure(state, target, true).into_iter().skip(1) {
-            let relation = state
-                .relations
-                .get_mut(&child)
-                .expect("existing descendant");
-            for category in categories {
-                relation.mark_unknown(*category, reason, provenance);
-            }
-        }
     }
 }
 

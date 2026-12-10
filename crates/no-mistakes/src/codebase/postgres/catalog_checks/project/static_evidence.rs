@@ -75,14 +75,14 @@ pub(super) fn scoped_projection(
             }
             continue;
         };
-        if matches_scope(&target.0, schema) {
-            for cat in gap
-                .categories
-                .iter()
-                .copied()
-                .filter(|cat| query_category(*cat))
-            {
-                local_gaps.insert((gap.file.as_str(), gap.line, cat));
+        for cat in gap
+            .categories
+            .iter()
+            .copied()
+            .filter(|cat| query_category(*cat))
+        {
+            local_gaps.insert((gap.file.as_str(), gap.line, cat));
+            if matches_scope(&target.0, schema) {
                 skipped.insert(target.clone());
             }
         }
@@ -136,3 +136,6 @@ fn query_category(category: Category) -> bool {
         Category::Columns | Category::Constraints | Category::Partitions | Category::Indexes
     )
 }
+
+#[cfg(test)]
+mod tests;

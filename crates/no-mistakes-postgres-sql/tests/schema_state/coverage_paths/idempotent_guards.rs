@@ -117,6 +117,16 @@ fn postgres_catalog_guards_require_a_proven_lookup_and_constraint_inventory() {
     let index_target = state.relation("public", "index_target").unwrap();
     assert!(index_target.indexes.is_empty());
     assert!(!index_target.coverage.indexes.is_proven());
+    let index_child = state.relation("public", "index_child").unwrap();
+    assert!(index_child.coverage.indexes.is_proven());
+    let partition = state.relation("public", "index_partition").unwrap();
+    assert!(!partition.coverage.indexes.is_proven());
+    let native_table = state.relation("public", "native_guarded").unwrap();
+    assert!(native_table.coverage.all_proven());
+    assert_eq!(native_table.primary_key.as_ref().unwrap().columns, ["id"]);
+    let native_index_table = state.relation("public", "native_index_target").unwrap();
+    assert!(native_index_table.coverage.indexes.is_proven());
+    assert!(!native_index_table.indexes["native_index"].unique);
 
     for table in ["required", "domain_guard", "child"] {
         let relation = state.relation("public", table).unwrap();
@@ -147,4 +157,35 @@ fn postgres_catalog_guards_require_a_proven_lookup_and_constraint_inventory() {
         .target
         .as_ref()
         .is_none_or(|(schema, table)| schema != "public" || table != "restored")));
+}
+
+#[test]
+fn postgres_guards_keep_constraint_names_when_inherited_columns_merge() {
+    let state = replay_review_fixture("review-inherited-constraints.sql");
+    for table in [
+        "merged_value",
+        "local_value",
+        "overridden_value",
+        "multiple_sources",
+        "unnamed_override",
+    ] {
+        let relation = state.relation("replay_names", table).unwrap();
+        assert!(relation.unique_constraints.is_empty(), "{table}");
+        assert!(!relation.coverage.constraints.is_proven(), "{table}");
+    }
+    let restored = state.relation("replay_names", "dropped_child").unwrap();
+    assert_eq!(
+        restored.unique_constraints["removed_required"].columns,
+        ["id"]
+    );
+}
+
+#[test]
+fn postgres_replacement_tables_do_not_reuse_retired_possible_bindings() {
+    let state = replay_review_fixture("review-inheritance.sql");
+    for table in ["rename_source", "drop_source"] {
+        let restored = state.relation("public", table).unwrap();
+        assert_eq!(restored.columns[0].name, "replacement", "{table}");
+        assert!(restored.coverage.all_proven(), "{table}");
+    }
 }

@@ -1,6 +1,6 @@
 use super::{apply_constraints, resolve, scope};
 use crate::schema_state::SqlSchemaEventKind as Kind;
-use crate::schema_state::{SchemaProvenance, SchemaState};
+use crate::schema_state::{CatalogGuardBinding, SchemaProvenance, SchemaState};
 
 pub(super) fn skip_event(
     state: &mut SchemaState,
@@ -18,17 +18,18 @@ pub(super) fn skip_event(
             super::apply_table::is_proven_absent(state, table)
         }
         Kind::CreateIndex(index)
-            if index.bare_catalog_guard
+            if index.catalog_guard == Some(CatalogGuardBinding::SearchPath)
                 && (unknown_path || !bare_catalog_is_visible(state, "pg_indexes")) =>
         {
-            scope::mark_table_change(
-                state,
-                &index.table,
-                index.only,
-                &[crate::schema_state::SchemaCoverageCategory::Indexes],
-                "index existence guard may read a shadowed catalog",
-                provenance,
-            );
+            let native_noop = index.if_not_exists
+                && resolve::relation_key(state, &index.table)
+                    .zip(index.name.as_ref())
+                    .is_some_and(|(key, name)| {
+                        resolve::schema_name_taken(state, &key.0, &name.name)
+                    });
+            if !native_noop {
+                scope::mark_index_change(state, &index.table, index.only, provenance);
+            }
             true
         }
         _ => false,

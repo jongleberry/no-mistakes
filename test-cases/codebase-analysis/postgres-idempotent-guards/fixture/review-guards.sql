@@ -2,21 +2,41 @@ CREATE SCHEMA archive;
 CREATE TABLE public.pg_class (relname name, relnamespace oid);
 INSERT INTO public.pg_class VALUES ('guarded', 'public'::regnamespace);
 SET search_path TO public, pg_catalog;
+CREATE TABLE public.native_guarded (id integer PRIMARY KEY);
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_class
     WHERE relname = 'guarded' AND relnamespace = 'public'::regnamespace) THEN
     CREATE TABLE public.guarded (id integer PRIMARY KEY);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_class
+    WHERE relname = 'native_guarded' AND relnamespace = 'public'::regnamespace) THEN
+    CREATE TABLE IF NOT EXISTS public.native_guarded (other text);
   END IF;
 END $$;
 CREATE TABLE IF NOT EXISTS public.guarded (actual text);
 
 CREATE TEMP TABLE pg_indexes (schemaname name, tablename name, indexname name);
 CREATE TABLE public.index_target (id integer);
-INSERT INTO pg_temp.pg_indexes VALUES ('public', 'index_target', 'guarded_index');
+CREATE TABLE public.index_child () INHERITS (public.index_target);
+CREATE TABLE public.partitioned_index_target (id integer) PARTITION BY RANGE (id);
+CREATE TABLE public.index_partition PARTITION OF public.partitioned_index_target FOR VALUES FROM (0) TO (100);
+CREATE TABLE public.native_index_target (id integer);
+CREATE INDEX native_index ON public.native_index_target (id);
+INSERT INTO pg_temp.pg_indexes VALUES
+  ('public', 'index_target', 'guarded_index'),
+  ('public', 'partitioned_index_target', 'guarded_partition_index');
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_indexes
     WHERE schemaname = 'public' AND tablename = 'index_target' AND indexname = 'guarded_index') THEN
     CREATE UNIQUE INDEX guarded_index ON public.index_target (id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public' AND tablename = 'partitioned_index_target' AND indexname = 'guarded_partition_index') THEN
+    CREATE INDEX guarded_partition_index ON public.partitioned_index_target (id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public' AND tablename = 'native_index_target' AND indexname = 'native_index') THEN
+    CREATE UNIQUE INDEX IF NOT EXISTS native_index ON public.native_index_target (id);
   END IF;
 END $$;
 

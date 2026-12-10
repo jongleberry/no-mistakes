@@ -44,7 +44,8 @@ pub(super) fn create_index(
         );
         return;
     };
-    if index.if_not_exists && resolve::schema_name_taken(state, &key.0, &name) {
+    let conditional = index.if_not_exists || index.catalog_guard.is_some();
+    if conditional && resolve::schema_name_taken(state, &key.0, &name) {
         return;
     }
     let creation_order = state.allocate_index_order();
@@ -89,7 +90,7 @@ pub(super) fn create_index(
             definition: index.ast.to_string(),
             ast: Some(index.ast.clone()),
             partition_of: None,
-            proven: (index.name.is_some() && !index.if_not_exists) || schema_indexes_proven,
+            proven: (index.name.is_some() && !conditional) || schema_indexes_proven,
             provenance: provenance.clone(),
         },
     );

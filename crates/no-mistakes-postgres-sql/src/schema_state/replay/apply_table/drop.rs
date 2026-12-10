@@ -180,6 +180,7 @@ fn remove_dropped_tables(
         parents.retain(|parent| !dropped.contains(parent));
     }
     for rel_key in dropped {
+        state.possible_tables.remove(rel_key);
         state.relations.remove(rel_key);
         if rel_key.0 != "pg_temp" {
             state

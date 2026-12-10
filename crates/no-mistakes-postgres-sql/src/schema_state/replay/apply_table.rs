@@ -7,6 +7,7 @@ use crate::schema_state::{
     objects::{PossibleTableReplacement, SchemaRelation},
     SchemaState,
 };
+use crate::schema_state::CatalogGuardBinding;
 mod additions;
 mod copies;
 mod drop;
@@ -35,16 +36,16 @@ pub(super) fn create_table(
     if !create.temporary {
         drop::invalidate_created_table(state, &create.table, false);
     }
-    let shadowed_guard = create.bare_catalog_guard
+    let shadowed_guard = create.catalog_guard == Some(CatalogGuardBinding::SearchPath)
         && (tx.unknown_path || !super::guards::bare_catalog_is_visible(state, "pg_class"));
-    if (create.if_not_exists || create.conditional)
-        && !shadowed_guard
+    let conditional = create.if_not_exists || create.conditional || create.catalog_guard.is_some();
+    if (create.if_not_exists || (conditional && !shadowed_guard))
         && resolve::schema_name_taken(state, &schema, &create.table.name)
     {
         record_same_name_replacement(state, &key, create);
         return;
     }
-    if shadowed_guard || (create.if_not_exists && state.possible_tables.contains_key(&key)) {
+    if shadowed_guard || (conditional && state.possible_tables.contains_key(&key)) {
         let target = crate::schema_state::SqlQualifiedName {
             schema: Some(schema),
             name: create.table.name.clone(),
@@ -65,7 +66,7 @@ pub(super) fn create_table(
         );
         return;
     }
-    if create.if_not_exists && ctx.blocks_conditional_create(state, &schema, create, provenance) {
+    if conditional && ctx.blocks_conditional_create(state, &schema, create, provenance) {
         return;
     }
     state.possible_tables.remove(&key);

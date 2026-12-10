@@ -35,16 +35,15 @@ impl CatalogGuard {
                 Self::Table {
                     schema,
                     name,
-                    bare_catalog,
+                    binding,
                 },
                 Kind::CreateTable(create),
             ) if !create.temporary && matches_name(&create.table, schema, name) => {
-                create.bare_catalog_guard = *bare_catalog;
-                create.if_not_exists = true;
+                create.catalog_guard = Some(*binding);
             }
             (
                 Self::Index {
-                    bare_catalog,
+                    binding,
                     schema,
                     table,
                     name,
@@ -56,8 +55,7 @@ impl CatalogGuard {
                     .as_ref()
                     .is_some_and(|index| index.name == *name) =>
             {
-                create.bare_catalog_guard = *bare_catalog;
-                create.if_not_exists = true;
+                create.catalog_guard = Some(*binding);
             }
             (
                 Self::Column {

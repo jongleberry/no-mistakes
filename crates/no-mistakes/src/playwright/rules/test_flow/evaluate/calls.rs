@@ -57,6 +57,7 @@ impl<'a> Frame<'a> {
             Runtime::Page(page) | Runtime::Locator(page) if LOCATORS.contains(&method) => {
                 return Ok(Runtime::Locator(page));
             }
+            locator @ Runtime::Locator(_) if method == "describe" => return Ok(locator),
             Runtime::Context if method == "newPage" && awaited => {
                 let id = effects.next_page;
                 effects.next_page += 1;

@@ -20,8 +20,9 @@ test("builds a URL before checking the destination", async ({ page }) => {
   await page.getByRole("button", { name: "Refresh" }).click();
 });
 
-test("builds a locator inline within a row filter", async ({ page }) => {
+test("interacts with a described filtered locator", async ({ page }) => {
   await page.goto("/orders");
-  await expect(page).toHaveURL("/orders");
-  await page.getByRole("row").filter({ has: page.getByText("Order 12") }).click();
+  const row = page.getByRole("row").filter({ has: page.getByText("Order 12") }).describe("Order 12 row");
+  await expect(row).toBeVisible();
+  await row.click();
 });

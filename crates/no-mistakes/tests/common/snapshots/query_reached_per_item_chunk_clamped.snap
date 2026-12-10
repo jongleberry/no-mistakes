@@ -69,6 +69,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlRepeatedCounterSnapshot → read"
         },
         {
+          "file": "chunk-flow.mts",
+          "import": "read",
+          "line": 77,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlCallbackMutatesChunk → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlCallbackMutatesChunk → read"
+        },
+        {
           "file": "entry.mts",
           "import": "read",
           "line": 105,

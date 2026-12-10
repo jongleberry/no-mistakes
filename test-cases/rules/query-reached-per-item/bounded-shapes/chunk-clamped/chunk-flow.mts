@@ -69,3 +69,19 @@ export async function controlRepeatedCounterSnapshot(ids: string[]) {
     await read(chunk);
   }
 }
+
+export async function controlCallbackMutatesChunk(ids: string[], other: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    other.map(() => chunk.splice(1));
+    await read(chunk);
+  }
+}
+
+export async function callbackReadsChunk(ids: string[], other: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    other.map(() => chunk.slice(0).length + chunk.length);
+    await read(chunk);
+  }
+}

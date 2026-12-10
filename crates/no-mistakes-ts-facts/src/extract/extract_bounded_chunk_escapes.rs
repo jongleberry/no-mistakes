@@ -31,7 +31,9 @@ impl<'a> ChunkCalls<'_, 'a> {
             if self.read_only_map_result(call).is_some())
         {
             // Fall back to referenced bindings when the result is not proven fresh.
-            for name in cursor_plain_references(expression, false) {
+            let references = callback_escape_references(expression)
+                .unwrap_or_else(|| cursor_plain_references(expression, false));
+            for name in references {
                 if let Some(binding) = self.values.get(name.as_str()) {
                     origins.insert(binding.origin);
                     origins.extend(binding.contained.iter().copied());
@@ -39,4 +41,33 @@ impl<'a> ChunkCalls<'_, 'a> {
             }
         }
     }
+}
+
+fn callback_escape_references(expression: &Expression<'_>) -> Option<FxHashSet<String>> {
+    let params = match expression {
+        Expression::ArrowFunctionExpression(function) => &function.params,
+        Expression::FunctionExpression(function) => &function.params,
+        _ => return None,
+    };
+
+    struct CalledReceivers(FxHashSet<String>);
+
+    impl<'a> Visit<'a> for CalledReceivers {
+        fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+            // Array slice reads its receiver and returns a copy.
+            if !matches!(&call.callee, Expression::StaticMemberExpression(member)
+                if member.property.name == "slice")
+            {
+                self.0.extend(cursor_plain_references(&call.callee, true));
+            }
+            walk::walk_call_expression(self, call);
+        }
+    }
+
+    let mut references = CalledReceivers(cursor_plain_references(expression, false));
+    references.visit_expression(expression);
+    for binding in params.items.iter().flat_map(|param| param.pattern.get_binding_identifiers()) {
+        references.0.remove(binding.name.as_str());
+    }
+    Some(references.0)
 }

@@ -12,6 +12,17 @@ fn replayed_filtered_count_agrees_with_the_database_definition() {
 }
 
 #[test]
+fn ordered_view_reconciliation_compares_the_bound_sort_expression() {
+    let result = load("ordered-view-rename.sql", "ordered-view-rename.json");
+    let conflicts: Vec<_> = result
+        .conflicts
+        .iter()
+        .map(|conflict| (conflict.object.as_str(), conflict.field))
+        .collect();
+    assert_eq!(conflicts, [("view:public.alias_order", "definition")]);
+}
+
+#[test]
 fn matching_view_definitions_keep_proven_types_and_report_catalog_drift() {
     let result = load("view-column-drift.sql", "view-column-drift.json");
     let conflict = result

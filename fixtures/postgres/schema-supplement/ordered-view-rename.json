@@ -1,0 +1,21 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "widgets": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 },
+        "alternate": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  },
+  "views": {
+    "ordered_widgets": {
+      "definition": " SELECT id AS widget_id FROM public.widgets ORDER BY widgets.id;"
+    },
+    "alias_order": {
+      "definition": " SELECT id AS source_id, alternate AS id FROM public.widgets ORDER BY id;"
+    }
+  }
+}

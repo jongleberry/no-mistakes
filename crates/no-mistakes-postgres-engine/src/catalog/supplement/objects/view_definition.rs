@@ -9,6 +9,7 @@ use std::ops::ControlFlow;
 
 mod column_qualifiers;
 mod enum_casts;
+mod order;
 mod relations;
 
 pub(super) struct ViewDefinition<'a> {
@@ -60,6 +61,9 @@ impl Canonical {
         let Some(mut statements) = parse_one(definition) else {
             return Self::unparsed(definition);
         };
+        if let [Statement::Query(query)] = statements.as_mut_slice() {
+            order::normalize(query);
+        }
         let cte_names = cte_names(&statements);
         relations::normalize(&mut statements, schema, pg_catalog_relations);
         let mut exact_statements = statements.clone();

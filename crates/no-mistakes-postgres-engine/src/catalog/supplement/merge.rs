@@ -6,6 +6,7 @@ use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 
 mod finalize;
 mod objects;
+mod omissions;
 mod prepare;
 mod qualify;
 
@@ -22,7 +23,8 @@ pub(super) fn merge(
     let scope = prepared.scope;
     let schema = prepared.schema.as_deref();
     let observed_index_tables = prepared.observed_index_tables;
-    let parent_omitted_leaves = prepared.parent_omitted_leaves;
+    let omissions =
+        omissions::ParentOmissions::new(state, scope.as_deref(), prepared.parent_omitted_leaves);
     let pg_catalog_relations = prepared.pg_catalog_relations;
     let mut sql = super::static_snapshot(state, schema);
     let mut conflicts = Vec::new();
@@ -89,10 +91,8 @@ pub(super) fn merge(
         let candidate = source.tables.remove(&observed_key);
         let view = source.views.remove(&observed_key);
         let observed = candidate.is_some() || view.is_some();
-        let omitted_partition_leaf = !observed
-            && super::table::catalog_may_omit(relation, |owner, parent| {
-                prepare::omitted_leaves(&parent_omitted_leaves, scope.as_deref(), owner?, parent)
-            });
+        let omitted_partition_leaf =
+            !observed && super::table::catalog_may_omit(relation, |parent| omissions.count(parent));
         if !observed && relation.may_be_absent() && !omitted_partition_leaf {
             entry.remove();
             let relation_key = (relation_schema.clone(), name.clone());

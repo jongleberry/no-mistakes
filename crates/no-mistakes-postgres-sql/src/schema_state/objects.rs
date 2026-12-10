@@ -1,4 +1,5 @@
 mod replacements;
+pub use replacements::PartitionParent;
 pub(crate) use replacements::PossibleTableReplacement;
 
 use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};

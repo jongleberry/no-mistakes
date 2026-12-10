@@ -3,7 +3,7 @@ use super::{
     CatalogTreatment,
 };
 use crate::{test_support::FsSources, SchemaState};
-use no_mistakes_postgres_sql::extract_migration_facts;
+use no_mistakes_postgres_sql::{extract_migration_facts, schema_state::PartitionParent};
 
 #[test]
 fn conditional_partition_attachment_withholds_exemption_for_both_candidate_parents() {
@@ -76,7 +76,11 @@ fn unreplayed_partition_parent_leaves_child_presence_inconclusive() {
             .relation("public", name)
             .unwrap()
             .possible_partition_leaf_parents()
-            .any(|parent| parent == (Some("archive_store"), "events")));
+            .any(|parent| matches!(
+                parent,
+                PartitionParent::Authored(name)
+                    if name.schema.as_deref() == Some("archive_store") && name.name == "events"
+            )));
         assert!(projection.table(name).is_some());
         assert!(shape.table(name).is_some());
     }
@@ -114,4 +118,30 @@ fn catalog_confirms_absence_for_unomittable_partition_candidates() {
         assert!(catalog.table("catalog_archive").is_none());
         assert!(catalog.table("events_rollup").is_some());
     }
+}
+
+#[test]
+fn reused_unreplayed_partition_parent_name_cannot_prove_leaf_absence() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "unreplayed-parent-reuse.sql";
+    let sql = std::fs::read_to_string(root.join(name)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let supplement = supplement_from_file(
+        &state,
+        Some("public"),
+        &root,
+        "unreplayed-parent-reuse.json",
+        &FsSources,
+    )
+    .unwrap();
+    assert!(
+        supplement.conflicts.is_empty(),
+        "{:?}",
+        supplement.conflicts
+    );
+    let projection = supplement.project(CatalogTreatment::Sql).unwrap();
+    let shape = migration_shape_projection(&state, Some("public"), Some(&supplement)).unwrap();
+    assert!(projection.table("catalog_archive").is_some());
+    assert!(shape.table("catalog_archive").is_some());
 }

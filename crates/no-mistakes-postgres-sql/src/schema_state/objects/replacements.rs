@@ -1,6 +1,12 @@
 use super::{SchemaProvenance, SchemaRelation, SchemaRelationKind};
 use crate::schema_state::SqlQualifiedName;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PartitionParent<'a> {
+    Replayed { schema: &'a str, name: &'a str },
+    Authored(&'a SqlQualifiedName),
+}
+
 type RelationKey = (String, String);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,7 +30,7 @@ impl SchemaRelation {
     }
 
     /// Catalogs can omit ordinary partition leaves and count them under their parent.
-    pub fn possible_partition_leaf_parents(&self) -> impl Iterator<Item = (Option<&str>, &str)> {
+    pub fn possible_partition_leaf_parents(&self) -> impl Iterator<Item = PartitionParent<'_>> {
         leaf_parent(
             self.kind,
             self.partition_of.as_ref(),
@@ -85,11 +91,11 @@ fn leaf_parent<'a>(
     kind: SchemaRelationKind,
     replayed: Option<&'a RelationKey>,
     authored: Option<&'a SqlQualifiedName>,
-) -> Option<(Option<&'a str>, &'a str)> {
+) -> Option<PartitionParent<'a>> {
     if kind != SchemaRelationKind::Table {
         return None;
     }
     replayed
-        .map(|(schema, name)| (Some(schema.as_str()), name.as_str()))
-        .or_else(|| authored.map(|name| (name.schema.as_deref(), name.name.as_str())))
+        .map(|(schema, name)| PartitionParent::Replayed { schema, name })
+        .or_else(|| authored.map(PartitionParent::Authored))
 }

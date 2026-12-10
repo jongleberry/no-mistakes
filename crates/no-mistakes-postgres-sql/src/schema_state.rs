@@ -30,8 +30,8 @@ pub use model::{
     SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
 };
 pub use objects::{
-    SchemaCheckConstraint, SchemaColumn, SchemaForeignKey, SchemaIndex, SchemaIndexKey,
-    SchemaPrimaryKey, SchemaRelation, SchemaSequence, SchemaUniqueConstraint,
+    PartitionParent, SchemaCheckConstraint, SchemaColumn, SchemaForeignKey, SchemaIndex,
+    SchemaIndexKey, SchemaPrimaryKey, SchemaRelation, SchemaSequence, SchemaUniqueConstraint,
 };
 #[doc(hidden)]
 pub use pg_type::{format_function_type, is_catalog_builtin_type_name};

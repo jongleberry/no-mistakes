@@ -1,5 +1,6 @@
 use super::{columns, constraints, indexes, partitions, CatalogConflict};
 use crate::catalog::snapshot::{SnapshotTable, SnapshotView};
+use no_mistakes_postgres_sql::schema_state::PartitionParent;
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelation,
     SchemaRelationKind,
@@ -118,7 +119,7 @@ fn effective_kind(kind: &str) -> &str {
 
 pub(super) fn catalog_may_omit(
     relation: &SchemaRelation,
-    omitted_leaves: impl Fn(Option<&str>, &str) -> Option<u32>,
+    omitted_leaves: impl Fn(PartitionParent<'_>) -> Option<u32>,
 ) -> bool {
     if relation.may_be_absent() {
         // A missing candidate is conclusive only when every possible definition
@@ -126,12 +127,12 @@ pub(super) fn catalog_may_omit(
         return relation.has_foreign_table_candidate()
             || relation
                 .possible_partition_leaf_parents()
-                .any(|(schema, name)| omitted_leaves(schema, name) != Some(0));
+                .any(|parent| omitted_leaves(parent) != Some(0));
     }
     let parent_omits = relation
         .partition_of
         .as_ref()
-        .and_then(|(schema, name)| omitted_leaves(Some(schema), name));
+        .and_then(|(schema, name)| omitted_leaves(PartitionParent::Replayed { schema, name }));
     catalog_omits_partition_leaf(relation, parent_omits)
 }
 

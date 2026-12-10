@@ -19,10 +19,19 @@ impl<'a> Projector<'a, '_> {
             return PathOrigin::unknown();
         }
         let mut acc: Option<PathOrigin> = None;
-        for arg in &call.arguments {
-            let part = arg
+        for (index, argument) in call.arguments.iter().enumerate() {
+            let argument = argument
                 .as_expression()
-                .map_or_else(PathOrigin::unknown, |e| self.origin(e, depth + 1));
+                .map(Expression::get_inner_expression);
+            // An empty first argument does not make a later absolute component relative.
+            if name == "join"
+                && acc.is_none()
+                && index + 1 < call.arguments.len()
+                && matches!(argument, Some(Expression::StringLiteral(text)) if text.value.is_empty())
+            {
+                continue;
+            }
+            let part = argument.map_or_else(PathOrigin::unknown, |e| self.origin(e, depth + 1));
             acc = Some(acc.take().map_or(part.clone(), |prefix| {
                 if name == "resolve" {
                     prefix.resolve_append(part)
@@ -66,7 +75,9 @@ impl<'a> Projector<'a, '_> {
         let module = module.strip_prefix("node:").unwrap_or(&module);
         if import.import_kind.is_type()
             || !(module == "path"
-                || (module == "path/posix" && name == "join" && literal_slash_parts(arguments)))
+                || (module == "path/posix"
+                    && matches!(name, "join" | "dirname")
+                    && literal_slash_parts(arguments)))
         {
             return false;
         }

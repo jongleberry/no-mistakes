@@ -1,13 +1,12 @@
 //! File URL projection and the subset whose components can prove containment.
 use super::super::{ArgumentValue, PathValueKind};
 use super::{PathOrigin, Projector};
-use oxc_ast::ast::*;
+use oxc_ast::{ast::*, AstKind};
 
 impl<'a> Projector<'a, '_> {
     /// `new URL(relative, base)`.
     pub(super) fn url(&mut self, url: &NewExpression<'a>, depth: usize) -> PathOrigin {
-        let is_url = matches!(url.callee.get_inner_expression(),
-            Expression::Identifier(id) if id.name == "URL" && self.binding_symbol(id).is_none());
+        let is_url = self.node_url_constructor(&url.callee);
         let mut args = url.arguments.iter().map(Argument::as_expression);
         let (Some(Some(relative)), Some(Some(base)), true) = (args.next(), args.next(), is_url)
         else {
@@ -24,6 +23,23 @@ impl<'a> Projector<'a, '_> {
             path.mark_inexact();
         }
         path.with_value_kind(PathValueKind::Mutable)
+    }
+
+    fn node_url_constructor(&self, callee: &Expression<'a>) -> bool {
+        let Expression::Identifier(id) = callee.get_inner_expression() else {
+            return false;
+        };
+        let Some(symbol) = self.binding_symbol(id) else {
+            return id.name == "URL";
+        };
+        let nodes = self.semantic.nodes();
+        let declaration = self.semantic.scoping().symbol_declaration(symbol);
+        matches!(nodes.kind(declaration), AstKind::ImportSpecifier(binding)
+            if !binding.import_kind.is_type()
+            && matches!(&binding.imported, ModuleExportName::IdentifierName(name) if name.name == "URL"))
+            && matches!(nodes.parent_kind(declaration), AstKind::ImportDeclaration(import)
+                if !import.import_kind.is_type()
+                && matches!(crate::ast::js_literal(&import.source).as_ref(), "node:url" | "url"))
     }
 }
 

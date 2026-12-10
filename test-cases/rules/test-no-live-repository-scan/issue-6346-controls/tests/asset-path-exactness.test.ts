@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
-import { join } from "node:path/posix";
+import { dirname, join } from "node:path/posix";
+import { URL as NodeURL } from "node:url";
 import { test } from "vitest";
 import { dirname as redirected } from "../src/redirected-path.js";
 
@@ -28,4 +29,29 @@ test("reports an imported dirname lookalike", () => {
 
 test("accepts a POSIX join of literal asset components", () => {
   readdirSync(join("assets", "migrations"));
+});
+
+test("reports a live path from the imported Node URL constructor", () => {
+  readdirSync(new NodeURL("../src", import.meta.url));
+});
+
+test("retains a diagnostic for a shadowed URL constructor", () => {
+  class URL extends NodeURL {
+    constructor(_relative: string, base: string) {
+      super("../src", base);
+    }
+  }
+  readdirSync(new URL("../assets/migrations", import.meta.url));
+});
+
+test("accepts the POSIX parent of a literal asset file", () => {
+  readdirSync(dirname("assets/migrations/001.sql"));
+});
+
+test("an empty leading join argument preserves an absolute path", () => {
+  readdirSync(join("", "/assets/migrations"));
+});
+
+test("a leading dot makes the joined path relative", () => {
+  readdirSync(join(".", "/assets/migrations"));
 });

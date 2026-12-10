@@ -11,6 +11,10 @@ rules:
         - { file: boundaries.mts, symbol: unownedArgument }
         - { file: boundaries.mts, symbol: opaqueMember }
         - { file: boundaries.mts, symbol: twoCalls }
+        - { file: boundaries.mts, symbol: nonConstAssertion }
+        - { file: boundaries.mts, symbol: literalArgument }
+        - { file: boundaries.mts, symbol: multiStatementBody }
+        - { file: boundaries.mts, symbol: effectfulArgument }
         - { file: review.mts, symbol: chained }
         - { file: review.mts, symbol: wrapper }
         - { file: review.mts, symbol: leaf }

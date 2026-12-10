@@ -38,3 +38,29 @@ export async function twoCalls() {
   await runStep(unowned.name, unowned)
   await runStep(scenario.name, scenario)
 }
+
+const typed = { ordinary: [scenario] } as { ordinary: readonly [typeof scenario] }
+const literal = { ordinary: [scenario] } as const
+const twoStatements = { ordinary: [scenario] } as const
+const effectful = { ordinary: [scenario] } as const
+
+function stepName() { return 'scenario' }
+
+export async function nonConstAssertion(name: keyof typeof typed) {
+  for (const runner of typed[name]) await runStep('scenario', runner)
+}
+
+export async function literalArgument(name: keyof typeof literal) {
+  for (const runner of literal[name]) await runStep('scenario', runner)
+}
+
+export async function multiStatementBody(name: keyof typeof twoStatements) {
+  for (const runner of twoStatements[name]) {
+    await runStep(runner.name, runner)
+    await runStep(runner.name, runner)
+  }
+}
+
+export async function effectfulArgument(name: keyof typeof effectful) {
+  for (const runner of effectful[name]) await runStep(stepName(), runner)
+}

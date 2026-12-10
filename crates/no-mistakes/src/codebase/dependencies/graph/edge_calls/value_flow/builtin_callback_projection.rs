@@ -78,14 +78,10 @@ pub(in super::super) fn project_builtin_callbacks(
                 .entry(offset).or_default().extend(members);
         }
     }
-    if sites.is_empty() {
-        project_forwarded_callbacks(inputs, facts, resolver, indexes, pass);
-        return;
-    }
     let forwarded = prepared.iter().any(|(_, owner)| !owner.values.forwarded_callbacks.is_empty());
     if forwarded {
         sites = worklist::refine_callbacks(inputs, facts, resolver, &owner_indexes, pass, sites);
-    } else {
+    } else if !sites.is_empty() {
         let incoming = refine::incoming_inputs(&pass.sites, &pass.constructor_routes, indexes, facts);
         let phases = execution_phases::ModuleWriterPhases::default();
         let cache = ParameterCache::for_callback_ownership();

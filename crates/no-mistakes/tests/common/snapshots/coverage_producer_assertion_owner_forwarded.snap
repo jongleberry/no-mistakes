@@ -100,6 +100,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 49,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#nonConstAssertion",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function nonConstAssertion(name: keyof typeof typed) {",
+          "target": "nonConstAssertion"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 57,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#multiStatementBody",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function multiStatementBody(name: keyof typeof twoStatements) {",
+          "target": "multiStatementBody"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 64,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#effectfulArgument",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function effectfulArgument(name: keyof typeof effectful) {",
+          "target": "effectfulArgument"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
               "detail": "runner table member target is unknown",
               "file": "runner-support.mts",
               "kind": "unresolved-dispatch",

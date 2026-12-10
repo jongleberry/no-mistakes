@@ -57,3 +57,19 @@ export function nullPrototypeWrite() {
 export function inlinePrototypeDataWrite() {
   for (({ __proto__: { slot: 0 } })[`slot`] of [1]) {}
 }
+
+export function wrappedWriteValue(key: "slot", values: number[]) {
+  for ((({ get value() { equal(1, 1); return 0 }, slot: 0 })[key] as number)! of values) {}
+}
+
+export function wrappedReadTargetKey(key: "value", values: number[]) {
+  for ((({ slot: 0 })[({ get value() { equal(1, 1); return "slot" } })[key]] as number) of values) {}
+}
+
+export function computedShadowedSetter(key: string) {
+  for (({ __proto__: { __proto__: null, set slot(next: number) { equal(next, 1) } }, slot: 0 })[key] of [1]) {}
+}
+
+export function computedInheritedSetter(key: string) {
+  for (({ __proto__: { __proto__: null, set slot(next: number) { equal(next, 1) } }, other: 0 })[key] of [1]) {}
+}

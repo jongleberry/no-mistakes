@@ -63,6 +63,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 66,
+              "sourceLine": "for ((({ slot: 0 })[({ get value() { equal(1, 1); return \"slot\" } })[key]] as number) of values) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 65,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:66 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#wrappedReadTargetKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedReadTargetKey(key: \"value\", values: number[]) {",
+          "target": "wrappedReadTargetKey"
+        },
+        {
+          "causes": [
+            {
               "callee": "<inline setter>",
               "detail": "callee target is unknown",
               "file": "loop-getter-targets.mts",
@@ -113,6 +131,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function inheritedSetter() {",
           "target": "inheritedSetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 74,
+              "sourceLine": "for (({ __proto__: { __proto__: null, set slot(next: number) { equal(next, 1) } }, other: 0 })[key] of [1]) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 73,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:74 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#computedInheritedSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedInheritedSetter(key: string) {",
+          "target": "computedInheritedSetter"
         }
       ],
       "codebase": [],
@@ -175,6 +211,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function inlinePrototypeDataWrite() {",
           "target": "inlinePrototypeDataWrite"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 61,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#wrappedWriteValue",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedWriteValue(key: \"slot\", values: number[]) {",
+          "target": "wrappedWriteValue"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 69,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#computedShadowedSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedShadowedSetter(key: string) {",
+          "target": "computedShadowedSetter"
         },
         {
           "file": "loop-getter-targets.mts",

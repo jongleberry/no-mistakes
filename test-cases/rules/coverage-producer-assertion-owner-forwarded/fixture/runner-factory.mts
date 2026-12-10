@@ -10,3 +10,6 @@ export function* dormant() { independentProof() }
 function runWithDefault(callback = verify) { callback() }
 function noop() {}
 export function makeUnownedRunner() { return runWithDefault.bind(null, noop) }
+
+const defaultBound = run.bind(null, noop)
+export function makeDefaultBoundRunner(runner = defaultBound) { return runner }

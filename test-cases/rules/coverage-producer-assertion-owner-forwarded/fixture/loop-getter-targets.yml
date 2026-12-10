@@ -8,6 +8,10 @@ rules:
         - { file: loop-getter-targets.mts, symbol: computedSetter }
         - { file: loop-getter-targets.mts, symbol: staticSetter }
         - { file: loop-getter-targets.mts, symbol: writeValue }
+        - { file: loop-getter-targets.mts, symbol: wrappedWriteValue }
+        - { file: loop-getter-targets.mts, symbol: wrappedReadTargetKey }
+        - { file: loop-getter-targets.mts, symbol: computedShadowedSetter }
+        - { file: loop-getter-targets.mts, symbol: computedInheritedSetter }
         - { file: loop-getter-targets.mts, symbol: writeKey }
         - { file: loop-getter-targets.mts, symbol: writeTemplateKey }
         - { file: loop-getter-targets.mts, symbol: writeQuotedKey }

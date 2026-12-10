@@ -3,7 +3,7 @@ use crate::codebase::dependencies::graph::ForwardedAssertionSite;
 use std::collections::{BTreeSet, VecDeque};
 #[path = "forwarded_entries.rs"]
 mod entries;
-pub(super) use entries::{handle_conditional_dispatch, Entry};
+pub(super) use entries::{handle_conditional_dispatch, model_contracts, Entry};
 #[path = "required_frontier.rs"]
 mod required_frontier;
 pub(super) use required_frontier::RequiredFrontier;
@@ -38,6 +38,11 @@ impl<'a> Targets<'a> {
     ) {
         let mut unknown = table.site.has_unknown_target();
         for (alternative, projections) in table.site.alternatives.iter().zip(members) {
+            if alternative.has_unknown_target() {
+                // A known fallback does not establish what this member executes.
+                unknown = true;
+                continue;
+            }
             for candidate in alternative.targets() {
                 if candidate.node.is_none_or(|node| !generator(node, cx.facts))
                     && cx
@@ -71,7 +76,8 @@ pub(super) struct Visit<'a> {
     pub(super) entry: Entry<'a>,
 }
 
-type Seen<'a> = FxHashSet<(NodeId, entries::EntryKey<'a>)>;
+type VisitKey<'a> = (NodeId, entries::EntryKey<'a>);
+type Seen<'a> = FxHashSet<VisitKey<'a>>;
 
 pub(super) struct Frontier<'a> {
     seen: Seen<'a>,
@@ -97,7 +103,7 @@ impl<'a> Frontier<'a> {
         cx: &Context<'_, '_>,
         (node, depth): (&NodeId, usize),
         targets: Targets<'a>,
-        (required, remaining): (&mut RequiredFrontier<'a>, &mut usize),
+        (required, budget): (&mut RequiredFrontier<'a>, &mut Budget<'a>),
         out: &mut Outcome,
     ) {
         let max_depth = cx.options.max_depth.unwrap_or(64);
@@ -123,7 +129,7 @@ impl<'a> Frontier<'a> {
                     },
                     node,
                     (max_depth, max_nodes),
-                    remaining,
+                    budget,
                     out,
                 );
             }
@@ -132,7 +138,7 @@ impl<'a> Frontier<'a> {
                 if self.seen.contains(&key) {
                     continue;
                 }
-                if !admit(node, depth, (max_depth, max_nodes), remaining, out) {
+                if !budget.admit(&key, depth + 1, (max_depth, max_nodes), node, out) {
                     out.unresolved_members |= cx.table_paths.contains(target)
                         || entry.reaches_runner_table(cx.table_paths);
                     continue;
@@ -148,46 +154,32 @@ impl<'a> Frontier<'a> {
     }
 }
 
-fn admit(
-    node: &NodeId,
-    depth: usize,
-    (max_depth, max_nodes): (usize, usize),
-    remaining: &mut usize,
-    out: &mut Outcome,
-) -> bool {
-    if depth >= max_depth {
-        out.limit("maxDepth", max_depth, node);
-    }
-    if *remaining == 0 {
-        out.limit("maxNodes", max_nodes, node);
-    }
-    if depth >= max_depth || *remaining == 0 {
-        return false;
-    }
-    *remaining -= 1;
-    true
-}
+pub(super) struct Budget<'a>(Seen<'a>);
 
-pub(super) fn model_contracts<'c>(
-    cx: &Context<'c, '_>,
-    node: &NodeId,
-    site: &ResolvedCallSite,
-    out: &mut Outcome,
-) -> Vec<&'c ownership::Contract> {
-    let modeled = cx
-        .contracts
-        .iter()
-        .filter(|contract| contract.from == *node && contract.via.matches(site))
-        .collect::<Vec<_>>();
-    for contract in &modeled {
-        let file = contract.to.as_file().expect("callable file");
-        if unavailable(file, cx.facts) {
-            out.record_source_failure(file, cx.facts);
-        }
-        if generator(&contract.to, cx.facts) {
-            out.causes
-                .insert(uncertainty::Cause::Generator(contract.to.clone()));
-        }
+impl<'a> Budget<'a> {
+    pub(super) fn new(root: &Visit<'a>) -> Self {
+        Self([(root.node.clone(), root.entry.key())].into_iter().collect())
     }
-    modeled
+
+    fn admit(
+        &mut self,
+        key: &VisitKey<'a>,
+        depth: usize,
+        (max_depth, max_nodes): (usize, usize),
+        parent: &NodeId,
+        out: &mut Outcome,
+    ) -> bool {
+        let exhausted = self.0.len() >= max_nodes && !self.0.contains(key);
+        if depth > max_depth {
+            out.limit("maxDepth", max_depth, parent);
+        }
+        if exhausted {
+            out.limit("maxNodes", max_nodes, parent);
+        }
+        if depth > max_depth || exhausted {
+            return false;
+        }
+        self.0.insert(key.clone());
+        true
+    }
 }

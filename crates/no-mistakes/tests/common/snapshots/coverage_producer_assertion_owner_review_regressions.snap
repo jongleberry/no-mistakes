@@ -198,6 +198,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "runner-factory.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "function run(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "review-table-proofs.mts",
+          "line": 130,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-factory.mts:3 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-table-proofs.mts#unknownFactoryBinding",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function unknownFactoryBinding() {",
+          "target": "unknownFactoryBinding"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "runner table member target is unknown",
+              "file": "review-table-proofs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 9,
+              "sourceLine": "callback();"
+            }
+          ],
+          "file": "review-table-proofs.mts",
+          "line": 107,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-table-proofs.mts:9 callee `callback` (runner table member target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-table-proofs.mts#partiallyResolvedMember",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function partiallyResolvedMember() {",
+          "target": "partiallyResolvedMember"
+        },
+        {
+          "causes": [
+            {
               "detail": "maxDepth=4; last module review-table-proofs.mts#invoke",
               "file": "review-table-proofs.mts",
               "kind": "traversal-limit"
@@ -231,6 +267,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "review-table-proofs.mts",
+          "line": 110,
+          "message": "runner table members have no reachable assertion owner (review-table-proofs.mts#noop); call an assertion-bearing helper from each member: review-table-proofs.mts#partiallyResolvedWithUnownedMember",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function partiallyResolvedWithUnownedMember() {",
+          "target": "partiallyResolvedWithUnownedMember"
+        },
+        {
+          "file": "review-table-proofs.mts",
+          "line": 120,
+          "message": "runner table members have no reachable assertion owner (review-table-proofs.mts#noop); call an assertion-bearing helper from each member: review-table-proofs.mts#templateLookup",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function templateLookup() {",
+          "target": "templateLookup"
+        },
+        {
+          "file": "review-table-proofs.mts",
+          "line": 125,
+          "message": "runner table members have no reachable assertion owner (review-table-proofs.mts#noop); call an assertion-bearing helper from each member: review-table-proofs.mts#quotedLookup",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function quotedLookup() {",
+          "target": "quotedLookup"
+        },
         {
           "file": "review-table-proofs.mts",
           "line": 36,

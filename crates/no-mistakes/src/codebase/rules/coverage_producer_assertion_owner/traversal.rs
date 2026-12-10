@@ -1,7 +1,7 @@
 use super::*;
 #[path = "forwarded_traversal.rs"]
 mod forwarded;
-use forwarded::{Entry, Frontier, RequiredFrontier, Targets, Visit};
+use forwarded::{Budget, Entry, Frontier, RequiredFrontier, Targets, Visit};
 pub(super) use uncertainty::Outcome;
 struct Context<'a, 'f> {
     options: &'a Options,
@@ -31,17 +31,17 @@ pub(super) fn analyze<'f>(
         contracts,
         table_paths,
     };
-    let mut remaining = options.max_nodes.unwrap_or(10000) - 1;
     let mut required = RequiredFrontier::default();
     let root = Visit {
         node: root.clone(),
         depth: 0,
         entry: Entry::root(&[]),
     };
-    let mut out = walk(&cx, sites, root, &mut remaining, &mut required);
+    let mut budget = Budget::new(&root);
+    let mut out = walk(&cx, sites, root, &mut budget, &mut required);
     required.record(&out);
-    while let Some(visit) = required.pop(options, &mut remaining, &mut out) {
-        let proof = walk(&cx, sites, visit, &mut remaining, &mut required);
+    while let Some(visit) = required.pop(options, &mut budget, &mut out) {
+        let proof = walk(&cx, sites, visit, &mut budget, &mut required);
         required.record(&proof);
         out.unresolved_members |= proof.unresolved_members;
         out.causes.extend(proof.causes);
@@ -54,7 +54,7 @@ fn walk<'a>(
     cx: &Context<'a, '_>,
     sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
     visit: Visit<'a>,
-    remaining: &mut usize,
+    budget: &mut Budget<'a>,
     required: &mut RequiredFrontier<'a>,
 ) -> Outcome {
     let mut out = Outcome::default();
@@ -71,7 +71,7 @@ fn walk<'a>(
         }
         let node_sites = sites.get(&node).map_or(&[][..], Vec::as_slice);
         let targets = visit_node(cx, &node, node_sites, entry, &mut out);
-        frontier.enqueue(cx, (&node, depth), targets, (required, remaining), &mut out);
+        frontier.enqueue(cx, (&node, depth), targets, (required, budget), &mut out);
     }
     out
 }

@@ -4,8 +4,6 @@ use std::collections::BTreeMap;
 mod proofs;
 use proofs::MemberProofs;
 
-type VisitKey<'a> = (NodeId, entries::EntryKey<'a>);
-
 #[derive(Default)]
 pub(in super::super) struct RequiredFrontier<'a> {
     scheduled: FxHashMap<VisitKey<'a>, (usize, Option<usize>)>,
@@ -19,24 +17,20 @@ impl<'a> RequiredFrontier<'a> {
         visit: Visit<'a>,
         parent: &NodeId,
         limits: (usize, usize),
-        remaining: &mut usize,
+        budget: &mut Budget<'a>,
         out: &mut Outcome,
     ) {
         let key = (visit.node.clone(), visit.entry.key());
         let (proof, shallowest) = self
             .scheduled
-            .entry(key)
+            .entry(key.clone())
             .or_insert_with(|| (self.proofs.add(visit.node.clone()), None));
         self.proofs.require(*proof);
         if shallowest.is_some_and(|depth| depth <= visit.depth) {
             return;
         }
         let (max_depth, _) = limits;
-        // A shallower route reuses the slot already reserved for this proof.
-        if visit.depth <= max_depth
-            && shallowest.is_none_or(|depth| depth > max_depth)
-            && !admit(parent, visit.depth - 1, limits, remaining, out)
-        {
+        if visit.depth <= max_depth && !budget.admit(&key, visit.depth, limits, parent, out) {
             out.unresolved_members = true;
             return;
         }
@@ -50,7 +44,7 @@ impl<'a> RequiredFrontier<'a> {
     pub(in super::super) fn pop(
         &mut self,
         options: &Options,
-        remaining: &mut usize,
+        budget: &mut Budget<'a>,
         out: &mut Outcome,
     ) -> Option<Visit<'a>> {
         while let Some(mut batch) = self.pending.first_entry() {
@@ -67,11 +61,11 @@ impl<'a> RequiredFrontier<'a> {
             let max_depth = options.max_depth.unwrap_or(64);
             if visit.depth > max_depth {
                 let max_nodes = options.max_nodes.unwrap_or(10000);
-                admit(
-                    &parent,
-                    visit.depth - 1,
+                budget.admit(
+                    &key,
+                    visit.depth,
                     (max_depth, max_nodes),
-                    remaining,
+                    &parent,
                     out,
                 );
                 out.unresolved_members = true;

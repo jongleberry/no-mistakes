@@ -19,6 +19,7 @@ struct ImportCollector {
     #[cfg(all(test, feature = "test-instrumentation"))]
     statement_mode: statement_mode::Mode,
     bare_callable_callee: Option<u32>,
+    assignment_member: Option<oxc_span::Span>,
     /// 0-based byte offsets of each line start. Empty when line numbers are
     /// unused so the collector does not retain a full source copy.
     line_starts: Vec<u32>,
@@ -184,7 +185,6 @@ struct ImportCollector {
     later_exported_type_names: FxHashSet<String>,
 }
 include!("extract_collector_maps.rs");
-
 #[derive(Default)]
 struct CallableAssignmentState {
     assignments: Vec<extract_value_flow::CallableAssignment>,

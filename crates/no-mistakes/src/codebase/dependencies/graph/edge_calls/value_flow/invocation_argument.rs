@@ -48,7 +48,13 @@ pub(super) enum BoundArgument<'a> {
 
 pub(super) fn bound_argument(value: &FlowValue, index: usize) -> BoundArgument<'_> {
     let (target, arguments) = match value.executor() {
-        FlowValue::Returned { executor, .. } => return bound_argument(executor, index),
+        FlowValue::Returned { executor, .. } => {
+            // Ordinary call resolution can recover the callable without its binds.
+            return match executor.executor() {
+                FlowValue::Unknown | FlowValue::Choice(_) => BoundArgument::Unknown,
+                _ => bound_argument(executor, index),
+            };
+        }
         FlowValue::Bound { target, arguments } => (target, arguments),
         _ => return BoundArgument::Written(index),
     };

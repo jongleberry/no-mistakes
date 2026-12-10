@@ -15,6 +15,12 @@ rules:
         - { file: review-table-proofs.mts, symbol: reboundFactoryRunner }
         - { file: review-table-proofs.mts, symbol: recursiveTable }
         - { file: review-table-proofs.mts, symbol: groundedRecursiveTable }
+        - { file: review-table-proofs.mts, symbol: partiallyResolvedMember }
+        - { file: review-table-proofs.mts, symbol: partiallyResolvedWithUnownedMember }
+        - { file: review-table-proofs.mts, symbol: templateLookup }
+        - { file: review-table-proofs.mts, symbol: quotedLookup }
+        - { file: review-table-proofs.mts, symbol: unknownFactoryBinding }
+        - { file: review-table-proofs.mts, symbol: knownFactoryBinding }
       assertions: [{ module: 'node:assert/strict', export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository
@@ -31,4 +37,10 @@ rules:
       producers:
         - { file: review-table-proofs.mts, symbol: shallowerMemberProof }
         - { file: review-table-proofs.mts, symbol: tooDeepMemberProof }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 3
+      producers: [{ file: review-table-proofs.mts, symbol: sharedOrdinaryAndRequiredVisit }]
       assertions: [{ module: 'node:assert/strict', export: equal }]

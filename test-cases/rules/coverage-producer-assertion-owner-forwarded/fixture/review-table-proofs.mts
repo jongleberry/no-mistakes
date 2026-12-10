@@ -1,5 +1,5 @@
 import { equal } from "node:assert/strict";
-import { makeUnownedRunner } from "./runner-factory.mts";
+import { makeDefaultBoundRunner, makeRunner, makeUnownedRunner } from "./runner-factory.mts";
 
 function verify() {
   equal(1, 1);
@@ -97,4 +97,40 @@ export function recursiveTable() {
 }
 export function groundedRecursiveTable() {
   for (const runner of cyclic["grounded"]) invoke(runner);
+}
+
+function verifyAnother() {
+  equal(2, 2);
+}
+const partial = (Date.now() > 0 ? verify : verifyAnother) ?? noop;
+const alternatives = { uncertain: [partial], mixed: [partial, noop] } as const;
+export function partiallyResolvedMember() {
+  for (const runner of alternatives["uncertain"]) invoke(runner);
+}
+export function partiallyResolvedWithUnownedMember() {
+  for (const runner of alternatives["mixed"]) invoke(runner);
+}
+
+export function sharedOrdinaryAndRequiredVisit() {
+  verify();
+  for (const runner of owned["only"]) invoke(runner);
+}
+
+const templateTable = { verified: [verify], other: [noop] } as const;
+export function templateLookup() {
+  for (const runner of templateTable[`oth\u0065r`]) invoke(runner);
+  equal(1, 1);
+}
+const quotedTable = { verified: [verify], other: [noop] } as const;
+export function quotedLookup() {
+  for (const runner of quotedTable["other"]) invoke(runner);
+  equal(1, 1);
+}
+
+export function unknownFactoryBinding() {
+  makeDefaultBoundRunner()(verify);
+}
+
+export function knownFactoryBinding() {
+  makeRunner()(verify);
 }

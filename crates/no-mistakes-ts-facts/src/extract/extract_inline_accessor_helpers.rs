@@ -39,7 +39,7 @@ fn record_inline_accessor<'key>(
     };
     // Inline accessor bodies have no modeled receiver. Record uncertainty
     // where the accessor can execute.
-    if could_invoke_inline_accessor(object, property().as_deref(), kind) {
+    if could_invoke_inline_accessor(object, property().as_deref(), kind, &mut fx_set()) {
         collector.value_flow.inline_accessor_calls.push(UnknownCall {
             caller: collector.current_function(),
             caller_id: collector.current_function_id(),
@@ -50,14 +50,15 @@ fn record_inline_accessor<'key>(
     }
 }
 
-fn could_invoke_inline_accessor(
-    object: &ObjectExpression<'_>,
+fn could_invoke_inline_accessor<'a>(
+    object: &ObjectExpression<'a>,
     name: Option<&str>,
     kind: ObjectMethodKind,
+    overwritten: &mut FxHashSet<std::borrow::Cow<'a, str>>,
 ) -> bool {
-    let mut overwritten = fx_set();
     let mut prototype = None;
     let mut own_getter = false;
+    let mut getter_keys = Vec::new();
     let own_property = object.properties.iter().rev().find_map(|property| {
         let (key, accessor) = match property {
             ObjectPropertyKind::ObjectProperty(property) => {
@@ -81,9 +82,12 @@ fn could_invoke_inline_accessor(
                 (inline_accessor_key(&method.key), method.kind == kind)
             }
             ObjectPropertyKind::MethodProperty(method) if kind == ObjectMethodKind::Set => {
-                own_getter |= name.is_some_and(|name| {
-                    inline_accessor_key(&method.key).as_deref() == Some(name)
-                });
+                let key = inline_accessor_key(&method.key);
+                if let Some(name) = name {
+                    own_getter |= key.as_deref() == Some(name);
+                } else {
+                    getter_keys.extend(key);
+                }
                 return None;
             }
             _ => return None,
@@ -104,14 +108,20 @@ fn could_invoke_inline_accessor(
     // An own data property or getter blocks the inherited setter. An own
     // getter may also be paired with a setter declared earlier in the literal.
     own_property.unwrap_or_else(|| {
-        !own_getter && prototype.is_some_and(|value| prototype_may_supply_setter(value, name))
+        overwritten.extend(getter_keys);
+        !own_getter
+            && prototype.is_some_and(|value| prototype_may_supply_setter(value, name, overwritten))
     })
 }
 
-fn prototype_may_supply_setter(value: &Expression<'_>, name: Option<&str>) -> bool {
-    match crate::syntax_helpers::unwrap_ts_wrappers(value) {
+fn prototype_may_supply_setter<'a>(
+    value: &Expression<'a>,
+    name: Option<&str>,
+    overwritten: &mut FxHashSet<std::borrow::Cow<'a, str>>,
+) -> bool {
+    match value.get_inner_expression() {
         Expression::ObjectExpression(object) => {
-            could_invoke_inline_accessor(object, name, ObjectMethodKind::Set)
+            could_invoke_inline_accessor(object, name, ObjectMethodKind::Set, overwritten)
         }
         Expression::RegExpLiteral(_) => true,
         value => !value.is_literal() && !value.is_string_literal(),

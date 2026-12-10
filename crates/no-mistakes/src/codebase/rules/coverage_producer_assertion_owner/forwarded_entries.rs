@@ -148,3 +148,27 @@ pub(in super::super) fn handle_conditional_dispatch(
     }
     true
 }
+
+pub(in super::super) fn model_contracts<'c>(
+    cx: &Context<'c, '_>,
+    node: &NodeId,
+    site: &ResolvedCallSite,
+    out: &mut Outcome,
+) -> Vec<&'c ownership::Contract> {
+    let modeled = cx
+        .contracts
+        .iter()
+        .filter(|contract| contract.from == *node && contract.via.matches(site))
+        .collect::<Vec<_>>();
+    for contract in &modeled {
+        let file = contract.to.as_file().expect("callable file");
+        if unavailable(file, cx.facts) {
+            out.record_source_failure(file, cx.facts);
+        }
+        if generator(&contract.to, cx.facts) {
+            out.causes
+                .insert(uncertainty::Cause::Generator(contract.to.clone()));
+        }
+    }
+    modeled
+}

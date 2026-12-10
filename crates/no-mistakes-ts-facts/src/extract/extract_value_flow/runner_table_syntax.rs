@@ -83,6 +83,11 @@ fn fixed_runner_key(expression: &Expression<'_>) -> Option<String> {
     use oxc_syntax::number::ToJsString;
     match expression.get_inner_expression() {
         Expression::StringLiteral(key) => Some(crate::ast::js_literal(key).into_owned()),
+        Expression::TemplateLiteral(key) if key.expressions.is_empty() => {
+            let quasi = key.quasis.first()?;
+            quasi.value.cooked?;
+            Some(crate::ast::template_quasi_text(quasi).into_owned())
+        }
         Expression::NumericLiteral(key) => Some(key.value.to_js_string()),
         Expression::UnaryExpression(unary)
             if unary.operator == oxc_ast::ast::UnaryOperator::UnaryNegation =>

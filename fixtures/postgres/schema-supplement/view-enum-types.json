@@ -1,0 +1,25 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": {
+    "row_state": { "values": ["active"] },
+    "text": { "values": ["active"] }
+  },
+  "tables": {
+    "widgets": { "relationKind": "table" }
+  },
+  "views": {
+    "widget_states": {
+      "definition": " SELECT status, states, label FROM public.widgets;",
+      "columns": {
+        "status": { "dataType": "row_state", "ordinalPosition": 1 },
+        "states": { "dataType": "row_state[]", "ordinalPosition": 2 },
+        "label": { "dataType": "public.text", "ordinalPosition": 3 }
+      }
+    },
+    "grouped_widgets": {
+      "definition": " SELECT id AS widget_id FROM public.widgets GROUP BY id;"
+    }
+  }
+}

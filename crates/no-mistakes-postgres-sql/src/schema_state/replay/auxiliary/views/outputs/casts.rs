@@ -26,9 +26,11 @@ fn proven(state: &SchemaState, data_type: &DataType) -> bool {
             pg_type::array_element(data_type).is_some_and(|element| proven(state, element))
         }
         _ => type_label(data_type).is_some_and(|name| {
+            let temp_type = ("pg_temp".into(), name);
             super::super::aggregates::catalog_is_first(state)
                 && !state.has_unmodeled_temp_tables
-                && !state.relations.contains_key(&("pg_temp".into(), name))
+                && !state.relations.contains_key(&temp_type)
+                && !state.enums.contains_key(&temp_type)
         }),
     }
 }

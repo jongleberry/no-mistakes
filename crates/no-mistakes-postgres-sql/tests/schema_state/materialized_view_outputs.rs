@@ -64,6 +64,8 @@ fn view_output_evidence_respects_creation_types_and_later_column_renames() {
     assert!(!shadowed.coverage.columns.is_proven());
     let application = state.relation("public", "application_cast").unwrap();
     assert!(!application.coverage.columns.is_proven());
+    let temp_shadowed = state.relation("public", "temp_shadowed_cast").unwrap();
+    assert!(!temp_shadowed.coverage.columns.is_proven());
 
     let fixed = state.relation("public", "fixed_casts").unwrap();
     assert!(fixed.coverage.columns.is_proven());

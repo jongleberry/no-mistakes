@@ -4,8 +4,8 @@ use super::objects::convert_index;
 use super::quote::format_relation_key;
 use no_mistakes_postgres_sql::SchemaFunction;
 use no_mistakes_postgres_sql::{
-    idents::pg_quote_ident, SchemaPolicyCommand, SchemaRelation, SchemaRelationKind, SchemaState,
-    SchemaTriggerMode,
+    idents::pg_quote_ident, schema_state::is_catalog_builtin_type_name, SchemaPolicyCommand,
+    SchemaRelation, SchemaRelationKind, SchemaState, SchemaTriggerMode,
 };
 use std::collections::BTreeMap;
 
@@ -112,7 +112,12 @@ pub(super) fn view(rel: &SchemaRelation, schema: Option<&str>) -> Option<Snapsho
                             data_type: super::objects::format_data_type(
                                 &column.data_type,
                                 column.enum_type.as_ref(),
-                                schema,
+                                schema.filter(|_| {
+                                    column
+                                        .enum_type
+                                        .as_ref()
+                                        .is_none_or(|(_, name)| !is_catalog_builtin_type_name(name))
+                                }),
                             ),
                         },
                     )

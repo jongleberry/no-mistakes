@@ -3,6 +3,43 @@ use super::load;
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 
 #[test]
+fn matching_view_enum_types_agree_in_scoped_and_unscoped_catalogs() {
+    let directory = super::fixture_root();
+    let migration = "view-enum-types.sql";
+    let facts = super::extract_migration_facts(
+        &std::fs::read_to_string(directory.join(migration)).unwrap(),
+    );
+    let state = super::SchemaState::from_named_files(&[(migration, &facts)]);
+    for schema in [Some("public"), None] {
+        let supplement = crate::catalog::supplement::supplement_from_file(
+            &state,
+            schema,
+            &directory,
+            "view-enum-types.json",
+            &super::FsSources,
+        )
+        .unwrap();
+        assert!(
+            supplement.conflicts.is_empty(),
+            "{:?}",
+            supplement.conflicts
+        );
+        let shape = crate::catalog::supplement::migration_shape_projection(
+            &state,
+            schema,
+            Some(&supplement),
+        )
+        .unwrap();
+        let grouped = shape.view_relation("public.grouped_widgets").unwrap();
+        assert!(grouped.definition.contains("id AS widget_id"));
+        assert_eq!(
+            grouped.columns.as_ref().unwrap()["widget_id"].data_type,
+            "integer"
+        );
+    }
+}
+
+#[test]
 fn replayed_filtered_count_agrees_with_the_database_definition() {
     let result = load("filtered-count.sql", "filtered-count.json");
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);

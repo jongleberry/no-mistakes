@@ -14,3 +14,8 @@ CREATE MATERIALIZED VIEW public.renamed_output AS SELECT id FROM public.widgets 
 ALTER MATERIALIZED VIEW public.renamed_output RENAME COLUMN id TO widget_id;
 CREATE VIEW public.renamed_grouped AS SELECT id FROM public.widgets GROUP BY id;
 ALTER VIEW public.renamed_grouped RENAME COLUMN id TO widget_id;
+
+RESET search_path;
+CREATE TYPE pg_temp.text AS ENUM ('active');
+CREATE MATERIALIZED VIEW public.temp_shadowed_cast AS
+    SELECT 'active'::text AS status;

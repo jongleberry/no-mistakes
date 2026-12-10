@@ -34,6 +34,19 @@ pub(super) fn qualify_unscoped_observed_keys(
             }
         }
     }
+    let local_view_enums = local_enums
+        .into_iter()
+        .filter(|name| !no_mistakes_postgres_sql::schema_state::is_catalog_builtin_type_name(name))
+        .collect();
+    for columns in source
+        .views
+        .values_mut()
+        .filter_map(|view| view.columns.as_mut())
+    {
+        for column in columns.values_mut() {
+            qualify_enum_column_type(&mut column.data_type, observed, &local_view_enums);
+        }
+    }
     locations.tables = std::mem::take(&mut locations.tables)
         .into_iter()
         .map(|(table, line)| (output_key(&table, Some(observed), None), line))

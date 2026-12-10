@@ -14,20 +14,6 @@ request's `CheckFactMap` pass (no second parse). Rust files are parsed with
 
 The rule is **opt-in** (disabled by default).
 
-```yaml
-version: 2
-rules:
-  - rule: complexity
-    scope: repository
-    include:
-      - src/**/*.{ts,tsx,js,jsx,rs}
-    options:
-      max: 4
-      thresholds:
-        - paths: ["src/parsers/**"]
-          max: 8
-```
-
 ## What it catches
 
 Each function, method, arrow function, closure, or default trait method starts
@@ -63,70 +49,7 @@ Opaque macro arguments follow the rule's unanalyzable policy at their source
 location. Other functions in the file still receive scores. Macro expansions
 are outside the analysis.
 
-## Options
-
-The configuration loader rejects unknown option names before scanning any files.
-
-- `max` (`number`, optional, default: `15`): Default maximum cyclomatic
-  complexity allowed per function. Must be a positive integer (`>= 1`).
-- `thresholds` (`Array<{ paths: string[], max: number }>`, optional, default:
-  `[]`): Ordered per-folder overrides. The **first** entry whose repository-relative
-  glob matches a file determines that file's threshold; unmatched files fall
-  back to `options.max`.
-- `baselineFile` (`string`, optional): Repository-relative path to a committed
-  JSON baseline file (`version: 1`). Each entry `{ file, symbol, max, reason? }`
-  sets a ratchet ceiling for an existing complex function (using `::`-qualified
-  names for nested or member symbols, and line-independent scope-local ordinals
-  such as `arrow#1`, `anon#1`, `class#1`, or `closure#1` for anonymous
-  callables). Same-named callables use a fingerprint of their source text
-  after the qualified name, so inserting another same-named callable preserves
-  existing keys. Byte-identical callables with the same qualified name share
-  a baseline key. Rust trait implementations include the trait in the
-  qualified name, such as `<Value as Display>::fmt`. Editing a fingerprinted
-  callable can change its key. Use the
-  reported symbol when updating older ordinal entries. Exceeding `max` fails. For files analyzed
-  in the current run, once a recorded function drops to or below its folder
-  threshold or is removed from that file, the rule flags the stale baseline entry
-  so the ratchet tightens. Files omitted from a partial run (or unanalyzable files)
-  are skipped for stale-entry checks so partial runs never report false positives.
-- `exceptions` (`Array<{ file: string, symbol: string, max: number, reason?: string }>`,
-  optional, default: `[]`): Inline per-function baseline ceilings using the same
-  schema and stale-entry ratchet as `baselineFile`. Duplicate `(file, symbol)`
-  entries across `baselineFile` and `exceptions` are rejected.
-- `countOptionalChaining` (`boolean`, optional, default: `false`): When `true`,
-  each TS/JS optional-chaining step (`?.`, `?.[ ]`, `?.( )`) counts as `+1`.
-- `unanalyzable` (`"report" | "advise" | "ignore"`, optional, default: `"report"`):
-  Controls how files that fail to read or parse are handled (`report` fails the
-  check, `advise` emits a non-failing advisory, `ignore` omits the diagnostic).
-
-### Baseline and exceptions
-
-Commit a baseline JSON file to ratchet legacy hotspots without loosening the
-repository threshold for new code:
-
-```json
-{
-  "version": 1,
-  "entries": [
-    {
-      "file": "src/legacy.ts",
-      "symbol": "legacyDispatch",
-      "max": 22,
-      "reason": "Tracked refactor"
-    }
-  ]
-}
-```
-
-```yaml
-version: 2
-rules:
-  - rule: complexity
-    scope: repository
-    options:
-      max: 15
-      baselineFile: .no-mistakes/complexity-baseline.json
-```
+Legacy functions can keep a higher ceiling in `baselineFile`.
 
 ## Valid example
 
@@ -165,63 +88,4 @@ export function routeRequest(
 }
 ```
 
-## Fix
-
-Extract cohesive branches into focused helper functions (each helper has its own
-complexity budget) or simplify redundant conditionals:
-
-```ts
-// src/branchy.ts
-function handleWrite(admin: boolean): string {
-  return admin ? "admin-write" : "user-write";
-}
-
-function handleRead(retry: boolean, cached: boolean): string {
-  return retry || cached ? "fallback" : "read";
-}
-
-export function routeRequest(
-  method: string,
-  auth: boolean,
-  admin: boolean,
-  retry: boolean,
-  cached: boolean,
-): string {
-  if (method === "POST" && auth) {
-    return handleWrite(admin);
-  }
-  return handleRead(retry, cached);
-}
-```
-
-## Suppression
-
-Use `// no-mistakes-disable-file complexity` at the top of a TS/JS or Rust file,
-`// no-mistakes-disable-line complexity` on the function declaration line, or
-`// no-mistakes-disable-next-line complexity` directly above it:
-
-```ts
-// no-mistakes-disable-next-line complexity
-export function legacyDispatch(a: boolean, b: boolean, c: boolean, d: boolean) {
-  return a && b && c && d;
-}
-```
-
-## Node API
-
-The configured `complexity` rule runs through asynchronous `check()` and
-`analyzeProject()` check reports. For direct per-function complexity metrics
-without configuring a rule, call asynchronous `complexity(options)` (`complexityJson`),
-which returns a `ComplexityReport` containing `filesAnalyzed`, `functions`
-(`FunctionComplexity[]`), and `unanalyzable` (`ComplexityUnanalyzableFile[]`).
-`filesAnalyzed` counts fully analyzed files. A partially analyzed Rust file can
-contribute completed function scores and one unanalyzable entry per opaque macro.
-Rule configuration types `ComplexityRuleOptions`, `ComplexityFolderThreshold`,
-`ComplexityBaselineEntry`, `ComplexityBaseline`, `ComplexityOptions`,
-`ComplexityReport`, `FunctionComplexity`, and `ComplexityUnanalyzableFile` are
-exported from `no-mistakes`.
-
-## Related rules
-
-- [`rust-max-lines-per-file`](rust-max-lines-per-file.md) — cap physical line counts of Rust source and test files.
-- [`csharp-max-lines-per-file`](csharp-max-lines-per-file.md) — cap physical line counts of C# source and test files.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/complexity.md).

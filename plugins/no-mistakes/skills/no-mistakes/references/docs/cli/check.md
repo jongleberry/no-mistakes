@@ -29,15 +29,15 @@ Use `github-actions-no-required-pr-path-filters` for workflows that supply requi
 Declare the workflow paths and keep path selection inside the workflow.
 See [the rule](../../rules/github-actions-no-required-pr-path-filters.md).
 
-Enable `complexity` to enforce per-function McCabe
+Enable [`complexity`](../../rules/complexity.md) to enforce per-function McCabe
 cyclomatic complexity caps across TS/JS (reusing the shared `oxc` parse) and
 Rust (`syn`), with per-folder `thresholds`, committed `baselineFile` and inline
 `exceptions` ratchets, and optional `countOptionalChaining`.
 
-Enable `coverage-patch` to enforce changed-line
+Enable [`coverage-patch`](../../rules/coverage-patch.md) to enforce changed-line
 coverage against merged LCOV.
 
-Enable `crap` to score functions using complexity and LCOV
+Enable [`crap`](../../rules/crap.md) to score functions using complexity and LCOV
 line coverage in project, file, or diff scope.
 
 Enable [`duplication`](../../rules/duplication.md) to find repeated JavaScript or TypeScript code.
@@ -298,7 +298,8 @@ For `declared-payload-compatibility`, `low` checks scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use the shared unanalyzable policy once per contract; malformed
 documents, bad pointers, and reference/configuration errors remain failures
-under every policy. For `require-storybook-stories`, `low` checks direct story and configured
+under every policy. See [the rule](../../rules/declared-payload-compatibility.md#effort).
+For `require-storybook-stories`, `low` checks direct story and configured
 colocated-test coverage while skipping render-chain and dynamic/mock boundary
 analysis. Uncertain coverage follows the shared unanalyzable policy. See
 [the rule](../../rules/require-storybook-stories.md#effort).
@@ -472,7 +473,7 @@ Swift and C# source rules scan executable code only. Comments and string
 literals, including raw and multiline forms, do not create findings; code in a
 string interpolation remains executable and is checked at its source line.
 
-The opt-in declared-payload-compatibility
+The opt-in [declared-payload-compatibility](../../rules/declared-payload-compatibility.md)
 rule compares explicit directional HTTP request/response and queue payload schema
 declarations. Incompatible and unproven declarations fail this check.
 
@@ -550,7 +551,7 @@ allowlists on `${{ secrets.* }}` references (across `env:`, `with:`, `run:`,
 `secrets:`, `if:`, and called local composite actions) and `secrets: inherit`.
 See [secret allowlist](../../rules/github-actions-secret-allowlist.md).
 
-The opt-in coverage-producer-assertion-owner rule checks configured coverage producers for reachable assertions. Uncertain dispatch follows `unanalyzable`. An unmodeled module call does not erase a reached owner.
+The opt-in [coverage-producer-assertion-owner](../../rules/coverage-producer-assertion-owner.md) rule checks configured coverage producers for reachable assertions. Uncertain dispatch follows `unanalyzable`. An unmodeled module call does not erase a reached owner.
 
 The opt-in forbidden-lint-suppressions
 check reports protected lint rule IDs disabled by real TS/JS comments in
@@ -611,7 +612,7 @@ scripts targeting Bash before 4.4 and
 `zsh-readonly-parameter` for zsh scripts.
 Both report shell source locations in `check` without invoking ShellCheck.
 
-Enable `csp-allowed-origins` to report
+Enable [`csp-allowed-origins`](../../rules/csp-allowed-origins.md) to report
 third-party browser origins (`<script>`, `<img>`, `<link>`, `<iframe>`, media,
 `fetch`, `WebSocket`, `EventSource`, including protocol-relative `//host` and
 IPv6 literals) not allowed by the intersected CSP directives in

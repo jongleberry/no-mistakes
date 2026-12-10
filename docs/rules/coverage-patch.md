@@ -11,17 +11,6 @@ Check that the changed, instrumented lines in each scoped file meet a minimum
 covered percentage. The rule merges LCOV shards first, so a line covered in
 any shard counts as covered once.
 
-```yaml
-rules:
-  - rule: coverage-patch
-    scope: repository
-    include: ['src/**/*.ts']
-    options:
-      base: origin/main
-      lcovFiles: ['coverage/**/lcov.info', '.tmp-lcov/*.info']
-      min: 90
-```
-
 Run `no-mistakes check --format json` from the repository root after collecting
 coverage for the same checkout. The merge base of `options.base` and `options.head`
 (defaulting to `HEAD`) defines the older tree. When `options.head` is omitted,
@@ -112,56 +101,4 @@ Use `check --format github` to turn each finding into a GitHub Actions
 annotation on its file and first uncovered line
 ([docs](../cli/check.md#github-annotations)).
 
-## Options
-
-The Git base, LCOV paths, and threshold have no defaults. The baseline and
-exceptions default to no allowances.
-
-- `base` is a Git revision available in the local checkout.
-- `head` is an optional Git revision whose tree is compared against the merge
-  base of `base` and `head`. When set, uncommitted worktree changes are
-  excluded from the changed-line diff while source-dependent checks (file
-  discovery, suppressions, V8 reconciliation, and missing-LCOV executable-line
-  parsing) still read from the checked-out worktree, so run against the
-  matching checkout; when omitted, `HEAD` selects the merge base and the
-  current worktree supplies added and modified lines.
-- `ignoreWhitespaceEol` is an optional boolean (default `false`) that excludes
-  changes consisting only of trailing whitespace at the end of a line, matching
-  `git diff --ignore-space-at-eol`. Leading indentation edits still count.
-- `lcovFiles` names one or more repository-relative trace files or glob
-  patterns (such as `coverage/**/lcov.info` or `.tmp-lcov/*.info`; `*` stays
-  within a single path segment and `**` matches across directories, including
-  hidden and gitignored paths). Existing exact file paths take precedence over
-  glob expansion, overlapping matches are deduplicated before merging, and
-  missing literal reports or globs matching zero or only empty files fail the
-  check. Malformed entries report as unanalyzable.
-- `min` is an integer percentage between 0 and 100 inclusive. It applies to
-  each scoped file. Use separate rule applications with different path filters
-  to set different thresholds for different folders.
-- `baselineFile` and `exceptions` use the shared
-  [baseline format](complexity.md). Each entry uses the symbol
-  `uncovered-lines` and a `max` number of uncovered changed lines for its file.
-  Tighten the cap as tests are added.
-- `stripPrefixes` is an optional list of path prefixes stripped from LCOV
-  `SF:` records before matching changed files. Entries match in order:
-  absolute prefixes strip before matching the repository root, and relative
-  subpaths (such as `candidate-clients` for CI jobs that check out the PR into a
-  subdirectory) strip after root or CI workspace stripping.
-
-Suppress a finding with `no-mistakes-disable-next-line coverage-patch`,
-`no-mistakes-disable-line coverage-patch`, or
-`no-mistakes-disable-file coverage-patch` in the source language's comment syntax.
-Suppression is per line. A line directive excuses only its own uncovered line: that line leaves
-`uncoveredLines`, the message, and the `min` percentage (it counts as neither
-covered nor uncovered; a directive on a covered line changes nothing). The file still fails while any other uncovered changed
-line remains, and the finding's `line` moves to the first line that is not
-excused. Suppressing every uncovered line passes the file.
-`no-mistakes-disable-file` excuses all of the file's lines.
-
-Node callers can use async `check()` or the check report from
-`analyzeProject()` with the same YAML and LCOV files. The package exports
-`CoveragePatchRuleOptions`.
-
-## Related rules
-
-[`crap`](crap.md) combines coverage with per-function complexity.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-patch.md).

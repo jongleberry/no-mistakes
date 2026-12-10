@@ -100,7 +100,7 @@ project-relative components alongside export-kind selections. Use a top-level
 `include` to restrict the entire Storybook application; see
 [`require-storybook-stories`](../rules/require-storybook-stories.md#options-and-defaults).
 
-[`complexity`](../rules/complexity.md#options) caps per-function McCabe
+[`complexity`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/complexity.md#options-and-defaults) caps per-function McCabe
 cyclomatic complexity for TS/JS (from the shared `oxc` parse) and Rust (`syn`).
 Configure `options.max` (default `15`), ordered per-folder `options.thresholds`
 (`paths` and `max`), optional `options.baselineFile` and inline
@@ -557,7 +557,7 @@ runtime adoption. The rule supports `effort: low` for scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use `options.unanalyzable`; document integrity and reference/configuration
 errors remain failures under every policy. See its
-[Effort section](../rules/declared-payload-compatibility.md#effort).
+[Effort section](../../plugins/no-mistakes/skills/no-mistakes/references/rules/declared-payload-compatibility.md#effort).
 
 For [`github-actions-job-permissions`](../rules/github-actions-job-permissions.md),
 `options.requireWorkflowPermissions` defaults to `false`. Enable it to

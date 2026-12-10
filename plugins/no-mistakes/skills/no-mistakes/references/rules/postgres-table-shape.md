@@ -148,10 +148,7 @@ Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
 The loader rejects unknown keys in `shapes` entries and their column and trigger
 requirements.
 
-The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
-`projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
-connection supplies facts only in categories that replay leaves unknown.
-See [schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements). `shapes` defaults to `[]`. Each shape `name`
+`shapes` defaults to `[]`. Each shape `name`
 is required and unique. `tablePattern` is a required regex. A required column
 has exactly one of `name` or `namePattern`. `references: []` is an error.
 `onDelete` is `cascade`, `restrict`, `set null`, `set default`, or `no action`.

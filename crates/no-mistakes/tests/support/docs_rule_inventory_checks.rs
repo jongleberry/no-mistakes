@@ -351,7 +351,7 @@ fn container_image_policy_is_documented() {
     assert_eq!(rule, "container-image-policy");
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let body = read(&root.join(format!("docs/rules/{rule}.md")));
+    let body = read(&crate::docs_rule_pages::reference_path(&root, rule));
     for phrase in [
         "allowedRegistries",
         "requireDigest",

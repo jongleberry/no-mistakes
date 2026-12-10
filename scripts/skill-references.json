@@ -152,26 +152,6 @@
     "kind": "pure"
   },
   {
-    "doc": "docs/rules/container-image-policy.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/dependabot-cooldown-policy.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/dependency-license-policy.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/docker-build-secrets.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/duplication.md",
-    "kind": "pure"
-  },
-  {
     "doc": "docs/rules/forbidden-dependencies.md",
     "kind": "pure"
   },

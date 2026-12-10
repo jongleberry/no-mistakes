@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/dependabot-cooldown-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `dependabot-cooldown-policy`
 
 ## Why and when
@@ -98,7 +96,14 @@ immediately above it. Use a leading
 `# no-mistakes-disable-file dependabot-cooldown-policy` for a file-wide
 exception. For an ecosystem-wide exception, configure `exemptEcosystems`.
 
+See check for CLI usage and the Node API
+for asynchronous checks.
 
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Related rules
 

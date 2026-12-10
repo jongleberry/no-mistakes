@@ -214,9 +214,9 @@ fn reviewed_commands_and_rule_options_stay_accurate() {
                 "`files`",
                 "`pattern`",
                 "`message`",
-                "[`forbidden-calls`](forbidden-calls.md)",
+                "`forbidden-calls`",
                 "`moduleExport`",
-                "[`markdown-child-links`](markdown-child-links.md)",
+                "`markdown-child-links`",
                 "`requireWholeFile`",
                 "`countCanonicalHtmlListItems`",
             ][..],
@@ -250,11 +250,11 @@ fn reviewed_commands_and_rule_options_stay_accurate() {
     ];
 
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let pages = crate::docs_rule_pages::RulePages::load(&root);
     for (file, options) in reviewed_rule_options {
-        let path = if file.starts_with("postgres-") {
-            root.join(format!(
-                "plugins/no-mistakes/skills/no-mistakes/references/rules/{file}"
-            ))
+        let rule_id = file.trim_end_matches(".md");
+        let path = if pages.is_split_rule(rule_id) {
+            crate::docs_rule_pages::reference_path(&root, rule_id)
         } else {
             root.join("docs/rules").join(file)
         };

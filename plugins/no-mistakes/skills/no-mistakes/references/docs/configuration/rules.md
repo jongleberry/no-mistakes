@@ -102,17 +102,17 @@ project-relative components alongside export-kind selections. Use a top-level
 `include` to restrict the entire Storybook application; see
 [`require-storybook-stories`](../../rules/require-storybook-stories.md#options-and-defaults).
 
-`complexity` caps per-function McCabe
+[`complexity`](../../rules/complexity.md#options-and-defaults) caps per-function McCabe
 cyclomatic complexity for TS/JS (from the shared `oxc` parse) and Rust (`syn`).
 Configure `options.max` (default `15`), ordered per-folder `options.thresholds`
 (`paths` and `max`), optional `options.baselineFile` and inline
 `options.exceptions` ratchets, and `options.countOptionalChaining` (default
 `false`).
 
-`coverage-patch` checks the instrumented changed
+[`coverage-patch`](../../rules/coverage-patch.md) checks the instrumented changed
 lines using a Git base, merged LCOV inputs, and a minimum percentage per file.
 
-`crap` combines complexity with the merged LCOV files in
+[`crap`](../../rules/crap.md) combines complexity with the merged LCOV files in
 `options.lcovFiles`. Its score ceilings use `max`, first-match `thresholds`,
 `baselineFile`, and `exceptions`. Choose project, file, or diff scope.
 
@@ -549,7 +549,7 @@ policy boundary that produced them.
 unresolved call reports `unknown call` even when no target matches. Set
 `unknownCalls: ignore` explicitly to keep the earlier unmatched-call behavior.
 
-`declared-payload-compatibility`
+[`declared-payload-compatibility`](../../rules/declared-payload-compatibility.md)
 accepts `options.contracts`, an opt-in list of named producer/consumer JSON
 Schema references. Paths are relative to the invocation root; optional RFC 6901
 pointers select each declaration. It checks supported declaration compatibility
@@ -557,7 +557,8 @@ and, at `max`, reports unsupported schemas as unproven, without inferring
 runtime adoption. The rule supports `effort: low` for scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use `options.unanalyzable`; document integrity and reference/configuration
-errors remain failures under every policy.
+errors remain failures under every policy. See its
+[Effort section](../../rules/declared-payload-compatibility.md#effort).
 
 For [`github-actions-job-permissions`](../../rules/github-actions-job-permissions.md),
 `options.requireWorkflowPermissions` defaults to `false`. Enable it to
@@ -859,7 +860,7 @@ See [transformed joins](../../rules/postgres-no-transformed-uuid-predicates.md).
 
 ### Coverage producer assertion ownership
 
-The opt-in `coverage-producer-assertion-owner` rule requires non-empty `producers` (exact `{file, symbol}` callables) and `assertions` (`{module, export}` bindings). Optional `ownership` entries tie an actual `via` dispatch to an explicit assertion-bearing owner. `maxDepth` defaults to 64 and `maxNodes` to 10000; both are positive, and truncation follows shared `unanalyzable` policy. No locations, assertion libraries, or process contracts are inferred from repository conventions. For a configured `assert`, `assert/strict`, `node:assert`, or `node:assert/strict` module, a default-import member call selects that export and a bare call selects `ok`. Those module strings are not aliases. A reached owner passes even when another call is unmodeled, dynamic, or hits a bound.
+The opt-in [`coverage-producer-assertion-owner`](../../rules/coverage-producer-assertion-owner.md) rule requires non-empty `producers` (exact `{file, symbol}` callables) and `assertions` (`{module, export}` bindings). Optional `ownership` entries tie an actual `via` dispatch to an explicit assertion-bearing owner. `maxDepth` defaults to 64 and `maxNodes` to 10000; both are positive, and truncation follows shared `unanalyzable` policy. No locations, assertion libraries, or process contracts are inferred from repository conventions. For a configured `assert`, `assert/strict`, `node:assert`, or `node:assert/strict` module, a default-import member call selects that export and a bare call selects `ok`. Those module strings are not aliases. A reached owner passes even when another call is unmodeled, dynamic, or hits a bound.
 
 The opt-in `forbidden-lint-suppressions`
 repository check requires explicit `options.files` globs and protects exact
@@ -955,7 +956,7 @@ rules:
 
 ### Content-Security-Policy allowed origins
 
-`csp-allowed-origins` is opt-in and verifies
+[`csp-allowed-origins`](../../rules/csp-allowed-origins.md) is opt-in and verifies
 third-party browser origins (including protocol-relative `//host` and IPv6
 literals) in JS/TS/JSX/TSX files against static CSP directives declared in the
 root-relative files listed in required `options.cspFiles` (first duplicate

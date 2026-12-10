@@ -593,7 +593,7 @@ with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use the same contract-level unanalyzable policy in `check()` and
 `analyzeProject()` check reports; invalid documents, pointers, or configuration
 remain failures. See
-[its Effort section](rules/declared-payload-compatibility.md#effort).
+[its Effort section](../plugins/no-mistakes/skills/no-mistakes/references/rules/declared-payload-compatibility.md#effort).
 
 `dependents({ relationships: ["http"] })` includes static language HTTP
 client literals for configured Python, Go, Rust, Rails, PHP, Java, Kotlin,

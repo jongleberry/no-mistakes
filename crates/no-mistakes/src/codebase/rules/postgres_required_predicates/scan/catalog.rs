@@ -1,8 +1,8 @@
 use super::super::{CompiledOptions, RULE_ID};
 use super::check::{self, exempt};
 use crate::codebase::postgres::{
-    catalog_finding, AllowList, CatalogObjectRef, PartitionKeyElement, RelationKind, SchemaCatalog,
-    SqlRelationPredicateFact,
+    catalog_finding, AllowList, CatalogObjectRef, PartitionKey, PartitionKeyElement,
+    PartitionStrategy, RelationKind, SchemaCatalog, SqlRelationPredicateFact,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
@@ -41,6 +41,9 @@ pub(in super::super) fn catalog_findings(
             ));
             continue;
         };
+        if default_only_range(key) {
+            continue;
+        }
         let expression: Vec<_> = key
             .elements
             .iter()
@@ -99,7 +102,11 @@ pub(super) fn partition_columns<'a>(
     if table.relation_kind != RelationKind::PartitionedTable {
         return Vec::new();
     }
-    let Some(key) = &table.partition_key else {
+    let Some(key) = table
+        .partition_key
+        .as_ref()
+        .filter(|key| !default_only_range(key))
+    else {
         return Vec::new();
     };
     key.elements.iter().filter_map(column_element)
@@ -117,6 +124,10 @@ pub(super) fn partition_columns<'a>(
             ))
         })
         .collect()
+}
+
+pub(super) fn default_only_range(key: &PartitionKey) -> bool {
+    key.strategy == PartitionStrategy::Range && key.default_only == Some(true)
 }
 
 pub(super) fn column_element(element: &PartitionKeyElement) -> Option<&str> {

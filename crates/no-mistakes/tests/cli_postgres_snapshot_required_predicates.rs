@@ -25,7 +25,11 @@ fn postgres_required_predicates_check_json_snapshot() {
         case("dynamic_unrecoverable", "fail-dynamic", "dynamic-query.yml"),
         case("dynamic_ignored", "fail-dynamic", "dynamic-ignore.yml"),
         case("unparseable_sql", "fail", "unparseable.yml"),
-        case("procedural_read_fails_closed", "procedural-read", "procedural-read.yml"),
+        case(
+            "procedural_read_fails_closed",
+            "procedural-read",
+            "procedural-read.yml",
+        ),
         case(
             "unprojected_procedural_sql",
             "procedural-uncertainty",
@@ -399,6 +403,24 @@ fn postgres_required_predicates_view_aliases_check_json_snapshot() {
             "columns-view-aliases.yml",
         )],
     );
+}
+
+#[test]
+fn postgres_required_predicates_default_only_partition_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "default-only-partition");
+    let cases =
+        ["replay", "catalog"].map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_required_predicates_default_only_partition",
+        &cases,
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    for mode in ["replay", "catalog"] {
+        let rules = reports[mode]["report"]["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 1, "{mode}: {rules:?}");
+        assert_eq!(rules[0]["target"], "ranged_events");
+    }
 }
 
 #[test]

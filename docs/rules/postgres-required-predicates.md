@@ -55,6 +55,11 @@ column declared as `"tenant.id"`, change the YAML list entry from
 partitioned table. Every column of the partition key must be constrained;
 a column keeps that role with a `COLLATE` or operator class, as in
 `name COLLATE "C" text_pattern_ops`.
+The rule skips the partition-key requirement for range-partitioned tables
+whose only partition is known to be `DEFAULT`. A partition-key predicate
+cannot prune any of that table's partitions. Migration replay derives this
+from declared partitions, and a saved catalog supplies it as
+`physicalPartition.defaultOnly`. Explicit `relations` requirements still apply.
 Expression partition keys are not guessed from queries: the rule reports one
 catalog finding for that table, while column elements in a mixed key still require predicates. Missing partition keys produce a catalog finding. Tables in `partitionKeyExemptions` are
 skipped. An exemption for a table that is not a partitioned catalog table is

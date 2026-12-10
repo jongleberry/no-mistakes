@@ -35,6 +35,7 @@ pub(super) fn scan_scopes(
     sources: &SourceStore,
     audit_hygiene: bool,
 ) -> (Vec<PreparedComment>, Vec<RuleFinding>) {
+    sources.prepare_duplicate_body_suppressions(scopes.keys());
     let per_file: Vec<_> = scopes
         .par_iter()
         .map(|(path, scope)| {
@@ -63,7 +64,8 @@ pub(super) fn scan_scopes(
                 }
             };
             let file = relative_slash_path(root, path);
-            let comments = audit_directives_for_path(&source, path)
+            let javascript = sources.duplicate_body_directive_source(path);
+            let comments = audit_directives_for_path(&source, path, javascript.as_deref())
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
                     let omitted_integration = exclusions.omits_integration

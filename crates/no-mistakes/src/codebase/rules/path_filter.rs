@@ -103,6 +103,11 @@ impl RulePathFilter {
         let projects = rule.projects.iter().filter_map(|name| {
             let project = config.projects.get(name)?;
             let project_root = super::target_project_root(&root, project, inferred_roots)?;
+            let project_root = if rule.rule == super::test_no_duplicate_bodies::RULE_ID {
+                normalize_path(&project_root)
+            } else {
+                project_root
+            };
             Some(ProjectScope {
                 name,
                 root: project_root,

@@ -11,3 +11,16 @@ describe.concurrent("unsupported suite", () => {
 
 test.skip("supported skip", () => verifyDeclared());
 test.only("supported only", () => verifyDeclared());
+
+test.describe("supported test.describe", () => {
+  test("basic nested case", () => verifyNested());
+});
+test.describe.only("supported test.describe.only", () => {
+  test("only nested case", () => verifyNested());
+});
+test.describe.skip("supported test.describe.skip", () => {
+  test("skip nested case", () => verifyNested());
+});
+test.only.describe("unsupported opposite order", () => {
+  test("unsupported nested case", () => verifyNested());
+});

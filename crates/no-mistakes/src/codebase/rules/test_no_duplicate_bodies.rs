@@ -13,6 +13,7 @@ use std::{
 
 mod extract;
 mod groups;
+pub(crate) mod project_paths;
 mod registrations;
 pub(crate) use extract::{collect, TestBody};
 
@@ -60,19 +61,23 @@ pub fn check_with_files(
 ) -> Result<Vec<RuleFinding>> {
     let sources = super::source_store_for_files(files);
     let test_body_paths = required_files(root, config, files, &sources)?;
-    let facts =
-        crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
-            root,
-            test_body_paths.iter().cloned().collect(),
-            Vec::new(),
-            CheckFactPlan {
-                test_body_paths,
-                ..Default::default()
-            },
-            None,
-            Arc::clone(&sources),
-        );
-    check_prepared(root, config, files, Some(&facts), &sources, None, false)
+    crate::ast::with_request_parse_cache(|| {
+        crate::ast::with_token_paths(Arc::clone(&test_body_paths), || {
+            sources.prepare_duplicate_body_suppressions(test_body_paths.iter());
+            let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+                root,
+                test_body_paths.iter().cloned().collect(),
+                Vec::new(),
+                CheckFactPlan {
+                    test_body_paths,
+                    ..Default::default()
+                },
+                None,
+                Arc::clone(&sources),
+            );
+            check_prepared(root, config, files, Some(&facts), &sources, None, false)
+        })
+    })
 }
 
 pub(super) fn check_prepared(
@@ -84,6 +89,7 @@ pub(super) fn check_prepared(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
+    let project_paths = project_paths::ProjectPaths::new(root, config);
     super::run_rule_applications(config, RULE_ID, |rule| {
         let files = selected(root, config, rule, files, sources)?;
         let mut members = Vec::new();
@@ -118,9 +124,13 @@ pub(super) fn check_prepared(
                 }
                 continue;
             };
+            let location = project_paths
+                .external(Path::new(&file))
+                .map(|path| Arc::<str>::from(path.display()));
             let file: Arc<str> = file.into();
             members.extend(bodies.iter().map(|body| groups::Member {
                 file: Arc::clone(&file),
+                location: location.clone(),
                 body,
                 suppressed: disabled(body.line.try_into().ok()),
             }));

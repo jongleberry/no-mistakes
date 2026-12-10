@@ -10,6 +10,7 @@ use std::{
 
 pub(super) struct Member<'a> {
     pub(super) file: Arc<str>,
+    pub(super) location: Option<Arc<str>>,
     pub(super) body: &'a TestBody,
     pub(super) suppressed: bool,
 }
@@ -169,7 +170,8 @@ impl Report<'_> {
         let locations = group
             .iter()
             .map(|member| {
-                let location = format!("{}:{}", member.file, member.body.line);
+                let file = member.location.as_deref().unwrap_or(&member.file);
+                let location = format!("{file}:{}", member.body.line);
                 match &member.body.title {
                     Some(title) => format!("{title:?} at {location}"),
                     None => location,

@@ -119,3 +119,50 @@ fn duplicate_test_bodies_compare_configured_sibling_projects() {
         );
     }
 }
+
+#[test]
+fn duplicate_test_bodies_audit_jsx_comments_without_reparsing() {
+    use no_mistakes_invocation::RepoPath;
+
+    let fixture = no_mistakes::test_support::rule_fixture_root("test-no-duplicate-bodies");
+    let saved = RepoPath::resolve_os_path(fixture.parent().unwrap(), "review/comments");
+    let materialized = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let root = materialized.path();
+    let jsx = RepoPath::resolve_os_path(root, "component.test.tsx");
+
+    no_mistakes::ast::begin_parse_count(root);
+    let direct = crate::check_json_impl(crate::options::test_json_arg(serde_json::json!({
+        "root": root, "includeSuppressed": true
+    })))
+    .unwrap();
+    let direct_counts = no_mistakes::ast::finish_parse_count(root);
+
+    no_mistakes::ast::begin_parse_count(root);
+    let aggregate =
+        crate::analyze_project_json_impl(crate::options::test_json_arg(serde_json::json!({
+            "root": root,
+            "reports": [
+                { "type": "dependencies", "files": ["component.test.tsx"], "relationships": ["import"] },
+                { "type": "check", "includeSuppressed": true }
+            ]
+        })))
+        .unwrap();
+    let aggregate_counts = no_mistakes::ast::finish_parse_count(root);
+
+    let direct: serde_json::Value = serde_json::from_str(&direct).unwrap();
+    let aggregate: serde_json::Value = serde_json::from_str(&aggregate).unwrap();
+    let report = &aggregate["reports"][1]["result"];
+    for report in [&direct, report] {
+        assert_eq!(report["rules"].as_array().unwrap().len(), 2, "{report}");
+        let suppressed = report["suppressed"].as_array().unwrap();
+        assert!(
+            suppressed
+                .iter()
+                .any(|entry| entry["file"] == "component.test.tsx" && entry["line"] == 5),
+            "{report}"
+        );
+    }
+    for counts in [direct_counts, aggregate_counts] {
+        assert_eq!(counts.get(&jsx), Some(&1), "{counts:?}");
+    }
+}

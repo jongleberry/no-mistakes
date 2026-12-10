@@ -1,6 +1,5 @@
 use super::{disable_directives, NamedDisableDirective};
 use crate::codebase::rules::test_no_duplicate_bodies;
-use std::borrow::Cow;
 use std::path::Path;
 
 #[path = "rust_docs.rs"]
@@ -10,6 +9,7 @@ mod rust_docs;
 pub(crate) fn audit_directives_for_path(
     source: &str,
     path: &Path,
+    javascript: Option<&str>,
 ) -> Vec<(NamedDisableDirective, bool)> {
     if !source.contains("no-mistakes-disable-") {
         return Vec::new();
@@ -32,12 +32,10 @@ pub(crate) fn audit_directives_for_path(
         return found;
     }
     let mut directives = disable_directives(source, true);
-    if let Some(Cow::Owned(javascript)) = no_mistakes_ts_facts::extract::is_indexable(path)
-        .then(|| crate::text::normalize_js_line_breaks(source))
-    {
+    if let Some(javascript) = javascript {
         directives.retain(|item| item.rule != test_no_duplicate_bodies::RULE_ID);
         directives.extend(
-            disable_directives(&javascript, true)
+            disable_directives(javascript, true)
                 .into_iter()
                 .filter(|item| item.rule == test_no_duplicate_bodies::RULE_ID),
         );

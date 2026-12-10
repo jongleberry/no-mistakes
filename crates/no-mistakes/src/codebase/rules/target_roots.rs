@@ -25,6 +25,11 @@ pub(crate) fn target_roots_with_inferred(
             continue;
         };
         if let Some(project_root) = target_project_root(root, project, inferred_roots) {
+            let project_root = if rule.rule == super::test_no_duplicate_bodies::RULE_ID {
+                crate::codebase::ts_resolver::normalize_path(&project_root)
+            } else {
+                project_root
+            };
             roots.push(project_root);
         }
     }
@@ -76,8 +81,7 @@ pub(crate) fn target_project_root(
     inferred_roots: &mut crate::codebase::config::InferredRoots,
 ) -> Option<PathBuf> {
     if let Some(project_root) = project.root.as_deref() {
-        let path = crate::config::resolve(root, Path::new(project_root));
-        return Some(crate::codebase::ts_resolver::normalize_path(&path));
+        return Some(crate::config::resolve(root, Path::new(project_root)));
     }
     match project.type_ {
         Some(crate::config::v2::schema::ProjectType::Nextjs) => inferred_roots.nextjs_root(root),

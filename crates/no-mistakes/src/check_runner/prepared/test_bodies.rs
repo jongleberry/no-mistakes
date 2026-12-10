@@ -21,10 +21,11 @@ pub fn prepare_test_body_paths(
         crate::check_tasks::unique_exports_configured(config),
         snapshot,
     );
-    test_no_duplicate_bodies::required_files(
-        root,
-        config,
-        &views.filesystem,
-        &snapshot.source_store_for(root),
-    )
+    let sources = snapshot.source_store_for(root);
+    let paths =
+        test_no_duplicate_bodies::required_files(root, config, &views.filesystem, &sources)?;
+    no_mistakes::ast::with_token_paths(Arc::clone(&paths), || {
+        sources.prepare_duplicate_body_suppressions(paths.iter());
+    });
+    Ok(paths)
 }

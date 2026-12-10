@@ -47,15 +47,20 @@ pub(super) fn registration<'a>(
         _ => return None,
     };
     let args = call.arguments.as_slice();
-    let supported_curry =
-        !curried || binding.factory.is_some_and(|modifier| runner.supports_factory(modifier));
+    let supported_curry = !curried
+        || binding
+            .factory
+            .is_some_and(|modifier| runner.supports_factory(modifier));
     if supported_curry && (runner != Runner::Node || binding.node_supported) {
         if let Some(callback) = registered_callback(runner, &kind, args) {
             return Some((kind, callback));
         }
     }
     if kind == Registration::Suite {
-        return args.iter().find_map(inline_callback).map(|callback| (Registration::RejectedSuite, callback));
+        return args
+            .iter()
+            .find_map(inline_callback)
+            .map(|callback| (Registration::RejectedSuite, callback));
     }
     None
 }
@@ -66,7 +71,10 @@ fn registered_callback<'a>(
     args: &'a [Argument<'a>],
 ) -> Option<&'a Expression<'a>> {
     match args {
-        [callback] if runner == Runner::Node || (runner == Runner::Playwright && *kind == Registration::Suite) => {
+        [callback]
+            if runner == Runner::Node
+                || (runner == Runner::Playwright && *kind == Registration::Suite) =>
+        {
             inline_callback(callback)
         }
         [_, callback] => inline_callback(callback),
@@ -86,7 +94,13 @@ fn callback_with_timeout<'a>(
     callback: &'a Expression<'a>,
     timeout: &'a Argument<'a>,
 ) -> Option<&'a Expression<'a>> {
-    if matches!(timeout.as_expression()?.get_inner_expression(), Expression::ObjectExpression(_) | Expression::ArrayExpression(_) | Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)) {
+    if matches!(
+        timeout.as_expression()?.get_inner_expression(),
+        Expression::ObjectExpression(_)
+            | Expression::ArrayExpression(_)
+            | Expression::ArrowFunctionExpression(_)
+            | Expression::FunctionExpression(_)
+    ) {
         return None;
     }
     Some(callback)
@@ -119,7 +133,8 @@ fn registration_binding<'a>(
     while let Expression::StaticMemberExpression(member) = callee {
         members += 1;
         let name = member.property.name.as_str();
-        node_supported &= matches!(name, "only" | "skip");
+        // A Node suite modifier follows describe: test.describe.only.
+        node_supported &= !describe && matches!(name, "only" | "skip" | "describe");
         match name {
             "only" | "skip" | "concurrent" | "serial" | "parallel" => {}
             modifier @ ("skipIf" | "runIf" | "each" | "for") if curried => factory = Some(modifier),
@@ -135,7 +150,7 @@ fn registration_binding<'a>(
         identifier,
         describe,
         factory,
-        node_supported: node_supported && members <= 1,
+        node_supported: node_supported && members <= 1 + usize::from(describe),
     })
 }
 
@@ -169,7 +184,9 @@ fn binding_name<'a>(
         AstKind::ImportSpecifier(specifier) if !specifier.import_kind.is_type() => {
             Some((module_export_name(&specifier.imported), runner))
         }
-        AstKind::ImportDefaultSpecifier(_) if runner == Runner::Node => Some(("test".into(), runner)),
+        AstKind::ImportDefaultSpecifier(_) if runner == Runner::Node => {
+            Some(("test".into(), runner))
+        }
         _ => None,
     }
 }

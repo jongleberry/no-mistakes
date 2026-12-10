@@ -1,0 +1,10 @@
+version: 2
+projects:
+  external:
+    root: ../external
+rules:
+  - rule: test-no-duplicate-bodies
+    projects: [external]
+    severity: advisory
+    include: ["tests/first.test.js"]
+baselineRatchet: baseline.json

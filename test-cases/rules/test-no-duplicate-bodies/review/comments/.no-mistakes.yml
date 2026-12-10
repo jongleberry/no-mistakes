@@ -2,4 +2,4 @@ reportUnusedDisableDirectives: report
 rules:
   - rule: test-no-duplicate-bodies
     scope: repository
-    include: ["*.test.js"]
+    include: ["*.test.js", "*.test.tsx"]

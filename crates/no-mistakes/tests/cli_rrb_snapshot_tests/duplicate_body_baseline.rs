@@ -1,0 +1,45 @@
+use std::{path::Path, process::Command};
+
+#[test]
+fn test_no_duplicate_bodies_ratchets_configured_sibling_advisories() {
+    let (_, fixture, _) = super::c(
+        "sibling advisory",
+        "test-no-duplicate-bodies/review/sibling/request",
+        "advisory.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(fixture.parent().unwrap());
+    let root = saved.path().join("request");
+    let config = root.join("advisory.yml");
+    let kind = "advisory:test-no-duplicate-bodies";
+    let written = check(&root, &config, &["--write-baseline"], 0);
+    assert_eq!(written["baselineRatchet"]["counts"][kind]["baselined"], 1);
+    let baseline = std::fs::read_to_string(root.join("baseline.json")).unwrap();
+    assert!(!baseline.contains(root.parent().unwrap().to_str().unwrap()));
+    assert!(baseline.contains("@project/"), "{baseline}");
+
+    let checked = check(&root, &config, &[], 0);
+    assert_eq!(checked["baselineRatchet"]["counts"][kind]["baselined"], 1);
+    assert_eq!(checked["baselineRatchet"]["counts"][kind]["stale"], 0);
+
+    let narrowed = root.join("advisory-first.yml");
+    let stale = check(&root, &narrowed, &[], 1);
+    assert_eq!(stale["baselineRatchet"]["counts"][kind]["stale"], 1);
+    check(&root, &narrowed, &["--write-baseline"], 0);
+    let baseline: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(root.join("baseline.json")).unwrap())
+            .unwrap();
+    assert_eq!(baseline["entries"], serde_json::json!([]));
+}
+
+fn check(root: &Path, config: &Path, extra: &[&str], expected_code: i32) -> serde_json::Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--format", "json", "--root"])
+        .arg(root)
+        .arg("--config")
+        .arg(config)
+        .args(extra)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(expected_code), "{output:?}");
+    serde_json::from_slice(&output.stdout).unwrap()
+}

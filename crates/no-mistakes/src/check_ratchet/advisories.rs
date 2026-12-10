@@ -1,6 +1,6 @@
 use super::{fingerprint, BaselineSite};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::{RuleFinding, SuppressedFinding};
+use crate::codebase::rules::{test_no_duplicate_bodies, RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::{resolve, v2::NoMistakesConfig};
 use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
@@ -8,11 +8,13 @@ use std::{
     collections::{BTreeMap, VecDeque},
     path::Path,
 };
+mod detail;
 mod merged;
 mod native;
 pub(super) mod offsets;
 mod owners;
 pub(super) mod source;
+pub(super) use detail::{detail, without_helper_lines};
 use source::{line_at, without_line_directive};
 type FindingKey = (String, String, usize, String);
 #[derive(Default)]
@@ -75,15 +77,18 @@ pub fn sites(
     sql: &mut SqlFingerprints,
 ) -> Vec<BaselineSite> {
     let mut files = BTreeMap::new();
+    let projects = test_no_duplicate_bodies::project_paths::ProjectPaths::new(root, config);
     let mut sites: Vec<_> = advisories
         .iter()
         .map(|finding| {
             let file = relative_slash_path(root, Path::new(&finding.file));
             let location = (finding.file.as_str(), finding.line, finding.rule.as_str());
-            let (source, span) = line_at(&mut files, sources, root, location);
+            let project = projects.advisory(&finding.rule, &finding.file);
+            let source_root = project.as_ref().map_or(root, |project| project.root());
+            let (source, span) = line_at(&mut files, sources, source_root, location);
             let mut site = site(
                 &finding.rule,
-                file,
+                project.map_or(file, |project| project.key()),
                 Some(finding.line),
                 source,
                 &finding.message,
@@ -107,18 +112,20 @@ pub fn sites(
     }) {
         let line = finding.line.map(|line| line.max(1));
         let file = relative_slash_path(root, Path::new(&finding.file));
+        let project = projects.advisory(&finding.rule, &finding.file);
+        let source_root = project.as_ref().map_or(root, |project| project.root());
         let source_path = resolve(root, Path::new(&finding.source_file));
         let track_quotes =
             !no_mistakes_rule_kernel::suppression::markdown_prose(&finding.source_file);
         let reason = sources
-            .guarded_regular_path(root, &source_path)
+            .guarded_regular_path(source_root, &source_path)
             .and_then(|path| sources.suppressions_for_path(&path))
             .and_then(|index| {
                 index.directive_reason(&finding.rule, &finding.directive, track_quotes)
             });
         let (source, sql_digest) = if let Some(line) = line {
             let location = (finding.file.as_str(), line, finding.rule.as_str());
-            let (mut source, span) = line_at(&mut files, sources, root, location);
+            let (mut source, span) = line_at(&mut files, sources, source_root, location);
             if finding.directive.kind == SuppressionDirectiveKind::Line
                 && finding.directive.line == line
                 && finding.source_file == finding.file
@@ -138,7 +145,7 @@ pub fn sites(
         };
         sites.push(site(
             &finding.rule,
-            file,
+            project.map_or(file, |project| project.key()),
             line,
             source,
             &finding.reason,
@@ -173,28 +180,4 @@ fn site(
         exemption,
         message: Some(message.to_owned()),
     }
-}
-pub(super) fn detail<'a>(file: &str, line: Option<usize>, message: &'a str) -> &'a str {
-    let location = match line {
-        Some(line) => format!("{file}:{line}: "),
-        None => format!("{file}: "),
-    };
-    message.strip_prefix(&location).unwrap_or(message)
-}
-pub(super) fn without_helper_lines(detail: &str) -> std::borrow::Cow<'_, str> {
-    const PREFIX: &str = "; helper lines [";
-    let Some(start) = detail.find(PREFIX) else {
-        return std::borrow::Cow::Borrowed(detail);
-    };
-    let rest = &detail[start + PREFIX.len()..];
-    let Some(end) = rest.find(']') else {
-        return std::borrow::Cow::Borrowed(detail);
-    };
-    if !rest[..end]
-        .bytes()
-        .all(|b| b.is_ascii_digit() || matches!(b, b',' | b' '))
-    {
-        return std::borrow::Cow::Borrowed(detail);
-    }
-    std::borrow::Cow::Owned(format!("{}{}", &detail[..start], &rest[end + 1..]))
 }

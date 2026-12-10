@@ -184,3 +184,13 @@ fn postgres_replay_keeps_index_collisions_and_chained_view_destinations_uncertai
         .as_ref()
         .is_some_and(|(schema, name)| schema == "public" && name == "chained_events")));
 }
+
+#[test]
+fn postgres_replay_considers_all_view_move_sources_and_keeps_occupied_destinations() {
+    let state = replay_review_fixture("review-dependent-fallbacks.sql");
+    let occupied = state.relation("public", "blocked_summary").unwrap();
+    assert!(occupied.coverage.all_proven());
+    let fallback = state.relation("public", "fallback_index_target").unwrap();
+    assert!(fallback.indexes.is_empty());
+    assert!(!fallback.coverage.indexes.is_proven());
+}

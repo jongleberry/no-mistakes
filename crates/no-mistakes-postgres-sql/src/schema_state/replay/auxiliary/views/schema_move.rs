@@ -20,17 +20,22 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
     else {
         unreachable!("only view schema moves are routed here");
     };
-    let key = resolve::relation_key(state, name)
-        .filter(|key| state.relations[key].kind == view_kind(*materialized));
-    let Some(key) = key else {
-        let candidates = super::super::super::possible_tables::bindings(state, name);
-        if let Some(source) = candidates
-            .iter()
-            .find(|key| state.possible_tables.contains_key(*key))
-        {
-            let destination = (schema.clone(), name.name.clone());
-            record_destination(state, source, destination, *materialized, at);
-        } else if !if_exists {
+    let destination = (schema.clone(), name.name.clone());
+    if super::super::super::guards::proven_occupied_name(state, &destination.0, &destination.1) {
+        return;
+    }
+    let kind = view_kind(*materialized);
+    let candidates: Vec<_> = super::super::super::possible_tables::bindings(state, name)
+        .into_iter()
+        .filter(|key| {
+            state.relations.get(key).map_or_else(
+                || state.possible_tables.contains_key(key),
+                |relation| relation.kind == kind,
+            )
+        })
+        .collect();
+    if candidates.is_empty() {
+        if !if_exists {
             resolve::poison_all_defined(
                 state,
                 &event.affected_categories(),
@@ -39,23 +44,34 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
             );
         }
         return;
-    };
-    let new_key = (schema.clone(), key.1.clone());
-    if *conditional {
-        record_destination(state, &key, new_key, *materialized, at);
-        invalidate_targets(state, vec![key], at);
-        resolve::apply_opaque(
-            state,
-            Some(name),
-            &event.affected_categories(),
-            "conditional ALTER VIEW statement may execute",
-            at,
-        );
-    } else if !state.relations.contains_key(&new_key) {
-        if let Some(mut relation) = state.relations.remove(&key) {
+    }
+    if let [source] = candidates.as_slice() {
+        if !conditional
+            && state.relations.contains_key(source)
+            && !state.relations.contains_key(&destination)
+        {
+            let mut relation = state.relations.remove(source).expect("resolved view");
             relation.schema.clone_from(schema);
-            state.relations.insert(new_key.clone(), relation);
-            super::columns::rename_relation_dependency(state, &key, &new_key, at);
+            state.relations.insert(destination.clone(), relation);
+            super::columns::rename_relation_dependency(state, source, &destination, at);
+            return;
+        }
+    }
+    for source in candidates {
+        if source != destination {
+            let target = SqlQualifiedName {
+                schema: Some(source.0.clone()),
+                name: source.1.clone(),
+            };
+            record_destination(state, &source, destination.clone(), *materialized, at);
+            invalidate_targets(state, vec![source], at);
+            resolve::apply_scoped_opaque(
+                state,
+                &target,
+                &event.affected_categories(),
+                "conditional ALTER VIEW statement may execute",
+                at,
+            );
         }
     }
 }

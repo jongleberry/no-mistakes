@@ -100,3 +100,28 @@ DO $$ BEGIN
 END $$;
 ALTER VIEW IF EXISTS front.chained_events SET SCHEMA public;
 CREATE TABLE IF NOT EXISTS public.chained_events (id integer PRIMARY KEY);
+
+CREATE TABLE public.blocked_summary (id integer);
+CREATE VIEW archive.blocked_summary AS SELECT 1 AS id;
+DO $$ BEGIN
+  IF to_regclass('public.blocked_summary') IS NULL THEN
+    EXECUTE 'ALTER VIEW archive.blocked_summary SET SCHEMA public';
+  END IF;
+END $$;
+
+CREATE SCHEMA backup;
+CREATE SCHEMA extra;
+CREATE MATERIALIZED VIEW archive.multi_summary AS SELECT 1 AS id;
+CREATE MATERIALIZED VIEW extra.multi_summary AS SELECT 1 AS id;
+CREATE INDEX fallback_idx ON extra.multi_summary (id);
+CREATE TABLE public.fallback_index_target (id integer);
+DO $$ BEGIN
+  IF current_setting('application_name') = 'move_front' THEN
+    EXECUTE 'ALTER MATERIALIZED VIEW archive.multi_summary SET SCHEMA front';
+  ELSE
+    EXECUTE 'ALTER MATERIALIZED VIEW extra.multi_summary SET SCHEMA backup';
+  END IF;
+END $$;
+SET search_path TO front, backup, public;
+ALTER MATERIALIZED VIEW multi_summary SET SCHEMA public;
+CREATE UNIQUE INDEX IF NOT EXISTS fallback_idx ON public.fallback_index_target (id);

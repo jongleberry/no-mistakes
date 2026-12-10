@@ -1077,5 +1077,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "suppressed": [],
       "warnings": []
     }
+  },
+  "project_scoped_missing_test_dirs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `in-scope` has a missing test directory `scoped/missing`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "scoped_missing_test_dirs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `in-scope` has a missing test directory `scoped/missing`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
   }
 }

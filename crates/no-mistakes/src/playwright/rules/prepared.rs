@@ -69,10 +69,6 @@ pub(super) fn prepare_with_settings(
     options: PreparationOptions,
     settings_for_project: &mut SettingsForProject<'_>,
 ) -> Result<Option<PreparedPlaywrightRules>> {
-    let PreparationOptions {
-        tsconfig_catalog,
-        partial,
-    } = options;
     let root_paths = snapshot.paths_for(root);
     let apps = crate::config::v2::frontend_apps(root, config, &root_paths)?;
     let selections = rule_selections(config, &apps)?;
@@ -95,7 +91,7 @@ pub(super) fn prepare_with_settings(
             Ok(settings) => {
                 prepared_settings.push((selection, partial::normalize_settings(root, settings)))
             }
-            Err(error) if partial => {
+            Err(error) if options.partial => {
                 let failed = partial::selection_failures(&selection, None, &error);
                 failures.extend(failed.clone());
                 prepared_selections.push(PreparedRuleSelection {
@@ -113,7 +109,7 @@ pub(super) fn prepare_with_settings(
     config_paths.sort();
     config_paths.dedup();
     let (loaded_configs, config_failures) =
-        partial::load_configs(root, &config_paths, &snapshot, partial)?;
+        partial::load_configs(root, &config_paths, &snapshot, options.partial)?;
     let mut warnings = Vec::new();
     let mut fact_plan = PlaywrightFactPlan::default();
     fact_plan.skip_dynamic_recovery = super::effort::skip_dynamic_recovery(config, false)?;
@@ -144,11 +140,14 @@ pub(super) fn prepare_with_settings(
             snapshot.as_ref(),
             &mut fact_plan,
             &selection,
-            &mut failures,
+            add_settings::FlowDirectoryScope {
+                filters: flow_scopes.get(&settings.project).map(Vec::as_slice),
+                failures: &mut failures,
+            },
         );
         let (test_files, project_warnings) = match test_files {
             Ok(value) => value,
-            Err(error) if partial => {
+            Err(error) if options.partial => {
                 let failed = partial::selection_failures(&selection, None, &error);
                 failures.extend(failed.clone());
                 prepared_selections.push(PreparedRuleSelection {
@@ -174,7 +173,7 @@ pub(super) fn prepare_with_settings(
     warnings.dedup();
     fact_plan.set_matcher_warnings(warnings.clone());
     fact_plan.set_test_files_by_project(test_files_by_project.into_iter().collect());
-    if let Some(tsconfig_catalog) = tsconfig_catalog {
+    if let Some(tsconfig_catalog) = options.tsconfig_catalog {
         fact_plan.configure_module_resolution_with_catalog(
             tsconfig_catalog,
             workspace,

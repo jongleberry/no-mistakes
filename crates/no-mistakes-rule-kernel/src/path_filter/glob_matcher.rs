@@ -1,13 +1,23 @@
 use anyhow::Result;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
 pub struct GlobMatcher {
     globset: Option<GlobSet>,
+    directories: Option<Box<DirectoryPatterns>>,
 }
 
 impl GlobMatcher {
     pub fn new(patterns: &[String], context: &str) -> Result<Self> {
+        Self::new_with_directories(patterns, context, false)
+    }
+
+    pub(super) fn new_with_directories(
+        patterns: &[String],
+        context: &str,
+        track_directories: bool,
+    ) -> Result<Self> {
         let mut builder = GlobSetBuilder::new();
         let mut count = 0usize;
         for pattern in patterns {
@@ -38,7 +48,11 @@ impl GlobMatcher {
             };
             Some(globset)
         };
-        Ok(Self { globset })
+        let directories = track_directories.then(|| Box::new(DirectoryPatterns::new(patterns)));
+        Ok(Self {
+            globset,
+            directories,
+        })
     }
 
     pub fn is_empty(&self) -> bool {
@@ -49,5 +63,64 @@ impl GlobMatcher {
         self.globset
             .as_ref()
             .is_some_and(|globset| globset.is_match(rel))
+    }
+}
+
+#[derive(Debug, Default)]
+struct DirectoryPatterns {
+    prefixes: Vec<PathBuf>,
+    subtrees: Vec<PathBuf>,
+}
+
+impl DirectoryPatterns {
+    fn new(patterns: &[String]) -> Self {
+        let mut result = Self::default();
+        for pattern in patterns {
+            let pattern = pattern.trim_start_matches("./");
+            if let Some((literal, _)) = split_at_metacharacter(pattern) {
+                let parent = literal.rsplit_once('/').map_or("", |(parent, _)| parent);
+                result.prefixes.push(PathBuf::from(parent));
+            } else {
+                result.prefixes.push(PathBuf::from(pattern));
+            }
+            if pattern == "**" {
+                result.subtrees.push(PathBuf::new());
+            } else if let Some(root) = pattern.strip_suffix("/**") {
+                if split_at_metacharacter(root).is_none()
+                    && root.split('/').all(|part| !matches!(part, "" | "." | ".."))
+                {
+                    result.subtrees.push(PathBuf::from(root));
+                }
+            }
+        }
+        result
+    }
+}
+
+// A glob can cross separators. Only whole literal path components before the first
+// metacharacter prove that a directory cannot contain a match.
+fn split_at_metacharacter(pattern: &str) -> Option<(&str, &str)> {
+    pattern
+        .find(['*', '?', '[', '{', '\\'])
+        .map(|index| pattern.split_at(index))
+}
+
+impl GlobMatcher {
+    pub(super) fn may_match_below(&self, directory: &str) -> bool {
+        let dir = Path::new(directory);
+        self.directories.as_deref().is_none_or(|patterns| {
+            patterns.prefixes.is_empty()
+                || patterns
+                    .prefixes
+                    .iter()
+                    .any(|prefix| dir.starts_with(prefix) || prefix.starts_with(dir))
+        })
+    }
+
+    pub(super) fn excludes_subtree(&self, directory: &str) -> bool {
+        let dir = Path::new(directory);
+        self.directories
+            .as_deref()
+            .is_some_and(|patterns| patterns.subtrees.iter().any(|root| dir.starts_with(root)))
     }
 }

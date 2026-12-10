@@ -115,6 +115,16 @@ fn playwright_test_flow_json_matches_snapshot() {
                 ".no-mistakes-missing-test-dir.yml",
             ),
             c(
+                "scoped_missing_test_dirs",
+                "playwright-test-flow/fixture",
+                ".no-mistakes-scoped-test-dirs.yml",
+            ),
+            c(
+                "project_scoped_missing_test_dirs",
+                "playwright-test-flow/fixture",
+                ".no-mistakes-project-scoped-test-dirs.yml",
+            ),
+            c(
                 "explicit_empty_configs",
                 "playwright-test-flow/fixture",
                 ".no-mistakes-empty-configs.yml",

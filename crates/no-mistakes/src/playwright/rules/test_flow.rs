@@ -20,6 +20,7 @@ mod tests;
 
 pub const RULE_ID: &str = "playwright-test-flow";
 
+pub(super) type Filters = [Arc<RulePathFilter>];
 pub(super) type Scopes = BTreeMap<Option<String>, Vec<Arc<RulePathFilter>>>;
 
 pub(super) fn path_filters(root: &Path, config: &NoMistakesConfig) -> Result<Scopes> {
@@ -28,7 +29,11 @@ pub(super) fn path_filters(root: &Path, config: &NoMistakesConfig) -> Result<Sco
         let projects = projects_for_rule(config, rule);
         let mut effective_rule = rule.clone();
         effective_rule.tests.playwright = projects.iter().flatten().cloned().collect();
-        let filter = Arc::new(RulePathFilter::new(root, config, &effective_rule)?);
+        let filter = Arc::new(RulePathFilter::with_directory_scope(
+            root,
+            config,
+            &effective_rule,
+        )?);
         for project in projects {
             scopes.entry(project).or_default().push(Arc::clone(&filter));
         }

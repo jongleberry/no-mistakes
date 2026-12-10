@@ -1,0 +1,12 @@
+{
+  "skills": [
+    {
+      "name": "example",
+      "files": [
+        "SKILL.md",
+        "references/asset-scan.md"
+      ],
+      "version": "5754f9e3e2903df8"
+    }
+  ]
+}

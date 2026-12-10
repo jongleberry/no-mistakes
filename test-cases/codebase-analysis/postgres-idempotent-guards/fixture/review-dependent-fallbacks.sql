@@ -32,3 +32,15 @@ DROP TABLE IF EXISTS dropped_parent;
 ALTER TABLE dropped_child DROP COLUMN extra;
 DROP TABLE IF EXISTS view_source CASCADE;
 DROP VIEW IF EXISTS view_name;
+
+CREATE TABLE app.resolved_parent (id integer PRIMARY KEY) PARTITION BY LIST (id);
+CREATE TABLE app.possible_partition (id integer PRIMARY KEY);
+CREATE VIEW public.partition_projection AS SELECT id FROM app.possible_partition;
+CREATE TABLE public.partition_reference (id integer REFERENCES app.possible_partition (id));
+DO $$ BEGIN
+  IF current_setting('application_name') = 'attach' THEN
+    EXECUTE 'ALTER TABLE app.resolved_parent ATTACH PARTITION app.possible_partition DEFAULT';
+  END IF;
+END $$;
+DROP TABLE app.resolved_parent CASCADE;
+CREATE TABLE IF NOT EXISTS app.view_name (id integer PRIMARY KEY);

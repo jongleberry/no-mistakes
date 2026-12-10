@@ -7,12 +7,26 @@ pub(super) fn mark_ambiguous_drop(
     cascade: bool,
     at: &SchemaProvenance,
 ) -> bool {
-    let candidates = super::super::super::possible_tables::bindings(state, name);
+    use super::super::super::possible_tables::{bindings, earlier_untracked_binding};
+    let candidates = bindings(state, name);
     if candidates.len() < 2 {
         return false;
     }
-    let views = candidates
-        .into_iter()
+    let first = &candidates[0];
+    let drop_first = state
+        .relations
+        .get(first)
+        .is_some_and(|relation| relation.kind == kind)
+        && !earlier_untracked_binding(state, &first.0, &name.name);
+    let mut remaining = candidates.into_iter();
+    if drop_first {
+        let first = remaining.next().expect("first candidate was present");
+        state.relations.remove(&first);
+        if cascade {
+            super::cascade_relation_dependents(state, &[first], at);
+        }
+    }
+    let views = remaining
         .filter(|key| {
             state
                 .relations

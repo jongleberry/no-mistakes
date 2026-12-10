@@ -131,3 +131,19 @@ fn postgres_replay_accounts_for_dependencies_behind_uncertain_search_path_bindin
         .coverage
         .all_proven());
 }
+
+#[test]
+fn postgres_replay_preserves_definite_drop_results_and_uncertain_dependents() {
+    let state = replay_review_fixture("review-dependent-fallbacks.sql");
+    let view = state
+        .relation("public", "partition_projection")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(!view.has_proven_presence());
+    let referencing = state.relation("public", "partition_reference").unwrap();
+    assert!(!referencing.coverage.constraints.is_proven());
+    let recreated = state.relation("app", "view_name").unwrap();
+    assert!(recreated.primary_key.is_some());
+}

@@ -95,3 +95,13 @@ pub(in crate::schema_state::replay) fn may_have_untracked_binding(
         || (schema == "pg_temp"
             && (state.has_unmodeled_temp_tables || state.unmodeled_temp_names.contains(name)))
 }
+pub(in crate::schema_state::replay) fn earlier_untracked_binding(
+    state: &SchemaState,
+    schema: &str,
+    name: &str,
+) -> bool {
+    resolve::effective_search_path(state)
+        .iter()
+        .take_while(|owner| owner.as_str() != schema)
+        .any(|owner| super::may_have_untracked_binding(state, owner, name))
+}

@@ -97,6 +97,15 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     dropped.extend(replacements);
     let renamed = renamed::possible_cascades(state, &dropped);
     let sequences = remove_dropped_tables(state, &dropped, provenance);
+    if cascade {
+        invalidate_possible_dependents(
+            state,
+            &descendants.uncertain,
+            true,
+            "DROP TABLE CASCADE may remove partition dependents",
+            provenance,
+        );
+    }
     for key in descendants.uncertain {
         if !dropped.contains(&key) {
             state.possibly_removed_tables.insert(key.clone());
@@ -156,17 +165,7 @@ pub(in crate::schema_state::replay) fn mark_possible_drop(
     state
         .possibly_removed_tables
         .extend(targets.iter().cloned());
-    for target in &targets {
-        dependencies::invalidate_referencing_constraints(
-            state,
-            Some(target.clone()),
-            reason,
-            provenance,
-        );
-    }
-    if cascade {
-        auxiliary::invalidate_possible_removals(state, &targets, true, reason, provenance);
-    }
+    invalidate_possible_dependents(state, &targets, cascade, reason, provenance);
 }
 
 fn remove_replacements_of_dropped_parents(
@@ -223,6 +222,8 @@ fn remove_dropped_tables(
     dependencies::remove_owned_sequences(state, dropped)
 }
 
+mod dependents;
+use dependents::invalidate_possible_dependents;
 mod markers;
 mod rename;
 mod renamed;

@@ -6,7 +6,8 @@ use crate::schema_state::{
 
 mod creation;
 pub(super) use creation::{
-    bindings, inheritance_parent, may_have_untracked_binding, record_create,
+    bindings, earlier_untracked_binding, inheritance_parent, may_have_untracked_binding,
+    record_create,
 };
 
 /// A possible earlier table in the path can divert a later mutation from its known target.
@@ -62,10 +63,7 @@ pub(super) fn invalidate_shadowed_target(
     if !has_retained_target && rename.is_none() {
         return false;
     }
-    let can_clear_first = resolve::effective_search_path(state)
-        .iter()
-        .take_while(|schema| *schema != &first.0)
-        .all(|schema| !may_have_untracked_binding(state, schema, name));
+    let can_clear_first = !earlier_untracked_binding(state, &first.0, name);
     let mut range = candidates.into_iter();
     if can_clear_first && drops_binding {
         let first = range.next().expect("first candidate was present");

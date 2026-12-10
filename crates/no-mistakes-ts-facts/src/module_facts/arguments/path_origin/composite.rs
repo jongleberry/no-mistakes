@@ -96,7 +96,7 @@ impl<'a> Projector<'a, '_> {
                 };
                 if name == "dirname" {
                     let native = self.node_path_helper(callee, name, &call.arguments);
-                    if !native {
+                    if !native || self.dirname_has_lexical_dot(inner, depth) {
                         origin.mark_inexact();
                     }
                     origin
@@ -111,6 +111,12 @@ impl<'a> Projector<'a, '_> {
                 .or_else(|| self.imported_getter(call))
                 .unwrap_or_else(PathOrigin::unknown),
         }
+    }
+
+    fn dirname_has_lexical_dot(&mut self, inner: &Expression<'a>, depth: usize) -> bool {
+        // Node removes the final lexical component before normalizing the path.
+        matches!(self.value(inner, depth + 1), ArgumentValue::Scalar(serde_json::Value::String(path))
+            if matches!(path.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next(), Some("." | "..")))
     }
 }
 

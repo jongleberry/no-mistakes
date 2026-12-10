@@ -1,4 +1,5 @@
 import { readdirSync } from "node:fs";
+import nativePath from "node:path";
 import { dirname, join } from "node:path/posix";
 import { URL as NodeURL } from "node:url";
 import { test } from "vitest";
@@ -54,4 +55,15 @@ test("an empty leading join argument preserves an absolute path", () => {
 
 test("a leading dot makes the joined path relative", () => {
   readdirSync(join(".", "/assets/migrations"));
+});
+
+test("keeps a finding when URL traversal follows a repeated slash", () => {
+  readdirSync(new NodeURL("../src//../assets/migrations", import.meta.url));
+});
+
+test("keeps a finding for a lexical dot in a POSIX parent", () => {
+  const dotted = "src/.";
+  readdirSync(nativePath.join(nativePath.dirname(dotted), "assets/migrations"));
+  readdirSync(nativePath.join(dirname("src/tmp/.."), "assets/migrations"));
+  readdirSync(nativePath.join(dirname("src/."), "assets/migrations"));
 });

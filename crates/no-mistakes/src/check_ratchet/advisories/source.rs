@@ -19,24 +19,30 @@ pub(in crate::check_ratchet) struct Lines {
 }
 
 pub(in crate::check_ratchet) fn line_at<'a>(
-    files: &'a mut BTreeMap<String, Lines>,
+    files: &'a mut BTreeMap<(String, bool), Lines>,
     sources: &SourceStore,
     root: &Path,
-    file: &str,
-    line: usize,
+    (file, line, rule): (&str, usize, &str),
 ) -> (&'a str, Option<(u32, u32)>) {
-    let file = files.entry(file.to_owned()).or_insert_with(|| {
-        let Some(source) = sources
-            .guarded_regular_path(root, &crate::config::resolve(root, Path::new(file)))
-            .and_then(|path| sources.read_source_path(&path).ok())
-        else {
-            return Lines::default();
-        };
-        let starts = std::iter::once(0)
-            .chain(memchr::memchr_iter(b'\n', source.as_bytes()).map(|offset| offset + 1))
-            .collect();
-        Lines { source, starts }
-    });
+    let javascript = rule == crate::codebase::rules::test_no_duplicate_bodies::RULE_ID;
+    let file = files
+        .entry((file.to_owned(), javascript))
+        .or_insert_with(|| {
+            let Some(source) = sources
+                .guarded_regular_path(root, &crate::config::resolve(root, Path::new(file)))
+                .and_then(|path| sources.read_source_path(&path).ok())
+            else {
+                return Lines::default();
+            };
+            let mut starts = vec![0];
+            if javascript {
+                starts.extend(crate::text::js_line_breaks(&source).map(|(_, end)| end));
+            } else {
+                starts
+                    .extend(memchr::memchr_iter(b'\n', source.as_bytes()).map(|offset| offset + 1));
+            }
+            Lines { source, starts }
+        });
     let Some(start) = line.checked_sub(1).and_then(|index| file.starts.get(index)) else {
         return ("", None);
     };

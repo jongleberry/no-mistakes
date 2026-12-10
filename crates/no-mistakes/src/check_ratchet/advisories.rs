@@ -32,7 +32,6 @@ impl SqlFingerprints {
             parts.map(|parts| fingerprint([fingerprint(parts)])),
         );
     }
-
     fn remember_digest(&mut self, finding: &RuleFinding, digest: Option<String>) {
         self.0
             .entry((
@@ -80,7 +79,8 @@ pub fn sites(
         .iter()
         .map(|finding| {
             let file = relative_slash_path(root, Path::new(&finding.file));
-            let (source, span) = line_at(&mut files, sources, root, &finding.file, finding.line);
+            let location = (finding.file.as_str(), finding.line, finding.rule.as_str());
+            let (source, span) = line_at(&mut files, sources, root, location);
             let mut site = site(
                 &finding.rule,
                 file,
@@ -117,7 +117,8 @@ pub fn sites(
                 index.directive_reason(&finding.rule, &finding.directive, track_quotes)
             });
         let (source, sql_digest) = if let Some(line) = line {
-            let (mut source, span) = line_at(&mut files, sources, root, &finding.file, line);
+            let location = (finding.file.as_str(), line, finding.rule.as_str());
+            let (mut source, span) = line_at(&mut files, sources, root, location);
             if finding.directive.kind == SuppressionDirectiveKind::Line
                 && finding.directive.line == line
                 && finding.source_file == finding.file

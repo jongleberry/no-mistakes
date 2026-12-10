@@ -5,7 +5,7 @@ import { test } from "../support/registrars";
 import { selected, wrapped } from "../support/unresolved-registrars";
 import { ContextOrders, OptionsOrders, Orders } from "../support/orders";
 import { test as otherRunner } from "../support/other-runner";
-
+import { expect } from "@playwright/test";
 missingModule("cannot resolve the registrar module", async ({ page }) => {
   await page.goto("/orders");
 });
@@ -90,4 +90,11 @@ test("does not assume ordering in an awaited batch of Playwright calls", async (
 test("does not ignore a navigation inside an object property", async ({ page }) => {
   const result = { status: (await page.goto("/orders"))?.status() };
   await page.getByRole("button", { name: "Filter" }).click();
+});
+
+test("awaits an assertion alias inside an array", async ({ page }) => {
+  await page.goto("/orders");
+  const destination = expect(page);
+  const checks = [await destination.toHaveURL("/orders")];
+  await page.getByRole("button").click();
 });

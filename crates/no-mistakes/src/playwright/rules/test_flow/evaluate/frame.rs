@@ -1,7 +1,7 @@
 use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use crate::fx::FxHashMap;
-use crate::playwright::test_flow::{ContainerReferences, Statement, Value};
+use crate::playwright::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
 use std::rc::Rc;
 
 impl<'a> Frame<'a> {
@@ -43,11 +43,7 @@ impl<'a> Frame<'a> {
             Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
-                if self.references_fixture(&container.operations) {
-                    return Err(
-                        "could not analyze Playwright operations inside an object or array",
-                    );
-                }
+                self.check_container_operations(container)?;
                 match (
                     self.references_fixture(&container.references),
                     container.trial,
@@ -91,13 +87,26 @@ impl<'a> Frame<'a> {
         })
     }
 
+    fn check_container_operations(&self, container: &ContainerFacts) -> Result<(), &'static str> {
+        if self.references_fixture(&container.operations)
+            || container.locator_receivers.iter().any(|receiver| {
+                self.bindings.get(receiver).is_some_and(|binding| {
+                    container_fixture(binding)
+                        && !matches!(binding, Runtime::Page(_) | Runtime::Locator(_))
+                })
+            })
+        {
+            return Err("could not analyze Playwright operations inside an object or array");
+        }
+        Ok(())
+    }
+
     fn references_fixture(&self, references: &ContainerReferences) -> bool {
         (references.uses_this && self.object.is_some())
-            || references.bindings.iter().any(|id| {
-                self.bindings
-                    .get(id)
-                    .is_some_and(super::calls::carries_fixture)
-            })
+            || references
+                .bindings
+                .iter()
+                .any(|id| self.bindings.get(id).is_some_and(container_fixture))
     }
 
     fn construct(
@@ -172,4 +181,8 @@ impl<'a> Frame<'a> {
             depth: self.depth + 1,
         })
     }
+}
+
+fn container_fixture(binding: &Runtime<'_>) -> bool {
+    super::calls::carries_fixture(binding) || matches!(binding, Runtime::Assertion(Some(_)))
 }

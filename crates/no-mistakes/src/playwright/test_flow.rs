@@ -7,7 +7,7 @@ mod containers;
 mod extract;
 mod syntax;
 mod tags;
-pub(crate) use containers::ContainerReferences;
+pub(crate) use containers::{ContainerFacts, ContainerReferences};
 pub(crate) use extract::collect;
 
 #[derive(Default)]

@@ -19,3 +19,9 @@ test("builds a URL before checking the destination", async ({ page }) => {
   await expect(page).toHaveURL(destination.href);
   await page.getByRole("button", { name: "Refresh" }).click();
 });
+
+test("builds a locator inline within a row filter", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("row").filter({ has: page.getByText("Order 12") }).click();
+});

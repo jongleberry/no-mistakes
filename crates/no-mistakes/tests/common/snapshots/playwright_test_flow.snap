@@ -81,6 +81,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 95: could not analyze Playwright operations inside an object or array at the statement on line 98"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
           "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
         },
         {
@@ -469,6 +474,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
           "message": "test on line 90: could not analyze Playwright operations inside an object or array at the statement on line 91"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 95: could not analyze Playwright operations inside an object or array at the statement on line 98"
         },
         {
           "consumer": "playwright-test-flow",

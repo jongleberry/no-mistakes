@@ -1,5 +1,8 @@
-use super::syntax::Syntax;
-use oxc_ast::{ast::Expression, AstKind};
+use super::{syntax::Syntax, LOCATORS};
+use oxc_ast::{
+    ast::{CallExpression, Expression},
+    AstKind,
+};
 use oxc_ast_visit::Visit;
 use oxc_semantic::SymbolId;
 
@@ -7,6 +10,7 @@ use oxc_semantic::SymbolId;
 pub(crate) struct ContainerFacts {
     pub(crate) references: ContainerReferences,
     pub(crate) operations: ContainerReferences,
+    pub(crate) locator_receivers: Vec<SymbolId>,
     pub(crate) trial: bool,
 }
 
@@ -42,6 +46,23 @@ struct References<'a, 'b, 'ast> {
 }
 
 impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
+    fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
+        let Some(receiver) = self.direct_locator_receiver(call) else {
+            oxc_ast_visit::walk::walk_call_expression(self, call);
+            return;
+        };
+        self.facts.references.bindings.push(receiver);
+        self.facts.locator_receivers.push(receiver);
+        if self.operation_depth != 0 {
+            self.facts.operations.bindings.push(receiver);
+        }
+        self.operation_depth += 1;
+        for argument in &call.arguments {
+            self.visit_argument(argument);
+        }
+        self.operation_depth -= 1;
+    }
+
     fn enter_node(&mut self, kind: AstKind<'ast>) {
         if is_operation(kind) {
             self.operation_depth += 1;
@@ -67,6 +88,21 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         if is_operation(kind) {
             self.operation_depth -= 1;
         }
+    }
+}
+
+impl<'ast> References<'_, '_, 'ast> {
+    fn direct_locator_receiver(&self, call: &CallExpression<'ast>) -> Option<SymbolId> {
+        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+            return None;
+        };
+        if call.optional || member.optional || !LOCATORS.contains(&member.property.name.as_str()) {
+            return None;
+        }
+        let Expression::Identifier(receiver) = member.object.get_inner_expression() else {
+            return None;
+        };
+        self.syntax.symbol(receiver)
     }
 }
 

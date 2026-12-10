@@ -3,6 +3,9 @@ use crate::idents::ident_key;
 use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Value};
 use std::collections::BTreeMap;
 
+mod count;
+pub(crate) use count::count_star;
+
 pub(crate) fn known_signature(
     call: &Function,
     columns: &BTreeMap<String, String>,

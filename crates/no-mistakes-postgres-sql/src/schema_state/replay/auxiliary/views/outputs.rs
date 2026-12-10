@@ -1,0 +1,164 @@
+use crate::idents::{ident_key, unwrap_expr};
+use crate::output_label::{implicit_output_label, type_label};
+use crate::schema_state::{
+    call_arguments::count_star, pg_type, SchemaColumn, SchemaProvenance, SchemaState,
+    SqlSchemaCreateView,
+};
+use sqlparser::ast::{DataType, Expr, Query, SelectItem, SetExpr, Value};
+use std::collections::{BTreeMap, BTreeSet};
+
+mod source;
+use source::Source;
+
+pub(super) fn replay(
+    state: &SchemaState,
+    query: Option<&Query>,
+    create: &SqlSchemaCreateView,
+    at: &SchemaProvenance,
+    definition_proven: bool,
+) -> Option<Vec<SchemaColumn>> {
+    if !definition_proven {
+        return None;
+    }
+    let mut outputs = project(state, query?, &Ctes::default())?;
+    for (output, alias) in outputs.iter_mut().zip(&create.column_aliases) {
+        output.name = ident_key(alias);
+    }
+    let mut names = BTreeSet::new();
+    outputs
+        .into_iter()
+        .map(|output| names.insert(output.name.clone()).then(|| output.column(at)))
+        .collect()
+}
+
+#[derive(Clone)]
+struct Output {
+    name: String,
+    kind: OutputType,
+}
+
+#[derive(Clone)]
+struct OutputType {
+    data_type: String,
+    enum_type: Option<super::RelationKey>,
+}
+
+impl Output {
+    fn column(self, provenance: &SchemaProvenance) -> SchemaColumn {
+        SchemaColumn {
+            name: self.name,
+            data_type: self.kind.data_type,
+            enum_type: self.kind.enum_type,
+            nullable: true,
+            local_not_null: false,
+            not_null_no_inherit: false,
+            default_expression: None,
+            default_ast: None,
+            default_provenance: None,
+            default_sequence: None,
+            generated: None,
+            generated_expression: None,
+            generated_ast: None,
+            generated_provenance: None,
+            local: true,
+            inheritance_count: 0,
+            identity: None,
+            comment: None,
+            comment_provenance: None,
+            provenance: provenance.clone(),
+        }
+    }
+}
+
+#[derive(Default)]
+struct Ctes<'a> {
+    parent: Option<&'a Ctes<'a>>,
+    local: BTreeMap<String, Vec<Output>>,
+}
+
+impl Ctes<'_> {
+    fn get(&self, name: &str) -> Option<&[Output]> {
+        self.local
+            .get(name)
+            .map(Vec::as_slice)
+            .or_else(|| self.parent?.get(name))
+    }
+}
+
+fn project(state: &SchemaState, query: &Query, outer: &Ctes<'_>) -> Option<Vec<Output>> {
+    let SetExpr::Select(select) = query.body.as_ref() else {
+        return None;
+    };
+    let mut ctes = Ctes {
+        parent: Some(outer),
+        ..Ctes::default()
+    };
+    if let Some(with) = &query.with {
+        if with.recursive {
+            return None;
+        }
+        for cte in &with.cte_tables {
+            let mut columns = project(state, &cte.query, &ctes)?;
+            for (output, alias) in columns.iter_mut().zip(&cte.alias.columns) {
+                output.name = ident_key(&alias.name);
+            }
+            ctes.local.insert(ident_key(&cte.alias.name), columns);
+        }
+    }
+    let source = match select.from.as_slice() {
+        [] => None,
+        [source] if source.joins.is_empty() => {
+            Some(Source::resolve(state, &ctes, &source.relation)?)
+        }
+        _ => return None,
+    };
+    select
+        .projection
+        .iter()
+        .map(|item| {
+            let (expr, name) = match item {
+                SelectItem::ExprWithAlias { expr, alias } => (expr, ident_key(alias)),
+                SelectItem::UnnamedExpr(expr) => (expr, implicit_output_label(expr)?),
+                _ => return None,
+            };
+            let kind = output_type(expr, source.as_ref())?;
+            Some(Output { name, kind })
+        })
+        .collect()
+}
+
+fn output_type(expr: &Expr, source: Option<&Source>) -> Option<OutputType> {
+    let expr = unwrap_expr(expr);
+    let scalar = match expr {
+        Expr::Identifier(name) => return Some(source?.column(&[], name)?.kind.clone()),
+        Expr::CompoundIdentifier(parts) => {
+            let (name, qualifier) = parts.split_last()?;
+            return Some(source?.column(qualifier, name)?.kind.clone());
+        }
+        Expr::Cast { data_type, .. } if builtin_cast(data_type) => {
+            pg_type::format_pg_type(data_type)
+        }
+        Expr::Function(call) if count_star(call) == Some(Some("pg_catalog")) => {
+            "bigint".to_string()
+        }
+        Expr::Value(value) => match &value.value {
+            Value::Boolean(_) => "boolean".to_string(),
+            Value::Number(number, _) if number.parse::<i32>().is_ok() => "integer".to_string(),
+            Value::Number(number, _) if number.parse::<i64>().is_ok() => "bigint".to_string(),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    Some(OutputType {
+        data_type: scalar,
+        enum_type: None,
+    })
+}
+
+fn builtin_cast(data_type: &DataType) -> bool {
+    match data_type {
+        DataType::Custom(..) => false,
+        DataType::Array(..) => pg_type::array_element(data_type).is_some_and(builtin_cast),
+        _ => type_label(data_type).is_some(),
+    }
+}

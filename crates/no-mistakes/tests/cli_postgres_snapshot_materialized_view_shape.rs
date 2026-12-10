@@ -80,6 +80,22 @@ fn postgres_materialized_view_shape_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_materialized_view_migration_replay_check_json_snapshot() {
+    let root = fixture("migration-replay");
+    assert_saved_fixture(
+        "postgres_materialized_view_migration_replay",
+        &[
+            ("migrations", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "with_conditional_guard",
+                root.clone(),
+                root.join("guarded.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
 fn materialized_view_controls_cover_indexes_and_every_base_read() {
     let checked = report("fail", "advisory.yml");
     assert_eq!(checked["rules"], serde_json::json!([]), "{checked}");

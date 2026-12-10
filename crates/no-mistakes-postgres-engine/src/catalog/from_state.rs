@@ -53,7 +53,7 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
         ) {
             relation_facts_proven &= rel.coverage.all_proven();
             tables.insert(key, convert_table(&partitions, rel, schema));
-        } else if let Some(view) = auxiliary::view(rel) {
+        } else if let Some(view) = auxiliary::view(rel, schema) {
             relation_facts_proven &= !view.definition.is_empty()
                 && (!view.materialized || rel.coverage.indexes.is_proven());
             views.insert(key, view);

@@ -24,11 +24,8 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
     let event = match statement {
         Statement::CreateView(view) => qualified_name(&view.name).map(|name| {
             let tables = crate::statements::TableTokenIndex::from_iter(tokens);
-            let dependencies = crate::source::ddl::schema_dependencies(
-                view.query.as_ref(),
-                &tables,
-                &Default::default(),
-            );
+            let dependencies =
+                crate::source::ddl::schema_dependencies(view.query.as_ref(), &tables, None);
             Event::CreateView(SqlSchemaCreateView {
                 name,
                 query: view.query.clone(),

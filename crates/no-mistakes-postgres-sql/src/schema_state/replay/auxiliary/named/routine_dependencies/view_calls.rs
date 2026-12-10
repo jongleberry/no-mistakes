@@ -9,9 +9,9 @@ pub(in crate::schema_state::replay::auxiliary) struct ViewFunctionDependencies {
     pub(in crate::schema_state::replay::auxiliary) names: BTreeSet<SqlQualifiedName>,
 }
 
-pub(in crate::schema_state::replay::auxiliary) fn view_function_dependencies(
+pub(in crate::schema_state::replay::auxiliary) fn view_function_dependencies<'a>(
     state: &SchemaState,
-    calls: &[SqlSchemaFunctionRef],
+    calls: impl IntoIterator<Item = &'a SqlSchemaFunctionRef>,
 ) -> ViewFunctionDependencies {
     let mut dependencies = ViewFunctionDependencies::default();
     for call in calls {

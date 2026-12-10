@@ -42,6 +42,9 @@ and ordinary tables without descendants keep their key proofs. An ordinary equal
 an arbitrary function name does not establish a window. Plain time ranges may
 use `now`, `current_timestamp`, `current_date`, or `localtimestamp`. Definitions use the existing SQL view parser and
 required-predicate analysis; the request catalog shares parsed definitions with other view checks. Unsupported definitions are reported for review.
+Migration replay preserves `COUNT(*) FILTER (WHERE ...)` when the aggregate
+can be bound to `pg_catalog.count`. The `FILTER` applies to the aggregate's
+input rows and does not by itself bound the underlying table scan.
 
 Range proofs require the leading column of a valid, ready, live, nonpartial
 B-tree index (primary and unique constraints also establish their backing

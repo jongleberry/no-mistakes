@@ -20,6 +20,7 @@ pub(super) struct CatalogLocations {
     pub(super) columns: BTreeMap<(String, String), usize>,
     migration: Option<MigrationLocations>,
     migration_relations: BTreeMap<String, (SchemaRelationKind, SchemaProvenance)>,
+    view_definition_gaps: BTreeMap<String, String>,
 }
 
 impl CatalogLocations {

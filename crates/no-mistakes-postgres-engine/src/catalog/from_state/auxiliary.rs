@@ -82,7 +82,7 @@ pub(super) fn enums(
     (enums, all_proven)
 }
 
-pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {
+pub(super) fn view(rel: &SchemaRelation, schema: Option<&str>) -> Option<SnapshotView> {
     let materialized = rel.kind == SchemaRelationKind::MaterializedView;
     let view = rel
         .view
@@ -100,7 +100,25 @@ pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {
             .collect()
     });
     Some(SnapshotView {
-        columns: None,
+        columns: rel.coverage.columns.is_proven().then(|| {
+            rel.columns
+                .iter()
+                .enumerate()
+                .map(|(index, column)| {
+                    (
+                        column.name.clone(),
+                        super::super::CatalogViewColumn {
+                            ordinal_position: (index + 1) as u32,
+                            data_type: super::objects::format_data_type(
+                                &column.data_type,
+                                column.enum_type.as_ref(),
+                                schema,
+                            ),
+                        },
+                    )
+                })
+                .collect()
+        }),
         materialized,
         definition,
         indexes,

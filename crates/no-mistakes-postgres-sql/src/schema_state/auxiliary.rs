@@ -124,6 +124,26 @@ impl SchemaView {
     pub fn has_proven_definition(&self) -> bool {
         self.dependencies_complete && !self.definition_stale && !self.possibly_removed
     }
+
+    pub fn definition_gap(&self) -> Option<String> {
+        if self.has_proven_definition() {
+            return None;
+        }
+        if !self.dependencies_complete {
+            return Some("unresolved relation or object reference".into());
+        }
+        if let Some(call) = self
+            .function_call_candidates
+            .iter()
+            .find(|call| call.schema.is_none())
+        {
+            return Some(format!(
+                "unbound function call {}",
+                crate::idents::pg_quote_ident(&call.name)
+            ));
+        }
+        Some("view definition could not be bound or preserved during replay".into())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

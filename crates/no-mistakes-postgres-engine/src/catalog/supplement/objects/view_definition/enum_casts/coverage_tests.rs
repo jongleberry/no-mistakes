@@ -20,14 +20,12 @@ fn view_state() -> SchemaState {
 }
 
 fn rewrite_view(state: &mut SchemaState, definition: &str) {
-    state
+    let relation = state
         .relations
         .get_mut(&("public".to_string(), "v".to_string()))
-        .unwrap()
-        .view
-        .as_mut()
-        .unwrap()
-        .definition = definition.to_string();
+        .unwrap();
+    relation.columns.clear();
+    relation.view.as_mut().unwrap().definition = definition.to_string();
 }
 
 fn parse_expr(source: &str) -> Expr {

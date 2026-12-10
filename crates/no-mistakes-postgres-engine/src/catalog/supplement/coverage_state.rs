@@ -56,8 +56,8 @@ impl SupplementCoverage {
             .retain(|category| coverage::replay(relation, *category));
     }
 
-    // Migration-only views are excluded from the observed fallback like tables, but replay
-    // never proves view columns, so they must not intersect the SQL projection's coverage.
+    // Migration-only views are excluded from the observed fallback like tables.
+    // View output coverage is checked through the selected definition.
     pub(super) fn record_uncatalogued(&mut self, key: &str) {
         self.observed_untargeted.clear();
         self.uncatalogued_tables.insert(key.to_string());

@@ -23,8 +23,16 @@ fn view_evidence(
             .migration_location(&object)
             .map(|site| format!(" at {}:{}", site.file, site.line))
             .unwrap_or_default();
+        let detail = if view.definition.is_empty() {
+            catalog
+                .migration_view_definition_gap(&view.name)
+                .map(|gap| format!(" ({gap})"))
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
         reports.warnings.insert(escape_controls(&format!(
-            "postgres-materialized-view-shape: {object}{location} has no proven {missing}; supply a complete schema catalog or a live database to check it"
+            "postgres-materialized-view-shape: {object}{location} has no proven {missing}{detail}; supply a complete schema catalog or a live database to check it"
         )));
     }
 }

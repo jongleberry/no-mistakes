@@ -1,0 +1,9 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [migrations/01_views.sql]
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      minAdditionalIndexes: 0

@@ -76,7 +76,7 @@ pub(super) fn body_dependencies(
         function.function_body.as_ref()
     {
         let arguments = argument_bindings(function.args.as_deref().unwrap_or(&[]), body);
-        dependencies = crate::source::ddl::schema_dependencies(body, tokens, &arguments);
+        dependencies = crate::source::ddl::schema_dependencies(body, tokens, Some(&arguments));
     }
     if function
         .args
@@ -84,8 +84,11 @@ pub(super) fn body_dependencies(
         .flatten()
         .any(|argument| argument.default_expr.is_some())
     {
-        let defaults =
-            crate::source::ddl::schema_dependencies(&function.args, tokens, &Default::default());
+        let defaults = crate::source::ddl::schema_dependencies(
+            &function.args,
+            tokens,
+            Some(&Default::default()),
+        );
         dependencies.relations.extend(defaults.relations);
         dependencies.functions.extend(defaults.functions);
         dependencies.complete &= defaults.complete;

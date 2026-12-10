@@ -32,6 +32,13 @@ impl CatalogLocations {
             if !relation.coverage.triggers.is_proven() {
                 self.unknown_triggers.insert(key.clone());
             }
+            if let Some(gap) = relation
+                .view
+                .as_ref()
+                .and_then(|view| view.definition_gap())
+            {
+                self.view_definition_gaps.insert(key.clone(), gap);
+            }
             self.migration_relations
                 .insert(key, (relation.kind, relation.provenance.clone()));
         }
@@ -70,6 +77,13 @@ impl MigrationLocations {
 }
 
 impl crate::catalog::SchemaCatalog {
+    pub fn migration_view_definition_gap(&self, name: &str) -> Option<&str> {
+        self.locations
+            .view_definition_gaps
+            .get(name)
+            .map(String::as_str)
+    }
+
     pub fn schema_finding(
         &self,
         rule_id: &str,

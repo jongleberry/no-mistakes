@@ -11,6 +11,8 @@ mod coverage_extract;
 mod coverage_scope;
 #[path = "coverage_paths/late_view_cascades.rs"]
 mod late_view_cascades;
+#[path = "materialized_view_outputs.rs"]
+mod materialized_view_outputs;
 #[path = "parser_auxiliary_edges.rs"]
 mod parser_auxiliary_edges;
 #[path = "coverage_paths/remaining_view_edges.rs"]

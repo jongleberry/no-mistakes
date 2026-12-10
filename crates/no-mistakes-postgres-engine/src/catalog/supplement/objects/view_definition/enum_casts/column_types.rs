@@ -2,7 +2,7 @@ use super::bindings::{relation_binding, relation_key, RelationKey};
 use super::EnumType;
 use no_mistakes_postgres_sql::{
     idents::{ident_key, unwrap_expr},
-    SchemaRelation, SchemaState,
+    SchemaColumn, SchemaRelation, SchemaState,
 };
 use sqlparser::ast::{Expr, SelectItem, SetExpr, Statement, TableFactor};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
@@ -18,8 +18,7 @@ pub(super) fn column_enum_type<'a>(
         return None;
     }
     let relation_object = state.relations.get(relation)?;
-    if let Some(column_object) = relation_object
-        .columns
+    if let Some(column_object) = replayed_columns(relation_object)
         .iter()
         .find(|candidate| candidate.name == column)
     {
@@ -41,8 +40,7 @@ pub(super) fn column_exists(
     let Some(relation_object) = state.relations.get(relation) else {
         return false;
     };
-    if relation_object
-        .columns
+    if replayed_columns(relation_object)
         .iter()
         .any(|candidate| candidate.name == column)
     {
@@ -53,6 +51,17 @@ pub(super) fn column_exists(
             column_exists(state, &source_relation, &source_column, depth + 1)
         },
     )
+}
+
+fn replayed_columns(relation: &SchemaRelation) -> &[SchemaColumn] {
+    if relation
+        .view
+        .as_ref()
+        .is_some_and(|view| !view.has_proven_definition() || !relation.coverage.columns.is_proven())
+    {
+        return &[];
+    }
+    &relation.columns
 }
 
 fn view_output_source(

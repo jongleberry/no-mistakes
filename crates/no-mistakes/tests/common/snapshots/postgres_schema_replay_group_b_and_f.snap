@@ -99,7 +99,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": [
         "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath",
-        "postgres-materialized-view-shape: materialized-view:public.report_clock at migrations/01_accounts.sql:31 has no proven definition; supply a complete schema catalog or a live database to check it"
+        "postgres-materialized-view-shape: materialized-view:public.report_clock at migrations/01_accounts.sql:31 has no proven definition (unbound function call now); supply a complete schema catalog or a live database to check it"
       ]
     }
   },

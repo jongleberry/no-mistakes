@@ -4,7 +4,7 @@ use super::super::{
 };
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use crate::schema_state::call_arguments::{known_argument_types, known_signature};
+use crate::schema_state::call_arguments::known_argument_types;
 use crate::statements::TableTokenIndex;
 use sqlparser::ast::{Expr, ObjectName, Query, Spanned, Statement, TableFactor, Visitor};
 use sqlparser::tokenizer::Span;
@@ -16,6 +16,7 @@ use std::{
 mod facts;
 mod table_arms;
 use facts::relation_name_key;
+pub(super) use facts::Signatures;
 pub(crate) use facts::{DdlDependencies, DdlFunctionReference};
 
 struct Scope {
@@ -23,16 +24,25 @@ struct Scope {
     definitions: BTreeMap<usize, String>,
 }
 
+pub(crate) fn schema_dependencies(
+    node: &impl VisitErased,
+    tokens: &TableTokenIndex,
+    columns: Option<&BTreeMap<String, String>>,
+) -> DdlDependencies {
+    let signatures = columns.map_or(Signatures::View, Signatures::Routine);
+    collect(node, tokens, None, signatures)
+}
+
 pub(super) fn collect(
     node: &impl VisitErased,
     tokens: &TableTokenIndex,
     locations: Option<&Locations<'_>>,
-    columns: Option<&BTreeMap<String, String>>,
+    signatures: Signatures<'_>,
 ) -> DdlDependencies {
     struct Dependencies<'a, 's> {
         locations: Option<&'a Locations<'s>>,
         functions: Vec<DdlFunctionReference>,
-        columns: Option<&'a BTreeMap<String, String>>,
+        signatures: Signatures<'a>,
         tokens: &'a TableTokenIndex,
         complete: bool,
         scopes: Vec<Scope>,
@@ -94,15 +104,7 @@ pub(super) fn collect(
         }
         fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
             if let Expr::Function(function) = expr {
-                let no_parameters = BTreeMap::new();
-                let signature = self.columns.and_then(|columns| {
-                    let columns = if self.scopes.is_empty() {
-                        columns
-                    } else {
-                        &no_parameters
-                    };
-                    known_signature(function, columns)
-                });
+                let signature = self.signatures.expression(function, self.scopes.is_empty());
                 self.function(&function.name, expr.span(), signature);
             }
             ControlFlow::Continue(())
@@ -141,8 +143,10 @@ pub(super) fn collect(
     impl Dependencies<'_, '_> {
         fn table_function(&mut self, name: &ObjectName, args: &[sqlparser::ast::FunctionArg]) {
             let signature = self
-                .columns
-                .and_then(|_| known_argument_types(args, &BTreeMap::new()));
+                .signatures
+                .enabled()
+                .then(|| known_argument_types(args, &BTreeMap::new()))
+                .flatten();
             self.function(name, name.span(), signature);
         }
 
@@ -171,7 +175,7 @@ pub(super) fn collect(
     }
     let mut dependencies = Dependencies {
         locations,
-        columns,
+        signatures,
         functions: Vec::new(),
         tokens,
         complete: true,

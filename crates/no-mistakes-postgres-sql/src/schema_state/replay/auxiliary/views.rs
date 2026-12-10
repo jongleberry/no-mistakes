@@ -5,6 +5,8 @@ use crate::schema_state::{
     SchemaRelationKind, SchemaState, SchemaView, SqlQualifiedName, SqlSchemaCreateView,
 };
 use std::collections::{BTreeMap, BTreeSet};
+
+mod aggregates;
 mod binding;
 mod columns;
 mod dependents;
@@ -17,6 +19,7 @@ pub(in crate::schema_state::replay::auxiliary) use dependents::{
 };
 pub(in crate::schema_state::replay) use drop_candidates::drop;
 mod definition;
+mod outputs;
 pub(super) mod regclass;
 mod schema_move;
 mod skipped;
@@ -63,15 +66,16 @@ pub(in crate::schema_state::replay) fn create(
     let dependencies_complete = create.dependencies_complete
         && bindings.len() == create.relations.len()
         && !regclass.unresolved;
-    let bound =
+    let mut bound =
         binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
+    let calls = aggregates::bind(state, &mut bound, &create.functions);
     let types = super::type_references::bound_types(state, &create.query);
     let unqualified_type = types.candidates.iter().any(|ty| ty.schema.is_none());
     let type_candidate_search_path = unresolved_type_search_path(state, unqualified_type);
     let definition = bound
         .as_deref()
         .and_then(|query| definition::render(query, &create.column_aliases));
-    let function_calls = named::view_function_dependencies(state, &create.functions);
+    let function_calls = named::view_function_dependencies(state, calls.clone());
     let definition_stale = definition.is_none()
         || function_calls
             .candidates
@@ -80,10 +84,7 @@ pub(in crate::schema_state::replay) fn create(
         || regclass.unqualified
         || types.unqualified_row_type
         || types.unresolved_array
-        || create
-            .functions
-            .iter()
-            .any(|call| call.name.schema.is_none());
+        || calls.clone().any(|call| call.name.schema.is_none());
     let definition = definition.unwrap_or_else(|| create.query.to_string());
     let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
     let direct_columns = if dependencies.len() == 1 {
@@ -100,7 +101,16 @@ pub(in crate::schema_state::replay) fn create(
     if let Some(old) = previous {
         coverage.triggers.clone_from(&old.coverage.triggers);
     }
-    coverage.mark_unknown(Cat::Columns, "view output types require query analysis", at);
+    let columns = outputs::replay(
+        state,
+        bound.as_deref(),
+        create,
+        at,
+        dependencies_complete && !definition_stale,
+    );
+    if columns.is_none() {
+        coverage.mark_unknown(Cat::Columns, "view output types require query analysis", at);
+    }
     drop_candidates::retire_replaced_view_definition(state, create, &key);
     state.relations.insert(
         key,
@@ -127,7 +137,7 @@ pub(in crate::schema_state::replay) fn create(
             partition_key_ast: None,
             comment,
             comment_provenance,
-            columns: Vec::new(),
+            columns: columns.unwrap_or_default(),
             primary_key: None,
             unique_constraints: BTreeMap::new(),
             foreign_keys: BTreeMap::new(),

@@ -1,5 +1,32 @@
 use super::{PostgresSqlFunctionReference, PostgresSqlName};
+use crate::schema_state::call_arguments::{count_star, known_signature};
 use sqlparser::ast::{ObjectName, Statement, TableFactor, TableObject};
+use std::collections::BTreeMap;
+
+pub(in crate::source::ddl) enum Signatures<'a> {
+    None,
+    Routine(&'a BTreeMap<String, String>),
+    View,
+}
+
+impl Signatures<'_> {
+    pub(super) fn enabled(&self) -> bool {
+        !matches!(self, Self::None)
+    }
+
+    pub(super) fn expression(
+        &self,
+        function: &sqlparser::ast::Function,
+        outside_query: bool,
+    ) -> Option<Vec<String>> {
+        match self {
+            Self::None => None,
+            Self::View if count_star(function) == Some(None) => Some(Vec::new()),
+            Self::Routine(columns) if outside_query => known_signature(function, columns),
+            _ => known_signature(function, &BTreeMap::new()),
+        }
+    }
+}
 
 pub(super) fn mutation_target(statement: &Statement) -> Option<&ObjectName> {
     match statement {

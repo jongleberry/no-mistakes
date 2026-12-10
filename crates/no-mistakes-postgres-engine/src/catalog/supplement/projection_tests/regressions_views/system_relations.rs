@@ -12,13 +12,9 @@ fn generated_pg_catalog_evidence_rejects_extension_namesake_column_evidence() {
         .find(|conflict| conflict.object == "view:public.extension_counter_ids")
         .unwrap();
     assert_eq!(conflict.field, "definition");
-    assert!(result
-        .project(CatalogTreatment::Sql)
-        .unwrap()
-        .view_relation("extension_counter_ids")
-        .unwrap()
-        .columns
-        .is_none());
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let view = sql.view_relation("extension_counter_ids").unwrap();
+    assert_eq!(view.columns.as_ref().unwrap()["id"].data_type, "integer");
 }
 
 #[test]
@@ -41,13 +37,9 @@ fn legacy_system_namesake_conflicts_without_generated_pg_catalog_evidence() {
         .find(|conflict| conflict.object == "view:public.legacy_system_shadow_names")
         .unwrap();
     assert_eq!(conflict.field, "definition");
-    assert!(result
-        .project(CatalogTreatment::Sql)
-        .unwrap()
-        .view_relation("legacy_system_shadow_names")
-        .unwrap()
-        .columns
-        .is_none());
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let view = sql.view_relation("legacy_system_shadow_names").unwrap();
+    assert_eq!(view.columns.as_ref().unwrap()["tmplname"].data_type, "text");
 }
 
 #[test]
@@ -59,13 +51,12 @@ fn quoted_boolean_name_stays_distinct_from_a_boolean_literal() {
         .find(|conflict| conflict.object == "view:public.boolean_literal_ids")
         .unwrap();
     assert_eq!(conflict.field, "definition");
-    assert!(result
-        .project(CatalogTreatment::Sql)
-        .unwrap()
-        .view_relation("boolean_literal_ids")
-        .unwrap()
-        .columns
-        .is_none());
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let view = sql.view_relation("boolean_literal_ids").unwrap();
+    assert_eq!(
+        view.columns.as_ref().unwrap()["?column?"].data_type,
+        "boolean"
+    );
 }
 
 #[test]
@@ -77,13 +68,9 @@ fn unicode_case_distinct_names_do_not_reconcile_column_evidence() {
         .find(|conflict| conflict.object == "view:public.unicode_key_ids")
         .unwrap();
     assert_eq!(conflict.field, "definition");
-    assert!(result
-        .project(CatalogTreatment::Sql)
-        .unwrap()
-        .view_relation("unicode_key_ids")
-        .unwrap()
-        .columns
-        .is_none());
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let view = sql.view_relation("unicode_key_ids").unwrap();
+    assert_eq!(view.columns.as_ref().unwrap()["k"].data_type, "integer");
 }
 
 #[test]

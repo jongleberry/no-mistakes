@@ -26,12 +26,7 @@ fn projectable_view_definition_conflict_rejects_stale_column_evidence() {
         view.definition,
         "SELECT id FROM public.accounts WHERE id > 0"
     );
-    assert!(view.columns.is_none());
-    assert!(!result
-        .resolved
-        .get(&("public".into(), "reshaped_account_ids".into()))
-        .unwrap()
-        .contains(&Category::Columns));
+    assert_eq!(view.columns.as_ref().unwrap()["id"].data_type, "integer");
 
     let database = result.project(CatalogTreatment::Database).unwrap();
     let view = database.view_relation("reshaped_account_ids").unwrap();
@@ -48,13 +43,9 @@ fn shadowed_cte_view_definition_conflict_rejects_column_evidence() {
         .find(|conflict| conflict.object == "view:public.shadowed_account_ids")
         .unwrap();
     assert_eq!(conflict.field, "definition");
-    assert!(result
-        .project(CatalogTreatment::Sql)
-        .unwrap()
-        .view_relation("shadowed_account_ids")
-        .unwrap()
-        .columns
-        .is_none());
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let view = sql.view_relation("shadowed_account_ids").unwrap();
+    assert_eq!(view.columns.as_ref().unwrap()["id"].data_type, "integer");
 }
 
 #[test]
@@ -75,13 +66,9 @@ fn pg_prefixed_application_table_reconciles_but_a_system_namesake_conflicts() {
         .find(|conflict| conflict.object == "view:public.system_shadow_ids")
         .unwrap();
     assert_eq!(conflict.field, "definition");
-    assert!(result
-        .project(CatalogTreatment::Sql)
-        .unwrap()
-        .view_relation("system_shadow_ids")
-        .unwrap()
-        .columns
-        .is_none());
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let view = sql.view_relation("system_shadow_ids").unwrap();
+    assert_eq!(view.columns.as_ref().unwrap()["id"].data_type, "integer");
 }
 
 #[test]

@@ -46,10 +46,10 @@ pub(crate) fn record_prepared(
         if !demand.is_some_and(|plan| plan.playwright_routes || plan.playwright_selectors) {
             continue;
         }
-        let analysis_files = error.analysis_files(root, config, rule, files)?;
-        if analysis_files.is_empty() {
+        if !error.affects_rule(root, config, rule, files)? {
             continue;
         }
+        let analysis_files = error.analysis_files(root, config, rule, files)?;
         let failure = CheckFailure {
             consumer: rule.rule.clone(),
             file: error.file.clone(),

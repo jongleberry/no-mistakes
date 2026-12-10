@@ -183,6 +183,29 @@ fn failed_sql_helper_retains_independent_findings() {
 }
 
 #[test]
+fn aborted_entrypoint_application_does_not_report_sibling_directives_unused() {
+    for jobs in ["1", "2"] {
+        let (_, report) = check("partial-entrypoint", ".no-mistakes.yml", jobs);
+        assert!(
+            report["incomplete"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|failure| failure["consumer"] == "required-entrypoint-reachability"),
+            "{report}"
+        );
+        assert!(
+            report["advisories"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|advisory| advisory["rule"] != "unused-disable-directive"),
+            "{report}"
+        );
+    }
+}
+
+#[test]
 fn check_json_snapshot_partial_prerequisites() {
     let mut cases = [
         "partial-source",

@@ -39,3 +39,34 @@ impl AnalysisSession {
         gaps
     }
 }
+
+impl AnalysisSession {
+    /// A rule application that aborts before producing anything analyzed none
+    /// of its files, so every file it would have analyzed is a gap, not only
+    /// the file named in the diagnostic.
+    pub fn record_application_failure_analysis_gaps(
+        &self,
+        root: &Path,
+        config: &crate::config::v2::NoMistakesConfig,
+        consumer: &str,
+        files: &[PathBuf],
+    ) -> anyhow::Result<()> {
+        let failures: Vec<_> = self
+            .check_failures()
+            .into_iter()
+            .filter(|failure| {
+                failure.consumer == consumer && !self.check_failure_has_analysis_gaps(failure)
+            })
+            .collect();
+        if failures.is_empty() {
+            return Ok(());
+        }
+        for rule in config.rule_applications(consumer) {
+            let selected = crate::codebase::rules::selected_rule_files(root, config, rule, files)?;
+            for failure in &failures {
+                self.record_check_failure_analysis_gaps(failure, selected.iter().cloned());
+            }
+        }
+        Ok(())
+    }
+}

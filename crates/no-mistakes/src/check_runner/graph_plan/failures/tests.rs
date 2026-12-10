@@ -144,3 +144,43 @@ fn failure_attribution_preserves_invalid_rule_demand_and_filter_errors() {
         }
     }
 }
+
+#[test]
+fn prepared_failure_marks_application_failed_when_skips_empty_the_file_selection() {
+    let (root, config, visible, failure) = fixture_failure();
+    let mut config = config.clone();
+    let broken_rule = config
+        .rules
+        .iter_mut()
+        .find(|rule| rule.projects.iter().any(|project| project == "broken"))
+        .unwrap();
+    broken_rule.projects = Vec::new();
+    broken_rule.scope = Some(no_mistakes::config::v2::schema::RuleScope::Repository);
+    broken_rule.include = vec!["broken/**".into()];
+    config.filesystem.skip_directories = vec!["broken".into()];
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    initialize(&session, &config);
+    record_prepared(
+        &root,
+        &session,
+        &config,
+        &visible.paths_for(&root),
+        &failure,
+    )
+    .unwrap();
+    let failures = session.check_failures();
+    assert!(
+        failures
+            .iter()
+            .any(|failure| failure.consumer == "forbidden-dependencies"),
+        "{failures:?}"
+    );
+    let gaps = session.check_file_analysis_gaps();
+    assert!(
+        !gaps
+            .iter()
+            .any(|(consumer, _)| consumer == "forbidden-dependencies"),
+        "{gaps:?}"
+    );
+}

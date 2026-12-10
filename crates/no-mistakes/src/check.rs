@@ -88,9 +88,7 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
     record_missing_check_timings(&results);
     no_mistakes::invocation::commit_timeout()?;
     output::print_incomplete(&results);
-    for warning in &results.warnings {
-        no_mistakes::diagnostics::print_stderr(format_args!("{warning}"));
-    }
+    output::print_warnings(&results.warnings);
     if results.baseline_ratchet.is_none() {
         if let Some(warning) = no_mistakes::codebase::check_facts::unproven_member_query_warning(
             results.unproven_member_query_sql,

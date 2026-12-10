@@ -160,5 +160,11 @@ pub(super) fn print_incomplete(results: &CheckResults) {
     }
 }
 
+pub(super) fn print_warnings(warnings: &[String]) {
+    for warning in warnings {
+        no_mistakes::diagnostics::print_stderr(format_args!("{}", SafeText(warning)));
+    }
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

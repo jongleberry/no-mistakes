@@ -121,6 +121,7 @@ impl Syntax<'_, '_> {
             Expression::TemplateLiteral(_) => Value::Template(
                 super::containers::collect(self, expression, Trial::Absent).operations,
             ),
+            Expression::StringLiteral(literal) if literal.value == "popup" => Value::PopupEvent,
             Expression::StringLiteral(_)
             | Expression::NumericLiteral(_)
             | Expression::NullLiteral(_)

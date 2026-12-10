@@ -29,14 +29,16 @@ test("filters orders", async ({ page }) => {
 
 The lint analyzes inline callbacks containing direct call statements from a
 named `test` import in `@playwright/test`. It skips callbacks with declarations,
-helper calls, branches, or computed keys. An applicable direct `beforeEach` or
-`beforeAll` registration exempts the test regardless of the hook's contents.
+helper calls, branches, or computed keys. A reachable direct `beforeEach` or
+`beforeAll` registration in the enclosing suite or file exempts the test
+regardless of the hook's contents.
 
 ## Options
 
 `allowTags` lists tags that opt out of the check. It defaults to `["@smoke"]`.
-Use a tag in the test or suite title or in its `{ tag: ... }` details. Use
-`allowTags: []` to require interaction regardless of tags.
+Use a tag in the test or suite title or in its `{ tag: ... }` details. Suite
+tags apply to tests registered through a locally named suite callback.
+Use `allowTags: []` to require interaction regardless of tags.
 
 ## Fix
 

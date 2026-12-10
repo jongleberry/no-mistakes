@@ -1,5 +1,5 @@
 use anyhow::Result;
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
 use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
@@ -20,6 +20,7 @@ impl GlobMatcher {
         track_directories: bool,
     ) -> Result<Self> {
         let mut builder = GlobSetBuilder::new();
+        let mut directories = track_directories.then(Box::<DirectoryPatterns>::default);
         let mut count = 0usize;
         for pattern in patterns {
             let normalized = pattern.trim_start_matches("./");
@@ -33,6 +34,9 @@ impl GlobMatcher {
                         .context(format!("{context} contains invalid glob `{pattern}`")));
                 }
             };
+            if let Some(directories) = &mut directories {
+                directories.add(normalized, &glob);
+            }
             builder.add(glob);
             count += 1;
         }
@@ -49,7 +53,6 @@ impl GlobMatcher {
             };
             Some(globset)
         };
-        let directories = track_directories.then(|| Box::new(DirectoryPatterns::new(patterns)));
         Ok(Self {
             globset,
             directories,
@@ -74,31 +77,48 @@ struct DirectoryPatterns {
 }
 
 impl DirectoryPatterns {
-    fn new(patterns: &[String]) -> Self {
-        let mut result = Self::default();
-        for pattern in patterns {
-            let pattern = pattern.trim_start_matches("./");
-            if let Some((literal, _)) = split_at_metacharacter(pattern) {
-                let (parent, partial) = literal.rsplit_once('/').unwrap_or(("", literal));
-                result
-                    .prefixes
-                    .push((PathBuf::from(parent), partial.to_owned()));
-            } else {
-                result
-                    .prefixes
-                    .push((PathBuf::from(pattern), String::new()));
-            }
-            if pattern == "**" {
-                result.subtrees.push(PathBuf::new());
-            } else if let Some(root) = pattern.strip_suffix("/**") {
-                if split_at_metacharacter(root).is_none()
-                    && root.split('/').all(|part| !matches!(part, "" | "." | ".."))
-                {
-                    result.subtrees.push(PathBuf::from(root));
-                }
+    fn add(&mut self, pattern: &str, glob: &Glob) {
+        if pattern.contains('{') {
+            self.add_alternate_prefixes(glob);
+        } else if let Some((literal, _)) = split_at_metacharacter(pattern) {
+            self.add_prefix(literal);
+        } else {
+            self.prefixes.push((PathBuf::from(pattern), String::new()));
+        }
+        if pattern == "**" {
+            self.subtrees.push(PathBuf::new());
+        } else if let Some(root) = pattern.strip_suffix("/**") {
+            if split_at_metacharacter(root).is_none()
+                && root.split('/').all(|part| !matches!(part, "" | "." | ".."))
+            {
+                self.subtrees.push(PathBuf::from(root));
             }
         }
-        result
+    }
+
+    fn add_prefix(&mut self, literal: &str) {
+        let (parent, partial) = literal.rsplit_once('/').unwrap_or(("", literal));
+        self.prefixes
+            .push((PathBuf::from(parent), partial.to_owned()));
+    }
+
+    fn add_alternate_prefixes(&mut self, glob: &Glob) {
+        // Extract from globset's regex so braces in classes and escaped braces stay literal.
+        let parsed = regex_syntax::ParserBuilder::new()
+            .utf8(false)
+            .build()
+            .parse(glob.regex());
+        let prefixes = parsed
+            .ok()
+            .map(|hir| regex_syntax::hir::literal::Extractor::new().extract(&hir));
+        if let Some(literals) = prefixes.as_ref().and_then(|sequence| sequence.literals()) {
+            for literal in literals {
+                // Keep the directory in scope if the extractor stopped mid-character.
+                self.add_prefix(std::str::from_utf8(literal.as_bytes()).unwrap_or(""));
+            }
+        } else {
+            self.add_prefix("");
+        }
     }
 }
 

@@ -30,6 +30,7 @@ enum Runtime<'a> {
     Expect,
     Assertion(Option<(u32, bool)>),
     Boolean(bool),
+    PopupEvent,
     Options(Option<bool>),
     ContainerWithFixture { trial: Option<bool> },
 }
@@ -51,6 +52,14 @@ struct Effects {
     object_expansions: usize,
     pending: FxHashMap<u32, u32>,
     unchecked: Vec<u32>,
+}
+
+impl Effects {
+    fn new_page<'a>(&mut self) -> Runtime<'a> {
+        let id = self.next_page;
+        self.next_page += 1;
+        Runtime::Page(id)
+    }
 }
 
 struct Frame<'a> {

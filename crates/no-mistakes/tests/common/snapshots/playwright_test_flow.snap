@@ -10,6 +10,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/awaited-factory.spec.mts",
+          "message": "test on line 4: could not resolve registrar `buildRegistrar` from `../support/final-review.js`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/expansion-budget.spec.ts",
           "message": "test on line 4: exceeded the page-object expansion limit at the statement on line 6"
         },
@@ -22,6 +27,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
           "message": "test on line 102: could not establish when the new page promise completes at the statement on line 103"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 111: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
@@ -182,6 +192,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
           "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/navigation-events.spec.ts",
+          "message": "test on line 28: could not establish when the popup promise completes at the statement on line 29"
         },
         {
           "consumer": "playwright-test-flow",
@@ -419,6 +434,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"requires action when an unresolved spread can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 14,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"a parent assertion does not confirm a popup navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"reload needs confirmation and interaction\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.reload();"
         },
         {
           "file": "e2e/ordinary-setup.spec.ts",
@@ -588,12 +631,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "brace_scoped_missing_test_dirs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `in-scope` has a missing test directory `scoped/missing`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "cross_file": {
     "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/awaited-factory.spec.mts",
+          "message": "test on line 4: could not resolve registrar `buildRegistrar` from `../support/final-review.js`: the registrar returned by an imported factory is unsupported"
+        },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/expansion-budget.spec.ts",
@@ -608,6 +675,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/final-review.spec.ts",
           "message": "test on line 102: could not establish when the new page promise completes at the statement on line 103"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 111: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
@@ -768,6 +840,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
           "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/navigation-events.spec.ts",
+          "message": "test on line 28: could not establish when the popup promise completes at the statement on line 29"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1005,6 +1082,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"requires action when an unresolved spread can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 14,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"a parent assertion does not confirm a popup navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"reload needs confirmation and interaction\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.reload();"
         },
         {
           "file": "e2e/ordinary-setup.spec.ts",

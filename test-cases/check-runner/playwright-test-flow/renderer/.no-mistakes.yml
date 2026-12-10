@@ -1,6 +1,6 @@
 tests:
   playwright:
-    configs: playwright.config.ts
+    configs: "playwright\u2028config.ts"
 rules:
   - rule: playwright-test-flow
     scope: repository

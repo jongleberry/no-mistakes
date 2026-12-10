@@ -58,7 +58,7 @@ impl<'a> Frame<'a> {
             Runtime::Expect if method == "soft" => {
                 return Ok(Runtime::Assertion(args.first().and_then(assertion_subject)));
             }
-            Runtime::Page(page) if method == "goto" => {
+            Runtime::Page(page) if matches!(method, "goto" | "reload") => {
                 if !awaited {
                     return Err("could not establish when the navigation promise completes");
                 }
@@ -71,13 +71,20 @@ impl<'a> Frame<'a> {
             Runtime::Page(page) if method == "waitForURL" && awaited => {
                 effects.pending.remove(&page);
             }
+            Runtime::Page(_)
+                if method == "waitForEvent"
+                    && matches!(args.first(), Some(Runtime::PopupEvent)) =>
+            {
+                if !awaited {
+                    return Err("could not establish when the popup promise completes");
+                }
+                return Ok(effects.new_page());
+            }
             Runtime::Context if method == "newPage" => {
                 if !awaited {
                     return Err("could not establish when the new page promise completes");
                 }
-                let id = effects.next_page;
-                effects.next_page += 1;
-                return Ok(Runtime::Page(id));
+                return Ok(effects.new_page());
             }
             Runtime::Assertion(Some((page, locator))) if awaited && web_first(method, locator) => {
                 effects.pending.remove(&page);

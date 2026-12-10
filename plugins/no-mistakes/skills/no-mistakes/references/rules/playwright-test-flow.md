@@ -31,8 +31,10 @@ from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
 For imported page-object classes, it follows explicitly supplied constructor
 arguments, statically initialized locator fields, and awaited zero-argument methods whose
 bodies use or return those fields. The check follows returned navigation
-promises and locators. Assertions on another page and generic boolean
-assertions leave the navigation unchecked.
+promises and locators, and treats awaited reloads as navigation. A popup
+obtained through `await page.waitForEvent("popup")` has its own page identity.
+Assertions on another page and generic boolean assertions leave the
+navigation unchecked.
 
 The `incomplete` report gives the test's file, line, and reason when the
 registrar for a callback with a `page` or `context` fixture cannot be resolved,

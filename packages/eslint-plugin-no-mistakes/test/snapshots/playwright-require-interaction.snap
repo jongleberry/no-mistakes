@@ -37,6 +37,12 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/named-suite-smoke.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/fixture-registrar.spec.ts",
       "findings": [],
       "kind": "valid",
@@ -152,6 +158,46 @@
       ],
       "kind": "invalid",
       "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/unreachable-setup.spec.ts",
+      "findings": [
+        {
+          "column": 5,
+          "endColumn": 7,
+          "endLine": 11,
+          "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/unreachable-setup.spec.ts",
+          "line": 9,
+          "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+          "messageId": "missingAction",
+          "ruleId": "no-mistakes/playwright-require-interaction",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/named-suite-smoke.spec.ts",
+      "findings": [
+        {
+          "column": 5,
+          "endColumn": 7,
+          "endLine": 9,
+          "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/named-suite-smoke.spec.ts",
+          "line": 7,
+          "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+          "messageId": "missingAction",
+          "ruleId": "no-mistakes/playwright-require-interaction",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": [
+        {
+          "allowTags": []
+        }
+      ]
     },
     {
       "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/wait-for-url.spec.ts",

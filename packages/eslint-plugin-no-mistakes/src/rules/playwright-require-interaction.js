@@ -35,29 +35,51 @@ module.exports = rule(
     const allow = new Set(context.options[0]?.allowTags ?? ["@smoke"]);
     const candidates = [];
     const setupScopes = new Set();
+    const registrations = new Map();
     return {
       CallExpression(node) {
-        if (isSetupHook(call(node)?.callee, context)) {
-          const scope = context.sourceCode.getAncestors(node).findLast(isFunction);
-          setupScopes.add(scope ?? context.sourceCode.ast);
+        const registration = call(node);
+        if (isSetupHook(registration?.callee, context)) {
+          const scope = reachableSetupScope(node, context.sourceCode.ast);
+          if (scope) setupScopes.add(scope);
+          return;
+        }
+        if (isPlaywrightSuite(registration?.callee, context)) {
+          const callback = suiteCallback(registration.arguments.at(-1), context);
+          if (callback) {
+            const calls = registrations.get(callback) ?? [];
+            calls.push(node);
+            registrations.set(callback, calls);
+          }
           return;
         }
         const flow = directTestFlow(node, context);
         if (flow?.navigates && !flow.acts && !suppressed(node)) candidates.push(node);
       },
       "Program:exit"() {
+        if (setupScopes.has(context.sourceCode.ast)) return;
         for (const node of candidates) {
-          const suites = enclosingPlaywrightSuites(node, context);
-          if (
-            tagged(node, allow) ||
-            suites.some((suite) => tagged(suite, allow)) ||
-            hasApplicableSetup(suites, setupScopes, context)
-          )
-            continue;
+          if (tagged(node, allow) || !needsAction(node, new Set())) continue;
           context.report({ node, messageId: "missingAction" });
         }
       },
     };
+
+    function needsAction(node, active) {
+      const scope = context.sourceCode
+        .getAncestors(node)
+        .findLast((ancestor) => registrations.has(ancestor));
+      if (!scope) return true;
+      if (scope.body.type !== "BlockStatement" || setupScopes.has(scope) || active.has(scope)) {
+        return false;
+      }
+      active.add(scope);
+      const required = registrations
+        .get(scope)
+        .some((suite) => !tagged(suite, allow) && needsAction(suite, active));
+      active.delete(scope);
+      return required;
+    }
   },
 );
 
@@ -91,28 +113,45 @@ function effectiveTag(details) {
   return undefined;
 }
 
-function enclosingPlaywrightSuites(node, context) {
-  const ancestors = context.sourceCode.getAncestors(node);
-  return ancestors.filter((ancestor) => {
-    const registration = call(ancestor);
-    const callee = member(registration?.callee);
-    if (!callee || !ancestors.includes(registration.arguments.at(-1))) return false;
-    let describe = callee;
-    while (describe && ["only", "serial", "parallel"].includes(describe.property.name)) {
-      describe = member(describe.object);
-    }
-    return describe?.property.name === "describe" && imported(describe.object, "test", context);
-  });
+function isPlaywrightSuite(callee, context) {
+  let describe = member(callee);
+  while (describe && ["only", "serial", "parallel"].includes(describe.property.name)) {
+    describe = member(describe.object);
+  }
+  return describe?.property.name === "describe" && imported(describe.object, "test", context);
 }
 
-function hasApplicableSetup(suites, setupScopes, context) {
-  return (
-    setupScopes.has(context.sourceCode.ast) ||
-    suites.some((suite) => {
-      const callback = unwrapExpression(suite.arguments.at(-1));
-      return callback.body?.type !== "BlockStatement" || setupScopes.has(callback);
-    })
-  );
+function suiteCallback(argument, context) {
+  const node = unwrapExpression(argument);
+  if (isFunction(node)) return node;
+  if (node?.type !== "Identifier") return undefined;
+  const variable = resolveVariable(node, context);
+  if (variable?.defs.length !== 1) return undefined;
+  const [def] = variable.defs;
+  if (def.type === "FunctionName") {
+    return variable.references.some((ref) => ref.isWrite() && !ref.init) ? undefined : def.node;
+  }
+  if (def.type !== "Variable" || def.node.id.type !== "Identifier" || isReassigned(node, context)) {
+    return undefined;
+  }
+  const init = unwrapExpression(def.node.init);
+  return isFunction(init) ? init : undefined;
+}
+
+function reachableSetupScope(node, program) {
+  let child = node;
+  for (let parent = node.parent; parent && parent !== program; parent = parent.parent) {
+    if (isFunction(parent)) return parent;
+    if (parent.type === "IfStatement") {
+      const test = unwrapExpression(parent.test);
+      if (test.type === "Literal" && typeof test.value === "boolean") {
+        const unreachable = test.value ? parent.alternate : parent.consequent;
+        if (child === unreachable) return undefined;
+      }
+    }
+    child = parent;
+  }
+  return program;
 }
 
 function isSetupHook(callee, context) {

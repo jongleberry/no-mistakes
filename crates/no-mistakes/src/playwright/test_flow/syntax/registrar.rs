@@ -36,8 +36,12 @@ impl<'ast> Syntax<'_, 'ast> {
             .nodes()
             .kind(scope.symbol_declaration(symbol))
             .as_variable_declarator()?;
-        let Expression::CallExpression(factory) = declaration.init.as_ref()?.get_inner_expression()
-        else {
+        let initializer = declaration.init.as_ref()?.get_inner_expression();
+        let initializer = match initializer {
+            Expression::AwaitExpression(awaited) => awaited.argument.get_inner_expression(),
+            expression => expression,
+        };
+        let Expression::CallExpression(factory) = initializer else {
             return None;
         };
         if factory.optional || !declaration.id.is_binding_identifier() {

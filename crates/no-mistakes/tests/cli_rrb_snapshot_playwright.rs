@@ -125,6 +125,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 ".no-mistakes-prefix-test-dirs.yml",
             ),
             c(
+                "brace_scoped_missing_test_dirs",
+                "playwright-test-flow/fixture",
+                ".no-mistakes-brace-test-dirs.yml",
+            ),
+            c(
                 "project_scoped_missing_test_dirs",
                 "playwright-test-flow/fixture",
                 ".no-mistakes-project-scoped-test-dirs.yml",
@@ -170,31 +175,57 @@ fn playwright_test_flow_stderr_keeps_incomplete_diagnostics_on_one_line() {
 }
 
 #[test]
-fn playwright_test_flow_escapes_finding_filenames_in_logs() {
+fn playwright_test_flow_escapes_findings_and_matcher_warnings_in_logs() {
     let (_, root, config) = c(
         "renderer",
         "playwright-test-flow/renderer",
         ".no-mistakes.yml",
     );
-    for format in ["human", "md", "json"] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+    for format in [None, Some("human"), Some("md"), Some("paths"), Some("json")] {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        command
             .args(["check", "--root"])
             .arg(&root)
             .arg("--config")
-            .arg(&config)
-            .args(["--format", format])
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(1), "{format}: {output:?}");
+            .arg(&config);
+        if let Some(format) = format {
+            command.args(["--format", format]);
+        }
+        let output = command.output().unwrap();
+        assert_eq!(output.status.code(), Some(1), "{format:?}: {output:?}");
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            stderr.lines().any(|line| {
+                line.starts_with(r"playwright\u{2028}config.ts:")
+                    && line.contains("Playwright testMatch cannot be fully analyzed")
+            }),
+            "{format:?}: {stderr}"
+        );
+        assert!(!stderr.contains('\u{2028}'), "{stderr}");
         let stdout = String::from_utf8(output.stdout).unwrap();
-        if format == "json" {
+        if format == Some("json") {
             let report: serde_json::Value = serde_json::from_str(&stdout).unwrap();
-            assert_eq!(report["rules"][0]["file"], "e2e/##[sample].spec.ts");
-        } else {
-            assert!(!stdout.contains("##["), "{format}: {stdout}");
+            assert_eq!(
+                report["rules"][0]["file"],
+                "e2e/sample\u{2028}record-##[sample].spec.ts"
+            );
             assert!(
-                stdout.contains(r"e2e/\u{23}#[sample].spec.ts"),
-                "{format}: {stdout}"
+                report["warnings"][0]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("playwright\u{2028}config.ts:"),
+                "{report}",
+            );
+        } else if format == Some("paths") {
+            assert_eq!(
+                stdout.lines().collect::<Vec<_>>(),
+                [r"e2e/sample\u{2028}record-##[sample].spec.ts:4"]
+            );
+        } else if format.is_some() {
+            assert!(!stdout.contains("##["), "{format:?}: {stdout}");
+            assert!(
+                stdout.contains(r"e2e/sample\u{2028}record-\u{23}#[sample].spec.ts"),
+                "{format:?}: {stdout}"
             );
         }
     }

@@ -103,3 +103,9 @@ test("reports an unawaited browser-context page creation", async ({ context }) =
   const other = context.newPage();
   await (await other).goto("/orders");
 });
+
+function buildCallback() {
+  return openOrders;
+}
+
+test("reports a callback returned by a factory", buildCallback());

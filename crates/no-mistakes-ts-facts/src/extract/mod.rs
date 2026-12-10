@@ -43,6 +43,7 @@ include!("extract_bounded_chunk_flow.rs");
 include!("extract_bounded_chunk_scope.rs");
 include!("extract_bounded_chunk_bindings.rs");
 include!("extract_bounded_chunk_mapper.rs");
+include!("extract_bounded_chunk_mapper_values.rs");
 include!("extract_bounded_chunk_escapes.rs");
 include!("extract_keyset_pages.rs");
 include!("extract_keyset_sql.rs");

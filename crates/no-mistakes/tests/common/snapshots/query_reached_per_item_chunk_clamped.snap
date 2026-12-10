@@ -782,6 +782,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-batch-controls.mts",
           "import": "read",
+          "line": 200,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperReassignment → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: mapperReassignment → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
+          "line": 216,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperEquality → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => {",
+          "target": "postgres: mapperEquality → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
           "line": 30,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via carriedBinding → read",
           "rule": "query-reached-per-item",

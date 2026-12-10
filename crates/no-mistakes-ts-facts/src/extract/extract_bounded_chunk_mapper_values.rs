@@ -1,0 +1,76 @@
+impl MapperReads<'_, '_> {
+    fn record_return(&mut self, value: Option<&Expression<'_>>) {
+        self.parameter = false;
+        if let Some(value) = value {
+            self.visit_expression(value);
+        }
+        let known_literal = value.and_then(|value| self.identifier_binding(value))
+            .is_some_and(|binding| self.proven_binding(&binding) && self.literal_bindings.contains(&binding));
+        self.parameter &= !known_literal;
+        self.parameter_return |= self.parameter;
+        self.supported_returns &=
+            self.parameter || (self.literal_fallback && (known_literal || value.is_some_and(scalar_overwrite)));
+    }
+
+    fn proven_binding(&self, binding: &u32) -> bool {
+        self.parameters.contains(binding) || self.derived.contains(binding)
+    }
+
+    fn identifier_binding(&self, expression: &Expression<'_>) -> Option<u32> {
+        let Expression::Identifier(id) = expression.get_inner_expression() else {
+            return None;
+        };
+        self.spans.get(&id.span.start).copied()
+    }
+
+    fn literal_equality(&self, test: &Expression<'_>) -> Option<(u32, bool)> {
+        let Expression::BinaryExpression(test) = test.get_inner_expression() else {
+            return None;
+        };
+        let equal = match test.operator {
+            BinaryOperator::StrictEquality => true,
+            BinaryOperator::StrictInequality => false,
+            _ => return None,
+        };
+        let identifier = if scalar_overwrite(&test.right) {
+            &test.left
+        } else if scalar_overwrite(&test.left) {
+            &test.right
+        } else {
+            return None;
+        };
+        self.identifier_binding(identifier).map(|binding| (binding, equal))
+    }
+
+    fn invalidate_parameter(&mut self, offset: u32) {
+        if let Some(binding) = self.spans.get(&offset) {
+            self.parameters.remove(binding);
+        }
+    }
+
+    fn record_projected_bindings(&mut self, pattern: &BindingPattern<'_>) {
+        match pattern {
+            BindingPattern::BindingIdentifier(id) => {
+                self.derived.insert(binding_offset(self.spans, id.span.start));
+            }
+            BindingPattern::ObjectPattern(object) => {
+                for property in &object.properties {
+                    self.record_projected_bindings(&property.value);
+                }
+                if let Some(rest) = &object.rest {
+                    self.record_projected_bindings(&rest.argument);
+                }
+            }
+            BindingPattern::ArrayPattern(array) => {
+                for element in array.elements.iter().flatten() {
+                    self.record_projected_bindings(element);
+                }
+                if let Some(rest) = &array.rest {
+                    self.record_projected_bindings(&rest.argument);
+                }
+            }
+            // A default can emit a value independent of the element.
+            BindingPattern::AssignmentPattern(_) => {}
+        }
+    }
+}

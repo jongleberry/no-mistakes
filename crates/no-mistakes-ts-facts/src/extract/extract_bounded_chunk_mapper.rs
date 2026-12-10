@@ -24,6 +24,7 @@ fn mapper_value(
         supported_returns: true,
         parameter_return: false,
         literal_fallback: false,
+        literal_bindings: Vec::new(),
         nested: false,
     };
     reads.visit_formal_parameters(params);
@@ -65,53 +66,14 @@ struct MapperReads<'a, 'c> {
     supported_returns: bool,
     parameter_return: bool,
     literal_fallback: bool,
+    literal_bindings: Vec<u32>,
     nested: bool,
-}
-
-impl MapperReads<'_, '_> {
-    fn record_return(&mut self, value: Option<&Expression<'_>>) {
-        self.parameter = false;
-        if let Some(value) = value {
-            self.visit_expression(value);
-        }
-        self.parameter_return |= self.parameter;
-        self.supported_returns &=
-            self.parameter || (self.literal_fallback && value.is_some_and(scalar_overwrite));
-    }
-
-    fn record_projected_bindings(&mut self, pattern: &BindingPattern<'_>) {
-        match pattern {
-            BindingPattern::BindingIdentifier(id) => {
-                self.derived.insert(binding_offset(self.spans, id.span.start));
-            }
-            BindingPattern::ObjectPattern(object) => {
-                for property in &object.properties {
-                    self.record_projected_bindings(&property.value);
-                }
-                if let Some(rest) = &object.rest {
-                    self.record_projected_bindings(&rest.argument);
-                }
-            }
-            BindingPattern::ArrayPattern(array) => {
-                for element in array.elements.iter().flatten() {
-                    self.record_projected_bindings(element);
-                }
-                if let Some(rest) = &array.rest {
-                    self.record_projected_bindings(&rest.argument);
-                }
-            }
-            // A default can emit a value independent of the element.
-            BindingPattern::AssignmentPattern(_) => {}
-        }
-    }
 }
 
 impl<'a> Visit<'a> for MapperReads<'_, '_> {
     fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
         let offset = self.spans.get(&reference.span.start);
-        self.parameter |= !self.nested && offset.is_some_and(|binding| {
-            self.parameters.contains(binding) || self.derived.contains(binding)
-        });
+        self.parameter |= !self.nested && offset.is_some_and(|binding| self.proven_binding(binding));
         self.captures |= self
             .tracked
             .get(reference.name.as_str())
@@ -140,11 +102,26 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
         self.visit_expression(&statement.test);
         let fallback = self.literal_fallback;
         self.literal_fallback |= self.parameter;
+        let equality = self.literal_equality(&statement.test);
+        let depth = self.literal_bindings.len();
+        self.literal_bindings
+            .extend(equality.filter(|(_, equal)| *equal).map(|(binding, _)| binding));
         self.visit_statement(&statement.consequent);
+        self.literal_bindings.truncate(depth);
         if let Some(alternate) = &statement.alternate {
+            self.literal_bindings
+                .extend(equality.filter(|(_, equal)| !*equal).map(|(binding, _)| binding));
             self.visit_statement(alternate);
+            self.literal_bindings.truncate(depth);
         }
         self.literal_fallback = fallback;
+    }
+
+    fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
+        extract_value_flow::root_targets::for_each_root(&assignment.left, |_, offset| {
+            self.invalidate_parameter(offset);
+        });
+        walk::walk_assignment_expression(self, assignment);
     }
 
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {

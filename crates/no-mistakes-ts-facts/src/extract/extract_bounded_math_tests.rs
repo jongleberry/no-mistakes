@@ -127,7 +127,7 @@ fn chunk_batch_exemption_respects_review_controls() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-batch-controls.mts"
     );
-    assert_eq!(per_item_count(source), 15);
+    assert_eq!(per_item_count(source), 17);
 }
 
 #[test]

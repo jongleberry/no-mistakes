@@ -192,3 +192,42 @@ export async function shadowedSharedWrite(ids: string[], requestFilter: { key: s
     }
   }
 }
+
+export async function mapperReassignment(rows: { id: string }[]) {
+  for (let i = 0; i < rows.length; i += CAP) {
+    const start = i;
+    const chunk = rows.slice(i, i + CAP);
+    await read(chunk.map(row => {
+      row = rows[start];
+      const { id } = row;
+      return id;
+    }));
+    await read(chunk.map(row => {
+      const { id } = row;
+      row = rows[start];
+      return id;
+    }));
+  }
+}
+
+export async function mapperEquality(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(chunk.map(id => {
+      if (id === 'unknown') return id;
+      else return 'unknown';
+    }));
+    await read(chunk.map(id => {
+      if ('unknown' !== id) return id.trim();
+      else return id;
+    }));
+    await read(chunk.map(id => {
+      if (!id) return 'unknown';
+      return id.trim();
+    }));
+    await read(chunk.map(id => {
+      if (id.length > 0) return id;
+      else return 'unknown';
+    }));
+  }
+}

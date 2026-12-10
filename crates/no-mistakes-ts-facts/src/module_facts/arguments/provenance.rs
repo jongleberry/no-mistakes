@@ -34,8 +34,8 @@ pub(super) fn collect(
     facts: &super::super::TypeScriptModuleFacts,
     exported: &FxHashSet<usize>,
     temp_factories: &super::path_origin::TempFactories,
+    immutable: &mut super::AliasSafety,
 ) -> PathProvenance {
-    let mut immutable = super::AliasSafety::default();
     let mut result = PathProvenance::default();
     process_refs::poison_process_imports(facts, &mut result);
     let vi_names = vi_refs::local_names(facts, &mut result);
@@ -46,7 +46,7 @@ pub(super) fn collect(
             call_offset: 0,
             remaining: 256,
             exported,
-            immutable: &mut immutable,
+            immutable,
             temp_factories,
         };
         match node.kind() {

@@ -171,6 +171,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "live repository scan"
         },
         {
+          "file": "tests/dynamic-default-path-mutation.test.ts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(\"assets\", \"migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/named-default-path-mutation.test.ts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(\"assets\", \"migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/namespace-default-path-mutation.test.ts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(\"assets\", \"migrations\"));",
+          "target": "live repository scan"
+        },
+        {
           "file": "tests/runtime-asset-globs.test.ts",
           "import": "globSync",
           "line": 13,

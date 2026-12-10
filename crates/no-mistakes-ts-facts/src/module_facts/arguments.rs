@@ -55,8 +55,12 @@ pub(super) fn collect(
         .collect();
     let temp_factories = path_origin::temp_factories(semantic, facts);
     let imported = path_origin::imported_locals(facts);
-    let mut provenance = provenance::collect(semantic, facts, &exported, &temp_factories);
     let mut immutable = AliasSafety::default();
+    if path_origin::path_loaded_without_bindings(facts) {
+        immutable.default_path_members = Some(false);
+    }
+    let mut provenance =
+        provenance::collect(semantic, facts, &exported, &temp_factories, &mut immutable);
     let mut result = FxHashMap::default();
     let mut dynamic_scope = false;
     for node in semantic.nodes().iter() {

@@ -4,6 +4,7 @@ use oxc_syntax::symbol::SymbolId;
 #[derive(Default)]
 pub(in super::super) struct AliasSafety {
     pub(super) entries: FxHashMap<SymbolId, bool>,
+    pub(in super::super) default_path_members: Option<bool>,
 }
 
 // No expression, field or call survives in a production projection.

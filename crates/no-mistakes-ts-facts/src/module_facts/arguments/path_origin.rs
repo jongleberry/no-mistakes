@@ -28,6 +28,7 @@ mod temp_factories;
 mod tmpdir;
 
 pub(super) use self::composite::{callee_root, imported_locals};
+pub(super) use self::path_helpers::path_loaded_without_bindings;
 pub(super) use self::sources::{env_name, is_process_env, process_global};
 pub(super) use self::temp_factories::{temp_factories, TempFactories};
 use super::{PathAnchor, PathOrigin, PathValueKind, Projector};

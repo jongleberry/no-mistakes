@@ -117,6 +117,7 @@ fn apply_event<'a>(
                 // The earlier namespace may still have replayed definitions after DROP OWNED.
                 state.functions.retain(|key, _| key.schema != *name);
                 state.routine_schema_start.insert(name.clone(), order);
+                state.routine_inventory_imports.remove(name);
             }
         }
         Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),

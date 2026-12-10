@@ -42,7 +42,7 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
     ] {
         assert_eq!(
             state.opaque_routine_applies(routine_gaps[0].0, schema),
-            Some(schema.is_none_or(|name| name == "public")),
+            Some(schema.is_none_or(|name| matches!(name, "public" | "moved_into"))),
             "{schema:?}"
         );
         assert_eq!(

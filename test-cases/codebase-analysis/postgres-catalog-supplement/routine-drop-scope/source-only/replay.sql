@@ -1,0 +1,6 @@
+CREATE SCHEMA legacy;
+DROP ROUTINE IF EXISTS legacy.f() RESTRICT;
+CREATE SCHEMA intermediate;
+CREATE SCHEMA app;
+ALTER FUNCTION legacy.f() SET SCHEMA intermediate;
+ALTER FUNCTION intermediate.f() SET SCHEMA app;

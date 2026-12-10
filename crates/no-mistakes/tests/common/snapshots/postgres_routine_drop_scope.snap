@@ -23,6 +23,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "destination-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "existing-schema": {
     "exitCode": 1,
     "report": {
@@ -145,6 +157,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS old_value() RESTRICT`"
+      ]
+    }
+  },
+  "source-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
       ]
     }
   },

@@ -1,4 +1,5 @@
 use super::{named, uncertain};
+use crate::schema_state::routine_gaps::OpaqueRoutineScope;
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef};
 
 pub(super) fn apply(
@@ -13,19 +14,18 @@ pub(super) fn apply(
     let exact = known_path
         && !conditional
         && matches!(keys.as_slice(), [key] if state.functions[key].has_proven_identity());
-    if let Some(schema) = &new.schema {
-        let source_start = match (&target.name.schema, keys.as_slice()) {
-            (Some(source), _) => state.routine_schema_start.get(source).copied(),
-            (None, [key]) if exact => unqualified_source_start(state, &key.schema),
+    if let Some(destination) = &new.schema {
+        let resolved = match keys.as_slice() {
+            [key] if exact => Some(key.schema.as_str()),
             _ => None,
         };
-        if let Some(source_start) = source_start {
-            if let Some(destination_start) = state.routine_schema_start.get_mut(schema) {
-                *destination_start = (*destination_start).min(source_start);
-            }
-        } else {
-            state.routine_schema_start.remove(schema);
-        }
+        inherit_inventory_gaps(
+            state,
+            target.name.schema.as_ref(),
+            resolved,
+            known_path,
+            destination,
+        );
     }
     if keys.is_empty() {
         named::invalidate_untracked_function(state, &target.name, at);
@@ -59,16 +59,47 @@ pub(super) fn apply(
     }
 }
 
-fn unqualified_source_start(state: &SchemaState, source: &str) -> Option<usize> {
-    let end = state
-        .search_path
+fn inherit_inventory_gaps(
+    state: &mut SchemaState,
+    qualified: Option<&String>,
+    resolved: Option<&str>,
+    known_path: bool,
+    destination: &str,
+) {
+    if state.last_routine_inventory_drop.is_none() {
+        return;
+    }
+    let sources = match (qualified, known_path) {
+        (Some(schema), _) => Some(std::slice::from_ref(schema)),
+        (None, true) => {
+            let end = resolved
+                .and_then(|source| state.search_path.iter().position(|schema| schema == source))
+                .map_or(state.search_path.len(), |index| index + 1);
+            Some(&state.search_path[..end])
+        }
+        (None, false) => None,
+    };
+    let inherited = state
+        .opaque_routine_statements
         .iter()
-        .position(|schema| schema == source)?;
-    // An earlier schema with unknown inventory can shadow the tracked routine.
-    state.search_path[..=end]
-        .iter()
-        .filter(|schema| schema.as_str() != "pg_temp")
-        .try_fold(usize::MAX, |cutoff, schema| {
-            Some(cutoff.min(*state.routine_schema_start.get(schema)?))
+        .filter(|(index, scope)| {
+            matches!(scope, OpaqueRoutineScope::InventoryDrop { .. })
+                && sources.is_none_or(|schemas| {
+                    schemas
+                        .iter()
+                        .filter(|schema| qualified.is_some() || schema.as_str() != "pg_temp")
+                        .any(|schema| {
+                            state.opaque_routine_applies(**index, Some(schema)) == Some(true)
+                        })
+                })
         })
+        .map(|(index, _)| *index)
+        .collect::<Vec<_>>();
+    if !inherited.is_empty() {
+        state
+            .routine_inventory_imports
+            .entry(destination.into())
+            .or_default()
+            .extend(inherited);
+    }
 }

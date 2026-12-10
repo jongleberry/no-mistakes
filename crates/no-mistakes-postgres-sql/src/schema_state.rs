@@ -64,6 +64,9 @@ pub struct SchemaState {
     /// For each proven new schema, the last routine drop before it was created.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     routine_schema_start: BTreeMap<String, usize>,
+    /// Opaque statement indexes that may affect routines moved into each schema.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    routine_inventory_imports: BTreeMap<String, BTreeSet<usize>>,
     #[doc(hidden)]
     #[serde(default)]
     pub next_index_order: usize,
@@ -79,7 +82,10 @@ impl SchemaState {
     pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {
         self.opaque_routine_statements.get(&index).map(|scope| {
             let schema_start = schema.and_then(|schema| self.routine_schema_start.get(schema));
-            scope.applies(&self.functions, schema, schema_start.copied())
+            let inherited = schema
+                .and_then(|schema| self.routine_inventory_imports.get(schema))
+                .is_some_and(|gaps| gaps.contains(&index));
+            inherited || scope.applies(&self.functions, schema, schema_start.copied())
         })
     }
 

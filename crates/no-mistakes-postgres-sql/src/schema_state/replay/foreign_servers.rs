@@ -14,17 +14,15 @@ pub(super) fn apply(
             names,
             wrappers,
             cascade,
-        } => {
-            drop_servers(state, names, *wrappers, *cascade, conditional, provenance);
-            state.foreign_servers_uncertain |= conditional;
-        }
-        _ if conditional => state.foreign_servers_uncertain = true,
+        } => drop_servers(state, names, *wrappers, *cascade, conditional, provenance),
         Change::Create {
             name,
             wrapper,
             if_not_exists,
         } => {
-            if *if_not_exists {
+            if conditional {
+                state.uncertain_foreign_servers.insert(name.clone());
+            } else if *if_not_exists {
                 state
                     .foreign_servers
                     .entry(name.clone())
@@ -38,9 +36,13 @@ pub(super) fn apply(
             new,
             wrapper: true,
         } => {
-            for wrapper in state.foreign_servers.values_mut() {
+            for (server, wrapper) in &mut state.foreign_servers {
                 if wrapper == old {
-                    wrapper.clone_from(new);
+                    if conditional {
+                        state.uncertain_foreign_servers.insert(server.clone());
+                    } else {
+                        wrapper.clone_from(new);
+                    }
                 }
             }
         }
@@ -49,6 +51,14 @@ pub(super) fn apply(
             new,
             wrapper: false,
         } => {
+            if conditional || state.uncertain_foreign_servers.contains(old) {
+                state
+                    .uncertain_foreign_servers
+                    .extend([old.clone(), new.clone()]);
+            }
+            if conditional {
+                return;
+            }
             if let Some(wrapper) = state.foreign_servers.remove(old) {
                 state.foreign_servers.insert(new.clone(), wrapper);
             }
@@ -81,44 +91,48 @@ fn drop_servers(
     } else {
         names.iter().cloned().collect()
     };
-    if cascade && (conditional || state.foreign_servers_uncertain) {
-        for relation in state.relations.values_mut() {
-            if relation
-                .foreign_server
-                .as_ref()
-                .is_some_and(|server| state.foreign_servers_uncertain || servers.contains(server))
-            {
-                relation.mark_unknown(
-                    Cat::Partitions,
-                    "foreign server or wrapper drop has uncertain dependencies",
-                    provenance,
-                );
-            }
-        }
-        return;
+    if !conditional {
+        state.foreign_servers.retain(|server, _| {
+            !servers.contains(server) || cascade && state.uncertain_foreign_servers.contains(server)
+        });
+    }
+    if cascade {
+        cascade_tables(state, &servers, wrappers, conditional, provenance);
     }
     if conditional {
-        return;
+        state.uncertain_foreign_servers.extend(servers);
     }
-    state
-        .foreign_servers
-        .retain(|server, _| !servers.contains(server));
-    if cascade {
-        let tables: Vec<_> = state
-            .relations
-            .iter()
-            .filter_map(|(key, relation)| {
-                relation
-                    .foreign_server
-                    .as_ref()
-                    .filter(|server| servers.contains(*server))
-                    .map(|_| key.clone())
-            })
-            .collect();
-        for table in tables {
-            if state.relations.contains_key(&table) {
-                apply_table::drop_resolved_key(state, table, true, provenance);
-            }
+}
+
+fn cascade_tables(
+    state: &mut SchemaState,
+    servers: &BTreeSet<String>,
+    wrappers: bool,
+    conditional: bool,
+    provenance: &SchemaProvenance,
+) {
+    let could_target_uncertain = wrappers || !servers.is_disjoint(&state.uncertain_foreign_servers);
+    let mut tables = Vec::new();
+    for (key, relation) in &mut state.relations {
+        let Some(server) = &relation.foreign_server else {
+            continue;
+        };
+        let targeted = servers.contains(server);
+        if (targeted && conditional)
+            || (could_target_uncertain && state.uncertain_foreign_servers.contains(server))
+        {
+            relation.mark_unknown(
+                Cat::Partitions,
+                "foreign server or wrapper drop has uncertain dependencies",
+                provenance,
+            );
+        } else if targeted {
+            tables.push(key.clone());
+        }
+    }
+    for table in tables {
+        if state.relations.contains_key(&table) {
+            apply_table::drop_resolved_key(state, table, true, provenance);
         }
     }
 }

@@ -108,11 +108,21 @@ fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
     let mut sole_leaf_children = BTreeMap::new();
     for table in snapshot.tables.values() {
         if let Some(parent) = &table.partition_of {
-            let is_leaf = table.relation_kind.eq_ignore_ascii_case("table")
-                && table.physical_partition.is_none();
+            let is_leaf = if table.physical_partition.is_some()
+                || table
+                    .relation_kind
+                    .eq_ignore_ascii_case("partitioned table")
+            {
+                Some(false)
+            } else {
+                table
+                    .relation_kind
+                    .eq_ignore_ascii_case("table")
+                    .then_some(true)
+            };
             sole_leaf_children
                 .entry(identity(parent))
-                .and_modify(|sole_leaf| *sole_leaf = false)
+                .and_modify(|sole_leaf| *sole_leaf = Some(false))
                 .or_insert(is_leaf);
         }
     }
@@ -123,10 +133,10 @@ fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
             continue;
         };
         let omitted = table.omitted_partition_leaves.unwrap_or_default();
-        let leaf_only = sole_leaf_children.get(&identity(name)).map_or_else(
-            || (omitted > 1).then_some(false),
-            |sole_leaf| Some(*sole_leaf && omitted == 0),
-        );
-        partition.default_leaf_only = leaf_only;
+        partition.default_leaf_only = match sole_leaf_children.get(&identity(name)) {
+            Some(_) if omitted > 0 => Some(false),
+            Some(sole_leaf) => *sole_leaf,
+            None => (omitted > 1).then_some(false),
+        };
     }
 }

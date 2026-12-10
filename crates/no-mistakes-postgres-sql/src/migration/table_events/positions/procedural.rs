@@ -73,6 +73,10 @@ impl Positions {
             if scope.has_unmodeled_jump() {
                 self.6.insert(ordinal);
             }
+            if project_foreign {
+                self.4
+                    .mark_rollbackable(ordinal, scope.rollbackable_blocks());
+            }
         }
         // Decoded escape or Unicode bodies use different lexical coordinates.
         if !found_body {

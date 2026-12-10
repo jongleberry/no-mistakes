@@ -50,7 +50,7 @@ pub struct SchemaState {
     #[serde(skip)]
     foreign_servers: BTreeMap<String, String>,
     #[serde(skip)]
-    foreign_servers_uncertain: bool,
+    uncertain_foreign_servers: BTreeSet<String>,
     #[serde(skip)]
     attachment_coverage: Option<replay::AttachmentCoverage>,
     /// Persistent tables proven removed, with their last drop location.

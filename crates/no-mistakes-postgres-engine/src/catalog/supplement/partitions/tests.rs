@@ -235,6 +235,38 @@ fn legacy_default_branch_with_a_partition_key_is_ineligible_for_the_exemption() 
 }
 
 #[test]
+fn legacy_default_untyped_leaf_preserves_uncertainty_until_replay_proves_it() {
+    let root = fixture_root();
+    let name = "default-only-untyped-leaf.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    for (state, expected) in [
+        (SchemaState::default(), None),
+        (SchemaState::from_named_files(&[(name, &facts)]), Some(true)),
+    ] {
+        let result = supplement_from_file(
+            &state,
+            Some("public"),
+            &root,
+            "default-only-untyped-leaf.json",
+            &FsSources,
+        )
+        .unwrap();
+        assert!(!result
+            .conflicts
+            .iter()
+            .any(|conflict| conflict.field == "defaultLeafOnly"));
+        let catalog = result.project(CatalogTreatment::Sql).unwrap();
+        let key = catalog
+            .table("events")
+            .unwrap()
+            .partition_key
+            .as_ref()
+            .unwrap();
+        assert_eq!(key.default_leaf_only, expected);
+    }
+}
+
+#[test]
 fn foreign_partition_survives_a_cascade_on_its_reused_servers_old_wrapper() {
     let root = fixture_root().join("foreign-partition");
     let name = "server-reuse.sql";
@@ -270,8 +302,30 @@ fn foreign_partition_replay_tracks_do_renames_cascades_and_uncertainty() {
             .dropped_tables
             .contains_key(&("public".into(), table.into())));
     }
-    let uncertain = state.relation("public", "uncertain_remote").unwrap();
-    assert!(!uncertain.coverage.partitions.is_proven());
+    for table in ["uncertain_remote", "uncertain_alias_remote"] {
+        let uncertain = state.relation("public", table).unwrap();
+        assert!(!uncertain.coverage.partitions.is_proven(), "{table}");
+    }
+}
+
+#[test]
+fn foreign_partition_covered_by_a_do_exception_handler_cannot_grant_the_exemption() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "do-server-rollback.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    assert!(state.relation("public", "events_archive").is_some());
+    assert!(state
+        .dropped_tables
+        .contains_key(&("public".into(), "retired_archive".into())));
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    let key = catalog
+        .table("events")
+        .unwrap()
+        .partition_key
+        .as_ref()
+        .unwrap();
+    assert_ne!(key.default_leaf_only, Some(true));
 }
 
 #[test]

@@ -14,6 +14,7 @@ pub(in crate::migration) struct Scope {
     blocks: Vec<Block>,
     next_ordinal: usize,
     protected_range: Option<Range<usize>>,
+    rollbackable_blocks: Vec<(usize, usize)>,
     unmodeled_jump: bool,
     commit_at: Option<usize>,
     // Unconditional RETURN makes the remaining body unreachable; conditional RETURN makes it conditional.
@@ -39,6 +40,10 @@ pub(in crate::migration) enum ExecutionState {
 }
 
 impl Scope {
+    pub(in crate::migration) fn rollbackable_blocks(self) -> Vec<(usize, usize)> {
+        self.rollbackable_blocks
+    }
+
     pub(in crate::migration) fn advance(&mut self, code: &[&TokenWithSpan]) -> bool {
         self.advance_state(code) == ExecutionState::Definite
     }
@@ -50,7 +55,8 @@ impl Scope {
         let ordinal = self.next_ordinal;
         self.next_ordinal += 1;
         self.commit_at = None;
-        let was_stopped = self.execution_stopped || self.raised_at.is_some();
+        let was_stopped = self.execution_stopped;
+        let mut was_raised = self.raised_at.is_some();
         let mut branch_stopped = self.returned_at.is_some();
         let mut at = 0;
         let mut pending_loop = false;
@@ -113,6 +119,7 @@ impl Scope {
                     self.record_protected_range(code.get(at + 1).copied(), ordinal);
                     if self.raised_at == Some(self.blocks.len()) {
                         self.raised_at = None;
+                        was_raised = false;
                     }
                     if self.returned_at == Some(self.blocks.len()) {
                         self.returned_at = None;
@@ -126,7 +133,7 @@ impl Scope {
             }
             at = header_end.unwrap_or(at) + 1;
         }
-        if was_stopped || branch_stopped {
+        if was_stopped || was_raised || branch_stopped {
             ExecutionState::Unreachable
         } else if self.conditional_return || !self.blocks.iter().all(|block| block.kind == "BEGIN")
         {
@@ -144,6 +151,7 @@ impl Scope {
                 .find(|block| block.kind == "BEGIN")
                 .map_or(0, |block| block.start);
             self.protected_range = Some(start..ordinal);
+            self.rollbackable_blocks.push((start, ordinal));
         }
     }
 

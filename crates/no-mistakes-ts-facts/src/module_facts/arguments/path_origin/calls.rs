@@ -46,7 +46,7 @@ impl<'a> Projector<'a, '_> {
         }
         // `glob(pattern, { cwd })` resolves the pattern against `cwd`; options this
         // pass cannot read leave a relative pattern with an unknown base.
-        if origin.anchor != PathAnchor::Relative && origin.param.is_none() {
+        if origin.anchor != PathAnchor::Relative {
             return Some(origin);
         }
         let Some(options) = call.arguments.get(1).and_then(Argument::as_expression) else {
@@ -67,16 +67,6 @@ impl<'a> Projector<'a, '_> {
         }
         let (mut paths, unknown) = self.object_shape(options, 0);
         Some(match paths.remove("cwd") {
-            Some(mut cwd) if origin.param.is_some() => {
-                if cwd.anchor != PathAnchor::Temp && cwd.param.is_none()
-                    || !origin.segments.is_empty()
-                    || !origin.root_tails.is_empty()
-                {
-                    return Some(origin);
-                }
-                cwd.root_tails.push(origin);
-                cwd
-            }
             Some(cwd) => cwd.append(origin),
             None if unknown => PathOrigin::unknown(),
             None => origin,

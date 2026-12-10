@@ -53,7 +53,7 @@ impl<'a> Projector<'a, '_> {
             (AstKind::ImportSpecifier(binding), AstKind::ImportDeclaration(import))
                 if !binding.import_kind.is_type() && !import.import_kind.is_type()
                     && matches!(&binding.imported, ModuleExportName::IdentifierName(name) if name.name == "dirname")
-                    && matches!(crate::ast::js_literal(&import.source).as_ref(), "path" | "node:path" | "path/posix" | "node:path/posix")
+                    && matches!(crate::ast::js_literal(&import.source).as_ref(), "path" | "node:path")
         )
     }
 

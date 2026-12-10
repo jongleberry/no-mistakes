@@ -66,10 +66,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
+          "file": "src/posix-parent.ts",
+          "import": "readdir",
+          "line": 5,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but src/posix-parent.ts:5 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file));",
+          "target": "unresolved root"
+        },
+        {
           "file": "src/worktree.ts",
           "import": "glob",
-          "line": 3,
-          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:8 passes `\"**/../../*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "line": 11,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:18 passes `\"/source/**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(root, \"fixtures\") });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 15,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:23 passes `\"source/**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(resolve(pattern), { cwd });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 19,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:28 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(root, subdir) });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 6,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:14 passes `\"**/../../*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return (await glob(pattern, { cwd: root })).length;",
           "target": "unresolved root"
@@ -77,8 +113,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/parent.test.ts",
           "import": "readdir",
-          "line": 13,
-          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/parent.test.ts:13 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "line": 14,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/parent.test.ts:14 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return readdir(dirname(file));",
           "target": "unresolved root"

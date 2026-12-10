@@ -75,18 +75,6 @@ impl Owners<'_> {
             }
             return Ownership::No;
         }
-        if super::super::super::enumerators::uses_glob_cwd(site) {
-            if let [pattern] = origin.root_tails.as_slice() {
-                if let Some(index) = pattern.param {
-                    if !self.safe_suffix(pattern, site, facts, 0) {
-                        return match self.param_cause(index, pattern, site, facts, fixture_dirs) {
-                            Ok(()) => Ownership::No,
-                            Err(cause) => Ownership::Parameter(cause),
-                        };
-                    }
-                }
-            }
-        }
         if origin.anchor == PathAnchor::Temp {
             return if origin
                 .root_tails
@@ -111,6 +99,9 @@ impl Owners<'_> {
                     Ownership::No
                 }
             }
+            (None, Some(index)) if self.glob_owned(index, origin, site, facts, fixture_dirs) => {
+                Ownership::Yes
+            }
             (None, Some(index)) => match self.param_cause(index, origin, site, facts, fixture_dirs)
             {
                 Ok(()) => Ownership::Yes,
@@ -127,3 +118,6 @@ impl Owners<'_> {
         }
     }
 }
+
+#[path = "glob_pattern.rs"]
+mod glob_pattern;

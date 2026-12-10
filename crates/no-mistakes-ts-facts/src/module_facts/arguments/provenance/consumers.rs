@@ -140,7 +140,7 @@ pub(super) fn from_facts(
                 None
             };
             if let Some(kind) = kind {
-                if kind == RouteKind::Namespace && !out.dynamic_scope {
+                if kind == RouteKind::Namespace {
                     if let Some(names) = namespace_selectors(semantic, &binding.local) {
                         out.namespace_selectors.insert(binding.span.start, names);
                     }

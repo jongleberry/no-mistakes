@@ -1192,7 +1192,7 @@ selectors. Absolute, unknown, and climbing suffixes keep the finding. Rewrite
 them to literal relative paths or pass an owned root explicitly.
 A parent lookup can use a file path supplied by the test, such as
 `listParent(join(root, "notes.txt"))` followed by `readdir(dirname(file))`.
-Import `dirname` by name from Node's path module and pass a known child of
+Import `dirname` by name from Node's native path module and pass a known child of
 an owned temporary root from each direct caller. For `glob(pattern, { cwd })`
 with caller-supplied arguments, pass an owned `cwd` and a simple relative
 pattern such as `**/*.txt` from every reachable caller.

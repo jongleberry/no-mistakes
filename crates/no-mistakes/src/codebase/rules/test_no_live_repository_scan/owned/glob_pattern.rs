@@ -1,0 +1,78 @@
+//! An owned working directory bounds a glob only when the pattern stays relative.
+use super::super::super::parameters::argument_path;
+use super::super::super::{path_provenance, Owners};
+use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
+use crate::codebase::rules::call_policy::call_argument_values;
+use crate::codebase::rules::test_no_live_repository_scan::enumerators::uses_glob_cwd;
+use crate::codebase::ts_source::module_facts::arguments::{
+    ArgumentValue, PathAnchor, PathOrigin, PathValueKind,
+};
+
+impl Owners<'_> {
+    pub(super) fn glob_owned(
+        &self,
+        index: usize,
+        pattern: &PathOrigin,
+        site: &ResolvedCallSite,
+        facts: &dyn TsFactLookup,
+        fixture_dirs: &[&str],
+    ) -> bool {
+        if !uses_glob_cwd(site)
+            || !plain_parameter(pattern)
+            || pattern.param_member.is_some()
+            || self.closure_unknown(&site.file)
+        {
+            return false;
+        }
+        let Some(source) = self.parameter_source(pattern, site) else {
+            return false;
+        };
+        let Some(callers) = self.callers.get(&source).filter(|calls| !calls.is_empty()) else {
+            return false;
+        };
+        if !self.parameter_proven(&source) || self.caller_blocked(&source, facts).is_some() {
+            return false;
+        }
+        let cwd = facts
+            .get_ts_facts(&site.file)
+            .and_then(path_provenance)
+            .and_then(|paths| argument_path(paths, site.offset, 1, Some("cwd")));
+        let Some(cwd) = cwd else {
+            return false;
+        };
+        let owned_cwd = if cwd.anchor == PathAnchor::Temp {
+            !cwd.dynamic
+                && cwd.root_tails.is_empty()
+                && !cwd.segments.iter().any(|part| part == "..")
+        } else {
+            cwd.param.is_some_and(|index| {
+                plain_parameter(cwd)
+                    && self
+                        .param_cause(index, cwd, site, facts, fixture_dirs)
+                        .is_ok()
+            })
+        };
+        owned_cwd
+            && callers.iter().all(|caller| {
+                let value = facts
+                    .get_ts_facts(&caller.file)
+                    .and_then(|ts| call_argument_values(ts, caller.offset))
+                    .and_then(|args| args.values.get(index));
+                matches!(value, Some(ArgumentValue::Scalar(serde_json::Value::String(pattern)))
+                    if bounded_glob_pattern(pattern))
+            })
+    }
+}
+
+fn plain_parameter(origin: &PathOrigin) -> bool {
+    origin.value_kind == PathValueKind::Unknown
+        && origin.segments.is_empty()
+        && origin.root_tails.is_empty()
+}
+
+// Glob syntax can turn an apparently relative path into an absolute or climbing path.
+fn bounded_glob_pattern(pattern: &str) -> bool {
+    !pattern.starts_with(['/', '!'])
+        && !pattern.contains(['\\', ':', '{', '}', '(', ')'])
+        && !pattern.split('/').any(|part| part == "..")
+}

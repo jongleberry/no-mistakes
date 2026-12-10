@@ -24,8 +24,8 @@ pub(super) fn collect(
         .filter(|site| site.detail == specifier)
     {
         let names = match site.kind {
-            RouteKind::Default => &default_export[..],
-            RouteKind::Namespace => {
+            RouteKind::Default if !provenance.dynamic_scope => &default_export[..],
+            RouteKind::Namespace if !provenance.dynamic_scope => {
                 let Some(names) = provenance.namespace_selectors.get(&site.start) else {
                     continue;
                 };

@@ -108,7 +108,7 @@ fn visit_node<'a>(
         let scope = (node, node_sites);
         if let Some(projected) = forwarded::at_entry(entry, site) {
             if projected.require_all_targets {
-                targets.require(&projected.site, out);
+                targets.require(cx, &projected.site, out);
                 continue;
             }
             visit_site(

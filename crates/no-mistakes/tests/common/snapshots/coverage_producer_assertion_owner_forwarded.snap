@@ -121,6 +121,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export async function unownedArgument() {",
           "target": "unownedArgument"
+        },
+        {
+          "file": "review.mts",
+          "line": 17,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review.mts#boundUnused",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundUnused(key: keyof typeof boundTable) {",
+          "target": "boundUnused"
         }
       ],
       "warnings": []

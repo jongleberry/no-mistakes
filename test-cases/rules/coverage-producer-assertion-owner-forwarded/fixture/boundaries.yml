@@ -11,6 +11,10 @@ rules:
         - { file: boundaries.mts, symbol: unownedArgument }
         - { file: boundaries.mts, symbol: opaqueMember }
         - { file: boundaries.mts, symbol: twoCalls }
+        - { file: review.mts, symbol: chained }
+        - { file: review.mts, symbol: boundUnused }
+        - { file: review.mts, symbol: boundShifted }
+        - { file: review.mts, symbol: directAssertion }
       assertions: [{ module: "node:assert/strict", export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository

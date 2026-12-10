@@ -326,15 +326,18 @@ export function opaque(items: number[], fn: (item: number) => void) { items.map(
 When a repository helper invokes a callback parameter directly, the rule
 resolves that parameter from the argument at the incoming call. A call that
 passes an unknown callback follows `unanalyzable`. Other calls to the same
-helper can still prove their own assertion owners.
+helper can still prove their own assertion owners. When a helper forwards its
+own parameter, the rule also accepts an existing proof through that call chain.
 
 A module-private `as const` object can map keys to literal arrays of
 statically resolved functions. It can also reference module-private `as const`
 array bindings. A `for (const runner of table[key])` loop can pass the runner
 to a helper that invokes the callback parameter. The loop body must be a
 single unconditional call or awaited call. Other arguments can be literals
-or `runner.name`. Proof requires every table member to reach an assertion
-owner. Findings name members with no reachable owner. Unknown targets,
+or `runner.name`. A bound helper's preset arguments determine which parameter
+receives the runner. Proof requires every member to match a configured assertion
+or reach one through its own calls. Findings name members with no reachable
+owner. Unknown targets,
 escaped or exported tables or arrays, and tables with more than 32 entries
 across their arrays remain unproven.
 

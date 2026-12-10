@@ -81,27 +81,41 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             .get_ts_facts(&outer.file)
             .and_then(|file| file.value_flow.for_of.runner_dispatches.get(&outer.offset));
         for (inner, argument) in calls {
-            let members = table.filter(|(position, _)| position == argument);
-            let value = match members {
-                Some((_, members)) => FlowValue::Choice(
-                    members
-                        .iter()
-                        .map(|member| flow.value(&outer.file, member))
-                        .collect(),
-                ),
-                None => flow
-                    .invocation_argument(&outer.file, call, *argument)
-                    .unwrap_or(FlowValue::Unknown),
-            };
-            // The native-callback worklist already specializes downstream parameter
-            // calls using the native invocation's supplied arguments.
-            if members.is_none()
+            let mut require_all_targets = false;
+            let mut forwarded_parameter = false;
+            let value = flow
+                .invocation_argument_with(
+                    &outer.file,
+                    call,
+                    *argument,
+                    |flow, position, expression| {
+                        if let Some((_, members)) =
+                            table.filter(|(argument, _)| *argument == position)
+                        {
+                            require_all_targets = true;
+                            return FlowValue::Choice(
+                                members
+                                    .iter()
+                                    .map(|member| flow.value(&outer.file, member))
+                                    .collect(),
+                            );
+                        }
+                        forwarded_parameter =
+                            invocation_argument::direct_parameter(&index, expression).is_some();
+                        flow.value(&outer.file, expression)
+                    },
+                )
+                .unwrap_or(FlowValue::Unknown);
+            // Defer forwarded parameters to a known canonical proof through the
+            // caller, including the native-callback worklist when it refines the site.
+            if forwarded_parameter
                 && matches!(value, FlowValue::Unknown)
-                && builtin_projections.contains(&(
-                    inner.file.as_path(),
-                    inner.offset,
-                    inner.source_callee.as_str(),
-                ))
+                && (!inner.has_unknown_target()
+                    || builtin_projections.contains(&(
+                        inner.file.as_path(),
+                        inner.offset,
+                        inner.source_callee.as_str(),
+                    )))
             {
                 continue;
             }
@@ -121,14 +135,15 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                         EdgeKind::AssertionOwner,
                     )
                 }));
-            pass.assertion_sites.forwarded
+            pass.assertion_sites
+                .forwarded
                 .entry(outer.file.clone())
                 .or_default()
                 .entry(outer.offset)
                 .or_default()
                 .push(ForwardedAssertionSite {
                     site,
-                    require_all_targets: members.is_some(),
+                    require_all_targets,
                 });
         }
     }
@@ -144,25 +159,8 @@ fn invoked_parameter(
     }
     let index = indexes.file(facts, &site.file)?;
     let call = value_call(site, &index)?;
-    let ValueExpression::Named {
-        name,
-        scope: Some(scope),
-        context,
-        ..
-    } = &call.callee
-    else {
-        return None;
-    };
-    if call.bound || name != &site.source_callee {
-        return None;
-    }
-    let parameter = scoped_name(&index.values.parameters, *scope, name)?;
-    (Some(parameter.owner) == *context
-        && parameter.projection.is_empty()
-        && parameter.default == ValueExpression::Unknown
-        && parameter.invalidated_at.is_none()
-        && parameter.mutation_contexts.is_empty())
-    .then_some(parameter.index)
+    let parameter = invocation_argument::direct_parameter(&index, &call.callee)?;
+    (!call.bound && parameter.name == site.source_callee).then_some(parameter.index)
 }
 
 fn value_call<'a>(site: &ResolvedCallSite, index: &'a CallableFileIndex) -> Option<&'a ValueCall> {

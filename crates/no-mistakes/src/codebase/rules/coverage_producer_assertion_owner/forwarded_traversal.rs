@@ -26,13 +26,33 @@ impl<'a> Targets<'a> {
         self.ordinary.entry(target.clone()).or_default().push(entry);
     }
 
-    pub(super) fn require(&mut self, site: &ResolvedCallSite, out: &mut Outcome) {
-        if site.has_unknown_target() || site.targets().any(|target| target.node.is_none()) {
+    pub(super) fn require(
+        &mut self,
+        cx: &Context<'_, '_>,
+        site: &ResolvedCallSite,
+        out: &mut Outcome,
+    ) {
+        let mut unknown = site.has_unknown_target();
+        for candidate in site.targets() {
+            if candidate.node.is_none_or(|node| !generator(node, cx.facts))
+                && cx
+                    .options
+                    .assertions
+                    .iter()
+                    .any(|selector| selector.matches_target(candidate.target))
+            {
+                out.assertion = true;
+            } else if let Some(target) = candidate.node {
+                self.required.insert(target.clone());
+                out.assertion = true;
+            } else {
+                unknown = true;
+            }
+        }
+        if unknown {
             out.unresolved_members = true;
             out.dispatch(site, "runner table member target is unknown");
         }
-        out.assertion |= site.target_nodes().next().is_some();
-        self.required.extend(site.target_nodes().cloned());
     }
 }
 

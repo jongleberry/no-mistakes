@@ -50,11 +50,11 @@ and shared across rule applications. This retains the existing parser,
 including merge keys and partial-document errors; selection, strict UTF-8
 read errors, and freshness findings keep the same semantics.
 
-The examples also enable the optional inline source-comment scan described in
-the [reference options](../../plugins/no-mistakes/skills/no-mistakes/references/rules/ast-grep-ignore-freshness.md#options-and-defaults).
-With `sourceInclude` configured, the rule reports inline `ast-grep-ignore:`
-directives whose rule IDs are unknown or empty. That scan is separate from
-the glob freshness check, which does not parse source text.
+The inline source-comment scan is disabled by default. The
+[reference options](../../plugins/no-mistakes/skills/no-mistakes/references/rules/ast-grep-ignore-freshness.md#options-and-defaults)
+show how `sourceInclude` enables it; when enabled, it reports inline
+`ast-grep-ignore:` directives whose rule IDs are unknown or empty. The examples
+do not enable that scan.
 
 ## Valid example
 

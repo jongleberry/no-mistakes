@@ -1,0 +1,23 @@
+use crate::schema_state::{
+    OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance, SchemaState,
+};
+
+pub(in crate::schema_state::replay) fn mark_resolved_gap(
+    state: &mut SchemaState,
+    key: (String, String),
+    categories: &[SchemaCoverageCategory],
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    let relation = state.relations.get_mut(&key).expect("resolved DDL target");
+    for category in categories {
+        relation.mark_unknown(*category, reason, provenance);
+    }
+    state.opaque_statements.push(OpaqueSchemaStatement {
+        file: provenance.file.clone(),
+        line: provenance.line,
+        reason: reason.to_string(),
+        target: Some(key),
+        categories: categories.to_vec(),
+    });
+}

@@ -1,4 +1,6 @@
-use super::super::resolve::{apply_scoped_opaque, descendant_closure, relation_key};
+use super::super::resolve::{
+    apply_scoped_opaque, descendant_closure, mark_resolved_gap, relation_key,
+};
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
@@ -86,11 +88,7 @@ fn mark_change(
             .into_iter()
             .skip(1)
         {
-            let target = SqlQualifiedName {
-                schema: Some(child.0),
-                name: child.1,
-            };
-            apply_scoped_opaque(state, &target, categories, reason, provenance);
+            mark_resolved_gap(state, child, categories, reason, provenance);
         }
     }
 }

@@ -36,7 +36,7 @@ pub(in crate::schema_state::replay) fn record_conditional_drop(
 pub(super) fn retire_gaps(state: &mut SchemaState, dropped: &[(String, String)]) {
     if !state.opaque_statements.is_empty() {
         let retired: std::collections::BTreeSet<_> = dropped.iter().collect();
-        state.opaque_statements.retain(|gap| {
+        state.retain_opaque_statements(|gap| {
             gap.target
                 .as_ref()
                 .is_none_or(|target| !retired.contains(target))

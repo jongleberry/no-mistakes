@@ -422,3 +422,11 @@ fn postgres_idempotent_guard_preserves_only_current_schema_evidence() {
     assert!(concurrent.indexes.is_empty());
     assert!(!concurrent.coverage.indexes.is_proven());
 }
+
+#[test]
+fn postgres_replay_keeps_routine_scope_when_an_earlier_table_gap_is_retired() {
+    let state = replay_review_fixture("review-retired-routine-gap.sql");
+    assert_eq!(state.opaque_statements.len(), 1);
+    assert_eq!(state.opaque_routine_applies(0, Some("public")), Some(false));
+    assert_eq!(state.opaque_routine_applies(0, Some("staging")), Some(true));
+}

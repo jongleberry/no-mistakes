@@ -1,4 +1,5 @@
 mod catalog;
+mod gaps;
 mod inheritance_order;
 use crate::schema_state::events::SqlQualifiedName;
 use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance};
@@ -6,6 +7,7 @@ use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
 pub(in crate::schema_state::replay) use catalog::regclass_relation_key;
+pub(super) use gaps::mark_resolved_gap;
 pub(in crate::schema_state::replay) use inheritance_order::{
     descendant_closure, drop_descendant_closure, inheritance_order,
 };
@@ -50,17 +52,7 @@ pub(super) fn apply_opaque(
     if categories.contains(&SchemaCoverageCategory::Triggers) {
         super::dependencies::invalidate_partition_triggers(state, &key, reason, provenance);
     }
-    let relation = state.relations.get_mut(&key).expect("resolved DDL target");
-    for category in categories {
-        relation.mark_unknown(*category, reason, provenance);
-    }
-    state.opaque_statements.push(OpaqueSchemaStatement {
-        file: provenance.file.clone(),
-        line: provenance.line,
-        reason: reason.to_string(),
-        target: Some(key),
-        categories: categories.to_vec(),
-    });
+    mark_resolved_gap(state, key, categories, reason, provenance);
 }
 
 pub(super) fn apply_scoped_opaque(

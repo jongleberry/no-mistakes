@@ -67,10 +67,16 @@ impl<'a> Frame<'a> {
                 self.call(callee, args, *awaited, line, modules, effects)?
             }
             Value::New(import, args) => {
+                let args = self.arguments(args, line, modules, effects)?;
+                if !args
+                    .iter()
+                    .any(|arg| matches!(arg, Runtime::Context) || super::calls::carries_page(arg))
+                {
+                    return Ok(Runtime::Other);
+                }
                 let (file, class) = modules
                     .class(self.file, import)
                     .ok_or("could not resolve a supported page-object class or constructor")?;
-                let args = self.arguments(args, line, modules, effects)?;
                 let properties = class
                     .constructor_properties
                     .iter()

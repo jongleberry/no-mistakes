@@ -113,9 +113,13 @@ fn page(value: &Runtime<'_>) -> Option<u32> {
     }
 }
 
+pub(super) fn carries_page(value: &Runtime<'_>) -> bool {
+    page(value).is_some() || matches!(value, Runtime::Object(_))
+}
+
 fn unknown<'a>(args: &[Runtime<'a>]) -> Result<Runtime<'a>, &'static str> {
     args.iter()
-        .all(|arg| page(arg).is_none() && !matches!(arg, Runtime::Object(_)))
+        .all(|arg| !carries_page(arg))
         .then_some(Runtime::Other)
         .ok_or("a page, locator, or page object was passed to an unrecognized call")
 }

@@ -6,6 +6,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::rules::RuleFinding;
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use rayon::prelude::*;
@@ -26,6 +27,7 @@ fn check(
     prepared: &PreparedPlaywrightRules,
     graph: &DepGraph,
     session: &crate::codebase::analysis_session::AnalysisSession,
+    sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     let mut scopes = std::collections::BTreeMap::<_, Vec<_>>::new();
     for rule in config.rule_applications(RULE_ID) {
@@ -59,7 +61,7 @@ fn check(
                         .par_iter()
                         .filter(|file| filters.iter().any(|filter| filter.is_match(&file.path)))
                         .flat_map_iter(|file| {
-                            evaluate::check_file(root, &file.path, facts, graph, session)
+                            evaluate::check_file(root, &file.path, facts, graph, session, sources)
                         })
                         .collect::<Vec<_>>(),
                 );
@@ -99,12 +101,13 @@ pub(crate) fn check_prepared(
     prepared: Option<&PreparedPlaywrightRules>,
     graph: Option<&DepGraph>,
     session: &crate::codebase::analysis_session::AnalysisSession,
+    sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     if !config.rule_configured(RULE_ID) {
         return Ok(Vec::new());
     }
     if let (Some(prepared), Some(graph)) = (prepared, graph) {
-        return check(root, config, facts, prepared, graph, session);
+        return check(root, config, facts, prepared, graph, session, sources);
     }
     if !session.partial_checks_enabled() {
         anyhow::bail!(

@@ -14,12 +14,14 @@ fn missing_prepared_inputs_are_a_failure_in_both_check_modes() {
     .unwrap();
     let session = AnalysisSession::new(None);
     let facts = CheckFactMap::default();
+    let sources =
+        crate::codebase::ts_source::VisiblePathSnapshot::new(&root).source_store_for(&root);
 
-    let error = check_prepared(&root, &config, &facts, None, None, &session).unwrap_err();
+    let error = check_prepared(&root, &config, &facts, None, None, &session, &sources).unwrap_err();
     assert!(error.to_string().contains("canonical import graph"));
 
     session.enable_partial_checks();
-    let findings = check_prepared(&root, &config, &facts, None, None, &session).unwrap();
+    let findings = check_prepared(&root, &config, &facts, None, None, &session, &sources).unwrap();
     assert!(findings.is_empty());
     let failures = session.check_failures();
     assert_eq!(failures.len(), 1);

@@ -41,6 +41,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 47: could not bind the page fixture to a page-object constructor property at the statement on line 48"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
           "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
         },
         {
@@ -284,6 +289,73 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await page.goto(\"/orders\");"
         }
       ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 4,
+          "reason": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "test(\"a suppressed file\", async ({ page }) => {"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 5,
+          "reason": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 8,
+          "reason": "a page, locator, or page object was passed to an unrecognized call at the statement on line 9",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "test(\"a disabled incomplete flow\", async ({ page }) => {"
+        },
+        {
+          "directive": {
+            "kind": "line",
+            "line": 45
+          },
+          "domain": "rules",
+          "file": "e2e/flow.spec.ts",
+          "line": 45,
+          "reason": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/flow.spec.ts",
+          "sourceLine": "scenario(\"suppressed\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- allows a navigation-only example"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 46
+          },
+          "domain": "rules",
+          "file": "e2e/flow.spec.ts",
+          "line": 47,
+          "reason": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/flow.spec.ts",
+          "sourceLine": "await page.goto(\"/orders\");"
+        }
+      ],
       "warnings": []
     }
   },
@@ -322,6 +394,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
           "message": "test on line 34: the page-object method must be awaited and called without arguments at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 47: could not bind the page fixture to a page-object constructor property at the statement on line 48"
         },
         {
           "consumer": "playwright-test-flow",
@@ -555,6 +632,73 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await page.goto(\"/finish\");"
         }
       ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 4,
+          "reason": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "test(\"a suppressed file\", async ({ page }) => {"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 5,
+          "reason": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 8,
+          "reason": "a page, locator, or page object was passed to an unrecognized call at the statement on line 9",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "test(\"a disabled incomplete flow\", async ({ page }) => {"
+        },
+        {
+          "directive": {
+            "kind": "line",
+            "line": 45
+          },
+          "domain": "rules",
+          "file": "e2e/flow.spec.ts",
+          "line": 45,
+          "reason": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/flow.spec.ts",
+          "sourceLine": "scenario(\"suppressed\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- allows a navigation-only example"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 46
+          },
+          "domain": "rules",
+          "file": "e2e/flow.spec.ts",
+          "line": 47,
+          "reason": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/flow.spec.ts",
+          "sourceLine": "await page.goto(\"/orders\");"
+        }
+      ],
       "warnings": []
     }
   },
@@ -582,6 +726,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await page.goto(\"/status\");"
         }
       ],
+      "suppressed": [],
       "warnings": []
     }
   },
@@ -594,6 +739,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "suppressed": [],
       "warnings": []
     }
   }

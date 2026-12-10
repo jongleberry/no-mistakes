@@ -114,7 +114,7 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
 
 impl Collector<'_, '_> {
     fn test(&self, call: &CallExpression<'_>) -> Option<Test> {
-        if call.optional {
+        if call.optional || call.arguments.len() < 2 {
             return None;
         }
         let callee = match call.callee.get_inner_expression() {

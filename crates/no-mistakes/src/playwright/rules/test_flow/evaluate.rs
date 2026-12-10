@@ -4,6 +4,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::rules::RuleFinding;
+use crate::codebase::ts_source::SourceStore;
 use crate::fx::FxHashMap;
 use crate::playwright::test_flow::Class;
 use oxc_semantic::SymbolId;
@@ -64,6 +65,27 @@ fn record_failure(session: &AnalysisSession, file: &Path, line: u32, reason: &st
     });
 }
 
+fn report_failure(
+    root: &Path,
+    session: &AnalysisSession,
+    sources: &SourceStore,
+    file: &Path,
+    line: u32,
+    reason: &str,
+    findings: &mut Vec<RuleFinding>,
+) {
+    // Keep suppression accounting in the ordinary rule-finding path.
+    if sources
+        .suppressions_for_path(file)
+        .and_then(|index| index.matching(RULE_ID, Some(line), true))
+        .is_some()
+    {
+        findings.push(finding(root, file, line, reason));
+    } else {
+        record_failure(session, file, line, reason);
+    }
+}
+
 struct Frame<'a> {
     file: &'a Path,
     bindings: FxHashMap<SymbolId, Runtime<'a>>,
@@ -78,6 +100,7 @@ pub(super) fn check_file(
     facts: &CheckFactMap,
     graph: &DepGraph,
     session: &AnalysisSession,
+    sources: &SourceStore,
 ) -> Vec<RuleFinding> {
     let Some(module) = facts
         .ts
@@ -92,15 +115,19 @@ pub(super) fn check_file(
         match modules.registrar(file, &test.registrar) {
             Ok(true) => {}
             Ok(false) => continue,
+            Err(_) if test.page.is_none() && test.context.is_none() => continue,
             Err(reason) => {
-                record_failure(
+                report_failure(
+                    root,
                     session,
+                    sources,
                     file,
                     test.line,
                     &format!(
                         "could not resolve registrar `{}` from `{}`: {reason}",
                         test.registrar.name, test.registrar.specifier
                     ),
+                    &mut findings,
                 );
                 continue;
             }
@@ -125,11 +152,14 @@ pub(super) fn check_file(
             frame.bindings.insert(context, Runtime::Context);
         }
         if let Err((statement, reason)) = frame.run(&test.body, &modules, &mut effects) {
-            record_failure(
+            report_failure(
+                root,
                 session,
+                sources,
                 file,
                 test.line,
                 &effects.failure_reason(statement, reason),
+                &mut findings,
             );
             continue;
         }

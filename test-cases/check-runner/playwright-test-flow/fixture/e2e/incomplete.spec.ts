@@ -3,7 +3,7 @@ import { missingExport } from "../support/registrars";
 import { test as ambiguous } from "../support/ambiguous";
 import { test } from "../support/registrars";
 import { selected, wrapped } from "../support/unresolved-registrars";
-import { Orders } from "../support/orders";
+import { ContextOrders, Orders } from "../support/orders";
 import { test as otherRunner } from "../support/other-runner";
 
 missingModule("cannot resolve the registrar module", async ({ page }) => {
@@ -42,4 +42,9 @@ test("reports a resolvable test after an incomplete test", async ({ page }) => {
 
 otherRunner("ignores a registrar provided by Vitest", async ({ page }) => {
   await page.goto("/orders");
+});
+
+test("cannot follow a context passed to a page object", async ({ context }) => {
+  const orders = new ContextOrders(context);
+  await orders.open();
 });

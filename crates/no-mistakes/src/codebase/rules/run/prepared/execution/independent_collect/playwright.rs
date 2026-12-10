@@ -53,6 +53,7 @@ pub(in super::super) fn playwright(req: &IndependentRuleRequest<'_>) -> Result<R
         req.prepared_playwright,
         req.dependency_graph,
         req.session,
+        req.sources,
     )?);
     Ok(RuleChunk {
         suppression_sources: std::iter::repeat_n(None, findings.len()).collect(),

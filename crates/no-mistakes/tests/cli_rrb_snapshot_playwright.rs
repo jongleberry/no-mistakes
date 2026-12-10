@@ -1,5 +1,5 @@
 use super::check_json_case::case;
-use super::check_json_snapshot::assert_saved_fixture;
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env_and_args};
 
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
@@ -86,7 +86,7 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
 
 #[test]
 fn playwright_test_flow_json_matches_snapshot() {
-    assert_saved_fixture(
+    assert_saved_fixture_with_env_and_args(
         "playwright_test_flow",
         &[
             c(
@@ -110,5 +110,7 @@ fn playwright_test_flow_json_matches_snapshot() {
                 ".no-mistakes-empty-configs.yml",
             ),
         ],
+        &[],
+        &["--include-suppressed"],
     );
 }

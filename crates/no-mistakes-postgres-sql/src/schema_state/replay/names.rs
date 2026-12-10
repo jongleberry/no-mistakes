@@ -69,10 +69,12 @@ pub(in crate::schema_state::replay) fn namespace_is_uncertain(
     state: &SchemaState,
     schema: &str,
 ) -> bool {
+    let first = (schema.to_owned(), String::new());
     state
         .possible_tables
-        .keys()
-        .any(|(owner, _)| owner == schema)
+        .range(first.clone()..)
+        .next()
+        .is_some_and(|((owner, _), _)| owner == schema)
         || state.opaque_statements.iter().any(|gap| {
             gap.target.as_ref().is_none_or(|(owner, _)| owner == schema)
                 && gap.categories.iter().any(|category| {
@@ -82,15 +84,19 @@ pub(in crate::schema_state::replay) fn namespace_is_uncertain(
                     )
                 })
         })
-        || state.relations.iter().any(|((owner, _), relation)| {
-            owner == schema
-                && (!relation.coverage.indexes.is_proven()
-                    || relation.indexes.values().any(|index| index.name_uncertain))
-        })
+        || state
+            .relations
+            .range(first.clone()..)
+            .take_while(|((owner, _), _)| owner == schema)
+            .any(|(_, relation)| {
+                !relation.coverage.indexes.is_proven()
+                    || relation.indexes.values().any(|index| index.name_uncertain)
+            })
         || state
             .sequences
-            .iter()
-            .any(|((owner, _), sequence)| owner == schema && sequence.name_uncertain)
+            .range(first..)
+            .take_while(|((owner, _), _)| owner == schema)
+            .any(|(_, sequence)| sequence.name_uncertain)
 }
 
 pub(super) fn allocate_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {

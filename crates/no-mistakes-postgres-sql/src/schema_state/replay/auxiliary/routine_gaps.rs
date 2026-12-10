@@ -1,6 +1,6 @@
-use super::{arguments_use_search_path, named, Event};
+use super::{named, Event};
 use crate::schema_state::{
-    OpaqueRoutineScope, SchemaFunctionKey, SchemaState, SqlSchemaFunctionRef,
+    object_type_identity, OpaqueRoutineScope, SchemaFunctionKey, SchemaState, SqlSchemaFunctionRef,
 };
 
 pub(in crate::schema_state::replay) fn record_opaque_routine(
@@ -76,15 +76,18 @@ pub(super) fn replacement_keys(
     known_path: bool,
 ) -> Option<Vec<SchemaFunctionKey>> {
     let path = possible_creation_path(state, known_path);
-    if !matches!(path, Some([_])) && arguments_use_search_path(target.argument_types.as_deref()) {
+    let argument_types = target.argument_types.as_deref().unwrap_or_default();
+    if argument_types
+        .iter()
+        .any(|ty| named::type_uses_search_path(ty) && !type_binding_is_known(state, ty, known_path))
+    {
         return None;
     }
     let schemas = match &target.name.schema {
         Some(schema) => std::slice::from_ref(schema),
         None => path?,
     };
-    let arguments =
-        named::canonical_arguments(state, target.argument_types.as_deref().unwrap_or_default());
+    let arguments = named::canonical_arguments(state, argument_types);
     Some(
         schemas
             .iter()
@@ -96,6 +99,20 @@ pub(super) fn replacement_keys(
             })
             .collect(),
     )
+}
+
+fn type_binding_is_known(state: &SchemaState, ty: &str, known_path: bool) -> bool {
+    // Types use the full search path, including schemas beyond the creation namespace.
+    let Some(first) = state
+        .search_path
+        .first()
+        .filter(|schema| known_path && schema.as_str() != "$user")
+    else {
+        return false;
+    };
+    state.search_path.len() == 1
+        || object_type_identity(ty, state, &state.search_path)
+            .is_some_and(|(owner, _)| owner == *first)
 }
 
 pub(super) fn possible_creation_path(state: &SchemaState, known_path: bool) -> Option<&[String]> {

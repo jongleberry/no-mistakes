@@ -10,6 +10,28 @@ fn conditional_routine_changes_withhold_only_the_selected_definitions() {
 }
 
 #[test]
+fn conditional_replacement_keeps_creation_namespace_and_type_lookup_separate() {
+    let sql = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &["conditional_routine_type_path.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&sql[0].0, &sql[0].1)]);
+    assert!(!routine_is_proven(
+        &state,
+        "priority",
+        "label",
+        &["migrator.status"]
+    ));
+    assert!(!routine_is_proven(
+        &state,
+        "priority",
+        "label",
+        &["public.status"]
+    ));
+    assert!(routine_is_proven(&state, "priority", "label", &["integer"]));
+}
+
+#[test]
 fn skipped_cascades_withhold_transitive_routines_and_views() {
     let state = replay_fixture();
     for name in [

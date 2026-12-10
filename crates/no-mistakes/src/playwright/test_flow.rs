@@ -50,7 +50,7 @@ pub(crate) enum Value {
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
     New(ImportRef, Vec<Value>),
-    Trial,
+    Container { values: Vec<Value>, trial: bool },
     Other,
 }
 

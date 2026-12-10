@@ -31,7 +31,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
-          "message": "test on line 29: a page, locator, or page object was passed to an unrecognized call at the statement on line 31"
+          "message": "test on line 29: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 31"
         },
         {
           "consumer": "playwright-test-flow",
@@ -42,6 +42,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
           "message": "test on line 47: could not bind the page fixture to a page-object constructor property at the statement on line 48"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 52: could not bind the page fixture to a page-object constructor property at the statement on line 56"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 60: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 62"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 65: could not resolve a member of a container holding a Playwright fixture at the statement on line 67"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 70: could not resolve a call on a container holding a Playwright fixture at the statement on line 72"
         },
         {
           "consumer": "playwright-test-flow",
@@ -324,7 +344,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "rules",
           "file": "e2e/suppressed.spec.ts",
           "line": 8,
-          "reason": "a page, locator, or page object was passed to an unrecognized call at the statement on line 9",
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9",
           "rule": "playwright-test-flow",
           "sourceFile": "e2e/suppressed.spec.ts",
           "sourceLine": "test(\"a disabled incomplete flow\", async ({ page }) => {"
@@ -388,7 +408,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
-          "message": "test on line 29: a page, locator, or page object was passed to an unrecognized call at the statement on line 31"
+          "message": "test on line 29: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 31"
         },
         {
           "consumer": "playwright-test-flow",
@@ -399,6 +419,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
           "message": "test on line 47: could not bind the page fixture to a page-object constructor property at the statement on line 48"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 52: could not bind the page fixture to a page-object constructor property at the statement on line 56"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 60: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 62"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 65: could not resolve a member of a container holding a Playwright fixture at the statement on line 67"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 70: could not resolve a call on a container holding a Playwright fixture at the statement on line 72"
         },
         {
           "consumer": "playwright-test-flow",
@@ -667,7 +707,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "rules",
           "file": "e2e/suppressed.spec.ts",
           "line": 8,
-          "reason": "a page, locator, or page object was passed to an unrecognized call at the statement on line 9",
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9",
           "rule": "playwright-test-flow",
           "sourceFile": "e2e/suppressed.spec.ts",
           "sourceLine": "test(\"a disabled incomplete flow\", async ({ page }) => {"

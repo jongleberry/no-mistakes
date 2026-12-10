@@ -3,7 +3,7 @@ import { missingExport } from "../support/registrars";
 import { test as ambiguous } from "../support/ambiguous";
 import { test } from "../support/registrars";
 import { selected, wrapped } from "../support/unresolved-registrars";
-import { ContextOrders, Orders } from "../support/orders";
+import { ContextOrders, OptionsOrders, Orders } from "../support/orders";
 import { test as otherRunner } from "../support/other-runner";
 
 missingModule("cannot resolve the registrar module", async ({ page }) => {
@@ -47,4 +47,28 @@ otherRunner("ignores a registrar provided by Vitest", async ({ page }) => {
 test("cannot follow a context passed to a page object", async ({ context }) => {
   const orders = new ContextOrders(context);
   await orders.open();
+});
+
+test("cannot follow a page object given a fixture in an options object", async ({ page }) => {
+  await page.goto("/orders");
+  await page.waitForURL("/orders");
+  const options = { ...{ page } };
+  const orders = new OptionsOrders(options);
+  await orders.refresh();
+});
+
+test("cannot follow a nested fixture value passed in an array", async ({ page }) => {
+  const sources = [...[page]];
+  await performInteraction(sources);
+});
+
+test("cannot resolve a fixture container member as a page", async ({ page }) => {
+  const details = { page };
+  await details.page.goto("/orders");
+});
+
+test("cannot resolve a call on a fixture container", async ({ page }) => {
+  const details = { page, getPage() { return page; } };
+  const target = details.getPage();
+  await target.goto("/orders");
 });

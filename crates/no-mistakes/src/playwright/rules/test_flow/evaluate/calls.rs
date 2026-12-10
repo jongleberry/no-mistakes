@@ -83,6 +83,9 @@ impl<'a> Frame<'a> {
                     .run(body, modules, effects)
                     .map_err(|(_, reason)| reason);
             }
+            Runtime::ContainerWithFixture { .. } => {
+                return Err("could not resolve a call on a container holding a Playwright fixture");
+            }
             _ => return unknown(args),
         }
         Ok(Runtime::Other)
@@ -91,7 +94,12 @@ impl<'a> Frame<'a> {
 
 fn trial_action(receiver: &Runtime<'_>, args: &[Runtime<'_>]) -> bool {
     matches!(receiver, Runtime::Page(_) | Runtime::Locator(_))
-        && args.iter().any(|arg| matches!(arg, Runtime::Trial))
+        && args.iter().any(|arg| {
+            matches!(
+                arg,
+                Runtime::Trial | Runtime::ContainerWithFixture { trial: true }
+            )
+        })
 }
 
 fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
@@ -113,15 +121,19 @@ fn page(value: &Runtime<'_>) -> Option<u32> {
     }
 }
 
-pub(super) fn carries_page(value: &Runtime<'_>) -> bool {
-    page(value).is_some() || matches!(value, Runtime::Object(_))
+pub(super) fn carries_fixture(value: &Runtime<'_>) -> bool {
+    page(value).is_some()
+        || matches!(
+            value,
+            Runtime::Context | Runtime::Object(_) | Runtime::ContainerWithFixture { .. }
+        )
 }
 
 fn unknown<'a>(args: &[Runtime<'a>]) -> Result<Runtime<'a>, &'static str> {
     args.iter()
-        .all(|arg| !carries_page(arg))
+        .all(|arg| !carries_fixture(arg))
         .then_some(Runtime::Other)
-        .ok_or("a page, locator, or page object was passed to an unrecognized call")
+        .ok_or("a Playwright fixture, locator, or page object was passed to an unrecognized call")
 }
 
 fn assertion_subject(value: &Runtime<'_>) -> Option<(u32, bool)> {

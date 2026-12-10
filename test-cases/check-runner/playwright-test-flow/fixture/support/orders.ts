@@ -24,3 +24,11 @@ export class ContextOrders {
     await page.goto("/orders");
   }
 }
+
+export class OptionsOrders {
+  constructor(private readonly options: { page: Page }) {}
+
+  async refresh() {
+    await this.options.page.getByRole("button", { name: "Refresh" }).click();
+  }
+}

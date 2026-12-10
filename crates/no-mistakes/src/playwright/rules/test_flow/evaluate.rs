@@ -27,6 +27,7 @@ enum Runtime<'a> {
     Expect,
     Assertion(Option<(u32, bool)>),
     Trial,
+    ContainerWithFixture { trial: bool },
 }
 
 struct Object<'a> {

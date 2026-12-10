@@ -15,6 +15,9 @@ failing the check.
 
 ## Valid example
 
+The examples use the tight line and character limits in the
+[reference configuration](../../plugins/no-mistakes/skills/no-mistakes/references/rules/agents-md-max-size.md#options-and-defaults).
+
 A short `AGENTS.md` that links to detailed repository docs rather
 than repeating their contents remains below both configured limits.
 

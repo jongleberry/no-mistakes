@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { execFile } = require("node:child_process");
-const { cp, mkdtemp, readFile, readdir, rm } = require("node:fs/promises");
+const { cp, mkdtemp, readFile, readdir, rm, writeFile } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const { promisify } = require("node:util");
@@ -36,6 +36,21 @@ test("rules trigger variants preserve cases, graders, and every rule body", asyn
     for (const name of ["generate.py", "rules_cases.py", "rules_variants.py"]) {
       await cp(join(root, "evals", name), join(temporary, "evals", name), { recursive: true });
     }
+    // DESCRIBE is empty between screens; install a fixed candidate in the copy.
+    const variants = join(temporary, "evals/rules_variants.py");
+    const empty = "DESCRIBE: dict[str, str] = {}";
+    const candidate = (
+      await readFile(
+        join(root, "fixtures/evals/rules-trigger-variants/queue-candidate.txt"),
+        "utf8",
+      )
+    ).trim();
+    const variantsSource = await readFile(variants, "utf8");
+    assert.ok(variantsSource.includes(empty), "rules_variants.py declares an empty DESCRIBE");
+    await writeFile(
+      variants,
+      variantsSource.replace(empty, `DESCRIBE = {"queue-rules": ${JSON.stringify(candidate)}}`),
+    );
     const queue = "skills/queue-rules/SKILL.md";
     const before = join(root, "fixtures/evals/rules-trigger-variants/queue-before.md");
     await cp(before, join(copied, queue));

@@ -1,22 +1,61 @@
 use super::{apply_constraints, resolve, scope};
-use crate::schema_state::{
-    ConstraintGuard, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaConstraintDef,
-};
+use crate::schema_state::SqlSchemaEventKind as Kind;
+use crate::schema_state::{SchemaProvenance, SchemaState};
+
+pub(super) fn skip_event(
+    state: &mut SchemaState,
+    event: &Kind,
+    unknown_path: bool,
+    provenance: &SchemaProvenance,
+) -> bool {
+    match event {
+        Kind::AddConstraint {
+            table,
+            table_if_exists: true,
+            guard: Some(_),
+            ..
+        } if !unknown_path || table.schema.is_some() => {
+            super::apply_table::is_proven_absent(state, table)
+        }
+        Kind::CreateIndex(index)
+            if index.bare_catalog_guard
+                && (unknown_path || !bare_catalog_is_visible(state, "pg_indexes")) =>
+        {
+            scope::mark_table_change(
+                state,
+                &index.table,
+                index.only,
+                &[crate::schema_state::SchemaCoverageCategory::Indexes],
+                "index existence guard may read a shadowed catalog",
+                provenance,
+            );
+            true
+        }
+        _ => false,
+    }
+}
 
 pub(super) fn constraint_missing(
     state: &mut SchemaState,
-    table: &SqlQualifiedName,
-    only: bool,
-    constraint: &SqlSchemaConstraintDef,
-    guard: &ConstraintGuard,
+    event: &Kind,
     provenance: &SchemaProvenance,
 ) -> bool {
+    let Kind::AddConstraint {
+        table,
+        only,
+        constraint,
+        guard: Some(guard),
+        ..
+    } = event
+    else {
+        unreachable!("only guarded additions use constraint lookup");
+    };
     let categories = constraint.affected_categories();
     let Some(key) = resolve::relation_key(state, table) else {
         scope::mark_table_change(
             state,
             table,
-            only,
+            *only,
             &categories,
             "constraint existence guard target is unresolved",
             provenance,
@@ -27,23 +66,21 @@ pub(super) fn constraint_missing(
         .name()
         .expect("only named constraints match existence guards");
     let target = &state.relations[&key];
-    let same_lookup = (guard.catalog_qualified || bare_constraint_catalog_is_visible(state))
+    let same_lookup = (guard.catalog_qualified || bare_catalog_is_visible(state, "pg_constraint"))
         && guard.relation.as_ref().is_none_or(|relation| {
             resolve::regclass_relation_key(state, relation).as_ref() == Some(&key)
         });
-    if same_lookup
-        && apply_constraints::constraint_name_taken(target, name)
-        && target.coverage.constraints.is_proven()
-    {
+    if same_lookup && known_constraint(target, name) {
         return false;
     }
-    if same_lookup && can_prove_absent(state, target, name, guard) {
+    // Global pg_constraint lookups also see domain and other non-table constraints.
+    if same_lookup && guard.relation.is_some() && can_prove_absent(target, name) {
         return true;
     }
     scope::mark_table_change(
         state,
         table,
-        only,
+        *only,
         &categories,
         "constraint existence guard cannot prove which definition exists",
         provenance,
@@ -51,8 +88,7 @@ pub(super) fn constraint_missing(
     false
 }
 
-fn bare_constraint_catalog_is_visible(state: &SchemaState) -> bool {
-    const CATALOG: &str = "pg_constraint";
+pub(super) fn bare_catalog_is_visible(state: &SchemaState, catalog: &str) -> bool {
     let path = resolve::effective_search_path(state);
     // PostgreSQL searches pg_catalog ahead of ordinary schemas unless placed explicitly.
     let explicit_catalog = path.iter().any(|schema| schema == "pg_catalog");
@@ -60,49 +96,46 @@ fn bare_constraint_catalog_is_visible(state: &SchemaState) -> bool {
         .take_while(|schema| schema.as_str() != "pg_catalog")
         .filter(|schema| explicit_catalog || schema.as_str() == "pg_temp")
         .all(|schema| {
-            !resolve::schema_name_taken(state, schema, CATALOG)
+            !resolve::schema_name_taken(state, schema, catalog)
                 && !state
                     .possible_tables
-                    .contains_key(&(schema.clone(), CATALOG.to_owned()))
-                && !super::possible_tables::may_have_untracked_binding(state, schema, CATALOG)
+                    .contains_key(&(schema.clone(), catalog.to_owned()))
+                && !super::possible_tables::may_have_untracked_binding(state, schema, catalog)
         })
 }
 
-fn can_prove_absent(
-    state: &SchemaState,
-    target: &crate::schema_state::SchemaRelation,
-    name: &str,
-    guard: &ConstraintGuard,
-) -> bool {
-    let absent = |relation: &crate::schema_state::SchemaRelation| {
-        relation.coverage.constraints.is_proven() && !constraint_name_taken(relation, name)
-    };
-    match &guard.relation {
-        Some(_) => absent(target),
-        None => {
-            state.relations.values().all(absent)
-                && !state.opaque_statements.iter().any(|statement| {
-                    statement
-                        .categories
-                        .contains(&crate::schema_state::SchemaCoverageCategory::Constraints)
-                })
-        }
-    }
+fn known_constraint(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
+    (relation.coverage.constraints.is_proven()
+        && apply_constraints::constraint_name_taken(relation, name))
+        || (relation.coverage.triggers.is_proven()
+            && relation
+                .triggers
+                .get(name)
+                .is_some_and(|trigger| trigger.syntax().is_constraint))
 }
 
-fn constraint_name_taken(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
+fn can_prove_absent(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
+    relation.coverage.constraints.is_proven()
+        && relation.coverage.triggers.is_proven()
+        && !apply_constraints::constraint_name_taken(relation, name)
+        && !could_be_not_null(relation, name)
+}
+
+pub(in crate::schema_state::replay) fn could_be_generated_not_null(name: &str) -> bool {
     // An unnamed NOT NULL can acquire this suffix on PostgreSQL 18, including after a collision.
-    let could_be_generated = name
-        .rsplit_once("_not_null")
+    name.rsplit_once("_not_null")
         .is_some_and(|(prefix, suffix)| {
             prefix.contains('_') && suffix.bytes().all(|byte| byte.is_ascii_digit())
-        });
-    apply_constraints::constraint_name_taken(relation, name)
-        || relation.columns.iter().any(|column| {
-            !column.nullable
-                && column
-                    .not_null_name
-                    .as_deref()
-                    .map_or(could_be_generated, |explicit| explicit == name)
         })
+}
+
+fn could_be_not_null(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
+    let could_be_generated = could_be_generated_not_null(name);
+    relation.columns.iter().any(|column| {
+        !column.nullable
+            && column
+                .not_null_name
+                .as_deref()
+                .map_or(could_be_generated, |explicit| explicit == name)
+    })
 }

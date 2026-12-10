@@ -1,0 +1,84 @@
+CREATE SCHEMA archive;
+CREATE TABLE public.pg_class (relname name, relnamespace oid);
+INSERT INTO public.pg_class VALUES ('guarded', 'public'::regnamespace);
+SET search_path TO public, pg_catalog;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_class
+    WHERE relname = 'guarded' AND relnamespace = 'public'::regnamespace) THEN
+    CREATE TABLE public.guarded (id integer PRIMARY KEY);
+  END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS public.guarded (actual text);
+
+CREATE TEMP TABLE pg_indexes (schemaname name, tablename name, indexname name);
+CREATE TABLE public.index_target (id integer);
+INSERT INTO pg_temp.pg_indexes VALUES ('public', 'index_target', 'guarded_index');
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public' AND tablename = 'index_target' AND indexname = 'guarded_index') THEN
+    CREATE UNIQUE INDEX guarded_index ON public.index_target (id);
+  END IF;
+END $$;
+
+CREATE TABLE public.required (id integer NOT NULL);
+ALTER TABLE public.required RENAME CONSTRAINT required_id_not_null TO renamed_required;
+CREATE DOMAIN public.positive_id AS integer CONSTRAINT shared_check CHECK (VALUE > 0);
+CREATE TABLE public.domain_guard (id integer);
+CREATE TABLE public.trigger_guard (id integer);
+CREATE TABLE public.ordinary_trigger_guard (id integer);
+CREATE FUNCTION public.protect_row() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$;
+CREATE CONSTRAINT TRIGGER custom_trigger AFTER INSERT ON public.trigger_guard
+  FOR EACH ROW EXECUTE FUNCTION public.protect_row();
+CREATE TRIGGER ordinary_trigger AFTER INSERT ON public.ordinary_trigger_guard
+  FOR EACH ROW EXECUTE FUNCTION public.protect_row();
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conname = 'renamed_required' AND conrelid = 'public.required'::regclass) THEN
+    ALTER TABLE public.required ADD CONSTRAINT renamed_required UNIQUE (id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conname = 'shared_check') THEN
+    ALTER TABLE public.domain_guard ADD CONSTRAINT shared_check UNIQUE (id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conname = 'custom_trigger' AND conrelid = 'public.trigger_guard'::regclass) THEN
+    ALTER TABLE public.trigger_guard ADD CONSTRAINT custom_trigger UNIQUE (id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conname = 'ordinary_trigger' AND conrelid = 'public.ordinary_trigger_guard'::regclass) THEN
+    ALTER TABLE public.ordinary_trigger_guard ADD CONSTRAINT ordinary_trigger UNIQUE (id);
+  END IF;
+END $$;
+
+CREATE TABLE public.parent (id integer);
+CREATE TABLE public.child () INHERITS (public.parent);
+CREATE TABLE public.only_parent (id integer);
+CREATE TABLE public.only_child () INHERITS (public.only_parent);
+CREATE TABLE archive.parent (id integer);
+CREATE TABLE archive.only_parent (id integer);
+SELECT pg_catalog.set_config('search_path', 'arch' || 'ive,public', false);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conname = 'shared' AND conrelid = 'parent'::regclass) THEN
+    ALTER TABLE public.parent ADD CONSTRAINT shared CHECK (id > 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conname = 'local_check' AND conrelid = 'only_parent'::regclass) THEN
+    ALTER TABLE ONLY public.only_parent ADD CONSTRAINT local_check CHECK (id > 0);
+  END IF;
+END $$;
+SET search_path TO public;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
+    WHERE conname = 'shared' AND conrelid = 'public.child'::regclass) THEN
+    ALTER TABLE public.child ADD CONSTRAINT shared UNIQUE (id);
+  END IF;
+END $$;
+
+DROP TABLE IF EXISTS public.restored;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conname = 'obsolete_key') THEN
+    ALTER TABLE IF EXISTS public.restored ADD CONSTRAINT obsolete_key UNIQUE (id);
+  END IF;
+END $$;
+CREATE TABLE public.restored (id integer PRIMARY KEY);

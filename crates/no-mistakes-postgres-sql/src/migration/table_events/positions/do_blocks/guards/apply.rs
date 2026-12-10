@@ -31,13 +31,20 @@ impl CatalogGuard {
                     catalog_qualified: *catalog_qualified,
                 });
             }
-            (Self::Table { schema, name }, Kind::CreateTable(create))
-                if !create.temporary && matches_name(&create.table, schema, name) =>
-            {
+            (
+                Self::Table {
+                    schema,
+                    name,
+                    bare_catalog,
+                },
+                Kind::CreateTable(create),
+            ) if !create.temporary && matches_name(&create.table, schema, name) => {
+                create.bare_catalog_guard = *bare_catalog;
                 create.if_not_exists = true;
             }
             (
                 Self::Index {
+                    bare_catalog,
                     schema,
                     table,
                     name,
@@ -49,6 +56,7 @@ impl CatalogGuard {
                     .as_ref()
                     .is_some_and(|index| index.name == *name) =>
             {
+                create.bare_catalog_guard = *bare_catalog;
                 create.if_not_exists = true;
             }
             (

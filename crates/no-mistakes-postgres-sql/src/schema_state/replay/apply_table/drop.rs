@@ -176,6 +176,9 @@ fn remove_dropped_tables(
     dropped: &BTreeSet<(String, String)>,
     provenance: &SchemaProvenance,
 ) -> Vec<(String, String)> {
+    for parents in state.possible_tables.values_mut() {
+        parents.retain(|parent| !dropped.contains(parent));
+    }
     for rel_key in dropped {
         state.relations.remove(rel_key);
         if rel_key.0 != "pg_temp" {

@@ -271,7 +271,9 @@ Replay recognizes a dollar-quoted `DO` block with a static
 branch. The lookup can use `SELECT 1` or `SELECT *`. For `pg_constraint`,
 match `conname` and use
 `conrelid = 'schema.table'::regclass` to scope the lookup to the relation in
-`ALTER TABLE`. Replay also supports schema-qualified
+`ALTER TABLE`. Replay can prove absence only for a relation-scoped constraint
+lookup. Qualify system catalog names with `pg_catalog` when the search path
+could resolve a bare name elsewhere. Replay also supports schema-qualified
 table or column creation checked through `pg_class` with `relnamespace`,
 `information_schema.tables`, or `information_schema.columns`, and an index
 on a schema-qualified table checked through `pg_indexes` using

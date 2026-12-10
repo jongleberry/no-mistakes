@@ -38,7 +38,7 @@ impl ColumnBounds {
                 anyhow::anyhow!("{RULE_ID} option columnBounds: {name} must name table.column")
             })?;
             let Some(table) = catalog.bounded_relation(&relation) else {
-                if catalog.is_migration_only() && catalog.has_skipped_table(&relation) {
+                if catalog.is_migration_only() && catalog.resolves_to_skipped_table(&relation) {
                     continue;
                 }
                 bail!(

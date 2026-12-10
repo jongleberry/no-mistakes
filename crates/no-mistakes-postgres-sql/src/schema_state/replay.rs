@@ -106,6 +106,9 @@ fn apply_event<'a>(
     if !ctx.uncertain_temp_names.is_empty() {
         steps::invalidate_uncertain_temp_shadow(state, ctx, &event.kind, &provenance);
     }
+    if guards::skip_event(state, &event.kind, tx.unknown_path, &provenance) {
+        return;
+    }
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
         state.attachment_coverage = None;
         if steps::drop_unqualified_temp(state, tx, &event.kind, &provenance) {
@@ -118,8 +121,8 @@ fn apply_event<'a>(
         }
         let reason = "statement target depends on an unknown search_path";
         let categories = steps::affected_categories(&event.kind);
-        if let Some(target) = scope::qualified_alter_target(&event.kind) {
-            resolve::apply_opaque(state, Some(target), &categories, reason, &provenance);
+        if let Some((target, only)) = scope::qualified_alter_target(&event.kind) {
+            scope::mark_table_change(state, target, only, &categories, reason, &provenance);
         } else {
             resolve::poison_all_defined(state, &categories, reason, &provenance);
         }
@@ -170,14 +173,8 @@ fn apply_event<'a>(
             local,
         } => tx.set_search_path(state, schemas, *default, *local, steps::default_search_path),
         Kind::CreateTable(create) => apply_table::create_table(state, ctx, tx, create, &provenance),
-        Kind::AddConstraint {
-            table,
-            only,
-            constraint,
-            guard: Some(guard),
-            ..
-        } => {
-            if guards::constraint_missing(state, table, *only, constraint, guard, &provenance) {
+        Kind::AddConstraint { guard: Some(_), .. } => {
+            if guards::constraint_missing(state, &event.kind, &provenance) {
                 pending.apply_or_defer(state, &event.kind, &provenance);
             }
         }

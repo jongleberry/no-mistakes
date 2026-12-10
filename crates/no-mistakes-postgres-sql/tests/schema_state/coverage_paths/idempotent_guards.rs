@@ -102,3 +102,49 @@ fn postgres_idempotent_guard_resolves_bare_catalog_at_statement_position() {
             .is_some_and(|(schema, table)| schema == "public" && table == "missing")
     }));
 }
+
+fn replay_review_fixture(relative: &str) -> no_mistakes_postgres_sql::SchemaState {
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql = std::fs::read_to_string(idempotent_guard_fixture().join(relative)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    SchemaState::from_named_files(&[(relative, &facts)])
+}
+
+#[test]
+fn postgres_catalog_guards_require_a_proven_lookup_and_constraint_inventory() {
+    let state = replay_review_fixture("review-guards.sql");
+    assert!(state.relation("public", "guarded").is_none());
+    let index_target = state.relation("public", "index_target").unwrap();
+    assert!(index_target.indexes.is_empty());
+    assert!(!index_target.coverage.indexes.is_proven());
+
+    for table in ["required", "domain_guard", "child"] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(relation.unique_constraints.is_empty(), "{table}");
+        assert!(!relation.coverage.constraints.is_proven(), "{table}");
+    }
+    let trigger = state.relation("public", "trigger_guard").unwrap();
+    assert!(trigger.triggers["custom_trigger"].syntax().is_constraint);
+    assert!(trigger.unique_constraints.is_empty());
+    assert!(trigger.coverage.constraints.is_proven());
+    let ordinary = state.relation("public", "ordinary_trigger_guard").unwrap();
+    assert_eq!(
+        ordinary.unique_constraints["ordinary_trigger"].columns,
+        ["id"]
+    );
+    assert!(state
+        .relation("public", "only_child")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    assert!(state
+        .relation("public", "restored")
+        .unwrap()
+        .primary_key
+        .is_some());
+    assert!(state.opaque_statements.iter().all(|gap| gap
+        .target
+        .as_ref()
+        .is_none_or(|(schema, table)| schema != "public" || table != "restored")));
+}

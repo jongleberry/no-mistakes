@@ -187,6 +187,7 @@ pub struct SqlSchemaCreateTable {
     pub temporary: bool,
     pub on_commit_drop: bool,
     pub if_not_exists: bool,
+    pub bare_catalog_guard: bool,
     pub kind: SchemaRelationKind,
     pub foreign_server: Option<String>,
     pub partition_default: bool,

@@ -18,7 +18,7 @@ DO $$ BEGIN
     WHERE column_name = 'title' AND table_name = 'books' AND table_schema = 'public') THEN
     ALTER TABLE public.books ADD COLUMN title text;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'books_min_id') THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'books_min_id' AND conrelid = 'public.books'::regclass) THEN
     ALTER TABLE public.books ADD CONSTRAINT books_min_id CHECK (id >= 0);
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint

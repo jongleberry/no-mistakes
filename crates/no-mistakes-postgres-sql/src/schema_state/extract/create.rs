@@ -18,6 +18,7 @@ pub(super) fn extract_foreign_table(
             on_commit_drop: false,
             if_not_exists: table.if_not_exists,
             conditional: false,
+            bare_catalog_guard: false,
             kind: SchemaRelationKind::ForeignTable,
             foreign_server: Some(crate::idents::truncate_identifier(
                 crate::idents::ident_key(&table.server_name),

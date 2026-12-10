@@ -111,7 +111,14 @@ pub(in crate::schema_state::replay) fn drop_referencing_foreign_keys(
     }
 }
 
-pub(super) fn rename(state: &mut SchemaState, key: RelationKey, old: &str, new: &str, only: bool) {
+pub(super) fn rename(
+    state: &mut SchemaState,
+    key: RelationKey,
+    old: &str,
+    new: &str,
+    only: bool,
+    provenance: &SchemaProvenance,
+) {
     let local = state
         .relations
         .get_mut(&key)
@@ -133,7 +140,7 @@ pub(super) fn rename(state: &mut SchemaState, key: RelationKey, old: &str, new: 
     {
         index_constraints::rename_on_relation(state, &key, old, new);
     } else {
-        not_null::rename(state, key, old, new, only);
+        not_null::rename(state, key, old, new, only, provenance);
     }
 }
 

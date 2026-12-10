@@ -80,6 +80,30 @@ impl SkippedCatalogObjects {
 }
 
 impl super::SchemaCatalog {
+    /// Whether a name identifies exactly one omitted table in a scoped catalog.
+    pub fn resolves_to_skipped_table(&self, name: &str) -> bool {
+        if self.skipped.tables.is_empty() {
+            return false;
+        }
+        let (qualifier, bare) = super::names::split_name(name);
+        if qualifier.is_some() {
+            return self.has_skipped_table(name);
+        }
+        let matches = |key: &String| super::names::split_key(key).1 == bare;
+        self.skipped
+            .tables
+            .iter()
+            .filter(|key| matches(key))
+            .take(2)
+            .count()
+            == 1
+            && !self
+                .model_tables
+                .keys()
+                .chain(self.views.keys())
+                .any(matches)
+    }
+
     pub fn has_skipped_table(&self, name: &str) -> bool {
         if self.skipped.tables.is_empty() {
             return false;

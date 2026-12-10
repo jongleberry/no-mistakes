@@ -18,10 +18,12 @@ pub(in crate::migration) enum CatalogGuard {
         catalog_qualified: bool,
     },
     Table {
+        bare_catalog: bool,
         schema: String,
         name: String,
     },
     Index {
+        bare_catalog: bool,
         schema: String,
         table: String,
         name: String,
@@ -99,6 +101,7 @@ impl CatalogGuard {
                 })
             }
             ("pg_catalog", "pg_indexes", 3) => Some(Self::Index {
+                bare_catalog: parts.len() == 1,
                 schema: value("schemaname")?,
                 table: value("tablename")?,
                 name: value("indexname")?,
@@ -112,11 +115,13 @@ impl CatalogGuard {
                 .into_string()?;
                 let [schema] = crate::decoded_parts(&schema).try_into().ok()?;
                 Some(Self::Table {
+                    bare_catalog: parts.len() == 1,
                     schema,
                     name: value("relname")?,
                 })
             }
             ("information_schema", "tables", 2) => Some(Self::Table {
+                bare_catalog: false,
                 schema: value("table_schema")?,
                 name: value("table_name")?,
             }),

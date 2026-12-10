@@ -138,3 +138,34 @@ fn idempotent_guard_fixture() -> std::path::PathBuf {
     .unwrap()
     .to_os_path(workspace)
 }
+
+#[test]
+fn postgres_conditional_inheritance_tracks_candidate_parents_until_they_are_dropped() {
+    use crate::catalog::supplement::static_query_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql =
+        std::fs::read_to_string(idempotent_guard_fixture().join("review-inheritance.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    let catalog = static_query_projection(&state, None, Default::default()).unwrap();
+    for parent in [
+        "public.first_parent",
+        "public.fallback_parent",
+        "archive.parent",
+    ] {
+        assert!(
+            catalog.unique_keys_for_scan(parent, false).is_empty(),
+            "{parent}"
+        );
+        assert_eq!(
+            catalog.unique_keys_for_scan(parent, true),
+            [vec![String::from("id")]]
+        );
+    }
+    for table in ["public.replacement", "public.independent"] {
+        assert_eq!(
+            catalog.unique_keys_for_scan(table, false),
+            [vec![String::from("id")]]
+        );
+    }
+}

@@ -35,12 +35,37 @@ pub(super) fn create_table(
     if !create.temporary {
         drop::invalidate_created_table(state, &create.table, false);
     }
+    let shadowed_guard = create.bare_catalog_guard
+        && (tx.unknown_path || !super::guards::bare_catalog_is_visible(state, "pg_class"));
     if (create.if_not_exists || create.conditional)
-        && (resolve::schema_name_taken(state, &schema, &create.table.name)
-            || state.possible_tables.contains_key(&key)
-            || ctx.blocks_conditional_create(state, &schema, create, provenance))
+        && !shadowed_guard
+        && resolve::schema_name_taken(state, &schema, &create.table.name)
     {
         record_same_name_replacement(state, &key, create);
+        return;
+    }
+    if shadowed_guard || (create.if_not_exists && state.possible_tables.contains_key(&key)) {
+        let target = crate::schema_state::SqlQualifiedName {
+            schema: Some(schema),
+            name: create.table.name.clone(),
+        };
+        let reason = if shadowed_guard {
+            "table existence guard may read a shadowed catalog"
+        } else {
+            "conditional table creation has more than one possible definition"
+        };
+        super::possible_tables::record_create(
+            state,
+            &target,
+            &create.inherits,
+            create.partition_of.as_ref(),
+            &SchemaCoverageCategory::ALL,
+            reason,
+            provenance,
+        );
+        return;
+    }
+    if create.if_not_exists && ctx.blocks_conditional_create(state, &schema, create, provenance) {
         return;
     }
     state.possible_tables.remove(&key);

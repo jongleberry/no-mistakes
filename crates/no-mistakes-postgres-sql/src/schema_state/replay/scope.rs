@@ -6,12 +6,12 @@ pub(super) mod partition_rename;
 mod search_path;
 pub(super) use search_path::{depends_on_search_path, unqualified};
 
-pub(super) fn qualified_alter_target(kind: &Kind) -> Option<&SqlQualifiedName> {
+pub(super) fn qualified_alter_target(kind: &Kind) -> Option<(&SqlQualifiedName, bool)> {
     match kind {
-        Kind::AddColumn { table, .. } | Kind::AddConstraint { table, .. }
+        Kind::AddColumn { table, only, .. } | Kind::AddConstraint { table, only, .. }
             if table.schema.is_some() =>
         {
-            Some(table)
+            Some((table, *only))
         }
         _ => None,
     }

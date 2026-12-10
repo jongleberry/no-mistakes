@@ -46,7 +46,11 @@ module.exports = rule(
 );
 
 function tagged(node, allow) {
-  const title = node.arguments[0]?.value;
+  const titleArgument = node.arguments[0];
+  const title =
+    titleArgument?.type === "TemplateLiteral" && titleArgument.expressions.length === 0
+      ? titleArgument.quasis[0].value.cooked
+      : titleArgument?.value;
   if (typeof title === "string" && title.split(/\s+/u).some((word) => allow.has(word))) return true;
   const details = node.arguments[1];
   if (details?.type !== "ObjectExpression") return false;

@@ -7,7 +7,7 @@ test.describe("home @smoke", () => {
   });
 });
 
-test.describe("tagged option", { tag: "@smoke" }, () => {
+test.describe.serial("tagged option", { tag: "@smoke" }, () => {
   test("loads", async ({ page }) => {
     await page.goto("/tagged");
     await expect(page).toHaveTitle("Tagged");
@@ -15,10 +15,14 @@ test.describe("tagged option", { tag: "@smoke" }, () => {
 });
 
 test.describe("outer", { tag: ["@slow", "@smoke"] }, () => {
-  test.describe("inner", () => {
+  test.describe.parallel("inner", () => {
     test("loads", async ({ page }) => {
       await page.goto("/nested");
       await expect(page).toHaveTitle("Nested");
     });
   });
+});
+
+test(`checks availability @smoke`, async ({ page }) => {
+  await page.goto("/status");
 });

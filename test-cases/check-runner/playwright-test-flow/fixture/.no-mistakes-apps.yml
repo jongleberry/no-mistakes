@@ -1,5 +1,5 @@
 filesystem:
-  skipDirectories: [support]
+  skipDirectories: [support, e2e]
 projects:
   first:
     type: nextjs

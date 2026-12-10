@@ -23,7 +23,7 @@ pub(crate) struct Test {
 }
 
 pub(crate) struct Class {
-    pub pages: FxHashMap<String, usize>,
+    pub constructor_properties: FxHashMap<String, usize>,
     pub params: FxHashMap<SymbolId, usize>,
     pub fields: FxHashMap<String, Value>,
     pub methods: FxHashMap<String, Option<Vec<Statement>>>,

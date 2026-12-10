@@ -55,24 +55,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/static-scope.spec.ts",
-          "line": 61,
+          "line": 62,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await orders.open();"
         },
         {
           "file": "e2e/static-scope.spec.ts",
-          "line": 66,
+          "line": 67,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"checks navigation when the callback saves the response\", async ({ page }) => {"
         },
         {
           "file": "e2e/static-scope.spec.ts",
-          "line": 67,
+          "line": 68,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "const response = await page.goto(\"/status\");"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 75,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/finish\");"
         },
         {
           "file": "other/outside.spec.ts",
@@ -145,24 +152,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/static-scope.spec.ts",
-          "line": 61,
+          "line": 62,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await orders.open();"
         },
         {
           "file": "e2e/static-scope.spec.ts",
-          "line": 66,
+          "line": 67,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"checks navigation when the callback saves the response\", async ({ page }) => {"
         },
         {
           "file": "e2e/static-scope.spec.ts",
-          "line": 67,
+          "line": 68,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "const response = await page.goto(\"/status\");"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 75,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/finish\");"
         }
       ],
       "warnings": []

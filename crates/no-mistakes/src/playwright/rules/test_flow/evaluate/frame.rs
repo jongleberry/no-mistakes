@@ -37,24 +37,21 @@ impl<'a> Frame<'a> {
     ) -> Option<Runtime<'a>> {
         Some(match value {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
-            Value::Import(import)
-                if import.specifier.as_ref() == "@playwright/test"
-                    && import.name.as_ref() == "expect" =>
-            {
-                Runtime::Expect
-            }
+            Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Trial => Runtime::Trial,
             Value::Member(owner, name) => match self.value(owner, line, modules, effects)? {
                 Runtime::Object(object) => {
-                    if let Some(page) = object.pages.get(name.as_str()) {
-                        return Some(Runtime::Page(*page));
+                    if let Some(value) = object.properties.get(name.as_str()) {
+                        return Some(value.clone());
                     }
                     let field = object.class.fields.get(name)?;
                     let mut frame = self.in_object(Rc::clone(&object), line)?;
                     frame.bindings.clone_from(&object.params);
                     frame.value(field, line, modules, effects)?
                 }
+                Runtime::Page(id) if name == "keyboard" => Runtime::Keyboard(id),
+                Runtime::Page(id) if name == "mouse" => Runtime::Mouse(id),
                 assertion @ Runtime::Assertion(_) if name == "not" => assertion,
                 _ => Runtime::Other,
             },
@@ -64,18 +61,20 @@ impl<'a> Frame<'a> {
             Value::New(import, args) => {
                 let (file, class) = modules.class(self.file, import)?;
                 let args = self.arguments(args, line, modules, effects)?;
-                let pages = class
-                    .pages
+                let properties = class
+                    .constructor_properties
                     .iter()
-                    .filter_map(|(name, index)| {
-                        if let Some(Runtime::Page(page)) = args.get(*index) {
-                            Some((name.as_str(), *page))
-                        } else {
-                            None
-                        }
+                    .map(|(name, index)| {
+                        (
+                            name.as_str(),
+                            args.get(*index).cloned().unwrap_or(Runtime::Other),
+                        )
                     })
                     .collect::<FxHashMap<_, _>>();
-                if pages.is_empty() {
+                if !properties
+                    .values()
+                    .any(|property| matches!(property, Runtime::Page(_)))
+                {
                     return None;
                 }
                 effects.cross_file = true;
@@ -87,7 +86,7 @@ impl<'a> Frame<'a> {
                 Runtime::Object(Rc::new(Object {
                     file,
                     class,
-                    pages,
+                    properties,
                     params,
                 }))
             }

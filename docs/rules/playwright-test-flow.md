@@ -9,7 +9,7 @@ fill. Mark deliberate navigation-only tests with the `@smoke` tag.
 
 ## Configuration
 
-Enable the rule for a [configured Playwright project](../configuration/tests.md#playwright):
+Enable the rule for a [configured Playwright project](../configuration/tests.md#playwright-file-matchers):
 
 ```yaml
 rules:

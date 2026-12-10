@@ -23,6 +23,19 @@ impl<'a> Frame<'a> {
         let receiver = self.value(owner, line, modules, effects)?;
         let method = method.as_str();
         match receiver {
+            Runtime::Expect if method == "soft" => {
+                return Some(Runtime::Assertion(args.first().and_then(assertion_subject)));
+            }
+            Runtime::Keyboard(_)
+                if awaited && matches!(method, "down" | "up" | "press" | "type" | "insertText") =>
+            {
+                effects.acts = true;
+            }
+            Runtime::Mouse(_)
+                if awaited && matches!(method, "down" | "up" | "click" | "dblclick" | "wheel") =>
+            {
+                effects.acts = true;
+            }
             Runtime::Page(page) if method == "goto" && awaited => {
                 effects.navigates = true;
                 if let Some(previous) = effects.pending.insert(page, line?) {
@@ -58,7 +71,10 @@ impl<'a> Frame<'a> {
 
 fn page(value: &Runtime<'_>) -> Option<u32> {
     match value {
-        Runtime::Page(page) | Runtime::Locator(page) => Some(*page),
+        Runtime::Page(page)
+        | Runtime::Locator(page)
+        | Runtime::Keyboard(page)
+        | Runtime::Mouse(page) => Some(*page),
         _ => None,
     }
 }

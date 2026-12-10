@@ -16,6 +16,8 @@ enum Runtime<'a> {
     Context,
     Page(u32),
     Locator(u32),
+    Keyboard(u32),
+    Mouse(u32),
     Object(Rc<Object<'a>>),
     Expect,
     Assertion(Option<(u32, bool)>),
@@ -25,7 +27,7 @@ enum Runtime<'a> {
 struct Object<'a> {
     file: &'a Path,
     class: &'a Class,
-    pages: FxHashMap<&'a str, u32>,
+    properties: FxHashMap<&'a str, Runtime<'a>>,
     params: FxHashMap<SymbolId, Runtime<'a>>,
 }
 

@@ -51,7 +51,9 @@ impl Syntax<'_, '_> {
                     }
                 }
                 Statement::ReturnStatement(statement) => {
-                    let expression = statement.argument.as_ref()?;
+                    let Some(expression) = &statement.argument else {
+                        break;
+                    };
                     output.push(Event::Return(
                         self.line(expression.span().start),
                         self.expression(expression.get_inner_expression(), true)?,

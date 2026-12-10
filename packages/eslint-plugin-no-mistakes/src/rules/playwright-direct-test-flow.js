@@ -170,9 +170,15 @@ function directTestFlow(node, context) {
 }
 
 function enclosingPlaywrightSuites(node, context) {
-  return context.sourceCode.getAncestors(node).filter((ancestor) => {
-    const callee = member(call(ancestor)?.callee);
-    return callee?.property.name === "describe" && imported(callee.object, "test", context);
+  const ancestors = context.sourceCode.getAncestors(node);
+  return ancestors.filter((ancestor) => {
+    const registration = call(ancestor);
+    const callee = member(registration?.callee);
+    if (!callee || !ancestors.includes(registration.arguments.at(-1))) return false;
+    const describe = ["only", "serial", "parallel"].includes(callee.property.name)
+      ? member(callee.object)
+      : callee;
+    return describe?.property.name === "describe" && imported(describe.object, "test", context);
   });
 }
 

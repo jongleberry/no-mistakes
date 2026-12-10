@@ -27,9 +27,9 @@ test("filters orders", async ({ page }) => {
 });
 ```
 
-The lint analyzes direct calls in an inline test callback registered with a
-named `test` import from `@playwright/test`. It skips callbacks with helper
-calls, branches, or computed keys.
+The lint analyzes inline callbacks containing direct call statements from a
+named `test` import in `@playwright/test`. It skips callbacks with declarations,
+helper calls, branches, or computed keys.
 
 ## Options
 

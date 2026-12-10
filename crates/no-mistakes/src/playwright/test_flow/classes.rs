@@ -8,7 +8,7 @@ pub(super) fn collect(syntax: &Syntax<'_, '_>, class: &Class<'_>) -> Option<Clas
         return None;
     }
     let mut facts = ClassFacts {
-        pages: FxHashMap::default(),
+        constructor_properties: FxHashMap::default(),
         params: FxHashMap::default(),
         fields: FxHashMap::default(),
         methods: FxHashMap::default(),
@@ -53,7 +53,7 @@ pub(super) fn collect(syntax: &Syntax<'_, '_>, class: &Class<'_>) -> Option<Clas
             }
         }
     }
-    (!facts.pages.is_empty()).then_some(facts)
+    (!facts.constructor_properties.is_empty()).then_some(facts)
 }
 
 fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFacts) -> Option<()> {
@@ -63,7 +63,9 @@ fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFa
         };
         facts.params.insert(id.symbol_id.get()?, index);
         if param.accessibility.is_some() || param.readonly {
-            facts.pages.insert(id.name.to_string(), index);
+            facts
+                .constructor_properties
+                .insert(id.name.to_string(), index);
         }
     }
     for statement in &ctor.body.as_ref()?.statements {
@@ -85,10 +87,14 @@ fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFa
         let value = syntax.value(&assignment.right)?;
         if let Value::Binding(symbol) = value {
             let index = facts.params.get(&symbol)?;
-            if facts.fields.contains_key(&name) || facts.pages.insert(name, *index).is_some() {
+            if facts.fields.contains_key(&name)
+                || facts.constructor_properties.insert(name, *index).is_some()
+            {
                 return None;
             }
-        } else if facts.pages.contains_key(&name) || facts.fields.insert(name, value).is_some() {
+        } else if facts.constructor_properties.contains_key(&name)
+            || facts.fields.insert(name, value).is_some()
+        {
             return None;
         }
     }

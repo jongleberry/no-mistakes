@@ -8,12 +8,12 @@ export default class AssignedOrders {
   readonly "label" = "Orders";
   readonly page: Page;
 
-  constructor(page: Page) {
+  constructor(page: Page, readonly path: string) {
     this.page = page;
   }
 
   async open() {
-    return this.page.goto("/orders");
+    return this.page.goto(this.path);
   }
 
   async heading() {
@@ -21,7 +21,7 @@ export default class AssignedOrders {
   }
 
   async filter() {
-    return await this.page.getByRole("button", { name: "Filter" }).click();
+    return await this.page.keyboard.press("Enter");
   }
 
   async unsupported(action: () => Promise<void>) {

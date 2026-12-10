@@ -1,10 +1,11 @@
 import { expect } from "@playwright/test";
 import AssignedOrders, { InheritedOrders } from "../support/assigned";
-import { test } from "../support/index";
+import { expect as fixtureExpect, test } from "../support/index";
+import { test as ambiguous } from "../support/ambiguous";
 import { test as unrelated } from "../support/other-runner";
 
 test.only("checks the destination through a direct constructor assignment", async function ({ page }) {
-  const orders = new AssignedOrders(page);
+  const orders = new AssignedOrders(page, "/orders");
   await orders.open();
   const heading = await orders.heading();
   await expect(heading).not.toBeHidden();
@@ -28,12 +29,12 @@ test("skips a mutable receiver", async ({ page }) => {
 });
 
 test("does not guess a page for an unsupported constructor", async ({ page }) => {
-  const orders = new InheritedOrders(page);
+  const orders = new InheritedOrders(page, "/orders");
   await orders.open();
 });
 
 test("does not assume a dynamic method performs a user action", async ({ page }) => {
-  const orders = new AssignedOrders(page);
+  const orders = new AssignedOrders(page, "/orders");
   await orders.open();
   await orders.unsupported(async () => {
     await page.getByRole("button").click();
@@ -57,7 +58,7 @@ unrelated("skips another runner's registrar", async ({ page }) => {
 });
 
 test("requires an assertion before the next navigation @smoke", async ({ page }) => {
-  const orders = new AssignedOrders(page);
+  const orders = new AssignedOrders(page, "/orders");
   await orders.open();
   await orders.open();
   await expect(orders.page).toHaveURL("/orders");
@@ -66,4 +67,15 @@ test("requires an assertion before the next navigation @smoke", async ({ page })
 test("checks navigation when the callback saves the response", async ({ page }) => {
   const response = await page.goto("/status");
   expect(response).not.toBeNull();
+});
+
+test("keeps checking after a soft assertion from a fixture re-export @smoke", async ({ page }) => {
+  await page.goto("/start");
+  await fixtureExpect.soft(page).toHaveURL("/start");
+  await page.goto("/finish");
+  return;
+});
+
+ambiguous("does not guess which fixture registrar wins", async ({ page }) => {
+  await page.goto("/orders");
 });

@@ -11,17 +11,39 @@ pub(super) struct Modules<'a> {
 }
 
 enum Export<'a> {
-    PlaywrightTest,
+    Test,
+    Expect,
     Local(&'a Path, &'a CheckFileFacts, &'a str),
 }
 
+impl Export<'_> {
+    fn same_binding(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Test, Self::Test) | (Self::Expect, Self::Expect) => true,
+            (Self::Local(left, _, left_name), Self::Local(right, _, right_name)) => {
+                left == right && left_name == right_name
+            }
+            _ => false,
+        }
+    }
+}
+
+#[derive(Default)]
+struct ExportSearch<'a> {
+    active: FxHashSet<(&'a Path, String)>,
+    visits: usize,
+}
+
+type Resolution<'a> = Result<Option<Export<'a>>, ()>;
+
 impl<'a> Modules<'a> {
     pub fn registrar(&self, importer: &'a Path, import: &ImportRef) -> bool {
-        let mut seen = FxHashSet::default();
-        let mut next = self.import(importer, &import.specifier, &import.name, &mut seen);
-        while let Some(export) = next {
+        let mut search = ExportSearch::default();
+        let mut next = self.import(importer, &import.specifier, &import.name, &mut search);
+        while let Ok(Some(export)) = next {
             match export {
-                Export::PlaywrightTest => return true,
+                Export::Test => return true,
+                Export::Expect => return false,
                 Export::Local(file, facts, name) => {
                     let Some(initializer) = facts
                         .fixture_initializers
@@ -37,7 +59,7 @@ impl<'a> Modules<'a> {
                         file,
                         &initializer.import.specifier,
                         &initializer.import.name,
-                        &mut seen,
+                        &mut search,
                     );
                 }
             }
@@ -45,13 +67,27 @@ impl<'a> Modules<'a> {
         false
     }
 
+    pub fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool {
+        matches!(
+            self.import(
+                importer,
+                &import.specifier,
+                &import.name,
+                &mut ExportSearch::default()
+            ),
+            Ok(Some(Export::Expect))
+        )
+    }
+
     pub fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)> {
-        let Export::Local(file, facts, name) = self.import(
-            importer,
-            &import.specifier,
-            &import.name,
-            &mut FxHashSet::default(),
-        )?
+        let Export::Local(file, facts, name) = self
+            .import(
+                importer,
+                &import.specifier,
+                &import.name,
+                &mut ExportSearch::default(),
+            )
+            .ok()??
         else {
             return None;
         };
@@ -66,27 +102,33 @@ impl<'a> Modules<'a> {
         importer: &'a Path,
         specifier: &str,
         name: &str,
-        seen: &mut FxHashSet<(&'a Path, String)>,
-    ) -> Option<Export<'a>> {
-        if specifier == "@playwright/test" && name == "test" {
-            return Some(Export::PlaywrightTest);
+        search: &mut ExportSearch<'a>,
+    ) -> Resolution<'a> {
+        if specifier == "@playwright/test" {
+            return Ok(match name {
+                "test" => Some(Export::Test),
+                "expect" => Some(Export::Expect),
+                _ => None,
+            });
         }
-        let ImportTarget::File(file) = self.graph.import_target(importer, specifier)? else {
-            return None;
+        let Some(ImportTarget::File(file)) = self.graph.import_target(importer, specifier) else {
+            return Err(());
         };
-        self.export(file, name, seen)
+        if search.active.len() >= 32 || search.visits >= 128 {
+            return Err(());
+        }
+        let key = (file.as_path(), name.to_string());
+        if !search.active.insert(key.clone()) {
+            return Ok(None);
+        }
+        search.visits += 1;
+        let export = self.export(file, name, search);
+        search.active.remove(&key);
+        export
     }
 
-    fn export(
-        &self,
-        file: &'a Path,
-        name: &str,
-        seen: &mut FxHashSet<(&'a Path, String)>,
-    ) -> Option<Export<'a>> {
-        if seen.len() >= 32 || !seen.insert((file, name.to_string())) {
-            return None;
-        }
-        let facts = self.facts.ts.get(file)?;
+    fn export(&self, file: &'a Path, name: &str, search: &mut ExportSearch<'a>) -> Resolution<'a> {
+        let facts = self.facts.ts.get(file).ok_or(())?;
         if let Some(binding) = facts
             .ts
             .exported_bindings
@@ -94,7 +136,7 @@ impl<'a> Modules<'a> {
             .find(|binding| binding.exported == name)
         {
             if let Some(specifier) = &binding.specifier {
-                return self.import(file, specifier, &binding.local, seen);
+                return self.import(file, specifier, &binding.local, search);
             }
             if let Some(import) = facts
                 .ts
@@ -102,13 +144,26 @@ impl<'a> Modules<'a> {
                 .iter()
                 .find(|import| !import.is_type_only && import.local == binding.local)
             {
-                return self.import(file, &import.specifier, &import.imported, seen);
+                return self.import(file, &import.specifier, &import.imported, search);
             }
-            return Some(Export::Local(file, facts, &binding.local));
+            return Ok(Some(Export::Local(file, facts, &binding.local)));
         }
-        if name == "default" || facts.ts.star_reexport_specifiers.len() != 1 {
-            return None;
+        if name == "default" {
+            return Ok(None);
         }
-        self.import(file, &facts.ts.star_reexport_specifiers[0], name, seen)
+        let mut binding = None;
+        for specifier in &facts.ts.star_reexport_specifiers {
+            let Some(next) = self.import(file, specifier, name, search)? else {
+                continue;
+            };
+            if let Some(previous) = &binding {
+                if !next.same_binding(previous) {
+                    return Err(());
+                }
+            } else {
+                binding = Some(next);
+            }
+        }
+        Ok(binding)
     }
 }

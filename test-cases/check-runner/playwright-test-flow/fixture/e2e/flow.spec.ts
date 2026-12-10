@@ -23,7 +23,7 @@ scenario("a second page assertion does not confirm the first page", async ({ pag
   const orders = new Orders(secondPage);
   await page.goto("/orders");
   await expect(orders.heading).toBeVisible();
-  await orders.refresh();
+  await secondPage.mouse.click(10, 10);
 });
 
 scenario("a boolean assertion does not confirm a destination", async ({ page }) => {

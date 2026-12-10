@@ -118,6 +118,9 @@ pub(super) fn rule_selections(
         .filter_map(|app| app.project.as_deref())
         .collect();
     for (playwright_project, selection) in by_project.iter_mut() {
+        if !selection.selects_existing_rules() {
+            continue;
+        }
         let rule_bound_names = app_bindings.remove(playwright_project).unwrap_or_default();
         let app = resolve_selection_app(
             config,
@@ -138,25 +141,7 @@ fn add_rule_selections(
     app_bindings: &mut BTreeMap<Option<String>, BTreeSet<String>>,
 ) {
     for rule in config.rule_applications(rule_id) {
-        let projects: BTreeSet<Option<String>> = if !rule.tests.playwright.is_empty() {
-            rule.tests
-                .playwright
-                .iter()
-                .map(|project| Some(project.clone()))
-                .collect()
-        } else if !config.tests.playwright.apps.is_empty() {
-            config
-                .tests
-                .playwright
-                .apps
-                .keys()
-                .cloned()
-                .map(Some)
-                .collect()
-        } else {
-            [None].into_iter().collect()
-        };
-        for project in projects {
+        for project in projects_for_rule(config, rule) {
             let selection = by_project
                 .entry(project.clone())
                 .or_insert_with(|| RuleSelection {
@@ -166,13 +151,33 @@ fn add_rule_selections(
                     ..RuleSelection::default()
                 });
             apply(selection);
-            if !rule.projects.is_empty() {
+            if rule_id != super::PLAYWRIGHT_TEST_FLOW && !rule.projects.is_empty() {
                 app_bindings
                     .entry(project)
                     .or_default()
                     .extend(rule.projects.iter().cloned());
             }
         }
+    }
+}
+
+pub(super) fn projects_for_rule(
+    config: &NoMistakesConfig,
+    rule: &crate::config::v2::schema::RuleDef,
+) -> BTreeSet<Option<String>> {
+    if !rule.tests.playwright.is_empty() {
+        rule.tests.playwright.iter().cloned().map(Some).collect()
+    } else if !config.tests.playwright.apps.is_empty() {
+        config
+            .tests
+            .playwright
+            .apps
+            .keys()
+            .cloned()
+            .map(Some)
+            .collect()
+    } else {
+        [None].into_iter().collect()
     }
 }
 

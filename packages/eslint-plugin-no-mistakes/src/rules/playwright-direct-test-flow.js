@@ -169,4 +169,11 @@ function directTestFlow(node, context) {
   return { unchecked, navigates, acts };
 }
 
-module.exports = { directTestFlow };
+function enclosingPlaywrightSuites(node, context) {
+  return context.sourceCode.getAncestors(node).filter((ancestor) => {
+    const callee = member(call(ancestor)?.callee);
+    return callee?.property.name === "describe" && imported(callee.object, "test", context);
+  });
+}
+
+module.exports = { directTestFlow, enclosingPlaywrightSuites };

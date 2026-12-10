@@ -13,6 +13,7 @@ pub(super) fn add_settings_facts(
     snapshot: &VisiblePathSnapshot,
     fact_plan: &mut PlaywrightFactPlan,
     scan_html_ids: bool,
+    app_analysis: bool,
 ) -> Result<(
     Arc<Vec<crate::playwright::analysis::context::DiscoveredTestFile>>,
     Vec<String>,
@@ -39,10 +40,12 @@ pub(super) fn add_settings_facts(
                 assert_conditional_tests: false,
                 allow_skipped_tests: false,
             },
-            demands_text_imports: true,
+            demands_text_imports: app_analysis,
         });
     }
-    fact_plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;
+    if app_analysis {
+        fact_plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;
+    }
     let warnings = playwright.matcher_warnings(root);
     fact_plan.add_matcher_warnings(settings.project.clone(), warnings.clone());
     Ok((Arc::new(test_files), warnings))

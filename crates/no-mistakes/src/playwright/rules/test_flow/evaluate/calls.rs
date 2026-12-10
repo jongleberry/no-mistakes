@@ -1,5 +1,5 @@
-use super::{Effects, Frame, Modules, Runtime, Value};
-use crate::playwright::test_flow::{ACTIONS, LOCATORS, MATCHERS};
+use super::{Effects, Frame, Modules, Runtime};
+use crate::playwright::test_flow::{Value, ACTIONS, LOCATORS, MATCHERS};
 
 impl<'a> Frame<'a> {
     pub(super) fn call(
@@ -48,7 +48,7 @@ impl<'a> Frame<'a> {
                 if !awaited || !args.is_empty() {
                     return None;
                 }
-                self.in_object(object, line)?.run(body, modules, effects)?;
+                return self.in_object(object, line)?.run(body, modules, effects);
             }
             _ => return unknown(&args),
         }

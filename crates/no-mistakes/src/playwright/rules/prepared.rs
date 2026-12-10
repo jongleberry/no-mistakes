@@ -49,7 +49,8 @@ impl PreparedPlaywrightRules {
             let Prerequisite::Ready(settings) = &selection.settings else {
                 return None;
             };
-            (settings.project.as_deref() == project
+            (selection.selection.selects_existing_rules()
+                && settings.project.as_deref() == project
                 && app.is_none_or(|app| selection.selection.app.as_deref() == Some(app)))
             .then(|| settings.clone())
         })?;
@@ -85,11 +86,13 @@ pub(super) fn prepare_with_settings(
     let mut prepared_settings = Vec::new();
     let mut prepared_selections = Vec::new();
     for selection in selections {
-        match settings_for_project(
-            selection.playwright_project.clone(),
-            selection.app.clone(),
-            &snapshot,
-        ) {
+        let project = selection.playwright_project.clone();
+        let settings = if selection.selects_existing_rules() {
+            settings_for_project(project, selection.app.clone(), &snapshot)
+        } else {
+            config::settings_for_test_flow(root, config, project, &snapshot)
+        };
+        match settings {
             Ok(settings) => {
                 prepared_settings.push((selection, partial::normalize_settings(root, settings)))
             }
@@ -142,6 +145,7 @@ pub(super) fn prepare_with_settings(
             snapshot.as_ref(),
             &mut fact_plan,
             selection.unique_html_ids,
+            selection.selects_existing_rules(),
         );
         let (test_files, project_warnings) = match test_files {
             Ok(value) => value,

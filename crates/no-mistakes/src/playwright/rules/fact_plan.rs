@@ -45,15 +45,20 @@ pub fn fact_plan_for_consumers(
     let mut prepared = selections
         .into_iter()
         .map(|selection| {
-            let settings = config::settings_from_loaded_v2(
-                root,
-                config,
-                &[],
-                selection.playwright_project,
-                selection.app,
-                snapshot,
-            );
-            Ok((settings?, true, selection.unique_html_ids))
+            let app_analysis = selection.selects_existing_rules();
+            let settings = if app_analysis {
+                config::settings_from_loaded_v2(
+                    root,
+                    config,
+                    &[],
+                    selection.playwright_project,
+                    selection.app,
+                    snapshot,
+                )
+            } else {
+                config::settings_for_test_flow(root, config, selection.playwright_project, snapshot)
+            };
+            Ok((settings?, app_analysis, selection.unique_html_ids))
         })
         .collect::<Result<Vec<_>>>()?;
     if consumers.graph_selectors || consumers.graph_routes {
@@ -111,7 +116,9 @@ pub fn fact_plan_for_consumers(
                 demands_text_imports,
             });
         }
-        plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;
+        if demands_text_imports || consumers.graph_routes {
+            plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;
+        }
         test_files_by_project.insert(settings.project.clone(), Arc::new(test_files));
     }
     plan.set_test_files_by_project(test_files_by_project.into_iter().collect());

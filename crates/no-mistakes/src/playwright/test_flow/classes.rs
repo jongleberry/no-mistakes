@@ -9,6 +9,7 @@ pub(super) fn collect(syntax: &Syntax<'_, '_>, class: &Class<'_>) -> Option<Clas
     }
     let mut facts = ClassFacts {
         pages: FxHashMap::default(),
+        params: FxHashMap::default(),
         fields: FxHashMap::default(),
         methods: FxHashMap::default(),
     };
@@ -56,12 +57,11 @@ pub(super) fn collect(syntax: &Syntax<'_, '_>, class: &Class<'_>) -> Option<Clas
 }
 
 fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFacts) -> Option<()> {
-    let mut params = FxHashMap::default();
     for (index, param) in ctor.params.items.iter().enumerate() {
         let BindingPattern::BindingIdentifier(id) = &param.pattern else {
             return None;
         };
-        params.insert(id.symbol_id.get()?, index);
+        facts.params.insert(id.symbol_id.get()?, index);
         if param.accessibility.is_some() || param.readonly {
             facts.pages.insert(id.name.to_string(), index);
         }
@@ -84,7 +84,7 @@ fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFa
         let name = member.property.name.to_string();
         let value = syntax.value(&assignment.right)?;
         if let Value::Binding(symbol) = value {
-            let index = params.get(&symbol)?;
+            let index = facts.params.get(&symbol)?;
             if facts.fields.contains_key(&name) || facts.pages.insert(name, *index).is_some() {
                 return None;
             }

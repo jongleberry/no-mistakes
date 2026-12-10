@@ -30,6 +30,7 @@ it("snapshots navigation tests that must perform a user action", async () => {
           valid: [
             spec("plain-action"),
             spec("tag-on-test"),
+            spec("tag-on-describe"),
             spec("fixture-registrar"),
             spec("suppressed"),
           ],

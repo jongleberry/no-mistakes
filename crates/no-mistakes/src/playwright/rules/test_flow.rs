@@ -1,6 +1,10 @@
-use super::{filter, selection::RuleSelection, PreparedPlaywrightRules};
+use super::{
+    selection::{projects_for_rule, RuleSelection},
+    PreparedPlaywrightRules,
+};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::DepGraph;
+use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::rules::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -19,6 +23,19 @@ fn check(
     prepared: &PreparedPlaywrightRules,
     graph: &DepGraph,
 ) -> Result<Vec<RuleFinding>> {
+    let mut scopes = std::collections::BTreeMap::<_, Vec<_>>::new();
+    for rule in config.rule_applications(RULE_ID) {
+        let projects = projects_for_rule(config, rule);
+        let mut effective_rule = rule.clone();
+        effective_rule.tests.playwright = projects.iter().flatten().cloned().collect();
+        for project in projects {
+            scopes.entry(project).or_default().push(RulePathFilter::new(
+                root,
+                config,
+                &effective_rule,
+            )?);
+        }
+    }
     let mut findings = Vec::new();
     for selection in &prepared.selections {
         if !selection.selection.test_flow {
@@ -28,18 +45,23 @@ fn check(
         else {
             continue;
         };
+        let Some(filters) = scopes.get(&settings.project) else {
+            continue;
+        };
         for (project, files) in facts.playwright_test_files_by_project.iter() {
             if *project == settings.project {
                 findings.extend(
                     files
                         .par_iter()
+                        .filter(|file| filters.iter().any(|filter| filter.is_match(&file.path)))
                         .flat_map_iter(|file| evaluate::check_file(root, &file.path, facts, graph))
                         .collect::<Vec<_>>(),
                 );
             }
         }
     }
-    filter::filter_rule_findings(root, config, findings)
+    crate::codebase::rules::sort_findings(&mut findings);
+    Ok(findings)
 }
 
 impl RuleSelection {

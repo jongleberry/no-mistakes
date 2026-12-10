@@ -6,7 +6,8 @@ import { test as unrelated } from "../support/other-runner";
 test.only("checks the destination through a direct constructor assignment", async function ({ page }) {
   const orders = new AssignedOrders(page);
   await orders.open();
-  await expect(orders.page).not.toHaveURL("/");
+  const heading = await orders.heading();
+  await expect(heading).not.toBeHidden();
   await orders.filter();
 });
 
@@ -60,4 +61,9 @@ test("requires an assertion before the next navigation @smoke", async ({ page })
   await orders.open();
   await orders.open();
   await expect(orders.page).toHaveURL("/orders");
+});
+
+test("checks navigation when the callback saves the response", async ({ page }) => {
+  const response = await page.goto("/status");
+  expect(response).not.toBeNull();
 });

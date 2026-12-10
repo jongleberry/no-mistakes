@@ -43,14 +43,18 @@ impl Syntax<'_, '_> {
                         {
                             return None;
                         }
-                        output.push(Event::Bind(id, self.value(item.init.as_ref()?)?));
+                        output.push(Event::Bind(
+                            id,
+                            self.line(item.span.start),
+                            self.value(item.init.as_ref()?)?,
+                        ));
                     }
                 }
                 Statement::ReturnStatement(statement) => {
                     let expression = statement.argument.as_ref()?;
-                    output.push(Event::Call(
+                    output.push(Event::Return(
                         self.line(expression.span().start),
-                        self.value(expression)?,
+                        self.expression(expression.get_inner_expression(), true)?,
                     ));
                     break;
                 }

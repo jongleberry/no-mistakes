@@ -24,13 +24,15 @@ pub(crate) struct Test {
 
 pub(crate) struct Class {
     pub pages: FxHashMap<String, usize>,
+    pub params: FxHashMap<SymbolId, usize>,
     pub fields: FxHashMap<String, Value>,
     pub methods: FxHashMap<String, Option<Vec<Statement>>>,
 }
 
 pub(crate) enum Statement {
-    Bind(SymbolId, Value),
+    Bind(SymbolId, u32, Value),
     Call(u32, Value),
+    Return(u32, Value),
 }
 
 pub(crate) enum Value {

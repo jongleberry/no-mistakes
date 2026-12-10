@@ -2,7 +2,7 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { directTestFlow } = require("./playwright-direct-test-flow");
+const { directTestFlow, enclosingPlaywrightSuites } = require("./playwright-direct-test-flow");
 
 const RULE_ID = "playwright-require-interaction";
 
@@ -33,9 +33,13 @@ module.exports = rule(
     return {
       CallExpression(node) {
         const flow = directTestFlow(node, context);
-        if (flow?.navigates && !flow.acts && !tagged(node, allow) && !suppressed(node)) {
-          context.report({ node, messageId: "missingAction" });
-        }
+        if (!flow?.navigates || flow.acts || suppressed(node)) return;
+        if (
+          tagged(node, allow) ||
+          enclosingPlaywrightSuites(node, context).some((suite) => tagged(suite, allow))
+        )
+          return;
+        context.report({ node, messageId: "missingAction" });
       },
     };
   },

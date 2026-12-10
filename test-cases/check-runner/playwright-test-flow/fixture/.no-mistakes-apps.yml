@@ -1,0 +1,17 @@
+filesystem:
+  skipDirectories: [support]
+projects:
+  first:
+    type: nextjs
+    root: support
+  second:
+    type: nextjs
+    root: other
+tests:
+  playwright:
+    configs: playwright.config.ts
+    apps:
+      browser: {}
+      other: {}
+rules:
+  - rule: playwright-test-flow

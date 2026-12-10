@@ -1,6 +1,22 @@
 # playwright-require-interaction
 
-Require a user action in a Playwright test that navigates with `page.goto()`.
+## Why
+
+A navigational test can load the right page and still miss a broken user
+control. Exercise the control the test is meant to cover.
+
+## Disallowed
+
+```ts
+import { expect, test } from "@playwright/test";
+
+test("filters orders", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+});
+```
+
+## Allowed
 
 ```ts
 import { test } from "@playwright/test";
@@ -11,23 +27,35 @@ test("filters orders", async ({ page }) => {
 });
 ```
 
-Opening the page, inspecting it, and hovering leave the interaction requirement
-unsatisfied. Add a user action such as `click`, `fill`, or `press`.
-
 The lint analyzes direct calls in an inline test callback registered with a
 named `test` import from `@playwright/test`. It skips callbacks with helper
-calls, branches, computed keys, or other dynamic forms. For shared fixture
-registrars and imported page objects, enable the
-[`playwright-test-flow` check](../rules/playwright-test-flow.md).
+calls, branches, or computed keys.
 
 ## Options
 
 `allowTags` lists tags that opt out of the check. It defaults to `["@smoke"]`.
-Use a tag in the test title or in the test's `{ tag: ... }` details. Use
+Use a tag in the test or suite title or in its `{ tag: ... }` details. Use
 `allowTags: []` to require interaction regardless of tags.
+
+## Fix
+
+Add a user action such as `click`, `fill`, or `press`. Opening the page,
+inspecting it, and hovering leave the interaction requirement unsatisfied.
 
 ## Suppression
 
-Use `// no-mistakes-disable-next-line playwright-require-interaction -- <reason>`
-above the test registration. The lint also supports `no-mistakes-disable-line`
-and `no-mistakes-disable-file`.
+```ts
+import { test } from "@playwright/test";
+
+// no-mistakes-disable-next-line playwright-require-interaction -- load-only availability probe
+test("opens the status page", async ({ page }) => {
+  await page.goto("/status");
+});
+```
+
+The lint also supports `no-mistakes-disable-line` and `no-mistakes-disable-file`.
+
+## Related rules
+
+Use [`playwright-test-flow`](../rules/playwright-test-flow.md) for shared fixture
+registrars and imported page objects.

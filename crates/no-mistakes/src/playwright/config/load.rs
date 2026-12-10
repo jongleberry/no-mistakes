@@ -117,6 +117,24 @@ pub(super) fn settings_from_loaded_v2(
     )
 }
 
+pub(in crate::playwright) fn settings_for_test_flow(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    project: Option<String>,
+    snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
+) -> Result<Settings> {
+    let view = crate::config::v2::ConfigView::new(config);
+    let configs = helpers::playwright_configs_from_v2(root, &view, &[], snapshot)?;
+    let mut settings = settings_from_defaults(root, &configs, project, snapshot)?;
+    settings
+        .test_include
+        .clone_from(&config.tests.playwright.test_include);
+    settings
+        .test_exclude
+        .clone_from(&config.tests.playwright.test_exclude);
+    Ok(settings)
+}
+
 fn settings_from_defaults(
     root: &Path,
     cli_playwright_configs: &[PathBuf],

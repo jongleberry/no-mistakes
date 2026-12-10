@@ -88,10 +88,22 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
 fn playwright_test_flow_json_matches_snapshot() {
     assert_saved_fixture(
         "playwright_test_flow",
-        &[c(
-            "cross_file",
-            "playwright-test-flow/fixture",
-            ".no-mistakes.yml",
-        )],
+        &[
+            c(
+                "cross_file",
+                "playwright-test-flow/fixture",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "app_fanout_graph_only",
+                "playwright-test-flow/fixture",
+                ".no-mistakes-apps.yml",
+            ),
+            c(
+                "per_project",
+                "playwright-test-flow/fixture",
+                ".no-mistakes-projects.yml",
+            ),
+        ],
     );
 }

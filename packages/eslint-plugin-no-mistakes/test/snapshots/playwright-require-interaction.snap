@@ -13,6 +13,12 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/tag-on-describe.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/fixture-registrar.spec.ts",
       "findings": [],
       "kind": "valid",

@@ -15,7 +15,6 @@ pub(super) fn filter_rule_findings(
     let mut filtered = Vec::new();
     for rule_id in [
         PLAYWRIGHT_COVERAGE,
-        super::PLAYWRIGHT_TEST_FLOW,
         PLAYWRIGHT_UNIQUE_TEST_IDS,
         PLAYWRIGHT_UNIQUE_HTML_IDS,
         PLAYWRIGHT_PREFER_TEST_ID_LOCATORS,

@@ -1,7 +1,21 @@
 # playwright-assert-after-navigation
 
-Require an awaited web-first assertion on the destination after an awaited
-`page.goto()` and before the next navigation or end of the test.
+## Why
+
+An awaited assertion on the destination confirms that the test reached the page
+it meant to exercise.
+
+## Disallowed
+
+```ts
+import { test } from "@playwright/test";
+
+test("opens orders", async ({ page }) => {
+  await page.goto("/orders");
+});
+```
+
+## Allowed
 
 ```ts
 import { expect, test } from "@playwright/test";
@@ -14,15 +28,32 @@ test("opens orders", async ({ page }) => {
 
 The lint analyzes direct calls in an inline test callback registered with a
 named `test` import from `@playwright/test`. It skips callbacks with helper
-calls, branches, computed keys, or other dynamic forms. For shared fixture
-registrars and imported page objects, enable the
-[`playwright-test-flow` check](../rules/playwright-test-flow.md).
+calls, branches, or computed keys.
 
-An assertion before navigation or a generic assertion such as
+## Options
+
+This rule has no options.
+
+## Fix
+
+Add an awaited web-first assertion after navigation and before the next
+navigation or the end of the test. An earlier assertion or a generic
 `expect(visible).toBe(true)` leaves the destination unchecked.
 
 ## Suppression
 
-Use `// no-mistakes-disable-next-line playwright-assert-after-navigation -- <reason>`
-above the navigation. The lint also supports `no-mistakes-disable-line` and
-`no-mistakes-disable-file`.
+```ts
+import { test } from "@playwright/test";
+
+test("records the initial page for manual inspection", async ({ page }) => {
+  // no-mistakes-disable-next-line playwright-assert-after-navigation -- manual inspection
+  await page.goto("/orders");
+});
+```
+
+The lint also supports `no-mistakes-disable-line` and `no-mistakes-disable-file`.
+
+## Related rules
+
+Use [`playwright-test-flow`](../rules/playwright-test-flow.md) for shared fixture
+registrars and imported page objects.

@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-const { describe } = test;
-
 test.describe("home @smoke", () => {
   test("loads", async ({ page }) => {
     await page.goto("/");
@@ -9,7 +7,7 @@ test.describe("home @smoke", () => {
   });
 });
 
-describe("tagged option", { tag: "@smoke" }, () => {
+test.describe("tagged option", { tag: "@smoke" }, () => {
   test("loads", async ({ page }) => {
     await page.goto("/tagged");
     await expect(page).toHaveTitle("Tagged");

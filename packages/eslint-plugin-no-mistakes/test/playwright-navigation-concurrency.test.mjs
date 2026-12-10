@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
 import { __dirname, fixture } from "./helpers.mjs";
 
-it("snapshots click consumption and expired navigations in promise groups", async () => {
+it("skips promise groups in navigation lint", async () => {
   const rule = "playwright-assert-after-navigation";
   const path = `${rule}/concurrent-confirmation.spec.ts`;
   const filename = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", path);
@@ -14,7 +14,7 @@ it("snapshots click consumption and expired navigations in promise groups", asyn
       ruleTester: snapshotSuite(
         rule,
         { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
-        { invalid: [{ code: fixture(path), filename }] },
+        { valid: [{ code: fixture(path), filename }] },
       ),
     }),
   ).toMatchFileSnapshot("snapshots/playwright-navigation-concurrency.snap");

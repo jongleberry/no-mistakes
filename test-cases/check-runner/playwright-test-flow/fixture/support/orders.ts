@@ -4,7 +4,7 @@ export class Orders {
   readonly heading: Locator;
 
   constructor(private readonly page: Page) {
-    this.heading = this.page.getByRole("heading");
+    this.heading = page.getByRole("heading");
   }
 
   async open() {

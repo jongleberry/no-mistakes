@@ -13,7 +13,11 @@ export default class AssignedOrders {
   }
 
   async open() {
-    await this.page.goto("/orders");
+    return this.page.goto("/orders");
+  }
+
+  async heading() {
+    return this.page.getByRole("heading");
   }
 
   async filter() {

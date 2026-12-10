@@ -46,7 +46,7 @@ fn replay_file(
         facts
             .unanalyzable_statements
             .iter()
-            .filter(|stmt| stmt.schema_unanalyzable)
+            .filter(|stmt| stmt.schema_unanalyzable && !stmt.rolled_back_for_replay)
             .map(Step::Unanalyzable),
     );
     steps.sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));

@@ -55,6 +55,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "empty-statements": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_value(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_value(`"
+      ]
+    }
+  },
   "existing-schema": {
     "exitCode": 1,
     "report": {
@@ -161,6 +181,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
       ]
+    }
+  },
+  "rollback-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 5,
+          "message": "replay.sql:5: SQL statement `DROP ROUTINE IF EXISTS archive.retired(` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP ROUTINE IF EXISTS archive.retired();",
+          "target": "DROP ROUTINE IF EXISTS archive.retired("
+        },
+        {
+          "file": "replay.sql",
+          "line": 7,
+          "message": "replay.sql:7: SQL statement `DROP ROUTINE IF EXISTS app.old_value(` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP ROUTINE IF EXISTS app.old_value() RESTRICT; DROP ROUTINE IF EXISTS app.other_value();",
+          "target": "DROP ROUTINE IF EXISTS app.old_value("
+        },
+        {
+          "file": "replay.sql",
+          "line": 7,
+          "message": "replay.sql:7: SQL statement `DROP ROUTINE IF EXISTS app.other_value(` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "DROP ROUTINE IF EXISTS app.old_value() RESTRICT; DROP ROUTINE IF EXISTS app.other_value();",
+          "target": "DROP ROUTINE IF EXISTS app.other_value("
+        }
+      ],
+      "warnings": []
     }
   },
   "rolled-back-routine": {

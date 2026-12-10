@@ -4,7 +4,6 @@ use crate::schema_state::{
     SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation,
 };
 use crate::types::{SqlCreationNamespace, SqlTableSchemaEvent, SqlUnanalyzableStatement};
-use std::collections::BTreeSet;
 
 mod apply;
 use apply::ProjectState;
@@ -138,28 +137,29 @@ fn advance_until(
     }
 }
 
-pub(in crate::migration::table_events) fn retain_routine_drops(
-    statements: &mut Vec<SqlUnanalyzableStatement>,
+pub(in crate::migration::table_events) fn project_routine_drops<'a>(
+    statements: &mut [SqlUnanalyzableStatement],
     markers: &[Marker],
+    order_at: impl Fn((usize, usize)) -> Option<&'a [usize]>,
     expire_autocommit: bool,
 ) {
-    if markers.is_empty() {
-        return;
-    }
-    let mut orders: Vec<_> = statements
-        .iter()
+    let mut drops: Vec<_> = statements
+        .iter_mut()
         .filter(|statement| statement.is_drop_routine())
-        .map(|statement| statement.source_order.as_slice())
+        .filter_map(|statement| {
+            // The lenient parser's chunk ordinal omits empty statements.
+            let order = order_at((statement.line, statement.column))?;
+            statement.source_order = order.to_vec();
+            Some(statement)
+        })
         .collect();
-    orders.sort_unstable();
+    drops.sort_unstable_by(|left, right| left.source_order.cmp(&right.source_order));
+    let orders: Vec<_> = drops
+        .iter()
+        .map(|drop| drop.source_order.as_slice())
+        .collect();
     let retained = retained_events(&orders, markers, expire_autocommit);
-    let discarded: BTreeSet<_> = orders
-        .into_iter()
-        .zip(retained)
-        .filter(|(_, keep)| !keep)
-        .map(|(order, _)| order.to_vec())
-        .collect();
-    statements.retain(|statement| {
-        !statement.is_drop_routine() || !discarded.contains(&statement.source_order)
-    });
+    for (drop, keep) in drops.into_iter().zip(retained) {
+        drop.rolled_back_for_replay = !keep;
+    }
 }

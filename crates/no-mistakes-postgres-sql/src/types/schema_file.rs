@@ -56,6 +56,9 @@ pub struct SqlUnanalyzableStatement {
     pub has_top_level_not_exists: bool,
     /// Partial AST recovery can prove schema facts while leaving DML uncertainty.
     pub schema_unanalyzable: bool,
+    /// A recognized routine drop undone by a proven transaction rollback.
+    #[doc(hidden)]
+    pub rolled_back_for_replay: bool,
     /// A failed routine wrapper leaves statement diagnostics to its exact lexical leaf.
     pub statement_unanalyzable: bool,
     #[doc(hidden)]

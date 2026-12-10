@@ -4,18 +4,21 @@
   "schema": "public",
   "enums": {
     "row_state": { "values": ["active"] },
-    "text": { "values": ["active"] }
+    "text": { "values": ["active"] },
+    "\"bigint\"": { "values": ["active"] }
   },
   "tables": {
     "widgets": { "relationKind": "table" }
   },
   "views": {
     "widget_states": {
-      "definition": " SELECT status, states, label FROM public.widgets;",
+      "definition": " SELECT status, states, label, magnitude, id::bigint AS number FROM public.widgets;",
       "columns": {
         "status": { "dataType": "row_state", "ordinalPosition": 1 },
         "states": { "dataType": "row_state[]", "ordinalPosition": 2 },
-        "label": { "dataType": "public.text", "ordinalPosition": 3 }
+        "label": { "dataType": "public.text", "ordinalPosition": 3 },
+        "magnitude": { "dataType": "\"bigint\"", "ordinalPosition": 4 },
+        "number": { "dataType": "bigint", "ordinalPosition": 5 }
       }
     },
     "grouped_widgets": {

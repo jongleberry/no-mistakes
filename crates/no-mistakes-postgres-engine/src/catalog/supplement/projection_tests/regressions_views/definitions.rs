@@ -24,6 +24,14 @@ fn matching_view_enum_types_agree_in_scoped_and_unscoped_catalogs() {
             "{:?}",
             supplement.conflicts
         );
+        let projected = supplement.project(CatalogTreatment::Sql).unwrap();
+        let view = projected.view_relation("public.widget_states").unwrap();
+        let columns = view.columns.as_ref().unwrap();
+        assert_eq!(columns["number"].data_type, "bigint");
+        assert_eq!(
+            columns["magnitude"].data_type,
+            schema.map_or("public.\"bigint\"", |_| "\"bigint\"")
+        );
         let shape = crate::catalog::supplement::migration_shape_projection(
             &state,
             schema,

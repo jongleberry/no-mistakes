@@ -23,7 +23,7 @@ pub(super) fn inherit(
         .collect();
     let relation = state.relations.get_mut(child).expect("existing partition");
     relation.partition_of = Some(parent.clone());
-    relation.partition_parent_unresolved = false;
+    relation.unresolved_partition_parent = None;
     relation.partition_default = default;
     for column in &mut relation.columns {
         column.local = false;
@@ -62,7 +62,8 @@ pub(super) fn mark_possible_attachment(
     {
         let candidate = PossibleTableReplacement {
             partition_of: Some(parent),
-            partition_parent_unresolved: false,
+            unresolved_partition_parent: None,
+            kind: child.kind,
             inherited_from: child.inherited_from.clone(),
             foreign_server: child.foreign_server.clone(),
         };

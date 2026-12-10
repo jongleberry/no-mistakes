@@ -66,7 +66,7 @@ fn table_merge_derives_sql_columns_from_baseline_and_honors_omitted_leaf_count()
         Some(&candidate),
         None,
         Some("public"),
-        None,
+        false,
         &mut conflicts,
     );
     assert!(available.contains(&Category::Columns));
@@ -124,7 +124,7 @@ fn relation_kind_mismatch_preserves_proven_sql_coverage_without_database_index_s
         None,
         Some(&view),
         Some("public"),
-        None,
+        false,
         &mut conflicts,
     );
     assert!(mismatch_avail.contains(&Category::Columns));

@@ -89,30 +89,25 @@ pub(super) fn merge(
         let candidate = source.tables.remove(&observed_key);
         let view = source.views.remove(&observed_key);
         let observed = candidate.is_some() || view.is_some();
-        let omitted_leaves = |parent: &(String, String)| {
-            prepare::omitted_leaves(&parent_omitted_leaves, scope.as_deref(), parent)
-        };
-        if !observed && super::table::catalog_can_confirm_absence(relation, omitted_leaves) {
+        let omitted_partition_leaf = !observed
+            && super::table::catalog_may_omit(relation, |owner, parent| {
+                prepare::omitted_leaves(&parent_omitted_leaves, scope.as_deref(), owner?, parent)
+            });
+        if !observed && relation.may_be_absent() && !omitted_partition_leaf {
             entry.remove();
             let relation_key = (relation_schema.clone(), name.clone());
             confirmed_absent_tables.insert(relation_key.clone());
             resolved.insert(relation_key, BTreeSet::from(SchemaCoverageCategory::ALL));
             continue;
         }
-        let parent_omits = (!relation.may_be_absent())
-            .then(|| relation.partition_of.as_ref().and_then(omitted_leaves))
-            .flatten();
         let baseline = entry.into_mut();
-        let omitted_partition_leaf = candidate.is_none()
-            && view.is_none()
-            && super::table::catalog_omits_partition_leaf(relation, parent_omits);
         let available = super::table::merge(
             relation,
             baseline,
             candidate.as_ref(),
             view.as_ref(),
             scope.as_deref(),
-            parent_omits,
+            omitted_partition_leaf,
             &mut conflicts,
         );
         if observed

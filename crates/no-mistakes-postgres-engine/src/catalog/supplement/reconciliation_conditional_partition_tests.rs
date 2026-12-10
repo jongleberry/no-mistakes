@@ -75,8 +75,43 @@ fn unreplayed_partition_parent_leaves_child_presence_inconclusive() {
         assert!(state
             .relation("public", name)
             .unwrap()
-            .has_unresolved_partition_parent());
+            .possible_partition_leaf_parents()
+            .any(|parent| parent == (Some("archive_store"), "events")));
         assert!(projection.table(name).is_some());
         assert!(shape.table(name).is_some());
+    }
+}
+
+#[test]
+fn catalog_confirms_absence_for_unomittable_partition_candidates() {
+    let root = fixture_root().join("foreign-partition");
+    let names = [
+        "conditional-subpartition-absent.sql",
+        "catalog-parent-leaf-absent.sql",
+    ];
+    let facts = names.map(|name| {
+        let sql = std::fs::read_to_string(root.join(name)).unwrap();
+        extract_migration_facts(&sql)
+    });
+    let state = SchemaState::from_named_files(&[(names[0], &facts[0]), (names[1], &facts[1])]);
+    let supplement = supplement_from_file(
+        &state,
+        Some("public"),
+        &root,
+        "catalog-conditional-candidates.json",
+        &FsSources,
+    )
+    .unwrap();
+    assert!(
+        supplement.conflicts.is_empty(),
+        "{:?}",
+        supplement.conflicts
+    );
+    let projection = supplement.project(CatalogTreatment::Sql).unwrap();
+    let shape = migration_shape_projection(&state, Some("public"), Some(&supplement)).unwrap();
+    for catalog in [&projection, &shape] {
+        assert!(catalog.table("events_quarter").is_none());
+        assert!(catalog.table("catalog_archive").is_none());
+        assert!(catalog.table("events_rollup").is_some());
     }
 }

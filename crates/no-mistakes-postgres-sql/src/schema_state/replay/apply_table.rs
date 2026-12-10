@@ -68,7 +68,10 @@ pub(super) fn create_table(
     let mut relation = SchemaRelation {
         foreign_server: create.foreign_server.clone(),
         temporary: create.temporary,
-        partition_parent_unresolved: create.partition_of.is_some() && partition_of.is_none(),
+        unresolved_partition_parent: partition_of
+            .is_none()
+            .then(|| create.partition_of.clone())
+            .flatten(),
         partition_of: partition_of.clone(),
         partition_default: create.partition_default,
         inherited_from,
@@ -144,7 +147,11 @@ fn record_same_name_replacement(
         .as_ref()
         .and_then(|parent| resolve::relation_key(state, parent));
     let replacement = PossibleTableReplacement {
-        partition_parent_unresolved: create.partition_of.is_some() && partition_of.is_none(),
+        kind: create.kind,
+        unresolved_partition_parent: partition_of
+            .is_none()
+            .then(|| create.partition_of.clone())
+            .flatten(),
         partition_of,
         inherited_from: create
             .inherits

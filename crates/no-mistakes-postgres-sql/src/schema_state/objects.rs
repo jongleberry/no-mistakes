@@ -20,7 +20,7 @@ pub struct SchemaRelation {
     pub partition_of: Option<(String, String)>,
     /// The authored partition link names a parent outside replay evidence.
     #[serde(skip)]
-    pub(crate) partition_parent_unresolved: bool,
+    pub(crate) unresolved_partition_parent: Option<super::SqlQualifiedName>,
     #[serde(default)]
     pub partition_default: bool,
     pub inherited_from: Vec<(String, String)>,

@@ -1,11 +1,13 @@
-use super::{SchemaProvenance, SchemaRelation};
+use super::{SchemaProvenance, SchemaRelation, SchemaRelationKind};
+use crate::schema_state::SqlQualifiedName;
 
 type RelationKey = (String, String);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PossibleTableReplacement {
     pub(crate) partition_of: Option<RelationKey>,
-    pub(crate) partition_parent_unresolved: bool,
+    pub(crate) unresolved_partition_parent: Option<SqlQualifiedName>,
+    pub(crate) kind: SchemaRelationKind,
     pub(crate) inherited_from: Vec<RelationKey>,
     pub(crate) foreign_server: Option<String>,
 }
@@ -21,12 +23,29 @@ impl SchemaRelation {
         self.possibly_absent
     }
 
-    pub fn has_unresolved_partition_parent(&self) -> bool {
-        self.partition_parent_unresolved
+    /// Catalogs can omit ordinary partition leaves and count them under their parent.
+    pub fn possible_partition_leaf_parents(&self) -> impl Iterator<Item = (Option<&str>, &str)> {
+        leaf_parent(
+            self.kind,
+            self.partition_of.as_ref(),
+            self.unresolved_partition_parent.as_ref(),
+        )
+        .into_iter()
+        .chain(self.possible_replacements.iter().filter_map(|replacement| {
+            leaf_parent(
+                replacement.kind,
+                replacement.partition_of.as_ref(),
+                replacement.unresolved_partition_parent.as_ref(),
+            )
+        }))
+    }
+
+    pub fn has_foreign_table_candidate(&self) -> bool {
+        self.kind == SchemaRelationKind::ForeignTable
             || self
                 .possible_replacements
                 .iter()
-                .any(|replacement| replacement.partition_parent_unresolved)
+                .any(|replacement| replacement.kind == SchemaRelationKind::ForeignTable)
     }
 
     pub(crate) fn mark_possible_removal(&mut self, reason: &str, provenance: &SchemaProvenance) {
@@ -60,4 +79,17 @@ impl SchemaRelation {
             self.possible_replacement_parents.insert(new.clone());
         }
     }
+}
+
+fn leaf_parent<'a>(
+    kind: SchemaRelationKind,
+    replayed: Option<&'a RelationKey>,
+    authored: Option<&'a SqlQualifiedName>,
+) -> Option<(Option<&'a str>, &'a str)> {
+    if kind != SchemaRelationKind::Table {
+        return None;
+    }
+    replayed
+        .map(|(schema, name)| (Some(schema.as_str()), name.as_str()))
+        .or_else(|| authored.map(|name| (name.schema.as_deref(), name.name.as_str())))
 }

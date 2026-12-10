@@ -69,7 +69,8 @@ pub(super) fn prepare(
 pub(super) fn omitted_leaves(
     counts: &BTreeMap<String, u32>,
     scope: Option<&str>,
-    (schema, name): &(String, String),
+    schema: &str,
+    name: &str,
 ) -> Option<u32> {
     if scope.is_some_and(|selected| schema != selected) {
         return None;

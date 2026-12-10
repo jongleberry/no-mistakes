@@ -116,7 +116,7 @@ pub(in crate::schema_state::replay) fn create(
             temporary,
             foreign_server: None,
             partition_of: None,
-            partition_parent_unresolved: false,
+            unresolved_partition_parent: None,
             partition_default: false,
             inherited_from: Vec::new(),
             partition_key: None,

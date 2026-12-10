@@ -3,9 +3,11 @@ use crate::schema_state::events::{
 };
 
 mod coverage;
+mod partition;
 pub(super) mod partition_rename;
 mod search_path;
 pub(super) use coverage::{mark_index_change, mark_table_change};
+pub(super) use partition::mark_opaque_partition;
 pub(super) use search_path::{depends_on_search_path, unqualified};
 
 pub(super) fn qualified_alter_target(kind: &Kind) -> Option<(&SqlQualifiedName, bool)> {
@@ -24,17 +26,16 @@ pub(super) fn opaque_alter(
     kind: &Kind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) {
-    use super::resolve::{apply_scoped_opaque, relation_key};
-    use crate::schema_state::SchemaCoverageCategory as Cat;
+    use super::resolve::relation_key;
     let Kind::OpaqueAlter {
         table,
         if_exists,
         only,
         categories,
         reason,
-        partition,
         invalidate_incoming_foreign_keys,
         rename_target,
+        ..
     } = kind
     else {
         unreachable!("only opaque ALTER events");
@@ -65,21 +66,7 @@ pub(super) fn opaque_alter(
             provenance,
         );
     }
-    if let Some(partition) = partition {
-        apply_scoped_opaque(
-            state,
-            partition,
-            &[
-                Cat::Partitions,
-                Cat::Indexes,
-                Cat::Constraints,
-                Cat::Columns,
-                Cat::Triggers,
-            ],
-            reason,
-            provenance,
-        );
-    }
+    mark_opaque_partition(state, kind, provenance);
 }
 
 #[derive(Default)]

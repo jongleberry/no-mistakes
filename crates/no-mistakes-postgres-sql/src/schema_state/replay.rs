@@ -132,7 +132,7 @@ fn apply_event<'a>(
         }
         return;
     }
-    if !state.possible_tables.is_empty()
+    if (!state.possible_tables.is_empty() || !state.possibly_removed_tables.is_empty())
         && possible_tables::invalidate_shadowed_target(state, &event.kind, &provenance)
     {
         return;

@@ -45,7 +45,12 @@ pub(super) fn skip_event(
 pub(super) fn proven_occupied_name(state: &SchemaState, schema: &str, name: &str) -> bool {
     let key = (schema.to_owned(), name.to_owned());
     if state.relations.get(&key).is_some_and(|relation| {
-        relation.coverage.columns.is_proven() || relation.coverage.partitions.is_proven()
+        !state.possibly_removed_tables.contains(&key)
+            && relation
+                .view
+                .as_ref()
+                .is_none_or(|view| view.has_proven_presence())
+            && (relation.coverage.columns.is_proven() || relation.coverage.partitions.is_proven())
     }) {
         return true;
     }
@@ -145,7 +150,11 @@ pub(super) fn bare_catalog_is_visible(state: &SchemaState, catalog: &str) -> boo
 
 fn known_constraint(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
     (relation.coverage.constraints.is_proven()
-        && apply_constraints::constraint_name_taken(relation, name))
+        && apply_constraints::constraint_name_taken(relation, name)
+        && relation
+            .indexes
+            .get(name)
+            .is_none_or(|index| !index.name_uncertain))
         || (relation.coverage.triggers.is_proven()
             && relation
                 .triggers
@@ -157,6 +166,10 @@ fn can_prove_absent(relation: &crate::schema_state::SchemaRelation, name: &str) 
     relation.coverage.constraints.is_proven()
         && relation.coverage.triggers.is_proven()
         && !apply_constraints::constraint_name_taken(relation, name)
+        && !relation
+            .indexes
+            .values()
+            .any(|index| index.constraint_backed && index.name_uncertain)
         && !could_be_not_null(relation, name)
 }
 

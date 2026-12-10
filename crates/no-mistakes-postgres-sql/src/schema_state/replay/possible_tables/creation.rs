@@ -39,7 +39,10 @@ pub(in crate::schema_state::replay) fn record_create(
     }
 }
 
-fn bindings(state: &SchemaState, parent: &SqlQualifiedName) -> Vec<(String, String)> {
+pub(in crate::schema_state::replay) fn bindings(
+    state: &SchemaState,
+    parent: &SqlQualifiedName,
+) -> Vec<(String, String)> {
     if let Some(schema) = &parent.schema {
         return vec![(schema.clone(), parent.name.clone())];
     }
@@ -47,12 +50,33 @@ fn bindings(state: &SchemaState, parent: &SqlQualifiedName) -> Vec<(String, Stri
     for schema in resolve::effective_search_path(state) {
         let key = (schema, parent.name.clone());
         if state.relations.contains_key(&key) {
+            let definite = !state.possibly_removed_tables.contains(&key);
             candidates.push(key);
-            break;
-        }
-        if state.possible_tables.contains_key(&key) {
+            if definite {
+                break;
+            }
+        } else if state.possible_tables.contains_key(&key) {
             candidates.push(key);
         }
     }
     candidates
+}
+
+pub(in crate::schema_state::replay) fn inheritance_parent(
+    state: &mut SchemaState,
+    child: &(String, String),
+    parent: &SqlQualifiedName,
+    record_possible_edge: bool,
+) -> Option<(String, String)> {
+    let resolved = resolve::relation_key(state, parent)
+        .filter(|key| !state.possibly_removed_tables.contains(key));
+    if resolved.is_none() && record_possible_edge {
+        let candidates = bindings(state, parent);
+        state
+            .possible_tables
+            .entry(child.clone())
+            .or_default()
+            .extend(candidates);
+    }
+    resolved
 }

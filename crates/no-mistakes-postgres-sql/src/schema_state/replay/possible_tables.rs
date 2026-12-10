@@ -5,7 +5,7 @@ use crate::schema_state::{
 };
 
 mod creation;
-pub(super) use creation::record_create;
+pub(super) use creation::{bindings, inheritance_parent, record_create};
 
 /// A possible earlier table in the path can divert a later mutation from its known target.
 pub(super) fn invalidate_shadowed_target(
@@ -33,70 +33,86 @@ pub(super) fn invalidate_shadowed_target(
         }
         return false;
     };
-    let mut possible = Vec::new();
-    let mut earlier_binding_proven_absent = true;
-    for schema in resolve::effective_search_path(state) {
-        if possible.is_empty() && may_have_untracked_binding(state, &schema, name) {
-            earlier_binding_proven_absent = false;
-        }
-        let key = (schema.clone(), name.to_owned());
-        if state.relations.contains_key(&key) {
-            if possible.is_empty() {
-                return false;
-            }
-            if let Some((_, new)) = rename {
-                // Preserve both destinations when either binding can receive the rename.
-                record_rename(
-                    state,
-                    possible.iter().cloned().chain([key.clone()]),
-                    new,
-                    provenance,
-                );
-            }
-            if earlier_binding_proven_absent
-                && (matches!(event, Kind::DropTable { .. }) || definite_rename)
-            {
-                state.possible_tables.remove(&possible[0]);
-            }
-            let target = SqlQualifiedName {
-                schema: Some(schema),
-                name: name.to_owned(),
-            };
-            let reason = "statement target may be shadowed by a conditionally created table";
-            scope::mark_table_change(
-                state,
-                &target,
-                false,
-                &steps::affected_categories(event),
-                reason,
-                provenance,
-            );
-            if matches!(event, Kind::DropTable { .. })
-                || matches!(event, Kind::AlterTable { mutation, .. } if mutation.may_change_incoming_foreign_keys())
-            {
-                super::dependencies::invalidate_referencing_constraints(
-                    state,
-                    Some(key),
-                    reason,
-                    provenance,
-                );
-            }
-            return true;
-        }
-        if state.possible_tables.contains_key(&key) {
-            possible.push(key);
-        }
+    let candidates = bindings(
+        state,
+        &SqlQualifiedName {
+            schema: None,
+            name: name.to_owned(),
+        },
+    );
+    let Some(first) = candidates.first() else {
+        return false;
+    };
+    if state.relations.contains_key(first) && !state.possibly_removed_tables.contains(first) {
+        return false;
     }
+    let drops_binding = matches!(event, Kind::DropTable { .. }) || definite_rename;
     if let Some((_, new)) = rename {
-        if !possible.is_empty() {
-            record_rename(state, possible.iter().cloned(), new, provenance);
-            if definite_rename && earlier_binding_proven_absent {
-                state.possible_tables.remove(&possible[0]);
-            }
-            return true;
+        record_rename(state, candidates.iter().cloned(), new, provenance);
+    }
+    let has_retained_target = candidates
+        .iter()
+        .any(|key| state.relations.contains_key(key));
+    if !has_retained_target && rename.is_none() {
+        return false;
+    }
+    let can_clear_first = resolve::effective_search_path(state)
+        .iter()
+        .take_while(|schema| *schema != &first.0)
+        .all(|schema| !may_have_untracked_binding(state, schema, name));
+    if drops_binding && can_clear_first && !state.relations.contains_key(first) {
+        state.possible_tables.remove(first);
+    }
+    for key in candidates {
+        if state.relations.contains_key(&key) {
+            invalidate_known_target(state, event, key, drops_binding, provenance);
         }
     }
-    false
+    scope::mark_opaque_partition(state, event, provenance);
+    true
+}
+
+fn invalidate_known_target(
+    state: &mut SchemaState,
+    event: &Kind,
+    key: (String, String),
+    drops_binding: bool,
+    provenance: &SchemaProvenance,
+) {
+    let target = SqlQualifiedName {
+        schema: Some(key.0.clone()),
+        name: key.1.clone(),
+    };
+    let reason = "statement target may be shadowed by a conditionally created table";
+    if drops_binding {
+        state.possibly_removed_tables.insert(key.clone());
+    }
+    let categories = steps::affected_categories(event);
+    if let Kind::CreateIndex(index) = event {
+        scope::mark_index_change(state, &target, index.only, reason, provenance);
+    } else {
+        let only = matches!(
+            event,
+            Kind::OpaqueAlter { only: true, .. } | Kind::AlterTable { only: true, .. }
+        );
+        scope::mark_table_change(state, &target, only, &categories, reason, provenance);
+    }
+    if matches!(
+        event,
+        Kind::DropTable { .. }
+            | Kind::OpaqueAlter {
+                invalidate_incoming_foreign_keys: true,
+                ..
+            }
+    ) || matches!(event, Kind::AlterTable { mutation, .. } if mutation.may_change_incoming_foreign_keys())
+    {
+        super::dependencies::invalidate_referencing_constraints(
+            state,
+            Some(key),
+            reason,
+            provenance,
+        );
+    }
 }
 
 fn rename_parts(event: &Kind) -> Option<(&SqlQualifiedName, &str)> {

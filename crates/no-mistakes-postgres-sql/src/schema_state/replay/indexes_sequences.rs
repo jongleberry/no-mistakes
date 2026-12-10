@@ -45,10 +45,13 @@ pub(super) fn create_index(
         return;
     };
     let conditional = index.if_not_exists || index.catalog_guard.is_some();
-    if conditional && resolve::schema_name_taken(state, &key.0, &name) {
-        if index.catalog_guard.is_some()
-            && !super::guards::proven_occupied_name(state, &key.0, &name)
-        {
+    if conditional
+        && (resolve::schema_name_taken(state, &key.0, &name)
+            || state
+                .possible_tables
+                .contains_key(&(key.0.clone(), name.clone())))
+    {
+        if !super::guards::proven_occupied_name(state, &key.0, &name) {
             super::scope::mark_index_change(
                 state,
                 &index.table,

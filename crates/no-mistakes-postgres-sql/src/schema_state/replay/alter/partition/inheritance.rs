@@ -1,4 +1,4 @@
-use super::{resolve, Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName};
+use super::{Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName};
 
 pub(in crate::schema_state::replay::alter) fn set_inheritance(
     state: &mut SchemaState,
@@ -7,7 +7,9 @@ pub(in crate::schema_state::replay::alter) fn set_inheritance(
     inherit: bool,
     provenance: &SchemaProvenance,
 ) {
-    let Some(parent) = resolve::relation_key(state, parent) else {
+    let Some(parent) =
+        super::super::super::possible_tables::inheritance_parent(state, &child, parent, inherit)
+    else {
         let relation = state
             .relations
             .get_mut(&child)

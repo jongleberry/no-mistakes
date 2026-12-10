@@ -98,6 +98,8 @@ pub struct SchemaState {
     #[serde(skip)]
     pub(crate) unmodeled_temp_names: BTreeSet<String>,
     #[serde(skip)]
+    pub(crate) possibly_removed_tables: BTreeSet<(String, String)>,
+    #[serde(skip)]
     pub(crate) possible_tables: BTreeMap<(String, String), BTreeSet<(String, String)>>,
 }
 

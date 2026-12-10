@@ -37,7 +37,7 @@ pub(super) fn extract_column(
         match &option.option {
             ColumnOption::NotNull => {
                 def.nullable = false;
-                def.not_null_name = opt_name;
+                def.not_null_name = opt_name.or(def.not_null_name);
             }
             ColumnOption::Null => def.nullable = true,
             ColumnOption::Default(expr) => def.default_expression = Some(Box::new(expr.clone())),

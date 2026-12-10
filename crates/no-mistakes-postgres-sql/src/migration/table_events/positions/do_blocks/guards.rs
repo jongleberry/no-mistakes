@@ -118,7 +118,7 @@ impl CatalogGuard {
                 )?
                 .clone()
                 .into_string()?;
-                let [schema] = crate::decoded_parts(&schema).try_into().ok()?;
+                let schema = namespace_name(&schema)?;
                 Some(Self::Table {
                     binding,
                     schema,
@@ -145,4 +145,12 @@ fn string(expr: &Expr) -> Option<String> {
         return None;
     };
     value.clone().into_string()
+}
+
+fn namespace_name(literal: &str) -> Option<String> {
+    if literal.trim().parse::<u32>().is_ok() {
+        return None;
+    }
+    let [schema] = crate::decoded_parts(literal).try_into().ok()?;
+    Some(schema)
 }

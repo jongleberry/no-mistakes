@@ -1,9 +1,11 @@
+mod catalog;
 mod inheritance_order;
 use crate::schema_state::events::SqlQualifiedName;
 use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
+pub(in crate::schema_state::replay) use catalog::regclass_relation_key;
 pub(in crate::schema_state::replay) use inheritance_order::{
     descendant_closure, drop_descendant_closure, inheritance_order,
 };
@@ -158,23 +160,6 @@ pub(super) fn relation_key(
         .map(|schema| (schema, name.name.clone()))
         .find(|key| state.relations.contains_key(key) || state.possible_tables.contains_key(key))
         .filter(|key| state.relations.contains_key(key))
-}
-
-pub(in crate::schema_state::replay) fn regclass_relation_key(
-    state: &SchemaState,
-    name: &SqlQualifiedName,
-) -> Option<(String, String)> {
-    if name.schema.is_some() {
-        return relation_key(state, name);
-    }
-    let schema = effective_search_path(state).into_iter().find(|schema| {
-        schema_name_taken(state, schema, &name.name)
-            || state
-                .possible_tables
-                .contains_key(&(schema.clone(), name.name.clone()))
-    })?;
-    let key = (schema, name.name.clone());
-    state.relations.contains_key(&key).then_some(key)
 }
 
 pub(super) fn existing_mut<'a>(

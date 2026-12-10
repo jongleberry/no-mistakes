@@ -41,6 +41,7 @@ pub(super) fn create_table(
         return;
     }
     state.possible_tables.remove(&key);
+    state.possibly_removed_tables.remove(&key);
     let partition_of = create
         .partition_of
         .as_ref()
@@ -48,7 +49,7 @@ pub(super) fn create_table(
     let inherited_from = create
         .inherits
         .iter()
-        .filter_map(|parent| resolve::relation_key(state, parent))
+        .filter_map(|parent| super::possible_tables::inheritance_parent(state, &key, parent, true))
         .collect();
     let mut coverage = RelationCoverage::proven();
     if !create.opaque_categories.is_empty() {

@@ -236,3 +236,60 @@ fn postgres_guards_keep_inheritance_possible_when_a_sequence_can_be_removed() {
         [("public", "drop_parent"), ("public", "owner_parent")].into()
     );
 }
+
+#[test]
+fn postgres_replay_keeps_guarded_constraint_names_uncertain_after_collisions() {
+    let state = replay_review_fixture("review-constraint-names.sql");
+    let required = state.relation("public", "duplicate_required").unwrap();
+    assert!(required.check_constraints.is_empty());
+    let inherited = state.relation("public", "inherited_names").unwrap();
+    assert!(inherited.check_constraints.is_empty());
+    assert!(!inherited.coverage.constraints.is_proven());
+    let uncertain = state.relation("public", "uncertain_names").unwrap();
+    assert!(uncertain.check_constraints.contains_key("explicit"));
+    assert_eq!(uncertain.unique_constraints.len(), 1);
+    assert!(!uncertain.coverage.constraints.is_proven());
+    assert!(state.relation("6328", "numeric_oid").is_none());
+    assert!(state.relation("6328", "quoted_schema").is_some());
+    let possible_parents: Vec<_> = state
+        .possible_inheritance_parents()
+        .map(|(_, table)| table.as_str())
+        .collect();
+    assert_eq!(possible_parents, ["conditional_view_parent"]);
+}
+
+#[test]
+fn postgres_replay_withholds_facts_for_feasible_shadow_bindings() {
+    let state = replay_review_fixture("review-shadow-bindings.sql");
+    let later = state.relation("later", "items").unwrap();
+    assert!(!later.coverage.columns.is_proven());
+    assert!(!state
+        .relation("middle", "referencing")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    for child in ["child", "second_child"] {
+        let relation = state.relation("middle", child).unwrap();
+        assert!(
+            !relation.coverage.indexes.is_proven(),
+            "{child}: {:?}",
+            state.opaque_statements
+        );
+        assert!(!relation.coverage.partitions.is_proven(), "{child}");
+    }
+    let lookup = state.relation("public", "lookup_target").unwrap();
+    assert!(lookup.indexes.is_empty());
+    assert!(!lookup.coverage.indexes.is_proven());
+    let shadow = state.relation("public", "temp_shadow").unwrap();
+    assert!(shadow.unique_constraints.is_empty());
+    assert!(!shadow.coverage.constraints.is_proven());
+    assert!(state
+        .relation("public", "untouched")
+        .unwrap()
+        .coverage
+        .all_proven());
+    assert!(state
+        .possible_inheritance_parents()
+        .any(|(schema, table)| { schema == "middle" && table == "inheritance_parent" }));
+}

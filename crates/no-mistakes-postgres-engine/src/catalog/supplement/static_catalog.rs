@@ -23,7 +23,12 @@ pub fn static_query_projection(
     use no_mistakes_postgres_sql::SchemaRelationKind;
     for key in omitted {
         let name = format_relation_key(&key.0, &key.1, schema);
-        match state.relations.get(&key).map(|relation| relation.kind) {
+        match state
+            .relations
+            .get(&key)
+            .map(|relation| relation.kind)
+            .or_else(|| state.possible_creation_kind(&key))
+        {
             Some(SchemaRelationKind::View | SchemaRelationKind::MaterializedView) => {
                 snapshot.views.remove(&name);
                 omitted_views.insert(normalize_table_name(&name));

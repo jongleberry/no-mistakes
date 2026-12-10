@@ -6,11 +6,16 @@ use crate::schema_state::{
 pub(in crate::schema_state::replay) fn record_conditional_drop(
     state: &mut SchemaState,
     table: &SqlQualifiedName,
+    temporary_may_be_absent: bool,
     categories: &[SchemaCoverageCategory],
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    let candidates = super::super::super::possible_tables::bindings(state, table);
+    let candidates = super::super::super::possible_tables::bindings_with_temporary_presence(
+        state,
+        table,
+        temporary_may_be_absent,
+    );
     if candidates.is_empty() {
         resolve::apply_scoped_opaque(state, table, categories, reason, provenance);
     }

@@ -23,9 +23,12 @@ pub(in crate::schema_state::replay) fn record_create(
         .chain(partition_of)
         .flat_map(|parent| bindings(state, parent))
         .collect();
+    let key = (schema, table.name.clone());
+    state
+        .record_possible_creation_kind(key.clone(), crate::schema_state::SchemaRelationKind::Table);
     state
         .possible_tables
-        .entry((schema, table.name.clone()))
+        .entry(key)
         .or_default()
         .extend(parents);
     resolve::apply_scoped_opaque(state, &target, categories, reason, provenance);
@@ -44,6 +47,14 @@ pub(in crate::schema_state::replay) fn bindings(
     state: &SchemaState,
     parent: &SqlQualifiedName,
 ) -> Vec<(String, String)> {
+    bindings_with_temporary_presence(state, parent, false)
+}
+
+pub(in crate::schema_state::replay) fn bindings_with_temporary_presence(
+    state: &SchemaState,
+    parent: &SqlQualifiedName,
+    temporary_may_be_absent: bool,
+) -> Vec<(String, String)> {
     if let Some(schema) = &parent.schema {
         return vec![(schema.clone(), parent.name.clone())];
     }
@@ -51,7 +62,8 @@ pub(in crate::schema_state::replay) fn bindings(
     for schema in resolve::effective_search_path(state) {
         let key = (schema, parent.name.clone());
         if state.relations.contains_key(&key) {
-            let definite = !state.possibly_removed_tables.contains(&key)
+            let definite = !(temporary_may_be_absent && key.0 == "pg_temp")
+                && !state.possibly_removed_tables.contains(&key)
                 && state.relations[&key]
                     .view
                     .as_ref()

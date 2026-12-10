@@ -206,3 +206,28 @@ fn postgres_generated_names_only_suppress_guards_with_proven_allocation() {
         );
     }
 }
+
+#[test]
+fn skipped_view_does_not_acquire_runtime_template_columns() {
+    use crate::catalog::runtime_tables::{RuntimeTableDeclaration, RuntimeTablePatterns};
+    use crate::catalog::supplement::static_query_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture/review-omitted-bounds.sql"));
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("review-omitted-bounds.sql", &facts)]);
+    let mut catalog = static_query_projection(
+        &state,
+        Some("public"),
+        [("public".into(), "reader_view".into())].into(),
+    )
+    .unwrap();
+    let patterns = RuntimeTablePatterns::compile(&[RuntimeTableDeclaration {
+        pattern: "public[.](reader_view|runtime_reader)".into(),
+        template: "readers".into(),
+    }])
+    .unwrap();
+    catalog.bind_runtime_tables(&patterns);
+    assert!(catalog.relation_columns("public.runtime_reader").is_some());
+    assert!(catalog.relation_columns("public.reader_view").is_none());
+}

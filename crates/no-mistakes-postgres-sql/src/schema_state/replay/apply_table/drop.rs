@@ -22,6 +22,7 @@ pub(in crate::schema_state::replay) fn drop_table(
         if let Some(schema) = dropped_schema {
             let key = (schema, table.name.clone());
             state.possible_tables.remove(&key);
+            state.possible_creation_kinds.remove(&key);
             state.dropped_tables.insert(key, provenance.clone());
         }
         if cascade && (!if_exists || state.has_relation_opacity()) {
@@ -212,6 +213,7 @@ fn remove_dropped_tables(
     conditional::retire_gaps(state, &dropped.iter().cloned().collect::<Vec<_>>());
     for rel_key in dropped {
         state.possible_tables.remove(rel_key);
+        state.possible_creation_kinds.remove(rel_key);
         state.possibly_removed_tables.remove(rel_key);
         state.relations.remove(rel_key);
         if rel_key.0 != "pg_temp" {

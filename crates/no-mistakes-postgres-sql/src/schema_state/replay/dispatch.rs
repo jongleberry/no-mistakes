@@ -6,6 +6,7 @@ use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
 pub(super) fn apply_object_event(
     state: &mut SchemaState,
     kind: &Kind,
+    ctx: &super::columns::ReplayContext,
     provenance: &SchemaProvenance,
 ) {
     match kind {
@@ -144,7 +145,12 @@ pub(super) fn apply_object_event(
                     crate::schema_state::OpaqueTablePresence::DroppedTable
                 ) {
                     apply_table::record_conditional_drop(
-                        state, target, categories, reason, provenance,
+                        state,
+                        target,
+                        ctx.uncertain_temp_names.contains(&target.name),
+                        categories,
+                        reason,
+                        provenance,
                     );
                     return;
                 }

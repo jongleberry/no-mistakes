@@ -127,14 +127,23 @@ impl super::SchemaCatalog {
     }
 
     pub fn has_skipped_table(&self, name: &str) -> bool {
-        if self.skipped.tables.is_empty() {
-            return false;
-        }
+        self.has_matching_omission(name, self.skipped.tables.iter())
+    }
+
+    pub(super) fn has_skipped_relation(&self, name: &str) -> bool {
+        self.has_matching_omission(name, self.skipped.relation_names())
+    }
+
+    fn has_matching_omission<'a>(
+        &self,
+        name: &str,
+        mut omissions: impl Iterator<Item = &'a String>,
+    ) -> bool {
         let (qualifier, bare) = super::names::split_name(name);
         if qualifier.is_none() && self.relation(name).is_some() {
             return false;
         }
-        self.skipped.tables.iter().any(|key| {
+        omissions.any(|key| {
             let (key_schema, key_bare) = super::names::split_key(key);
             key_bare == bare
                 && match qualifier.as_deref() {

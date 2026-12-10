@@ -43,6 +43,7 @@ pub(super) fn create_table(
         return;
     }
     state.possible_tables.remove(&key);
+    state.possible_creation_kinds.remove(&key);
     state.possibly_removed_tables.remove(&key);
     let partition_of = create
         .partition_of

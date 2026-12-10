@@ -211,3 +211,10 @@ fn postgres_replay_moves_possible_materialized_views_past_retained_plain_views()
     assert!(!events.coverage.indexes.is_proven());
     assert!(state.relation("public", "unrelated").unwrap().indexes["unrelated_idx"].proven);
 }
+
+#[test]
+fn postgres_replay_conditional_temp_discards_can_redirect_conditional_drops() {
+    let state = replay_review_fixture("review-conditional-temp-drop.sql");
+    let items = state.relation("public", "items").unwrap();
+    assert!(!items.coverage.constraints.is_proven());
+}

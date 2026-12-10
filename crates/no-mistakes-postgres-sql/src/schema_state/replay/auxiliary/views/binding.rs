@@ -100,5 +100,9 @@ pub(super) fn record_possible_destination(
         Some(&destination.0),
         &destination.1,
     );
+    state.record_possible_creation_kind(
+        destination.clone(),
+        crate::schema_state::SchemaRelationKind::View,
+    );
     state.possible_tables.entry(destination).or_default();
 }

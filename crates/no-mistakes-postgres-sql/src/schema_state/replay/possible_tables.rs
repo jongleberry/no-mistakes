@@ -6,8 +6,8 @@ use crate::schema_state::{
 
 mod creation;
 pub(super) use creation::{
-    bindings, earlier_untracked_binding, inheritance_parent, may_have_untracked_binding,
-    record_create,
+    bindings, bindings_with_temporary_presence, earlier_untracked_binding, inheritance_parent,
+    may_have_untracked_binding, record_create,
 };
 
 /// A possible earlier table in the path can divert a later mutation from its known target.

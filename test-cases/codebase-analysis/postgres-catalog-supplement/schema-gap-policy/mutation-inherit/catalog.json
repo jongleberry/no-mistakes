@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "child": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "ordinalPosition": 1 },
+        "tags": { "dataType": "text", "ordinalPosition": 2 },
+        "extra": { "dataType": "integer", "ordinalPosition": 3 }
+      }
+    },
+    "parent": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "ordinalPosition": 1 },
+        "tags": { "dataType": "text", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

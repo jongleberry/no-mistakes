@@ -148,9 +148,11 @@ pub(super) fn invalidate_partition_triggers(
         .chain(descendants.uncertain)
     {
         let partition = state.relations.get_mut(&key).expect("known partition");
-        partition
-            .coverage
-            .mark_unknown(SchemaCoverageCategory::Triggers, reason, provenance);
+        partition.coverage.mark_mutation_unknown(
+            SchemaCoverageCategory::Triggers,
+            reason,
+            provenance,
+        );
     }
 }
 

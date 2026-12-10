@@ -3,6 +3,7 @@ use crate::types::SqlSchemaFileFacts;
 use no_mistakes_invocation::RepoPath;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+mod accessors;
 mod auxiliary;
 pub(crate) mod call_arguments;
 mod events;
@@ -44,8 +45,8 @@ pub use objects::{
 };
 #[doc(hidden)]
 pub use pg_type::{
-    catalog_name_for_display_type, format_function_type, is_catalog_builtin_type_name,
-    may_name_generated_array,
+    catalog_name_for_display_type, format_function_type, is_builtin_format_type,
+    is_catalog_builtin_type_name, may_name_generated_array,
 };
 #[doc(hidden)]
 pub use type_identity::{object_type_identity, object_type_identity_parts};
@@ -139,32 +140,6 @@ struct PossibleMovedIndexes {
     names: BTreeSet<String>,
     incomplete: bool,
     cleared: BTreeSet<String>,
-}
-
-impl SchemaState {
-    fn allocate_index_order(&mut self) -> usize {
-        let order = self.next_index_order;
-        self.next_index_order += 1;
-        order
-    }
-
-    /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.
-    pub fn from_migration_files(files: &[&SqlSchemaFileFacts]) -> Self {
-        let owned: Vec<(String, &SqlSchemaFileFacts)> = files
-            .iter()
-            .map(|&facts| (RepoPath::slash_os_display(&facts.path), facts))
-            .collect();
-        let pairs: Vec<(&str, &SqlSchemaFileFacts)> = owned
-            .iter()
-            .map(|(path, facts)| (path.as_str(), *facts))
-            .collect();
-        Self::from_named_files(&pairs)
-    }
-
-    /// Replay migration files using explicit slash-normalized relative paths.
-    pub fn from_named_files(files: &[(&str, &SqlSchemaFileFacts)]) -> Self {
-        replay::replay_files(files)
-    }
 }
 
 fn is_zero(value: &usize) -> bool {

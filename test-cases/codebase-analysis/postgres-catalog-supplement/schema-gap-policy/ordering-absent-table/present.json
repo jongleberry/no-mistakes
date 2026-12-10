@@ -1,0 +1,1 @@
+{"formatVersion":2,"coverage":"ordering","schema":"public","tables":{"replay_target":{"relationKind":"table","columns":{"id":{"dataType":"bigint","nullable":true,"ordinalPosition":1},"labels":{"dataType":"text[]","nullable":true,"ordinalPosition":2}},"indexes":{}}}}

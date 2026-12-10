@@ -1,7 +1,7 @@
 import type { Effort, Unanalyzable } from "./traversal-types";
 
 /** Backward-compatible SQL-specific name for the shared unanalyzable policy. */
-export type PostgresUnanalyzableSql = Unanalyzable;
+export type PostgresUnanalyzableSql = Exclude<Unanalyzable, "error">;
 
 /** Configuration options for the `postgres-require-query-annotation` check rule. */
 export interface PostgresRequireQueryAnnotationOptions {

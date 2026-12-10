@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [01_types.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+unanalyzable: error

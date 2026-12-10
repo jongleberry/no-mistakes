@@ -1,0 +1,7 @@
+unanalyzable: error
+postgresCatalog:
+  sqlInclude: [01_gap.sql, 02_accounts.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    include: [02_accounts.sql]

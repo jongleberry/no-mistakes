@@ -1,0 +1,8 @@
+unanalyzable: error
+postgresCatalog:
+  sqlInclude: [migration.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      schemaCatalogPath: missing.json

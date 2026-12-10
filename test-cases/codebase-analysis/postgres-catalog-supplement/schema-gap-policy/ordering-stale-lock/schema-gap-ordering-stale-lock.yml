@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: [01_tables.sql]
+rules:
+  - rule: postgres-lock-ordering
+    scope: repository
+    options:
+      executorNames: []
+      schemaCatalogPath: catalog.json
+unanalyzable: error

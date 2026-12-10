@@ -17,6 +17,8 @@ mod names;
 mod possible_tables;
 mod resolve;
 mod scope;
+#[cfg(test)]
+mod scope_tests;
 mod steps;
 pub(super) use alter::AttachmentCoverage;
 use steps::Step;
@@ -78,7 +80,7 @@ fn replay_file(
             Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, provenance, event),
             Step::Unanalyzable(stmt) => {
                 state.attachment_coverage = None;
-                resolve::apply_unanalyzable(state, &provenance, stmt);
+                resolve::apply_unanalyzable(state, &provenance, stmt, tx.unknown_path);
             }
         }
         steps::restore_inheritance(state, reversed);

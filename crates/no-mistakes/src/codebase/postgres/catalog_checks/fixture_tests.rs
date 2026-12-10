@@ -4,7 +4,7 @@ use crate::codebase::check_facts::{
 };
 use crate::codebase::rules::source_store_for_files;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::config::v2::{load_v2_config, schema::CatalogConflictAllowance};
+use crate::config::v2::{load_v2_config, schema::CatalogConflictAllowance, NoMistakesConfig};
 use std::path::PathBuf;
 
 fn root() -> PathBuf {
@@ -42,6 +42,7 @@ fn saved_live_payload_prefers_database_conflicts_and_rejects_wrong_scope() {
         live: Some(&prepared_payload),
         treatment: CatalogConflictTreatment::Database,
         severity: CatalogConflicts::Warn,
+        collect_gaps: false,
     };
     let mut reports = Reports::default();
     let projection = project::project(&state, &scope, input, &mut reports)
@@ -87,6 +88,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
         live: None,
         treatment: CatalogConflictTreatment::Sql,
         severity: CatalogConflicts::Warn,
+        collect_gaps: false,
     };
     let mut cache = Projections::default();
     let mut reports = Reports::default();
@@ -171,39 +173,7 @@ fn invalid_and_duplicate_catalog_allowances_are_rejected() {
     }
 }
 
+mod live_options;
 mod ordering_compatibility;
 mod request_errors;
-
-#[test]
-fn the_default_live_observation_keeps_replay_facts_from_other_schemas() {
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-supplement");
-    let catalog = root.join("review-scope.json");
-    let sources = source_store_for_files(std::slice::from_ref(&catalog));
-    let observed = serde_json::from_reader(std::fs::File::open(catalog).unwrap()).unwrap();
-    let file = "review-scope.sql";
-    let facts = no_mistakes_postgres_sql::extract_migration_facts(
-        &std::fs::read_to_string(root.join(file)).unwrap(),
-    );
-    let state = SchemaState::from_named_files(&[(file, &facts)]);
-    let input = ProjectInput {
-        root: &root,
-        sources: &sources,
-        schema: None,
-        live: Some(&observed),
-        treatment: CatalogConflictTreatment::Skip,
-        severity: CatalogConflicts::Warn,
-    };
-    let scope = Scope {
-        shape: false,
-        migrations: vec![file.into()],
-        path: String::new(),
-    };
-    let result = project::project(&state, &scope, input, &mut Reports::default())
-        .unwrap()
-        .unwrap();
-    assert!(result.source.relation("public.entries").is_some());
-    assert!(result.source.relation("audit.entries").is_some());
-}
-
-mod live_options;
+mod strict_gaps;

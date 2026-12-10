@@ -56,6 +56,17 @@ pub(super) struct DatabaseOverlay {
     pub(super) objects: ObjectOverlay,
 }
 
+/// Index the merged projection's function keys by canonical identity (types
+/// only), so exact routine lookups match catalog keys spelled with declared
+/// argument names.
+pub(super) fn index_canonical_functions(result: &mut CatalogSupplement, state: &SchemaState) {
+    result.canonical_functions = super::super::objects::canonical_identity_index(
+        &result.sql.functions,
+        result.sql.schema.as_deref(),
+        state,
+    );
+}
+
 pub(super) fn finish_database_projection(
     result: &mut CatalogSupplement,
     state: &SchemaState,

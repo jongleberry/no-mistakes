@@ -74,7 +74,7 @@ an existing allowance passes regardless of the per-rule SQL gap policy. Use
 the [baseline exemption directive](baseline-ratchet.md) for an intentional gap.
 
 `unanalyzable` sets the repository policy for inputs a
-rule cannot analyze (`report`, `advise`, or `ignore`); a rule's
+rule cannot analyze (`report`, `advise`, `ignore`, or `error`); a rule's
 `options.unanalyzable` overrides it. Any explicit `unanalyzable` or
 `unanalyzableSql` value, on the repository or on a rule, replaces the schema
 default with that policy. The explicit `report` in this example therefore makes
@@ -125,6 +125,25 @@ The top-level `frontendRoot`, `assertNoFetch`, and `reactTraits` fields are
 legacy compatibility settings for the standalone `react` command. Prefer
 project-scoped roots and `tests.playwright` settings for new configurations;
 the legacy fields do not change shared frontend-app resolution.
+
+## PostgreSQL schema replay
+
+For PostgreSQL schema rules that use migration replay, `report` (the default)
+and `advise` retain the warnings for skipped rules or partial evidence.
+`ignore` also skips unresolved checks and retains coverage warnings.
+`error` adds a rule finding when an opaque DDL statement still leaves a
+category of evidence required by the rule unresolved. The finding points to
+the statement and supports the usual SQL disable directives. A saved catalog
+or live database can supply the missing evidence. Ordering-coverage catalogs
+resolve only the column and key metadata their rows prove; a rule that needs
+comments or enum definitions keeps the gap, since ordering rows never carry
+those facts. Rules that require evidence available only from PostgreSQL still
+skip with a warning when that input is absent. Outside schema replay, `error`
+follows the rule's `report` behavior.
+
+Use the shared `unanalyzable` key at repository or rule level to select
+`error`. Project-level `postgres.unanalyzableSql` and rule-specific legacy SQL
+parsers retain their accepted spellings.
 
 ## PostgreSQL catalog supplements
 

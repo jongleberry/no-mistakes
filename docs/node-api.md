@@ -205,7 +205,7 @@ reports using the same `RuleFinding` as CLI `check`.
 The exported `QueueNoEnqueueInTransactionOptions`,
 `QueueNoEnqueueInTransactionBoundary`, `QueueNoEnqueueInTransactionBegin`, and
 `QueueNoEnqueueInTransactionPublisher` describe the YAML rule options, including
-optional `unanalyzable` (`report`, `advise`, or `ignore`).
+optional `unanalyzable` (`report`, `advise`, `ignore`, or `error`).
 
 Configured [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
 runs through asynchronous `check({ root, config })` and `analyzeProject()` check
@@ -820,6 +820,15 @@ the request. Files without retained source also reject the request because their
 imports cannot establish independence.
 
 ## PostgreSQL catalog generation
+
+The exported `Unanalyzable` type accepts `report`, `advise`, `ignore`, and
+`error`; the default depends on the rule (`report` for schema replay, while
+rules such as `no-cross-package-relative-imports` default to `advise`). With
+`unanalyzable: error` in the YAML config,
+`check()` and `analyzeProject()` include unresolved schema replay gaps as
+findings with `target: "unanalyzable"` and the migration file and line. Other
+uncertainty handling uses the rule's `report` behavior for `error`. See
+[PostgreSQL schema replay](configuration/README.md#postgresql-schema-replay).
 
 See [PostgreSQL catalog generation](node-api/postgres-catalog.md).
 

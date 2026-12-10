@@ -103,7 +103,22 @@ prove key bounds without observed index state.
 PostgreSQL, without an application snapshot producer. Complete coverage is accepted
 by every catalog check. Explicit ordering coverage is accepted by conflict/lock
 ordering checks, `postgres-lock-written-rows-only`, and
-`postgres-no-generated-column-writes`; full-schema checks reject it.
+`postgres-no-generated-column-writes`; full-schema checks outside migration replay
+reject it. Migration-replay shape rules consume ordering coverage as partial
+evidence: it fills column name, type, and key metadata for the tables it lists
+but never carries comments or enum definitions and never proves absence. Rules
+whose checks need those unproven facets treat them as unknown rather than absent
+for the columns only ordering coverage supplies; columns the migrations prove
+keep their replay-checked facets. The observed row wins for columns both sides
+know, because replay records may predate an opaque mutation, while columns only
+the migrations prove are merged in. A snapshot missing a column the migrations
+prove is stale rather than final evidence for that table.
+A migration-proven column type contradicting the observed row also marks the
+snapshot stale for strict resolution. Coverage invalidated by a mutation — an
+opaque or conditional statement that may have changed the table — is never
+resolved by ordering evidence under strict `unanalyzable: error`: an ordering
+snapshot cannot prove the mutation left the schema unchanged, so the gap is
+still reported.
 The written-row lock check uses only the relationships present in that catalog.
 For one database, conflict and lock ordering report identical findings from
 either coverage.

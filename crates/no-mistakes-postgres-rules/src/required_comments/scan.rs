@@ -27,6 +27,12 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Evaluation {
             }
             if columns {
                 for column in &table.columns {
+                    // Ordering-coverage rows never carry comments, so a missing
+                    // comment on a purely ordering-sourced column is unknown
+                    // rather than absent.
+                    if catalog.shape_ordering_column(&table.name, &column.name) {
+                        continue;
+                    }
                     if catalog.shape_column_comment_known(&table.name, &column.name)
                         && column_selected(&compiled.column_name_patterns, &column.name)
                         && comment_text(column.comment.as_deref(), compiled.min_length).is_some()

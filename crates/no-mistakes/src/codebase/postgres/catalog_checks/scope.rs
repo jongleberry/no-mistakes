@@ -8,7 +8,7 @@ mod shape_rules;
 pub use plan::configure_catalog_supplement_plan;
 pub(super) use projection::projection_scope;
 pub(crate) use shape_rules::is_shape_rule;
-pub(super) use shape_rules::report_incomplete;
+pub(super) use shape_rules::{checks_column_comments, consumed_categories, report_incomplete};
 
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

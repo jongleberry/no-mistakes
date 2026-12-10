@@ -113,6 +113,7 @@ pub(in crate::schema_state::replay) fn record_rename(
     } else {
         rename_candidates(state, &old.0, &old.1)
     };
+    state.retarget_opaque_statements(old, new);
     if old.0 != "pg_temp"
         && old != new
         && is_table

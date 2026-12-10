@@ -1,4 +1,4 @@
-use super::{project::project, state::migration_state, *};
+use super::{project::project, state::migration_state, uncertainty::ReplayGap, *};
 use crate::codebase::rules::catalog_rule::{
     catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec,
 };
@@ -16,6 +16,7 @@ pub(super) struct Projections {
     keys: BTreeMap<Scope, Option<String>>,
     evidence: BTreeMap<String, Evidence>,
     alternate_evidence: BTreeMap<String, Evidence>,
+    pub(super) unresolved: BTreeMap<String, Vec<ReplayGap>>,
 }
 
 impl Projections {
@@ -51,6 +52,9 @@ impl Projections {
             self.paths.insert(key.clone(), path.clone());
             self.evidence.insert(key.clone(), projection.evidence);
             self.primary.insert(key.clone(), projection.source);
+            if !projection.unresolved.is_empty() {
+                self.unresolved.insert(key.clone(), projection.unresolved);
+            }
             if let Some((catalog, evidence)) = projection.fallback {
                 let fallback_key = format!(
                     ".no-mistakes/catalog-projections/{}-catalogued.json",

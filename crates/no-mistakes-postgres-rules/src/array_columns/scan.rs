@@ -57,6 +57,15 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
             {
                 continue;
             }
+            // Ordering-coverage rows never carry enum definitions, so an
+            // element type that no evidence recognizes may still be an
+            // allowed enum on a purely ordering-sourced column.
+            if compiled.allow_enums
+                && catalog.shape_ordering_column(&table.name, &column.name)
+                && !no_mistakes_postgres_sql::schema_state::is_builtin_format_type(element)
+            {
+                continue;
+            }
             if Compiled::listed(&compiled.never, element) {
                 let matching = allow.matching_objects([&object]);
                 for ((_, selector), matched) in allow.entry_objects().zip(matching) {

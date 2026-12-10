@@ -4,7 +4,9 @@ use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInf
 
 mod array_names;
 pub use array_names::may_name_generated_array;
+mod builtin_format;
 mod function;
+pub use builtin_format::is_builtin_format_type;
 pub use function::format_function_type;
 pub(crate) use function::format_type_reference;
 

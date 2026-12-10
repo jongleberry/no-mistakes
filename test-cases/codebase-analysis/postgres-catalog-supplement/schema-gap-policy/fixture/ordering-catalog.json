@@ -1,0 +1,21 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "account_archive": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        },
+        "archive_name": {
+          "dataType": "text",
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      }
+    }
+  }
+}

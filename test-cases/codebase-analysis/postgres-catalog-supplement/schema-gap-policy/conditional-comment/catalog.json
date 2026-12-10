@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

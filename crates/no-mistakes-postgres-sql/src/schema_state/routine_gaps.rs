@@ -94,6 +94,19 @@ impl SchemaState {
         self.opaque_statements.len() > self.routine_only_gaps + self.enum_label_only_gaps
     }
 
+    /// Exact routine replacement targets recorded for one opaque statement, or
+    /// `None` when the statement has no exact scope: an unbounded or
+    /// schema-bounded mutation never resolves through catalog routine evidence.
+    pub fn opaque_exact_routine_targets(
+        &self,
+        index: usize,
+    ) -> Option<Vec<(SchemaFunctionKey, bool)>> {
+        match self.opaque_routine_statements.get(&index)? {
+            OpaqueRoutineScope::Exact(targets) => Some(targets.clone()),
+            OpaqueRoutineScope::Unresolved(_) | OpaqueRoutineScope::InventoryDrop { .. } => None,
+        }
+    }
+
     pub(super) fn clear_routines_in_schema(&mut self, schema: &str) {
         let start = SchemaFunctionKey {
             schema: schema.to_owned(),

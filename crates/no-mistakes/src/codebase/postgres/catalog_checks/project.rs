@@ -4,6 +4,7 @@ use no_mistakes_postgres_engine::catalog::supplement::{
     load_saved_projection, SavedCatalogProjection,
 };
 use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
+mod standalone;
 mod static_evidence;
 
 pub(super) fn observe_catalog(
@@ -39,6 +40,7 @@ pub(super) fn project(
         live,
         treatment,
         severity,
+        collect_gaps,
     } = input;
     if !scope.migrations.is_empty() && state.migration_order.is_empty() {
         if live.is_some() || !scope.path.is_empty() {
@@ -58,21 +60,12 @@ pub(super) fn project(
     } else if !scope.path.is_empty() {
         match load_saved_projection(state, schema, root, &scope.path, sources)? {
             SavedCatalogProjection::Standalone(catalog) => {
-                let complete =
-                    catalog.coverage() == no_mistakes_postgres_engine::CatalogCoverage::Complete;
-                return Ok(Some(Projection {
-                    source: Arc::from(catalog),
-                    fallback: None,
-                    alternate: None,
-                    evidence: Evidence {
-                        columns_complete: complete,
-                        partitions_complete: complete,
-                        query_columns_complete: complete,
-                        query_schema_complete: complete,
-                        supplemental_keys_complete: complete,
-                        database_indexes_complete: true,
-                    },
-                }));
+                return Ok(Some(standalone::project(
+                    catalog,
+                    state,
+                    schema,
+                    collect_gaps,
+                )));
             }
             SavedCatalogProjection::Supplement(supplement) => *supplement,
         }
@@ -88,6 +81,13 @@ pub(super) fn project(
             fallback: static_evidence::scoped_projection(state, schema, evidence)?,
             alternate: None,
             evidence,
+            unresolved: if collect_gaps {
+                uncertainty::unresolved(state, schema, |_, _, _| {
+                    uncertainty::Resolution::Unresolved
+                })
+            } else {
+                Vec::new()
+            },
         }));
     };
     reports.conflicts(&supplement.conflicts, severity);
@@ -159,18 +159,23 @@ pub(super) fn project(
         fallback,
         alternate,
         evidence: evidence(primary),
+        unresolved: if collect_gaps {
+            uncertainty::unresolved(state, schema, |target, category, exact| {
+                uncertainty::supplement_resolution(&supplement, target, category, exact, |c| {
+                    complete_category(primary, c)
+                })
+            })
+        } else {
+            Vec::new()
+        },
     }))
 }
 
 fn query_schema_complete(proven: impl FnMut(Category) -> bool) -> bool {
-    [
-        Category::Columns,
-        Category::Constraints,
-        Category::Partitions,
-        Category::Indexes,
-    ]
-    .into_iter()
-    .all(proven)
+    use Category::{Columns, Constraints, Indexes, Partitions};
+    [Columns, Constraints, Partitions, Indexes]
+        .into_iter()
+        .all(proven)
 }
 
 #[derive(Clone, Copy)]
@@ -181,6 +186,7 @@ pub(super) struct ProjectInput<'a> {
     pub(super) live: Option<&'a serde_json::Value>,
     pub(super) treatment: CatalogConflictTreatment,
     pub(super) severity: CatalogConflicts,
+    pub(super) collect_gaps: bool,
 }
 
 impl Projection {

@@ -37,6 +37,9 @@ pub(super) fn prepare(
                     .relations
                     .values()
                     .all(|relation| relation.temporary || relation.schema == *selected)
+                    && state.functions.keys().all(|key| key.schema == *selected)
+                    && state.enums.keys().all(|(owner, _)| owner == selected)
+                    && state.sequences.keys().all(|(owner, _)| owner == selected)
             })
             .map(str::to_owned)
     });

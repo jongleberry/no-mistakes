@@ -231,6 +231,40 @@ fn regress_alter_accepts_saved_option_and_partition_forms() {
     }
 }
 
+#[test]
+fn bulk_alter_index_all_in_tablespace_stays_untargeted() {
+    let facts = extract_migration_facts(
+        "ALTER INDEX ALL IN TABLESPACE pg_default SET TABLESPACE archive_indexes",
+    );
+    assert_eq!(facts.unanalyzable_statements.len(), 1);
+    let failure = &facts.unanalyzable_statements[0];
+    assert!(failure.valid_unsupported);
+    assert_eq!(failure.unsupported_index, None);
+}
+
+#[test]
+fn quoted_all_index_names_an_individual_target() {
+    let facts = extract_migration_facts(r#"ALTER INDEX "all" SET TABLESPACE archive_indexes"#);
+    assert_eq!(facts.unanalyzable_statements.len(), 1);
+    let failure = &facts.unanalyzable_statements[0];
+    assert!(failure.valid_unsupported);
+    assert_eq!(failure.unsupported_index, Some((None, "all".to_string())));
+}
+
+#[test]
+fn individual_alter_index_names_its_target() {
+    let facts = extract_migration_facts(
+        "ALTER INDEX IF EXISTS active_orders_id_idx SET TABLESPACE archive_indexes",
+    );
+    assert_eq!(facts.unanalyzable_statements.len(), 1);
+    let failure = &facts.unanalyzable_statements[0];
+    assert!(failure.valid_unsupported);
+    assert_eq!(
+        failure.unsupported_index,
+        Some((None, "active_orders_id_idx".to_string()))
+    );
+}
+
 fn schema_unchanged(facts: &crate::types::SqlSchemaFileFacts) -> bool {
     facts.tables.is_empty()
         && facts.table_events.is_empty()

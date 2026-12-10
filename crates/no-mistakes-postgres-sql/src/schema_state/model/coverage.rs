@@ -65,26 +65,49 @@ impl RelationCoverage {
         reason: &str,
         provenance: &SchemaProvenance,
     ) {
+        self.mark_unknown_as(category, reason, provenance, false);
+    }
+
+    pub(crate) fn mark_mutation_unknown(
+        &mut self,
+        category: SchemaCoverageCategory,
+        reason: &str,
+        provenance: &SchemaProvenance,
+    ) {
+        self.mark_unknown_as(category, reason, provenance, true);
+    }
+
+    fn mark_unknown_as(
+        &mut self,
+        category: SchemaCoverageCategory,
+        reason: &str,
+        provenance: &SchemaProvenance,
+        mutation: bool,
+    ) {
         if category == SchemaCoverageCategory::Constraints {
             self.primary_key_preserved = false;
         }
-        let slot = match category {
-            SchemaCoverageCategory::Columns => &mut self.columns,
-            SchemaCoverageCategory::Constraints => &mut self.constraints,
-            SchemaCoverageCategory::Indexes => &mut self.indexes,
-            SchemaCoverageCategory::Triggers => &mut self.triggers,
-            SchemaCoverageCategory::Partitions => &mut self.partitions,
-            SchemaCoverageCategory::Rls => &mut self.rls,
-        };
+        let slot = self.slot_mut(category);
+        // A mutation invalidation must not leave additive uncertainty in
+        // place: snapshot evidence matching the pre-mutation rows is no
+        // longer final once a conditional change may have rewritten them.
+        // The escalation flips only the mutation bit: the additive gap keeps
+        // its own provenance because the strict finding must stay at the
+        // evidence gap's location (an include filter scopes findings by
+        // migration path), and the opaque mutation already records its own
+        // location as a separate opaque statement.
+        if mutation {
+            if let CategoryCoverage::Unknown {
+                mutation: slot_mutation,
+                ..
+            } = slot
+            {
+                *slot_mutation = true;
+                return;
+            }
+        }
         if slot.has_proven_partition_links() || slot.allows_only_removal() {
-            *slot = CategoryCoverage::Unknown {
-                reason: reason.to_string(),
-                file: provenance.file.clone(),
-                line: provenance.line,
-                removal_only: false,
-                children_only: false,
-                replay_step: provenance.replay_step,
-            };
+            *slot = unknown_coverage(reason, provenance, mutation);
         }
     }
 
@@ -101,6 +124,7 @@ impl RelationCoverage {
                 removal_only: false,
                 children_only: true,
                 replay_step: provenance.replay_step,
+                mutation: false,
             };
         }
     }
@@ -118,7 +142,44 @@ impl RelationCoverage {
                 removal_only: true,
                 children_only: false,
                 replay_step: provenance.replay_step,
+                mutation: false,
             };
         }
+    }
+
+    pub(crate) fn force_unknown(
+        &mut self,
+        category: SchemaCoverageCategory,
+        reason: &str,
+        provenance: &SchemaProvenance,
+    ) {
+        *self.slot_mut(category) = unknown_coverage(reason, provenance, false);
+    }
+
+    fn slot_mut(&mut self, category: SchemaCoverageCategory) -> &mut CategoryCoverage {
+        match category {
+            SchemaCoverageCategory::Columns => &mut self.columns,
+            SchemaCoverageCategory::Constraints => &mut self.constraints,
+            SchemaCoverageCategory::Indexes => &mut self.indexes,
+            SchemaCoverageCategory::Triggers => &mut self.triggers,
+            SchemaCoverageCategory::Partitions => &mut self.partitions,
+            SchemaCoverageCategory::Rls => &mut self.rls,
+        }
+    }
+}
+
+fn unknown_coverage(
+    reason: &str,
+    provenance: &SchemaProvenance,
+    mutation: bool,
+) -> CategoryCoverage {
+    CategoryCoverage::Unknown {
+        reason: reason.to_string(),
+        file: provenance.file.clone(),
+        line: provenance.line,
+        removal_only: false,
+        children_only: false,
+        replay_step: provenance.replay_step,
+        mutation,
     }
 }

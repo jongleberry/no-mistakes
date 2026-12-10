@@ -1,0 +1,7 @@
+postgresCatalog:
+  sqlInclude: [01_create.sql, 02_alter.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    include: [01_create.sql]
+unanalyzable: error

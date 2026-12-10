@@ -1,0 +1,16 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "app",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
+      },
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "indexes": {}
+    }
+  },
+  "functions": {}
+}

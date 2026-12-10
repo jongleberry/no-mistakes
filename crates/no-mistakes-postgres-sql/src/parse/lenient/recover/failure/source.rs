@@ -64,6 +64,7 @@ pub(super) fn source_failure(
             .collect::<Vec<_>>()
             .join(" "),
         valid_unsupported: false,
+        unsupported_index: None,
         procedural_body: false,
         source_order: vec![ordinal],
         insert_keyword_count: crate::statements::insert_keyword_count(&masked),

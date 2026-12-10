@@ -1,0 +1,7 @@
+baselineRatchet: .no-mistakes-baseline.json
+unanalyzable: error
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository

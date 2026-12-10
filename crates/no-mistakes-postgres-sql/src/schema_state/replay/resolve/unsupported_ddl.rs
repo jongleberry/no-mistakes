@@ -24,6 +24,32 @@ pub(super) fn unanalyzable_categories(
     ))
 }
 
+/// Whether a failed statement is identifiable as a routine declaration from
+/// its first keywords. A parse failure leaves the body — and therefore the
+/// definition duplicate-body checks compare — invisible to replay, so strict
+/// routine evidence must treat the statement as a routine scope even though
+/// no schema event exists for it.
+pub(super) fn declares_routine(head: &str) -> bool {
+    let mut words = head.split_whitespace();
+    if !words
+        .next()
+        .is_some_and(|word| word.eq_ignore_ascii_case("CREATE"))
+    {
+        return false;
+    }
+    let mut keyword = words.next();
+    if keyword.is_some_and(|word| word.eq_ignore_ascii_case("OR"))
+        && words
+            .next()
+            .is_some_and(|word| word.eq_ignore_ascii_case("REPLACE"))
+    {
+        keyword = words.next();
+    }
+    keyword.is_some_and(|word| {
+        word.eq_ignore_ascii_case("FUNCTION") || word.eq_ignore_ascii_case("PROCEDURE")
+    })
+}
+
 fn unsupported_ddl_categories(
     head: (&str, Option<&str>, Option<&str>),
 ) -> Option<Vec<SchemaCoverageCategory>> {

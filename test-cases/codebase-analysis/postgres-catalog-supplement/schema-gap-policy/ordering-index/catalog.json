@@ -1,0 +1,38 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "accounts_expression": {
+          "accessMethod": "btree",
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "keys": [
+            {
+              "expression": "(id + 1)",
+              "orderingSupported": true,
+              "descending": false,
+              "nullsFirst": false
+            }
+          ],
+          "includedColumns": [],
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX accounts_expression ON public.accounts USING btree ((id + 1))"
+        }
+      }
+    }
+  }
+}

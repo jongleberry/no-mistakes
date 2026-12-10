@@ -1,0 +1,1498 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
+---
+{
+  "advise": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [],
+        "counts": {},
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "bulk-index-tablespace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_indexes.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-materialized-view-shape: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "ALTER INDEX ALL IN TABLESPACE pg_default SET TABLESPACE archive_indexes;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "conditional-comment": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 6,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS NULL;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "conditional-comment-ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 6,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "COMMENT ON TABLE items IS NULL;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "cross-schema-routine-gap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 6,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "EXECUTE 'CREATE OR REPLACE FUNCTION audit.f() RETURNS integer LANGUAGE sql RETURN 1 + 2';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "database-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-column-requires-trigger: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "drop-recreate": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dropped-routine-inventory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP OWNED BY CURRENT_USER CASCADE;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE public.routine_one CASCADE;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dropped-view": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "duplicate-routine-gap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "EXECUTE 'CREATE OR REPLACE FUNCTION public.routine_one() RETURNS integer LANGUAGE sql RETURN 1 + 2';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "duplicate-table-gap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "escalation-include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_create.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE t (id bigint, tags text, LIKE legacy_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "exact-routine-overload-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_routines.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "EXECUTE 'CREATE OR REPLACE FUNCTION public.stock_limit(max_items integer) RETURNS integer LANGUAGE sql RETURN 20';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exact-routine-scope": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "exact-routine-serial-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_routines.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "EXECUTE 'CREATE OR REPLACE FUNCTION public.stock_limit(max_items integer) RETURNS integer LANGUAGE sql RETURN 20';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "external-first-routine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_routines.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "EXECUTE 'CREATE OR REPLACE FUNCTION audit.f() RETURNS integer LANGUAGE sql RETURN 1';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "finding-literals": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_statements.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "ALTER SUBSCRIPTION orders_sub CONNECTION 'host=db.internal password=sentinel-credential-leak';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_statements.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE t2 (note text DEFAULT 'sentinel-unterminated-literal;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "in-schema-routine-gap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_gap.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "include-scope": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "index-only-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-table-shape: unnamed expression index name cannot be inferred statically. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE INDEX ON accounts ((1));",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "index-only-gap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "lock-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-lock-written-rows-only: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "CREATE TABLE accounts (id bigint, email text, LIKE legacy_accounts INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "lock-include-scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-lock-written-rows-only: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "CREATE TABLE accounts (id bigint, email text, LIKE legacy_accounts INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "Use the application-specific schema evidence instructions.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "mutation-inherit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "mutation-like-escalation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE t (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: conditional ALTER TABLE statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "EXECUTE 'ALTER TABLE t ALTER COLUMN tags TYPE text[] USING ARRAY[tags]';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE account_archive (LIKE missing_accounts INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-absent-table": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: statement target depends on an unknown search_path. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE replay_target (id bigint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 4,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: CREATE TABLE IF NOT EXISTS cannot prove name was not created under unknown search_path. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE IF NOT EXISTS public.replay_target (id bigint, labels text[]);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-comments": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-comments-error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-enum": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "01_accounts.sql: column:public.account_archive.tags: column is an array (character varying(30)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "column:public.account_archive.tags"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-enum-error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "01_accounts.sql: column:public.account_archive.tags: column is an array (character varying(30)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "column:public.account_archive.tags"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-generated-trigger": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ordering-generated-trigger-maintained": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 6,
+          "message": "PostgreSQL schema replay could not verify postgres-no-generated-column-writes: trigger function cannot be resolved. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "CREATE TRIGGER touch_updated_at BEFORE UPDATE ON accounts",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ordering-index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-lock-ordering: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "ALTER INDEX accounts_expression ALTER COLUMN 1 SET STATISTICS -1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ordering-mutation-overlay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: column:public.items.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE items (id bigint, tags text);",
+          "target": "column:public.items.tags"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: conditional ALTER TABLE statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "ALTER TABLE items ALTER COLUMN tags TYPE text[] USING ARRAY[tags];",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-present-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: statement target depends on an unknown search_path. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE replay_target (id bigint);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migration.sql",
+          "line": 4,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: CREATE TABLE IF NOT EXISTS cannot prove name was not created under unknown search_path. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE IF NOT EXISTS public.replay_target (id bigint, labels text[]);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-proven-comments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: column:public.items.id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.items.id"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: column:public.items.tags: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.items.tags"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: table:public.items: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "table:public.items"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE items (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-range-array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.date_multiranges: column is an array (datemultirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.date_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.date_ranges: column is an array (daterange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.date_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.int4_multiranges: column is an array (int4multirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.int4_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.int4_ranges: column is an array (int4range[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.int4_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.int8_multiranges: column is an array (int8multirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.int8_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.int8_ranges: column is an array (int8range[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.int8_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.num_multiranges: column is an array (nummultirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.num_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.num_ranges: column is an array (numrange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.num_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.ts_multiranges: column is an array (tsmultirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.ts_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.ts_ranges: column is an array (tsrange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.ts_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.tstz_multiranges: column is an array (tstzmultirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.tstz_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.tstz_ranges: column is an array (tstzrange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.tstz_ranges"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-range-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.date_multiranges: column is an array (datemultirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.date_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.date_ranges: column is an array (daterange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.date_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.int4_multiranges: column is an array (int4multirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.int4_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.int4_ranges: column is an array (int4range[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.int4_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.int8_multiranges: column is an array (int8multirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.int8_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.int8_ranges: column is an array (int8range[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.int8_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.num_multiranges: column is an array (nummultirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.num_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.num_ranges: column is an array (numrange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.num_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.statuses: column is an array (status[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.statuses"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.ts_multiranges: column is an array (tsmultirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.ts_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.ts_ranges: column is an array (tsrange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.ts_ranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.tstz_multiranges: column is an array (tstzmultirange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.tstz_multiranges"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 2,
+          "message": "01_tables.sql: column:public.events.tstz_ranges: column is an array (tstzrange[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE events (LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.events.tstz_ranges"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ordering-resolved": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ordering-stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 2,
+          "message": "01_accounts.sql: column:public.account_archive.BadName: text column name does not match ^[a-z_]+$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "ALTER TABLE account_archive ADD COLUMN \"BadName\" text;",
+          "target": "column:public.account_archive.BadName"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-stale-error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 2,
+          "message": "01_accounts.sql: column:public.account_archive.BadName: text column name does not match ^[a-z_]+$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "ALTER TABLE account_archive ADD COLUMN \"BadName\" text;",
+          "target": "column:public.account_archive.BadName"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-stale-lock": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-lock-ordering: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "CREATE TABLE t (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ordering-table-comments": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "ordering-type-conflict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "01_tables.sql: column:public.t.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE t (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "column:public.t.tags"
+        },
+        {
+          "file": "01_tables.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE t (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "override": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: column:public.accounts.display_name: column name matches forbidden pattern ^display_name$; Use the canonical account label.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "display_name text",
+          "target": "column:public.accounts.display_name"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 5,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE account_archive (LIKE legacy_archive_template INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "proven-view": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "query-include-scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-explicit-columns: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "CREATE TABLE accounts (LIKE legacy_accounts INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "renamed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "routine-drop-strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_routines.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "DROP ROUTINE IF EXISTS app.retired() RESTRICT;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "routine-drop-unrelated": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale-view": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 7,
+          "message": "PostgreSQL schema replay could not verify postgres-explicit-columns: view output types require query analysis. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "CREATE VIEW account_audit AS",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "supplement": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "suppressed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "unknown-target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: DROP TYPE CASCADE on an unknown type. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "DROP TYPE legacy_account_status CASCADE;",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "unrelated": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

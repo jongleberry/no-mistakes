@@ -45,6 +45,9 @@ pub enum CategoryCoverage {
         children_only: bool,
         #[serde(skip)]
         replay_step: Option<usize>,
+        /// Opaque-mutation invalidated; additive inventory gaps leave it unset.
+        #[serde(default)]
+        mutation: bool,
     },
 }
 
@@ -73,6 +76,11 @@ impl CategoryCoverage {
                 ..
             }
         )
+    }
+
+    /// Whether opaque mutation invalidated the evidence rather than an additive gap.
+    pub fn is_mutation_unknown(&self) -> bool {
+        matches!(self, Self::Unknown { mutation: true, .. })
     }
 }
 

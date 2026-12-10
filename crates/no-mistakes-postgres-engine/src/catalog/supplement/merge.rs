@@ -172,6 +172,7 @@ pub(super) fn merge(
         database_index_tables,
         observed_index_tables,
         complete_database_projection_index_state: false,
+        canonical_functions: BTreeMap::new(),
     };
     finalize::finish_database_projection(
         &mut result,
@@ -184,6 +185,7 @@ pub(super) fn merge(
         &observed_coverage,
         scope.as_deref(),
     );
+    finalize::index_canonical_functions(&mut result, state);
     super::coverage_state::SupplementCoverage::finish_opaque(state, &mut result, schema);
     result
         .sql

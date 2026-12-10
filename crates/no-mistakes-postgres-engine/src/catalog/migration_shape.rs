@@ -9,6 +9,7 @@ mod column_types;
 mod coverage;
 mod findings;
 mod members;
+mod ordering;
 mod primary_keys;
 pub(super) use column_types::{ColumnTypeGap, UnknownColumnTypes};
 
@@ -26,6 +27,30 @@ pub(super) struct MigrationLocations {
     known_primary_keys: BTreeSet<String>,
     pub(super) first: Option<SchemaProvenance>,
     pub(super) system_inventory_gaps: BTreeSet<String>,
+    ordering_columns: BTreeMap<String, BTreeSet<String>>,
+    /// Tables the ordering snapshot carries rows for; `Some` only when the
+    /// projection ran with ordering evidence. Strict resolution treats a
+    /// target outside this set as uncovered no matter what replay proved.
+    pub(super) ordering_tables: Option<BTreeSet<String>>,
+    /// Categories the ordering overlay resolved per replay target: exactly
+    /// the evidence the projection merged, so strict resolution never clears
+    /// a gap the rule scan cannot see.
+    pub(super) ordering_resolved: BTreeMap<(String, String), BTreeSet<Category>>,
+}
+
+/// Objects a catalog supplement supplies beyond what replay saw.
+pub(super) struct Supplemental<'a, V> {
+    pub(super) tables: &'a BTreeMap<String, (SchemaProvenance, bool)>,
+    pub(super) enums: &'a BTreeMap<String, SchemaProvenance>,
+    pub(super) views: V,
+}
+
+/// Ordering-coverage overlay provenance threaded into the migration
+/// projection: per-table columns sourced from ordering rows, plus the set of
+/// tables the snapshot carries at all (`Some` only for ordering projections).
+pub(super) struct OrderingOverlay<'a> {
+    pub(super) columns: &'a BTreeMap<String, BTreeSet<String>>,
+    pub(super) tables: Option<&'a BTreeSet<String>>,
 }
 
 impl SchemaCatalog {
@@ -57,9 +82,8 @@ impl SchemaCatalog {
         state: &SchemaState,
         resolved: &BTreeMap<(String, String), BTreeSet<Category>>,
         incomplete: BTreeSet<Category>,
-        supplemental_tables: &BTreeMap<String, (SchemaProvenance, bool)>,
-        supplemental_enums: &BTreeMap<String, SchemaProvenance>,
-        supplemental_views: impl Iterator<Item = (CatalogObjectRef, SchemaProvenance)>,
+        supplemental: Supplemental<'_, impl Iterator<Item = (CatalogObjectRef, SchemaProvenance)>>,
+        ordering: OrderingOverlay<'_>,
     ) -> Self {
         let schema = self.schema.as_deref();
         let mut locations = MigrationLocations {
@@ -68,6 +92,13 @@ impl SchemaCatalog {
                 .first()
                 .map(|path| SchemaProvenance::new(path, 1)),
             incomplete,
+            ordering_columns: ordering.columns.clone(),
+            ordering_tables: ordering.tables.cloned(),
+            ordering_resolved: if ordering.tables.is_some() {
+                resolved.clone()
+            } else {
+                BTreeMap::new()
+            },
             ..Default::default()
         };
         for (key, relation) in &state.relations {
@@ -134,7 +165,7 @@ impl SchemaCatalog {
             let key = format_relation_key(owner, name, schema.filter(|scope| *scope == owner));
             locations.add(CatalogObjectRef::Enum(key), &entry.provenance);
         }
-        for (name, (origin, columns_known)) in supplemental_tables {
+        for (name, (origin, columns_known)) in supplemental.tables {
             if let Some(table) = self.relation(name) {
                 if !columns_known {
                     locations
@@ -149,10 +180,10 @@ impl SchemaCatalog {
                 }
             }
         }
-        for (name, origin) in supplemental_enums {
+        for (name, origin) in supplemental.enums {
             locations.add(CatalogObjectRef::Enum(name.clone()), origin);
         }
-        for (view, origin) in supplemental_views {
+        for (view, origin) in supplemental.views {
             locations.add(view, &origin);
         }
         self.locations.shape = locations;
@@ -162,13 +193,5 @@ impl SchemaCatalog {
     #[doc(hidden)]
     pub fn has_unobserved_view_moves(&self) -> bool {
         self.locations.shape.unobserved_view_moves
-    }
-
-    pub fn migration_anchor(&self) -> Option<&SchemaProvenance> {
-        self.locations.shape.first.as_ref()
-    }
-
-    pub fn migration_object_location(&self, object: &str) -> Option<&SchemaProvenance> {
-        self.locations.shape.objects.get(object)
     }
 }

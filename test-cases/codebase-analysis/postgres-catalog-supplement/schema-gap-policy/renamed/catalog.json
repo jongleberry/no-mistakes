@@ -1,0 +1,22 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts_renamed": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "triggers": {
+        "accounts_trigger": {
+          "definition": "CREATE TRIGGER accounts_trigger BEFORE INSERT ON public.accounts_renamed FOR EACH ROW EXECUTE FUNCTION audit_account()"
+        }
+      }
+    }
+  }
+}

@@ -213,6 +213,11 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
                 root.join("conditional-routine.yml"),
             ),
             (
+                "conditional_routine_error",
+                root.clone(),
+                root.join("conditional-routine-error.yml"),
+            ),
+            (
                 "scoped_and_restored_routines",
                 root.clone(),
                 root.join("scoped-and-restored-routines.yml"),

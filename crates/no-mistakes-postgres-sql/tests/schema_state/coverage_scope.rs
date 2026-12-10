@@ -191,6 +191,7 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     head: sql.to_owned(),
                     ratchet_text: sql.to_owned(),
                     valid_unsupported: true,
+                    unsupported_index: None,
                     procedural_body: false,
                     source_order: vec![ordinal + 1],
                     insert_keyword_count: 0,
@@ -333,7 +334,10 @@ fn physical_ddl_keeps_distinct_opaque_scopes_and_qualified_changes() {
     );
     let index_ddl = &state.opaque_statements[1];
     assert_eq!(index_ddl.line, 11);
-    assert_eq!(index_ddl.target, None);
+    assert_eq!(
+        index_ddl.target,
+        Some(("public".into(), "partial_physical".into()))
+    );
     assert_eq!(index_ddl.categories, [Cat::Indexes]);
 
     let observer = state.relation("public", "physical_observer").unwrap();
@@ -348,7 +352,13 @@ fn physical_ddl_keeps_distinct_opaque_scopes_and_qualified_changes() {
     );
     assert!(observer.coverage.columns.is_proven());
     assert!(observer.coverage.constraints.is_proven());
-    assert!(!observer.coverage.indexes.is_proven());
+    assert!(observer.coverage.indexes.is_proven());
+    assert!(!state
+        .relation("public", "partial_physical")
+        .unwrap()
+        .coverage
+        .indexes
+        .is_proven());
     assert_eq!(
         state.sequences[&("public".into(), "physical_owned".into())].owned_by,
         Some(("public".into(), "physical_observer".into(), "id".into()))

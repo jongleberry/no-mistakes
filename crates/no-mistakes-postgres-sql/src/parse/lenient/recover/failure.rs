@@ -104,6 +104,9 @@ pub(super) fn unrecoverable_chunk(
         valid_unsupported,
         drop_routine: routine_drop.is_some(),
         restricted_routine_schemas: routine_drop.flatten(),
+        unsupported_index: valid_unsupported
+            .then(|| ddl_metadata::alter_index_target(tokens))
+            .flatten(),
         cascade_drop: valid_unsupported && source::is_cascade_drop(tokens),
         preserves_table_presence: valid_unsupported
             && ddl_metadata::preserves_table_presence(tokens),

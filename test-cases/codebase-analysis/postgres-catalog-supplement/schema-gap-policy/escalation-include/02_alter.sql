@@ -1,0 +1,2 @@
+PREPARE stmt AS 'ALTER TABLE t ALTER COLUMN tags TYPE text[] USING ARRAY[tags]';
+EXECUTE stmt;

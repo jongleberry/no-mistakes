@@ -1,0 +1,7 @@
+postgresCatalog:
+  sqlInclude: [01_views.sql]
+  schema: second
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+unanalyzable: error

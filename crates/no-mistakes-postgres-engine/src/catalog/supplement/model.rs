@@ -39,4 +39,8 @@ pub struct CatalogSupplement {
     pub(super) database_index_tables: BTreeSet<String>,
     pub(super) observed_index_tables: BTreeSet<String>,
     pub(super) complete_database_projection_index_state: bool,
+    /// Function keys of the merged projection indexed by canonical identity
+    /// (types only, no argument names), since the catalog generator spells
+    /// keys with declared argument names while replay uses types only.
+    pub(super) canonical_functions: BTreeMap<String, Vec<String>>,
 }

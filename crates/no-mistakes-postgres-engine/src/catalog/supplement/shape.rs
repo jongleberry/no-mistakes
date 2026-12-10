@@ -1,16 +1,17 @@
+use super::shape_saved::OrderingEvidence;
 use super::{build, coverage, CatalogSupplement, SchemaCatalog};
-mod auxiliary;
+pub(crate) mod auxiliary;
 mod column_types;
+mod evidence;
+mod ordering;
 mod reads;
 mod table_categories;
 use crate::catalog::from_state::{convert_index, format_relation_key, snapshot_from_state};
 use crate::catalog::migration_shape::UnknownColumnTypes;
-use crate::catalog::names::split_key;
+
 use crate::catalog::snapshot::SnapshotTable;
 use anyhow::Result;
-use no_mistakes_postgres_sql::{
-    SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelationKind, SchemaState,
-};
+use no_mistakes_postgres_sql::{SchemaCoverageCategory as Category, SchemaProvenance, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(test)]
@@ -23,10 +24,31 @@ pub fn migration_shape_projection(
     schema: Option<&str>,
     supplement: Option<&CatalogSupplement>,
 ) -> Result<SchemaCatalog> {
+    project(state, schema, supplement, None)
+}
+
+pub(crate) fn migration_ordering_shape_projection(
+    state: &SchemaState,
+    schema: Option<&str>,
+    ordering: &OrderingEvidence,
+) -> Result<SchemaCatalog> {
+    project(state, schema, None, Some(ordering))
+}
+
+fn project(
+    state: &SchemaState,
+    schema: Option<&str>,
+    supplement: Option<&CatalogSupplement>,
+    ordering: Option<&OrderingEvidence>,
+) -> Result<SchemaCatalog> {
     let schema = supplement.map_or(schema, |input| input.sql.schema.as_deref());
     let mut shape = snapshot_from_state(state, schema);
-    let empty = BTreeMap::new();
-    let resolved = supplement.map_or(&empty, |input| &input.resolved);
+    // Ordering resolution extends the resolved set as staleness guards accept
+    // rows, so the projection owns a mutable copy either way.
+    let mut resolved_owned = supplement.map_or_else(BTreeMap::new, |input| input.resolved.clone());
+    let resolved = &mut resolved_owned;
+    let inputs = ordering::inputs::inputs(ordering, schema);
+    let mut ordering_columns: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut uncertain_view_presence = BTreeSet::new();
     let mut recovered_queries = BTreeMap::new();
     let mut system_inventory_gaps = BTreeSet::new();
@@ -41,6 +63,14 @@ pub fn migration_shape_projection(
         let name = format_relation_key(&key.0, &key.1, schema);
         if schema.is_some_and(|scope| scope != key.0) || relation.temporary {
             continue;
+        }
+        let ordering_observed = inputs
+            .tables
+            .get(&key.1)
+            .copied()
+            .filter(|_| inputs.schema.is_some_and(|scope| scope == key.0));
+        if let Some(observed) = ordering_observed {
+            ordering::resolve_ordering(key, relation, observed, schema, inputs.schema, resolved);
         }
         let observed = supplement.and_then(|input| input.sql.tables.get(&name));
         if supplement.is_some_and(|input| input.confirmed_absent_tables.contains(key)) {
@@ -62,6 +92,11 @@ pub fn migration_shape_projection(
             ));
             continue;
         };
+        if let Some(observed) = ordering_observed {
+            if let Some(sourced) = ordering::fill_ordering(table, relation, observed, schema) {
+                ordering_columns.insert(name.clone(), sourced);
+            }
+        }
         if let Some(observed) = observed {
             for category in resolved.get(key).into_iter().flatten().copied() {
                 if !relation.coverage.category(category).is_proven() {
@@ -92,38 +127,8 @@ pub fn migration_shape_projection(
     let supplemental_views = auxiliary::restore_moved_views(&mut shape, state, supplement);
     let supplemental_enums = auxiliary::fill_referenced_enums(&mut shape, state, supplement);
 
-    let mut supplemental_tables = BTreeMap::new();
-    if let Some(input) = supplement {
-        for (name, table) in &input.sql.tables {
-            let (owner, bare) = split_key(name);
-            let key = (
-                owner
-                    .or_else(|| schema.map(str::to_owned))
-                    .unwrap_or_else(|| "public".into()),
-                bare,
-            );
-            if state.relations.contains_key(&key) || state.dropped_tables.contains_key(&key) {
-                continue;
-            }
-            let unknown = state.opaque_statements.iter().find(|statement| {
-                statement
-                    .target
-                    .as_ref()
-                    .is_none_or(|target| *target == key)
-                    && statement.categories.len() == Category::ALL.len()
-            });
-            if let Some(statement) = unknown {
-                shape.tables.insert(name.clone(), table.clone());
-                supplemental_tables.insert(
-                    name.clone(),
-                    (
-                        SchemaProvenance::new(&statement.file, statement.line),
-                        table.columns.is_some(),
-                    ),
-                );
-            }
-        }
-    }
+    let supplemental_tables =
+        evidence::collect_supplemental_tables(&mut shape, state, supplement, schema);
 
     let mut unknown_types = UnknownColumnTypes::new();
     let mut supplemental_enums = supplemental_enums;
@@ -134,30 +139,14 @@ pub fn migration_shape_projection(
         &mut unknown_types,
         &mut supplemental_enums,
     );
-    let mut incomplete = Category::ALL
-        .into_iter()
-        .filter(|category| {
-            state.opaque_statements.iter().any(|statement| {
-                coverage::opaque_in_scope(statement, schema)
-                    && statement.categories.contains(category)
-                    && !(statement.query_catalog_only
-                        && statement
-                            .target
-                            .as_ref()
-                            .is_some_and(|key| supplemental_views.contains_key(key)))
-                    && !supplement.is_some_and(|input| input.resolves_statement(statement))
-            }) || state.relations.iter().any(|(key, relation)| {
-                !relation.temporary
-                    && matches!(
-                        relation.kind,
-                        SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
-                    )
-                    && schema.is_none_or(|scope| scope == key.0)
-                    && !relation.coverage.category(*category).is_proven()
-                    && !resolved.get(key).is_some_and(|set| set.contains(category))
-            })
-        })
-        .collect::<BTreeSet<_>>();
+    let mut incomplete = evidence::incomplete_categories(
+        state,
+        schema,
+        supplement,
+        ordering,
+        resolved,
+        &supplemental_views,
+    );
     if supplemental_tables
         .values()
         .any(|(_, columns_known)| !columns_known)
@@ -172,9 +161,15 @@ pub fn migration_shape_projection(
             state,
             resolved,
             incomplete,
-            &supplemental_tables,
-            &supplemental_enums,
-            supplemental_views.into_values(),
+            super::super::migration_shape::Supplemental {
+                tables: &supplemental_tables,
+                enums: &supplemental_enums,
+                views: supplemental_views.into_values(),
+            },
+            super::super::migration_shape::OrderingOverlay {
+                columns: &ordering_columns,
+                tables: inputs.present.as_ref(),
+            },
         )
         .with_unknown_column_types(unknown_types);
     catalog.locations.shape.unobserved_view_moves =

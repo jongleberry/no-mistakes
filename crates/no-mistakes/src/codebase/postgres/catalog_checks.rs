@@ -1,9 +1,6 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::ts_source::SourceStore;
-use crate::config::v2::{
-    schema::{CatalogConflictTreatment, CatalogConflicts, RuleDef},
-    NoMistakesConfig,
-};
+use crate::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts, RuleDef};
 use anyhow::Result;
 use no_mistakes_postgres_engine::catalog::supplement::{supplement_from_value, CatalogTreatment};
 use no_mistakes_postgres_engine::catalog::RuntimeTablePatterns;
@@ -17,45 +14,23 @@ use std::{
 mod bind;
 mod cache;
 mod findings;
+mod gaps;
 mod project;
 mod report;
 use cache::Projections;
 use project::ProjectInput;
 mod scope;
 mod state;
+mod types;
+mod uncertainty;
 use report::Reports;
 pub(crate) use scope::is_shape_rule;
 use scope::{applications, projection_scope, RuleInput};
 pub use scope::{configure_catalog_supplement_plan, has_migration_scope};
+use types::{Catalogs, Evidence, Projection, Scope};
 
 mod inputs;
 pub use inputs::{CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest};
-
-type Catalogs = BTreeMap<String, Arc<SchemaCatalog>>;
-
-struct Projection {
-    source: Arc<SchemaCatalog>,
-    fallback: Option<(Arc<SchemaCatalog>, Evidence)>,
-    alternate: Option<(Arc<SchemaCatalog>, Evidence)>,
-    evidence: Evidence,
-}
-
-#[derive(Clone, Copy)]
-struct Evidence {
-    columns_complete: bool,
-    partitions_complete: bool,
-    query_columns_complete: bool,
-    query_schema_complete: bool,
-    supplemental_keys_complete: bool,
-    database_indexes_complete: bool,
-}
-
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct Scope {
-    migrations: Vec<String>,
-    shape: bool,
-    path: String,
-}
 
 pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogCheckProjection>> {
     let CatalogCheckInputs {
@@ -81,6 +56,9 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         .treatment
         .unwrap_or(config.postgres_catalog.conflict_treatment);
     let schema = config.postgres_catalog.schema.as_deref();
+    let collect_gaps = applications(config).try_fold(false, |found, (_, rule)| {
+        Ok::<_, anyhow::Error>(found || config.strict_schema_analysis(rule)?)
+    })?;
     let live = project::observe_catalog(request.connection_env, schema)?;
     let project_input = ProjectInput {
         root,
@@ -89,6 +67,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         live: live.as_ref(),
         treatment,
         severity,
+        collect_gaps,
     };
     let mut effective = config.clone();
     let mut alternate = config.clone();
@@ -98,6 +77,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         .for_each(|rule| rule.enabled = false);
     let mut projections = Projections::with_runtime_tables(runtime_tables);
     let mut changed = false;
+    let mut unresolved = BTreeSet::new();
     for (index, rule) in applications(config) {
         let options: RuleInput = rule.try_rule_options()?;
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
@@ -128,21 +108,19 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
-        let migration_only =
-            crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
-                && live.is_none()
-                && scope.path.is_empty();
-        let migration_patterns = migration_only.then(|| scope.migrations.clone());
+        let patterns = gaps::migration_patterns(rule, live.is_some(), &scope);
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
-        if let Some(patterns) = migration_patterns {
-            report::migration_gaps(
-                &mut reports,
-                projections.replayed_state(&patterns),
-                &rule.rule,
-                schema,
-                config.effective_rule_analysis(rule)?.unanalyzable,
-            );
-        }
+        gaps::collect(
+            root,
+            config,
+            rule,
+            schema,
+            patterns.as_deref(),
+            selected.as_ref(),
+            &projections,
+            &mut reports,
+            &mut unresolved,
+        )?;
         bind::apply_projection(
             &mut effective.rules[index],
             &mut alternate.rules[index],
@@ -176,6 +154,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         alternate,
         warnings,
         errors,
+        unresolved: unresolved.into_iter().collect(),
     }))
 }
 

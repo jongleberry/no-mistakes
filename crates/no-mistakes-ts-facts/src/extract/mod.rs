@@ -37,6 +37,7 @@ include!("extract_bounded_math.rs");
 include!("extract_bounded_counter_writes.rs");
 include!("extract_bounded_counters.rs");
 include!("extract_bounded_chunk_args.rs");
+include!("extract_bounded_chunk_flow.rs");
 include!("extract_keyset_pages.rs");
 include!("extract_keyset_sql.rs");
 include!("extract_replacements.rs");

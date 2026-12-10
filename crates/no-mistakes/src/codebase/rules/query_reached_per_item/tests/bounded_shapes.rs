@@ -7,7 +7,7 @@ fn finite_groups_and_batch_reads_preserve_open_ended_controls() {
         ("counter", 20),
         ("tuple-enum", 29),
         ("chunk", 16),
-        ("chunk-clamped", 34),
+        ("chunk-clamped", 45),
         ("keyset", 46),
         ("closed-keys", 22),
         ("distinct-calls", 1),

@@ -5,11 +5,15 @@ struct CursorGuards {
     writes: FxHashMap<String, Vec<u32>>,
     opaque: bool,
     chunk_arguments: bool,
+    chunk_mapper: bool,
     escaped: FxHashSet<String>,
 }
 
 impl<'a> Visit<'a> for CursorGuards {
     fn visit_binding_identifier(&mut self, identifier: &oxc_ast::ast::BindingIdentifier<'a>) {
+        if self.chunk_mapper {
+            return;
+        }
         if !self.bindings.insert(identifier.name.to_string()) && self.chunk_arguments {
             self.shadowed_bindings.insert(identifier.name.to_string());
         }
@@ -58,6 +62,8 @@ impl<'a> Visit<'a> for CursorGuards {
         }
         let chunk_map = self.chunk_arguments
             && matches!(&call.callee, Expression::StaticMemberExpression(member) if member.property.name == "map");
+        let previous_mapper = self.chunk_mapper;
+        self.chunk_mapper |= chunk_map;
         match (chunk_map, call.arguments.as_slice()) {
             (true, [Argument::ArrowFunctionExpression(mapper)]) => {
                 self.visit_expression(&call.callee);
@@ -69,8 +75,8 @@ impl<'a> Visit<'a> for CursorGuards {
             }
             _ => walk::walk_call_expression(self, call),
         }
+        self.chunk_mapper = previous_mapper;
     }
-
     fn visit_new_expression(&mut self, _: &NewExpression<'a>) {
         self.opaque = true;
     }
@@ -191,4 +197,3 @@ fn cursor_object_keys(expression: &Expression<'_>, keys: &mut FxHashSet<String>)
         _ => false,
     }
 }
-

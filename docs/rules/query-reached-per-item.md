@@ -262,10 +262,13 @@ prevent the exemption.
 A fixed chunk loop must start at zero, compare against the input array's
 `length`, and advance by a positive constant integer greater than one. Calls
 can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
-a local `const` inside the loop. Mapping the chunk or spreading it into an
-argument list or SQL parameter array preserves the batch. Calls that take a
+a local `const` inside the loop. Spreading the chunk or mapping it with an
+inline callback that sees only the element and index preserves the batch.
+Passing the slice in an SQL parameter array also counts. Calls that take a
 single element such as `chunk[0]` or `ids[i]` still report, as do queries made
-inside the mapper or inside an enclosing open-ended per-item loop.
+inside the mapper or inside an enclosing open-ended per-item loop. A local
+batch loses its proof after a method that may change it or after the array
+escapes through an earlier call.
 
 A runtime chunk size can use the global `Math.min(runtimeValue, CAP)`, with a
 constant integer cap greater than one. A `const` can store the clamp result,

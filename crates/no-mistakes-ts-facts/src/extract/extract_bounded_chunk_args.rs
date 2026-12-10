@@ -5,8 +5,25 @@ struct ChunkCalls<'c, 'a> {
     counter: &'a str,
     array: &'a str,
     step: ChunkStep<'a>,
-    batches: FxHashSet<&'a str>,
+    values: FxHashMap<&'a str, ChunkBinding<'a>>,
+    invalidated: FxHashSet<&'a str>,
     offsets: Vec<u32>,
+}
+
+// Higher values take precedence when a call receives multiple arguments.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum ChunkValue {
+    Independent,
+    Batch,
+    ContainsBatch,
+    PerItem,
+}
+
+#[derive(Clone)]
+struct ChunkBinding<'a> {
+    origin: &'a str,
+    contained: FxHashSet<&'a str>,
+    value: ChunkValue,
 }
 
 impl ChunkCalls<'_, '_> {
@@ -23,93 +40,63 @@ impl ChunkCalls<'_, '_> {
                     && self.collector.same_chunk_end(&end.right, self.step))
     }
 
-    // None rejects a per-item argument; Some records whether the argument carries a batch.
-    fn argument(&self, expression: &Expression<'_>) -> Option<bool> {
-        use oxc_ast::ast::ArrayExpressionElement;
+    fn argument(&self, expression: &Expression<'_>) -> ChunkValue {
         let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
         match expression {
-            Expression::Identifier(id) if self.batches.contains(id.name.as_str()) => {
-                return Some(true);
+            Expression::Identifier(id) => {
+                if let Some(binding) = self.values.get(id.name.as_str()) {
+                    return if self.invalidated.contains(binding.origin)
+                        || binding.contained.iter().any(|origin| self.invalidated.contains(origin))
+                    {
+                        ChunkValue::PerItem
+                    } else {
+                        binding.value
+                    };
+                }
             }
             Expression::CallExpression(call) if !call.optional => {
                 if let Expression::StaticMemberExpression(member) = &call.callee {
                     if !member.optional
                         && (self.is_slice(call, member)
-                            || (member.property.name == "map"
-                                && matches!(call.arguments.as_slice(), [arg] if arg.as_expression().is_some())
-                                && self.argument(&member.object) == Some(true)))
+                            || (self.safe_mapper(call)
+                                && self.argument(&member.object) == ChunkValue::Batch))
                     {
-                        return Some(true);
+                        return ChunkValue::Batch;
                     }
                 }
             }
             Expression::ArrayExpression(array) => {
-                return any_chunk_argument(array.elements.iter().map(|element| match element {
-                    ArrayExpressionElement::SpreadElement(spread) => self.spread(&spread.argument),
-                    _ => self.argument(element.as_expression()?),
-                }));
+                return self.array_argument(array);
             }
             _ => {}
         }
         let references = cursor_plain_references(expression, true);
-        (!references.contains(self.counter)
-            && !references.iter().any(|name| self.batches.contains(name.as_str())))
-        .then_some(false)
-    }
-
-    fn spread(&self, expression: &Expression<'_>) -> Option<bool> {
-        self.argument(expression).filter(|matched| *matched)
-    }
-}
-
-impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
-    fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
-        let mut declared = Vec::new();
-        for statement in &block.body {
-            if let Statement::VariableDeclaration(decl) = statement {
-                if decl.kind == VariableDeclarationKind::Const {
-                    for binding in &decl.declarations {
-                        self.visit_variable_declarator(binding);
-                        let Some(identifier) = binding.id.get_binding_identifier() else {
-                            continue;
-                        };
-                        let name = identifier.name.as_str();
-                        if !self.guards.shadowed_bindings.contains(name)
-                            && !self.written_roots.contains(name)
-                            && binding.init.as_ref().is_some_and(|init| self.argument(init) == Some(true))
-                        {
-                            self.batches.insert(name);
-                            declared.push(name);
-                        }
-                    }
-                    continue;
-                }
-            }
-            self.visit_statement(statement);
-        }
-        for name in declared {
-            self.batches.remove(name);
-        }
-    }
-
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let matches = any_chunk_argument(call.arguments.iter().map(|arg| match arg {
-            Argument::SpreadElement(spread) => self.spread(&spread.argument),
-            _ => self.argument(arg.as_expression()?),
-        }));
-        if matches == Some(true)
-            && !cursor_plain_references(&call.callee, true).contains(self.counter)
+        if references.contains(self.counter)
+            || references.iter().any(|name| self.values.contains_key(name.as_str()))
         {
-            self.offsets.push(call.span.start);
+            ChunkValue::PerItem
+        } else {
+            ChunkValue::Independent
         }
-        walk::walk_call_expression(self, call);
     }
 
-    // The mapper executes per element even when its result supplies a whole batch.
-    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
-    fn visit_function(&mut self, _: &Function<'a>, _: oxc_syntax::scope::ScopeFlags) {}
-}
+    fn array_argument(&self, array: &oxc_ast::ast::ArrayExpression<'_>) -> ChunkValue {
+        use oxc_ast::ast::ArrayExpressionElement;
+        array.elements.iter().map(|element| match element {
+            ArrayExpressionElement::SpreadElement(spread) => self.spread(&spread.argument),
+            _ => match element.as_expression().map(|expr| self.argument(expr)) {
+                Some(ChunkValue::Batch) => ChunkValue::ContainsBatch,
+                Some(value) => value,
+                None => ChunkValue::PerItem,
+            },
+        }).max().unwrap_or(ChunkValue::Independent)
+    }
 
-fn any_chunk_argument(mut arguments: impl Iterator<Item = Option<bool>>) -> Option<bool> {
-    arguments.try_fold(false, |found, arg| Some(found | arg?))
+    fn spread(&self, expression: &Expression<'_>) -> ChunkValue {
+        if self.argument(expression) == ChunkValue::Batch {
+            ChunkValue::Batch
+        } else {
+            ChunkValue::PerItem
+        }
+    }
 }

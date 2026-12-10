@@ -39,7 +39,8 @@ impl ImportCollector {
             counter,
             array,
             step,
-            batches: FxHashSet::default(),
+            values: FxHashMap::default(),
+            invalidated: FxHashSet::default(),
             offsets: Vec::new(),
         };
         calls.visit_statement(&statement.body);

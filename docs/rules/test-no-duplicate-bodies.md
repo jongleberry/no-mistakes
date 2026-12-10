@@ -18,6 +18,7 @@ or `test.describe` for strict prefixes of complete statements. Each finding list
 ## Counterexample
 
 ```ts
+// tests/tickets.test.ts
 test("lists open tickets", () => {
   expect(listTickets("open")).toHaveLength(2);
 });
@@ -29,6 +30,7 @@ test("lists closed tickets", () => {
 ## Valid example
 
 ```ts
+// tests/tickets.test.ts
 test("lists open tickets", () => {
   expect(listTickets("open")).toHaveLength(2);
 });
@@ -40,10 +42,7 @@ test("lists closed tickets", () => {
 Differences in literal arguments are significant. The rule compares source
 bodies and has no knowledge of test setup or runtime state.
 
-## Suppression
+## Exceptions
 
-Use `no-mistakes-disable-line test-no-duplicate-bodies` or
-`no-mistakes-disable-next-line test-no-duplicate-bodies` at the test
-registration. Use `no-mistakes-disable-file test-no-duplicate-bodies` to
-exclude every registration in a file. Suppression reports show the excluded
-test and one matching registration. See [suppression directives](../configuration/suppressions.md).
+Intentional repetitions can be excluded at the test registration or for the
+whole file. See [checking and suppressing findings](../configuration/suppressions.md).

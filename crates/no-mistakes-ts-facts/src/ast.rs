@@ -1,9 +1,9 @@
 use anyhow::Result;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody, Program, Statement};
+use oxc_parser::{config::TokensParserConfig, Parser, ParserReturn};
 #[doc(hidden)]
-pub use oxc_parser::Kind as TokenKind;
-use oxc_parser::{config::TokensParserConfig, Parser, ParserReturn, Token};
+pub use oxc_parser::{Kind as TokenKind, Token};
 use oxc_span::SourceType;
 use std::{cell::RefCell, path::Path, sync::Arc};
 

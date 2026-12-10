@@ -1,9 +1,8 @@
 use super::registrations::{registration, Registration};
-use crate::ast::{js_literal, template_quasi_text};
+use crate::ast::{js_literal, template_quasi_text, Token, TokenKind};
 use crate::fx::FxHashMap;
 use oxc_ast::{ast::*, AstKind};
 use oxc_ast_visit::Visit;
-use oxc_parser::{Kind, Token};
 use oxc_semantic::Semantic;
 use oxc_span::{GetSpan, Span};
 use std::{
@@ -141,7 +140,7 @@ fn segment(source: &str, tokens: &[Token], span: Span, visit: impl FnOnce(&mut S
         .iter()
         .take_while(|token| token.end() <= span.end && token.start() < span.end)
     {
-        if token.kind() == Kind::Semicolon
+        if token.kind() == TokenKind::Semicolon
             && shape.statement_ends.binary_search(&token.end()).is_ok()
         {
             continue;

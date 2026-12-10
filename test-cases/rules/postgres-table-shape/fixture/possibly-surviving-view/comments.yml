@@ -1,0 +1,9 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [dropped-view.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [view]

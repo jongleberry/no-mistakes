@@ -6,7 +6,13 @@ use crate::schema_state::{
 use sqlparser::ast::{AlterView, AlterViewOperation, Statement};
 
 #[doc(hidden)]
-pub fn view_query_relations(definition: &str) -> Option<Vec<SqlQualifiedName>> {
+pub struct ViewQueryEvidence {
+    pub relations: Vec<SqlQualifiedName>,
+    pub usage: crate::usage::SqlCatalogUsage,
+}
+
+#[doc(hidden)]
+pub fn view_query_evidence(definition: &str) -> Option<ViewQueryEvidence> {
     let prepared = crate::parse::PreparedSql::new(definition);
     let statements = prepared.parse().ok()?;
     let [Statement::Query(query)] = statements.as_slice() else {
@@ -15,11 +21,15 @@ pub fn view_query_relations(definition: &str) -> Option<Vec<SqlQualifiedName>> {
     let tokens = crate::statements::TableTokenIndex::from_iter(prepared.tokens());
     let dependencies = crate::source::ddl::schema_dependencies(query.as_ref(), &tokens, None);
     dependencies.complete.then_some(())?;
-    dependencies
+    let relations = dependencies
         .relations
         .into_iter()
         .map(super::auxiliary::qualified_fact)
-        .collect()
+        .collect::<Option<_>>()?;
+    Some(ViewQueryEvidence {
+        relations,
+        usage: crate::usage::SqlCatalogUsage::collect(&statements),
+    })
 }
 
 pub(super) fn record_column_rename(

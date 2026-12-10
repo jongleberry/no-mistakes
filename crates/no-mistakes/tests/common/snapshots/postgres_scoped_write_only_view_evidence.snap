@@ -2,6 +2,41 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "dropped_view_comment_check": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "matching_saved_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "table.sql",
+          "line": 1,
+          "message": "table.sql: column:events.payload: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.events (id integer, payload text);",
+          "target": "column:events.payload"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "outside_rule_scope": {
     "exitCode": 1,
     "report": {
@@ -23,15 +58,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
-  "saved_catalog": {
-    "exitCode": 0,
+  "stale_saved_catalog": {
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: view:event_magnitudes: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape"
+        }
+      ],
       "warnings": []
     }
   },

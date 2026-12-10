@@ -45,11 +45,11 @@ fn migration_shape_keeps_uncertain_views_until_catalog_evidence_excludes_them() 
     let state = SchemaState::from_named_files(&[(migration, &facts)]);
     let schema = Some("public");
     let replay = migration_shape_projection(&state, schema, None).unwrap();
-    assert!(replay
-        .view_relation("legacy_ids")
-        .unwrap()
-        .definition
-        .is_empty());
+    assert!(replay.view_relation("legacy_ids").is_none());
+    assert_eq!(
+        replay.view_definition_gaps().collect::<Vec<_>>(),
+        [crate::catalog::CatalogObjectRef::View("legacy_ids".into())]
+    );
 
     let saved = supplement_from_file(
         &state,
@@ -61,4 +61,5 @@ fn migration_shape_keeps_uncertain_views_until_catalog_evidence_excludes_them() 
     .unwrap();
     let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
     assert!(observed.view_relation("legacy_ids").is_none());
+    assert_eq!(observed.view_definition_gaps().count(), 0);
 }

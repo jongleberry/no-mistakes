@@ -20,8 +20,9 @@ the rule's file scope. Write-only analysis needs those definitions to rule out
 reads. The other table-shape checks still run.
 These evidence findings keep their own text and name the missing views.
 A matching saved catalog or live database can provide the unavailable
-definition. Replay also reports a gap when a view may have survived a cascade
-and the available catalog evidence cannot establish its absence.
+definition when its table and column reads agree with replay. A view that may
+have survived a cascade remains a write-only evidence gap until a catalog
+establishes its absence or supplies a compatible definition.
 
 Use `commentReasonTokens` to require evidence in the catalog's table comment.
 A matching table passes when its comment contains any configured token as a

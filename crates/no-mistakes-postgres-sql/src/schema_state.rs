@@ -30,7 +30,7 @@ pub use events::{
     SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 #[doc(hidden)]
-pub use extract::view_query_relations;
+pub use extract::{view_query_evidence, ViewQueryEvidence};
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
     SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,

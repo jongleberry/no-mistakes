@@ -9,5 +9,5 @@ rules:
     message: Review write-only columns
     options:
       schemaCatalogPath: schema.json
-      sqlInclude: [queries.sql]
+      sqlInclude: [writes.sql]
       reportWriteOnlyColumns: true

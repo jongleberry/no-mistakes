@@ -115,7 +115,9 @@ fn scoped_write_only_view_evidence_check_json_snapshot() {
         &[
             ("outside_rule_scope", replay.clone(), replay.join(".no-mistakes.yml")),
             ("survival_confirmed", replay.clone(), replay.join("catalog.yml")),
-            ("saved_catalog", saved.clone(), saved.join(".no-mistakes.yml")),
+            ("stale_saved_catalog", saved.clone(), saved.join(".no-mistakes.yml")),
+            ("matching_saved_catalog", saved.clone(), saved.join("matching.yml")),
+            ("dropped_view_comment_check", replay.clone(), replay.join("comments.yml")),
         ],
         &[],
         &[],
@@ -123,7 +125,19 @@ fn scoped_write_only_view_evidence_check_json_snapshot() {
     assert_eq!(report["outside_rule_scope"]["exitCode"], 1);
     assert_eq!(report["survival_confirmed"]["exitCode"], 0);
     assert_eq!(report["survival_confirmed"]["report"]["rules"], serde_json::json!([]));
-    assert_eq!(report["saved_catalog"]["exitCode"], 0);
+    assert_eq!(report["stale_saved_catalog"]["exitCode"], 1);
+    let stale = report["stale_saved_catalog"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(stale.len(), 1);
+    assert!(stale[0]["target"].is_null());
+    assert_eq!(
+        report["matching_saved_catalog"]["report"]["rules"][0]["target"],
+        "column:events.payload"
+    );
+    assert_eq!(report["dropped_view_comment_check"]["exitCode"], 0);
+    assert_eq!(
+        report["dropped_view_comment_check"]["report"]["rules"],
+        serde_json::json!([])
+    );
 }
 
 #[test]

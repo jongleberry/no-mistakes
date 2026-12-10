@@ -149,12 +149,7 @@ pub(super) fn write_only_gaps(compiled: &Compiled, catalog: &SchemaCatalog) -> V
         return Vec::new();
     }
     let mut findings = Vec::new();
-    for view in catalog.views().filter(|view| view.definition.is_empty()) {
-        let object = if view.materialized {
-            CatalogObjectRef::MaterializedView(view.name.clone())
-        } else {
-            CatalogObjectRef::View(view.name.clone())
-        };
+    for object in catalog.view_definition_gaps() {
         let mut finding = report(
             &compiled.schema_catalog_path,
             &object,

@@ -536,9 +536,9 @@ the application’s repository or project file inventory. Use
   a custom `message` and fails the check at error severity. Rewrite the view
   so its definition can be replayed, supply a matching saved
   `schemaCatalogPath`, or connect to the matching database with
-  `--connection-env`. A possibly surviving view after a cascade remains an
-  evidence gap until the catalog provides its definition or establishes its
-  absence.
+  `--connection-env`. The supplied view's reads must agree with replay.
+  A possibly surviving view after a cascade remains an evidence gap until
+  the catalog provides a compatible definition or establishes its absence.
 
 Both checks count references and writes to a partition toward all of its
 logical partition ancestors. Wildcard reads also cover all of those ancestors.

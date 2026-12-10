@@ -25,6 +25,7 @@ pub fn migration_shape_projection(
     let mut shape = snapshot_from_state(state, schema);
     let empty = BTreeMap::new();
     let resolved = supplement.map_or(&empty, |input| &input.resolved);
+    let mut uncertain_view_presence = BTreeSet::new();
     for (key, relation) in &state.relations {
         let name = format_relation_key(&key.0, &key.1, schema);
         if schema.is_some_and(|scope| scope != key.0) || relation.temporary {
@@ -36,7 +37,12 @@ pub fn migration_shape_projection(
             continue;
         }
         let Some(table) = shape.tables.get_mut(&name) else {
-            auxiliary::restore_view(&mut shape.views, relation, name, supplement);
+            uncertain_view_presence.extend(auxiliary::restore_view(
+                &mut shape.views,
+                relation,
+                name,
+                supplement,
+            ));
             continue;
         };
         if let Some(observed) = observed {
@@ -156,6 +162,7 @@ pub fn migration_shape_projection(
         .with_unknown_column_types(unknown_types);
     catalog.locations.shape.unobserved_view_moves =
         supplement.is_none() && state.has_possible_view_moves(schema);
+    catalog.uncertain_view_presence = uncertain_view_presence;
     Ok(catalog)
 }
 

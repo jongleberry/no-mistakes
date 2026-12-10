@@ -113,6 +113,7 @@ pub struct SchemaCatalog {
         std::sync::Arc<std::sync::OnceLock<std::sync::Arc<projection_cache::ProjectionCache>>>,
     enums: BTreeMap<String, CatalogEnum>,
     views: BTreeMap<String, CatalogView>,
+    uncertain_view_presence: BTreeSet<CatalogObjectRef>,
     view_fallback: std::sync::OnceLock<fallback::RelationFallback>,
     locations: locations::CatalogLocations,
     skipped: SkippedCatalogObjects,

@@ -1,8 +1,10 @@
 use super::CatalogSupplement;
 use crate::catalog::from_state::format_relation_key;
+use crate::catalog::names::split_name;
 use crate::catalog::snapshot::{Snapshot, SnapshotView};
 use crate::catalog::CatalogObjectRef;
-use no_mistakes_postgres_sql::schema_state::view_query_relations;
+use no_mistakes_postgres_sql::schema_state::view_query_evidence;
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_postgres_sql::{
     CategoryCoverage, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaState, SchemaView,
 };
@@ -13,10 +15,8 @@ pub(super) fn restore_view(
     relation: &SchemaRelation,
     key: String,
     supplement: Option<&CatalogSupplement>,
-) {
-    let Some(view) = relation.view.as_ref() else {
-        return;
-    };
+) -> Option<CatalogObjectRef> {
+    let view = relation.view.as_ref()?;
     let materialized = relation.kind == SchemaRelationKind::MaterializedView;
     if !view.has_proven_presence() {
         let observed = supplement
@@ -25,33 +25,31 @@ pub(super) fn restore_view(
         if let Some(observed) = observed {
             let mut restored = observed.clone();
             restored.comment.clone_from(&relation.comment);
-            if !matching_dependencies(view, relation, &restored.definition) {
+            if !matching_reads(view, relation, &restored.definition) {
                 restored.definition.clear();
             }
             views.insert(key, restored);
-        } else if supplement.is_some_and(|input| input.skipped_objects.contains_relation(&key)) {
-            views.remove(&key);
-        } else {
-            views.insert(
-                key,
-                SnapshotView {
-                    materialized,
-                    ..SnapshotView::default()
-                },
-            );
+            return None;
         }
-        return;
+        views.remove(&key);
+        return (!supplement.is_some_and(|input| input.skipped_objects.contains_relation(&key)))
+            .then_some({
+                if materialized {
+                    CatalogObjectRef::MaterializedView(key)
+                } else {
+                    CatalogObjectRef::View(key)
+                }
+            });
     }
     let observed = supplement
         .and_then(|input| input.sql.views.get(&key))
         .filter(|entry| entry.materialized == materialized);
     if let Some((entry, observed)) = views.get_mut(&key).zip(observed) {
-        if entry.definition.is_empty()
-            && matching_dependencies(view, relation, &observed.definition)
-        {
+        if entry.definition.is_empty() && matching_reads(view, relation, &observed.definition) {
             entry.definition.clone_from(&observed.definition);
         }
     }
+    None
 }
 
 pub(super) fn restore_moved_views(
@@ -98,23 +96,39 @@ pub(super) fn restore_moved_views(
         .collect()
 }
 
-fn matching_dependencies(view: &SchemaView, relation: &SchemaRelation, definition: &str) -> bool {
-    view_query_relations(definition).is_some_and(|observed| {
-        let observed = observed
-            .into_iter()
-            .map(|source| {
-                (
-                    source.schema.unwrap_or_else(|| relation.schema.clone()),
-                    source.name,
-                )
-            })
-            .collect::<BTreeSet<_>>();
-        if view.dependencies_complete {
-            observed == view.dependencies
-        } else {
-            view.dependencies.is_subset(&observed)
-        }
-    })
+fn matching_reads(view: &SchemaView, relation: &SchemaRelation, definition: &str) -> bool {
+    let (Some(authored), Some(observed)) = (
+        view_query_evidence(&view.definition),
+        view_query_evidence(definition),
+    ) else {
+        return false;
+    };
+    let observed_relations = observed
+        .relations
+        .into_iter()
+        .map(|source| {
+            (
+                source.schema.unwrap_or_else(|| relation.schema.clone()),
+                source.name,
+            )
+        })
+        .collect::<BTreeSet<_>>();
+    view.dependencies.is_subset(&observed_relations)
+        && (!view.dependencies_complete || observed_relations == view.dependencies)
+        && authored.usage.columns == observed.usage.columns
+        && wildcard_reads(&authored.usage, &relation.schema)
+            == wildcard_reads(&observed.usage, &relation.schema)
+}
+
+fn wildcard_reads(usage: &SqlCatalogUsage, schema: &str) -> BTreeSet<(String, String)> {
+    usage
+        .wildcard_relations
+        .iter()
+        .map(|source| {
+            let (owner, name) = split_name(source);
+            (owner.unwrap_or_else(|| schema.to_string()), name)
+        })
+        .collect()
 }
 
 // A resolved column type gives a scoped identity for an enum even when its

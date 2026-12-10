@@ -27,6 +27,20 @@ pub(super) struct MigrationLocations {
 }
 
 impl SchemaCatalog {
+    /// Views whose reads cannot be ruled out when checking for write-only columns.
+    pub fn view_definition_gaps(&self) -> impl Iterator<Item = CatalogObjectRef> + '_ {
+        self.views()
+            .filter(|view| view.definition.is_empty())
+            .map(|view| {
+                if view.materialized {
+                    CatalogObjectRef::MaterializedView(view.name.clone())
+                } else {
+                    CatalogObjectRef::View(view.name.clone())
+                }
+            })
+            .chain(self.uncertain_view_presence.iter().cloned())
+    }
+
     pub(super) fn with_migration_locations(
         mut self,
         state: &SchemaState,

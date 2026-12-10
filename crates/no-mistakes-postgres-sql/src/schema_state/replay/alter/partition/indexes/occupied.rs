@@ -4,8 +4,6 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 pub(in crate::schema_state::replay) struct OccupiedIndexNames {
     by_schema: BTreeMap<String, IndexNamespace>,
-    #[cfg(test)]
-    namespace_loads: usize,
 }
 
 struct IndexNamespace {
@@ -22,13 +20,10 @@ impl OccupiedIndexNames {
         label: &str,
         constraint_backed: bool,
     ) -> (String, bool) {
-        let occupied = self.by_schema.entry(owner.0.clone()).or_insert_with(|| {
-            #[cfg(test)]
-            {
-                self.namespace_loads += 1;
-            }
-            schema_namespace(state, &owner.0)
-        });
+        let occupied = self
+            .by_schema
+            .entry(owner.0.clone())
+            .or_insert_with(|| schema_namespace(state, &owner.0));
         let relation = &state.relations[owner];
         let name = super::super::super::super::names::allocate_generated_name(
             &owner.1,
@@ -50,11 +45,6 @@ impl OccupiedIndexNames {
         if let Some(namespace) = self.by_schema.get_mut(schema) {
             namespace.uncertain = true;
         }
-    }
-
-    #[cfg(test)]
-    pub(super) fn namespace_loads(&self) -> usize {
-        self.namespace_loads
     }
 }
 

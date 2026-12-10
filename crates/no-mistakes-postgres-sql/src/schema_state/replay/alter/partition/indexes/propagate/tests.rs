@@ -1,11 +1,12 @@
 use super::{partition_children, propagate, OccupiedIndexNames, SchemaProvenance};
 use crate::extract_migration_facts;
 use crate::schema_state::replay::{columns::ReplayContext, replay_file, steps};
+use crate::schema_state::SchemaCoverageCategory;
 use no_mistakes_invocation::RepoPath;
 use std::path::Path;
 
 #[test]
-fn propagation_loads_occupied_name_evidence_once_per_schema() {
+fn propagation_reuses_namespace_evidence_until_invalidated() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .nth(2)
@@ -34,7 +35,6 @@ fn propagation_loads_occupied_name_evidence_once_per_schema() {
         &SchemaProvenance::new("measurement_indexes.sql", 1),
     );
 
-    assert_eq!(occupied.namespace_loads(), 2);
     for (schema, table) in [
         ("public", "first_batch"),
         ("public", "second_batch"),
@@ -44,17 +44,30 @@ fn propagation_loads_occupied_name_evidence_once_per_schema() {
         let index = &relation.indexes[&format!("{table}_id_idx")];
         assert!(!index.name_uncertain, "{schema}.{table}");
     }
+    let public = ("public".into(), "first_batch".into());
+    state.relations.get_mut(&public).unwrap().mark_unknown(
+        SchemaCoverageCategory::Indexes,
+        "uncertain attachment",
+        &SchemaProvenance::new("measurement_indexes.sql", 2),
+    );
+    assert!(crate::schema_state::replay::names::namespace_is_uncertain(
+        &state, "public"
+    ));
+    assert!(
+        !occupied
+            .allocate(&state, &public, Some("id"), "idx", false)
+            .1
+    );
     occupied.mark_uncertain("public");
     assert!(
         occupied
-            .allocate(
-                &state,
-                &("public".into(), "first_batch".into()),
-                Some("id"),
-                "idx",
-                false
-            )
+            .allocate(&state, &public, Some("id"), "idx", false)
             .1
     );
-    assert_eq!(occupied.namespace_loads(), 2);
+    let archive = ("archive".into(), "third_batch".into());
+    assert!(
+        !occupied
+            .allocate(&state, &archive, Some("id"), "idx", false)
+            .1
+    );
 }

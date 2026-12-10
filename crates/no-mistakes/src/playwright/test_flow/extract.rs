@@ -1,4 +1,5 @@
 use super::syntax::{static_key, Syntax};
+use super::tags::{call_is_smoke, smoke_suite};
 use super::{FileFacts, Test};
 use crate::codebase::dependencies::extract::ImportedBinding;
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
@@ -31,6 +32,7 @@ pub(crate) fn collect<'ast>(
         syntax,
         tests,
         facts: FileFacts::default(),
+        smoke_suites: Vec::new(),
     };
     if tests {
         visitor.visit_program(program);
@@ -61,6 +63,7 @@ struct Collector<'a, 'ast> {
     syntax: Syntax<'a, 'ast>,
     tests: bool,
     facts: FileFacts,
+    smoke_suites: Vec<ImportRef>,
 }
 
 impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
@@ -77,6 +80,12 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         if self.tests {
+            if let Some((registrar, callback)) = smoke_suite(&self.syntax, call) {
+                self.smoke_suites.push(registrar);
+                self.visit_expression(callback);
+                self.smoke_suites.pop();
+                return;
+            }
             if let Some(test) = self.test(call) {
                 self.facts.tests.push(test);
                 return;
@@ -119,7 +128,8 @@ impl Collector<'_, '_> {
             page,
             context,
             line: self.syntax.line(call.span.start),
-            smoke: smoke_title(call) || call.arguments.iter().any(smoke_details),
+            smoke: call_is_smoke(call),
+            smoke_suites: self.smoke_suites.clone(),
             body: self.syntax.statements(body)?,
         })
     }
@@ -138,30 +148,4 @@ fn fixture(pattern: Option<&BindingPattern<'_>>, name: &str) -> Option<SymbolId>
         };
         id.symbol_id.get()
     })
-}
-
-fn smoke_details(arg: &Argument<'_>) -> bool {
-    let Argument::ObjectExpression(details) = arg else {
-        return false;
-    };
-    details.properties.iter().any(|property| {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            return false;
-        };
-        if !static_key(&property.key, "tag") {
-            return false;
-        }
-        match &property.value {
-            Expression::StringLiteral(tag) => tag.value == "@smoke",
-            Expression::ArrayExpression(tags) => tags.elements.iter().any(|tag| {
-                matches!(tag, ArrayExpressionElement::StringLiteral(tag) if tag.value == "@smoke")
-            }),
-            _ => false,
-        }
-    })
-}
-
-fn smoke_title(call: &CallExpression<'_>) -> bool {
-    matches!(call.arguments.first(), Some(Argument::StringLiteral(title))
-        if title.value.as_str().is_some_and(|title| title.split_whitespace().any(|word| word == "@smoke")))
 }

@@ -36,6 +36,9 @@ impl<'a> Frame<'a> {
                     effects.unchecked.push(previous);
                 }
             }
+            Runtime::Page(page) if method == "waitForURL" && awaited => {
+                effects.pending.remove(&page);
+            }
             Runtime::Page(page) | Runtime::Locator(page) if LOCATORS.contains(&method) => {
                 return Some(Runtime::Locator(page));
             }

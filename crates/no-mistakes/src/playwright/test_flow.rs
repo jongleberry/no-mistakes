@@ -5,6 +5,7 @@ use oxc_semantic::SymbolId;
 mod classes;
 mod extract;
 mod syntax;
+mod tags;
 pub(crate) use extract::collect;
 
 #[derive(Default)]
@@ -19,6 +20,7 @@ pub(crate) struct Test {
     pub context: Option<SymbolId>,
     pub line: u32,
     pub smoke: bool,
+    pub smoke_suites: Vec<ImportRef>,
     pub body: Vec<Statement>,
 }
 

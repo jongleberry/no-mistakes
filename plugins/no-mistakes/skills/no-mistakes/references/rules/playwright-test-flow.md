@@ -7,9 +7,11 @@ Check shared fixture registrars and imported page objects with the configured Pl
 ## Why and when
 
 Check cross-file Playwright test flows. A navigation needs an awaited web-first
-assertion on the same page before the next navigation on that page or the end
-of the test. A test that navigates also needs a user action, such as a click or
-fill. Mark deliberate navigation-only tests with the `@smoke` tag.
+assertion or an awaited `page.waitForURL()` on the same page before the next
+navigation on that page or the end of the test. A test that navigates also
+needs a user action, such as a click or fill. Mark deliberate navigation-only
+tests with the `@smoke` tag on the test or an enclosing Playwright describe
+suite.
 
 ## Configuration
 

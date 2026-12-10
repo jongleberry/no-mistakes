@@ -8,8 +8,8 @@ import { __dirname, fixture } from "./helpers.mjs";
 const rule = "playwright-require-interaction";
 const fixtureRoot = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture");
 
-function spec(name, options) {
-  const path = `${rule}/${name}.spec.ts`;
+function spec(name, options, directory = rule) {
+  const path = `${directory}/${name}.spec.ts`;
   return {
     code: fixture(path),
     filename: resolve(fixtureRoot, path),
@@ -36,6 +36,7 @@ it("snapshots navigation tests that must perform a user action", async () => {
           ],
           invalid: [
             spec("navigation-only"),
+            spec("wait-for-url", undefined, "playwright-assert-after-navigation"),
             spec("hover"),
             spec("tag-near-miss"),
             spec("tag-on-test", none),

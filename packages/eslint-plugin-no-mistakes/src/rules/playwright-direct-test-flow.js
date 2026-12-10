@@ -157,6 +157,8 @@ function directTestFlow(node, context) {
       if (pending) unchecked.push(pending);
       pending = expression;
       navigates = true;
+    } else if (target === "page" && method === "waitForURL" && awaited) {
+      pending = undefined;
     } else if (ACTIONS.has(method) && awaited) {
       const actionTrial = trial(expression.arguments.at(-1));
       if (actionTrial === null) return null;

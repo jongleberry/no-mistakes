@@ -82,6 +82,24 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/wait-for-url.spec.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 3,
+          "endLine": 6,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/wait-for-url.spec.ts",
+          "line": 3,
+          "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+          "messageId": "missingAction",
+          "ruleId": "no-mistakes/playwright-require-interaction",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/hover.spec.ts",
       "findings": [
         {

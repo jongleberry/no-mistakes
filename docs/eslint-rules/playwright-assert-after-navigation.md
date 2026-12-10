@@ -2,8 +2,8 @@
 
 ## Why
 
-An awaited assertion on the destination confirms that the test reached the page
-it meant to exercise.
+An awaited assertion or an awaited `page.waitForURL()` on the same page
+confirms that the test reached the page it meant to exercise.
 
 ## Disallowed
 

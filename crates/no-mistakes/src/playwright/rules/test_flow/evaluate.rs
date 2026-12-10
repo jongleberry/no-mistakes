@@ -93,7 +93,14 @@ pub(super) fn check_file(
         findings.extend(effects.unchecked.into_iter().chain(effects.pending.into_values()).map(|line| {
             finding(root, file, line, "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.")
         }));
-        if effects.navigates && !effects.acts && !test.smoke {
+        if effects.navigates
+            && !effects.acts
+            && !test.smoke
+            && !test
+                .smoke_suites
+                .iter()
+                .any(|suite| modules.registrar(file, suite))
+        {
             findings.push(finding(root, file, test.line, "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke."));
         }
     }

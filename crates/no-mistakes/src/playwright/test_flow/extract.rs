@@ -76,11 +76,14 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'ast>) {
         let ExportDefaultDeclarationKind::ClassDeclaration(class) = &export.declaration else {
-            if let Some(Expression::CallExpression(call)) = export
+            let mut expression = export
                 .declaration
                 .as_expression()
-                .map(Expression::get_inner_expression)
-            {
+                .map(Expression::get_inner_expression);
+            while let Some(Expression::AwaitExpression(awaited)) = expression {
+                expression = Some(awaited.argument.get_inner_expression());
+            }
+            if let Some(Expression::CallExpression(call)) = expression {
                 self.visit_call_expression(call);
             }
             return;

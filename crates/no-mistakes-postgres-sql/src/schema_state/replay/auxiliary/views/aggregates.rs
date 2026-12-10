@@ -24,7 +24,7 @@ pub(super) fn remaining_calls<'a>(
     state: &SchemaState,
     calls: &'a [SqlSchemaFunctionRef],
     known_path: bool,
-) -> impl Iterator<Item = &'a SqlSchemaFunctionRef> + Clone {
+) -> impl Iterator<Item = &'a SqlSchemaFunctionRef> {
     // Retain the authored call spelling so replay and pg_get_viewdef agree.
     let catalog_count = known_path && catalog_is_first(state);
     calls

@@ -1,0 +1,24 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "outside_rule_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: view:event_magnitudes: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

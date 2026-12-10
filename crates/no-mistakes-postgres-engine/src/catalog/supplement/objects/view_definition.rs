@@ -34,8 +34,8 @@ impl PartialEq for ViewDefinition<'_> {
             other.pg_catalog_relations,
         );
         left.exact == right.exact
-            || (left.enum_literal_casts.is_empty() != right.enum_literal_casts.is_empty()
-                && left.without_enum_literal_casts == right.without_enum_literal_casts)
+            || (left.literal_casts.is_empty() != right.literal_casts.is_empty()
+                && left.without_literal_casts == right.without_literal_casts)
     }
 }
 
@@ -47,8 +47,8 @@ impl serde::Serialize for ViewDefinition<'_> {
 
 struct Canonical {
     exact: String,
-    without_enum_literal_casts: String,
-    enum_literal_casts: BTreeSet<(String, String)>,
+    without_literal_casts: String,
+    literal_casts: BTreeSet<enum_casts::LiteralType>,
 }
 
 impl Canonical {
@@ -69,13 +69,12 @@ impl Canonical {
         normalize_columns(&mut exact_statements);
         let exact = exact_statements[0].to_string();
         let mut stripped = statements;
-        let enum_literal_casts =
-            enum_casts::strip_contextual(&mut stripped, schema, state, &cte_names);
+        let literal_casts = enum_casts::strip_contextual(&mut stripped, schema, state, &cte_names);
         normalize_columns(&mut stripped);
         Self {
             exact,
-            without_enum_literal_casts: stripped[0].to_string(),
-            enum_literal_casts,
+            without_literal_casts: stripped[0].to_string(),
+            literal_casts,
         }
     }
 
@@ -83,8 +82,8 @@ impl Canonical {
         let definition = definition.trim().to_string();
         Self {
             exact: definition.clone(),
-            without_enum_literal_casts: definition,
-            enum_literal_casts: BTreeSet::new(),
+            without_literal_casts: definition,
+            literal_casts: BTreeSet::new(),
         }
     }
 }

@@ -195,5 +195,11 @@ pub(super) fn print_warnings(warnings: &[String]) {
     }
 }
 
+fn print_stderr(args: std::fmt::Arguments<'_>) {
+    // A wrapper can forward stderr to a CI log after this process exits.
+    let line = args.to_string();
+    no_mistakes::diagnostics::print_stderr(format_args!("{}", SafeText(&line)));
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

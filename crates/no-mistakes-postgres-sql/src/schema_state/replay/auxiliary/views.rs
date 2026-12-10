@@ -77,7 +77,7 @@ pub(in crate::schema_state::replay) fn create(
     let definition = bound
         .as_deref()
         .and_then(|query| definition::render(query, &create.column_aliases));
-    let function_calls = named::view_function_dependencies(state, calls.clone());
+    let function_calls = named::view_function_dependencies(state, calls);
     let definition_stale = definition.is_none()
         || function_calls
             .candidates
@@ -86,7 +86,7 @@ pub(in crate::schema_state::replay) fn create(
         || regclass.unqualified
         || types.unqualified_row_type
         || types.unresolved_array
-        || calls.clone().any(|call| call.name.schema.is_none());
+        || function_calls.has_unbound_call();
     let definition = definition.unwrap_or_else(|| create.query.to_string());
     let dependencies: BTreeSet<_> = bindings.into_iter().map(|(_, key)| key).collect();
     let direct_columns = if dependencies.len() == 1 {

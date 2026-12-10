@@ -1,5 +1,5 @@
 use super::bindings::{relation_binding, relation_key, RelationKey};
-use super::EnumType;
+use super::LiteralType;
 use no_mistakes_postgres_sql::{
     idents::{ident_key, unwrap_expr},
     SchemaColumn, SchemaRelation, SchemaState,
@@ -8,12 +8,12 @@ use sqlparser::ast::{Expr, SelectItem, SetExpr, Statement, TableFactor};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 use std::collections::BTreeSet;
 
-pub(super) fn column_enum_type<'a>(
-    state: &'a SchemaState,
+pub(super) fn column_literal_type(
+    state: &SchemaState,
     relation: &RelationKey,
     column: &str,
     depth: u8,
-) -> Option<&'a EnumType> {
+) -> Option<LiteralType> {
     if depth >= 8 {
         return None;
     }
@@ -22,10 +22,16 @@ pub(super) fn column_enum_type<'a>(
         .iter()
         .find(|candidate| candidate.name == column)
     {
-        return column_object.enum_type.as_ref();
+        if let Some((schema, name)) = &column_object.enum_type {
+            return Some(LiteralType::Enum(schema.clone(), name.clone()));
+        }
+        return (relation_object.coverage.columns.is_proven()
+            && matches!(column_object.data_type.as_str(), "text" | "pg_catalog.text"))
+        .then_some(LiteralType::Text);
     }
     let (source_relation, source_column) = view_output_source(state, relation_object, column)?;
-    column_enum_type(state, &source_relation, &source_column, depth + 1)
+    column_literal_type(state, &source_relation, &source_column, depth + 1)
+        .filter(|kind| *kind != LiteralType::Text)
 }
 
 pub(super) fn column_exists(

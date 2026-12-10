@@ -1,6 +1,23 @@
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 
 #[test]
+fn postgres_uuid_predicate_on_replayed_cte_view_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-transformed-uuid-predicates",
+        "fixture",
+        "replayed-view-uuid",
+    );
+    assert_saved_fixture(
+        "postgres_uuid_predicate_on_replayed_cte_view",
+        &[(
+            "migration_replay",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
 fn postgres_uuid_access_outer_grouped_check_json_snapshot() {
     let rule = "postgres-no-transformed-uuid-predicates";
     let cases = ["low", "max"].map(|effort| {

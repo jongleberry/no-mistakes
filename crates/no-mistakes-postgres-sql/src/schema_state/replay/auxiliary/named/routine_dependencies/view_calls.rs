@@ -9,6 +9,13 @@ pub(in crate::schema_state::replay::auxiliary) struct ViewFunctionDependencies {
     pub(in crate::schema_state::replay::auxiliary) names: BTreeSet<SqlQualifiedName>,
 }
 
+impl ViewFunctionDependencies {
+    pub(in crate::schema_state::replay::auxiliary) fn has_unbound_call(&self) -> bool {
+        crate::schema_state::auxiliary::view_calls::unbound_call(&self.names, &self.candidates)
+            .is_some()
+    }
+}
+
 pub(in crate::schema_state::replay::auxiliary) fn view_function_dependencies<'a>(
     state: &SchemaState,
     calls: impl IntoIterator<Item = &'a SqlSchemaFunctionRef>,

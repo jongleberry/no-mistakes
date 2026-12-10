@@ -1,6 +1,6 @@
 use super::bindings::{RelationBinding, ScopedBindings, SelectBindings};
-use super::column_types::{column_enum_type, column_exists};
-use super::EnumType;
+use super::column_types::{column_exists, column_literal_type};
+use super::LiteralType;
 use no_mistakes_postgres_sql::{
     idents::{ident_key, unwrap_expr},
     SchemaState,
@@ -13,7 +13,7 @@ pub(super) fn comparison_evidence(
     bindings: &ScopedBindings,
     select_stack: &[usize],
     state: &SchemaState,
-) -> BTreeSet<EnumType> {
+) -> BTreeSet<LiteralType> {
     let operands: Option<[&Expr; 2]> = match expr {
         Expr::BinaryOp {
             left,
@@ -34,16 +34,23 @@ pub(super) fn comparison_evidence(
     operands
         .into_iter()
         .flatten()
-        .filter_map(|operand| enum_operand_type(operand, bindings, select_stack, state))
+        .filter_map(|operand| literal_operand_type(operand, bindings, select_stack, state))
+        .filter(|kind| {
+            *kind != LiteralType::Text
+                || select_stack
+                    .last()
+                    .and_then(|index| bindings.select(*index))
+                    .is_some_and(|select| select.single_source && select.names.len() == 1)
+        })
         .collect()
 }
 
-fn enum_operand_type(
+fn literal_operand_type(
     expr: &Expr,
     scoped: &ScopedBindings,
     select_stack: &[usize],
     state: &SchemaState,
-) -> Option<EnumType> {
+) -> Option<LiteralType> {
     match unwrap_expr(expr) {
         Expr::Identifier(column) => {
             scoped_identifier(ident_key(column), scoped, select_stack, state)
@@ -58,7 +65,7 @@ fn enum_operand_type(
             ),
             [schema, table, column] => {
                 let relation = &(ident_key(schema), ident_key(table));
-                column_enum_type(state, relation, &ident_key(column), 0).cloned()
+                column_literal_type(state, relation, &ident_key(column), 0)
             }
             _ => None,
         },
@@ -71,7 +78,7 @@ fn scoped_identifier(
     scoped: &ScopedBindings,
     select_stack: &[usize],
     state: &SchemaState,
-) -> Option<EnumType> {
+) -> Option<LiteralType> {
     for select in select_stack.iter().rev() {
         let Some(bindings) = scoped.select(*select) else {
             continue;
@@ -96,7 +103,7 @@ fn scoped_identifier(
         let [(.., binding, original)] = exposed.as_slice() else {
             return None;
         };
-        return column_enum_type(state, &binding.relation, original, 0).cloned();
+        return column_literal_type(state, &binding.relation, original, 0);
     }
     None
 }
@@ -123,7 +130,7 @@ fn scoped_qualified(
     scoped: &ScopedBindings,
     select_stack: &[usize],
     state: &SchemaState,
-) -> Option<EnumType> {
+) -> Option<LiteralType> {
     for select in select_stack.iter().rev() {
         let Some(bindings) = scoped.select(*select) else {
             continue;
@@ -133,7 +140,7 @@ fn scoped_qualified(
         };
         let binding = (targets.len() == 1).then(|| targets.first()).flatten()?;
         let original = binding.original_column(&column)?;
-        return column_enum_type(state, &binding.relation, original, 0).cloned();
+        return column_literal_type(state, &binding.relation, original, 0);
     }
     None
 }

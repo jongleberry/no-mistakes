@@ -33,17 +33,14 @@ pub(super) fn restore_view(
         return;
     }
     let observed = supplement
+        .filter(|input| input.live)
         .and_then(|input| input.sql.views.get(&key))
         .filter(|entry| entry.materialized == materialized);
-    views.entry(key).or_insert_with(|| SnapshotView {
-        materialized,
-        definition: observed
-            .map(|entry| entry.definition.clone())
-            .unwrap_or_default(),
-        indexes: None,
-        columns: None,
-        comment: relation.comment.clone(),
-    });
+    if let Some((entry, observed)) = views.get_mut(&key).zip(observed) {
+        if entry.definition.is_empty() {
+            entry.definition.clone_from(&observed.definition);
+        }
+    }
 }
 
 pub(super) fn restore_moved_views(

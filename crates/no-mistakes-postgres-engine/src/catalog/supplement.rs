@@ -143,7 +143,9 @@ pub fn supplement_from_value(
 ) -> Result<CatalogSupplement> {
     let reference = "<database>";
     let source = load::parse_snapshot(reference, value, false)?;
-    merge::merge(state, schema, reference.into(), source, Default::default())
+    let mut supplement = merge::merge(state, schema, reference.into(), source, Default::default())?;
+    supplement.live = true;
+    Ok(supplement)
 }
 #[cfg(test)]
 mod generated_drift_tests;

@@ -1,0 +1,18 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 },
+        "payload": { "dataType": "text", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  },
+  "views": {
+    "event_magnitudes": {
+      "definition": "SELECT abs(id) AS magnitude FROM public.events WHERE payload IS NOT NULL"
+    }
+  }
+}

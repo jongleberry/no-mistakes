@@ -103,3 +103,48 @@ fn live_catalog_matches_common_column_defaults_without_conflicts() {
     assert_eq!(report["rules"], serde_json::json!([]), "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
 }
+
+#[test]
+fn scoped_write_only_view_evidence_check_json_snapshot() {
+    use crate::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+    let root = rules_path("postgres-table-shape", "fixture", "write-only-view-evidence");
+    assert_saved_fixture(
+        "postgres_scoped_write_only_view_evidence",
+        &[("outside_rule_scope", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn live_catalog_restores_write_only_checks_for_an_unbound_view() {
+    let Some(database) = Database::create("write_only_view_evidence") else {
+        return;
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-table-shape/fixture/write-only-view-evidence");
+    database.load(&root.join("table.sql"));
+    database.load(&root.join("views.sql"));
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("live.yml"))
+        .args([
+            "--connection-env",
+            "TEST_CATALOG_CONNECTION",
+            "--format",
+            "json",
+            "--lock-timeout",
+            "0",
+        ])
+        .env("TEST_CATALOG_CONNECTION", database.url())
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|error| panic!("{error}: {}", String::from_utf8_lossy(&output.stderr)));
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["target"], "column:events.payload", "{report}");
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+}

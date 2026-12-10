@@ -3,7 +3,11 @@ use sqlparser::ast::{Expr, Query, Select, SetExpr, Statement, VisitorMut};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
-type EnumType = (String, String);
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(super) enum LiteralType {
+    Enum(String, String),
+    Text,
+}
 
 mod bindings;
 mod casts;
@@ -12,7 +16,7 @@ mod operands;
 mod using;
 
 use bindings::ScopedBindings;
-use casts::{enum_literal_cast, remove_cast};
+use casts::{literal_cast, remove_cast};
 use operands::comparison_evidence;
 
 pub(super) fn strip_contextual(
@@ -20,7 +24,7 @@ pub(super) fn strip_contextual(
     schema: &str,
     state: &SchemaState,
     cte_names: &BTreeSet<String>,
-) -> BTreeSet<EnumType> {
+) -> BTreeSet<LiteralType> {
     let bindings = ScopedBindings::collect(statements, schema, state, cte_names);
     let mut strip = StripCasts {
         schema,
@@ -44,9 +48,9 @@ struct StripCasts<'a> {
     bindings: ScopedBindings,
     next_select: usize,
     select_stack: Vec<usize>,
-    contexts: Vec<BTreeSet<EnumType>>,
+    contexts: Vec<BTreeSet<LiteralType>>,
     query_simple: Vec<bool>,
-    found: BTreeSet<EnumType>,
+    found: BTreeSet<LiteralType>,
 }
 
 impl VisitorMut for StripCasts<'_> {
@@ -80,7 +84,7 @@ impl VisitorMut for StripCasts<'_> {
 
     fn pre_visit_expr(&mut self, expr: &mut Expr) -> ControlFlow<()> {
         let outer = self.contexts.last().cloned().unwrap_or_default();
-        if let Some(target) = enum_literal_cast(expr, self.schema, self.state) {
+        if let Some(target) = literal_cast(expr, self.schema, self.state) {
             if outer.contains(&target) {
                 self.found.insert(target);
                 remove_cast(expr);

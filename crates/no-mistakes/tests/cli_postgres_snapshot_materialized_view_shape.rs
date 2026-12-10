@@ -102,6 +102,44 @@ fn postgres_materialized_view_migration_replay_check_json_snapshot() {
 }
 
 #[test]
+fn migration_diagnostics_escape_ci_delimiters_in_cli_output() {
+    let root = fixture("migration-diagnostic-output");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    for stream in [&stdout, &stderr] {
+        assert!(!stream.contains("::"), "{stream}");
+        assert!(!stream.contains("##["), "{stream}");
+    }
+    let report: Value = serde_json::from_str(&stdout).unwrap();
+    let message = report["incomplete"][0]["message"].as_str().unwrap();
+    assert!(message.contains("guard##[draft.sql"), "{report}");
+    let warnings = report["warnings"].as_array().unwrap();
+    assert!(
+        warnings.iter().any(|warning| warning == message),
+        "{report}"
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("review::marker")),
+        "{report}"
+    );
+    assert_eq!(
+        stderr.matches("conditional ALTER TABLE statement").count(),
+        2,
+        "{stderr}"
+    );
+}
+
+#[test]
 fn materialized_view_controls_cover_indexes_and_every_base_read() {
     let checked = report("fail", "advisory.yml");
     assert_eq!(checked["rules"], serde_json::json!([]), "{checked}");

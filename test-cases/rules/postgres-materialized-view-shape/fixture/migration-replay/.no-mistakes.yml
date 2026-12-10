@@ -1,7 +1,7 @@
 version: 2
 postgresCatalog:
   schema: public
-  sqlInclude: [migrations/01_views.sql]
+  sqlInclude: [migrations/01_views.sql, migrations/02_qualified_filter.sql]
 rules:
   - rule: postgres-materialized-view-shape
     scope: repository

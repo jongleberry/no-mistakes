@@ -2,6 +2,8 @@ use super::model::SchemaProvenance;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
+pub(crate) mod view_calls;
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct SchemaFunctionKey {
     pub schema: String,
@@ -132,15 +134,16 @@ impl SchemaView {
         if !self.dependencies_complete {
             return Some("unresolved relation or object reference".into());
         }
-        if let Some(call) = self
-            .function_call_candidates
-            .iter()
-            .find(|call| call.schema.is_none())
+        if let Some(call) =
+            view_calls::unbound_call(&self.function_call_candidates, &self.function_candidates)
         {
-            return Some(format!(
-                "unbound function call {}",
-                crate::idents::pg_quote_ident(&call.name)
-            ));
+            use crate::idents::pg_quote_ident;
+            let name = pg_quote_ident(&call.name);
+            let qualified = match &call.schema {
+                Some(schema) => format!("{}.{name}", pg_quote_ident(schema)),
+                None => name,
+            };
+            return Some(format!("unbound function call {qualified}"));
         }
         Some("view definition could not be bound or preserved during replay".into())
     }

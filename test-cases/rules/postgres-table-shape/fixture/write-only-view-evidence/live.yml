@@ -1,0 +1,10 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [table.sql, views.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      sqlInclude: [writes.sql]
+      reportWriteOnlyColumns: true

@@ -529,6 +529,13 @@ the application’s repository or project file inventory. Use
   fails to parse fails the check with "could not verify column reads in
   function" rather than reporting advisories the routine might contradict.
   Fix the routine definition, or turn the option off.
+  When migration replay cannot prove a view definition, the application
+  reports the missing evidence and skips its write-only checks. The view
+  could read selected columns even if its migration is outside the rule's
+  `include` or `exclude` scope. The finding keeps its diagnostic text under
+  a custom `message` and fails the check at error severity. Rewrite the view
+  so its definition can be replayed, or supply the matching live database
+  with `--connection-env`.
 
 Both checks count references and writes to a partition toward all of its
 logical partition ancestors. Wildcard reads also cover all of those ancestors.

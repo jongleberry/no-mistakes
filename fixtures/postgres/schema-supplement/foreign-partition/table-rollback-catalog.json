@@ -11,6 +11,106 @@
   "functions": {},
   "schema": "public",
   "tables": {
+    "attached_events": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "omittedPartitionLeaves": 0,
+      "physicalPartition": {
+        "defaultLeafOnly": false,
+        "defaultOnly": false,
+        "key": "RANGE (id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "attached_events_default": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "created_events": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {},
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultLeafOnly": false,
+        "defaultOnly": false,
+        "key": "RANGE (id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
     "detached_events": {
       "checkConstraints": {},
       "columns": {

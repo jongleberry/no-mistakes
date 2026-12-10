@@ -19,3 +19,20 @@ BEGIN
   END;
 END
 $migration$;
+
+CREATE TABLE created_events (id integer) PARTITION BY RANGE (id);
+CREATE TABLE attached_events (id integer) PARTITION BY RANGE (id);
+CREATE TABLE attached_events_default (id integer);
+
+DO $migration$
+BEGIN
+  CREATE TABLE created_events_child PARTITION OF created_events DEFAULT;
+  ALTER TABLE attached_events ATTACH PARTITION attached_events_default DEFAULT;
+  RAISE EXCEPTION 'rollback the partition additions';
+EXCEPTION
+  WHEN raise_exception THEN NULL;
+END
+$migration$;
+
+CREATE TABLE IF NOT EXISTS created_events_child PARTITION OF created_events
+  FOR VALUES FROM (MINVALUE) TO (100);

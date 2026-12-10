@@ -98,6 +98,7 @@ pub(super) fn extract(operation: &AlterTableOperation) -> Option<Mutation> {
         } => Mutation::AttachPartition {
             partition: qualified_name(partition)?,
             default: matches!(for_values, ForValues::Default),
+            conditional: false,
         },
         Op::DetachPartitionOf { partition, .. } => Mutation::DetachPartition {
             partition: qualified_name(partition)?,

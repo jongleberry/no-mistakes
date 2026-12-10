@@ -36,6 +36,7 @@ fn drop_columns_reports_all_dependent_categories_and_cascade_fk_flag() {
             name: "p1".into(),
         },
         default: false,
+        conditional: false,
     };
     assert!(attach.other_relation().is_some());
 }

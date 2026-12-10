@@ -93,7 +93,20 @@ fn push_payload(
 ) {
     let start = token_offset(body, query);
     assert!(start < end, "validated query starts before its chunk end");
-    push_schema_statement(body, start, end, ordinal, executed, (false, false), result);
+    let execution = if executed {
+        ExecutionState::Definite
+    } else {
+        ExecutionState::Conditional
+    };
+    push_schema_statement(
+        body,
+        start..end,
+        ordinal,
+        execution,
+        (false, false),
+        &[],
+        result,
+    );
     let payload = result.last_mut().expect("query payload was just added");
     payload.query_payload = true;
     // Slicing at the query must not move first-line calls to column one. Keep the

@@ -152,7 +152,8 @@ pub(in crate::migration) fn statement_start(
             continue;
         }
         if [
-            "CREATE", "ALTER", "DROP", "SET", "SELECT", "PERFORM", "RETURN",
+            "CREATE", "ALTER", "DROP", "SET", "SELECT", "PERFORM", "RETURN", "UPDATE", "INSERT",
+            "DELETE", "MERGE", "WITH",
         ]
         .iter()
         .any(|name| word(code[at], name))

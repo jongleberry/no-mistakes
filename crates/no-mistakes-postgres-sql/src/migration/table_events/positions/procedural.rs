@@ -34,7 +34,7 @@ impl Positions {
                     .collect();
                 let order = vec![ordinal, inner_ordinal];
                 let execution = scope.advance_state(&inner_code);
-                if project_foreign {
+                if project_foreign && matches!(token.token, Token::DollarQuotedString(_)) {
                     self.4
                         .record_body(&inner_code, &order, token, prefix_len, execution);
                 }

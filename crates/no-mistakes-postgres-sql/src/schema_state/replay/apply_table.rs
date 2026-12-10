@@ -39,11 +39,11 @@ pub(super) fn create_table(
             false,
         );
     }
-    if create.if_not_exists
+    if (create.if_not_exists || create.conditional)
         && (resolve::schema_name_taken(state, &schema, &create.table.name)
             || ctx.blocks_conditional_create(state, &schema, create, provenance))
     {
-        record_guaranteed_table_name(state, &key, create);
+        record_same_name_replacement(state, &key, create);
         return;
     }
     let partition_of = create
@@ -104,6 +104,17 @@ pub(super) fn create_table(
             apply_constraints::apply_to_key(state, &key, constraint, provenance);
         }
     }
+    if create.conditional {
+        let relation = state.relations.get_mut(&key).expect("new partition");
+        let reason = "conditional CREATE TABLE may leave the partition absent";
+        relation.mark_possible_removal(reason, provenance);
+        for category in SchemaCoverageCategory::ALL
+            .into_iter()
+            .filter(|category| *category != SchemaCoverageCategory::Partitions)
+        {
+            relation.mark_unknown(category, reason, provenance);
+        }
+    }
     if create.on_commit_drop {
         if tx.is_active() {
             tx.record_commit_drop(key, provenance.clone());
@@ -115,7 +126,7 @@ pub(super) fn create_table(
     }
 }
 
-fn record_guaranteed_table_name(
+fn record_same_name_replacement(
     state: &mut SchemaState,
     key: &(String, String),
     create: &SqlSchemaCreateTable,
@@ -143,8 +154,10 @@ fn record_guaranteed_table_name(
         .relations
         .get_mut(key)
         .expect("possibly removed relation");
-    // The name exists after CREATE IF NOT EXISTS, even when its definition varies by path.
-    relation.possibly_absent = false;
+    // A definite CREATE IF NOT EXISTS establishes the name on every path.
+    if !create.conditional {
+        relation.possibly_absent = false;
+    }
     if !relation.possible_replacements.contains(&replacement) {
         relation.possible_replacements.push(replacement);
         relation.refresh_replacement_parents();

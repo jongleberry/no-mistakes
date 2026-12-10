@@ -76,6 +76,22 @@ fn execute_wrapper(head: &str) -> bool {
     upper.starts_with("EXECUTE ") || upper.starts_with("BEGIN EXECUTE ")
 }
 
+pub(super) fn record_direct_server(
+    facts: &mut SqlSchemaFileFacts,
+    projected: Option<crate::schema_state::SqlSchemaEvent>,
+) {
+    let Some(event) = projected else {
+        return;
+    };
+    // The server command consumed the entire SQL chunk. Replace opaque recovery
+    // even if the procedural path proves the command will never execute.
+    facts.schema_events.clear();
+    for failure in &mut facts.unanalyzable_statements {
+        failure.schema_unanalyzable = false;
+    }
+    facts.schema_events.push(event);
+}
+
 pub(super) fn scope_nested(
     facts: &mut SqlSchemaFileFacts,
     source: &dynamic::DynamicSql,
@@ -91,7 +107,7 @@ pub(super) fn scope_nested(
     }
     if !source.executed {
         facts.table_events.clear();
-        if source.stored_routine {
+        if source.stored_routine || source.unreachable {
             facts.schema_events.clear();
         } else {
             conditional::record_uncertainty(&mut facts.schema_events);

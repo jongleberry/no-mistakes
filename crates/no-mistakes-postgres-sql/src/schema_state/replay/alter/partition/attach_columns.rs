@@ -1,4 +1,4 @@
-use super::{RelationKey, SchemaState};
+use super::{resolve, Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName};
 use std::collections::BTreeMap;
 
 pub(super) fn inherit(
@@ -29,6 +29,32 @@ pub(super) fn inherit(
         if let Some(&(inherits_not_null, identity)) = parent_columns.get(&column.name) {
             column.local_not_null &= !inherits_not_null;
             column.identity = identity.or(column.identity);
+        }
+    }
+}
+
+pub(super) fn mark_possible_attachment(
+    state: &mut SchemaState,
+    parent: RelationKey,
+    name: &SqlQualifiedName,
+    provenance: &SchemaProvenance,
+) {
+    let reason = "conditional ATTACH PARTITION may add a partition link";
+    let Some(child) = resolve::existing_mut(state, name) else {
+        state
+            .relations
+            .get_mut(&parent)
+            .expect("known parent")
+            .mark_unknown(Cat::Partitions, reason, provenance);
+        return;
+    };
+    if child.partition_of.is_none() {
+        child.partition_of = Some(parent);
+        child
+            .coverage
+            .mark_possible_partition_removal(reason, provenance);
+        for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
+            child.mark_unknown(category, reason, provenance);
         }
     }
 }

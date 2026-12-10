@@ -78,3 +78,19 @@ END
 $migration$;
 
 DROP FOREIGN DATA WRAPPER IF EXISTS alternate_wrapper CASCADE;
+
+CREATE SERVER escaped_direct_server FOREIGN DATA WRAPPER postgres_fdw;
+CREATE TABLE escaped_direct (id integer) PARTITION BY RANGE (id);
+CREATE TABLE escaped_direct_default PARTITION OF escaped_direct DEFAULT;
+CREATE FOREIGN TABLE escaped_direct_archive PARTITION OF escaped_direct
+  FOR VALUES FROM (MINVALUE) TO (100) SERVER escaped_direct_server;
+
+DO E'\x42EGIN\n  DROP SERVER escaped_direct_server CASCADE;\nEND';
+
+CREATE SERVER escaped_skip_server FOREIGN DATA WRAPPER postgres_fdw;
+CREATE TABLE escaped_skip (id integer) PARTITION BY RANGE (id);
+CREATE TABLE escaped_skip_default PARTITION OF escaped_skip DEFAULT;
+CREATE FOREIGN TABLE escaped_skip_archive PARTITION OF escaped_skip
+  FOR VALUES FROM (MINVALUE) TO (100) SERVER escaped_skip_server;
+
+DO E'BEGIN\n  RETURN;\n  DROP SERVER escaped_skip_server CASCADE;\nEND';

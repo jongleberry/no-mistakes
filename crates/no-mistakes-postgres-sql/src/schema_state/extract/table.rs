@@ -31,6 +31,7 @@ pub(super) fn extract_create_table(
             on_commit_drop: table.temporary
                 && matches!(table.on_commit, Some(sqlparser::ast::OnCommit::Drop)),
             if_not_exists: table.if_not_exists,
+            conditional: false,
             kind: if table.partition_by.is_some() {
                 SchemaRelationKind::PartitionedTable
             } else {
@@ -77,6 +78,7 @@ pub(super) fn extract_select_into(
         temporary: into.temporary,
         on_commit_drop: false,
         if_not_exists: false,
+        conditional: false,
         kind: SchemaRelationKind::Table,
         foreign_server: None,
         partition_key: None,

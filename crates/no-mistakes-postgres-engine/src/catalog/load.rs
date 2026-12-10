@@ -63,6 +63,17 @@ pub(super) fn parse_snapshot(
             )
         }
     })?;
+    for (table, definition) in &snapshot.tables {
+        if definition
+            .physical_partition
+            .as_ref()
+            .is_some_and(|partition| {
+                partition.default_only == Some(false) && partition.default_leaf_only == Some(true)
+            })
+        {
+            bail!("schemaCatalogPath {path} has contradictory partition flags for {table}: defaultLeafOnly requires defaultOnly; {HINT}");
+        }
+    }
     infer_legacy_default_leaf(&mut snapshot);
     Ok(snapshot)
 }

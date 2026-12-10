@@ -2,7 +2,6 @@ use super::{resolve, RelationKey};
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
-
 mod attach_columns;
 mod foreign_keys;
 mod index_attach;
@@ -52,9 +51,12 @@ pub(super) fn attach(
     state: &mut SchemaState,
     parent: RelationKey,
     name: &SqlQualifiedName,
-    default: bool,
+    (default, conditional): (bool, bool),
     provenance: &SchemaProvenance,
 ) {
+    if conditional {
+        return attach_columns::mark_possible_attachment(state, parent, name, provenance);
+    }
     let Some(child) = resolve::relation_key(state, name) else {
         state
             .relations
@@ -94,7 +96,6 @@ pub(super) fn attach(
         inherit_partition_facts(state, &parent, &descendant, provenance);
     }
 }
-
 fn inherit_partition_facts(
     state: &mut SchemaState,
     parent: &RelationKey,
@@ -122,7 +123,6 @@ fn inherit_partition_facts(
         }
     }
 }
-
 pub(super) fn detach(
     state: &mut SchemaState,
     parent: RelationKey,

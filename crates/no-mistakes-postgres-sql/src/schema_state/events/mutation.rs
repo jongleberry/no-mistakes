@@ -38,6 +38,7 @@ pub enum SqlSchemaTableMutation {
     AttachPartition {
         partition: SqlQualifiedName,
         default: bool,
+        conditional: bool,
     },
     DetachPartition {
         partition: SqlQualifiedName,

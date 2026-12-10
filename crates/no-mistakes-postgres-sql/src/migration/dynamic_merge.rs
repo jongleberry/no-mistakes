@@ -137,7 +137,7 @@ pub(super) fn append(
 fn append_one(
     sql: &str,
     facts: &mut SqlSchemaFileFacts,
-    source: dynamic::DynamicSql,
+    mut source: dynamic::DynamicSql,
     body: bool,
     owned_calls: Option<dynamic::CallRange>,
     parent: TriggerSource<'_>,
@@ -167,6 +167,7 @@ fn append_one(
             )
         });
     }
+    merge::record_direct_server(&mut nested, source.direct_server_event.take());
     scope_nested(&mut nested, &source, body);
     dynamic::remap_fact_lines(&mut nested, &source);
     let keep_search_path = !source.stored_routine && source.executed && !source.query_payload;

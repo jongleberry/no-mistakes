@@ -323,6 +323,8 @@ fn foreign_partition_replay_honors_direct_drops_decoded_bodies_loops_and_wrapper
         &[
             ("direct", None),
             ("escaped", None),
+            ("escaped_direct", Some(true)),
+            ("escaped_skip", Some(false)),
             ("looped", None),
             ("renamed", Some(true)),
             ("wrapper_case", None),
@@ -345,7 +347,7 @@ fn assert_foreign_partition_control(name: &str, expectations: &[(&str, Option<bo
             state
                 .relation("public", &format!("{table}_archive"))
                 .is_some(),
-            expected.is_none(),
+            expected != Some(true),
             "{table}"
         );
     }

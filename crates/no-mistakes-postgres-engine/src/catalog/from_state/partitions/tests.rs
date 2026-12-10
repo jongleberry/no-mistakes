@@ -10,10 +10,13 @@ fn caught_table_ddl_keeps_both_partition_memberships_possible() {
     let facts = extract_migration_facts(sql);
     let state = SchemaState::from_named_files(&[("do-table-rollback.sql", &facts)]);
     let partitions = PartitionFacts::from_state(&state);
-    for table in ["dropped_events", "detached_events"] {
-        let child = state
-            .relation("public", &format!("{table}_archive"))
-            .unwrap();
+    for (table, child) in [
+        ("dropped_events", "dropped_events_archive"),
+        ("detached_events", "detached_events_archive"),
+        ("created_events", "created_events_child"),
+        ("attached_events", "attached_events_default"),
+    ] {
+        let child = state.relation("public", child).unwrap();
         assert!(child.coverage.partitions.allows_only_removal(), "{table}");
         let parent = state.relation("public", table).unwrap();
         assert_eq!(partitions.default_only(parent), (None, None), "{table}");
@@ -358,6 +361,11 @@ fn complete_catalog_resolves_a_conditionally_detached_replacement_and_its_depend
         assert!(supplement.conflicts.is_empty(), "{:?}", supplement.conflicts);
         let projection = supplement.project(CatalogTreatment::Sql).unwrap();
         assert_eq!(projection.table("events_archive").is_some(), detached);
+        let shape = crate::catalog::supplement::migration_shape_projection(
+            &optional, Some("public"), Some(&supplement),
+        ).unwrap();
+        assert_eq!(shape.table("events_archive").is_some(), detached);
+
 
         let supplement = supplement_from_value(&required, Some("public"), observed).unwrap();
         if detached {

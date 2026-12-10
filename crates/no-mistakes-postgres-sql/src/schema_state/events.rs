@@ -179,6 +179,7 @@ pub struct SqlSchemaCreateTable {
     pub kind: SchemaRelationKind,
     pub foreign_server: Option<String>,
     pub partition_default: bool,
+    pub conditional: bool,
     pub partition_key: Option<Box<sqlparser::ast::Expr>>,
     pub partition_of: Option<SqlQualifiedName>,
     pub inherits: Vec<SqlQualifiedName>,

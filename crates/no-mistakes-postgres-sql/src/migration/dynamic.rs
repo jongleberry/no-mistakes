@@ -38,6 +38,8 @@ pub(super) struct DynamicSql {
     pub(super) source_order: Vec<usize>,
     pub(super) executed: bool,
     pub(super) rollbackable: bool,
+    pub(super) direct_server_event: Option<crate::schema_state::SqlSchemaEvent>,
+    pub(super) unreachable: bool,
     pub(super) stored_routine: bool,
     pub(super) trigger_function: bool,
     pub(super) procedural_control: bool,
@@ -63,6 +65,8 @@ impl DynamicSql {
             // A literal is certain until its assignment/execution scope narrows it.
             executed: true,
             rollbackable: false,
+            direct_server_event: None,
+            unreachable: false,
             stored_routine: false,
             trigger_function: false,
             procedural_control: false,

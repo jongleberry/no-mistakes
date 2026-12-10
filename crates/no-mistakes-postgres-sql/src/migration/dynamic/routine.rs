@@ -1,5 +1,6 @@
 use super::literal::{leading_string_expression, raw_string_token};
 use super::*;
+use execution::ExecutionState;
 mod query_payload;
 mod schema_statement;
 mod wrapper;
@@ -122,11 +123,20 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
         let end = location_offset(&body.sql, token.span.start.line, token.span.start.column)
             .map_or(body.sql.len(), |offset| offset + 1);
         let chunk = &tokens[start_token..at];
-        let executed = scope.advance(&significant(chunk)) && body.executed;
+        let execution = scope.advance_state(&significant(chunk));
+        let executed = execution == ExecutionState::Definite && body.executed;
         let declarations = procedural.declarations;
         let control = procedural.control_chunk(chunk);
         let syntax = (control, declarations);
-        push_schema_statement(body, start, end, ordinal, executed, syntax, &mut result);
+        push_schema_statement(
+            body,
+            start..end,
+            ordinal,
+            execution,
+            syntax,
+            chunk,
+            &mut result,
+        );
         if control {
             push_query_payload(body, chunk, end, ordinal, executed, &mut result);
         }
@@ -138,11 +148,11 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
     let control = procedural.control_chunk(&tokens[start_token..]);
     push_schema_statement(
         body,
-        start,
-        body.sql.len(),
+        start..body.sql.len(),
         ordinal,
-        scope.advance(&significant(&tokens[start_token..])) && body.executed,
+        scope.advance_state(&significant(&tokens[start_token..])),
         (control, declarations),
+        &tokens[start_token..],
         &mut result,
     );
     if control {

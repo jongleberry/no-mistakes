@@ -458,8 +458,8 @@ fn postgres_required_predicates_foreign_partition_check_json_snapshot() {
         ("catalog-rollback", &["events"][..]),
         ("replacement-replay", &["events"][..]),
         ("replacement-catalog", &["events"][..]),
-        ("table-rollback-replay", &["detached_events", "dropped_events"][..]),
-        ("table-rollback-catalog", &["detached_events", "dropped_events"][..]),
+        ("table-rollback-replay", &["attached_events", "created_events", "detached_events", "dropped_events"][..]),
+        ("table-rollback-catalog", &["attached_events", "created_events", "detached_events", "dropped_events"][..]),
     ] {
         let rules = reports[mode]["report"]["rules"].as_array().unwrap();
         let mut targets: Vec<_> = rules

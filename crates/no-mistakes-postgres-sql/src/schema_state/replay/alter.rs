@@ -90,8 +90,12 @@ pub(super) fn apply(
             }
         }
         Mutation::RenameConstraint { old, new } => constraints::rename(state, key, old, new, only),
-        Mutation::AttachPartition { partition, default } => {
-            partition::attach(state, key, partition, *default, provenance);
+        Mutation::AttachPartition {
+            partition,
+            default,
+            conditional,
+        } => {
+            partition::attach(state, key, partition, (*default, *conditional), provenance);
         }
         Mutation::DetachPartition {
             partition,

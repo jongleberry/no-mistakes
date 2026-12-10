@@ -1,7 +1,7 @@
 use crate::migration::table_events::Positions;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEvent,
-    SqlSchemaEventKind as Kind,
+    SqlSchemaEventKind as Kind, SqlSchemaTableMutation as Mutation,
 };
 use crate::types::SqlCreationNamespace;
 
@@ -48,9 +48,11 @@ pub(in crate::migration) fn record_possible_partition_rollback(event: &mut SqlSc
         }
         Kind::AlterTable {
             mutation:
-                crate::schema_state::SqlSchemaTableMutation::DetachPartition { conditional, .. },
+                Mutation::DetachPartition { conditional, .. }
+                | Mutation::AttachPartition { conditional, .. },
             ..
         } => *conditional = true,
+        Kind::CreateTable(create) if create.partition_of.is_some() => create.conditional = true,
         _ => {}
     }
 }
@@ -80,9 +82,11 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             }
             Kind::AlterTable {
                 mutation:
-                    crate::schema_state::SqlSchemaTableMutation::DetachPartition { conditional, .. },
+                    Mutation::DetachPartition { conditional, .. }
+                    | Mutation::AttachPartition { conditional, .. },
                 ..
             } => *conditional = true,
+            Kind::CreateTable(create) if create.partition_of.is_some() => create.conditional = true,
             Kind::AlterTable {
                 table,
                 if_exists,

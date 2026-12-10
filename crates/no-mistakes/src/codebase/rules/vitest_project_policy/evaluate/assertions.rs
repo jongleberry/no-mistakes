@@ -41,22 +41,6 @@ pub(super) fn check(
     }
 }
 
-fn record_unresolved(
-    root: &Path,
-    value: &Value,
-    property: &str,
-    name: &str,
-    output: &mut Diagnostics,
-) {
-    let failure = incomplete(root, value, property, name);
-    output
-        .analysis_gaps
-        .entry(failure.clone())
-        .or_default()
-        .insert(value.file.clone());
-    output.incomplete.push(failure);
-}
-
 fn literals_equal(actual: &serde_json::Value, expected: &serde_json::Value) -> bool {
     match (actual.as_number(), expected.as_number()) {
         (Some(actual), Some(expected)) => actual.as_f64() == expected.as_f64(),

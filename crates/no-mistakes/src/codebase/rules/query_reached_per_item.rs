@@ -114,7 +114,12 @@ pub(crate) fn check_with_graph_and_session(
             roots.retain(|node| excluded.binary_search(node).is_err());
             prerequisites::require_reachable(
                 graph,
-                candidates.iter().map(|(s, _)| *s).chain(arg_candidates.iter().map(|c| c.site)),
+                candidates
+                    .iter()
+                    .map(|(site, _)| (*site, &[][..]))
+                    .chain(arg_candidates.iter().map(|candidate| {
+                        (candidate.site, candidate.arg_nodes.as_slice())
+                    })),
                 &excluded,
                 session,
             )?;

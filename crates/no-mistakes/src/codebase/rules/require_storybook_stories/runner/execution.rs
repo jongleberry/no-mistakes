@@ -144,20 +144,22 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
         Some((&scope, &selected_sources, &catalog_sources)),
     ));
     for component in components {
-        if covered.contains(&component.key) || test_covered.contains(&component.key) {
-            continue;
-        }
-        if !component.explicit
-            && boundary_files.contains(&component.file)
-            && !direct.contains(&component.key)
+        if covered.contains(&component.key)
+            || test_covered.contains(&component.key)
+            || (!component.explicit
+                && boundary_files.contains(&component.file)
+                && !direct.contains(&component.key))
+            || opts.allow_components.contains_key(&component.key)
+            || allow_files.is_match(&component.project_file)
         {
             continue;
         }
-        if opts.allow_components.contains_key(&component.key)
-            || allow_files.is_match(&component.project_file)
-            || (!defer_suppression
-                && (file_disabled(shared, &component.file)
-                    || component_disabled(shared, &component.file, component.line)))
+        if let Some(session) = session.filter(|_| incomplete) {
+            session.record_check_file_analysis_gap(RULE_ID, &component.file);
+        }
+        if !defer_suppression
+            && (file_disabled(shared, &component.file)
+                || component_disabled(shared, &component.file, component.line))
         {
             continue;
         }

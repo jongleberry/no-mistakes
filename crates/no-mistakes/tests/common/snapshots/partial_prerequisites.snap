@@ -179,6 +179,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partial-query-callers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "query-reached-per-item",
+          "file": "broken.ts",
+          "message": "parsing broken.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 22, end: 23 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "healthy.ts",
+          "line": 1,
+          "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file query-reached-per-item: stale exception",
+          "target": "query-reached-per-item"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "partial-source": {
     "exitCode": 1,
     "report": {
@@ -301,6 +329,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "partial-vitest-assertions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "partial-vitest-exclude": {
     "exitCode": 0,
     "report": {
       "advisories": [],
@@ -435,6 +475,71 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "storybook-directive-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "require-storybook-stories",
+          "file": "web/stories/Broken.stories.tsx",
+          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/components/Missing.tsx",
+          "line": 1,
+          "message": "React component `Missing` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Missing = () => <div />;",
+          "target": "components/Missing.tsx#Missing"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "storybook-directive-partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "web/stories/Broken.stories.tsx",
+          "line": 1,
+          "message": "Selected Storybook story could not be analyzed (parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "// Keep this malformed: its hidden imports make this application incomplete.",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "require-storybook-stories",
+          "file": "web/stories/Broken.stories.tsx",
+          "message": "parsing web/stories/Broken.stories.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\", labels: [LabeledSpan { label: None, span: Span { start: 114, end: 114 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/components/Missing.tsx",
+          "line": 1,
+          "message": "React component `Missing` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Missing = () => <div />;",
+          "target": "components/Missing.tsx#Missing"
+        }
+      ],
       "warnings": []
     }
   },

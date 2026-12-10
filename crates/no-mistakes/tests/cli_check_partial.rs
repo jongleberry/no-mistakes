@@ -186,11 +186,13 @@ fn failed_sql_helper_retains_independent_findings() {
 fn check_json_snapshot_partial_prerequisites() {
     let mut cases = [
         "partial-source",
+        "partial-query-callers",
         "partial-entrypoint",
         "partial-playwright",
         "partial-playwright-parse",
         "partial-playwright-selector",
         "partial-vitest-assertions",
+        "partial-vitest-exclude",
         "partial-vitest-parity",
         "partial-vitest-projects",
         "partial-vitest-partner",
@@ -199,6 +201,7 @@ fn check_json_snapshot_partial_prerequisites() {
         "partial-value-flow",
         "coverage-owner-partial",
         "sql-helper-prerequisite",
+        "storybook-directive-partial",
     ]
     .map(|name| {
         let root = fixture(name);
@@ -222,6 +225,12 @@ fn check_json_snapshot_partial_prerequisites() {
         "mixed-playwright-selection",
         root.clone(),
         root.join(".no-mistakes.yml"),
+    ));
+    let root = fixture("storybook-directive-partial");
+    cases.push((
+        "storybook-directive-ignore",
+        root.clone(),
+        root.join("ignore.yml"),
     ));
     let root = fixture("storybook-partial");
     for (label, config) in [

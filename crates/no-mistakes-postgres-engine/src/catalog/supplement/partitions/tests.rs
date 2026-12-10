@@ -153,6 +153,22 @@ fn legacy_default_only_for_a_hidden_branch_does_not_report_drift() {
 }
 
 #[test]
+fn foreign_partition_withholds_the_parents_partition_facts() {
+    let root = fixture_root();
+    let name = "foreign-partition.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    let parent = catalog.table("events").unwrap();
+    assert_eq!(
+        parent.relation_kind,
+        crate::catalog::RelationKind::PartitionedTable
+    );
+    assert!(parent.partition_key.is_none());
+    assert!(parent.columns.iter().any(|column| column.name == "id"));
+}
+
+#[test]
 fn unproven_default_only_accepts_catalog_value_without_conflict() {
     let root = fixture_root();
     let name = "default-only-unproven.sql";

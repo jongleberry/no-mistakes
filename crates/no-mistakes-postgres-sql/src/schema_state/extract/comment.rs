@@ -72,6 +72,11 @@ pub(super) fn record_unmodeled_ddl(
             SchemaCoverageCategory::Triggers,
             "DROP TRIGGER is not statically modeled",
         ),
+        Statement::CreateForeignTable(table) if table.partition_of.is_some() => (
+            table.partition_of.as_ref().and_then(qualified_name),
+            SchemaCoverageCategory::Partitions,
+            "CREATE FOREIGN TABLE PARTITION OF is not statically modeled",
+        ),
         Statement::AlterType(AlterType {
             operation: AlterTypeOperation::Rename(_),
             ..

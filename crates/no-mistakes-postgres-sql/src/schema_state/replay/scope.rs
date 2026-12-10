@@ -74,7 +74,7 @@ pub(super) fn opaque_alter(
                 state, None, reason, provenance,
             );
         }
-        for target in targets {
+        for target in super::dependencies::possible_partition_descendants(state, targets) {
             super::dependencies::invalidate_referencing_constraints(
                 state,
                 Some(target),

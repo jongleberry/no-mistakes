@@ -118,6 +118,10 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                     categories: mutation.affected_categories(),
                     reason: "conditional ALTER TABLE statement may execute".to_string(),
                     partition: mutation.other_relation().cloned(),
+                    attaches_partition: matches!(
+                        mutation,
+                        crate::schema_state::SqlSchemaTableMutation::AttachPartition { .. }
+                    ),
                     invalidate_incoming_foreign_keys: mutation.may_change_incoming_foreign_keys(),
                     rename_target: match mutation {
                         crate::schema_state::SqlSchemaTableMutation::RenameTable { new } => {

@@ -104,6 +104,7 @@ pub(super) fn extract_alter_table(
                 categories,
                 reason,
                 partition: None,
+                attaches_partition: false,
                 invalidate_incoming_foreign_keys: false,
                 rename_target: None,
             };

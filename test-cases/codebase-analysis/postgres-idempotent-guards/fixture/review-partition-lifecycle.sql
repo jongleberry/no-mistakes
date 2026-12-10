@@ -56,3 +56,13 @@ DO $$ BEGIN
     ALTER TABLE IF EXISTS public.conditional_item RENAME COLUMN old_id TO new_id;
   END IF;
 END $$;
+
+CREATE TABLE public.cascade_leaf (id integer PRIMARY KEY);
+CREATE TABLE public.cascade_reader (leaf_id integer REFERENCES public.cascade_leaf (id));
+DO $$ BEGIN
+  IF current_setting('application_name') = 'partition_cascade' THEN
+    CREATE TABLE public.cascade_parent (id integer PRIMARY KEY) PARTITION BY RANGE (id);
+    EXECUTE 'ALTER TABLE public.cascade_parent ATTACH PARTITION public.cascade_leaf DEFAULT';
+    EXECUTE 'ALTER TABLE IF EXISTS public.cascade_parent DROP CONSTRAINT cascade_parent_pkey CASCADE';
+  END IF;
+END $$;

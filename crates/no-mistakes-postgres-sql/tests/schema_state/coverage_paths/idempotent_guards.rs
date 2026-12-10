@@ -428,3 +428,33 @@ fn postgres_replay_scopes_incoming_foreign_keys_for_possible_alter_targets() {
         .iter()
         .all(|gap| gap.target.is_some()));
 }
+
+#[test]
+fn postgres_replay_keeps_the_fallback_for_unresolved_alter_dependencies() {
+    use no_mistakes_postgres_sql::SchemaCoverageCategory;
+    let state = replay_review_fixture("review-conditional-alter-fallback.sql");
+    assert!(state.opaque_statements.iter().any(|gap| {
+        gap.target.is_none()
+            && gap
+                .categories
+                .contains(&SchemaCoverageCategory::Constraints)
+    }));
+    assert!(!state
+        .relation("public", "readers")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+}
+
+#[test]
+fn postgres_replay_withholds_foreign_keys_that_reference_feasible_cascade_partitions() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let reader = state.relation("public", "cascade_reader").unwrap();
+    assert!(!reader.coverage.constraints.is_proven());
+    assert!(state
+        .relation("public", "unrelated_reader")
+        .unwrap()
+        .coverage
+        .all_proven());
+}

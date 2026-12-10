@@ -59,6 +59,7 @@ pub enum SqlSchemaEventKind {
         categories: Vec<SchemaCoverageCategory>,
         reason: String,
         partition: Option<SqlQualifiedName>,
+        attaches_partition: bool,
         invalidate_incoming_foreign_keys: bool,
         rename_target: Option<String>,
     },

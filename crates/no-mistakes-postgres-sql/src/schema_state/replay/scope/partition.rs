@@ -8,7 +8,9 @@ pub(in crate::schema_state::replay) fn mark_opaque_partition(
 ) {
     use crate::schema_state::SchemaCoverageCategory as Cat;
     let Kind::OpaqueAlter {
+        table,
         partition: Some(partition),
+        attaches_partition,
         reason,
         ..
     } = kind
@@ -21,6 +23,16 @@ pub(in crate::schema_state::replay) fn mark_opaque_partition(
             super::super::resolve::creation_schema(state, partition.schema.as_deref()),
             partition.name.clone(),
         ));
+    }
+    if *attaches_partition {
+        let parents = super::super::possible_tables::bindings(state, table);
+        for child in &bindings {
+            state
+                .possible_tables
+                .entry(child.clone())
+                .or_default()
+                .extend(parents.iter().cloned());
+        }
     }
     for (schema, name) in bindings {
         super::coverage::mark_partition_change(

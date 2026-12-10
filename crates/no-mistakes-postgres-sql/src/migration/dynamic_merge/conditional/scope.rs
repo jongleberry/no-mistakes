@@ -110,6 +110,7 @@ pub(super) fn conditional_table_change(
         categories,
         reason: "conditional ALTER TABLE statement may execute".to_string(),
         partition: None,
+        attaches_partition: false,
         invalidate_incoming_foreign_keys: false,
         rename_target: None,
     }

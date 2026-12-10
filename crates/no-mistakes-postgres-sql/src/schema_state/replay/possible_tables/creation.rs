@@ -20,6 +20,7 @@ pub(in crate::schema_state::replay) fn record_create(
     };
     let parents: BTreeSet<_> = inherits
         .iter()
+        .chain(partition_of)
         .flat_map(|parent| bindings(state, parent))
         .collect();
     state

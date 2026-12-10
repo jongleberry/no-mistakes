@@ -470,8 +470,9 @@ fn write_only_baseline_escapes_rendered_text_and_preserves_matching() {
     assert_eq!(pending["fingerprint"], "28cfb2b75acb6e2687c771b1bc6404e7");
 
     fs::remove_file(root.path().join("write-only-baseline.json")).unwrap();
-    let (status, initialized) = check(
+    let initialized = invoke(
         root.path(),
+        "md",
         &[
             "--config",
             "baseline.yml",
@@ -480,7 +481,12 @@ fn write_only_baseline_escapes_rendered_text_and_preserves_matching() {
             "--write-baseline",
         ],
     );
-    assert_eq!(status, 0, "{initialized}");
+    assert_eq!(initialized.status.code(), Some(0), "{initialized:?}");
+    assert!(
+        String::from_utf8_lossy(&initialized.stdout)
+            .contains("Updated check baseline write-only-baseline.json"),
+        "{initialized:?}"
+    );
     let (status, report) = check(root.path(), &args);
     assert_eq!(status, 0, "{report}");
     assert_eq!(report["baselineRatchet"]["new"], json!([]));

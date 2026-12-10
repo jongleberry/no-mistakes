@@ -162,7 +162,11 @@ fn postgres_conditional_inheritance_tracks_candidate_parents_until_they_are_drop
             [vec![String::from("id")]]
         );
     }
-    for table in ["public.replacement", "public.independent"] {
+    for table in [
+        "public.replacement",
+        "public.independent",
+        "public.sequence_parent",
+    ] {
         assert_eq!(
             catalog.unique_keys_for_scan(table, false),
             [vec![String::from("id")]]

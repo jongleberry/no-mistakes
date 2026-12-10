@@ -136,3 +136,18 @@ DO $$ BEGIN
     CREATE UNIQUE INDEX IF NOT EXISTS recreation_index ON public.qualified_recreation_target (id);
   END IF;
 END $$;
+
+CREATE TABLE public.proven_index_owner (id integer);
+CREATE TABLE public.proven_index_target (id integer);
+DO $$ BEGIN
+  IF current_setting('migration.add_optional_index', true) = 'on' THEN
+    CREATE INDEX optional_lookup ON public.proven_index_owner (id);
+  END IF;
+END $$;
+CREATE INDEX definite_lookup ON public.proven_index_owner (id);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_indexes
+    WHERE indexname = 'definite_lookup' AND tablename = 'proven_index_target' AND schemaname = 'public') THEN
+    CREATE INDEX IF NOT EXISTS definite_lookup ON public.proven_index_target (id);
+  END IF;
+END $$;

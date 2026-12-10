@@ -1,6 +1,8 @@
 use super::{apply_constraints, resolve, scope};
 use crate::schema_state::SqlSchemaEventKind as Kind;
-use crate::schema_state::{CatalogGuardBinding, SchemaProvenance, SchemaState};
+use crate::schema_state::{
+    CatalogGuardBinding, SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState,
+};
 
 pub(super) fn skip_event(
     state: &mut SchemaState,
@@ -47,10 +49,22 @@ pub(super) fn proven_occupied_name(state: &SchemaState, schema: &str, name: &str
     }) {
         return true;
     }
+    if schema != "pg_temp"
+        && state.sequences.get(&key).is_some_and(|sequence| {
+            sequence.owned_by.as_ref().is_none_or(|(owner, table, _)| {
+                state
+                    .relation(owner, table)
+                    .is_some_and(|relation| relation.coverage.columns.is_proven())
+            }) && !state
+                .opaque_statements
+                .iter()
+                .any(|gap| gap.target.is_none() && gap.categories.contains(&Cat::Columns))
+        })
+    {
+        return true;
+    }
     state.relations.iter().any(|((owner, _), relation)| {
-        owner == schema
-            && relation.coverage.indexes.is_proven()
-            && relation.indexes.get(name).is_some_and(|index| index.proven)
+        owner == schema && relation.indexes.get(name).is_some_and(|index| index.proven)
     })
 }
 

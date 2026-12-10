@@ -101,7 +101,7 @@ pub(super) fn invalidate_temporary(
         ctx.uncertain_temp_names.insert(key.1.clone());
         if let Some(rel) = state.relations.get_mut(&key) {
             for category in Cat::ALL {
-                rel.coverage.mark_unknown(category, reason, provenance);
+                rel.mark_unknown(category, reason, provenance);
             }
             if let Some(view) = rel.view.as_mut() {
                 view.possibly_removed = true;

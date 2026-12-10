@@ -212,3 +212,27 @@ fn postgres_guards_keep_possible_edges_when_conditional_drops_free_names() {
         assert!(relation.indexes.is_empty(), "{table}");
     }
 }
+
+#[test]
+fn postgres_guards_use_later_index_proof_even_with_an_incomplete_inventory() {
+    let state = replay_review_fixture("review-guards.sql");
+    let owner = state.relation("public", "proven_index_owner").unwrap();
+    assert!(!owner.coverage.indexes.is_proven());
+    assert!(owner.indexes["definite_lookup"].proven);
+    let target = state.relation("public", "proven_index_target").unwrap();
+    assert!(target.coverage.indexes.is_proven());
+    assert!(target.indexes.is_empty());
+}
+
+#[test]
+fn postgres_guards_keep_inheritance_possible_when_a_sequence_can_be_removed() {
+    let state = replay_review_fixture("review-sequence-occupancy.sql");
+    let parents: std::collections::BTreeSet<_> = state
+        .possible_inheritance_parents()
+        .map(|(schema, table)| (schema.as_str(), table.as_str()))
+        .collect();
+    assert_eq!(
+        parents,
+        [("public", "drop_parent"), ("public", "owner_parent")].into()
+    );
+}

@@ -36,3 +36,12 @@ ALTER TABLE public.rename_source RENAME TO rename_destination;
 DROP TABLE public.drop_source;
 CREATE TABLE IF NOT EXISTS public.rename_source (replacement integer);
 CREATE TABLE IF NOT EXISTS public.drop_source (replacement integer);
+
+CREATE TABLE public.sequence_parent (id integer PRIMARY KEY);
+CREATE SEQUENCE public.sequence_child;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_class
+    WHERE relname = 'sequence_child' AND relnamespace = 'public'::regnamespace) THEN
+    CREATE TABLE public.sequence_child () INHERITS (public.sequence_parent);
+  END IF;
+END $$;

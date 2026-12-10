@@ -224,6 +224,75 @@ fn postgres_idempotent_guard_uncertainty_respects_schema_qualified_targets() {
     assert!(catalog.bounded_relation("public.books").is_none());
 }
 
+#[test]
+fn postgres_idempotent_guard_keeps_unsupported_predicates_conditional() {
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql = std::fs::read_to_string(idempotent_guard_fixture().join("unsupported-lookups.sql"))
+        .unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    let books = state.relation("public", "books").unwrap();
+    assert!(books.check_constraints.is_empty());
+    assert!(!books.coverage.columns.is_proven());
+    assert!(!books.coverage.constraints.is_proven());
+    assert_eq!(state.opaque_statements.len(), 14);
+    assert!(state.opaque_statements.iter().all(|statement| {
+        statement
+            .target
+            .as_ref()
+            .is_some_and(|(schema, table)| schema == "public" && table == "books")
+    }));
+    assert!(state
+        .relation("public", "readers")
+        .unwrap()
+        .coverage
+        .all_proven());
+}
+
+#[test]
+fn postgres_idempotent_guard_withholds_unproven_unique_keys() {
+    use no_mistakes_postgres_engine::catalog::supplement::static_query_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql =
+        std::fs::read_to_string(idempotent_guard_fixture().join("guard-bindings.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    for (schema, table) in [
+        ("public", "ledger"),
+        ("annex", "pages"),
+        ("public", "labels"),
+    ] {
+        let relation = state.relation(schema, table).unwrap();
+        assert!(relation.unique_constraints.is_empty(), "{schema}.{table}");
+        assert!(
+            !relation.coverage.constraints.is_proven(),
+            "{schema}.{table}"
+        );
+    }
+
+    let volumes = state.relation("public", "volumes").unwrap();
+    assert!(!volumes.coverage.partitions.is_proven());
+    let scroll_items = state.relation("annex", "scroll_items").unwrap();
+    assert!(!scroll_items.coverage.constraints.is_proven());
+    let notes = state.relation("public", "notes").unwrap();
+    assert!(notes.columns.iter().any(|column| column.name == "title"));
+
+    let catalog = static_query_projection(
+        &state,
+        None,
+        [("public".into(), "archived_notes".into())].into(),
+    )
+    .unwrap();
+    assert!(catalog
+        .unique_keys_for_scan("public.notes", false)
+        .is_empty());
+    assert_eq!(
+        catalog.unique_keys_for_scan("public.notes", true),
+        [vec![String::from("id")]]
+    );
+    assert_eq!(catalog.has_descendants("public.notes"), None);
+}
+
 fn idempotent_guard_fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture")

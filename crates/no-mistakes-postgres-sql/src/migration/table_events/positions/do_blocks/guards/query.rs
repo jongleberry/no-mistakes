@@ -3,7 +3,7 @@ use sqlparser::ast::{
     BinaryOperator, Expr, GroupByExpr, Query, SelectItem, SetExpr, TableFactor, Value,
 };
 
-type Comparison<'a> = (String, &'a Expr);
+pub(super) type Comparison<'a> = (String, &'a Expr);
 
 pub(super) fn lookup(subquery: &Query) -> Option<(Vec<String>, Vec<Comparison<'_>>)> {
     let SetExpr::Select(select) = subquery.body.as_ref() else {
@@ -15,7 +15,7 @@ pub(super) fn lookup(subquery: &Query) -> Option<(Vec<String>, Vec<Comparison<'_
         || select.having.is_some()
         || select.into.is_some()
         || !matches!(&select.group_by, GroupByExpr::Expressions(keys, modifiers) if keys.is_empty() && modifiers.is_empty())
-        || !matches!(&select.projection[..], [SelectItem::UnnamedExpr(Expr::Value(value))] if matches!(value.value, Value::Number(_, _)))
+        || !returns_catalog_rows(&select.projection)
     {
         return None;
     }
@@ -42,6 +42,14 @@ pub(super) fn lookup(subquery: &Query) -> Option<(Vec<String>, Vec<Comparison<'_
         .collect::<Option<_>>()?;
     let pairs = predicates(select.selection.as_ref()?)?;
     Some((parts, pairs))
+}
+
+fn returns_catalog_rows(projection: &[SelectItem]) -> bool {
+    match projection {
+        [SelectItem::UnnamedExpr(Expr::Value(value))] => matches!(value.value, Value::Number(_, _)),
+        [SelectItem::Wildcard(options)] => options == &Default::default(),
+        _ => false,
+    }
 }
 
 fn predicates(expr: &Expr) -> Option<Vec<(String, &Expr)>> {

@@ -4,6 +4,7 @@ use crate::schema_state::{
 };
 use crate::types::SqlUnanalyzableStatement;
 pub(in crate::schema_state::replay) use uncertain_temp::invalidate_uncertain_temp_shadow;
+pub(super) use uncertain_temp::unqualified_target_name;
 
 pub(super) enum Step<'a> {
     Event(&'a SqlSchemaEvent),

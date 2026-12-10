@@ -267,8 +267,9 @@ index validity and readiness. Without observed state, canonical index
 ordering checks warn and skip while SQL-only lock checks continue.
 
 Replay recognizes a dollar-quoted `DO` block with a static
-`IF NOT EXISTS (SELECT 1 ...)` predicate and a single matching creation in
-the branch. For `pg_constraint`, match `conname` and use
+`IF NOT EXISTS` catalog lookup and a single matching creation in the
+branch. The lookup can use `SELECT 1` or `SELECT *`. For `pg_constraint`,
+match `conname` and use
 `conrelid = 'schema.table'::regclass` to scope the lookup to the relation in
 `ALTER TABLE`. Replay also supports schema-qualified
 table or column creation checked through `pg_class` with `relnamespace`,

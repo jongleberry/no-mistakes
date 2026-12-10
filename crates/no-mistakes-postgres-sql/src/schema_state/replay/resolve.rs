@@ -156,7 +156,8 @@ pub(super) fn relation_key(
     effective_search_path(state)
         .into_iter()
         .map(|schema| (schema, name.name.clone()))
-        .find(|key| state.relations.contains_key(key))
+        .find(|key| state.relations.contains_key(key) || state.possible_tables.contains_key(key))
+        .filter(|key| state.relations.contains_key(key))
 }
 
 pub(in crate::schema_state::replay) fn regclass_relation_key(
@@ -166,9 +167,12 @@ pub(in crate::schema_state::replay) fn regclass_relation_key(
     if name.schema.is_some() {
         return relation_key(state, name);
     }
-    let schema = effective_search_path(state)
-        .into_iter()
-        .find(|schema| schema_name_taken(state, schema, &name.name))?;
+    let schema = effective_search_path(state).into_iter().find(|schema| {
+        schema_name_taken(state, schema, &name.name)
+            || state
+                .possible_tables
+                .contains_key(&(schema.clone(), name.name.clone()))
+    })?;
     let key = (schema, name.name.clone());
     state.relations.contains_key(&key).then_some(key)
 }

@@ -33,19 +33,17 @@ pub(super) fn create_table(
     };
     let key = (schema.clone(), create.table.name.clone());
     if !create.temporary {
-        invalidate_opaque_presence(
-            state,
-            &crate::schema_state::OpaqueTablePresence::CreatedTable(create.table.clone()),
-            false,
-        );
+        drop::invalidate_created_table(state, &create.table, false);
     }
     if (create.if_not_exists || create.conditional)
         && (resolve::schema_name_taken(state, &schema, &create.table.name)
+            || state.possible_tables.contains_key(&key)
             || ctx.blocks_conditional_create(state, &schema, create, provenance))
     {
         record_same_name_replacement(state, &key, create);
         return;
     }
+    state.possible_tables.remove(&key);
     let partition_of = create
         .partition_of
         .as_ref()

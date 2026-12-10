@@ -65,68 +65,63 @@ impl CatalogGuard {
             return None;
         }
         let (parts, pairs) = query::lookup(&subquery)?;
-        let value = |column| string(pairs.iter().find(|(key, _)| key == column)?.1);
-        match parts.as_slice() {
-            [catalog] | [_, catalog]
-                if catalog == "pg_constraint" && (parts.len() == 1 || parts[0] == "pg_catalog") =>
-            {
-                let name = value("conname")?;
-                let relation = match pairs.len() {
-                    1 => None,
-                    2 => {
-                        let (_, expr) = pairs.iter().find(|(key, _)| key == "conrelid")?;
-                        let Reference::Name(relation) = regclass::reference(expr)? else {
-                            return None;
-                        };
-                        Some(relation)
-                    }
-                    _ => return None,
+        Self::from_lookup(&parts, &pairs)
+    }
+
+    fn from_lookup(parts: &[String], pairs: &[query::Comparison<'_>]) -> Option<Self> {
+        let (schema, catalog) = match parts {
+            [catalog] => ("pg_catalog", catalog.as_str()),
+            [schema, catalog] => (schema.as_str(), catalog.as_str()),
+            _ => return None,
+        };
+        let field = |column| {
+            pairs
+                .iter()
+                .find(|(key, _)| key == column)
+                .map(|(_, expr)| *expr)
+        };
+        let value = |column| string(field(column)?);
+        match (schema, catalog, pairs.len()) {
+            ("pg_catalog", "pg_constraint", 1) => Some(Self::Constraint {
+                name: value("conname")?,
+                relation: None,
+            }),
+            ("pg_catalog", "pg_constraint", 2) => {
+                let Reference::Name(relation) = regclass::reference(field("conrelid")?)? else {
+                    return None;
                 };
-                Some(Self::Constraint { name, relation })
-            }
-            [catalog] | [_, catalog]
-                if catalog == "pg_indexes"
-                    && (parts.len() == 1 || parts[0] == "pg_catalog")
-                    && pairs.len() == 3 =>
-            {
-                Some(Self::Index {
-                    schema: value("schemaname")?,
-                    table: value("tablename")?,
-                    name: value("indexname")?,
+                Some(Self::Constraint {
+                    name: value("conname")?,
+                    relation: Some(relation),
                 })
             }
-            [catalog] | [_, catalog]
-                if catalog == "pg_class"
-                    && (parts.len() == 1 || parts[0] == "pg_catalog")
-                    && pairs.len() == 2 =>
-            {
-                let (_, namespace) = pairs.iter().find(|(key, _)| key == "relnamespace")?;
-                let schema = crate::schema_state::oid_literals::literal(namespace, "regnamespace")?
-                    .clone()
-                    .into_string()?;
+            ("pg_catalog", "pg_indexes", 3) => Some(Self::Index {
+                schema: value("schemaname")?,
+                table: value("tablename")?,
+                name: value("indexname")?,
+            }),
+            ("pg_catalog", "pg_class", 2) => {
+                let schema = crate::schema_state::oid_literals::literal(
+                    field("relnamespace")?,
+                    "regnamespace",
+                )?
+                .clone()
+                .into_string()?;
                 let [schema] = crate::decoded_parts(&schema).try_into().ok()?;
                 Some(Self::Table {
                     schema,
                     name: value("relname")?,
                 })
             }
-            [schema, view]
-                if schema == "information_schema" && view == "tables" && pairs.len() == 2 =>
-            {
-                Some(Self::Table {
-                    schema: value("table_schema")?,
-                    name: value("table_name")?,
-                })
-            }
-            [schema, view]
-                if schema == "information_schema" && view == "columns" && pairs.len() == 3 =>
-            {
-                Some(Self::Column {
-                    schema: value("table_schema")?,
-                    table: value("table_name")?,
-                    name: value("column_name")?,
-                })
-            }
+            ("information_schema", "tables", 2) => Some(Self::Table {
+                schema: value("table_schema")?,
+                name: value("table_name")?,
+            }),
+            ("information_schema", "columns", 3) => Some(Self::Column {
+                schema: value("table_schema")?,
+                table: value("table_name")?,
+                name: value("column_name")?,
+            }),
             _ => None,
         }
     }

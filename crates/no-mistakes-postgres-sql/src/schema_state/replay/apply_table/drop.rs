@@ -19,9 +19,9 @@ pub(in crate::schema_state::replay) fn drop_table(
             None => unambiguous_persistent_schema(state, &table.name),
         };
         if let Some(schema) = dropped_schema {
-            state
-                .dropped_tables
-                .insert((schema.to_string(), table.name.clone()), provenance.clone());
+            let key = (schema.to_string(), table.name.clone());
+            state.possible_tables.remove(&key);
+            state.dropped_tables.insert(key, provenance.clone());
         }
         if cascade && (!if_exists || state.has_relation_opacity()) {
             resolve::apply_opaque(
@@ -175,7 +175,7 @@ mod renamed;
 mod uncertain;
 use markers::unambiguous_persistent_schema;
 pub(in crate::schema_state::replay) use markers::{
-    invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,
+    invalidate_created_table, invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,
 };
 pub(in crate::schema_state::replay) use rename::{
     handle_opaque_rename, mark_unmodeled_temp_rename, record_rename, record_unresolved_rename,

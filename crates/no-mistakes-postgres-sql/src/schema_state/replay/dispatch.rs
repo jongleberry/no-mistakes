@@ -123,14 +123,21 @@ pub(super) fn apply_object_event(
                         resolve::apply_opaque(state, Some(&temp), categories, reason, provenance);
                     }
                 }
-            } else if let crate::schema_state::OpaqueTablePresence::CreatedTable(table) =
-                table_presence
+            } else if let crate::schema_state::OpaqueTablePresence::CreatedTable {
+                table,
+                inherits,
+                partition_of,
+            } = table_presence
             {
-                let target = crate::schema_state::SqlQualifiedName {
-                    schema: Some(resolve::creation_schema(state, table.schema.as_deref())),
-                    name: table.name.clone(),
-                };
-                resolve::apply_scoped_opaque(state, &target, categories, reason, provenance);
+                super::possible_tables::record_create(
+                    state,
+                    table,
+                    inherits,
+                    partition_of.as_ref(),
+                    categories,
+                    reason,
+                    provenance,
+                );
             } else if let Some(target) = target {
                 resolve::apply_scoped_opaque(state, target, categories, reason, provenance);
             } else {

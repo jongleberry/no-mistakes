@@ -91,7 +91,7 @@ fn cleared_temp_name(kind: &Kind) -> Option<&str> {
     }
 }
 
-fn unqualified_target_name(kind: &Kind) -> Option<&str> {
+pub(in crate::schema_state::replay) fn unqualified_target_name(kind: &Kind) -> Option<&str> {
     let target = match kind {
         Kind::AlterTable { table, .. }
         | Kind::AddColumn { table, .. }

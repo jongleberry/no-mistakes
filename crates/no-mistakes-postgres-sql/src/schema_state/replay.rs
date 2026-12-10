@@ -1,4 +1,4 @@
-use super::events::SqlSchemaEvent;
+use super::events::{SqlSchemaEvent, SqlSchemaEventKind as Kind};
 use super::model::SchemaProvenance;
 use super::SchemaState;
 use crate::migration_order::cmp_sql_rel;
@@ -15,6 +15,7 @@ mod foreign_servers;
 mod guards;
 mod indexes_sequences;
 mod names;
+mod possible_tables;
 mod resolve;
 mod scope;
 mod steps;
@@ -128,6 +129,11 @@ fn apply_event<'a>(
         }
         return;
     }
+    if !state.possible_tables.is_empty()
+        && possible_tables::invalidate_shadowed_target(state, &event.kind, &provenance)
+    {
+        return;
+    }
     match &event.kind {
         Kind::CreateSchema {
             name,
@@ -182,5 +188,43 @@ fn apply_event<'a>(
             pending.defer_validation(table, name, *only)
         }
         _ => dispatch::apply_object_event(state, &event.kind, &provenance),
+    }
+}
+
+fn invalidate_unknown_path_presence(state: &mut SchemaState, kind: &Kind) {
+    use super::events::SqlSchemaTableMutation;
+    match kind {
+        Kind::CreateTable(create) if !create.temporary => {
+            if create.table.schema.is_none() {
+                state.unmodeled_temp_names.insert(create.table.name.clone());
+            }
+            apply_table::invalidate_dropped_name(
+                state,
+                create.table.schema.as_deref(),
+                &create.table.name,
+            );
+        }
+        Kind::AlterTable {
+            table,
+            if_exists,
+            mutation: SqlSchemaTableMutation::RenameTable { new },
+            ..
+        }
+        | Kind::OpaqueAlter {
+            table,
+            if_exists,
+            rename_target: Some(new),
+            ..
+        } if !(*if_exists
+            && table.schema.is_some()
+            && apply_table::is_proven_absent(state, table)) =>
+        {
+            apply_table::mark_unmodeled_temp_rename(state, table, None);
+            apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
+        }
+        Kind::Opaque { table_presence, .. } => {
+            apply_table::invalidate_opaque_presence(state, table_presence, true);
+        }
+        _ => {}
     }
 }

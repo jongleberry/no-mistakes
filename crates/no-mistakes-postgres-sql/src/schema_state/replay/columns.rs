@@ -64,6 +64,7 @@ pub(super) fn build_column(
             nullable: col.nullable,
             local_not_null: !col.nullable,
             not_null_no_inherit: col.not_null_no_inherit,
+            not_null_name: col.not_null_name.clone(),
             default_expression,
             default_ast: col.default_expression.clone(),
             default_provenance: col.default_expression.as_ref().map(|_| col_prov.clone()),

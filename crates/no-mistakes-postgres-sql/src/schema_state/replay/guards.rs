@@ -1,4 +1,4 @@
-use super::{apply_constraints::constraint_name_taken, resolve, scope};
+use super::{apply_constraints, resolve, scope};
 use crate::schema_state::{
     ConstraintGuard, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaConstraintDef,
 };
@@ -24,7 +24,9 @@ pub(super) fn constraint_missing(
             resolve::regclass_relation_key(state, relation).as_ref() == Some(&key)
         }
     };
-    if same_lookup && constraint_name_taken(target, name) && target.coverage.constraints.is_proven()
+    if same_lookup
+        && apply_constraints::constraint_name_taken(target, name)
+        && target.coverage.constraints.is_proven()
     {
         return false;
     }
@@ -62,4 +64,12 @@ fn can_prove_absent(
                 })
         }
     }
+}
+
+fn constraint_name_taken(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
+    apply_constraints::constraint_name_taken(relation, name)
+        || relation
+            .columns
+            .iter()
+            .any(|column| !column.nullable && column.not_null_name.as_deref() == Some(name))
 }

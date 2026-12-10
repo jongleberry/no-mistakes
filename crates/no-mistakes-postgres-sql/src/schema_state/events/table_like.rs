@@ -21,6 +21,7 @@ pub struct SqlSchemaColumnDef {
     pub type_name: Option<SqlQualifiedName>,
     pub nullable: bool,
     pub not_null_no_inherit: bool,
+    pub not_null_name: Option<String>,
     pub default_expression: Option<Box<sqlparser::ast::Expr>>,
     pub generated: Option<SchemaGeneratedKind>,
     pub generated_expression: Option<Box<sqlparser::ast::Expr>>,

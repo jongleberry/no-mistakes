@@ -75,6 +75,8 @@ pub struct SchemaColumn {
     pub(crate) local_not_null: bool,
     #[serde(default)]
     pub(crate) not_null_no_inherit: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) not_null_name: Option<String>,
     pub default_expression: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) default_ast: Option<Box<sqlparser::ast::Expr>>,

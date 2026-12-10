@@ -52,6 +52,16 @@ fn build_static(
     let mut catalog = build::from_snapshot("<static-schema>", snapshot)?;
     catalog.locations = locations;
     catalog.skipped = skipped;
+    for (owner, name) in state.possible_inheritance_parents() {
+        let key = crate::catalog::from_state::format_relation_key(owner, name, schema);
+        let key = crate::catalog::names::normalize_table_name(&key);
+        if catalog.model_tables.contains_key(&key) {
+            catalog.inheritance_parents.insert(key.clone());
+            if catalog.descendant_presence.get(&key) == Some(&false) {
+                catalog.descendant_presence.remove(&key);
+            }
+        }
+    }
     catalog
         .locations
         .record_schema_locations(state, schema, true);

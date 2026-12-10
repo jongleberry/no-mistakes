@@ -23,6 +23,7 @@ pub(super) fn extract_column(
         type_name: lookup_name(&column.data_type),
         nullable: !is_serial,
         not_null_no_inherit: false,
+        not_null_name: None,
         default_expression: None,
         generated: None,
         generated_expression: None,
@@ -34,7 +35,10 @@ pub(super) fn extract_column(
     for option in &column.options {
         let opt_name = option.name.as_ref().map(ident_key);
         match &option.option {
-            ColumnOption::NotNull => def.nullable = false,
+            ColumnOption::NotNull => {
+                def.nullable = false;
+                def.not_null_name = opt_name;
+            }
             ColumnOption::Null => def.nullable = true,
             ColumnOption::Default(expr) => def.default_expression = Some(Box::new(expr.clone())),
             ColumnOption::PrimaryKey(pk) => {

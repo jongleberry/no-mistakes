@@ -6,7 +6,7 @@ DO $$ BEGIN
     WHERE relname = 'shelves' AND relnamespace = 'public'::regnamespace) THEN
     CREATE TABLE public.shelves (id integer PRIMARY KEY);
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_indexes
+  IF NOT EXISTS (SELECT * FROM pg_catalog.pg_indexes
     WHERE indexname = 'books_shelf_idx' AND tablename = 'books' AND schemaname = 'public') THEN
     CREATE INDEX books_shelf_idx ON public.books (shelf_id);
   END IF;

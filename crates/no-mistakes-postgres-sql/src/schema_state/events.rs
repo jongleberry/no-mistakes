@@ -174,7 +174,11 @@ pub enum OpaqueTablePresence {
     All,
     TempTable(Option<String>),
     Schema(String),
-    CreatedTable(SqlQualifiedName),
+    CreatedTable {
+        table: SqlQualifiedName,
+        inherits: Vec<SqlQualifiedName>,
+        partition_of: Option<SqlQualifiedName>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

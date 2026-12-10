@@ -32,8 +32,15 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
                     .any(unqualified)
         }
         Kind::AddConstraint {
-            table, constraint, ..
-        } => unqualified(table) || foreign_key_target(constraint).is_some_and(unqualified),
+            table,
+            constraint,
+            guard,
+            ..
+        } => {
+            unqualified(table)
+                || foreign_key_target(constraint).is_some_and(unqualified)
+                || matches!(guard, Some(crate::schema_state::ConstraintGuard::Relation(relation)) if unqualified(relation))
+        }
         Kind::CreateSequence { .. } | Kind::AlterSequenceOwner { .. } => {
             ownership_depends_on_search_path(kind)
         }

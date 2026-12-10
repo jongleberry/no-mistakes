@@ -96,6 +96,8 @@ pub struct SchemaState {
     pub(crate) has_unmodeled_temp_tables: bool,
     #[serde(skip)]
     pub(crate) unmodeled_temp_names: BTreeSet<String>,
+    #[serde(skip)]
+    pub(crate) possible_tables: BTreeMap<(String, String), BTreeSet<(String, String)>>,
 }
 
 impl SchemaState {
@@ -143,6 +145,11 @@ impl SchemaState {
         let order = self.next_index_order;
         self.next_index_order += 1;
         order
+    }
+
+    /// Parents whose ordinary scans may include a conditionally created child.
+    pub fn possible_inheritance_parents(&self) -> impl Iterator<Item = &(String, String)> {
+        self.possible_tables.values().flatten()
     }
 
     /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.

@@ -4,5 +4,5 @@ rules:
     scope: repository
     options:
       traversal: transitive
-      roots: [{file: caller.ts}]
-      targets: [{moduleExport: {module: './leaf', export: forbidden}}]
+      roots: [{function: {file: caller.ts, symbol: caller}}]
+      targets: [{global: setTimeout}]

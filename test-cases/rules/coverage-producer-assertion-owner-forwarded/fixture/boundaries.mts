@@ -96,3 +96,15 @@ export async function boundAndUnsupplied(name: keyof typeof partlySupplied) {
 export async function mixedBoundMembers(name: keyof typeof mixedBindings) {
   for (const runner of mixedBindings[name]) await runStep(runner.name, runner)
 }
+
+const maybeRunner = (process.env.SKIP ? unowned : undefined) ?? scenario
+const partlyResolved = boundRunner.bind(null, maybeRunner)
+const unresolvedBindings = { ordinary: [partlyResolved] } as const
+
+export async function partialBoundCallback(name: keyof typeof unresolvedBindings) {
+  for (const runner of unresolvedBindings[name]) await runStep(runner.name, runner)
+}
+
+export async function partialForwardedCallback() {
+  await runStep(maybeRunner.name, maybeRunner)
+}

@@ -20,6 +20,8 @@ rules:
         - { file: boundaries.mts, symbol: boundTableMember }
         - { file: boundaries.mts, symbol: boundAndUnsupplied }
         - { file: boundaries.mts, symbol: mixedBoundMembers }
+        - { file: boundaries.mts, symbol: partialBoundCallback }
+        - { file: boundaries.mts, symbol: partialForwardedCallback }
         - { file: review.mts, symbol: boundParameterChain }
         - { file: review.mts, symbol: chained }
         - { file: review.mts, symbol: wrapper }

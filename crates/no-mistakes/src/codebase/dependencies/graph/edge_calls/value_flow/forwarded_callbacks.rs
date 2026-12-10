@@ -117,21 +117,21 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             if let (Some(caller), Some(parameter)) = (outer.caller_id, canonical_parameter) {
                 demands.push((outer.file.clone(), caller, parameter));
             }
-            let mut site = unknown_projection(inner);
-            let table_members = if let (true, FlowValue::Choice(members)) =
+            let (site, table_members) = if let (true, FlowValue::Choice(members)) =
                 (require_all_targets, &value)
             {
+                let mut site = unknown_projection(inner);
                 apply_value::apply_value(inputs, facts, indexes, &mut site, value.clone(), false);
-                Some(bound_members::project(
+                let projections = bound_members::project(
                     &mut flow,
                     &parameter_calls,
                     members,
                     &site.alternatives,
                     &mut pass.assertion_edges,
-                ))
+                );
+                (site, Some(projections))
             } else {
-                apply_value::apply_value(inputs, facts, indexes, &mut site, value, false);
-                None
+                (tracking::exact_callback(&flow, inner, value), None)
             };
             pass.assertion_edges
                 .extend(site.target_nodes().map(|target| {

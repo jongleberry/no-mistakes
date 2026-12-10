@@ -36,6 +36,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "boundaries.mts",
+          "line": 104,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:78 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#partialBoundCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function partialBoundCallback(name: keyof typeof unresolvedBindings) {",
+          "target": "partialBoundCallback"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 78,
+              "sourceLine": "async function boundRunner(callback?: () => Promise<void>) { await callback!() }"
+            }
+          ],
+          "file": "boundaries.mts",
           "line": 92,
           "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:78 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#boundAndUnsupplied",
           "rule": "coverage-producer-assertion-owner",
@@ -77,6 +95,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function wrapper(callback: () => void) { leaf(callback) }",
           "target": "wrapper"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 108,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#partialForwardedCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function partialForwardedCallback() {",
+          "target": "partialForwardedCallback"
         },
         {
           "causes": [

@@ -36,15 +36,7 @@ pub(super) fn project(
                         return None;
                     };
                     let value = flow.value(file, argument);
-                    let mut site = unknown_projection(call);
-                    apply_value::apply_value(
-                        flow.inputs,
-                        flow.facts,
-                        flow.indexes,
-                        &mut site,
-                        value,
-                        false,
-                    );
+                    let site = tracking::exact_callback(flow, call, value);
                     edges.extend(
                         site.target_nodes().map(|target| {
                             (member.clone(), target.clone(), EdgeKind::AssertionOwner)

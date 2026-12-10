@@ -96,7 +96,20 @@ fn trace_input(
     if let Some(slot) = forwarded {
         return Some(AssertionInput::Parameter(slot));
     }
-    let mut supplied = unknown_projection(site);
+    let supplied = exact_callback(flow, site, value);
+    (!supplied.has_unknown_target()).then_some(AssertionInput::Callable(
+        supplied.target,
+        supplied.target_node,
+    ))
+}
+
+// A fallback is only evidence when the callback identity is established.
+pub(super) fn exact_callback(
+    flow: &ValueFlowResolution<'_, '_>,
+    call: &ResolvedCallSite,
+    value: FlowValue,
+) -> ResolvedCallSite {
+    let mut supplied = unknown_projection(call);
     apply_value::apply_value(
         flow.inputs,
         flow.facts,
@@ -105,7 +118,9 @@ fn trace_input(
         value,
         false,
     );
-    (supplied.targets().len() == 1 && !supplied.has_unknown_target()).then_some(
-        AssertionInput::Callable(supplied.target, supplied.target_node),
-    )
+    if supplied.targets().len() == 1 && !supplied.has_unknown_target() {
+        supplied
+    } else {
+        unknown_projection(call)
+    }
 }

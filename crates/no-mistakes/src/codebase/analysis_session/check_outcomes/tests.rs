@@ -88,3 +88,25 @@ fn typed_source_failure_retains_structured_location() {
         .unwrap();
     assert_eq!(session.check_failures()[0].file, Some(file));
 }
+
+#[test]
+fn vitest_declared_scan_failure_gaps_only_the_unreadable_helper() {
+    let session = AnalysisSession::disabled();
+    let helper = PathBuf::from("helpers/broken.ts");
+    let failure = CheckFailure {
+        consumer: "vitest-project-policy".into(),
+        file: Some(helper.clone()),
+        property: Some("declared".into()),
+        message: "cannot parse configured source".into(),
+    };
+    let diagnostics = crate::codebase::testing_analysis::vitest_policy::Diagnostics {
+        findings: Vec::new(),
+        incomplete: vec![failure.clone()],
+    };
+    session.set_prepared_vitest_project_policy(std::sync::Arc::new(diagnostics));
+    assert!(session.check_failure_has_analysis_gaps(&failure));
+    assert_eq!(
+        session.check_file_analysis_gaps(),
+        vec![("vitest-project-policy".to_owned(), helper)]
+    );
+}

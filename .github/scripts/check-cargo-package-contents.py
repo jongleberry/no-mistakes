@@ -1,5 +1,6 @@
 """Check the archives produced by the release Cargo dry run."""
 
+import argparse
 import re
 import sys
 import tarfile
@@ -59,9 +60,12 @@ def excluded_path(archive: tarfile.TarFile) -> str | None:
 
 
 def main() -> int:
-    archives = sorted(Path("target/package").glob("*.crate"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive_dir", type=Path, help="directory containing .crate archives")
+    archive_dir = parser.parse_args().archive_dir
+    archives = sorted(archive_dir.glob("*.crate"))
     if not archives:
-        print("No Cargo archives found in target/package. Run the Cargo dry run first.", file=sys.stderr)
+        print(f"No Cargo archives found in {archive_dir}. Run the Cargo dry run first.", file=sys.stderr)
         return 1
 
     failed = False

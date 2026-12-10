@@ -1,4 +1,4 @@
-use super::super::{
+use super::{
     migration_shape_projection, static_projection, supplement_from_file, tests::fixture_root,
     CatalogTreatment,
 };

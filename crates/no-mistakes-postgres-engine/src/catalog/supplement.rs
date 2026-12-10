@@ -164,6 +164,8 @@ mod object_tests;
 #[cfg(test)]
 mod projection_tests;
 #[cfg(test)]
+mod reconciliation_conditional_partition_tests;
+#[cfg(test)]
 mod reconciliation_function_binding_tests;
 #[cfg(test)]
 mod reconciliation_function_overload_tests;

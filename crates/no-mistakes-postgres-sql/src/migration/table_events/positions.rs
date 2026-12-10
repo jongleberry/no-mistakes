@@ -44,6 +44,7 @@ impl Positions {
                 positions.record_do_block(&code, ordinal);
             }
         }
+        positions.4.retain_top_level(&tokens);
         positions
     }
 

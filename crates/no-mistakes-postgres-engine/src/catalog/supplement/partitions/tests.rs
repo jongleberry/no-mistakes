@@ -241,6 +241,17 @@ fn unsupported_atomic_routine_does_not_execute_its_server_drop() {
 }
 
 #[test]
+fn routine_case_alias_does_not_hide_a_top_level_server_drop() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "routine-case-alias.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    assert!(state
+        .dropped_tables
+        .contains_key(&("public".into(), "events_archive".into())));
+}
+
+#[test]
 fn unproven_default_only_accepts_catalog_value_without_conflict() {
     let root = fixture_root();
     let name = "default-only-unproven.sql";

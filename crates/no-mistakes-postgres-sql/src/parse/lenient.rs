@@ -6,7 +6,7 @@ use std::sync::Arc;
 mod chr;
 mod chunks;
 use chunks::split_statement_tokens;
-pub(crate) use chunks::{last_statement_terminator, next_policy_chunk, StatementBoundary};
+pub(crate) use chunks::{last_statement_terminator, next_policy_chunk};
 pub(super) use chunks::{located_chunks, next_non_ws, skip_ws};
 mod create_compat;
 mod fallback;

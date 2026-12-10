@@ -52,7 +52,7 @@ pub(super) fn split_statement_tokens(tokens: Vec<Token>) -> Vec<Vec<Token>> {
 /// body owns unquoted semicolons. Ordinary malformed parentheses must not
 /// swallow later migration statements.
 #[derive(Default)]
-pub(crate) struct StatementBoundary {
+pub(super) struct StatementBoundary {
     prefix: u8,
     rule: bool,
     routine: bool,
@@ -65,7 +65,7 @@ pub(crate) struct StatementBoundary {
 }
 
 impl StatementBoundary {
-    pub(crate) fn terminator(&mut self, token: &Token) -> bool {
+    pub(super) fn terminator(&mut self, token: &Token) -> bool {
         if matches!(token, Token::SemiColon) && (!self.rule || self.depth == 0) && !self.atomic {
             *self = Self::default();
             return true;

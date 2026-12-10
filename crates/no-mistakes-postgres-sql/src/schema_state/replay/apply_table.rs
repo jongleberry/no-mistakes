@@ -64,6 +64,7 @@ pub(super) fn create_table(
         schema,
         name: create.table.name.clone(),
         kind: create.kind,
+        foreign_server: create.foreign_server.clone(),
         temporary: create.temporary,
         partition_of: partition_of.clone(),
         partition_default: create.partition_default,

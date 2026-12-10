@@ -36,6 +36,7 @@ pub(super) fn extract_create_table(
             } else {
                 SchemaRelationKind::Table
             },
+            foreign_server: None,
             partition_default: matches!(table.for_values, Some(ForValues::Default)),
             partition_key: table.partition_by.clone(),
             partition_of: table.partition_of.as_ref().and_then(qualified_name),
@@ -77,6 +78,7 @@ pub(super) fn extract_select_into(
         on_commit_drop: false,
         if_not_exists: false,
         kind: SchemaRelationKind::Table,
+        foreign_server: None,
         partition_key: None,
         partition_of: None,
         partition_default: false,

@@ -1,5 +1,7 @@
 pub(super) mod auxiliary;
 mod constraints;
+mod foreign;
+pub use foreign::SqlSchemaForeignServerChange;
 mod index;
 pub use constraints::SqlSchemaConstraintDef;
 mod mutation;
@@ -61,6 +63,7 @@ pub enum SqlSchemaEventKind {
         rename_target: Option<String>,
     },
     CreateTable(SqlSchemaCreateTable),
+    ForeignServer(SqlSchemaForeignServerChange),
     AlterTable {
         table: SqlQualifiedName,
         if_exists: bool,
@@ -169,6 +172,7 @@ pub struct SqlSchemaCreateTable {
     pub on_commit_drop: bool,
     pub if_not_exists: bool,
     pub kind: SchemaRelationKind,
+    pub foreign_server: Option<String>,
     pub partition_default: bool,
     pub partition_key: Option<Box<sqlparser::ast::Expr>>,
     pub partition_of: Option<SqlQualifiedName>,

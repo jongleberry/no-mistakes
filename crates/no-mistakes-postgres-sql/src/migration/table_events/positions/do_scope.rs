@@ -50,7 +50,7 @@ impl Positions {
                     }
                 }
                 if let Some(range) = scope.take_protected_range() {
-                    self.4.entry(ordinal).or_default().push(range);
+                    self.5.entry(ordinal).or_default().push(range);
                 }
                 self.record(&inner_code, &order);
                 self.3
@@ -59,12 +59,12 @@ impl Positions {
                     .push_body_span(body_span(token, prefix_len, &inner_code, order));
             }
             if scope.has_unmodeled_jump() {
-                self.5.insert(ordinal);
+                self.6.insert(ordinal);
             }
         }
         // Decoded escape or Unicode bodies use different lexical coordinates.
         if !found_body {
-            self.5.insert(ordinal);
+            self.6.insert(ordinal);
         }
     }
 
@@ -87,15 +87,15 @@ impl Positions {
     }
 
     pub(super) fn mark_unproven_schema_creations(&self, events: &mut [SqlSchemaEvent]) {
-        if self.4.is_empty() && self.5.is_empty() {
+        if self.5.is_empty() && self.6.is_empty() {
             return;
         }
         for event in events {
             if let SqlSchemaEventKind::CreateSchema { conditional, .. } = &mut event.kind {
                 // A handler may catch a failed creation or undo a successful one.
                 *conditional |= matches!(event.source_order.as_slice(), [outer, inner, ..]
-                    if self.5.contains(outer)
-                        || self.4.get(outer).is_some_and(|ranges| ranges.iter().any(|range| range.contains(inner))));
+                    if self.6.contains(outer)
+                        || self.5.get(outer).is_some_and(|ranges| ranges.iter().any(|range| range.contains(inner))));
             }
         }
     }

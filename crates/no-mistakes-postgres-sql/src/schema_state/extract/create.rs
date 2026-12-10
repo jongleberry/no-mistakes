@@ -18,6 +18,9 @@ pub(super) fn extract_foreign_table(
             on_commit_drop: false,
             if_not_exists: table.if_not_exists,
             kind: SchemaRelationKind::ForeignTable,
+            foreign_server: Some(crate::idents::truncate_identifier(
+                crate::idents::ident_key(&table.server_name),
+            )),
             partition_default: matches!(table.for_values, Some(ForValues::Default)),
             partition_key: None,
             partition_of: table.partition_of.as_ref().and_then(qualified_name),
@@ -67,4 +70,18 @@ pub(super) fn record_create(
             ));
         }
     }
+}
+
+pub(super) fn extract_foreign_server(
+    server: &sqlparser::ast::CreateServerStatement,
+) -> Option<crate::schema_state::events::SqlSchemaForeignServerChange> {
+    let name = qualified_name(&server.name)?.name;
+    let wrapper = qualified_name(&server.foreign_data_wrapper)?.name;
+    Some(
+        crate::schema_state::events::SqlSchemaForeignServerChange::Create {
+            name,
+            wrapper,
+            if_not_exists: server.if_not_exists,
+        },
+    )
 }

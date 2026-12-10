@@ -108,6 +108,7 @@ pub(in crate::schema_state::replay) fn create(
                 SchemaRelationKind::View
             },
             temporary,
+            foreign_server: None,
             partition_of: None,
             partition_default: false,
             inherited_from: Vec::new(),

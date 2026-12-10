@@ -11,6 +11,8 @@ pub struct SchemaRelation {
     pub schema: String,
     pub name: String,
     pub kind: SchemaRelationKind,
+    #[serde(skip)]
+    pub(crate) foreign_server: Option<String>,
     pub temporary: bool,
     pub partition_of: Option<(String, String)>,
     #[serde(default)]

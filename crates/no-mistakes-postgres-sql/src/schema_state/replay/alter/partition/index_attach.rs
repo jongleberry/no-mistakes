@@ -133,9 +133,14 @@ pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaS
 
 pub(super) fn incomplete_indexes(state: &SchemaState) -> Vec<(String, String, String)> {
     let mut partition_counts = BTreeMap::new();
+    let mut foreign_counts = BTreeMap::new();
     let mut attachment_counts = BTreeMap::new();
     for relation in state.relations.values() {
         if let Some(parent) = &relation.partition_of {
+            if relation.kind == SchemaRelationKind::ForeignTable {
+                *foreign_counts.entry(parent.clone()).or_insert(0usize) += 1;
+                continue;
+            }
             *partition_counts.entry(parent.clone()).or_insert(0usize) += 1;
             for index in relation.indexes.values() {
                 if let Some(link) = &index.partition_of {
@@ -152,8 +157,16 @@ pub(super) fn incomplete_indexes(state: &SchemaState) -> Vec<(String, String, St
         .filter(|(_, relation)| relation.kind == SchemaRelationKind::PartitionedTable)
         .flat_map(|(key, relation)| {
             let required = partition_counts.get(key).copied().unwrap_or(0);
+            let foreign = foreign_counts.get(key).copied().unwrap_or(0);
             let attachment_counts = &attachment_counts;
-            relation.indexes.keys().filter_map(move |name| {
+            relation.indexes.iter().filter_map(move |(name, index)| {
+                // Recursive creation skips foreign leaves. Explicit attachment still
+                // checks every direct partition when validating an ONLY index.
+                let required = if index.only {
+                    required + foreign
+                } else {
+                    required
+                };
                 let candidate = (key.0.clone(), key.1.clone(), name.clone());
                 (attachment_counts.get(&candidate).copied().unwrap_or(0) != required)
                     .then_some(candidate)

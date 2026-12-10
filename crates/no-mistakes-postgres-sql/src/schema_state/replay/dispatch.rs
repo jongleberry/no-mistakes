@@ -50,6 +50,7 @@ pub(super) fn apply_object_event(
             if_exists,
             cascade,
         } => apply_table::drop_table(state, table, *if_exists, *cascade, provenance),
+        Kind::ForeignServer(change) => super::foreign_servers::apply(state, change, provenance),
         Kind::CreateIndex(i) => indexes_sequences::create_index(state, i, provenance),
         Kind::RenameIndex(index) => alter::rename_index(state, index, provenance),
         Kind::AttachIndex(index) => alter::partition::attach_index(state, index, provenance),

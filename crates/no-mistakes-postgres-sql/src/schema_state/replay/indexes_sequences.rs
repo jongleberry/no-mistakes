@@ -74,6 +74,7 @@ pub(super) fn create_index(
     rel.indexes.insert(
         name.clone(),
         SchemaIndex {
+            only: index.only,
             creation_order,
             comment: None,
             comment_provenance: None,

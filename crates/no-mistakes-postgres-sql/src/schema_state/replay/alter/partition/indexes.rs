@@ -1,5 +1,5 @@
 use super::{RelationKey, SchemaProvenance, SchemaState};
-use crate::schema_state::SchemaIndex;
+use crate::schema_state::{SchemaIndex, SchemaRelationKind};
 use std::collections::BTreeSet;
 
 mod expression_names;
@@ -20,6 +20,7 @@ pub(in crate::schema_state::replay) enum CopyMode<'a> {
 enum CopyIndex {
     Created(String),
     Reused,
+    Skipped,
     Unknown,
 }
 
@@ -51,6 +52,10 @@ fn copy_index(
     occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) -> CopyIndex {
+    if state.relations[child].kind == SchemaRelationKind::ForeignTable {
+        return CopyIndex::Skipped;
+    }
+    index.only = false;
     let name = &index.name;
     let link = (parent.0.clone(), parent.1.clone(), name.clone());
     let attach_partition = !matches!(mode, CopyMode::Like { .. });

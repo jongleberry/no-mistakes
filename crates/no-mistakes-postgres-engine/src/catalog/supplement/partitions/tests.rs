@@ -175,14 +175,26 @@ fn foreign_partition_preserves_the_parents_key_and_detects_stale_catalog_keys() 
         .as_ref()
         .unwrap();
     assert_eq!(key.default_leaf_only, Some(true));
+    assert!(state.relations[&("public".into(), "live_events".into())]
+        .coverage
+        .indexes
+        .is_proven());
+    assert!(
+        !state.relations[&("public".into(), "explicit_events".into())]
+            .coverage
+            .indexes
+            .is_proven()
+    );
+    for table in ["local_archive", "local_live_archive"] {
+        assert!(catalog.table(table).unwrap().indexes.is_empty(), "{table}");
+    }
 
     let result =
         supplement_from_file(&state, Some("public"), &root, "stale-key.json", &FsSources).unwrap();
-    let conflict = result
-        .conflicts
-        .iter()
-        .find(|conflict| conflict.field == "partitionKey")
-        .expect("the foreign sibling must not hide partition-key drift");
+    let [conflict] = result.conflicts.as_slice() else {
+        panic!("expected one stale partition key: {:?}", result.conflicts);
+    };
+    assert_eq!(conflict.field, "partitionKey");
     assert_eq!(conflict.migration_value, serde_json::json!("RANGE(id)"));
     assert_eq!(
         conflict.catalog_value,

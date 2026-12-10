@@ -58,7 +58,7 @@ fn ordered_events_keep_quoted_names_function_arguments_and_table_primary_keys() 
 
 #[test]
 fn malformed_ddl_positions_are_tolerant_and_do_not_invent_names() {
-    let mut positions = Positions::new(&fixture("invalid.sql"));
+    let mut positions = Positions::new(&fixture("invalid.sql"), false);
     assert_eq!(positions.take("CREATE", "absent"), [usize::MAX]);
     assert_eq!(positions.take("ALTER", "foo"), [1]);
     assert_eq!(positions.take("DROP", "not an identifier"), [usize::MAX]);
@@ -163,7 +163,7 @@ fn statement_order_index_returns_earliest_exact_match() {
     for index in 0..500 {
         sql.push_str(&format!("SELECT {index}; SELECT {index};\n"));
     }
-    let positions = super::positions::Positions::new(&sql);
+    let positions = super::positions::Positions::new(&sql, false);
     assert_eq!(positions.statement_order_at(1, 1, 999), vec![0]);
     assert_eq!(positions.statement_order_at(1, 11, 999), vec![1]);
     assert_eq!(positions.statement_order_at(500, 1, 999), vec![998]);

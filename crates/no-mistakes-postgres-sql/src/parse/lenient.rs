@@ -14,7 +14,7 @@ mod pg_ast;
 pub(super) mod pg_ident;
 mod query_compat;
 mod recover;
-pub(crate) use recover::failure::extension_has_version;
+pub(crate) use recover::failure::{extension_has_version, foreign_server_schema_change};
 pub(super) mod rewrite;
 pub(super) mod routine_failures;
 mod source;
@@ -56,7 +56,7 @@ pub(super) fn vacuum_chunks_are_valid(tokens: &[TokenWithSpan]) -> bool {
     })
 }
 
-pub(super) fn parse_postgres_sql_lenient_with_sources(
+pub fn parse_postgres_sql_lenient_with_sources(
     sql: &str,
     normalized: &str,
 ) -> Vec<LocatedStatement> {

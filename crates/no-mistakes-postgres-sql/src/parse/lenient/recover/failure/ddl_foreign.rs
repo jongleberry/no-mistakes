@@ -4,6 +4,8 @@ use sqlparser::tokenizer::{Token, TokenWithSpan};
 mod commands;
 mod cursor;
 mod extended;
+mod server;
+pub(crate) use server::schema_change;
 mod types;
 
 pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {

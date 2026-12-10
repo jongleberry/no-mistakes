@@ -11,6 +11,7 @@ mod auxiliary;
 mod columns;
 mod dependencies;
 mod dispatch;
+mod foreign_servers;
 mod indexes_sequences;
 mod names;
 mod resolve;

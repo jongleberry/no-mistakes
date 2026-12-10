@@ -89,7 +89,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
     facts
         .declared_identifiers
         .extend(identifier_locations.unparsed_declarations());
-    let mut table_positions = table_events::Positions::new(sql);
+    let mut table_positions = table_events::Positions::new(sql, procedural_body);
     let mut creation_namespace =
         table_events::CreationNamespace::from_initial(trigger.initial_namespace, procedural_body);
     let mut search_path_ops = Vec::new();

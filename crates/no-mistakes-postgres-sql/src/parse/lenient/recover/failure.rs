@@ -3,6 +3,7 @@ use super::queries;
 use crate::erased_visit_fn::visit_statements;
 use crate::parse::fingerprint_text;
 mod ddl_foreign;
+pub(crate) use ddl_foreign::schema_change as foreign_server_schema_change;
 mod ddl_metadata;
 pub(crate) mod keywords;
 mod owned;

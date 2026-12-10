@@ -94,6 +94,15 @@ fn record_inner(
             source_order,
             out,
         ),
+        Statement::CreateServer(server) => {
+            if let Some(change) = create::extract_foreign_server(server) {
+                out.push(SqlSchemaEvent::at(
+                    line,
+                    source_order,
+                    SqlSchemaEventKind::ForeignServer(change),
+                ));
+            }
+        }
         Statement::CreateForeignTable(create) => create::record_create(
             create::extract_foreign_table(create, line),
             line,

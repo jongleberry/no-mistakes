@@ -58,6 +58,7 @@ pub(super) fn insert_constraint_index(
     rel.indexes.insert(
         name.to_string(),
         SchemaIndex {
+            only: false,
             creation_order: constraint.creation_order,
             comment: None,
             comment_provenance: None,

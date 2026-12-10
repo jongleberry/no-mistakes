@@ -6,6 +6,9 @@
 
 Run configured repository checks from `.no-mistakes.yml`.
 
+`check --format json` uses Unicode escapes for CI command delimiters.
+Parse the JSON report to recover the original diagnostic text.
+
 Set `baselineRatchet` to gate new
 unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.
 Run `no-mistakes check --write-baseline --format json` to create the baseline

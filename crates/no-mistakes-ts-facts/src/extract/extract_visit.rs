@@ -43,7 +43,15 @@ impl<'a> Visit<'a> for ImportCollector {
     }
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         let previous = std::mem::replace(&mut self.metadata_rows.writing, true);
-        walk::walk_assignment_target(self, target);
+        match target {
+            AssignmentTarget::StaticMemberExpression(member) => {
+                visit_static_member_expression_with_getters(self, member, false);
+            }
+            AssignmentTarget::ComputedMemberExpression(member) => {
+                visit_computed_member_expression_with_getters(self, member, false);
+            }
+            _ => walk::walk_assignment_target(self, target),
+        }
         self.metadata_rows.writing = previous;
     }
     fn visit_simple_assignment_target(

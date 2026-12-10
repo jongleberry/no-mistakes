@@ -133,8 +133,8 @@ impl<'a> Frontier<'a> {
                     continue;
                 }
                 if !admit(node, depth, (max_depth, max_nodes), remaining, out) {
-                    out.unresolved_members |=
-                        entry.has_required_members() || cx.table_paths.contains(target);
+                    out.unresolved_members |= cx.table_paths.contains(target)
+                        || entry.reaches_runner_table(cx.table_paths);
                     continue;
                 }
                 self.seen.insert(key);

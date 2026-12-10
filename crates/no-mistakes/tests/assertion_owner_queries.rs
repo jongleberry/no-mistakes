@@ -244,3 +244,27 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
         },
     );
 }
+
+#[test]
+fn assertion_owner_final_review_check_json_snapshot() {
+    let root = forwarded_fixture();
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "coverage_producer_assertion_owner_final_review",
+        &[
+            (
+                "projected-table-cutoff",
+                root.clone(),
+                root.join("projected-table-cutoff.yml"),
+            ),
+            (
+                "loop-getter-targets",
+                root.clone(),
+                root.join("loop-getter-targets.yml"),
+            ),
+        ],
+        &[],
+        false,
+        &[],
+        &mut |_| {},
+    );
+}

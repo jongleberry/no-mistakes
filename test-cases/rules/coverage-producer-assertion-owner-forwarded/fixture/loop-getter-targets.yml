@@ -1,0 +1,13 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: loop-getter-targets.mts, symbol: writeValue }
+        - { file: loop-getter-targets.mts, symbol: writeKey }
+        - { file: loop-getter-targets.mts, symbol: readTargetKey }
+        - { file: loop-getter-targets.mts, symbol: readTargetReceiver }
+        - { file: loop-getter-targets.mts, symbol: updateValue }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

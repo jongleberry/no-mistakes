@@ -1,0 +1,14 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers: [{ file: projected-table-cutoff.mts, symbol: assertedForward }]
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 1
+      producers: [{ file: projected-table-cutoff.mts, symbol: assertedForward }]
+      assertions: [{ module: 'node:assert/strict', export: equal }]

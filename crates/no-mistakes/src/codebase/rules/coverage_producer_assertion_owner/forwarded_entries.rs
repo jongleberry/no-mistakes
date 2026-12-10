@@ -16,8 +16,16 @@ pub(in super::super) struct Entry<'a> {
 }
 
 impl<'a> Entry<'a> {
-    pub(super) fn has_required_members(&self) -> bool {
-        self.key.projections.iter().any(|projection| projection.table_members.is_some())
+    pub(super) fn reaches_runner_table(&self, table_paths: &FxHashSet<NodeId>) -> bool {
+        // A callback supplied by this caller can reach a table even when
+        // other callers prevent a canonical edge from the shared helper.
+        self.key.projections.iter().any(|projection| {
+            projection.table_members.is_some()
+                || projection
+                    .site
+                    .target_nodes()
+                    .any(|target| table_paths.contains(target))
+        })
     }
 
     pub(in super::super) fn root(projections: &'a [ForwardedAssertionSite]) -> Self {

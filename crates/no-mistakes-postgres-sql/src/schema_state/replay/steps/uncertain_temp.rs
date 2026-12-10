@@ -105,6 +105,11 @@ pub(in crate::schema_state::replay) fn unqualified_target_name(kind: &Kind) -> O
         | Kind::CommentColumn { table, .. }
         | Kind::OpaqueAlter { table, .. } => Some(table),
         Kind::CreateIndex(index) => Some(&index.table),
+        Kind::Opaque {
+            table_presence: crate::schema_state::OpaqueTablePresence::None,
+            target,
+            ..
+        } => target.as_ref(),
         Kind::Auxiliary(aux) => match aux.as_ref() {
             Aux::Relation { table, .. } => Some(table),
             Aux::DropView { name, .. }

@@ -67,9 +67,16 @@ fn can_prove_absent(
 }
 
 fn constraint_name_taken(relation: &crate::schema_state::SchemaRelation, name: &str) -> bool {
+    // An unnamed NOT NULL can acquire this suffix on PostgreSQL 18, including after a collision.
+    let could_be_generated = name
+        .rsplit_once("_not_null")
+        .is_some_and(|(_, suffix)| suffix.bytes().all(|byte| byte.is_ascii_digit()));
     apply_constraints::constraint_name_taken(relation, name)
-        || relation
-            .columns
-            .iter()
-            .any(|column| !column.nullable && column.not_null_name.as_deref() == Some(name))
+        || relation.columns.iter().any(|column| {
+            !column.nullable
+                && column
+                    .not_null_name
+                    .as_deref()
+                    .map_or(could_be_generated, |explicit| explicit == name)
+        })
 }

@@ -53,6 +53,9 @@ fn build_static(
     catalog.locations = locations;
     catalog.skipped = skipped;
     for (owner, name) in state.possible_inheritance_parents() {
+        if schema.is_some_and(|selected| owner != selected) {
+            continue;
+        }
         let key = crate::catalog::from_state::format_relation_key(owner, name, schema);
         let key = crate::catalog::names::normalize_table_name(&key);
         if catalog.model_tables.contains_key(&key) {

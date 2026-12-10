@@ -148,7 +148,7 @@ fn apply_event<'a>(
         }
         Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
-        Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
+        Kind::OpaqueAlter { .. } => possible_tables::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(state, ctx),
         Kind::DiscardSession => {
             tx.set_search_path(state, &[], true, false, steps::default_search_path);

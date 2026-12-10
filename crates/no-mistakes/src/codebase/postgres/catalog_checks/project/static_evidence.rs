@@ -26,12 +26,10 @@ pub(super) fn for_queries(state: &SchemaState, schema: Option<&str>) -> Evidence
             })
             && state.opaque_statements.iter().all(|statement| {
                 !statement.categories.contains(&category)
-                    || schema.is_some_and(|schema| {
-                        statement
-                            .target
-                            .as_ref()
-                            .is_some_and(|(owner, _)| owner != schema)
-                    })
+                    || statement
+                        .target
+                        .as_ref()
+                        .is_some_and(|(owner, _)| !matches_scope(owner, schema))
             })
     };
     Evidence {
@@ -129,7 +127,7 @@ pub(super) fn scoped_projection(
 }
 
 fn matches_scope(owner: &str, schema: Option<&str>) -> bool {
-    schema.is_none_or(|schema| schema == owner)
+    owner != "pg_temp" && schema.is_none_or(|schema| schema == owner)
 }
 
 fn query_category(category: Category) -> bool {

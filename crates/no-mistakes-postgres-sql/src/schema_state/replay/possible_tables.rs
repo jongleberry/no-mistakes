@@ -40,15 +40,41 @@ pub(super) fn invalidate_shadowed_target(
     event: &Kind,
     provenance: &SchemaProvenance,
 ) -> bool {
+    let rename = rename_parts(event);
+    let definite_rename = rename.is_some() && matches!(event, Kind::AlterTable { .. });
     let Some(name) = steps::unqualified_target_name(event) else {
+        if let Some((table, new)) = rename {
+            if let Some(schema) = &table.schema {
+                let key = (schema.clone(), table.name.clone());
+                if state.possible_tables.contains_key(&key) && !state.relations.contains_key(&key) {
+                    record_rename(state, [key.clone()], new, provenance);
+                    if definite_rename {
+                        state.possible_tables.remove(&key);
+                    }
+                    return true;
+                }
+            }
+        }
         return false;
     };
-    let mut possible = false;
+    let mut possible = Vec::new();
     for schema in resolve::effective_search_path(state) {
         let key = (schema.clone(), name.to_owned());
         if state.relations.contains_key(&key) {
-            if !possible {
+            if possible.is_empty() {
                 return false;
+            }
+            if let Some((_, new)) = rename {
+                // Preserve both destinations when either binding can receive the rename.
+                record_rename(
+                    state,
+                    possible.iter().cloned().chain([key.clone()]),
+                    new,
+                    provenance,
+                );
+            }
+            if matches!(event, Kind::DropTable { .. }) || definite_rename {
+                state.possible_tables.remove(&possible[0]);
             }
             let target = SqlQualifiedName {
                 schema: Some(schema),
@@ -75,7 +101,79 @@ pub(super) fn invalidate_shadowed_target(
             }
             return true;
         }
-        possible |= state.possible_tables.contains_key(&key);
+        if state.possible_tables.contains_key(&key) {
+            possible.push(key);
+        }
+    }
+    if let Some((_, new)) = rename {
+        if !possible.is_empty() {
+            record_rename(state, possible.iter().cloned(), new, provenance);
+            if definite_rename {
+                state.possible_tables.remove(&possible[0]);
+            }
+            return true;
+        }
     }
     false
+}
+
+fn rename_parts(event: &Kind) -> Option<(&SqlQualifiedName, &str)> {
+    match event {
+        Kind::AlterTable {
+            table,
+            mutation: crate::schema_state::SqlSchemaTableMutation::RenameTable { new },
+            ..
+        }
+        | Kind::OpaqueAlter {
+            table,
+            rename_target: Some(new),
+            ..
+        } => Some((table, new)),
+        _ => None,
+    }
+}
+
+fn record_rename(
+    state: &mut SchemaState,
+    candidates: impl IntoIterator<Item = (String, String)>,
+    new: &str,
+    provenance: &SchemaProvenance,
+) {
+    for key in candidates {
+        let mut parents = state.possible_tables.get(&key).cloned().unwrap_or_default();
+        if let Some(relation) = state.relations.get(&key) {
+            parents.extend(relation.inherited_from.iter().cloned());
+        }
+        super::apply_table::invalidate_dropped_name(state, Some(&key.0), new);
+        state
+            .possible_tables
+            .entry((key.0.clone(), new.to_owned()))
+            .or_default()
+            .extend(parents);
+        let name = SqlQualifiedName {
+            schema: Some(key.0),
+            name: new.to_owned(),
+        };
+        resolve::apply_scoped_opaque(
+            state,
+            &name,
+            &Cat::ALL,
+            "rename destination depends on conditional table presence",
+            provenance,
+        );
+    }
+}
+
+pub(super) fn opaque_alter(state: &mut SchemaState, event: &Kind, provenance: &SchemaProvenance) {
+    if let Kind::OpaqueAlter {
+        table,
+        rename_target: Some(new),
+        ..
+    } = event
+    {
+        if let Some(key) = resolve::relation_key(state, table) {
+            record_rename(state, [key], new, provenance);
+        }
+    }
+    scope::opaque_alter(state, event, provenance);
 }

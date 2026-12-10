@@ -259,6 +259,8 @@ fn postgres_idempotent_guard_withholds_unproven_unique_keys() {
     let state = SchemaState::from_migration_files(&[&facts]);
     for (schema, table) in [
         ("public", "ledger"),
+        ("public", "journals"),
+        ("public", "pamphlets"),
         ("annex", "pages"),
         ("public", "labels"),
     ] {
@@ -291,6 +293,53 @@ fn postgres_idempotent_guard_withholds_unproven_unique_keys() {
         [vec![String::from("id")]]
     );
     assert_eq!(catalog.has_descendants("public.notes"), None);
+}
+
+#[test]
+fn postgres_idempotent_guard_keeps_catalog_fallback_for_unscoped_gaps() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "untracked-layout",
+        "unknown-target",
+        "observed-fallback",
+        "uncertain",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_catalog_fallback",
+        &cases,
+        &[],
+        &[],
+    );
+}
+
+#[test]
+fn postgres_idempotent_guard_keeps_names_scoped_through_rename_and_drop() {
+    use no_mistakes_postgres_engine::catalog::supplement::static_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql =
+        std::fs::read_to_string(idempotent_guard_fixture().join("conditional-names.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    for (schema, table) in [
+        ("records_store", "records"),
+        ("records_store", "staged_a"),
+        ("records_store", "staged_b"),
+        ("annex", "layout"),
+    ] {
+        let relation = state.relation(schema, table).unwrap();
+        assert!(relation.unique_constraints.is_empty(), "{schema}.{table}");
+        assert!(
+            !relation.coverage.constraints.is_proven(),
+            "{schema}.{table}"
+        );
+    }
+
+    let public = static_projection(&state, Some("public")).unwrap();
+    assert_eq!(public.unique_keys("folios"), [vec![String::from("id")]]);
+    assert_eq!(public.unique_keys("receipts"), [vec![String::from("id")]]);
+    let annex = static_projection(&state, Some("annex")).unwrap();
+    assert!(annex.unique_keys("folios").is_empty());
 }
 
 fn idempotent_guard_fixture() -> PathBuf {

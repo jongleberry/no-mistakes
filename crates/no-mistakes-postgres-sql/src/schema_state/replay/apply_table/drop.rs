@@ -15,11 +15,12 @@ pub(in crate::schema_state::replay) fn drop_table(
     let Some(key) = resolve::relation_key(state, table) else {
         let dropped_schema = match table.schema.as_deref() {
             Some("pg_temp") => None,
-            Some(schema) => Some(schema),
-            None => unambiguous_persistent_schema(state, &table.name),
+            Some(schema) => Some(schema.to_owned()),
+            None => dropped_possible_schema(state, table)
+                .or_else(|| unambiguous_persistent_schema(state, &table.name).map(str::to_owned)),
         };
         if let Some(schema) = dropped_schema {
-            let key = (schema.to_string(), table.name.clone());
+            let key = (schema, table.name.clone());
             state.possible_tables.remove(&key);
             state.dropped_tables.insert(key, provenance.clone());
         }
@@ -36,6 +37,28 @@ pub(in crate::schema_state::replay) fn drop_table(
         return;
     };
     drop_resolved_key(state, key, cascade, provenance);
+}
+
+fn dropped_possible_schema(state: &SchemaState, table: &SqlQualifiedName) -> Option<String> {
+    if state.possible_tables.is_empty()
+        || state.has_unmodeled_temp_tables
+        || state.unmodeled_temp_names.contains(&table.name)
+    {
+        return None;
+    }
+    for schema in resolve::effective_search_path(state) {
+        if schema == "$user" {
+            return None;
+        }
+        let key = (schema.clone(), table.name.clone());
+        if state.possible_tables.contains_key(&key) {
+            return Some(schema);
+        }
+        if state.relations.contains_key(&key) {
+            return None;
+        }
+    }
+    None
 }
 
 pub(in crate::schema_state::replay) fn drop_resolved_key(

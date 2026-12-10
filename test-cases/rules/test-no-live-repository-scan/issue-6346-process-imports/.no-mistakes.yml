@@ -5,3 +5,4 @@ rules:
       roots:
         - file: esm.test.mjs
         - file: commonjs.test.cjs
+        - file: types.test.mts

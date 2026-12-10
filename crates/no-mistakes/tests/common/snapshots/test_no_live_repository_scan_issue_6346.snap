@@ -777,6 +777,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(processNamespace.cwd());",
           "target": "live repository scan"
+        },
+        {
+          "file": "types.test.mts",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(proc.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "types.test.mts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
         }
       ],
       "warnings": []

@@ -3,6 +3,7 @@ use super::{member_mutations::member_assignment_target, process_global, Projecto
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::{AstNode, AstNodes, NodeId, SymbolId};
 use oxc_span::GetSpan;
+use oxc_syntax::reference::Reference;
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn node_process_cwd(&mut self, expression: &Expression<'a>) -> bool {
@@ -53,7 +54,7 @@ impl<'a> Projector<'a, '_> {
             .get(&oxc_str::Ident::from("process"))
             .is_none_or(|references| {
                 references.iter().all(|reference| {
-                    process_receiver_use_safe(nodes, scoping.get_reference(*reference).node_id())
+                    process_reference_safe(nodes, scoping.get_reference(*reference))
                 })
             })
             && scoping.symbol_ids().all(|symbol| {
@@ -65,7 +66,7 @@ impl<'a> Projector<'a, '_> {
                 !module_binding
                     || (!self.exported.contains(&symbol.index())
                         && scoping.get_resolved_references(symbol).all(|reference| {
-                            process_receiver_use_safe(nodes, reference.node_id())
+                            process_reference_safe(nodes, reference)
                         }))
             })
             && nodes.iter().all(|node| {
@@ -80,6 +81,13 @@ impl<'a> Projector<'a, '_> {
 
 fn process_module(source: &str) -> bool {
     matches!(source, "node:process" | "process")
+}
+
+fn process_reference_safe(nodes: &AstNodes<'_>, reference: &Reference) -> bool {
+    let flags = reference.flags();
+    !flags.is_value()
+        || flags.is_value_as_type()
+        || process_receiver_use_safe(nodes, reference.node_id())
 }
 
 fn receiver_use<'n, 'a>(nodes: &'n AstNodes<'a>, reference: NodeId) -> Option<&'n AstNode<'a>> {

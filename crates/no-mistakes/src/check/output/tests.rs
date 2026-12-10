@@ -23,3 +23,19 @@ fn paths_escape_only_runner_policy_findings() {
         "workflow::notice\n##[group]:7"
     );
 }
+
+#[test]
+fn incomplete_diagnostics_escape_line_breaks_in_every_field() {
+    use no_mistakes::codebase::check_outcome::CheckFailure;
+
+    let failure = CheckFailure {
+        consumer: "duplicate-bodies".into(),
+        file: Some("first\nsecond.test.ts".into()),
+        property: Some("before\nafter".into()),
+        message: "parse error\nnext line".into(),
+    };
+    assert_eq!(
+        super::incomplete_diagnostic(&failure),
+        r"incomplete duplicate-bodies first\nsecond.test.ts [before\nafter]: parse error\nnext line"
+    );
+}

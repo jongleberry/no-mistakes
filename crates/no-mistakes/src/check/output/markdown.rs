@@ -86,8 +86,15 @@ fn format_baseline_location(site: &no_mistakes::check_ratchet::BaselineSite) -> 
     }
 }
 
+fn has_literal_baseline_fields(kind: &str) -> bool {
+    matches!(
+        kind.strip_prefix("advisory:"),
+        Some(GITHUB_ACTIONS_RUNNER_POLICY | test_no_duplicate_bodies::RULE_ID)
+    )
+}
+
 fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> String {
-    if site.kind == "advisory:github-actions-runner-policy" {
+    if has_literal_baseline_fields(&site.kind) {
         let detail = MarkdownText(site.message.as_deref().unwrap_or_default());
         return format!(
             "New {} at {} — {detail}",
@@ -110,7 +117,7 @@ fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> 
 }
 
 fn format_stale_baseline_line(entry: &no_mistakes::check_ratchet::BaselineEntry) -> String {
-    if entry.kind == "advisory:github-actions-runner-policy" {
+    if has_literal_baseline_fields(&entry.kind) {
         format!(
             "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
             MarkdownText(&entry.kind),

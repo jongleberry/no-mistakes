@@ -93,7 +93,6 @@ fn test_no_duplicate_bodies_reuses_runner_helpers_and_matches_callback_forms() {
     );
     let report = &reports["runner"]["report"];
     assert!(report["incomplete"].is_null(), "{report}");
-    assert!(report["incomplete"].is_null(), "{report}");
     assert_eq!(report["rules"].as_array().unwrap().len(), 4, "{report}");
 }
 
@@ -144,29 +143,97 @@ fn test_no_duplicate_bodies_standalone_and_partial_sources() {
 }
 
 #[test]
+fn test_no_duplicate_bodies_reports_javascript_line_terminators() {
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_line_endings",
+        &[c(
+            "mixed",
+            "test-no-duplicate-bodies/line-endings",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &["--include-suppressed"],
+    );
+    let report = &reports["mixed"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["line"], 2);
+    assert!(findings[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("mixed.test.js:5"));
+    let suppressed = report["suppressed"].as_array().unwrap();
+    assert_eq!(suppressed.len(), 1);
+    assert_eq!(suppressed[0]["line"], 4);
+}
+
+#[test]
+fn test_no_duplicate_bodies_escapes_incomplete_stderr() {
+    let (_, root, config) = c(
+        "stderr",
+        "test-no-duplicate-bodies/stderr",
+        ".no-mistakes.yml",
+    );
+    let output = duplicate_bodies_cli(&root, &config, "json");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    let diagnostics = stderr
+        .lines()
+        .filter(|line| line.starts_with("incomplete "))
+        .collect::<Vec<_>>();
+    assert_eq!(diagnostics.len(), 1, "{stderr}");
+    assert!(
+        diagnostics[0].contains(r"bad\u{2028}name.test.ts"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains('\u{2028}'), "{stderr}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["incomplete"][0]["file"], "bad\u{2028}name.test.ts");
+}
+
+#[test]
 fn test_no_duplicate_bodies_renders_titles_literally_in_markdown() {
     let (_, root, config) = c(
         "runner",
         "test-no-duplicate-bodies/runner",
-        ".no-mistakes.yml",
+        "markdown-baseline.yml",
     );
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["check", "--format", "md", "--root"])
+    let output = duplicate_bodies_cli(&root, &config, "md");
+    assert_eq!(output.status.code(), Some(1));
+    let markdown = String::from_utf8(output.stdout).unwrap();
+    let baseline = markdown
+        .lines()
+        .find(|line| {
+            line.starts_with("New ")
+                && line.contains("test-no-duplicate-bodies")
+                && line.contains("example")
+        })
+        .unwrap_or_else(|| panic!("{markdown}"));
+    for escaped_title in [
+        r"\[open\]\(https\://example\.com\)",
+        r"\!\[status\]\(https\://example\.com/status\.png\)",
+    ] {
+        assert!(baseline.contains(escaped_title), "{baseline}");
+        assert!(
+            markdown
+                .lines()
+                .any(|line| line.starts_with("- ") && line.contains(escaped_title)),
+            "{markdown}"
+        );
+    }
+}
+
+fn duplicate_bodies_cli(
+    root: &std::path::Path,
+    config: &std::path::Path,
+    format: &str,
+) -> std::process::Output {
+    std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--format", format, "--root"])
         .arg(root)
         .arg("--config")
         .arg(config)
         .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(1));
-    let markdown = String::from_utf8(output.stdout).unwrap();
-    assert!(
-        markdown.contains(r"\[open\]\(https\://example\.com\)"),
-        "{markdown}"
-    );
-    assert!(
-        markdown.contains(r"\!\[status\]\(https\://example\.com/status\.png\)"),
-        "{markdown}"
-    );
+        .unwrap()
 }
 
 #[test]

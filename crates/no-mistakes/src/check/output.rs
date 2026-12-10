@@ -140,24 +140,26 @@ fn print_check_paths(results: &CheckResults) {
 
 pub(super) fn print_incomplete(results: &CheckResults) {
     for failure in &results.incomplete {
-        let file = failure
-            .file
-            .as_ref()
-            .map(|file| format!(" {}", file.display()))
-            .unwrap_or_default();
-        let property = failure
-            .property
-            .as_ref()
-            .map(|property| format!(" [{property}]"))
-            .unwrap_or_default();
-        no_mistakes::diagnostics::print_stderr(format_args!(
-            "incomplete {}{}{}: {}",
-            SafeText(&failure.consumer),
-            SafeText(&file),
-            SafeText(&property),
-            SafeText(&failure.message)
-        ));
+        no_mistakes::diagnostics::print_stderr(format_args!("{}", incomplete_diagnostic(failure)));
     }
+}
+
+fn incomplete_diagnostic(failure: &no_mistakes::codebase::check_outcome::CheckFailure) -> String {
+    let file = failure
+        .file
+        .as_ref()
+        .map(|file| format!(" {}", SafeText(&file.to_string_lossy())))
+        .unwrap_or_default();
+    let property = failure
+        .property
+        .as_ref()
+        .map(|property| format!(" [{}]", SafeText(property)))
+        .unwrap_or_default();
+    format!(
+        "incomplete {}{file}{property}: {}",
+        SafeText(&failure.consumer),
+        SafeText(&failure.message)
+    )
 }
 
 pub(super) fn print_warnings(warnings: &[String]) {

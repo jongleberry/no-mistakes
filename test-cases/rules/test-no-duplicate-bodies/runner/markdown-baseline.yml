@@ -1,0 +1,7 @@
+baselineRatchet: empty-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    severity: advisory
+    include: ["tests/**/*.case.ts"]

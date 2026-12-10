@@ -30,12 +30,15 @@ impl SharedCheckContext {
                 test_body_paths: options.test_body_paths,
             },
         )?;
-        session.prepare_vitest_project_policy(
-            &root,
-            &prepared.config,
-            &prepared.visible_paths.paths_for(&root),
-            &prepared.visible_paths.source_store_for(&root),
-        )?;
+        let token_paths = std::sync::Arc::clone(&prepared.test_body_paths);
+        no_mistakes::ast::with_token_paths(token_paths, || {
+            session.prepare_vitest_project_policy(
+                &root,
+                &prepared.config,
+                &prepared.visible_paths.paths_for(&root),
+                &prepared.visible_paths.source_store_for(&root),
+            )
+        })?;
         no_mistakes::check_runner::prepared::failures::record(&session, &prepared);
         let config = &prepared.config;
         let queues_enabled = tasks::queues_configured(config);

@@ -75,11 +75,15 @@ fn runner_config_helpers_share_tokens_with_duplicate_test_bodies() {
             baseline["rules"].as_array().unwrap().is_empty(),
             "{baseline}"
         );
-        assert!(active_counts.contains_key(&helper), "{active_counts:?}");
         assert_eq!(
             active_counts.get(&helper),
+            Some(&1),
+            "aggregate={aggregate}: {active_counts:?}"
+        );
+        assert_eq!(
             baseline_counts.get(&helper),
-            "aggregate={aggregate}: active {active_counts:?}, baseline {baseline_counts:?}"
+            Some(&1),
+            "aggregate={aggregate}: {baseline_counts:?}"
         );
     }
 }

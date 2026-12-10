@@ -36,3 +36,12 @@ it("valid timeout", () => {
 it("invalid trailing options", () => {
   checkDeadline();
 }, { retry: 1 });
+
+it("invalid trailing array", () => {
+  checkDeadline();
+}, []);
+it("two callbacks are invalid", () => {
+  checkDeadline();
+}, () => {
+  checkDeadline();
+});

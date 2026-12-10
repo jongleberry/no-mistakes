@@ -16,6 +16,14 @@ impl SourceStore {
         let slot = once_lock_slot(slots, normalized);
         slot.get_or_init(|| {
             self.read_source_path(path).ok().map(|source| {
+                let source = if no_mistakes_ts_facts::extract::is_indexable(path) {
+                    match crate::text::normalize_js_line_breaks(&source) {
+                        std::borrow::Cow::Borrowed(_) => source,
+                        std::borrow::Cow::Owned(normalized) => Arc::from(normalized),
+                    }
+                } else {
+                    source
+                };
                 Arc::new(DisableCommentIndex::new_observed(
                     source,
                     self.observer.clone(),

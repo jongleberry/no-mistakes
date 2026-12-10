@@ -27,9 +27,8 @@ pub(crate) struct TestBody {
 pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -> Vec<TestBody> {
     let mut suites = FxHashMap::default();
     let mut tests = Vec::new();
-    let newlines = source
-        .match_indices('\n')
-        .map(|(offset, _)| offset)
+    let line_ends = crate::text::js_line_breaks(source)
+        .map(|(_, end)| end)
         .collect::<Vec<_>>();
     for (node_id, node) in semantic.nodes().iter_enumerated() {
         let AstKind::CallExpression(call) = node.kind() else {
@@ -79,7 +78,7 @@ pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -
             continue;
         }
         tests.push(TestBody {
-            line: newlines.partition_point(|offset| *offset < call.span.start as usize) + 1,
+            line: line_ends.partition_point(|offset| *offset <= call.span.start as usize) + 1,
             title: call.arguments.first().and_then(|title| match title {
                 Argument::StringLiteral(literal) => Some(js_literal(literal).into_owned()),
                 Argument::TemplateLiteral(title) if title.expressions.is_empty() => title

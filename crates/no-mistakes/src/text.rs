@@ -33,6 +33,36 @@ pub fn escape_workflow_log_line(line: &str, escaped: &mut String) {
     }
 }
 
+pub(crate) fn js_line_breaks(source: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
+    source
+        .match_indices(['\n', '\r', '\u{2028}', '\u{2029}'])
+        .filter_map(move |(start, terminator)| {
+            let end = start + terminator.len();
+            match terminator {
+                "\r" if source.as_bytes().get(end) == Some(&b'\n') => None,
+                "\n" if start > 0 && source.as_bytes()[start - 1] == b'\r' => {
+                    Some((start - 1, end))
+                }
+                _ => Some((start, end)),
+            }
+        })
+}
+
+pub(crate) fn normalize_js_line_breaks(source: &str) -> std::borrow::Cow<'_, str> {
+    if !source.contains(['\r', '\u{2028}', '\u{2029}']) {
+        return std::borrow::Cow::Borrowed(source);
+    }
+    let mut normalized = String::with_capacity(source.len());
+    let mut previous_end = 0;
+    for (start, end) in js_line_breaks(source) {
+        normalized.push_str(&source[previous_end..start]);
+        normalized.push('\n');
+        previous_end = end;
+    }
+    normalized.push_str(&source[previous_end..]);
+    std::borrow::Cow::Owned(normalized)
+}
+
 #[cfg(test)]
 #[path = "text_tests.rs"]
 mod tests;

@@ -19,3 +19,12 @@ describe("outer Node suite", () => {
     });
   });
 });
+
+describe("closed Node suite", () => {})("invalid chained suite", () => {
+  nodeTest("first unreachable callback", () => {
+    readUnreachableCatalog();
+  });
+  nodeTest("second unreachable callback", () => {
+    readUnreachableCatalog();
+  });
+});

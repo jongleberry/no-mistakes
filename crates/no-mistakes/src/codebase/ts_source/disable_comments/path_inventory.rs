@@ -29,6 +29,9 @@ pub(crate) fn audit_directives_for_path(
         );
         return found;
     }
+    if no_mistakes_ts_facts::extract::is_indexable(path) {
+        return ordinary(disable_directives(&crate::text::normalize_js_line_breaks(source), true));
+    }
     ordinary(disable_directives(source, true))
 }
 

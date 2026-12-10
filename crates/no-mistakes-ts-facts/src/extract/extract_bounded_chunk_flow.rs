@@ -74,6 +74,16 @@ impl<'a> ChunkCalls<'_, 'a> {
         }
         mapper_value(mapper, &self.collector.bounded_domains.value_binding_spans, &self.values)
     }
+
+    fn visit_chunk_assignment(
+        &mut self,
+        assignment: &AssignmentExpression<'a>,
+        statement_block: Option<oxc_span::Span>,
+    ) {
+        walk::walk_assignment_expression(self, assignment);
+        self.track_mutable_assignment(assignment, statement_block);
+        self.invalidate_references(&assignment.right, false);
+    }
 }
 
 impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
@@ -93,6 +103,12 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
                 }
                 continue;
             }
+            if let Statement::ExpressionStatement(statement) = statement {
+                if let Expression::AssignmentExpression(assignment) = &statement.expression {
+                    self.visit_chunk_assignment(assignment, Some(block.span));
+                    continue;
+                }
+            }
             self.visit_statement(statement);
         }
         for name in declared {
@@ -102,9 +118,7 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        walk::walk_assignment_expression(self, assignment);
-        self.track_mutable_assignment(assignment);
-        self.invalidate_references(&assignment.right, false);
+        self.visit_chunk_assignment(assignment, None);
     }
 
     fn visit_if_statement(&mut self, statement: &oxc_ast::ast::IfStatement<'a>) {

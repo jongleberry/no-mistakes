@@ -15,15 +15,27 @@ impl<'a> ChunkCalls<'_, 'a> {
         Some(name)
     }
 
-    fn track_mutable_assignment(&mut self, assignment: &AssignmentExpression<'a>) {
+    fn track_mutable_assignment(
+        &mut self,
+        assignment: &AssignmentExpression<'a>,
+        statement_block: Option<oxc_span::Span>,
+    ) {
         let AssignmentTarget::AssignmentTargetIdentifier(identifier) = &assignment.left else {
             return;
         };
         let name = identifier.name.as_str();
-        if let Some(&declaration) = self.mutable_items.get(name) {
-            if self.argument(&assignment.right) == ChunkValue::PerItem {
-                self.mark_mutable_per_item(name, declaration);
-            }
+        let Some(&declaration) = self.mutable_items.get(name) else {
+            return;
+        };
+        let value = self.argument(&assignment.right);
+        if value == ChunkValue::PerItem {
+            self.mark_mutable_per_item(name, declaration);
+        } else if value == ChunkValue::Independent
+            && assignment.operator == oxc_ast::ast::AssignmentOperator::Assign
+            && statement_block.is_some_and(|block| block.start <= declaration && declaration < block.end)
+        {
+            // The assignment must execute on the path to subsequent statements in this block.
+            self.values.remove(name);
         }
     }
 

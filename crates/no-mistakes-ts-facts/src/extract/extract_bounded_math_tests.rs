@@ -115,6 +115,14 @@ fn chunk_mapper_fallback_resolves_saved_lexical_bindings() {
 }
 
 #[test]
+fn chunk_item_provenance_survives_only_possible_or_compound_overwrites() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts"
+    );
+    assert_eq!(per_item_count(source), 2);
+}
+
+#[test]
 fn chunk_mapper_controls_cover_function_expressions_and_initialized_items() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mapper-controls.mts"

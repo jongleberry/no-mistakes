@@ -519,6 +519,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlMathMinReplaced → read"
         },
         {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 22,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via conditionalOverwrite → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, key);",
+          "target": "postgres: conditionalOverwrite → read"
+        },
+        {
+          "file": "mutable-overwrites.mts",
+          "import": "read",
+          "line": 31,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via compoundOverwrite → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, key);",
+          "target": "postgres: compoundOverwrite → read"
+        },
+        {
           "file": "slice-bound.mts",
           "import": "read",
           "line": 101,

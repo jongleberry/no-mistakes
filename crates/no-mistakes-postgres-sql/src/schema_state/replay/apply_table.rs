@@ -43,7 +43,7 @@ pub(super) fn create_table(
         && (resolve::schema_name_taken(state, &schema, &create.table.name)
             || ctx.blocks_conditional_create(state, &schema, create, provenance))
     {
-        record_possible_replacement_parents(state, &key, create);
+        record_guaranteed_table_name(state, &key, create);
         return;
     }
     let partition_of = create
@@ -115,7 +115,7 @@ pub(super) fn create_table(
     }
 }
 
-fn record_possible_replacement_parents(
+fn record_guaranteed_table_name(
     state: &mut SchemaState,
     key: &(String, String),
     create: &SqlSchemaCreateTable,
@@ -143,6 +143,8 @@ fn record_possible_replacement_parents(
         .relations
         .get_mut(key)
         .expect("possibly removed relation");
+    // The name exists after CREATE IF NOT EXISTS, even when its definition varies by path.
+    relation.possibly_absent = false;
     if !relation.possible_replacements.contains(&replacement) {
         relation.possible_replacements.push(replacement);
         relation.refresh_replacement_parents();

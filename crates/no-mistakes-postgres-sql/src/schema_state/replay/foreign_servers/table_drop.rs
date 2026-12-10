@@ -93,6 +93,7 @@ pub(super) fn remove_definite_server_replacements(
             .is_none_or(|server| !servers.contains(server) || uncertain.contains_key(server))
     });
     if relation.possible_replacements.len() != before {
+        relation.possibly_absent = true;
         relation.refresh_replacement_parents();
     }
     relation.replacement_only && relation.possible_replacements.is_empty()

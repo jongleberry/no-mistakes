@@ -78,7 +78,13 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
         remove_replacements_of_dropped_parents(state, &dropped, cascade, &mut possible);
     dropped.extend(replacements);
     let sequences = remove_dropped_tables(state, &dropped, provenance);
-    for (us, ut) in descendants.uncertain {
+    for key in descendants.uncertain {
+        state
+            .relations
+            .get_mut(&key)
+            .expect("known descendant")
+            .possibly_absent = true;
+        let (us, ut) = key;
         let target = SqlQualifiedName {
             schema: Some(us),
             name: ut,
@@ -151,6 +157,7 @@ fn remove_replacements_of_dropped_parents(
             if relation.replacement_only && relation.possible_replacements.is_empty() {
                 exhausted.push(key.clone());
             } else if !dropped.contains(key) {
+                relation.possibly_absent = true;
                 partial.insert(key.clone());
             }
         }

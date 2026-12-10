@@ -327,7 +327,11 @@ fn complete_catalog_resolves_a_conditionally_detached_replacement_and_its_depend
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres/schema-supplement/foreign-partition/conditionally-detach-replacement-cascade.sql"
     )));
-    let state = SchemaState::from_named_files(&[
+    let recreate = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/recreate-after-conditional-detach.sql"
+    )));
+    let mut files = vec![
         ("01.sql", &setup),
         ("02.sql", &old),
         ("03.sql", &replace),
@@ -335,7 +339,10 @@ fn complete_catalog_resolves_a_conditionally_detached_replacement_and_its_depend
         ("05.sql", &replace),
         ("06.sql", &dependencies),
         ("07.sql", &cascade),
-    ]);
+    ];
+    let optional = SchemaState::from_named_files(&files);
+    files.push(("08.sql", &recreate));
+    let required = SchemaState::from_named_files(&files);
     for (catalog, detached) in [
         (include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -346,10 +353,19 @@ fn complete_catalog_resolves_a_conditionally_detached_replacement_and_its_depend
             "/../../fixtures/postgres/schema-supplement/foreign-partition/conditionally-detach-replacement-present.json"
         )), true),
     ] {
-        let observed = serde_json::from_str(catalog).unwrap();
-        let supplement = supplement_from_value(&state, Some("public"), observed).unwrap();
+        let observed: serde_json::Value = serde_json::from_str(catalog).unwrap();
+        let supplement = supplement_from_value(&optional, Some("public"), observed.clone()).unwrap();
         assert!(supplement.conflicts.is_empty(), "{:?}", supplement.conflicts);
         let projection = supplement.project(CatalogTreatment::Sql).unwrap();
         assert_eq!(projection.table("events_archive").is_some(), detached);
+
+        let supplement = supplement_from_value(&required, Some("public"), observed).unwrap();
+        if detached {
+            assert!(supplement.conflicts.is_empty(), "{:?}", supplement.conflicts);
+        } else {
+            assert_eq!(supplement.conflicts.len(), 1, "{:?}", supplement.conflicts);
+            assert_eq!(supplement.conflicts[0].relation, "public.events_archive");
+            assert_eq!(supplement.conflicts[0].field, "relationKind");
+        }
     }
 }

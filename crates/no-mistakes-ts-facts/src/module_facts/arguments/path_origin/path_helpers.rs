@@ -49,6 +49,8 @@ impl<'a> Projector<'a, '_> {
         let mut path = acc.unwrap_or_else(PathOrigin::unknown);
         if !native {
             path.mark_inexact();
+        } else if name == "normalize" {
+            path.normalize_glob_evidence();
         }
         path.with_value_kind(PathValueKind::Scalar)
     }

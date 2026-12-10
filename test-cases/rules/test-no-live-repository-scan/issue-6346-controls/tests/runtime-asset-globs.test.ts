@@ -1,6 +1,6 @@
 import fastGlob from "fast-glob";
 import { globSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
 import defaultPath from "node:path";
 import * as path from "node:path";
 import { test } from "vitest";
@@ -100,4 +100,20 @@ test("a caller-supplied fixture does not contain an escaping brace arm", () => {
 
 test("a caller-supplied fixture contains a bounded pattern", () => {
   boundedGlobFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
+});
+
+function normalizedGlobFromFixtureCaller(cwd: string) {
+  globSync(normalize("scratch/../*.txt"), { cwd });
+}
+
+function normalizedClimbingGlobFromFixtureCaller(cwd: string) {
+  globSync(normalize("scratch/../../*.txt"), { cwd });
+}
+
+test("trusted normalization can remove a parent step before glob matching", () => {
+  normalizedGlobFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
+});
+
+test("a parent remaining after normalization still prevents containment", () => {
+  normalizedClimbingGlobFromFixtureCaller(defaultPath.join(import.meta.dirname, "fixtures"));
 });

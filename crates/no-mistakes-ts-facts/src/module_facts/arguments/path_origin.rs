@@ -11,6 +11,7 @@ mod destructure;
 mod file_urls;
 mod forwarded;
 mod getters;
+mod glob_evidence;
 mod identifier;
 mod loop_bindings;
 mod member_effects;

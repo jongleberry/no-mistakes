@@ -281,7 +281,8 @@ remains advisory even when the visible caller supplies a relative pattern array.
 Use simple literal patterns such as `**/*.txt` so the analysis can prove their
 root. Braces, character classes, and parent traversal prevent a glob from
 proving fixture containment, including when a spread supplies the fixture
-`cwd`.
+`cwd`. A verified Node `normalize` call can still establish containment
+when its known output is a simple relative pattern.
 Parent traversal is resolved, so `fixtures/../src` is a live path, not a fixture
 path. A generic helper such as
 `listFiles(dir: string)` is an unresolved root at its enumeration unless every

@@ -102,13 +102,6 @@ impl PathOrigin {
         origin
     }
 
-    /// Safe glob syntax before path normalization can remove components.
-    pub fn is_simple_glob(pattern: &str) -> bool {
-        !pattern.starts_with('!')
-            && !pattern.contains(['\\', '{', '}', '(', ')', '[', ']'])
-            && !pattern.split('/').any(|part| part == "..")
-    }
-
     pub(super) fn mark_inexact(&mut self) {
         self.inexact_components = true;
         for atom in &mut self.alternatives {

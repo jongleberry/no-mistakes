@@ -102,6 +102,9 @@ pub(super) fn apply_object_event(
             reason,
             table_presence,
         } => {
+            if super::guards::skip_opaque_table_creation(state, table_presence) {
+                return;
+            }
             use crate::schema_state::OpaqueTablePresence;
             match table_presence {
                 OpaqueTablePresence::All => state.routine_schema_start.clear(),
@@ -128,6 +131,7 @@ pub(super) fn apply_object_event(
                 table,
                 inherits,
                 partition_of,
+                ..
             } = table_presence
             {
                 super::possible_tables::record_create(

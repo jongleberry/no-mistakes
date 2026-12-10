@@ -1,5 +1,7 @@
 mod targets;
-pub(super) use targets::{record_unresolved_index, unresolved_column_target};
+pub(super) use targets::{
+    record_unresolved_index, skip_opaque_table_creation, unresolved_column_target,
+};
 
 use super::{apply_constraints, resolve, scope};
 use crate::schema_state::SqlSchemaEventKind as Kind;

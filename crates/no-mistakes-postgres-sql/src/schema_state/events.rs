@@ -185,6 +185,7 @@ pub enum OpaqueTablePresence {
     DroppedTable,
     CreatedTable {
         table: SqlQualifiedName,
+        if_not_exists: bool,
         inherits: Vec<SqlQualifiedName>,
         partition_of: Option<SqlQualifiedName>,
     },

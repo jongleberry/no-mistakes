@@ -59,6 +59,7 @@ pub(super) fn conditional_scope(
                     Cat::ALL.to_vec(),
                     OpaqueTablePresence::CreatedTable {
                         table: create.table.clone(),
+                        if_not_exists: create.if_not_exists,
                         inherits: create.inherits.clone(),
                         partition_of: create.partition_of.clone(),
                     },

@@ -174,6 +174,7 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         "review-wrong-bound-kind",
         "review-replay-gaps",
         "review-scoped-lifecycle",
+        "review-noop-view-create",
         "review-retired-view-bound",
         "review-retired-materialized-bound",
         "review-conditional-omission",
@@ -184,6 +185,14 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         &cases,
         &[],
         &[],
+    );
+    assert!(
+        result["review-noop-view-create"]["report"]["rules"]
+            .as_array()
+            .is_some_and(|findings| findings
+                .iter()
+                .any(|finding| finding["target"] == "table:readers")),
+        "{result}"
     );
     assert_eq!(result["review-scoped-lifecycle"]["exitCode"], 1, "{result}");
     for case in [

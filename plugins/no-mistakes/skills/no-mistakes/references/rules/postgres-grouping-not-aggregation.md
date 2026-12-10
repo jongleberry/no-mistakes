@@ -314,6 +314,13 @@ FROM ratings GROUP BY topic_id;
 So are legitimate duplicated-input deduplication and latest-row selection over
 non-unique keys. The analyzer reports only the shapes it can prove.
 
+## Fix
+
+Remove redundant `DISTINCT` when the remaining key is already unique, rewrite
+a grouping-only existence test as `EXISTS` or `NOT EXISTS`, and keep real
+aggregation grouped. Preserve caller input validation and empty/NULL-list
+behavior when replacing dynamic candidate terms.
+
 ## Memory usage
 
 Enabling this rule requests additional SQL context in the shared, request-owned

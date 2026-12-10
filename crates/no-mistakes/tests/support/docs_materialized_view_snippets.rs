@@ -3,7 +3,8 @@ use super::{docs_rule_snippets, repo_root};
 #[test]
 fn catalog_advisory_docs_execute_both_examples_and_preserve_report_channels() {
     let rule = "postgres-materialized-view-shape";
-    let page = docs_rule_snippets::load_page(&repo_root(), rule);
+    let pages = docs_rule_snippets::RulePages::load(&repo_root());
+    let page = docs_rule_snippets::load_page(&pages, rule);
     let config = docs_rule_snippets::rule_config_yaml(&page.body, rule);
     assert_eq!(
         serde_yaml::from_str::<serde_yaml::Value>(&config).unwrap()["rules"][0]["severity"],

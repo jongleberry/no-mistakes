@@ -259,6 +259,8 @@ findings and advisories on reviewed exceptions.
 
 ## Analysis
 
+### Effort
+
 The rule reuses the prepared `postgres-lock-inventory` statement projection and
 `EmbeddedSqlOptions` profile with no cross-function reachability pass and no
 `effort` mode. When `postgres-lock-inventory` and `postgres-lock-reason` share

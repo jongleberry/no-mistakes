@@ -54,8 +54,8 @@ pub fn run_rule(root: &Path, rule_id: &str) -> Result<Vec<String>, String> {
     Ok(hits)
 }
 
-pub fn execute_rule_snippets(root: &Path, rule_id: &str) -> Vec<String> {
-    let page = super::load_page(root, rule_id);
+pub fn execute_rule_snippets(pages: &super::RulePages, rule_id: &str) -> Vec<String> {
+    let page = super::load_page(pages, rule_id);
     let mut valid = super::heading_section(&page.body, "Valid example");
     if super::fences(&valid).is_empty() {
         valid = super::labeled_section(&page.body, &["Valid example", "Pass"]);

@@ -21,6 +21,8 @@ rules:
           name: default
 ```
 
+## Options and defaults
+
 `trustedSqlTags` is the only rule option. The default is an empty list, and an
 empty list reports nothing. The loader rejects entries with a blank `module`
 or `name` before analysis.

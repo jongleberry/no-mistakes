@@ -1,13 +1,11 @@
+<!-- cspell:ignore subshell subshells elif esac -->
+
+# `bash-empty-array-nounset`
+
 Use `bash-empty-array-nounset` with `options.files` for scripts targeting Bash
 before 4.4. Use `zsh-readonly-parameter` to catch assignments to `status` in
 zsh scripts, and add `options.files` for sourced files without a zsh shebang or
 `.zsh` extension. Both rules run in `no-mistakes check` without ShellCheck.
-
-## Full reference (copied from docs/rules/bash-empty-array-nounset.md)
-
-<!-- cspell:ignore subshell subshells elif esac -->
-
-# `bash-empty-array-nounset`
 
 ## Why and when
 
@@ -23,7 +21,7 @@ rules:
       files: ["scripts/legacy/**/*.sh"]
 ```
 
-## Options
+## Options and defaults
 
 | Option | Meaning |
 | --- | --- |
@@ -237,6 +235,10 @@ array that is empty on every path reaching the read — remains a definite
 finding.
 
 ## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ### Unanalyzable inputs
 

@@ -5,6 +5,7 @@ mod docs_include_fragment_regressions;
 #[path = "support/docs_lint_suppression_regressions.rs"]
 mod docs_lint_suppression_regressions;
 use super::saved_fixture;
+use crate::docs_rule_pages;
 
 #[path = "support/docs_node_runtime_exports.rs"]
 mod docs_node_runtime_exports;

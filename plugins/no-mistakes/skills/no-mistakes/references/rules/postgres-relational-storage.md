@@ -22,7 +22,7 @@ reviewed exceptions are parameters. The rule is off until configured. See the
 [schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for input selection and skip behavior.
 
-## Options
+## Options and defaults
 
 ```yaml
 rules:

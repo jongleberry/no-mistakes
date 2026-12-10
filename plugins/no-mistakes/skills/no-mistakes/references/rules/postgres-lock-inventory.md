@@ -98,7 +98,7 @@ lists each unresolved SQL input separately. A stored function or procedure body 
 statements in the same source still contribute their sites. Configure helper
 names for calls into stored routines.
 
-## Options
+## Options and defaults
 
 `baselineFile` selects the JSON baseline and defaults to
 `.no-mistakes/postgres-locks.json`; `baseline` is its alias. Automatic
@@ -117,12 +117,6 @@ spelling. Executor selection uses the standard PostgreSQL options, including
 Direct executor calls and `.query()` calls inside configured transaction
 callbacks are included.
 Reassigning `.query` leaves an unresolved site instead of a counted lock.
-
-The inventory uses its sole analysis mode at either effort
-setting. By default (`baselineUnanalyzed: false`),
-it always reports every incomplete SQL site and refuses baseline creation or
-pruning while SQL is unresolved. Omit `unanalyzable` and `unanalyzableSql` from
-its rule options.
 
 The baseline is compared with an empty inventory when it is missing, so every
 current site is reported as added. With a baseline, newly added sites are
@@ -231,6 +225,16 @@ ordinary rule findings. Inventory counts and baseline membership always include
 the physical sites, even when their findings are suppressed. Suppression cannot
 hide an added site from the structured inventory or make a baseline update
 acceptable.
+
+## Analysis
+
+### Effort
+
+The inventory uses its sole analysis mode at either effort
+setting. By default (`baselineUnanalyzed: false`),
+it always reports every incomplete SQL site and refuses baseline creation or
+pruning while SQL is unresolved. Omit `unanalyzable` and `unanalyzableSql` from
+its rule options.
 
 ## Related rules
 

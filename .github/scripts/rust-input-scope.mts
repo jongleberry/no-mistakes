@@ -28,6 +28,7 @@ const VALIDATION_FILES = new Set([
   ".github/workflows/ci.yml",
   ".github/workflows/release.yml",
   ".github/scripts/fixtures/rust-coverage-timings.json",
+  "scripts/skill-references.json",
   "packages/eslint-plugin-no-mistakes/src/index.js",
   "packages/eslint-plugin-no-mistakes/src/index.d.ts",
 ]);

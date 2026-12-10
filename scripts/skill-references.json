@@ -132,7 +132,15 @@
     "kind": "pure"
   },
   {
+    "doc": "docs/postgres-query-annotation/advanced-helper-semantics.md",
+    "kind": "pure"
+  },
+  {
     "doc": "docs/postgres-query-annotation/low-effort.md",
+    "kind": "pure"
+  },
+  {
+    "doc": "docs/postgres-query-annotation/options-and-helpers.md",
     "kind": "pure"
   },
   {
@@ -142,10 +150,6 @@
   {
     "doc": "docs/postgres-sql-verdicts.md",
     "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/bash-empty-array-nounset.md",
-    "kind": "section"
   },
   {
     "doc": "docs/rules/container-image-policy.md",

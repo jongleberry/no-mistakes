@@ -51,6 +51,7 @@ const INPUTS = [
   ".github/scripts/coverage-rustc.sh",
   ".github/scripts/check-coverage-patch.sh",
   ".github/scripts/fixtures/coverage-patch-gate/base/example.json",
+  "scripts/skill-references.json",
   "packages/eslint-plugin-no-mistakes/src/index.js",
   "packages/eslint-plugin-no-mistakes/src/index.d.ts",
   "packages/no-mistakes-linux-x64-gnu/package.json",

@@ -8,23 +8,6 @@ Bash before 4.4 treats an empty array as unbound under `set -u` (nounset).
 Expanding the array can abort a script before it runs the intended command.
 Enable this rule for scripts that must run on those Bash versions.
 
-```yaml
-rules:
-  - rule: bash-empty-array-nounset
-    scope: repository
-    options:
-      files: ["scripts/legacy/**/*.sh"]
-```
-
-## Options
-
-| Option | Meaning |
-| --- | --- |
-| `files` | Repository-relative path globs for scripts that must run on Bash before 4.4. Defaults to an empty list, which selects zero scripts. |
-| `unanalyzable` | How to report unmodeled control-flow, dynamic `unset`, or loop-widened array shapes (`"advise"` by default, or `"report"` / `"ignore"`). |
-
-The standard rule and project `include` and `exclude` filters further restrict
-the scope. The rule works without ShellCheck.
 
 ## What it catches
 
@@ -47,40 +30,6 @@ model is unanalyzable; expanding it with no guard stays a definite finding.
 array or a literal indexed operand removes that guarantee. The rule treats
 any element removal as potentially empty because it tracks whether an array
 has elements without counting them.
-
-## Counterexample
-
-```bash
-# scripts/legacy/run.sh
-set -euo pipefail
-items=()
-collect "${items[@]}"
-```
-
-## Fix
-
-Use the presence guard to preserve argument boundaries and pass zero
-arguments for an empty array.
-
-```bash
-collect ${items[@]+"${items[@]}"}
-```
-
-Keep the `*` selector if the command expects one joined argument for a
-nonempty array.
-
-```bash
-collect ${items[*]+"${items[*]}"}
-```
-
-A `read -ra` target is reported when expanded directly.
-
-```bash
-# scripts/legacy/read.sh
-set -u
-IFS=',' read -ra requested <<< "$1"
-collect "${requested[@]}"
-```
 
 ## Valid example
 
@@ -229,83 +178,13 @@ passing. Expanding an array unconditionally when an empty path reaches the read
 array that is empty on every path reaching the read — remains a definite
 finding.
 
-## Analysis
+## Counterexample
 
-### Unanalyzable inputs
+```bash
+# scripts/legacy/run.sh
+set -euo pipefail
+items=()
+collect "${items[@]}"
+```
 
-When the analyzer encounters a control-flow or scoping shape it does not
-soundly model, it abstains rather than issuing a silent pass or a guessed
-finding. Abstentions are reported with `target: "unanalyzable"` under the
-rule's `unanalyzable` policy (`advise` by default, or `report` / `ignore` via
-`options.unanalyzable` or top-level `unanalyzable`):
-
-- **Function redefinitions**: redefining a function name (for example replacing
-  a brace-body helper with a subshell body) clears any earlier summary and
-  emits an `unanalyzable` diagnostic.
-- **Unmodeled inline subshell or group syntax**: inline subshells attached to
-  unmodeled prefixes (such as `time ( :; exit 1 )`) isolate the subshell and
-  emit an `unanalyzable` diagnostic.
-- **Loop widening**: if a loop's array dependencies do not converge within the
-  bounded pass limit, unsettled written arrays widen to `unanalyzable` rather
-  than silently passing or producing a definite error on unrelated refilled
-  arrays.
-- **Correlated guarding conditions**: when an array is populated on some paths
-  and empty on others, and the expansion sits inside an unmodeled guarding
-  condition (`if` / `elif` / `else`, `&&` / `||`, or a `case` arm) that may
-  exclude the empty paths, the expansion is reported through `unanalyzable`
-  rather than as a definite finding.
-- **Loop nest replay budget**: an outermost loop and all its nested loops
-  share a replay budget. A separate outermost loop gets a fresh budget. If a
-  loop still needs another replay when its nest exhausts the budget, the rule
-  reports uncertainty at its `done`, preserves the findings it already saw,
-  and weakens array facts the loop could invalidate. An infinite loop keeps
-  the `break` path it already reached, including `set +u` on that path, instead
-  of folding in the state from before the loop; if it exhausts its budget before
-  recording any `break`, it still keeps later commands analyzable and widens
-  arrays the loop can invalidate.
-- **Dynamic `unset`, `eval`, and name-reference declarations**: `unset` with a
-  dynamic target (such as `unset "$name"`), `eval`, and name-reference
-  declarations (`declare -n`, `typeset -n`, `local -n`) clear nonempty
-  guarantees on tracked arrays and widen them to `unanalyzable` until the array
-  is refilled or guarded. When the `unset` operand is a variable reached only
-  through literal-only `case` arms matching that variable (or a direct copy or
-  Bash case transform such as `normalized="${name,,}"` with
-  `case "$normalized" in alpha|beta|gamma_dir)`), the rule resolves the `unset`
-  to that finite set of names so unrelated arrays stay proved. Other derived
-  expressions (such as `"${target}_suffix"` or parameter trimming) remain
-  dynamic `unset` targets.
-- **Unmatched loop terminators**: an unmatched `done` without an enclosing loop
-  emits an `unanalyzable` diagnostic rather than popping another frame.
-
-C-style arithmetic `for (( init; cond; step ))` loops are modeled as loops
-(including when nested in `while` or other loops) and track arithmetic writes
-from the header without emitting spurious subshell advisories.
-
-Rewrite the script to a direct static shape or guard the expansion with
-`${name[@]+...}` (or suppress with a reason).
-
-Scripts embedded in a workflow `run:` block are not scanned. The rule reads
-files selected by `options.files`. Move the script to a file and list it there
-to check it.
-
-The check is lexical. It uses source order and skips nested substitutions and
-here-document bodies, including bodies introduced with ANSI-C quoted
-delimiters. It keeps combined output redirects and adjacent file descriptor
-prefixes in the same command. It follows the direct length guards above
-within their lexical scope. A direct call to an earlier function definition
-can invalidate facts about tracked arrays written by that function. Calls
-through dynamic names, sourced files, and indirect writes through a name
-reference declared before a guard are outside the analysis.
-
-## Suppression
-
-Use `# no-mistakes-disable-next-line bash-empty-array-nounset -- <reason>`
-above the expansion, `# no-mistakes-disable-line bash-empty-array-nounset -- <reason>`
-on the same line, or `# no-mistakes-disable-file bash-empty-array-nounset -- <reason>`
-for a whole file. Explain the invariant that guarantees the expansion is safe.
-
-## Related rules
-
-[`zsh-readonly-parameter`](zsh-readonly-parameter.md) covers writes to zsh's
-exit status. [`shellcheck-runner`](shellcheck-runner.md) integrates ShellCheck
-diagnostics with `check`.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/bash-empty-array-nounset.md).

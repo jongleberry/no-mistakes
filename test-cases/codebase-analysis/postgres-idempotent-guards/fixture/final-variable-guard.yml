@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [final-variable-guard.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-variable-guard-queries.sql]

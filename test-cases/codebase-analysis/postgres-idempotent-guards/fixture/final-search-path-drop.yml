@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: staging
+  sqlInclude: [final-search-path-drop.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-search-path-drop-queries.sql]

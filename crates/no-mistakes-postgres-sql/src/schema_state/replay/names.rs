@@ -84,19 +84,15 @@ pub(in crate::schema_state::replay) fn namespace_is_uncertain(
                     )
                 })
         })
+        || super::indexes_sequences::has_uncertain_sequence_names(state, schema)
         || state
             .relations
-            .range(first.clone()..)
+            .range(first..)
             .take_while(|((owner, _), _)| owner == schema)
             .any(|(_, relation)| {
                 !relation.coverage.indexes.is_proven()
                     || relation.indexes.values().any(|index| index.name_uncertain)
             })
-        || state
-            .sequences
-            .range(first..)
-            .take_while(|((owner, _), _)| owner == schema)
-            .any(|(_, sequence)| sequence.name_uncertain)
 }
 
 pub(super) fn allocate_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {

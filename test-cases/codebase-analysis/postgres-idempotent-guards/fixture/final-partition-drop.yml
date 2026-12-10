@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [final-partition-drop.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-partition-drop-queries.sql]

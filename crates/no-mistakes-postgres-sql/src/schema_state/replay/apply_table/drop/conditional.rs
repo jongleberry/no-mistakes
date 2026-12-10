@@ -18,20 +18,21 @@ pub(in crate::schema_state::replay) fn record_conditional_drop(
     );
     if candidates.is_empty() {
         resolve::apply_scoped_opaque(state, table, categories, reason, provenance);
+        return;
     }
-    for (schema, name) in candidates {
-        let key = (schema.clone(), name.clone());
+    let affected = super::dependencies::possible_partition_descendants(state, candidates);
+    for key in affected {
         if state.relations.get(&key).is_some_and(|relation| {
             matches!(
                 relation.kind,
                 SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
             )
         }) {
-            state.possibly_removed_tables.insert(key);
+            state.possibly_removed_tables.insert(key.clone());
         }
         let target = SqlQualifiedName {
-            schema: Some(schema),
-            name,
+            schema: Some(key.0),
+            name: key.1,
         };
         resolve::apply_scoped_opaque(state, &target, categories, reason, provenance);
     }
@@ -46,5 +47,18 @@ pub(super) fn retire_gaps(state: &mut SchemaState, dropped: &[(String, String)])
                 .as_ref()
                 .is_none_or(|target| !retired.contains(target))
         });
+    }
+}
+
+pub(in crate::schema_state::replay) fn retire_absent_table(
+    state: &mut SchemaState,
+    key: (String, String),
+    provenance: &SchemaProvenance,
+) {
+    state.possible_tables.remove(&key);
+    state.possible_creation_kinds.remove(&key);
+    retire_gaps(state, std::slice::from_ref(&key));
+    if key.0 != "pg_temp" {
+        state.dropped_tables.insert(key, provenance.clone());
     }
 }

@@ -68,7 +68,7 @@ pub(in crate::schema_state::replay) fn drop_sequence(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    let removed = sequence_key(state, name).and_then(|key| state.sequences.remove(&key));
+    let removed = sequence_key(state, name).and_then(|key| state.remove_replayed_sequence(&key));
     if cascade && (removed.is_some() || !if_exists || state.has_relation_opacity()) {
         super::super::dependencies::invalidate_expression_dependencies(
             state,

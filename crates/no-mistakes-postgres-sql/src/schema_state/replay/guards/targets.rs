@@ -51,7 +51,7 @@ pub(in crate::schema_state::replay) fn skip_opaque_table_creation(
     presence: &crate::schema_state::OpaqueTablePresence,
     observed_path: Option<&crate::types::SqlCreationNamespace>,
 ) -> bool {
-    use crate::schema_state::OpaqueTablePresence;
+    use crate::{schema_state::OpaqueTablePresence, types::SqlCreationNamespace};
     let OpaqueTablePresence::CreatedTable {
         table,
         if_not_exists: true,
@@ -61,6 +61,7 @@ pub(in crate::schema_state::replay) fn skip_opaque_table_creation(
         return false;
     };
     let schema = table.schema.as_deref().or_else(|| match observed_path {
+        Some(SqlCreationNamespace::Ordered(schemas)) => schemas.first().map(String::as_str),
         Some(path) => path.schema(None),
         None => state.search_path.first().map(String::as_str),
     });

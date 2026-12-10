@@ -106,6 +106,8 @@ pub struct SchemaState {
     possible_creation_kinds: BTreeMap<(String, String), Vec<SchemaRelationKind>>,
     #[serde(skip)]
     possible_moved_indexes: BTreeMap<(String, String), PossibleMovedIndexes>,
+    #[serde(skip)]
+    uncertain_sequence_names: BTreeSet<(String, String)>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

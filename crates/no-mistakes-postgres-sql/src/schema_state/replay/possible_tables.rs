@@ -5,10 +5,12 @@ use crate::schema_state::{
 };
 
 mod creation;
+mod rename;
 pub(super) use creation::{
     bindings, bindings_with_temporary_presence, earlier_untracked_binding, inheritance_parent,
     may_have_untracked_binding, record_create,
 };
+use rename::{record_rename, rename_parts};
 
 /// A possible earlier table in the path can divert a later mutation from its known target.
 pub(super) fn invalidate_shadowed_target(
@@ -67,13 +69,17 @@ pub(super) fn invalidate_shadowed_target(
     let mut range = candidates.into_iter();
     if can_clear_first && drops_binding {
         let first = range.next().expect("first candidate was present");
-        if !state.relations.contains_key(&first) {
-            state.possible_tables.remove(&first);
-        } else if let Kind::DropTable { cascade, .. } = event {
-            super::apply_table::drop_resolved_key(state, first, *cascade, provenance);
-        } else {
-            // A retained, possibly absent source still needs rename destination tracking.
-            invalidate_known_target(state, event, first, true, provenance);
+        match (event, state.relations.contains_key(&first)) {
+            (Kind::DropTable { cascade, .. }, true) => {
+                super::apply_table::drop_resolved_key(state, first, *cascade, provenance);
+            }
+            (Kind::DropTable { .. }, false) => {
+                super::apply_table::retire_absent_table(state, first, provenance);
+            }
+            (_, false) => {
+                state.possible_tables.remove(&first);
+            }
+            (_, true) => invalidate_known_target(state, event, first, true, provenance),
         }
     }
     for key in range {
@@ -125,59 +131,6 @@ fn invalidate_known_target(
             vec![key],
             rename_parts(event).is_none(),
             reason,
-            provenance,
-        );
-    }
-}
-
-fn rename_parts(event: &Kind) -> Option<(&SqlQualifiedName, &str)> {
-    match event {
-        Kind::AlterTable {
-            table,
-            mutation: crate::schema_state::SqlSchemaTableMutation::RenameTable { new },
-            ..
-        }
-        | Kind::OpaqueAlter {
-            table,
-            rename_target: Some(new),
-            ..
-        } => Some((table, new)),
-        _ => None,
-    }
-}
-
-fn record_rename(
-    state: &mut SchemaState,
-    candidates: impl IntoIterator<Item = (String, String)>,
-    new: &str,
-    provenance: &SchemaProvenance,
-) {
-    for key in candidates {
-        let mut parents = state.possible_tables.get(&key).cloned().unwrap_or_default();
-        if let Some(relation) = state.relations.get(&key) {
-            parents.extend(
-                relation
-                    .inherited_from
-                    .iter()
-                    .chain(&relation.partition_of)
-                    .cloned(),
-            );
-        }
-        super::apply_table::invalidate_dropped_name(state, Some(&key.0), new);
-        state
-            .possible_tables
-            .entry((key.0.clone(), new.to_owned()))
-            .or_default()
-            .extend(parents);
-        let name = SqlQualifiedName {
-            schema: Some(key.0),
-            name: new.to_owned(),
-        };
-        resolve::apply_scoped_opaque(
-            state,
-            &name,
-            &Cat::ALL,
-            "rename destination depends on conditional table presence",
             provenance,
         );
     }

@@ -43,9 +43,7 @@ pub(super) fn populate(
         );
         inherited.add_column(relation, built);
         if let Some(sequence) = sequence {
-            state
-                .sequences
-                .insert((sequence.schema.clone(), sequence.name.clone()), sequence);
+            state.insert_replayed_sequence(sequence);
         }
     }
     inherited.finish(relation);
@@ -157,18 +155,15 @@ fn copy_identity_sequences(
         let schema = destination.schema.clone();
         let name =
             names::allocate_schema_name(state, &schema, &destination.name, Some(&column), "seq");
-        state.sequences.insert(
-            (schema.clone(), name.clone()),
-            SchemaSequence {
-                name_uncertain: names::namespace_is_uncertain(state, &schema),
-                comment: None,
-                comment_provenance: None,
-                schema: schema.clone(),
-                name,
-                owned_by: Some((schema, destination.name.clone(), column)),
-                provenance: provenance.clone(),
-            },
-        );
+        state.insert_replayed_sequence(SchemaSequence {
+            name_uncertain: names::namespace_is_uncertain(state, &schema),
+            comment: None,
+            comment_provenance: None,
+            schema: schema.clone(),
+            name,
+            owned_by: Some((schema, destination.name.clone(), column)),
+            provenance: provenance.clone(),
+        });
     }
 }
 

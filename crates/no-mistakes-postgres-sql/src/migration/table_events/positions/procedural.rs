@@ -25,7 +25,8 @@ impl Positions {
             let mut scope = Scope::default();
             let mut possible_commit = false;
             let guards_allowed = matches!(code, [_, body] if matches!(body.token, Token::DollarQuotedString(_)))
-                && !inner.iter().any(|token| word(token, "EXCEPTION"));
+                // Bare catalog columns may resolve to PL/pgSQL variables in a declaration block.
+                && !inner.iter().any(|token| word(token, "EXCEPTION") || word(token, "DECLARE"));
             let mut chunks = inner
                 .split(|t| matches!(t.token, Token::SemiColon))
                 .map(|stmt| {

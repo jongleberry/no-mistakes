@@ -50,9 +50,7 @@ pub(in crate::schema_state::replay) fn add_column(
         rel.columns.push(built.clone());
     }
     if let Some(seq) = seq {
-        state
-            .sequences
-            .insert((seq.schema.clone(), seq.name.clone()), seq);
+        state.insert_replayed_sequence(seq);
     }
     if !only {
         inherited_additions::add_column(state, &key, built);

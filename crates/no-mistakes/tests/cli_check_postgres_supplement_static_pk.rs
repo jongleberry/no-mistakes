@@ -209,3 +209,37 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         );
     }
 }
+
+#[test]
+fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "final-index-drop",
+        "final-ordered-create",
+        "final-partition-drop",
+        "final-search-path-drop",
+        "final-variable-guard",
+        "final-view-rename",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_conditional_bindings",
+        &cases,
+        &[],
+        &[],
+    );
+    for (case, _, _) in cases {
+        let target = if case == "final-search-path-drop" {
+            "table:items"
+        } else {
+            "table:readers"
+        };
+        let findings = result[case]["report"]["rules"]
+            .as_array()
+            .expect("rule findings");
+        assert!(
+            findings.iter().any(|finding| finding["target"] == target),
+            "{case}: {result}"
+        );
+    }
+}

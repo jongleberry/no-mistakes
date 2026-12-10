@@ -53,7 +53,7 @@ pub(super) fn remove_owned_sequences(
     dropped_relations: &std::collections::BTreeSet<(String, String)>,
 ) -> Vec<(String, String)> {
     let mut dropped = Vec::new();
-    state.sequences.retain(|key, sequence| {
+    state.retain_replayed_sequences(|key, sequence| {
         let owned = sequence
             .owned_by
             .as_ref()

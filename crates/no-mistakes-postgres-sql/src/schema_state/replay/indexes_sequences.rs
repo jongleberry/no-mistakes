@@ -1,5 +1,6 @@
 mod index_names;
 pub(super) mod ownership;
+mod sequence_names;
 use super::alter::partition::prepare_created_index;
 use super::resolve;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
@@ -7,6 +8,7 @@ use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, Schem
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
 pub(super) use index_names::{index_owner, opaque_index};
+pub(super) use sequence_names::has_uncertain_sequence_names;
 
 pub(super) fn create_index(
     state: &mut SchemaState,
@@ -200,23 +202,19 @@ pub(super) fn create_sequence(
     } else {
         resolve::creation_schema(state, name.schema.as_deref())
     };
-    let key = (schema.clone(), name.name.clone());
     let resolved_change = owned_by
         .flatten()
         .and_then(|parts| ownership::resolve_owner(state, parts));
     if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
         return;
     }
-    state.sequences.insert(
-        key,
-        SchemaSequence {
-            name_uncertain: false,
-            comment: None,
-            comment_provenance: None,
-            schema,
-            name: name.name.clone(),
-            owned_by: resolved_change,
-            provenance: provenance.clone(),
-        },
-    );
+    state.insert_replayed_sequence(SchemaSequence {
+        name_uncertain: false,
+        comment: None,
+        comment_provenance: None,
+        schema,
+        name: name.name.clone(),
+        owned_by: resolved_change,
+        provenance: provenance.clone(),
+    });
 }

@@ -41,10 +41,7 @@ fn direct_categories(kind: &Kind) -> &'static [Cat] {
     match kind {
         Kind::RenameIndex(_) => &[Cat::Constraints, Cat::Indexes],
         Kind::DropIndex { cascade: true, .. } => &[Cat::Indexes, Cat::Constraints],
-        Kind::CreateIndex(_)
-        | Kind::AttachIndex(_)
-        | Kind::OpaqueIndex { .. }
-        | Kind::DropIndex { .. } => &[Cat::Indexes],
+        Kind::CreateIndex(_) | Kind::AttachIndex(_) | Kind::DropIndex { .. } => &[Cat::Indexes],
         Kind::SetColumnDefault { .. } | Kind::CommentColumn { .. } | Kind::CommentTable { .. } => {
             &[Cat::Columns]
         }
@@ -79,7 +76,7 @@ pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
     state
         .relations
         .retain(|(schema, _), relation| !relation.temporary && schema != "pg_temp");
-    state.sequences.retain(|(schema, _), _| schema != "pg_temp");
+    state.retain_replayed_sequences(|(schema, _), _| schema != "pg_temp");
     state
         .possible_tables
         .retain(|(schema, _), _| schema != "pg_temp");

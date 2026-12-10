@@ -31,25 +31,26 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     };
     if *conditional {
+        let destination = crate::schema_state::SqlQualifiedName {
+            schema: Some(key.0.clone()),
+            name: new.clone(),
+        };
         super::binding::record_possible_destination(
             state,
             &key,
             (key.0.clone(), new.clone()),
             view_kind(*materialized),
         );
+        let categories = event.affected_categories();
+        let reason = "conditional ALTER VIEW statement may execute";
+        resolve::apply_scoped_opaque(state, &destination, &categories, reason, at);
         super::super::super::dependencies::invalidate_renamed_relation_expressions(
             state,
             key.clone(),
             at,
         );
         invalidate_targets(state, vec![key], at);
-        resolve::apply_opaque(
-            state,
-            Some(name),
-            &event.affected_categories(),
-            "conditional ALTER VIEW statement may execute",
-            at,
-        );
+        resolve::apply_opaque(state, Some(name), &categories, reason, at);
     } else if !state.relations.contains_key(&(key.0.clone(), new.clone())) {
         super::super::super::alter::rename_relation(state, key, new, name.schema.is_some(), at);
     }

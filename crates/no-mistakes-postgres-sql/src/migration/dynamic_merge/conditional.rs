@@ -92,6 +92,16 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             } => {
                 *conditional = true;
             }
+            Kind::DropIndex {
+                name,
+                cascade: false,
+                ..
+            } => {
+                event.kind = Kind::OpaqueIndex {
+                    name: name.clone(),
+                    reason: "conditional DROP INDEX may execute".to_string(),
+                };
+            }
             Kind::SearchPath { local, .. } => {
                 event.kind = Kind::UnknownSearchPath {
                     local: Some(*local),

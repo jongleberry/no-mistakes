@@ -19,7 +19,7 @@ pub(super) use additions::{add_column, add_constraint};
 pub(super) use drop::{
     drop_resolved_key, drop_resolved_keys, drop_table, handle_opaque_rename,
     invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,
-    mark_unmodeled_temp_rename, record_rename, record_unresolved_rename,
+    mark_unmodeled_temp_rename, record_rename, record_unresolved_rename, retire_absent_table,
 };
 pub(super) use empty::empty_relation;
 

@@ -268,8 +268,9 @@ ordering checks warn and skip while SQL-only lock checks continue.
 
 Replay recognizes a dollar-quoted `DO` block with a static
 `IF NOT EXISTS` catalog lookup and a single matching creation in the
-branch. The lookup can use `SELECT 1` or `SELECT *`. For `pg_constraint`,
-match `conname` and use
+branch. Blocks with local declarations or exception handlers stay conditional.
+The lookup can use `SELECT 1` or `SELECT *`. For `pg_constraint`, match
+`conname` and use
 `conrelid = 'schema.table'::regclass` to scope the lookup to the relation in
 `ALTER TABLE`. Replay can prove absence only for a relation-scoped constraint
 lookup. Qualify system catalog names with `pg_catalog` when the search path

@@ -21,11 +21,7 @@ pub(in crate::schema_state::replay) fn drop_table(
         };
         let cascade_unresolved = cascade && (!if_exists || state.has_relation_opacity());
         if let Some(schema) = dropped_schema {
-            let key = (schema, table.name.clone());
-            state.possible_tables.remove(&key);
-            state.possible_creation_kinds.remove(&key);
-            conditional::retire_gaps(state, std::slice::from_ref(&key));
-            state.dropped_tables.insert(key, provenance.clone());
+            retire_absent_table(state, (schema, table.name.clone()), provenance);
         }
         if cascade_unresolved {
             resolve::apply_opaque(
@@ -229,7 +225,9 @@ fn remove_dropped_tables(
 
 mod conditional;
 mod dependents;
-pub(in crate::schema_state::replay) use conditional::record_conditional_drop;
+pub(in crate::schema_state::replay) use conditional::{
+    record_conditional_drop, retire_absent_table,
+};
 use dependents::invalidate_possible_dependents;
 mod markers;
 mod rename;

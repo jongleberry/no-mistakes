@@ -75,8 +75,9 @@ pub(super) fn record_create(
 pub(super) fn extract_foreign_server(
     server: &sqlparser::ast::CreateServerStatement,
 ) -> Option<crate::schema_state::events::SqlSchemaForeignServerChange> {
-    let name = qualified_name(&server.name)?.name;
-    let wrapper = qualified_name(&server.foreign_data_wrapper)?.name;
+    let name = crate::idents::truncate_identifier(qualified_name(&server.name)?.name);
+    let wrapper =
+        crate::idents::truncate_identifier(qualified_name(&server.foreign_data_wrapper)?.name);
     Some(
         crate::schema_state::events::SqlSchemaForeignServerChange::Create {
             name,

@@ -11,7 +11,7 @@ pub struct SchemaIndex {
     pub primary: bool,
     pub constraint_backed: bool,
     #[serde(skip)]
-    pub(crate) only: bool,
+    pub(crate) needs_explicit_validation: bool,
     pub immediate: bool,
     pub keys: Vec<SchemaIndexKey>,
     pub include_columns: Vec<String>,

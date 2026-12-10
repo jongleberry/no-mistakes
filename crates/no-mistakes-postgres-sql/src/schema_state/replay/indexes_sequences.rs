@@ -53,6 +53,11 @@ pub(super) fn create_index(
         .iter()
         .filter(|((schema, _), _)| schema == &key.0)
         .all(|(_, relation)| relation.coverage.indexes.is_proven());
+    let needs_explicit_validation = index.only
+        && state
+            .relations
+            .values()
+            .any(|relation| relation.partition_of.as_ref() == Some(&key));
     let rel = state.relations.get_mut(&key).expect("resolved index owner");
     let keys = index
         .keys
@@ -74,7 +79,7 @@ pub(super) fn create_index(
     rel.indexes.insert(
         name.clone(),
         SchemaIndex {
-            only: index.only,
+            needs_explicit_validation,
             creation_order,
             comment: None,
             comment_provenance: None,

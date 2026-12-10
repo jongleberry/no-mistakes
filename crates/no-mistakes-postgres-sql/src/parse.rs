@@ -20,7 +20,7 @@ mod function_sources;
 pub(crate) use function_sources::orphan_chunk_tokens;
 #[doc(hidden)]
 pub use function_sources::partition as partition_function_sources;
-pub(crate) use lenient::foreign_server_schema_change;
+pub(crate) use lenient::{foreign_server_schema_change, StatementBoundary};
 mod lenient;
 pub(crate) use lenient::{
     extension_has_version, last_statement_terminator, next_policy_chunk, procedural_values,

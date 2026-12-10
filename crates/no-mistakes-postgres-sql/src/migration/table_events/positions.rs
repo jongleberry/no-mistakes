@@ -6,8 +6,8 @@ use std::ops::Range;
 mod coordinates;
 mod do_scope;
 mod foreign;
-use crate::schema_state::SqlSchemaEvent;
 use coordinates::{object_name, word, OrderIndex};
+use foreign::ForeignEvents;
 
 /// Lexical statement ordinals retain ordering even when lenient ASTs lose spans.
 #[derive(Default)]
@@ -16,7 +16,7 @@ pub(crate) struct Positions(
     BTreeMap<Vec<usize>, bool>,
     Vec<Marker>,
     OrderIndex,
-    Vec<SqlSchemaEvent>,
+    ForeignEvents,
     BTreeMap<usize, Vec<Range<usize>>>,
     BTreeSet<usize>,
 );
@@ -37,8 +37,7 @@ impl Positions {
             if let Some(marker) = transactions::parse(&code, vec![ordinal]) {
                 positions.2.push(marker);
             }
-            let foreign_event = foreign::event(&code, ordinal, procedural_body);
-            positions.4.extend(foreign_event);
+            positions.4.record(&code, ordinal, procedural_body);
             positions.record(&code, &[ordinal]);
             positions.3.insert_statement(ordinal, &code);
             if code.first().is_some_and(|token| word(token, "DO")) {
@@ -98,7 +97,7 @@ impl Positions {
         facts
             .table_events
             .sort_by(|l, r| l.source_order().cmp(r.source_order()));
-        facts.schema_events.extend(self.4.iter().cloned());
+        facts.schema_events.extend(self.4.events.iter().cloned());
         facts.schema_events.sort_by(|l, r| {
             l.source_order
                 .cmp(&r.source_order)

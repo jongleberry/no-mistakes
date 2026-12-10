@@ -1,6 +1,5 @@
 {
   "coverage": "complete",
-  "currentDatabase": "voucha_tmp_foreign_final",
   "enums": {},
   "extensions": {
     "plpgsql": {

@@ -148,7 +148,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
     rel.indexes.insert(
         "idx".into(),
         SchemaIndex {
-            only: false,
+            needs_explicit_validation: false,
             creation_order: 1,
             name: "idx".into(),
             access_method: "btree".into(),

@@ -55,7 +55,7 @@ fn copy_index(
     if state.relations[child].kind == SchemaRelationKind::ForeignTable {
         return CopyIndex::Skipped;
     }
-    index.only = false;
+    index.needs_explicit_validation = false;
     let name = &index.name;
     let link = (parent.0.clone(), parent.1.clone(), name.clone());
     let attach_partition = !matches!(mode, CopyMode::Like { .. });

@@ -25,11 +25,11 @@ CREATE TABLE local_live_archive (LIKE live_events_archive INCLUDING INDEXES);
 ALTER SERVER "Live Archive" RENAME TO retired_archive;
 DROP SERVER IF EXISTS retired_archive, unused_archive CASCADE;
 
-CREATE FOREIGN DATA WRAPPER discarded_wrapper NO HANDLER NO VALIDATOR;
-CREATE SERVER discarded_server FOREIGN DATA WRAPPER discarded_wrapper;
+CREATE FOREIGN DATA WRAPPER wrapper_name_longer_than_postgresql_allows_for_foreign_data_wrapper_objects NO HANDLER NO VALIDATOR;
+CREATE SERVER server_name_longer_than_postgresql_allows_for_foreign_archive_server_objects FOREIGN DATA WRAPPER wrapper_name_longer_than_postgresql_allows_for_foreign_data_wrapper_objects;
 CREATE FOREIGN TABLE discarded_archive PARTITION OF live_events
-  FOR VALUES FROM (100) TO (200) SERVER discarded_server;
-ALTER FOREIGN DATA WRAPPER discarded_wrapper RENAME TO retired_wrapper;
+  FOR VALUES FROM (100) TO (200) SERVER server_name_longer_than_postgresql_allows_for_foreign_archive_server_objects;
+ALTER FOREIGN DATA WRAPPER wrapper_name_longer_than_postgresql_allows_for_foreign_data_wrapper_objects RENAME TO retired_wrapper;
 DROP FOREIGN DATA WRAPPER retired_wrapper CASCADE;
 ALTER SERVER archive VERSION '1';
 DROP SERVER IF EXISTS missing_control RESTRICT;

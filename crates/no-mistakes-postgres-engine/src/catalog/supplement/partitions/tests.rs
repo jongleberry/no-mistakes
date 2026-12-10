@@ -203,6 +203,44 @@ fn foreign_partition_preserves_the_parents_key_and_detects_stale_catalog_keys() 
 }
 
 #[test]
+fn valid_only_indexes_are_reused_after_foreign_partitions_are_added() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "index-reuse.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    for table in ["early_events", "validated_events"] {
+        let relation = &state.relations[&("public".into(), table.into())];
+        assert_eq!(
+            relation.indexes.len(),
+            1,
+            "{table}: {:?}",
+            relation.indexes.keys()
+        );
+        let (_, index) = relation.indexes.first_key_value().unwrap();
+        assert_eq!(index.name, format!("{table}_id_idx"));
+        assert_eq!(
+            index.partition_of.as_ref().unwrap().2,
+            "parent_events_id_idx"
+        );
+        assert!(relation.coverage.indexes.is_proven(), "{table}");
+    }
+}
+
+#[test]
+fn unsupported_atomic_routine_does_not_execute_its_server_drop() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "unsupported-atomic-routine.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    assert!(state
+        .relations
+        .contains_key(&("public".into(), "events_archive".into())));
+    assert!(!state
+        .relations
+        .contains_key(&("public".into(), "retired_events_archive".into())));
+}
+
+#[test]
 fn unproven_default_only_accepts_catalog_value_without_conflict() {
     let root = fixture_root();
     let name = "default-only-unproven.sql";

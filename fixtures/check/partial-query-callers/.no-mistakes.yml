@@ -7,6 +7,6 @@ effects:
 rules:
   - rule: query-reached-per-item
     scope: repository
-    include: [callback-control.ts, callback-incomplete.ts, entry.ts, healthy.ts, transitive.ts]
+    include: [callback-control.ts, callback-incomplete.ts, entry.ts, forwarded.ts, forwarded-pure.ts, healthy.ts, transitive.ts]
     options:
       effects: [postgres]

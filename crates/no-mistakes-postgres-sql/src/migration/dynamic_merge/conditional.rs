@@ -49,10 +49,17 @@ pub(in crate::migration) fn record_possible_partition_rollback(event: &mut SqlSc
         Kind::AlterTable {
             mutation:
                 Mutation::DetachPartition { conditional, .. }
-                | Mutation::AttachPartition { conditional, .. },
+                | Mutation::AttachPartition { conditional, .. }
+                | Mutation::MoveForeignTable { conditional, .. },
             ..
         } => *conditional = true,
         Kind::CreateTable(create) if create.partition_of.is_some() => create.conditional = true,
+        Kind::AlterTable {
+            mutation: Mutation::RenameTable { .. },
+            ..
+        } => {
+            record_uncertainty(std::slice::from_mut(event));
+        }
         _ => {}
     }
 }
@@ -83,7 +90,8 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             Kind::AlterTable {
                 mutation:
                     Mutation::DetachPartition { conditional, .. }
-                    | Mutation::AttachPartition { conditional, .. },
+                    | Mutation::AttachPartition { conditional, .. }
+                    | Mutation::MoveForeignTable { conditional, .. },
                 ..
             } => *conditional = true,
             Kind::CreateTable(create) if create.partition_of.is_some() => create.conditional = true,

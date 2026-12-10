@@ -25,9 +25,9 @@ impl Scope {
         };
         self.blocks.truncate(position);
         if self.raised_at.is_some_and(|depth| position < depth) {
-            // No handler caught the exception, so later statements never run.
-            self.raised_at = None;
-            self.execution_stopped = true;
+            // The containing block's handler can still catch the exception.
+            self.raised_at = (position > 0).then_some(position);
+            self.execution_stopped = self.raised_at.is_none();
         }
         if self.returned_at.is_some_and(|depth| position < depth) {
             self.returned_at = None;

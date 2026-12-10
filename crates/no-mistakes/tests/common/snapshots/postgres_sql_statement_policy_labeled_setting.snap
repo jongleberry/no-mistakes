@@ -37,8 +37,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "labeled-setting.sql",
+          "line": 36,
+          "message": "labeled-setting.sql:36: SQL matching this rule must not change PostgreSQL setting `work_mem`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SET LOCAL work_mem = '16MB';",
+          "target": "setting:work_mem"
+        },
+        {
+          "file": "labeled-setting.sql",
           "line": 4,
           "message": "labeled-setting.sql:4: SQL matching this rule must not change PostgreSQL setting `work_mem`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SET LOCAL work_mem = '16MB';",
+          "target": "setting:work_mem"
+        },
+        {
+          "file": "labeled-setting.sql",
+          "line": 48,
+          "message": "labeled-setting.sql:48: SQL matching this rule must not change PostgreSQL setting `work_mem`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SET LOCAL work_mem = '16MB';",
+          "target": "setting:work_mem"
+        },
+        {
+          "file": "labeled-setting.sql",
+          "line": 59,
+          "message": "labeled-setting.sql:59: SQL matching this rule must not change PostgreSQL setting `work_mem`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "set work_mem%TYPE;",
+          "target": "setting:work_mem"
+        },
+        {
+          "file": "labeled-setting.sql",
+          "line": 61,
+          "message": "labeled-setting.sql:61: SQL matching this rule must not change PostgreSQL setting `work_mem`",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "SET LOCAL work_mem = '16MB';",
           "target": "setting:work_mem"

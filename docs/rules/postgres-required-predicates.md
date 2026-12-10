@@ -62,6 +62,12 @@ from declared partitions, and a saved catalog supplies it as
 `physicalPartition.defaultLeafOnly`. Explicit `relations` requirements still apply.
 After upgrading, remove any `allow` entry that covered only an expression
 partition key on a now-exempt table. The rule reports that allowance as stale.
+After regenerating a catalog, run `check` with
+`reportUnusedDisableDirectives: report`. An inline directive whose only
+finding was cleared by the DEFAULT-leaf exemption now fails the check with
+`unused-disable-directive`. Remove the directive once the audit confirms
+it no longer suppresses a finding.
+
 Expression partition keys are not guessed from queries: the rule reports one
 catalog finding for that table, while column elements in a mixed key still require predicates. Missing partition keys produce a catalog finding. Tables in `partitionKeyExemptions` are
 skipped. An exemption for a table that is not a partitioned catalog table is

@@ -29,3 +29,36 @@ BEGIN
   END configure;
 END
 $routine$;
+
+DO $migration$
+BEGIN
+  FOR update IN 1..2 LOOP
+    SET LOCAL work_mem = '16MB';
+  END LOOP;
+END
+$migration$;
+
+DO $migration$
+DECLARE
+  work_mem integer;
+BEGIN
+  <<configure>>
+  DECLARE set work_mem%TYPE;
+  BEGIN
+    SET LOCAL work_mem = '16MB';
+  END configure;
+END
+$migration$;
+
+DO $migration$
+DECLARE
+  work_mem integer;
+BEGIN
+  <<configure>>
+  DECLARE unused_value integer;
+    set work_mem%TYPE;
+  BEGIN
+    SET LOCAL work_mem = '16MB';
+  END configure;
+END
+$migration$;

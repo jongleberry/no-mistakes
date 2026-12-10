@@ -357,7 +357,7 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
 }
 
 #[test]
-fn postgres_sql_statement_policy_labeled_setting_check_json_snapshot() {
+fn postgres_sql_statement_policy_labeled_setting_partition_review_check_json_snapshot() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/schema-supplement/foreign-partition");
     assert_saved_fixture_report(

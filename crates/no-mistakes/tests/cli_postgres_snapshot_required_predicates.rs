@@ -427,6 +427,9 @@ fn postgres_required_predicates_default_only_partition_check_json_snapshot() {
     }
 }
 
+#[path = "cli_postgres_snapshot_required_predicates/partition_review.rs"]
+mod partition_review;
+
 #[test]
 fn postgres_required_predicates_uncertain_ownership_check_json_snapshot() {
     let root = rules_path(RULE, "fixture", "uncertain-ownership");

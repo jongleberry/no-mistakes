@@ -8,6 +8,8 @@ mod atomic;
 pub(in crate::migration) use atomic::conditional_action;
 mod kinds;
 mod settings;
+mod statement_head;
+pub(in crate::migration) use statement_head::statement_start;
 mod spans;
 use kinds::{new_kind, word};
 pub(super) use spans::PolicySpans;
@@ -87,8 +89,9 @@ fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> Policy
     let mut spans = PolicySpans::default();
     let normalized = normalize_copy_data_for_tokens(sql);
     let tokens = tokenize_raw_unicode(&normalized);
+    let mut declarations = false;
     for code in significant_chunks(&tokens) {
-        let start = statement_start(&code, procedural);
+        let start = statement_head::scan(&code, procedural, &mut declarations);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
         spans.record(statement, procedural);
         if let Some(kind) = new_kind(statement) {
@@ -128,59 +131,4 @@ fn extension_version(statement: &[&TokenWithSpan]) -> Option<SqlPolicyClauseUse>
         line: first.span.start.line.max(1) as usize,
         column: first.span.start.column.max(1) as usize,
     })
-}
-
-pub(in crate::migration) fn statement_start(
-    code: &[&TokenWithSpan],
-    procedural: bool,
-) -> Option<usize> {
-    let first = *code.first()?;
-    if !procedural
-        && !["BEGIN", "IF", "ELSIF", "ELSE"]
-            .iter()
-            .any(|name| word(first, name))
-    {
-        return Some(0);
-    }
-    let mut at = 0;
-    while at < code.len() {
-        if procedural
-            && crate::source::plpgsql_opening_label(code[at..].iter().map(|token| &token.token))
-                .is_some()
-        {
-            at += 3;
-            continue;
-        }
-        if [
-            "CREATE", "ALTER", "DROP", "SET", "SELECT", "PERFORM", "RETURN", "UPDATE", "INSERT",
-            "DELETE", "MERGE", "WITH",
-        ]
-        .iter()
-        .any(|name| word(code[at], name))
-        {
-            // Once a SQL header starts, THEN/ELSE belong to its expressions.
-            return Some(at);
-        }
-        if procedural && (word(code[at], "CASE") || word(code[at], "WHEN")) {
-            if let Some(action) = atomic::case_action(&code[at..]) {
-                at += action;
-                continue;
-            }
-        }
-        if word(code[at], "IF") || word(code[at], "ELSIF") {
-            if let Some(action) = atomic::conditional_action(&code[at..], "THEN") {
-                at += action;
-                continue;
-            }
-            at += code[at..].iter().position(|token| word(token, "THEN"))?;
-        }
-        if procedural && word(code[at], "WHILE") {
-            if let Some(action) = atomic::conditional_action(&code[at..], "LOOP") {
-                at += action;
-                continue;
-            }
-        }
-        at += 1;
-    }
-    None
 }

@@ -5,7 +5,7 @@ mod commands;
 mod cursor;
 mod extended;
 mod server;
-pub(crate) use server::schema_change;
+pub(crate) use server::{schema_change, table_move};
 mod types;
 
 pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {

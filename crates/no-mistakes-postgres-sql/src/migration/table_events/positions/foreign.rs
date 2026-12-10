@@ -129,7 +129,7 @@ impl ForeignEvents {
         }
     }
 
-    // sqlparser has no AST for these server and foreign-data-wrapper changes.
+    // sqlparser has no AST for these foreign-data DDL forms.
     fn record_change(
         &mut self,
         statement: &[&TokenWithSpan],
@@ -137,18 +137,18 @@ impl ForeignEvents {
         body_chunk_start: Option<(usize, usize)>,
         location: impl FnOnce() -> (Vec<usize>, (usize, usize)),
     ) {
-        let Some(change) = crate::parse::foreign_server_schema_change(statement) else {
+        let conditional = execution == ExecutionState::Conditional;
+        let kind = crate::parse::foreign_server_schema_change(statement)
+            .map(|change| SqlSchemaEventKind::ForeignServer {
+                change,
+                conditional,
+            })
+            .or_else(|| crate::parse::foreign_table_schema_move(statement, conditional));
+        let Some(kind) = kind else {
             return;
         };
         let (order, (line, column)) = location();
-        let mut event = SqlSchemaEvent::at(
-            line,
-            order,
-            SqlSchemaEventKind::ForeignServer {
-                change,
-                conditional: execution == ExecutionState::Conditional,
-            },
-        );
+        let mut event = SqlSchemaEvent::at(line, order, kind);
         event.position_column = column;
         self.events.push(ForeignEvent {
             event,

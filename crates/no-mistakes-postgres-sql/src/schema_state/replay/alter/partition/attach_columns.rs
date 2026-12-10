@@ -25,6 +25,11 @@ pub(super) fn inherit(
     relation.partition_of = Some(parent.clone());
     relation.unresolved_partition_parent = None;
     relation.partition_default = default;
+    for replacement in &mut relation.possible_replacements {
+        replacement.partition_of = Some(parent.clone());
+        replacement.unresolved_partition_parent = None;
+    }
+    relation.refresh_replacement_parents();
     for column in &mut relation.columns {
         column.local = false;
         column.inheritance_count = 1;

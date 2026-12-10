@@ -1,6 +1,9 @@
 use super::Cursor;
 use crate::idents::{ident_key, truncate_identifier};
-use crate::schema_state::SqlSchemaForeignServerChange as Change;
+use crate::schema_state::{
+    SqlQualifiedName, SqlSchemaEventKind as Kind, SqlSchemaForeignServerChange as Change,
+    SqlSchemaTableMutation as Mutation,
+};
 use sqlparser::ast::Ident;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
@@ -50,6 +53,52 @@ pub(crate) fn schema_change(statement: &[&TokenWithSpan]) -> Option<Change> {
         }
     };
     (cursor.at == tokens.len()).then_some(change)
+}
+
+pub(crate) fn table_move(statement: &[&TokenWithSpan], conditional: bool) -> Option<Kind> {
+    let [alter, foreign, table, rest @ ..] = statement else {
+        return None;
+    };
+    let prefix = [&alter.token, &foreign.token, &table.token];
+    let mut cursor = Cursor {
+        tokens: &prefix,
+        at: 0,
+    };
+    if !cursor.words(&["ALTER", "FOREIGN", "TABLE"]) {
+        return None;
+    }
+    let tokens: Vec<_> = rest.iter().map(|token| &token.token).collect();
+    let mut cursor = Cursor {
+        tokens: &tokens,
+        at: 0,
+    };
+    let if_exists = cursor.words(&["IF", "EXISTS"]);
+    let only = cursor.word("ONLY");
+    let first = identifier(&mut cursor)?;
+    let table = if cursor.period() {
+        SqlQualifiedName {
+            schema: Some(first),
+            name: identifier(&mut cursor)?,
+        }
+    } else {
+        SqlQualifiedName {
+            schema: None,
+            name: first,
+        }
+    };
+    if !cursor.words(&["SET", "SCHEMA"]) {
+        return None;
+    }
+    let schema = identifier(&mut cursor)?;
+    (cursor.at == tokens.len()).then_some(Kind::AlterTable {
+        table,
+        if_exists,
+        only,
+        mutation: Mutation::MoveForeignTable {
+            schema,
+            conditional,
+        },
+    })
 }
 
 fn identifier(cursor: &mut Cursor<'_>) -> Option<String> {

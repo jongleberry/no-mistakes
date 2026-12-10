@@ -20,6 +20,10 @@ pub enum SqlSchemaTableMutation {
     RenameTable {
         new: String,
     },
+    MoveForeignTable {
+        schema: String,
+        conditional: bool,
+    },
     DropConstraint {
         name: String,
         if_exists: bool,
@@ -91,7 +95,7 @@ impl SqlSchemaTableMutation {
             Self::Inherit { .. } | Self::NoInherit { .. } => {
                 vec![Cat::Partitions, Cat::Columns, Cat::Constraints]
             }
-            Self::RenameTable { .. } => Cat::ALL.to_vec(),
+            Self::RenameTable { .. } | Self::MoveForeignTable { .. } => Cat::ALL.to_vec(),
         }
     }
 

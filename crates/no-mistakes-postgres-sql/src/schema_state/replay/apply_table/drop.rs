@@ -79,26 +79,9 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     dropped.extend(replacements);
     let sequences = remove_dropped_tables(state, &dropped, provenance);
     for key in descendants.uncertain {
-        if dropped.contains(&key) {
-            continue;
+        if !dropped.contains(&key) {
+            uncertain::retain_surviving_child(state, key, &dropped, cascade, provenance);
         }
-        state
-            .relations
-            .get_mut(&key)
-            .expect("known descendant")
-            .possibly_absent = true;
-        let (us, ut) = key;
-        let target = SqlQualifiedName {
-            schema: Some(us),
-            name: ut,
-        };
-        resolve::apply_opaque(
-            state,
-            Some(&target),
-            &SchemaCoverageCategory::ALL,
-            "DROP TABLE parent cannot prove survival of child with unknown partition status",
-            provenance,
-        );
     }
     if cascade {
         let roots: Vec<_> = dropped
@@ -186,6 +169,7 @@ fn remove_dropped_tables(
 
 mod markers;
 mod rename;
+mod uncertain;
 use markers::unambiguous_persistent_schema;
 pub(in crate::schema_state::replay) use markers::{
     invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,

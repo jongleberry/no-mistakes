@@ -1,0 +1,72 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "final-review.ts",
+          "import": "handled.id",
+          "line": 6,
+          "message": "final-review.ts:6: SELECT reads partitioned table handled without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM handled`)",
+          "target": "handled"
+        },
+        {
+          "file": "final-review.ts",
+          "import": "maybe_moved.id",
+          "line": 10,
+          "message": "final-review.ts:10: SELECT reads partitioned table maybe_moved without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM maybe_moved`)",
+          "target": "maybe_moved"
+        },
+        {
+          "file": "final-review.ts",
+          "import": "moved.id",
+          "line": 8,
+          "message": "final-review.ts:8: SELECT reads partitioned table moved without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM moved`)",
+          "target": "moved"
+        },
+        {
+          "file": "final-review.ts",
+          "import": "renamed.id",
+          "line": 5,
+          "message": "final-review.ts:5: SELECT reads partitioned table renamed without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM renamed`)",
+          "target": "renamed"
+        },
+        {
+          "file": "final-review.ts",
+          "import": "replaced.id",
+          "line": 7,
+          "message": "final-review.ts:7: SELECT reads partitioned table replaced without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM replaced`)",
+          "target": "replaced"
+        },
+        {
+          "file": "final-review.ts",
+          "import": "unrelated.id",
+          "line": 4,
+          "message": "final-review.ts:4: SELECT reads partitioned table unrelated without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM unrelated`)",
+          "target": "unrelated"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

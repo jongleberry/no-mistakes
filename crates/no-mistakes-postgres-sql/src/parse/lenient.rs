@@ -14,7 +14,9 @@ mod pg_ast;
 pub(super) mod pg_ident;
 mod query_compat;
 mod recover;
-pub(crate) use recover::failure::{extension_has_version, foreign_server_schema_change};
+pub(crate) use recover::failure::{
+    extension_has_version, foreign_server_schema_change, foreign_table_schema_move,
+};
 pub(super) mod rewrite;
 pub(super) mod routine_failures;
 mod source;

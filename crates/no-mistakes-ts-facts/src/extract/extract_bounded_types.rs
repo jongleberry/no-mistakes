@@ -5,6 +5,7 @@ impl ImportCollector {
         };
         if self.collect_per_item_calls
             && parameter.type_annotation.as_ref().is_some_and(|annotation| self.bounded_array_type(&annotation.type_annotation))
+            && parameter.initializer.as_deref().is_none_or(bounded_array_literal)
         {
             self.bounded_domains.values.entry(self.current_lexical_scope_id())
                 .or_default().insert(name.to_string(), BoundedValue::Array);
@@ -116,6 +117,10 @@ impl ImportCollector {
             .entry(declaration.id.name.to_string())
             .or_insert(BoundedValue::Enum);
     }
+}
+
+fn bounded_array_literal(expression: &Expression<'_>) -> bool {
+    matches!(expression.get_inner_expression(), Expression::ArrayExpression(_))
 }
 
 fn array_type_inner<'t, 'a>(ty: &'t oxc_ast::ast::TSType<'a>) -> &'t oxc_ast::ast::TSType<'a> {

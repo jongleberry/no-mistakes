@@ -1,18 +1,16 @@
 impl<'a> ChunkCalls<'_, 'a> {
-    fn remember_mutable_item(&mut self, binding: &oxc_ast::ast::VariableDeclarator<'a>) -> Option<&'a str> {
-        let identifier = binding.id.get_binding_identifier()?;
+    fn remember_mutable_item(&mut self, binding: &oxc_ast::ast::VariableDeclarator<'a>) {
+        let Some(identifier) = binding.id.get_binding_identifier() else {
+            return;
+        };
         let name = identifier.name.as_str();
         if let Some(init) = &binding.init {
             self.invalidate_references(init, false);
-        }
-        if self.guards.shadowed_bindings.contains(name) {
-            return None;
         }
         self.mutable_items.insert(name, identifier.span.start);
         if binding.init.as_ref().is_some_and(|init| self.argument(init) == ChunkValue::PerItem) {
             self.mark_mutable_per_item(name, identifier.span.start);
         }
-        Some(name)
     }
 
     fn track_mutable_assignment(
@@ -81,7 +79,6 @@ impl<'a> ChunkCalls<'_, 'a> {
     fn remember_chunk_destructuring(
         &mut self,
         declaration: &oxc_ast::ast::VariableDeclarator<'a>,
-        declared: &mut Vec<&'a str>,
     ) {
         let Some(init) = &declaration.init else {
             return;
@@ -105,7 +102,6 @@ impl<'a> ChunkCalls<'_, 'a> {
                         counter_snapshot: false,
                     },
                 );
-                declared.push(name);
             }
         }
     }

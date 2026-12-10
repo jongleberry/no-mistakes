@@ -91,3 +91,27 @@ export async function controlNestedPropertyItem(ids: number[], property: string)
     await read(chunk, filter);
   }
 }
+
+export async function shadowedPropertyItem(ids: number[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const filter = { key: 0 };
+    {
+      const filter = { key: 0 };
+      filter.key = ids[i];
+      await read(ids.slice(i, i + CAP), filter);
+    }
+    await read(ids.slice(i, i + CAP), filter);
+  }
+}
+
+export async function controlFactoryDefault(ids: Ids = customIds()) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP));
+  }
+}
+
+export async function literalDefault(ids: Ids = [1, 2]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP));
+  }
+}

@@ -1,14 +1,15 @@
 impl<'a> ChunkCalls<'_, 'a> {
-    fn remember_binding(&mut self, binding: &oxc_ast::ast::VariableDeclarator<'a>) -> Option<&'a str> {
-        let identifier = binding.id.get_binding_identifier()?;
+    fn remember_binding(&mut self, binding: &oxc_ast::ast::VariableDeclarator<'a>) {
+        let (Some(identifier), Some(init)) = (binding.id.get_binding_identifier(), &binding.init) else {
+            return;
+        };
         let name = identifier.name.as_str();
         if self.guards.shadowed_bindings.contains(name) {
-            return None;
+            return;
         }
-        let init = binding.init.as_ref()?;
         let value = self.argument(init);
         if value == ChunkValue::Independent {
-            return Some(name);
+            return;
         }
         let mut tracked = self.alias_binding(init).cloned().unwrap_or(ChunkBinding {
             origin: name,
@@ -37,7 +38,6 @@ impl<'a> ChunkCalls<'_, 'a> {
             self.invalidated.extend(tracked.retained_origins(false));
         }
         self.values.insert(name, tracked);
-        Some(name)
     }
 
     fn alias_binding(&self, expression: &Expression<'_>) -> Option<&ChunkBinding<'a>> {
@@ -88,17 +88,23 @@ impl<'a> ChunkCalls<'_, 'a> {
 
 impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
-        let mut declared = Vec::new();
+        let mut hidden = Vec::new();
         for statement in &block.body {
             if let Statement::VariableDeclaration(decl) = statement {
                 for binding in &decl.declarations {
                     self.visit_variable_declarator(binding);
+                    if decl.kind != VariableDeclarationKind::Var {
+                        for identifier in binding.id.get_binding_identifiers() {
+                            let name = identifier.name.as_str();
+                            hidden.push((name, self.values.remove(name), self.mutable_items.remove(name)));
+                        }
+                    }
                     if binding.id.get_binding_identifier().is_none() {
-                        self.remember_chunk_destructuring(binding, &mut declared);
+                        self.remember_chunk_destructuring(binding);
                     } else if decl.kind == VariableDeclarationKind::Const {
-                        declared.extend(self.remember_binding(binding));
+                        self.remember_binding(binding);
                     } else {
-                        declared.extend(self.remember_mutable_item(binding));
+                        self.remember_mutable_item(binding);
                     }
                 }
                 continue;
@@ -111,9 +117,11 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
             }
             self.visit_statement(statement);
         }
-        for name in declared {
+        for (name, value, mutable) in hidden.into_iter().rev() {
             self.values.remove(name);
             self.mutable_items.remove(name);
+            self.values.extend(value.map(|binding| (name, binding)));
+            self.mutable_items.extend(mutable.map(|declaration| (name, declaration)));
         }
     }
 

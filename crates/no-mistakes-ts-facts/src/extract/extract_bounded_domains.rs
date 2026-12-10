@@ -99,7 +99,7 @@ impl ImportCollector {
                                 Some(BoundedValue::Tuple)
                             } else if literal_fixed_tuple(init) {
                                 Some(BoundedValue::Sequence)
-                            } else if matches!(crate::syntax_helpers::unwrap_ts_wrappers(init), Expression::ArrayExpression(_)) {
+                            } else if bounded_array_literal(init) {
                                 Some(BoundedValue::Array)
                             } else {
                                 None

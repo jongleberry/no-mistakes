@@ -266,7 +266,8 @@ A fixed chunk loop must start at zero, compare against the input array's
 can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
 a local `const` inside the loop. The input needs recognizable array
 provenance, such as a parameter with an array annotation or a local type
-alias for one, or a local array literal. A type annotation on a local
+alias for one, or a local array literal. If an annotated parameter has a
+default, that default must be an array literal. A type annotation on a
 factory result gives no evidence that the factory uses the standard
 `slice` method. Use a fresh array literal, such as a spread copy of the
 result, or a justified suppression when the runtime input is known.

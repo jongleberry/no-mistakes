@@ -1,6 +1,6 @@
 //! Match a live enumeration root against the configured runtime-asset roots.
 use super::config::RuntimeAsset;
-use super::enumerators::{is_glob, uses_glob_root};
+use super::enumerators::{is_glob, uses_glob_root, uses_node_glob_syntax};
 use super::owned::path_provenance;
 use super::provenance::{raw_scan_origin, unsafe_glob_pattern};
 use crate::codebase::dependencies::graph::ResolvedCallSite;
@@ -32,6 +32,7 @@ pub(super) fn scan_base(
     root: &Path,
     file: &Path,
     glob: bool,
+    node_glob: bool,
 ) -> Option<PathBuf> {
     if origin.dynamic
         || origin.inexact_components
@@ -55,7 +56,10 @@ pub(super) fn scan_base(
     for (index, segment) in segments.iter().enumerate() {
         if glob && segment.contains(['*', '?']) {
             // A wildcard directory can follow links beyond the canonicalized prefix.
-            if index + 1 < segments.len() || segment.contains("**") {
+            if index + 1 < segments.len()
+                || segment == "**"
+                || (!node_glob && segment.contains("**"))
+            {
                 return None;
             }
             break;
@@ -98,7 +102,8 @@ impl<'a> AssetPaths<'a> {
         if unsafe_glob_pattern(Some(origin), site) {
             return false;
         }
-        let Some(base) = scan_base(origin, self.root, &site.file, glob) else {
+        let node_glob = glob && uses_node_glob_syntax(site);
+        let Some(base) = scan_base(origin, self.root, &site.file, glob, node_glob) else {
             return false;
         };
         if glob

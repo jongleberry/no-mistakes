@@ -183,7 +183,7 @@ fn runtime_assets_match_whole_segments_of_literal_paths_only() {
     let root = Path::new("/repo");
     let file = Path::new("/repo/src/status.ts");
     let declared = |origin: &PathOrigin, root: &Path, file: &Path| {
-        scan_base(origin, root, file, false)
+        scan_base(origin, root, file, false, false)
             .is_some_and(|base| contains("./db/migrations/", &base))
     };
     let at = |anchor, segments: &[&str]| declared(&origin(anchor, segments), root, file);

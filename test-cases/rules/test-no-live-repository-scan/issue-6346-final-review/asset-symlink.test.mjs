@@ -7,3 +7,4 @@ globSync("assets/migrations/*.sql", { cwd: import.meta.dirname });
 globSync("assets/migrations/**/*.sql", { cwd: import.meta.dirname, followSymlinks: true });
 globSync("assets/migrations/*/*.sql", { cwd: import.meta.dirname });
 globSync("assets/migrations/**", { cwd: import.meta.dirname, followSymlinks: true });
+globSync("assets/migrations/**.sql", { cwd: import.meta.dirname, followSymlinks: true });

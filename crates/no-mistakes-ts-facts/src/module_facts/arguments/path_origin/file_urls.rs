@@ -1,5 +1,5 @@
 //! File URL projection and the subset whose components can prove containment.
-use super::super::{ArgumentValue, PathValueKind};
+use super::super::PathValueKind;
 use super::{PathOrigin, Projector};
 use oxc_ast::{ast::*, AstKind};
 
@@ -12,11 +12,10 @@ impl<'a> Projector<'a, '_> {
         else {
             return PathOrigin::unknown();
         };
-        let ArgumentValue::Scalar(serde_json::Value::String(text)) =
-            self.value(relative, depth + 1)
-        else {
+        let Some(text) = self.path_text(relative, depth + 1) else {
             return PathOrigin::unknown();
         };
+        let text = text.trim_matches(|character| character <= ' ');
         if text.is_empty() {
             let mut path = self.origin(base, depth + 1);
             path.mark_inexact();
@@ -26,8 +25,8 @@ impl<'a> Projector<'a, '_> {
             return PathOrigin::unknown();
         }
         let mut path = self.origin(base, depth + 1);
-        if simple_url_path(&text) {
-            path = path.append(PathOrigin::literal(&text));
+        if simple_url_path(text) {
+            path = path.append(PathOrigin::literal(text));
             path.normalized_parent_steps();
         } else if text.starts_with("./") || text.starts_with("../") {
             // The relative prefix establishes the anchor, while URL decoding can change the path.
@@ -154,7 +153,8 @@ fn meta_property(expression: &Expression<'_>, name: &str) -> bool {
 fn simple_url_path(path: &str) -> bool {
     !path.starts_with('/')
         && !path.contains("//")
-        && path
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'.' | b'-' | b'_'))
+        && path.split('/').all(|part| part.trim_matches(' ') == part)
+        && path.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'.' | b'-' | b'_' | b' ')
+        })
 }

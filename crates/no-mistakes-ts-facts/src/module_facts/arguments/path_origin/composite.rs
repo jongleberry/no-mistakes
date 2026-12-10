@@ -1,4 +1,4 @@
-//! Composite path expressions: templates, `new URL`, and path-helper calls.
+//! Composite path expressions: templates and path-helper calls.
 use super::super::{ArgumentValue, PathValueKind};
 use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::ast::*;
@@ -58,19 +58,6 @@ impl<'a> Projector<'a, '_> {
         Some(PathOrigin::literal(&combined))
     }
 
-    /// `new URL(relative, base)`.
-    pub(super) fn url(&mut self, url: &NewExpression<'a>, depth: usize) -> PathOrigin {
-        let is_url = matches!(&url.callee, Expression::Identifier(id) if id.name == "URL");
-        let mut args = url.arguments.iter().filter_map(Argument::as_expression);
-        let (Some(relative), Some(base), true) = (args.next(), args.next(), is_url) else {
-            return PathOrigin::unknown();
-        };
-        let relative = self.origin(relative, depth + 1);
-        self.origin(base, depth + 1)
-            .append(relative)
-            .with_value_kind(PathValueKind::Mutable)
-    }
-
     pub(super) fn call(&mut self, call: &CallExpression<'a>, depth: usize) -> PathOrigin {
         let callee = call.callee.get_inner_expression();
         if self.node_tmpdir(callee) {
@@ -94,33 +81,12 @@ impl<'a> Projector<'a, '_> {
         match name {
             "tmpdir" => PathOrigin::anchored(PathAnchor::SharedTemp),
             "cwd" if receiver == Some("process") => PathOrigin::anchored(PathAnchor::Cwd),
-            "join" | "resolve" | "normalize" => {
-                let native = self.node_path_helper(callee, name);
-                if !native && receiver.is_some_and(|r| !matches!(r, "path" | "posix" | "win32")) {
-                    return PathOrigin::unknown();
-                }
-                let mut acc: Option<PathOrigin> = None;
-                for arg in args {
-                    let part = arg.map_or_else(PathOrigin::unknown, |e| self.origin(e, depth + 1));
-                    acc = Some(acc.take().map_or(part.clone(), |prefix| {
-                        if name == "resolve" {
-                            prefix.resolve_append(part)
-                        } else {
-                            prefix.append(part)
-                        }
-                    }));
-                }
-                let mut path = acc.unwrap_or_else(PathOrigin::unknown);
-                if !native {
-                    path.mark_inexact();
-                }
-                path.with_value_kind(PathValueKind::Scalar)
-            }
+            "join" | "resolve" | "normalize" => self.join_call(call, name, receiver, depth),
             "dirname" | "fileURLToPath" | "pathToFileURL" | "realpath" | "realpathSync" => {
                 let Some(Some(inner)) = args.next() else {
                     return PathOrigin::unknown();
                 };
-                let origin = self.origin(inner, depth + 1);
+                let mut origin = self.origin(inner, depth + 1);
                 let kind = if name == "pathToFileURL"
                     || (matches!(name, "realpath" | "realpathSync") && call.arguments.len() != 1)
                 {
@@ -129,11 +95,12 @@ impl<'a> Projector<'a, '_> {
                     PathValueKind::Scalar
                 };
                 if name == "dirname" {
+                    let native = self.node_path_helper(callee, name, &call.arguments);
+                    if !native {
+                        origin.mark_inexact();
+                    }
                     origin
-                        .parent(
-                            matches!(callee, Expression::Identifier(_))
-                                && self.node_path_helper(callee, name),
-                        )
+                        .parent(native && matches!(callee, Expression::Identifier(_)))
                         .with_value_kind(kind)
                 } else {
                     origin.with_value_kind(kind)

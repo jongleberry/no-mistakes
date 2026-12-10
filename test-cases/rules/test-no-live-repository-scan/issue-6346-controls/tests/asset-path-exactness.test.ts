@@ -1,0 +1,31 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path/posix";
+import { test } from "vitest";
+import { dirname as redirected } from "../src/redirected-path.js";
+
+test("reports resolution against the parent of a file URL", () => {
+  const base = new URL("../assets/migrations", import.meta.url);
+  readdirSync(new URL("source", base));
+});
+
+test("reports a URL with encoded parent components", () => {
+  readdirSync(new URL("../assets/migrations/%2e%2e/source", import.meta.url));
+});
+
+test("accepts a simple relative URL against the current module", () => {
+  readdirSync(new URL("../assets/migrations", import.meta.url));
+});
+
+test("reports a local dirname that redirects the scan", () => {
+  const dirname = (_file: string) => "src";
+  readdirSync(dirname("assets/migrations/readme.txt"));
+});
+
+test("reports an imported dirname lookalike", () => {
+  const path = { dirname: redirected };
+  readdirSync(path.dirname("assets/migrations/readme.txt"));
+});
+
+test("accepts a POSIX join of literal asset components", () => {
+  readdirSync(join("assets", "migrations"));
+});

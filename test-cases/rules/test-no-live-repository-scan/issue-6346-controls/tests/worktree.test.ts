@@ -4,6 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   countFiles,
+  globWithDefaultRedirect,
+  globWithLocalRedirect,
+  globWithRedirectedCwd,
   globResolvedPattern,
   globWithFixtureCwd,
   globWithJoinedCwd,
@@ -31,4 +34,20 @@ test("a dynamic cwd can climb above the owned root", async () => {
 test("an owned absolute pattern is already bounded", async () => {
   const root = await mkdtemp(join(tmpdir(), "scan-"));
   await globWithOwnedPattern(join(root, "**/*.txt"), root);
+});
+
+test("a caller path helper can redirect the cwd", async () => {
+  const root = await mkdtemp(join(tmpdir(), "scan-"));
+  const path = { join: (_root: string) => "src" };
+  await globWithRedirectedCwd(path.join(root), "**/*.txt");
+});
+
+
+test("a locally constructed cwd can use a redirecting helper", async () => {
+  await globWithLocalRedirect("**/*.txt");
+});
+
+test("a default cwd can use a redirecting helper", async () => {
+  const root = await mkdtemp(join(tmpdir(), "scan-"));
+  await globWithDefaultRedirect("**/*.txt", root);
 });

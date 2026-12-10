@@ -186,7 +186,9 @@ are accepted when every selected test caller proves an owned root as described
 below. A mixed or unresolved caller, an unowned reassignment, an unmodeled call
 or spread, or an unresolved enumeration receiver retains the finding. These go to the non-failing `advisories` list by default. Set
 `unresolvedRoot: report` to fail on them; the rule's `severity: advisory` still
-demotes them.
+demotes them. A literal with more than 32 path components can report an
+unresolved root when the retained prefix alone appears bounded. Use a shorter
+path whose full containment can be checked.
 
 When the path argument itself could not be recorded, such as a spread argument
 whose elements are unavailable or an unparsed module, the finding says `path
@@ -1250,6 +1252,9 @@ Use `no-mistakes-disable-next-line test-no-live-repository-scan` or
 `no-mistakes-disable-file test-no-live-repository-scan` for a whole file, with a
 reason. Suppressions are reported by
 [suppression hygiene](../configuration/suppressions.md) when they match nothing.
+Remove directives that only suppressed a runtime-asset advisory. Proven asset
+reads now pass, and `reportUnusedDisableDirectives: report` makes a stale
+directive fail the check.
 
 ## Analysis
 

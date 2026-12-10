@@ -61,7 +61,7 @@ impl Owners<'_> {
                 if origin.parameter_parent
                     && origin.root_tails.is_empty()
                     && self
-                        .param_cause(index, origin, site, facts, fixture_dirs)
+                        .param_cause(index, origin, site, facts, fixture_dirs, false)
                         .is_ok()
                 {
                     return Ownership::Yes;
@@ -102,7 +102,7 @@ impl Owners<'_> {
             (None, Some(index)) if self.glob_owned(index, origin, site, facts, fixture_dirs) => {
                 Ownership::Yes
             }
-            (None, Some(index)) => match self.param_cause(index, origin, site, facts, fixture_dirs)
+            (None, Some(index)) => match self.param_cause(index, origin, site, facts, fixture_dirs, false)
             {
                 Ok(()) => Ownership::Yes,
                 Err(cause) => Ownership::Parameter(cause),

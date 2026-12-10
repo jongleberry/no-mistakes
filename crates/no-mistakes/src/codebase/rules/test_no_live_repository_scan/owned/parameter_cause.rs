@@ -14,6 +14,7 @@ impl Owners<'_> {
         site: &ResolvedCallSite,
         facts: &dyn TsFactLookup,
         fixture_dirs: &[&str],
+        require_exact: bool,
     ) -> Result<(), Cause> {
         let source = self
             .parameter_source(origin, site)
@@ -90,6 +91,7 @@ impl Owners<'_> {
                         relative,
                         parents,
                         require_scalar,
+                        require_exact,
                     },
                     facts,
                     fixture_dirs,

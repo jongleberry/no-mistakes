@@ -7,6 +7,7 @@ fn namespace_selectors(semantic: &Semantic<'_>, local: &str) -> Option<Vec<Strin
     let scoping = semantic.scoping();
     let symbol = scoping.get_binding(scoping.root_scope_id(), local.into())?;
     let mut names = Vec::new();
+    let mut selected = crate::fx::FxHashSet::default();
     for reference in scoping.get_resolved_references(symbol) {
         if !reference.flags().is_value() || reference.flags().is_value_as_type() {
             continue;
@@ -20,7 +21,7 @@ fn namespace_selectors(semantic: &Semantic<'_>, local: &str) -> Option<Vec<Strin
             return None;
         }
         let name = member.property.name.as_str();
-        if !names.iter().any(|known| known == name) {
+        if selected.insert(name) {
             names.push(name.to_owned());
         }
     }

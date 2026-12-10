@@ -37,7 +37,7 @@ impl Owners<'_> {
             .get_ts_facts(&site.file)
             .and_then(path_provenance)
             .and_then(|paths| argument_path(paths, site.offset, 1, Some("cwd")));
-        let Some(cwd) = cwd else {
+        let Some(cwd) = cwd.filter(|cwd| !cwd.inexact_components) else {
             return false;
         };
         let owned_cwd = if cwd.anchor == PathAnchor::Temp {
@@ -48,7 +48,7 @@ impl Owners<'_> {
             cwd.param.is_some_and(|index| {
                 plain_parameter(cwd)
                     && self
-                        .param_cause(index, cwd, site, facts, fixture_dirs)
+                        .param_cause(index, cwd, site, facts, fixture_dirs, true)
                         .is_ok()
             })
         };
@@ -65,7 +65,8 @@ impl Owners<'_> {
 }
 
 fn plain_parameter(origin: &PathOrigin) -> bool {
-    origin.value_kind == PathValueKind::Unknown
+    !origin.inexact_components
+        && origin.value_kind == PathValueKind::Unknown
         && origin.segments.is_empty()
         && origin.root_tails.is_empty()
 }

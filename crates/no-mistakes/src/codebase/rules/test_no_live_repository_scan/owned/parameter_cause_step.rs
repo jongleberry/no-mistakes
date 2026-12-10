@@ -29,6 +29,7 @@ impl Owners<'_> {
             relative,
             parents,
             require_scalar,
+            require_exact,
         } = parameter;
         let empty = PathProvenance::default();
         let provenance = facts
@@ -88,6 +89,7 @@ impl Owners<'_> {
                         relative,
                         parents,
                         require_scalar,
+                        require_exact,
                     },
                     facts,
                     fixture_dirs,
@@ -123,6 +125,9 @@ impl Owners<'_> {
             .iter()
             .map(|argument| {
                 let mut argument = argument.clone();
+                if require_exact && argument.inexact_components {
+                    return Step::Block(caller_cause(caller, ArgBlock::Variable, text));
+                }
                 if parents > 0 {
                     if argument.anchor != PathAnchor::Temp
                         || argument.inexact_components

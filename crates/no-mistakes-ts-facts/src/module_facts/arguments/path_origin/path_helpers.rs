@@ -1,12 +1,49 @@
 //! Binding identity for Node path helpers whose component boundaries are trusted.
-use super::Projector;
+use super::{PathOrigin, PathValueKind, Projector};
 use crate::module_facts::modules::name as export_name;
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::SymbolId;
 use oxc_span::GetSpan;
 
 impl<'a> Projector<'a, '_> {
-    pub(super) fn node_path_helper(&mut self, callee: &Expression<'a>, name: &str) -> bool {
+    pub(super) fn join_call(
+        &mut self,
+        call: &CallExpression<'a>,
+        name: &str,
+        receiver: Option<&str>,
+        depth: usize,
+    ) -> PathOrigin {
+        let callee = call.callee.get_inner_expression();
+        let native = self.node_path_helper(callee, name, &call.arguments);
+        if !native && receiver.is_some_and(|r| !matches!(r, "path" | "posix" | "win32")) {
+            return PathOrigin::unknown();
+        }
+        let mut acc: Option<PathOrigin> = None;
+        for arg in &call.arguments {
+            let part = arg
+                .as_expression()
+                .map_or_else(PathOrigin::unknown, |e| self.origin(e, depth + 1));
+            acc = Some(acc.take().map_or(part.clone(), |prefix| {
+                if name == "resolve" {
+                    prefix.resolve_append(part)
+                } else {
+                    prefix.append(part)
+                }
+            }));
+        }
+        let mut path = acc.unwrap_or_else(PathOrigin::unknown);
+        if !native {
+            path.mark_inexact();
+        }
+        path.with_value_kind(PathValueKind::Scalar)
+    }
+
+    pub(super) fn node_path_helper(
+        &mut self,
+        callee: &Expression<'a>,
+        name: &str,
+        arguments: &[Argument<'a>],
+    ) -> bool {
         let (id, namespace) = match callee {
             Expression::Identifier(id) => (id, false),
             Expression::StaticMemberExpression(member) => {
@@ -25,11 +62,11 @@ impl<'a> Projector<'a, '_> {
         let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
             return false;
         };
+        let module = crate::ast::js_literal(&import.source);
+        let module = module.strip_prefix("node:").unwrap_or(&module);
         if import.import_kind.is_type()
-            || !matches!(
-                crate::ast::js_literal(&import.source).as_ref(),
-                "path" | "node:path"
-            )
+            || !(module == "path"
+                || (module == "path/posix" && name == "join" && literal_slash_parts(arguments)))
         {
             return false;
         }
@@ -84,7 +121,9 @@ impl<'a> Projector<'a, '_> {
                 let AstKind::StaticMemberExpression(access) = semantic.nodes().kind(member) else {
                     return false;
                 };
-                matches!(access.property.name.as_str(), "join" | "resolve" | "normalize" | "dirname")
+                matches!(access.property.name.as_str(),
+                    "basename" | "dirname" | "extname" | "format" | "isAbsolute" | "join"
+                        | "normalize" | "parse" | "relative" | "resolve" | "toNamespacedPath")
                     && matches!(semantic.nodes().parent_kind(member),
                         AstKind::CallExpression(call) if call.callee.get_inner_expression().span() == access.span)
             })
@@ -99,6 +138,14 @@ pub(in super::super) fn path_loaded_without_bindings(
         .iter()
         .chain(&facts.created_requires)
         .any(|load| path_family(&load.specifier))
+}
+
+fn literal_slash_parts(arguments: &[Argument<'_>]) -> bool {
+    arguments.iter().all(|arg| {
+        matches!(arg.as_expression().map(Expression::get_inner_expression),
+            Some(Expression::StringLiteral(text))
+                if !crate::ast::js_literal(text).contains(['\\', ':']))
+    })
 }
 
 fn path_family(module: &str) -> bool {

@@ -1,4 +1,4 @@
-import { globSync } from "fast-glob";
+import fastGlob from "fast-glob";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import defaultPath from "node:path";
@@ -6,15 +6,15 @@ import * as path from "node:path";
 import { test } from "vitest";
 
 test("reads a declared asset subtree", () => {
-  globSync("assets/migrations/local/**");
+  fastGlob.sync("assets/migrations/local/**");
 });
 
 test("brace expansion can leave the declared tree", () => {
-  globSync("assets/migrations/{../../src,local}/**");
+  fastGlob.sync("assets/migrations/{../../src,local}/**");
 });
 
-test("a class can expand to a parent directory", () => {
-  globSync("assets/migrations/[.][.]/src/**");
+test("reports a character class in an asset glob", () => {
+  fastGlob.sync("assets/migrations/[.][.]/src/**");
 });
 
 test("a long path can leave the tree after the retained prefix", () => {
@@ -22,32 +22,32 @@ test("a long path can leave the tree after the retained prefix", () => {
 });
 
 test("reads a joined asset glob with literal components", () => {
-  globSync(join("assets", "migrations", "*.sql"));
+  fastGlob.sync(join("assets", "migrations", "*.sql"));
 });
 
 test("a local path helper can redirect the scan", () => {
   const join = (..._components: string[]) => "src/*";
-  globSync(join("assets", "migrations", "*.sql"));
+  fastGlob.sync(join("assets", "migrations", "*.sql"));
 });
 
 test("uses the declared cwd of a literal glob", () => {
-  globSync("*.sql", { cwd: path.join("assets", "migrations") });
+  fastGlob.sync("*.sql", { cwd: path.join("assets", "migrations") });
 });
 
 test("a local cwd helper can redirect the glob", () => {
   const path = { join: (..._components: string[]) => "src" };
-  globSync("*.sql", { cwd: path.join("assets", "migrations") });
+  fastGlob.sync("*.sql", { cwd: path.join("assets", "migrations") });
 });
 
 test("interpolation can select a sibling of the declared asset directory", () => {
   const root = "assets/migrations";
-  globSync(`${root}-source/**`);
+  fastGlob.sync(`${root}-source/**`);
   readdirSync(`${root}-source`);
 });
 
 test("interpolation followed by a slash stays in a declared subtree", () => {
   const root = "assets/migrations";
-  globSync(`${root}/local/**`);
+  fastGlob.sync(`${root}/local/**`);
 });
 
 test("reads a declared asset with a default Node path import", () => {

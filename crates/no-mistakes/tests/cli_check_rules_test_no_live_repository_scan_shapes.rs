@@ -76,7 +76,14 @@ fn remaining_enumeration_shapes_do_not_silently_pass() {
 
 #[test]
 fn issue_6346_owned_roots_check_json_snapshot() {
-    let cases = ["issue-6346", "issue-6346-controls", "issue-6346-strict"].map(|name| {
+    let cases = [
+        "issue-6346",
+        "issue-6346-controls",
+        "issue-6346-strict",
+        "issue-6346-asset-anchors",
+        "issue-6346-fixture-globs",
+    ]
+    .map(|name| {
         let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
         (name, root.clone(), root.join(".no-mistakes.yml"))
     });

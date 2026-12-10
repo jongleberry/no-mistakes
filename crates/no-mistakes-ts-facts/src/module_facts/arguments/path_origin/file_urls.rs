@@ -75,7 +75,8 @@ impl<'a> Projector<'a, '_> {
             "fileURLToPath" => match input.get_inner_expression() {
                 Expression::NewExpression(url) => self.node_url_constructor(&url.callee),
                 Expression::CallExpression(call) => self.node_url_conversion(call, "pathToFileURL"),
-                other => meta_property(other, "url"),
+                // The module anchor omits the filename from a bare import.meta.url.
+                _ => false,
             },
             // Resolving symlinks can change the root even for a genuine Node binding.
             _ => false,

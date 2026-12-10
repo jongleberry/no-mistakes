@@ -14,7 +14,7 @@ impl<'a> Projector<'a, '_> {
         let global = matches!(id.name.as_str(), "__dirname" | "__filename");
         if global && self.binding_symbol(id).is_none() {
             let mut origin = PathOrigin::anchored(PathAnchor::Module);
-            if !self.commonjs_paths_stable() {
+            if id.name == "__filename" || !self.commonjs_paths_stable() {
                 origin.mark_inexact();
             }
             return origin;

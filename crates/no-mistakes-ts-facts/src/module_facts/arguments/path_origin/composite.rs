@@ -1,6 +1,6 @@
 //! Composite path expressions: templates and path-helper calls.
 use super::super::{ArgumentValue, PathValueKind};
-use super::{PathAnchor, PathOrigin, Projector};
+use super::{process_global, PathAnchor, PathOrigin, Projector};
 use oxc_ast::ast::*;
 
 impl<'a> Projector<'a, '_> {
@@ -66,7 +66,11 @@ impl<'a> Projector<'a, '_> {
         let (name, receiver) = match callee {
             Expression::Identifier(id) => (id.name.as_str(), None),
             Expression::StaticMemberExpression(member) => {
-                (member.property.name.as_str(), callee_root(&member.object))
+                let name = member.property.name.as_str();
+                if name == "cwd" && process_global(self.semantic, &member.object) {
+                    return PathOrigin::anchored(PathAnchor::Cwd);
+                }
+                (name, callee_root(&member.object))
             }
             _ => return PathOrigin::unknown(),
         };
@@ -80,7 +84,6 @@ impl<'a> Projector<'a, '_> {
         let mut args = call.arguments.iter().map(Argument::as_expression);
         match name {
             "tmpdir" => PathOrigin::anchored(PathAnchor::SharedTemp),
-            "cwd" if receiver == Some("process") => PathOrigin::anchored(PathAnchor::Cwd),
             "join" | "resolve" | "normalize" => self.join_call(call, name, receiver, depth),
             "dirname" | "fileURLToPath" | "pathToFileURL" | "realpath" | "realpathSync" => {
                 let Some(Some(inner)) = args.next() else {

@@ -15,3 +15,5 @@ ALTER TABLE books VALIDATE CONSTRAINT books_shelf_fkey;
 CREATE MATERIALIZED VIEW book_totals AS
   SELECT "review::marker"(id) AS total FROM books;
 CREATE UNIQUE INDEX book_totals_total ON book_totals (total);
+
+CREATE VIEW "report::marker##[draft" AS SELECT id FROM other_books;

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {"columns": {"id": {"dataType": "integer", "ordinalPosition": 1}}},
+    "events_archive": {"columns": {"id": {"dataType": "integer", "ordinalPosition": 1}}}
+  },
+  "views": {
+    "event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events"
+    },
+    "qualified_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events"
+    },
+    "qualified_stale_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events_archive"
+    },
+    "stale_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events_archive"
+    }
+  }
+}

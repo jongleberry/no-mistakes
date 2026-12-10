@@ -68,8 +68,8 @@ pub(super) fn print_rule(f: &RuleFinding) {
             "- {}:{} {} {}",
             MarkdownCode(&f.file),
             f.line,
-            f.rule,
-            f.message
+            SafeText(&f.rule),
+            SafeText(&f.message)
         );
     }
 }

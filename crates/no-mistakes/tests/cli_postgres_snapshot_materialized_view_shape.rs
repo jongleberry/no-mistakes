@@ -104,21 +104,52 @@ fn postgres_materialized_view_migration_replay_check_json_snapshot() {
 #[test]
 fn migration_diagnostics_escape_ci_delimiters_in_cli_output() {
     let root = fixture("migration-diagnostic-output");
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["check", "--root"])
-        .arg(root)
-        .args(["--format", "json"])
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let mut json = None;
+    for format in ["json", "md", "yml"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(&root)
+            .args(["--format", format])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
 
-    let stdout = String::from_utf8(output.stdout).unwrap();
-    let stderr = String::from_utf8(output.stderr).unwrap();
-    for stream in [&stdout, &stderr] {
-        assert!(!stream.contains("::"), "{stream}");
-        assert!(!stream.contains("##["), "{stream}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        for stream in [&stdout, &stderr] {
+            assert!(
+                !stream.lines().any(|line| line.trim_start().starts_with("::")),
+                "{format}: {stream}"
+            );
+            assert!(!stream.contains("##["), "{format}: {stream}");
+        }
+        assert_eq!(
+            stderr.matches("conditional ALTER TABLE statement").count(),
+            2,
+            "{format}: {stderr}"
+        );
+        match format {
+            "json" => json = Some(serde_json::from_str::<Value>(&stdout).unwrap()),
+            "yml" => assert_eq!(
+                serde_yaml::from_str::<Value>(&stdout).unwrap(),
+                *json.as_ref().unwrap()
+            ),
+            _ => assert!(
+                stdout.contains(r"report\u{3a}:marker\u{23}#[draft"),
+                "{stdout}"
+            ),
+        }
     }
-    let report: Value = serde_json::from_str(&stdout).unwrap();
+    let report = json.unwrap();
+    assert!(
+        report["rules"].as_array().unwrap().iter().any(|finding| {
+            finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("report::marker##[draft")
+        }),
+        "{report}"
+    );
     let message = report["incomplete"][0]["message"].as_str().unwrap();
     assert!(message.contains("guard##[draft.sql"), "{report}");
     let warnings = report["warnings"].as_array().unwrap();
@@ -131,11 +162,6 @@ fn migration_diagnostics_escape_ci_delimiters_in_cli_output() {
             .iter()
             .any(|warning| warning.as_str().unwrap().contains("review::marker")),
         "{report}"
-    );
-    assert_eq!(
-        stderr.matches("conditional ALTER TABLE statement").count(),
-        2,
-        "{stderr}"
     );
 }
 

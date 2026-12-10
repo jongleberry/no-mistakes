@@ -10,6 +10,11 @@ fn materialized_view_proof_requires_a_compatible_routine_signature() {
     let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
     for (view, routine) in [
         ("incompatible_overload", "extensions.is_active"),
+        ("incompatible_arity", "extensions.is_enabled"),
+        ("empty_variadic", "extensions.any_active"),
+        ("ambiguous_defaults", "public.is_active"),
+        ("ordered_count", "count"),
+        ("qualified_ordered_count", "pg_catalog.count"),
         ("no_count_argument", "count"),
         ("no_qualified_count_argument", "pg_catalog.count"),
     ] {
@@ -21,9 +26,14 @@ fn materialized_view_proof_requires_a_compatible_routine_signature() {
         );
         assert!(!relation.coverage.columns.is_proven(), "{view}");
     }
-    let matching = state.relation("public", "matching_overload").unwrap();
-    assert!(matching.view.as_ref().unwrap().has_proven_definition());
-    assert_eq!(matching.columns[0].data_type, "bigint");
+    for view in ["matching_overload", "default_argument", "variadic_arity"] {
+        let matching = state.relation("public", view).unwrap();
+        assert!(
+            matching.view.as_ref().unwrap().has_proven_definition(),
+            "{view}"
+        );
+        assert_eq!(matching.columns[0].data_type, "bigint", "{view}");
+    }
 }
 
 #[test]

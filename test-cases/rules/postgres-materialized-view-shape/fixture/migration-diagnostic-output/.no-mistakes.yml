@@ -7,3 +7,8 @@ rules:
     scope: repository
     options:
       minAdditionalIndexes: 0
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      sqlInclude: [writes.sql]
+      reportWriteOnlyColumns: true

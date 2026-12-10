@@ -11,9 +11,18 @@ pub(crate) fn count_star(call: &Function) -> Option<Option<&str>> {
         [FunctionArg::Unnamed(FunctionArgExpr::Wildcard)]
     ) || args.duplicate_treatment.is_some()
         || !args.clauses.is_empty()
+        || !call.within_group.is_empty()
     {
         return None;
     }
+    count_schema(call)
+}
+
+pub(crate) fn ordered_set_count(call: &Function) -> bool {
+    !call.within_group.is_empty() && count_schema(call).is_some()
+}
+
+fn count_schema(call: &Function) -> Option<Option<&str>> {
     match call.name.0.as_slice() {
         [ObjectNamePart::Identifier(name)] if ident_key(name) == "count" => Some(None),
         [ObjectNamePart::Identifier(schema), ObjectNamePart::Identifier(name)]

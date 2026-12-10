@@ -1,4 +1,4 @@
-use super::{bound_function, function_keys};
+use super::function_keys;
 use crate::schema_state::{SchemaFunctionKey, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef};
 use std::collections::BTreeSet;
 
@@ -27,30 +27,80 @@ pub(in crate::schema_state::replay::auxiliary) fn view_function_dependencies<'a>
 ) -> ViewFunctionDependencies {
     let mut dependencies = ViewFunctionDependencies::default();
     for call in calls {
-        if let Some(key) = bound_function(state, call) {
+        let candidates = function_keys(state, &call.name, None)
+            .into_iter()
+            .filter(|key| {
+                call.argument_count
+                    .is_none_or(|count| accepts_arity(state, key, count))
+            })
+            .collect::<Vec<_>>();
+        if let Some(key) = resolve_view_call(state, call, &candidates) {
             dependencies.exact.insert(key);
-        } else {
-            if has_unbound_signature(call) {
-                dependencies
-                    .unbound_signature
-                    .get_or_insert_with(|| call.name.clone());
-            }
-            dependencies
-                .candidates
-                .extend(function_keys(state, &call.name, None));
-            dependencies.names.insert(call.name.clone());
+            continue;
         }
+        if has_unbound_signature(call, &candidates) {
+            dependencies
+                .unbound_signature
+                .get_or_insert_with(|| call.name.clone());
+        }
+        dependencies.candidates.extend(candidates);
+        dependencies.names.insert(call.name.clone());
     }
     dependencies
 }
 
-fn has_unbound_signature(call: &SqlSchemaFunctionRef) -> bool {
-    let Some(arguments) = &call.argument_types else {
-        return false;
-    };
+fn resolve_view_call(
+    state: &SchemaState,
+    call: &SqlSchemaFunctionRef,
+    candidates: &[SchemaFunctionKey],
+) -> Option<SchemaFunctionKey> {
+    if call.ordered_set_count {
+        return None;
+    }
+    call.name.schema.as_ref()?;
+    let signature = super::super::canonical_arguments(state, call.argument_types.as_deref()?);
+    let default_match = candidates.iter().find(|key| {
+        let function = &state.functions[*key];
+        !function.has_variadic_input()
+            && key.argument_types.len() > signature.len()
+            && key.argument_types.starts_with(&signature)
+    });
+    if let Some(key) = default_match {
+        // Only prove omitted defaults when there are no competing declarations.
+        return (candidates.len() == 1 && state.functions[key].has_proven_identity())
+            .then(|| key.clone());
+    }
+    candidates
+        .iter()
+        .find(|key| {
+            let function = &state.functions[*key];
+            key.argument_types == signature
+                && function.has_proven_identity()
+                && !function.has_variadic_input()
+        })
+        .cloned()
+}
+
+fn accepts_arity(state: &SchemaState, key: &SchemaFunctionKey, count: usize) -> bool {
+    let function = &state.functions[key];
+    let inputs = key.argument_types.len();
+    if function.has_variadic_input() {
+        // A positional variadic parameter consumes at least one argument.
+        count >= inputs
+    } else {
+        (inputs.saturating_sub(function.defaulted_inputs)..=inputs).contains(&count)
+    }
+}
+
+fn has_unbound_signature(call: &SqlSchemaFunctionRef, candidates: &[SchemaFunctionKey]) -> bool {
+    if call.ordered_set_count {
+        return true;
+    }
     match call.name.schema.as_deref() {
-        Some("pg_catalog") => call.name.name == "count" && arguments.is_empty() && !call.count_star,
-        Some(_) => true,
+        Some("pg_catalog") => {
+            call.name.name == "count" && call.argument_count == Some(0) && !call.count_star
+        }
+        Some(_) => candidates.is_empty() || call.argument_types.is_some(),
         None => false,
     }
 }

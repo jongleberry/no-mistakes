@@ -37,11 +37,7 @@ pub(in crate::schema_state::replay) fn create(
     at: &SchemaProvenance,
     known_path: bool,
 ) {
-    let bindings: Vec<_> = create
-        .relations
-        .iter()
-        .filter_map(|name| resolve::relation_key(state, name).map(|key| (name, key)))
-        .collect();
+    let (bindings, unresolved_relations) = binding::resolve_sources(state, &create.relations);
     let temporary = create.temporary
         || create.name.schema.as_deref() == Some("pg_temp")
         || (!create.materialized
@@ -155,6 +151,7 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidate_search_path,
                 definition_stale,
                 dependencies,
+                unresolved_relations,
                 regclass_dependencies: regclass.bound,
                 row_type_dependencies: types.row_types,
                 possibly_removed: false,

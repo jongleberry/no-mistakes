@@ -6,7 +6,7 @@ use sqlparser::ast::{
 use std::collections::BTreeMap;
 
 mod count;
-pub(crate) use count::count_star;
+pub(crate) use count::{count_star, ordered_set_count};
 
 pub(crate) fn named_argument_label_addresses(
     args: &[FunctionArg],

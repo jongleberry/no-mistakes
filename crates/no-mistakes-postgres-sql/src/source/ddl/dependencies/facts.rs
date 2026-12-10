@@ -60,6 +60,8 @@ pub(crate) struct DdlFunctionReference {
     pub(crate) reference: PostgresSqlFunctionReference,
     pub(crate) argument_types: Option<Vec<String>>,
     pub(crate) count_star: bool,
+    pub(crate) argument_count: Option<usize>,
+    pub(crate) ordered_set_count: bool,
 }
 
 impl DdlFunctionReference {
@@ -68,7 +70,7 @@ impl DdlFunctionReference {
         span: Span,
         locations: Option<&Locations<'_>>,
         argument_types: Option<Vec<String>>,
-        count_star: bool,
+        argument_count: Option<usize>,
     ) -> Self {
         Self {
             reference: PostgresSqlFunctionReference {
@@ -76,7 +78,9 @@ impl DdlFunctionReference {
                 span: locations.and_then(|locations| locations.span(span)),
             },
             argument_types,
-            count_star,
+            count_star: false,
+            argument_count,
+            ordered_set_count: false,
         }
     }
 }
@@ -97,7 +101,9 @@ pub(super) fn sort_calls(functions: &mut Vec<DdlFunctionReference>) {
             .cmp(names(right))
             .then_with(|| offset(left).cmp(&offset(right)))
             .then_with(|| left.argument_types.cmp(&right.argument_types))
+            .then_with(|| left.argument_count.cmp(&right.argument_count))
             .then_with(|| left.count_star.cmp(&right.count_star))
+            .then_with(|| left.ordered_set_count.cmp(&right.ordered_set_count))
     });
     functions.dedup();
 }

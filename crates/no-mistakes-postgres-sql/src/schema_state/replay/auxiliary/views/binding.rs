@@ -1,9 +1,27 @@
-use super::{BTreeMap, RelationKey, SqlQualifiedName};
+use super::{resolve, BTreeMap, BTreeSet, RelationKey, SchemaState, SqlQualifiedName};
 use crate::erased_visit_mut::VisitMutErased;
 use crate::idents::ident_key;
 use crate::schema_state::replay::alter::expressions::pg_ident;
 use sqlparser::ast::{Query, SetExpr, TableFactor, VisitorMut};
 use std::{borrow::Cow, ops::ControlFlow};
+
+type SourceBindings<'a> = Vec<(&'a SqlQualifiedName, RelationKey)>;
+
+pub(super) fn resolve_sources<'a>(
+    state: &SchemaState,
+    relations: &'a [SqlQualifiedName],
+) -> (SourceBindings<'a>, BTreeSet<SqlQualifiedName>) {
+    let mut bound = Vec::new();
+    let mut unresolved = BTreeSet::new();
+    for name in relations {
+        if let Some(key) = resolve::relation_key(state, name) {
+            bound.push((name, key));
+        } else {
+            unresolved.insert(name.clone());
+        }
+    }
+    (bound, unresolved)
+}
 
 pub(super) fn qualify<'a>(
     query: &'a Query,

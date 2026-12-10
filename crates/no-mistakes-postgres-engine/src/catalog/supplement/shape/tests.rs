@@ -144,3 +144,35 @@ fn migration_shape_keeps_the_read_gap_when_a_catalog_only_confirms_view_presence
         )]
     );
 }
+
+#[test]
+fn migration_shape_requires_observed_sources_to_match_unbound_migration_reads() {
+    let root = fixture_root();
+    let migration = "unbound-view-source.sql";
+    let source = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&source);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let schema = Some("public");
+    let saved = supplement_from_file(
+        &state,
+        schema,
+        &root,
+        "unbound-view-source.json",
+        &FsSources,
+    )
+    .unwrap();
+    let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
+    assert_eq!(
+        observed.view_definition_gaps().collect::<Vec<_>>(),
+        [
+            crate::catalog::CatalogObjectRef::View("qualified_stale_event_ids".into()),
+            crate::catalog::CatalogObjectRef::View("stale_event_ids".into()),
+        ]
+    );
+    for view in ["event_ids", "qualified_event_ids"] {
+        assert_eq!(
+            observed.try_view_query(view).unwrap().to_string(),
+            "SELECT id FROM public.events"
+        );
+    }
+}

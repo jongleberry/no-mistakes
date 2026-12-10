@@ -4,7 +4,7 @@ use super::super::{
 };
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use crate::schema_state::call_arguments::{count_star, known_argument_types};
+use crate::schema_state::call_arguments::{count_star, known_argument_types, ordered_set_count};
 use crate::statements::TableTokenIndex;
 use sqlparser::ast::{Expr, ObjectName, Query, Spanned, Statement, TableFactor, Visitor};
 use std::{
@@ -104,13 +104,22 @@ pub(super) fn collect(
         fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
             if let Expr::Function(function) = expr {
                 let signature = self.signatures.expression(function, self.scopes.is_empty());
-                self.functions.push(DdlFunctionReference::new(
+                let argument_count = match &function.args {
+                    sqlparser::ast::FunctionArguments::List(args) => Some(args.args.len()),
+                    _ => None,
+                };
+                let mut reference = DdlFunctionReference::new(
                     &function.name,
                     expr.span(),
                     self.locations,
                     signature,
-                    matches!(self.signatures, Signatures::View) && count_star(function).is_some(),
-                ));
+                    argument_count,
+                );
+                if matches!(self.signatures, Signatures::View) {
+                    reference.count_star = count_star(function).is_some();
+                    reference.ordered_set_count = ordered_set_count(function);
+                }
+                self.functions.push(reference);
             }
             ControlFlow::Continue(())
         }
@@ -157,7 +166,7 @@ pub(super) fn collect(
                 name.span(),
                 self.locations,
                 signature,
-                false,
+                Some(args.len()),
             ));
         }
 

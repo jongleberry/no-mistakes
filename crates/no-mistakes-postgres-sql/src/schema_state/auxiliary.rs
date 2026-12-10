@@ -4,71 +4,9 @@ use std::collections::BTreeSet;
 
 pub(crate) mod view_calls;
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct SchemaFunctionKey {
-    pub schema: String,
-    pub name: String,
-    pub argument_types: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaFunction {
-    #[serde(default)]
-    pub(crate) type_dependencies: BTreeSet<(String, String)>,
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
-    pub(crate) type_candidates: BTreeSet<super::SqlQualifiedName>,
-    #[serde(default)]
-    pub(crate) function_dependencies: BTreeSet<SchemaFunctionKey>,
-    #[serde(default)]
-    pub(crate) relation_dependencies: SchemaFunctionRelations,
-    #[serde(default)]
-    pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) function_calls_incomplete: bool,
-    #[serde(default)]
-    pub(crate) identity_uncertain: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) definition_stale: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) signature_type_identities: Vec<Option<(String, String)>>,
-    pub definition: String,
-    pub arguments: Vec<SchemaFunctionArgument>,
-    pub body: Option<String>,
-    pub language: Option<String>,
-    pub returns_set: bool,
-    pub comment: Option<String>,
-    pub provenance: SchemaProvenance,
-}
-
-impl SchemaFunction {
-    pub fn has_proven_identity(&self) -> bool {
-        !self.identity_uncertain
-    }
-
-    pub fn has_proven_definition(&self) -> bool {
-        self.has_proven_identity() && !self.definition_stale
-    }
-
-    #[doc(hidden)]
-    pub fn signature_type_identities(&self) -> &[Option<(String, String)>] {
-        &self.signature_type_identities
-    }
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct SchemaFunctionRelations {
-    pub(crate) exact: BTreeSet<(String, String)>,
-    pub(crate) candidates: BTreeSet<super::SqlQualifiedName>,
-    pub(crate) incomplete: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaFunctionArgument {
-    pub name: Option<String>,
-    pub mode: Option<String>,
-    pub data_type: String,
-    pub enum_type: Option<(String, String)>,
-}
+mod functions;
+pub(crate) use functions::SchemaFunctionRelations;
+pub use functions::{SchemaFunction, SchemaFunctionArgument, SchemaFunctionKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaEnum {
@@ -89,6 +27,8 @@ impl SchemaEnum {
 pub struct SchemaView {
     pub definition: String,
     pub dependencies: BTreeSet<(String, String)>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) unresolved_relations: BTreeSet<super::SqlQualifiedName>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) regclass_dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -119,6 +59,11 @@ pub struct SchemaView {
 impl SchemaView {
     pub(crate) fn has_proven_identity(&self) -> bool {
         self.has_proven_presence() && !self.identity_uncertain
+    }
+
+    /// Authored source names replay could not bind to a relation.
+    pub fn unresolved_relations(&self) -> &BTreeSet<super::SqlQualifiedName> {
+        &self.unresolved_relations
     }
 
     /// Direct source column names, including renames bound by replay.

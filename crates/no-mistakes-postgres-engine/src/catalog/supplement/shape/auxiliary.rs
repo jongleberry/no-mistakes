@@ -116,11 +116,36 @@ fn matching_reads(view: &SchemaView, relation: &SchemaRelation, definition: &str
     let authored_columns = view
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
-    view.dependencies.is_subset(&observed_relations)
-        && (!view.dependencies_complete || observed_relations == view.dependencies)
+    matching_relations(view, observed_relations)
         && authored_columns == &observed.usage.columns
         && wildcard_reads(&authored.usage, &relation.schema)
             == wildcard_reads(&observed.usage, &relation.schema)
+}
+
+fn matching_relations(view: &SchemaView, mut observed: BTreeSet<(String, String)>) -> bool {
+    if !view.dependencies.is_subset(&observed) {
+        return false;
+    }
+    observed.retain(|source| !view.dependencies.contains(source));
+    for source in view.unresolved_relations() {
+        if let Some(schema) = &source.schema {
+            if !observed.remove(&(schema.clone(), source.name.clone())) {
+                return false;
+            }
+        }
+    }
+    let unqualified: BTreeSet<_> = view
+        .unresolved_relations()
+        .iter()
+        .filter(|source| source.schema.is_none())
+        .map(|source| source.name.as_str())
+        .collect();
+    observed.len() == unqualified.len()
+        && observed
+            .iter()
+            .map(|(_, name)| name.as_str())
+            .collect::<BTreeSet<_>>()
+            == unqualified
 }
 
 fn wildcard_reads(usage: &SqlCatalogUsage, schema: &str) -> BTreeSet<(String, String)> {

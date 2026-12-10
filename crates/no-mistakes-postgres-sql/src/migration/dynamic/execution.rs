@@ -114,7 +114,12 @@ impl Scope {
                 pending_loop = true;
             } else if unquoted_word(token, "LOOP") && pending_loop {
                 pending_loop = false;
-            } else if let Some(kind) = control(token) {
+            } else if let Some(kind) = control(token).filter(|kind| {
+                *kind != "EXCEPTION"
+                    || code
+                        .get(at + 1)
+                        .is_some_and(|next| unquoted_word(next, "WHEN"))
+            }) {
                 if kind == "EXCEPTION" {
                     self.record_protected_range(code.get(at + 1).copied(), ordinal);
                     if self.raised_at == Some(self.blocks.len()) {

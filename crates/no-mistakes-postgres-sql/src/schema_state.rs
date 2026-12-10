@@ -38,6 +38,12 @@ pub use pg_type::{format_function_type, is_catalog_builtin_type_name};
 #[doc(hidden)]
 pub use type_identity::{object_type_identity, object_type_identity_parts};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ForeignServerUncertainty {
+    TentativeCreation,
+    ExistingBinding,
+}
+
 /// Replayed PostgreSQL schema state across ordered migration files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaState {
@@ -50,7 +56,7 @@ pub struct SchemaState {
     #[serde(skip)]
     foreign_servers: BTreeMap<String, String>,
     #[serde(skip)]
-    uncertain_foreign_servers: BTreeSet<String>,
+    uncertain_foreign_servers: BTreeMap<String, ForeignServerUncertainty>,
     #[serde(skip)]
     attachment_coverage: Option<replay::AttachmentCoverage>,
     /// Persistent tables proven removed, with their last drop location.

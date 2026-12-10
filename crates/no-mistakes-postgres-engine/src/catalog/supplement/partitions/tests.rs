@@ -329,6 +329,25 @@ fn foreign_partition_covered_by_a_do_exception_handler_cannot_grant_the_exemptio
 }
 
 #[test]
+fn foreign_partition_on_a_definitely_recreated_server_is_removed_by_cascade() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "do-server-recreated-cascade.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    assert!(state
+        .dropped_tables
+        .contains_key(&("public".into(), "events_archive".into())));
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    let key = catalog
+        .table("events")
+        .unwrap()
+        .partition_key
+        .as_ref()
+        .unwrap();
+    assert_eq!(key.default_leaf_only, Some(true));
+}
+
+#[test]
 fn valid_only_indexes_are_reused_after_foreign_partitions_are_added() {
     let root = fixture_root().join("foreign-partition");
     let name = "index-reuse.sql";

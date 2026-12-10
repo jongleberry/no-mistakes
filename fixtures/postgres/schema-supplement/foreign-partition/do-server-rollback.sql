@@ -22,5 +22,6 @@ BEGIN
     WHEN raise_exception THEN NULL;
   END;
   DROP SERVER removed CASCADE;
+  PERFORM 1 AS exception;
 END
 $migration$;

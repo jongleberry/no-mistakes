@@ -1,5 +1,6 @@
 use super::{apply_table, SchemaProvenance, SchemaState};
 use crate::schema_state::events::SqlSchemaForeignServerChange as Change;
+use crate::schema_state::ForeignServerUncertainty::{ExistingBinding, TentativeCreation};
 use crate::schema_state::SchemaCoverageCategory as Cat;
 use std::collections::BTreeSet;
 
@@ -21,13 +22,21 @@ pub(super) fn apply(
             if_not_exists,
         } => {
             if conditional {
-                state.uncertain_foreign_servers.insert(name.clone());
+                if !state.foreign_servers.contains_key(name) {
+                    state
+                        .uncertain_foreign_servers
+                        .entry(name.clone())
+                        .or_insert(TentativeCreation);
+                }
             } else if *if_not_exists {
                 state
                     .foreign_servers
                     .entry(name.clone())
                     .or_insert_with(|| wrapper.clone());
             } else {
+                if state.uncertain_foreign_servers.get(name) == Some(&TentativeCreation) {
+                    state.uncertain_foreign_servers.remove(name);
+                }
                 state.foreign_servers.insert(name.clone(), wrapper.clone());
             }
         }
@@ -39,7 +48,9 @@ pub(super) fn apply(
             for (server, wrapper) in &mut state.foreign_servers {
                 if wrapper == old {
                     if conditional {
-                        state.uncertain_foreign_servers.insert(server.clone());
+                        state
+                            .uncertain_foreign_servers
+                            .insert(server.clone(), ExistingBinding);
                     } else {
                         wrapper.clone_from(new);
                     }
@@ -51,10 +62,11 @@ pub(super) fn apply(
             new,
             wrapper: false,
         } => {
-            if conditional || state.uncertain_foreign_servers.contains(old) {
-                state
-                    .uncertain_foreign_servers
-                    .extend([old.clone(), new.clone()]);
+            if conditional || state.uncertain_foreign_servers.contains_key(old) {
+                state.uncertain_foreign_servers.extend([
+                    (old.clone(), ExistingBinding),
+                    (new.clone(), ExistingBinding),
+                ]);
             }
             if conditional {
                 return;
@@ -93,14 +105,17 @@ fn drop_servers(
     };
     if !conditional {
         state.foreign_servers.retain(|server, _| {
-            !servers.contains(server) || cascade && state.uncertain_foreign_servers.contains(server)
+            !servers.contains(server)
+                || cascade && state.uncertain_foreign_servers.contains_key(server)
         });
     }
     if cascade {
         cascade_tables(state, &servers, wrappers, conditional, provenance);
     }
     if conditional {
-        state.uncertain_foreign_servers.extend(servers);
+        state
+            .uncertain_foreign_servers
+            .extend(servers.into_iter().map(|server| (server, ExistingBinding)));
     }
 }
 
@@ -111,7 +126,10 @@ fn cascade_tables(
     conditional: bool,
     provenance: &SchemaProvenance,
 ) {
-    let could_target_uncertain = wrappers || !servers.is_disjoint(&state.uncertain_foreign_servers);
+    let could_target_uncertain = wrappers
+        || servers
+            .iter()
+            .any(|server| state.uncertain_foreign_servers.contains_key(server));
     let mut tables = Vec::new();
     for (key, relation) in &mut state.relations {
         let Some(server) = &relation.foreign_server else {
@@ -119,7 +137,7 @@ fn cascade_tables(
         };
         let targeted = servers.contains(server);
         if (targeted && conditional)
-            || (could_target_uncertain && state.uncertain_foreign_servers.contains(server))
+            || (could_target_uncertain && state.uncertain_foreign_servers.contains_key(server))
         {
             relation.mark_unknown(
                 Cat::Partitions,

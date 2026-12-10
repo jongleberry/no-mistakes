@@ -173,6 +173,7 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             kind => {
                 if let Kind::Auxiliary(auxiliary) = kind {
                     if let Auxiliary::RenameView { conditional, .. }
+                    | Auxiliary::SetViewSchema { conditional, .. }
                     | Auxiliary::DropView { conditional, .. }
                     | Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut()
                     {

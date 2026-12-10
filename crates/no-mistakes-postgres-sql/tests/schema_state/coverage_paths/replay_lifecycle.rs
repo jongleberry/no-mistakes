@@ -155,3 +155,19 @@ fn postgres_replay_keeps_shadowing_destinations_of_conditional_view_renames() {
     assert!(binding.primary_key.is_none());
     assert!(!binding.view.as_ref().unwrap().has_proven_presence());
 }
+
+#[test]
+fn postgres_replay_preserves_conditional_view_schema_moves_and_uncertain_view_cascades() {
+    let state = replay_review_fixture("review-dependent-fallbacks.sql");
+    let moved = state.relation("app", "moved_view").unwrap();
+    assert!(moved.primary_key.is_none());
+    assert!(!moved.view.as_ref().unwrap().has_proven_presence());
+    assert!(state.relation("app", "cascade_view").is_none());
+    let fallback = state
+        .relation("public", "fallback_projection")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap();
+    assert!(!fallback.has_proven_presence());
+}

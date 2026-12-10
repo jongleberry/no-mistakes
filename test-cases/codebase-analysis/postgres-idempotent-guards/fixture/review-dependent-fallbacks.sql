@@ -58,3 +58,26 @@ DO $$ BEGIN
 END $$;
 DROP VIEW IF EXISTS renamed_view;
 CREATE TABLE IF NOT EXISTS app.renamed_view (id integer PRIMARY KEY);
+
+CREATE VIEW app.cascade_view AS SELECT 1 AS id;
+CREATE VIEW archive.cascade_view AS SELECT 2 AS id;
+CREATE VIEW public.fallback_projection AS SELECT id FROM archive.cascade_view;
+DO $$ BEGIN
+  IF current_setting('application_name') = 'drop_view' THEN
+    DROP VIEW app.cascade_view;
+  END IF;
+END $$;
+DROP VIEW IF EXISTS cascade_view CASCADE;
+
+CREATE VIEW app.moved_view AS SELECT 1 AS id;
+CREATE VIEW archive.moved_view AS SELECT 2 AS id;
+DO $$ BEGIN
+  IF current_setting('application_name') = 'move_view' THEN
+    EXECUTE 'ALTER VIEW archive.moved_view SET SCHEMA front';
+  END IF;
+  IF current_setting('application_name') = 'drop_view' THEN
+    DROP VIEW app.moved_view;
+  END IF;
+END $$;
+DROP VIEW IF EXISTS moved_view;
+CREATE TABLE IF NOT EXISTS app.moved_view (id integer PRIMARY KEY);

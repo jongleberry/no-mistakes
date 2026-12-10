@@ -103,6 +103,9 @@ fn apply_event<'a>(
         } else {
             resolve::poison_all_defined(state, &categories, reason, &provenance);
         }
+        if let Kind::Auxiliary(event) = &event.kind {
+            resolve::record_opaque_routine(state, event);
+        }
         return;
     }
     match &event.kind {

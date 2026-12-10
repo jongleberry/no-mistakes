@@ -2,6 +2,26 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "conditional_routine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at conditional-routine.sql:13: statement target depends on an unknown search_path\nError: PostgreSQL schema evidence unavailable at conditional-routine.sql:7: conditional schema statement may execute"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at conditional-routine.sql:13: statement target depends on an unknown search_path\nError: PostgreSQL schema evidence unavailable at conditional-routine.sql:7: conditional schema statement may execute"
+      ]
+    }
+  },
   "migration_only": {
     "exitCode": 1,
     "report": {

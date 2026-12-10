@@ -98,6 +98,16 @@ pub enum SqlSchemaAuxiliaryEvent {
 }
 
 impl SqlSchemaAuxiliaryEvent {
+    pub(crate) fn affects_routines(&self) -> bool {
+        matches!(
+            self,
+            Self::CreateFunction(_)
+                | Self::RenameFunction { .. }
+                | Self::DropFunction { .. }
+                | Self::ConditionalRoutineMutation { .. }
+        )
+    }
+
     pub(crate) fn affected_categories(&self) -> Vec<Cat> {
         match self {
             Self::Relation { change, .. } => vec![change.coverage_category()],

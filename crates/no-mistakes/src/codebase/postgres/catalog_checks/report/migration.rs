@@ -1,10 +1,10 @@
 use super::Reports;
 use crate::config::v2::Unanalyzable;
-use no_mistakes_postgres_engine::{OpaqueSchemaStatement, SchemaCoverageCategory as Category};
+use no_mistakes_postgres_engine::{SchemaCoverageCategory as Category, SchemaState};
 
 pub(in super::super) fn migration_gaps(
     reports: &mut Reports,
-    statements: &[OpaqueSchemaStatement],
+    state: &SchemaState,
     rule: &str,
     policy: Unanalyzable,
 ) {
@@ -14,8 +14,6 @@ pub(in super::super) fn migration_gaps(
         Unanalyzable::Ignore => return,
     };
     let relevant: &[Category] = match rule {
-        // Broad replay gaps include Columns. They can invalidate row types
-        // appearing in signatures even though replay has no routine category.
         "postgres-duplicate-function-body" => &[Category::Columns],
         "postgres-column-requires-trigger" => {
             &[Category::Columns, Category::Triggers, Category::Partitions]
@@ -28,12 +26,19 @@ pub(in super::super) fn migration_gaps(
         ],
         _ => &Category::ALL,
     };
-    for statement in statements.iter().filter(|statement| {
-        statement
-            .categories
-            .iter()
-            .any(|category| relevant.contains(category))
-    }) {
+    let include_routines = rule == "postgres-duplicate-function-body";
+    for (_, statement) in state
+        .opaque_statements
+        .iter()
+        .enumerate()
+        .filter(|(index, statement)| {
+            (include_routines && state.opaque_affects_routines(*index))
+                || statement
+                    .categories
+                    .iter()
+                    .any(|category| relevant.contains(category))
+        })
+    {
         messages.insert(format!(
             "{prefix}PostgreSQL schema evidence unavailable at {}:{}: {}",
             statement.file, statement.line, statement.reason

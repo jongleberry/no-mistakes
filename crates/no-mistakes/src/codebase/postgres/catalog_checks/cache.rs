@@ -67,13 +67,8 @@ impl Projections {
         Ok(entry.insert(key).clone())
     }
 
-    pub(super) fn migration_statements(
-        &self,
-        patterns: &[String],
-    ) -> &[no_mistakes_postgres_engine::OpaqueSchemaStatement] {
-        self.states
-            .get(patterns)
-            .map_or(&[], |state| &state.opaque_statements)
+    pub(super) fn replayed_state(&self, patterns: &[String]) -> &SchemaState {
+        &self.states[patterns]
     }
 
     pub(super) fn can_bind(&mut self, key: &str, rule: &RuleDef) -> bool {

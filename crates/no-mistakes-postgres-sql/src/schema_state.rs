@@ -55,6 +55,8 @@ pub struct SchemaState {
     pub enums: BTreeMap<(String, String), SchemaEnum>,
     /// Opaque statements encountered during replay, in replay order.
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    opaque_routine_statements: BTreeSet<usize>,
     #[doc(hidden)]
     #[serde(default)]
     pub next_index_order: usize,
@@ -65,6 +67,11 @@ pub struct SchemaState {
 }
 
 impl SchemaState {
+    /// Whether an opaque statement at this replay index can affect routines.
+    pub fn opaque_affects_routines(&self, index: usize) -> bool {
+        self.opaque_routine_statements.contains(&index)
+    }
+
     fn allocate_index_order(&mut self) -> usize {
         let order = self.next_index_order;
         self.next_index_order += 1;

@@ -173,19 +173,20 @@ fn standalone_migration_check_honors_unanalyzable_policy() {
         &crate::test_support::rule_fixture_root("postgres-lock-written-rows-only")
             .join("schema-replay"),
     );
-    for options in [
-        "opaque.yml",
-        "opaque-ignore.yml",
-        "opaque-report.yml",
-        "unrelated-index-gap.yml",
+    for (options, incomplete_file) in [
+        ("opaque.yml", None),
+        ("opaque-ignore.yml", None),
+        ("opaque-report.yml", Some("unknown.sql:1")),
+        ("unrelated-index-gap.yml", None),
+        ("conditional-routine.yml", Some("conditional-routine.sql:")),
     ] {
         let config = crate::config::v2::load_v2_config(&root, Some(&root.join(options))).unwrap();
         let files =
             crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
         let checked = check_with_files(&root, &config, &files);
-        if options == "opaque-report.yml" {
+        if let Some(file) = incomplete_file {
             let error = detail(checked.expect_err("report must fail on opaque evidence"));
-            assert!(error.contains("unknown.sql:1"), "{error}");
+            assert!(error.contains(file), "{error}");
         } else {
             assert!(checked.is_ok(), "{options}: {checked:?}");
         }

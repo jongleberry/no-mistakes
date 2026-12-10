@@ -207,6 +207,11 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
                 root.clone(),
                 root.join("unrelated-index-gap.yml"),
             ),
+            (
+                "conditional_routine",
+                root.clone(),
+                root.join("conditional-routine.yml"),
+            ),
         ],
         &[],
         &[],
@@ -292,6 +297,20 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
     );
     assert_eq!(report["opaque_ignore"]["exitCode"], 0);
     assert_eq!(report["unrelated_index_gap"]["exitCode"], 0);
+    assert_eq!(report["conditional_routine"]["exitCode"], 1);
+    let routine_gap = report["conditional_routine"]["report"]["incomplete"][0]["message"]
+        .as_str()
+        .unwrap();
+    assert!(
+        routine_gap.contains("conditional-routine.sql:"),
+        "{routine_gap}"
+    );
+    assert!(!routine_gap.contains("index-gap.sql"), "{routine_gap}");
+    assert!(routine_gap.contains("unknown search_path"), "{routine_gap}");
+    assert!(
+        !routine_gap.contains("99_unknown_trigger.sql"),
+        "{routine_gap}"
+    );
     assert!(!report["opaque_ignore"]["report"]
         .to_string()
         .contains("unknown.sql"));

@@ -74,6 +74,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 "conditional schema statement may execute",
                 at,
             );
+            resolve::record_opaque_routine(state, event);
         }
         Event::Relation {
             table,

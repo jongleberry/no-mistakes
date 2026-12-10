@@ -94,6 +94,17 @@ pub(super) fn poison_all_defined(
     });
 }
 
+pub(super) fn record_opaque_routine(
+    state: &mut SchemaState,
+    event: &crate::schema_state::SqlSchemaAuxiliaryEvent,
+) {
+    if event.affects_routines() {
+        state
+            .opaque_routine_statements
+            .insert(state.opaque_statements.len() - 1);
+    }
+}
+
 pub(super) fn creation_schema(state: &SchemaState, explicit: Option<&str>) -> String {
     if let Some(schema) = explicit {
         return schema.to_string();

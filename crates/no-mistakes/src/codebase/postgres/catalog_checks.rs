@@ -140,7 +140,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         if let Some(patterns) = migration_patterns {
             report::migration_gaps(
                 &mut reports,
-                projections.migration_statements(&patterns),
+                projections.replayed_state(&patterns),
                 &rule.rule,
                 config.effective_rule_analysis(rule)?.unanalyzable,
             );

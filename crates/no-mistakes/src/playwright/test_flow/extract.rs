@@ -76,7 +76,13 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'ast>) {
         let ExportDefaultDeclarationKind::ClassDeclaration(class) = &export.declaration else {
-            walk::walk_export_default_declaration(self, export);
+            if let Some(Expression::CallExpression(call)) = export
+                .declaration
+                .as_expression()
+                .map(Expression::get_inner_expression)
+            {
+                self.visit_call_expression(call);
+            }
             return;
         };
         if class.id.is_some() {

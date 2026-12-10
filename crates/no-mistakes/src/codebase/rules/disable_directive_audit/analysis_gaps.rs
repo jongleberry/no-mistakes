@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Rule/file pairs whose findings are incomplete in this invocation. A failure
-/// without a file means the rule's whole invocation is incomplete.
+/// without a file, or one naming a configuration property, means the rule's
+/// incomplete input cannot be narrowed to the file in the diagnostic.
 #[derive(Default)]
 pub(super) struct AnalysisGaps {
     files: BTreeSet<String>,
@@ -23,14 +24,16 @@ impl AnalysisGaps {
             ..Default::default()
         };
         for failure in failures {
-            if let Some(file) = &failure.file {
-                gaps.rule_files
-                    .entry(failure.consumer.clone())
-                    .or_default()
-                    .insert(relative_slash_path(root, file));
-            } else {
-                gaps.rules.insert(failure.consumer.clone());
+            if failure.property.is_none() {
+                if let Some(file) = &failure.file {
+                    gaps.rule_files
+                        .entry(failure.consumer.clone())
+                        .or_default()
+                        .insert(relative_slash_path(root, file));
+                    continue;
+                }
             }
+            gaps.rules.insert(failure.consumer.clone());
         }
         gaps
     }

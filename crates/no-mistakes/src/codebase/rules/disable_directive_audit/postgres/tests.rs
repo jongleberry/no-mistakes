@@ -159,6 +159,11 @@ fn incomplete_rule_file_pairs_do_not_emit_unused_disable_directives() {
     assert!(run(&[file_failure]).is_empty());
     assert!(run(&[CheckFailure::new(rule, "missing catalog")]).is_empty());
 
+    let mut config_failure = CheckFailure::new(rule, "testDir could not be prepared");
+    config_failure.file = Some(root.join("playwright.config.ts"));
+    config_failure.property = Some("testDir".into());
+    assert!(run(&[config_failure]).is_empty());
+
     let mut unrelated = CheckFailure::new("postgres-no-offset", "could not parse the file");
     unrelated.file = Some(root.join("a-disabled.tsx"));
     let findings = run(&[unrelated]);

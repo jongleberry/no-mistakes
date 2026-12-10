@@ -48,3 +48,11 @@ DO $$ BEGIN
     EXECUTE 'ALTER TABLE IF EXISTS deployed.attach_parent ATTACH PARTITION deployed.attach_child FOR VALUES FROM (0) TO (10)';
   END IF;
 END $$;
+
+CREATE TABLE public.unrelated_reader (id integer PRIMARY KEY);
+DO $$ BEGIN
+  IF current_setting('application_name') = 'rename_column' THEN
+    CREATE TABLE public.conditional_item (old_id integer);
+    ALTER TABLE IF EXISTS public.conditional_item RENAME COLUMN old_id TO new_id;
+  END IF;
+END $$;

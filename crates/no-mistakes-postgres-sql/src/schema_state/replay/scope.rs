@@ -64,12 +64,24 @@ pub(super) fn opaque_alter(
     }
     mark_table_change(state, table, *only, categories, reason, provenance);
     if *invalidate_incoming_foreign_keys {
-        super::dependencies::invalidate_referencing_constraints(
-            state,
-            key,
-            "ALTER TABLE may change dependent foreign keys",
-            provenance,
+        let targets = key.map_or_else(
+            || super::possible_tables::bindings(state, table),
+            |known| vec![known],
         );
+        let reason = "ALTER TABLE may change dependent foreign keys";
+        if targets.is_empty() {
+            super::dependencies::invalidate_referencing_constraints(
+                state, None, reason, provenance,
+            );
+        }
+        for target in targets {
+            super::dependencies::invalidate_referencing_constraints(
+                state,
+                Some(target),
+                reason,
+                provenance,
+            );
+        }
     }
     mark_opaque_partition(state, kind, provenance);
 }

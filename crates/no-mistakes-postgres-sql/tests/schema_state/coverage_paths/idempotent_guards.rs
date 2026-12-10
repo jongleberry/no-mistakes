@@ -417,3 +417,14 @@ fn postgres_replay_invalidates_feasible_drop_and_attachment_dependents() {
         assert!(!coverage.columns.is_proven(), "{name}");
     }
 }
+
+#[test]
+fn postgres_replay_scopes_incoming_foreign_keys_for_possible_alter_targets() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let readers = state.relation("public", "unrelated_reader").unwrap();
+    assert!(readers.coverage.constraints.is_proven());
+    assert!(state
+        .opaque_statements
+        .iter()
+        .all(|gap| gap.target.is_some()));
+}

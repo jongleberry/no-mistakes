@@ -6,6 +6,7 @@ pub(in super::super) fn migration_gaps(
     reports: &mut Reports,
     state: &SchemaState,
     rule: &str,
+    schema: Option<&str>,
     policy: Unanalyzable,
 ) {
     let (messages, prefix) = match policy {
@@ -32,11 +33,15 @@ pub(in super::super) fn migration_gaps(
         .iter()
         .enumerate()
         .filter(|(index, statement)| {
-            (include_routines && state.opaque_affects_routines(*index))
-                || statement
-                    .categories
-                    .iter()
-                    .any(|category| relevant.contains(category))
+            if include_routines {
+                if let Some(applies) = state.opaque_routine_applies(*index, schema) {
+                    return applies;
+                }
+            }
+            statement
+                .categories
+                .iter()
+                .any(|category| relevant.contains(category))
         })
     {
         messages.insert(format!(

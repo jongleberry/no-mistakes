@@ -142,6 +142,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
                 &mut reports,
                 projections.replayed_state(&patterns),
                 &rule.rule,
+                schema,
                 config.effective_rule_analysis(rule)?.unanalyzable,
             );
         }

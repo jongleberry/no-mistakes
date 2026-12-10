@@ -1,6 +1,33 @@
 use super::model::SchemaProvenance;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum OpaqueRoutineScope {
+    Exact {
+        key: SchemaFunctionKey,
+        existed: bool,
+    },
+    Unresolved(Option<String>),
+}
+
+impl OpaqueRoutineScope {
+    pub(super) fn applies(
+        &self,
+        functions: &BTreeMap<SchemaFunctionKey, SchemaFunction>,
+        schema: Option<&str>,
+    ) -> bool {
+        match self {
+            Self::Exact { key, existed } => {
+                schema.is_none_or(|schema| schema == key.schema)
+                    && functions
+                        .get(key)
+                        .map_or(!existed, |function| !function.has_proven_definition())
+            }
+            Self::Unresolved(owner) => schema.zip(owner.as_deref()).is_none_or(|(a, b)| a == b),
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct SchemaFunctionKey {

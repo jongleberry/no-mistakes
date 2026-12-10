@@ -104,7 +104,7 @@ fn apply_event<'a>(
             resolve::poison_all_defined(state, &categories, reason, &provenance);
         }
         if let Kind::Auxiliary(event) = &event.kind {
-            resolve::record_opaque_routine(state, event);
+            auxiliary::record_opaque_routine(state, event, false);
         }
         return;
     }

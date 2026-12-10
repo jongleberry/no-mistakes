@@ -179,6 +179,7 @@ fn standalone_migration_check_honors_unanalyzable_policy() {
         ("opaque-report.yml", Some("unknown.sql:1")),
         ("unrelated-index-gap.yml", None),
         ("conditional-routine.yml", Some("conditional-routine.sql:")),
+        ("scoped-and-restored-routines.yml", None),
     ] {
         let config = crate::config::v2::load_v2_config(&root, Some(&root.join(options))).unwrap();
         let files =

@@ -212,6 +212,11 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
                 root.clone(),
                 root.join("conditional-routine.yml"),
             ),
+            (
+                "scoped_and_restored_routines",
+                root.clone(),
+                root.join("scoped-and-restored-routines.yml"),
+            ),
         ],
         &[],
         &[],
@@ -298,6 +303,7 @@ fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
     assert_eq!(report["opaque_ignore"]["exitCode"], 0);
     assert_eq!(report["unrelated_index_gap"]["exitCode"], 0);
     assert_eq!(report["conditional_routine"]["exitCode"], 1);
+    assert_eq!(report["scoped_and_restored_routines"]["exitCode"], 0);
     let routine_gap = report["conditional_routine"]["report"]["incomplete"][0]["message"]
         .as_str()
         .unwrap();

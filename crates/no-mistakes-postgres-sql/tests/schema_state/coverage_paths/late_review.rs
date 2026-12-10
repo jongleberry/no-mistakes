@@ -65,12 +65,16 @@ fn a_skipped_routine_drop_preserves_uncertainty_about_external_candidates() {
 #[test]
 fn conditional_additions_follow_descendants_and_respect_only() {
     let state = replay("04_conditional_inheritance.sql");
-    for name in ["conditional_parent", "conditional_child", "only_parent"] {
+    for name in ["conditional_parent", "conditional_child"] {
         let relation = state.relation("public", name).unwrap();
         assert!(!relation.coverage.columns.is_proven(), "{name}");
         assert!(!relation.coverage.constraints.is_proven(), "{name}");
         assert!(!relation.coverage.indexes.is_proven(), "{name}");
     }
+    let only_parent = state.relation("public", "only_parent").unwrap();
+    assert!(only_parent.coverage.columns.is_proven());
+    assert!(!only_parent.coverage.constraints.is_proven());
+    assert!(only_parent.coverage.indexes.is_proven());
     for name in ["only_child", "conditional_observer"] {
         assert!(
             state

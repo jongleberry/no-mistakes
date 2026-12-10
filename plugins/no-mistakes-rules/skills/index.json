@@ -5,7 +5,7 @@
       "files": [
         "SKILL.md"
       ],
-      "version": "f644f1bab8ca4df8"
+      "version": "3f67280fb562e7a7"
     },
     {
       "name": "github-actions-rules",
@@ -75,7 +75,7 @@
       "files": [
         "SKILL.md"
       ],
-      "version": "e3cfb531bfe649c0"
+      "version": "dd60fe14c73e08c3"
     },
     {
       "name": "rust-rules",

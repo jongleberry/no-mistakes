@@ -18,12 +18,10 @@ import shutil
 
 # Only the skills a screen changes. Every other skill keeps its shipped
 # description, so `describe` differs from `control` in these lines alone.
-# 2026-12-10: say "writing or reviewing" for the two topics that loaded 0/3 on
-# review prompts.
-DESCRIBE = {
-    "dependency-rules": "Load before writing or reviewing a change that adds, upgrades, or removes a dependency, or edits package.json, a lockfile (pnpm-lock.yaml, package-lock.json), a Dependabot config, or an npm publish step. Lists the defects to avoid and the patterns that need a stated reason.",
-    "rollout-rules": "Load before writing or reviewing a feature flag, a change to an API, event, or message contract, a deploy that spans services, a new table, service, or write path that needs an entry point, or code that touches payments, refunds, or other irreversible actions. Lists the defects to avoid and the patterns that need a stated reason: flags, deploy order, compatibility, unreachable new code, irreversible actions, string-referenced config.",
-}
+# Empty between screens: the 2026-12-10 "writing or reviewing" candidates for
+# dependency-rules and rollout-rules shipped (HISTORY 2026-12-10, second pass).
+# Put the next candidate here before running `describe`.
+DESCRIBE: dict[str, str] = {}
 
 ENTRY_DESCRIPTION = "Load before writing, reviewing, or fixing code, tests, SQL, migrations, CI workflows, background jobs, infrastructure, or dependencies. Indexes the defects to avoid by topic: tests, PostgreSQL, queues and scheduled jobs, GitHub Actions, TypeScript and Node, React and Next.js, security, third-party APIs, rollout, observability, infra, dependencies, Rust, native apps, and Playwright."
 
@@ -52,6 +50,8 @@ def build(name: str, src: pathlib.Path, out: pathlib.Path) -> str | None:
         shutil.rmtree(out)
     shutil.copytree(src, out)
     skills = out / "skills"
+    if name == "describe" and not DESCRIBE:
+        raise SystemExit("DESCRIBE is empty: add the candidate descriptions to screen")
     if name == "describe":
         for skill, desc in DESCRIBE.items():
             path = skills / skill / "SKILL.md"

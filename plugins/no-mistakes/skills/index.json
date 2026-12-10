@@ -63,6 +63,7 @@
         "references/rules/dependabot-cooldown-policy.md",
         "references/rules/dependency-license-policy.md",
         "references/rules/docker-build-secrets.md",
+        "references/rules/duplication.md",
         "references/rules/forbidden-dependencies.md",
         "references/rules/github-actions-cache-key-policy.md",
         "references/rules/github-actions-cache-setup-policy.md",
@@ -163,6 +164,7 @@
         "references/rules/test-no-skips.md",
         "references/rules/test-no-unmocked-dynamic-imports.md",
         "references/rules/unconstructed-error-class.md",
+        "references/rules/unique-exports.md",
         "references/rules/version-pin-consistency.md",
         "references/rules/vite-optimize-deps-nested-imports.md",
         "references/rules/vitest-timeout-cap.md",
@@ -175,7 +177,7 @@
         "references/tests.md",
         "references/why.md"
       ],
-      "version": "c7288360948862d9"
+      "version": "139068e693fa554d"
     }
   ]
 }

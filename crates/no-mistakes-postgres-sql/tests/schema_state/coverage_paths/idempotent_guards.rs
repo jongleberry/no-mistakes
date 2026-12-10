@@ -278,6 +278,11 @@ fn postgres_replay_withholds_facts_for_feasible_shadow_bindings() {
         );
         assert!(!relation.coverage.partitions.is_proven(), "{child}");
     }
+    assert!(state.opaque_statements.iter().any(|gap| {
+        gap.target
+            .as_ref()
+            .is_some_and(|(schema, table)| schema == "earlier" && table == "external_child")
+    }));
     let lookup = state.relation("public", "lookup_target").unwrap();
     assert!(lookup.indexes.is_empty());
     assert!(!lookup.coverage.indexes.is_proven());

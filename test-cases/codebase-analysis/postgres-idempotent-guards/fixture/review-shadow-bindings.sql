@@ -36,6 +36,9 @@ DO $$ BEGIN
     EXECUTE 'ALTER TABLE parent ATTACH PARTITION middle.child FOR VALUES IN (1)';
     EXECUTE 'ALTER TABLE middle.parent ATTACH PARTITION second_child FOR VALUES IN (2)';
   END IF;
+  IF to_regclass('external_child') IS NOT NULL THEN
+    EXECUTE 'ALTER TABLE middle.parent ATTACH PARTITION external_child FOR VALUES IN (3)';
+  END IF;
   IF current_setting('application_name') = 'drop' THEN
     ALTER TABLE parent DROP COLUMN id CASCADE;
   END IF;

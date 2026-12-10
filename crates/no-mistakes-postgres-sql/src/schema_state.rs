@@ -11,6 +11,7 @@ mod model;
 mod objects;
 pub(crate) mod oid_literals;
 mod pg_type;
+mod possible_kinds;
 pub(crate) mod regclass;
 mod replay;
 mod routine_gaps;
@@ -114,25 +115,6 @@ struct PossibleMovedIndexes {
 }
 
 impl SchemaState {
-    /// Kind established by all recorded creations at a possibly present relation name.
-    pub fn possible_creation_kind(&self, key: &(String, String)) -> Option<SchemaRelationKind> {
-        self.possible_tables
-            .contains_key(key)
-            .then(|| self.possible_creation_kinds.get(key).copied().flatten())
-            .flatten()
-    }
-
-    fn record_possible_creation_kind(&mut self, key: (String, String), kind: SchemaRelationKind) {
-        self.possible_creation_kinds
-            .entry(key)
-            .and_modify(|existing| {
-                if *existing != Some(kind) {
-                    *existing = None;
-                }
-            })
-            .or_insert(Some(kind));
-    }
-
     /// Whether a routine statement leaves unresolved evidence in the selected schema.
     /// Returns `None` for statements without a dedicated routine scope.
     pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {

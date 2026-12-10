@@ -23,12 +23,7 @@ pub fn static_query_projection(
     use no_mistakes_postgres_sql::SchemaRelationKind;
     for key in omitted {
         let name = format_relation_key(&key.0, &key.1, schema);
-        match state
-            .relations
-            .get(&key)
-            .map(|relation| relation.kind)
-            .or_else(|| state.possible_creation_kind(&key))
-        {
+        match state.omitted_relation_kind(&key) {
             Some(SchemaRelationKind::View | SchemaRelationKind::MaterializedView) => {
                 snapshot.views.remove(&name);
                 omitted_views.insert(normalize_table_name(&name));
@@ -38,10 +33,12 @@ pub fn static_query_projection(
             }
             None => {
                 unresolved.insert(normalize_table_name(&name));
+                tables.insert(name);
             }
         }
     }
     let mut skipped = skip::SkippedObjects::from_tables(tables).apply(&mut snapshot);
+    skipped.tables.retain(|key| !unresolved.contains(key));
     skipped.views = omitted_views;
     skipped.unresolved_relations = unresolved;
     let catalog = build_static(state, schema, snapshot, skipped)?;

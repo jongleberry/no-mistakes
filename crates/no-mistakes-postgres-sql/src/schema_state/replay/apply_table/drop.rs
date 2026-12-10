@@ -19,13 +19,15 @@ pub(in crate::schema_state::replay) fn drop_table(
             None => dropped_possible_schema(state, table)
                 .or_else(|| unambiguous_persistent_schema(state, &table.name).map(str::to_owned)),
         };
+        let cascade_unresolved = cascade && (!if_exists || state.has_relation_opacity());
         if let Some(schema) = dropped_schema {
             let key = (schema, table.name.clone());
             state.possible_tables.remove(&key);
             state.possible_creation_kinds.remove(&key);
+            conditional::retire_gaps(state, std::slice::from_ref(&key));
             state.dropped_tables.insert(key, provenance.clone());
         }
-        if cascade && (!if_exists || state.has_relation_opacity()) {
+        if cascade_unresolved {
             resolve::apply_opaque(
                 state,
                 None,

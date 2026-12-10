@@ -1,0 +1,20 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-scoped-lifecycle.sql]
+  runtimeTables:
+    - pattern: 'public[.]current_events'
+      template: public.events_template
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-scoped-lifecycle-queries.sql]
+      columnBounds:
+        public.pending.id: {reason: finite pending entries}
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-scoped-lifecycle-queries.sql]
+      maxColumns: 1

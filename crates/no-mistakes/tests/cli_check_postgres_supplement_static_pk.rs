@@ -173,13 +173,15 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         "review-omitted-view-bound",
         "review-wrong-bound-kind",
         "review-replay-gaps",
+        "review-scoped-lifecycle",
         "review-conditional-omission",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
-    super::check_json_snapshot::assert_saved_fixture_report(
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_idempotent_guard_final_review",
         &cases,
         &[],
         &[],
     );
+    assert_eq!(result["review-scoped-lifecycle"]["exitCode"], 1, "{result}");
 }

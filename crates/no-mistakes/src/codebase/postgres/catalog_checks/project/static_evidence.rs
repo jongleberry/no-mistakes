@@ -100,7 +100,7 @@ pub(super) fn scoped_projection(
                 && relation
                     .view
                     .as_ref()
-                    .is_some_and(|view| view.has_proven_definition())
+                    .is_some_and(|view| skipped.contains(key) || view.has_proven_definition())
             {
                 continue;
             }

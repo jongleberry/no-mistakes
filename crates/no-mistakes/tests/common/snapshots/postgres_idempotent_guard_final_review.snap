@@ -111,6 +111,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "review-scoped-lifecycle": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-scoped-lifecycle-queries.sql",
+          "line": 1,
+          "message": "review-scoped-lifecycle-queries.sql:1: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        },
+        {
+          "file": "review-scoped-lifecycle-queries.sql",
+          "line": 2,
+          "message": "review-scoped-lifecycle-queries.sql:2: SELECT can return every row of entries; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.entries;",
+          "target": "table:entries"
+        },
+        {
+          "file": "review-scoped-lifecycle-queries.sql",
+          "line": 5,
+          "message": "review-scoped-lifecycle-queries.sql:5: SELECT * reads all 4 columns of public.events_template (limit 1); list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "SELECT * FROM public.events_template LIMIT 1;",
+          "target": "public.events_template"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations",
+        "postgres-explicit-columns checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
   "review-wrong-bound-kind": {
     "exitCode": 1,
     "report": {

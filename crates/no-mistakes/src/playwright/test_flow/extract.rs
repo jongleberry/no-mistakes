@@ -46,11 +46,7 @@ pub(crate) fn collect<'ast>(
                     }
                 }
                 Statement::ExportDefaultDeclaration(export) => {
-                    if let ExportDefaultDeclarationKind::ClassDeclaration(class) =
-                        &export.declaration
-                    {
-                        visitor.visit_class(class);
-                    }
+                    visitor.visit_export_default_declaration(export);
                 }
                 _ => {}
             }
@@ -75,6 +71,17 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
                     self.facts.classes.insert(id.name.to_string(), facts);
                 }
             }
+        }
+    }
+
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'ast>) {
+        let ExportDefaultDeclarationKind::ClassDeclaration(class) = &export.declaration else {
+            return;
+        };
+        if class.id.is_some() {
+            self.visit_class(class);
+        } else if let Some(facts) = super::classes::collect(&self.syntax, class) {
+            self.facts.classes.insert("default".into(), facts);
         }
     }
 

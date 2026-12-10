@@ -1,5 +1,7 @@
-use super::{finding, module::Modules};
+use super::{finding, module::Modules, RULE_ID};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::rules::RuleFinding;
 use crate::fx::FxHashMap;
@@ -9,6 +11,8 @@ use std::{path::Path, rc::Rc};
 
 mod calls;
 mod frame;
+
+const MAX_OBJECT_EXPANSIONS: usize = 256;
 
 #[derive(Clone)]
 enum Runtime<'a> {
@@ -37,8 +41,25 @@ struct Effects {
     navigates: bool,
     acts: bool,
     next_page: u32,
+    object_expansions: usize,
     pending: FxHashMap<u32, u32>,
     unchecked: Vec<u32>,
+}
+
+impl Effects {
+    fn record_limit(&self, session: &AnalysisSession, file: &Path, line: u32) {
+        if self.object_expansions > MAX_OBJECT_EXPANSIONS {
+            session.record_check_failure(CheckFailure {
+                consumer: RULE_ID.into(),
+                file: Some(file.to_owned()),
+                property: None,
+                message: format!(
+                    "test on line {} exceeded the page-object evaluation limit of {MAX_OBJECT_EXPANSIONS}",
+                    line
+                ),
+            });
+        }
+    }
 }
 
 struct Frame<'a> {
@@ -54,6 +75,7 @@ pub(super) fn check_file(
     file: &Path,
     facts: &CheckFactMap,
     graph: &DepGraph,
+    session: &AnalysisSession,
 ) -> Vec<RuleFinding> {
     let Some(module) = facts
         .ts
@@ -87,7 +109,9 @@ pub(super) fn check_file(
         if let Some(context) = test.context {
             frame.bindings.insert(context, Runtime::Context);
         }
-        if frame.run(&test.body, &modules, &mut effects).is_none() || !effects.cross_file {
+        let result = frame.run(&test.body, &modules, &mut effects);
+        effects.record_limit(session, file, test.line);
+        if result.is_none() || !effects.cross_file {
             continue;
         }
         findings.extend(effects.unchecked.into_iter().chain(effects.pending.into_values()).map(|line| {
@@ -105,4 +129,49 @@ pub(super) fn check_file(
         }
     }
     findings
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shared_object_limit_reports_an_incomplete_check() {
+        let file = Path::new("orders.ts");
+        let class = Class {
+            constructor_properties: FxHashMap::default(),
+            params: FxHashMap::default(),
+            fields: FxHashMap::default(),
+            methods: FxHashMap::default(),
+        };
+        let object = Rc::new(Object {
+            file,
+            class: &class,
+            properties: FxHashMap::default(),
+            params: FxHashMap::default(),
+        });
+        let frame = Frame {
+            file,
+            bindings: FxHashMap::default(),
+            object: None,
+            call_line: None,
+            depth: 0,
+        };
+        let mut effects = Effects {
+            object_expansions: MAX_OBJECT_EXPANSIONS - 1,
+            ..Effects::default()
+        };
+
+        let nested = frame
+            .in_object(Rc::clone(&object), Some(12), &mut effects)
+            .unwrap();
+        assert!(nested.in_object(object, Some(12), &mut effects).is_none());
+        let session = AnalysisSession::new(None);
+        effects.record_limit(&session, file, 12);
+        let failures = session.check_failures();
+        assert_eq!(failures.len(), 1);
+        assert_eq!(failures[0].consumer, RULE_ID);
+        assert_eq!(failures[0].file.as_deref(), Some(file));
+        assert!(failures[0].message.contains("test on line 12"));
+    }
 }

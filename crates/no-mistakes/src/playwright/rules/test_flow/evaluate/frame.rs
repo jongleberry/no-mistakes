@@ -1,4 +1,4 @@
-use super::{Effects, Frame, Modules, Object, Runtime};
+use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
 use crate::fx::FxHashMap;
 use crate::playwright::test_flow::{Statement, Value};
 use std::rc::Rc;
@@ -46,7 +46,7 @@ impl<'a> Frame<'a> {
                         return Some(value.clone());
                     }
                     let field = object.class.fields.get(name)?;
-                    let mut frame = self.in_object(Rc::clone(&object), line)?;
+                    let mut frame = self.in_object(Rc::clone(&object), line, effects)?;
                     frame.bindings.clone_from(&object.params);
                     frame.value(field, line, modules, effects)?
                 }
@@ -106,8 +106,14 @@ impl<'a> Frame<'a> {
             .collect()
     }
 
-    pub(super) fn in_object(&self, object: Rc<Object<'a>>, line: Option<u32>) -> Option<Self> {
-        (self.depth < 16).then(|| Self {
+    pub(super) fn in_object(
+        &self,
+        object: Rc<Object<'a>>,
+        line: Option<u32>,
+        effects: &mut Effects,
+    ) -> Option<Self> {
+        effects.object_expansions += 1;
+        (self.depth < 16 && effects.object_expansions <= MAX_OBJECT_EXPANSIONS).then(|| Self {
             file: object.file,
             bindings: FxHashMap::default(),
             object: Some(object),

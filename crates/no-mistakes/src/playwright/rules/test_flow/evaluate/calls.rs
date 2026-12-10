@@ -11,9 +11,10 @@ impl<'a> Frame<'a> {
         modules: &Modules<'a>,
         effects: &mut Effects,
     ) -> Option<Runtime<'a>> {
-        let args = self.arguments(args, line, modules, effects)?;
         let Value::Member(owner, method) = callee else {
-            return match self.value(callee, line, modules, effects)? {
+            let callee = self.value(callee, line, modules, effects)?;
+            let args = self.arguments(args, line, modules, effects)?;
+            return match callee {
                 Runtime::Expect => {
                     Some(Runtime::Assertion(args.first().and_then(assertion_subject)))
                 }
@@ -21,9 +22,22 @@ impl<'a> Frame<'a> {
             };
         };
         let receiver = self.value(owner, line, modules, effects)?;
-        let method = method.as_str();
+        let args = self.arguments(args, line, modules, effects)?;
+        self.call_member(receiver, method, (&args, awaited), line, modules, effects)
+    }
+
+    fn call_member(
+        &self,
+        receiver: Runtime<'a>,
+        method: &str,
+        invocation: (&[Runtime<'a>], bool),
+        line: Option<u32>,
+        modules: &Modules<'a>,
+        effects: &mut Effects,
+    ) -> Option<Runtime<'a>> {
+        let (args, awaited) = invocation;
         if awaited && user_action(&receiver, method) {
-            effects.acts |= !trial_action(&receiver, &args);
+            effects.acts |= !trial_action(&receiver, args);
             return Some(Runtime::Other);
         }
         match receiver {
@@ -55,9 +69,11 @@ impl<'a> Frame<'a> {
                 if !awaited || !args.is_empty() {
                     return None;
                 }
-                return self.in_object(object, line)?.run(body, modules, effects);
+                return self
+                    .in_object(object, line, effects)?
+                    .run(body, modules, effects);
             }
-            _ => return unknown(&args),
+            _ => return unknown(args),
         }
         Some(Runtime::Other)
     }

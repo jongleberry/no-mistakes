@@ -55,45 +55,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 16,
+          "line": 100,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when an accessor can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 108,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when the tag is an expression\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 17,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/availability\");"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 20,
+          "line": 21,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"a URL wait does not satisfy the interaction requirement\", async ({ page }) => {"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 26,
+          "line": 27,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 33,
+          "line": 34,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 39,
+          "line": 40,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"inherits tags only from Playwright suites\", async ({ page }) => {"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 60,
+          "line": 61,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"uses the final tag from inline details\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 67,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"follows navigation through an anonymous default page object\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 69,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 85,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when a computed property can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 93,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when an unresolved spread can override smoke\", async ({ page }) => {"
         },
         {
           "file": "e2e/static-scope.spec.ts",
@@ -194,45 +236,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 16,
+          "line": 100,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when an accessor can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 108,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when the tag is an expression\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 17,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/availability\");"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 20,
+          "line": 21,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"a URL wait does not satisfy the interaction requirement\", async ({ page }) => {"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 26,
+          "line": 27,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 33,
+          "line": 34,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(\"/orders\");"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 39,
+          "line": 40,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"inherits tags only from Playwright suites\", async ({ page }) => {"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",
-          "line": 60,
+          "line": 61,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"uses the final tag from inline details\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 67,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"follows navigation through an anonymous default page object\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 69,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 85,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when a computed property can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 93,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when an unresolved spread can override smoke\", async ({ page }) => {"
         },
         {
           "file": "e2e/static-scope.spec.ts",

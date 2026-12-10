@@ -25,6 +25,7 @@ fn check(
     facts: &CheckFactMap,
     prepared: &PreparedPlaywrightRules,
     graph: &DepGraph,
+    session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> Result<Vec<RuleFinding>> {
     let mut scopes = std::collections::BTreeMap::<_, Vec<_>>::new();
     for rule in config.rule_applications(RULE_ID) {
@@ -57,7 +58,9 @@ fn check(
                     files
                         .par_iter()
                         .filter(|file| filters.iter().any(|filter| filter.is_match(&file.path)))
-                        .flat_map_iter(|file| evaluate::check_file(root, &file.path, facts, graph))
+                        .flat_map_iter(|file| {
+                            evaluate::check_file(root, &file.path, facts, graph, session)
+                        })
                         .collect::<Vec<_>>(),
                 );
             }
@@ -101,7 +104,7 @@ pub(crate) fn check_prepared(
         return Ok(Vec::new());
     }
     if let (Some(prepared), Some(graph)) = (prepared, graph) {
-        return check(root, config, facts, prepared, graph);
+        return check(root, config, facts, prepared, graph, session);
     }
     if !session.partial_checks_enabled() {
         anyhow::bail!(

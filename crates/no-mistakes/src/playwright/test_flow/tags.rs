@@ -74,8 +74,10 @@ fn effective_smoke_tag(details: &ObjectExpression<'_>) -> Option<bool> {
 fn is_smoke_tag(value: &Expression<'_>) -> bool {
     match value.get_inner_expression() {
         Expression::StringLiteral(tag) => tag.value == "@smoke",
-        Expression::ArrayExpression(tags) => tags.elements.iter().any(|tag| {
-            matches!(tag, ArrayExpressionElement::StringLiteral(tag) if tag.value == "@smoke")
+        Expression::ArrayExpression(tags) => tags.elements.iter().any(|tag| match tag {
+            ArrayExpressionElement::StringLiteral(tag) => tag.value == "@smoke",
+            ArrayExpressionElement::SpreadElement(spread) => is_smoke_tag(&spread.argument),
+            _ => false,
         }),
         _ => false,
     }

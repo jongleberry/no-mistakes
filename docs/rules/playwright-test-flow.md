@@ -31,6 +31,9 @@ promises and locators. It skips classes with defaulted constructor parameters.
 Assertions on another page and generic boolean
 assertions leave the navigation unchecked.
 
+A test that needs more than 256 page-object method or field evaluations is
+reported as incomplete analysis.
+
 ## Counterexample
 
 ```ts

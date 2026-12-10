@@ -5,6 +5,7 @@ enum BoundedValue {
     Unknown,
     Number(f64),
     Clamped(f64),
+    Array,
     Tuple,
     Sequence,
     Keys,
@@ -85,6 +86,8 @@ impl ImportCollector {
                                 Some(BoundedValue::Tuple)
                             } else if literal_fixed_tuple(init) {
                                 Some(BoundedValue::Sequence)
+                            } else if matches!(crate::syntax_helpers::unwrap_ts_wrappers(init), Expression::ArrayExpression(_)) {
+                                Some(BoundedValue::Array)
                             } else {
                                 None
                             }

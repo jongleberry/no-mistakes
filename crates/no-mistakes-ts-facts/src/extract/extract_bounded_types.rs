@@ -1,4 +1,34 @@
 impl ImportCollector {
+    fn record_bounded_array_parameter(&mut self, parameter: &oxc_ast::ast::FormalParameter<'_>) {
+        let Some(name) = binding_identifier_name(&parameter.pattern) else {
+            return;
+        };
+        if self.collect_per_item_calls
+            && parameter.type_annotation.as_ref().is_some_and(|annotation| self.bounded_array_type(&annotation.type_annotation))
+        {
+            self.bounded_domains.values.entry(self.current_lexical_scope_id())
+                .or_default().insert(name.to_string(), BoundedValue::Array);
+        }
+    }
+
+    fn bounded_array_type(&self, ty: &oxc_ast::ast::TSType<'_>) -> bool {
+        use oxc_ast::ast::{TSType, TSTypeOperatorOperator};
+        match ty {
+            TSType::TSArrayType(_) | TSType::TSTupleType(_) => true,
+            TSType::TSParenthesizedType(inner) => self.bounded_array_type(&inner.type_annotation),
+            TSType::TSTypeOperatorType(operator) if operator.operator == TSTypeOperatorOperator::Readonly => {
+                self.bounded_array_type(&operator.type_annotation)
+            }
+            TSType::TSTypeReference(reference) => type_reference_name(reference).is_some_and(|name| {
+                matches!(name.as_str(), "Array" | "ReadonlyArray")
+                    && !self.type_binding_shadows(&name)
+                    && !self.type_parameter_shadows(&name)
+                    && !self.predeclared_imported_bindings.contains(&name)
+            }),
+            _ => false,
+        }
+    }
+
     fn closed_domain_type(&self, ty: &oxc_ast::ast::TSType<'_>) -> bool {
         use oxc_ast::ast::{TSLiteral, TSType, TSTypeQueryExprName};
         match ty {

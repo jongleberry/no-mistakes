@@ -18,7 +18,9 @@ impl<'a> ChunkCalls<'_, 'a> {
                 Expression::Identifier(id) if id.name == self.counter),
         });
         tracked.value = value;
-        if matches!(crate::syntax_helpers::unwrap_ts_wrappers(init), Expression::ArrayExpression(_)) {
+        if matches!(crate::syntax_helpers::unwrap_ts_wrappers(init),
+            Expression::ArrayExpression(_) | Expression::ObjectExpression(_) | Expression::TaggedTemplateExpression(_))
+        {
             self.retained_origins(init, false, &mut tracked.contained);
         }
         if self.written_roots.contains(name) {
@@ -69,26 +71,22 @@ impl<'a> ChunkCalls<'_, 'a> {
             .map(|identifier| identifier.name.as_str())
             .collect();
         let references = cursor_plain_references(mapper, true);
-        let mut uses_counter = false;
         for name in &references {
             let name = name.as_str();
             if locals.contains(name) {
                 continue;
             }
-            match self.values.get(name) {
-                Some(binding) if binding.counter_snapshot => uses_counter = true,
-                Some(_) => return None,
-                None => uses_counter |= name == self.counter,
+            if self.values.get(name).is_some_and(|binding| !binding.counter_snapshot) {
+                return None;
             }
         }
         if self.argument(&member.object) != ChunkValue::Batch {
             return None;
         }
-        // A counter alone repeats the same value, but reading it cannot expose the batch.
-        if uses_counter && !locals.iter().any(|name| references.contains(*name)) {
-            Some(ChunkValue::PerItem)
-        } else {
+        if mapper_uses_parameter(mapper, &locals) {
             Some(ChunkValue::Batch)
+        } else {
+            Some(ChunkValue::PerItem)
         }
     }
 }
@@ -100,7 +98,9 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
             if let Statement::VariableDeclaration(decl) = statement {
                 for binding in &decl.declarations {
                     self.visit_variable_declarator(binding);
-                    if decl.kind == VariableDeclarationKind::Const {
+                    if binding.id.get_binding_identifier().is_none() {
+                        self.remember_chunk_destructuring(binding, &mut declared);
+                    } else if decl.kind == VariableDeclarationKind::Const {
                         declared.extend(self.remember_binding(binding));
                     } else if let Some(init) = &binding.init {
                         self.invalidate_references(init, false);
@@ -146,7 +146,9 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
             self.offsets.push(call.span.start);
         }
         if !self.values.is_empty() && self.read_only_map_result(call).is_none() {
-            self.invalidate_references(&call.callee, true);
+            if !self.is_batch_slice_copy(call) {
+                self.invalidate_references(&call.callee, true);
+            }
             let mut escaped = FxHashSet::default();
             for argument in &call.arguments {
                 match argument {

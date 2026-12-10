@@ -264,17 +264,22 @@ prevent the exemption.
 A fixed chunk loop must start at zero, compare against the input array's
 `length`, and advance by a positive constant integer greater than one. Calls
 can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
-a local `const` inside the loop. Spreading the chunk or mapping it with an
-inline callback that sees only the element and index preserves the batch.
-The mapper can use a local `const` snapshot of the chunk counter when it also
-uses its element or index parameter. Passing the slice in an SQL parameter
-array or spreading a tuple such as `read(...[chunk])`
-also counts. Calls that take a single element such as `chunk[0]` or `ids[i]`
+a local `const` inside the loop. The input needs recognizable array
+provenance, such as an array-typed parameter or a local array literal.
+Spreading the chunk or mapping it with an inline callback that uses its
+element or index parameter preserves the batch. A mapper can also capture a
+local `const` snapshot of the chunk counter.
+Passing the slice in an SQL parameter array, a substitution in an imported
+`sql-template-strings` tag, or a spread tuple such as `read(...[chunk])`
+also counts. A batch length can accompany the batch. Calls that take a single
+element such as `chunk[0]` or `ids[i]`
 still report, as do queries made inside the mapper or inside an enclosing
 open-ended per-item loop. A local batch loses its proof after a method that may
 change it or after the array escapes through an earlier call on a possible
 execution path. Passing a shallow copy such as `[...chunk]` preserves the
 original batch's proof. A spread of `[chunk]` still passes the batch itself.
+The rule treats direct assignments to a local batch or its members anywhere in
+the loop body as possible mutations, including assignments in another branch.
 
 A runtime chunk size can use the global `Math.min(runtimeValue, CAP)`, with a
 constant integer cap greater than one. A `const` can store the clamp result,
@@ -576,8 +581,11 @@ is unused even when another function in that file has a finding. File-only
 entries are also reported when unused. Remove obsolete entries or correct their
 selectors; see [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
-Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
-`ignore` omits them. See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
+Repository `reportUnusedAllowEntries: report` makes these diagnostics fail.
+On upgrade, remove entries that targeted a newly recognized batch call, such
+as a query on a local slice or a tagged SQL call with mapped batch substitutions.
+`ignore` omits unused-entry diagnostics.
+See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
 
 With `reportUnusedAllowEntries: report` or `advise`, `allow[].file` also
 produce `unused-allow-entry` when the literal path is absent from both the

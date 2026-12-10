@@ -276,6 +276,87 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlClampOperandEscaped → read"
         },
         {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 22,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlUnresolvedTag → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(unknownTag`SELECT ${chunk}`);",
+          "target": "postgres: controlUnresolvedTag → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 29,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlTaggedElement → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(sql`SELECT ${chunk}, ${chunk[0]}`);",
+          "target": "postgres: controlTaggedElement → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 36,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlFixedMapper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(() => ids[0]));",
+          "target": "postgres: controlFixedMapper → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 37,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlFixedMapper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map((id) => { { const id = ids[i]; return id; } }));",
+          "target": "postgres: controlFixedMapper → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 62,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlSliceArguments → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlSliceArguments → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 71,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlObjectEscape → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlObjectEscape → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 79,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlDestructuredElement → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, first);",
+          "target": "postgres: controlDestructuredElement → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 86,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlAdapter → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlAdapter → read"
+        },
+        {
+          "file": "final-review.mts",
+          "import": "read",
+          "line": 94,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlAdapterFactory → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlAdapterFactory → read"
+        },
+        {
           "file": "math-patched-later.mts",
           "import": "read",
           "line": 10,
@@ -481,6 +562,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(chunk, first);",
           "target": "postgres: controlMutatedChunk → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unused_legacy_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "query-reached-per-item",
+          "line": 11,
+          "message": "stale query-reached-per-item allow entry `slice-bound.mts#read@sliceBoundDirect` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- file: slice-bound.mts",
+          "target": "slice-bound.mts#read@sliceBoundDirect"
         }
       ],
       "warnings": []

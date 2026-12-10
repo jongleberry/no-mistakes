@@ -68,6 +68,18 @@ impl ChunkCalls<'_, '_> {
             Expression::ArrayExpression(array) => {
                 return self.array_argument(array);
             }
+            Expression::TaggedTemplateExpression(tagged) => {
+                return tagged.quasi.expressions.iter().map(|argument| match self.argument(argument) {
+                    ChunkValue::Batch => ChunkValue::ContainsBatch,
+                    value => value,
+                }).max().unwrap_or(ChunkValue::Independent);
+            }
+            Expression::StaticMemberExpression(member)
+                if member.property.name == "length"
+                    && self.argument(&member.object) == ChunkValue::Batch =>
+            {
+                return ChunkValue::Independent;
+            }
             _ => {}
         }
         let references = cursor_plain_references(expression, true);
@@ -97,5 +109,13 @@ impl ChunkCalls<'_, '_> {
             value @ (ChunkValue::Batch | ChunkValue::ContainsBatch) => value,
             _ => ChunkValue::PerItem,
         }
+    }
+
+    fn is_batch_slice_copy(&self, call: &CallExpression<'_>) -> bool {
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return false;
+        };
+        !call.optional && !member.optional && member.property.name == "slice"
+            && self.argument(&member.object) == ChunkValue::Batch
     }
 }

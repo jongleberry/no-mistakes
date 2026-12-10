@@ -6,6 +6,7 @@ struct CursorGuards {
     opaque: bool,
     chunk_arguments: bool,
     chunk_mapper: bool,
+    chunk_tags: FxHashSet<String>,
     escaped: FxHashSet<String>,
 }
 
@@ -86,8 +87,16 @@ impl<'a> Visit<'a> for CursorGuards {
         }
         walk::walk_unary_expression(self, expression);
     }
-    fn visit_tagged_template_expression(&mut self, _: &TaggedTemplateExpression<'a>) {
-        self.opaque = true;
+    fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
+        if let (true, Expression::Identifier(tag)) = (self.chunk_arguments, &tagged.tag) {
+            self.chunk_tags.insert(tag.name.to_string());
+            for expression in &tagged.quasi.expressions {
+                self.escaped.extend(cursor_plain_references(expression, false));
+                self.visit_expression(expression);
+            }
+        } else {
+            self.opaque = true;
+        }
     }
     fn visit_for_statement(&mut self, _: &oxc_ast::ast::ForStatement<'a>) {
         self.opaque = true;
@@ -120,14 +129,6 @@ impl<'a> Visit<'a> for CursorGuards {
         self.opaque = true;
     }
 }
-
-fn cursor_result_member(expression: &Expression<'_>, result: &str) -> bool {
-    let Expression::StaticMemberExpression(member) = expression else {
-        return false;
-    };
-    matches!(&member.object, Expression::Identifier(id) if id.name == result)
-}
-
 fn cursor_argument_reads(expression: &Expression<'_>, cursor: &str) -> bool {
     match expression {
         Expression::Identifier(id) => id.name == cursor,

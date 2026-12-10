@@ -107,15 +107,23 @@ impl ImportCollector {
         let ValueExpression::Named { name, scope, .. } = tag else {
             return false;
         };
+        self.default_sql_tag_binding(name, *scope)
+    }
+
+    pub(in crate::extract) fn default_sql_tag_binding(
+        &self,
+        name: &str,
+        scope: Option<usize>,
+    ) -> bool {
         !scope.is_some_and(|scope| scope != 0)
             && !self
                 .value_flow
                 .bindings
                 .iter()
-                .any(|binding| binding.name == *name && binding.scope == scope.unwrap_or(0))
+                .any(|binding| binding.name == name && binding.scope == scope.unwrap_or(0))
             && self.call_import_bindings.iter().any(|import| {
                 !import.is_type_only
-                    && import.local == *name
+                    && import.local == name
                     && import.specifier == "sql-template-strings"
                     && match import.kind {
                         ImportedBindingKind::Default => true,

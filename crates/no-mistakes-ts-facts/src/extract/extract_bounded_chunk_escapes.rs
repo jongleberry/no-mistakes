@@ -21,6 +21,23 @@ impl<'a> ChunkCalls<'_, 'a> {
                     }
                 }
             }
+        } else if let Expression::ObjectExpression(object) = expression {
+            use oxc_ast::ast::ObjectPropertyKind;
+            for property in &object.properties {
+                match property {
+                    ObjectPropertyKind::ObjectProperty(property) => {
+                        self.retained_origins(&property.value, false, origins);
+                    }
+                    ObjectPropertyKind::SpreadProperty(property) => {
+                        self.retained_origins(&property.argument, true, origins);
+                    }
+                    ObjectPropertyKind::MethodProperty(_) => {}
+                }
+            }
+        } else if let Expression::TaggedTemplateExpression(tagged) = expression {
+            for argument in &tagged.quasi.expressions {
+                self.retained_origins(argument, false, origins);
+            }
         } else if let Some(binding) = self.alias_binding(expression) {
             // A spread copies elements and preserves references to any nested batches.
             if !spread || binding.value == ChunkValue::PerItem {
@@ -28,7 +45,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             }
             origins.extend(binding.contained.iter().copied());
         } else if !matches!(expression, Expression::CallExpression(call)
-            if self.read_only_map_result(call).is_some())
+            if self.read_only_map_result(call).is_some() || self.is_batch_slice_copy(call))
         {
             // Fall back to referenced bindings when the result is not proven fresh.
             let references = callback_escape_references(expression)

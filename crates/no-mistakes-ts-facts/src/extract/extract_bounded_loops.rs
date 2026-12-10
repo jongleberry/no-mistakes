@@ -17,9 +17,14 @@ impl ImportCollector {
             .filter_map(|key| key.split('.').next())
             .collect();
         if guards.opaque
+            || guards.chunk_tags.iter().any(|name| {
+                guards.bindings.contains(name)
+                    || written_roots.contains(name.as_str())
+                    || !self.default_sql_tag_binding(name, self.callee_binding_scope(name))
+            })
             || guards.writes.contains_key(counter)
             || guards.bindings.contains(counter)
-            || guards.writes.contains_key(array)
+            || written_roots.contains(array)
             || guards.bindings.contains(array)
             || self
                 .chunk_step_member_roots(step)
@@ -98,6 +103,11 @@ fn chunk_loop<'a>(
     let Expression::Identifier(array) = &length.object else {
         return None;
     };
+    if !matches!(collector.bounded_value(array.name.as_str()),
+        Some(BoundedValue::Array | BoundedValue::Tuple | BoundedValue::Sequence))
+    {
+        return None;
+    }
     let Expression::AssignmentExpression(update) = statement.update.as_ref()? else {
         return None;
     };

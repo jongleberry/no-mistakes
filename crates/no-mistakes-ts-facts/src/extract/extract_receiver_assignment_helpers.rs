@@ -36,6 +36,7 @@ fn visit_parameter_default_with_execution<'a>(
 ) {
     collector.visit_decorators(&parameter.decorators);
     collector.visit_binding_pattern(&parameter.pattern);
+    collector.record_bounded_array_parameter(parameter);
     if let Some(annotation) = &parameter.type_annotation {
         collector.visit_ts_type_annotation(annotation);
     }

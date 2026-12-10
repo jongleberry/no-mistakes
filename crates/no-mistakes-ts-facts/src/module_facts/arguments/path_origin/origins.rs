@@ -12,6 +12,7 @@ impl PathOrigin {
             dynamic: true,
             known_join_suffix: 0,
             ambiguous_segments: false,
+            raw_parent_steps: false,
             unsafe_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
@@ -42,6 +43,7 @@ impl PathOrigin {
             dynamic: false,
             known_join_suffix: 0,
             ambiguous_segments: false,
+            raw_parent_steps: false,
             unsafe_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
@@ -77,6 +79,7 @@ impl PathOrigin {
             dynamic: false,
             known_join_suffix: 0,
             ambiguous_segments: false,
+            raw_parent_steps: text.split(['/', '\\']).any(|part| part == ".."),
             unsafe_glob_segments: false,
             inexact_components: false,
             parameter_parent: false,
@@ -164,6 +167,7 @@ impl PathOrigin {
         self.parameter_parent = false;
         self.known_join_suffix = 0;
         self.ambiguous_segments |= tail.ambiguous_segments;
+        self.raw_parent_steps |= tail.raw_parent_steps;
         self.unsafe_glob_segments |= tail.unsafe_glob_segments;
         self.inexact_components |= tail.inexact_components;
         if (self.getter.is_some()

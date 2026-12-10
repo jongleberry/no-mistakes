@@ -82,6 +82,7 @@ fn issue_6346_owned_roots_check_json_snapshot() {
         "issue-6346-strict",
         "issue-6346-asset-anchors",
         "issue-6346-fixture-globs",
+        "issue-6346-final-review",
         "issue-6346-process-imports",
         "issue-6346-replaced-cwd",
     ]

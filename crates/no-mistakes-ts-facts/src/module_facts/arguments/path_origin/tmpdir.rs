@@ -38,7 +38,7 @@ impl<'a> Projector<'a, '_> {
                         .init
                         .as_ref()
                         .and_then(|init| self.global_require_source(init))
-                        .is_some_and(|source| matches!(source.as_ref(), "os" | "node:os"));
+                        .is_some_and(|source| matches!(source.as_str(), "os" | "node:os"));
             }
             _ => false,
         };

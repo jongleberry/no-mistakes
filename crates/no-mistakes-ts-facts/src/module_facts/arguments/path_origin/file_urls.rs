@@ -18,7 +18,9 @@ impl<'a> Projector<'a, '_> {
         let mut path = self
             .origin(base, depth + 1)
             .append(self.origin(relative, depth + 1));
-        if !exact {
+        if exact {
+            path.normalized_parent_steps();
+        } else {
             path.mark_inexact();
         }
         path.with_value_kind(PathValueKind::Mutable)

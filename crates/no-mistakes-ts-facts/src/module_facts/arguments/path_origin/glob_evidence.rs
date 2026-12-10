@@ -2,6 +2,13 @@
 use super::{PathAnchor, PathOrigin};
 
 impl PathOrigin {
+    pub(super) fn normalized_parent_steps(&mut self) {
+        self.raw_parent_steps = false;
+        for atom in &mut self.alternatives {
+            atom.raw_parent_steps = false;
+        }
+    }
+
     /// Safe glob syntax before path normalization can remove components.
     pub fn is_simple_glob(pattern: &str) -> bool {
         !pattern.starts_with('!')

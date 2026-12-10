@@ -1,0 +1,13 @@
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: chdir.test.mjs
+        - file: named-chdir.test.mjs
+        - file: template.test.cts
+        - file: inherit-root.test.mjs
+        - file: raw-parent.test.mjs
+      runtimeAssets:
+        - root: assets/migrations
+          reason: shipped migration inputs

@@ -78,6 +78,7 @@ impl PathOrigin {
     }
 
     pub(super) fn resolve_relative_base(&mut self) {
+        self.raw_parent_steps = false;
         if self.anchor == PathAnchor::Relative {
             self.anchor = PathAnchor::Cwd;
         }

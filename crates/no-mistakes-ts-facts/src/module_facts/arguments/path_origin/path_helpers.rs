@@ -49,6 +49,9 @@ impl<'a> Projector<'a, '_> {
             }));
         }
         let mut path = acc.unwrap_or_else(PathOrigin::unknown);
+        if native && name != "resolve" {
+            path.normalized_parent_steps();
+        }
         if !native {
             path.mark_inexact();
         } else if name == "normalize" {

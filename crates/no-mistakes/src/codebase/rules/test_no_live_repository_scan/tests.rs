@@ -93,6 +93,61 @@ fn enumerates_matches_builtins_and_configured_imports() {
 }
 
 #[test]
+fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
+    use crate::codebase::dependencies::extract::InvocationKind;
+    use crate::codebase::dependencies::graph::{
+        KnownCallTarget, ResolvedCallAlternatives, ResolvedCallCandidate, ResolvedCallSite,
+        ResolvedCallTarget,
+    };
+
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        path: String,
+        targets: Vec<(String, String)>,
+    }
+    let fixture: Fixture = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-no-live-repository-scan/unit-fixture/mixed-glob-targets.json"
+    )))
+    .unwrap();
+    let targets = fixture.targets.into_iter().map(|(specifier, export_path)| {
+        ResolvedCallCandidate {
+            target: KnownCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: None,
+                callable_id: None,
+            },
+            node: None,
+        }
+    }).collect();
+    let site = ResolvedCallSite {
+        file: "scan.test.mjs".into(),
+        caller: None,
+        caller_id: None,
+        line: 1,
+        offset: 0,
+        invocation: InvocationKind::Call,
+        source_callee: "inspect".into(),
+        target: ResolvedCallTarget::Alternatives(ResolvedCallAlternatives::new(targets, false).into()),
+        alternatives: Vec::new(),
+        returned_from: Vec::new(),
+        typed_from: Vec::new(),
+        returned_member_from: Vec::new(),
+        target_node: None,
+    };
+    let segments = fixture.path.split('/').collect::<Vec<_>>();
+    let mut path = origin(PathAnchor::Relative, &segments);
+    path.unsafe_glob_segments = !PathOrigin::is_simple_glob(&fixture.path);
+
+    assert!(super::enumerators::scan_of(&site, &[]).is_some());
+    assert_eq!(
+        super::provenance::classify_scan(Some(&path), &site, DEFAULT_FIXTURE_DIRS),
+        Verdict::Allowed
+    );
+}
+
+#[test]
 fn options_validate_and_default_fixture_dirs() {
     let valid: Options = serde_yaml::from_str("fixtureDirs: [golden]").unwrap();
     valid.validate().unwrap();

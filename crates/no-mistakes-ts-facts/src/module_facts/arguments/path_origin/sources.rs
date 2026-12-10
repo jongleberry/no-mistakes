@@ -3,7 +3,6 @@ use super::{PathOrigin, Projector};
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
-use std::borrow::Cow;
 
 /// True for the unshadowed global `process`.
 pub(in super::super) fn process_global(
@@ -55,39 +54,32 @@ pub(in super::super) fn env_name(
 }
 
 impl<'a> Projector<'a, '_> {
-    pub(super) fn global_require_source(
-        &self,
-        expression: &Expression<'a>,
-    ) -> Option<Cow<'a, str>> {
+    pub(super) fn global_require_source(&self, expression: &Expression<'a>) -> Option<String> {
         let Expression::CallExpression(call) = expression.get_inner_expression() else {
             return None;
         };
         self.global_require_call_source(call)
     }
 
-    pub(super) fn global_require_call_source(
-        &self,
-        call: &CallExpression<'a>,
-    ) -> Option<Cow<'a, str>> {
+    pub(super) fn global_require_call_source(&self, call: &CallExpression<'a>) -> Option<String> {
         let Expression::Identifier(loader) = call.callee.get_inner_expression() else {
             return None;
         };
         let [argument] = call.arguments.as_slice() else {
             return None;
         };
-        let Expression::StringLiteral(source) = argument.as_expression()?.get_inner_expression()
-        else {
+        let reference = loader.reference_id.get()?;
+        if loader.name != "require"
+            || self
+                .semantic
+                .scoping()
+                .get_reference(reference)
+                .symbol_id()
+                .is_some()
+        {
             return None;
-        };
-        (loader.name == "require"
-            && loader.reference_id.get().is_some_and(|reference| {
-                self.semantic
-                    .scoping()
-                    .get_reference(reference)
-                    .symbol_id()
-                    .is_none()
-            }))
-        .then(|| crate::ast::js_literal(source))
+        }
+        crate::extract::static_import_specifier(argument.as_expression()?.get_inner_expression())
     }
 
     pub(super) fn env_origin(&mut self, expression: &Expression<'a>) -> PathOrigin {

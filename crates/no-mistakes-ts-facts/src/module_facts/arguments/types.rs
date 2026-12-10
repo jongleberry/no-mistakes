@@ -54,6 +54,8 @@ pub struct PathOrigin {
     pub known_join_suffix: usize,
     /// Component boundaries depend on the path separator.
     pub ambiguous_segments: bool,
+    /// A parent step still present when the filesystem receives the path.
+    pub raw_parent_steps: bool,
     pub unsafe_glob_segments: bool,
     pub inexact_components: bool,
     /// Native dirname of a caller-supplied parameter whose parent is still unknown.

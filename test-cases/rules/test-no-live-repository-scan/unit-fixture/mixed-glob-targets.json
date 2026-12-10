@@ -1,0 +1,7 @@
+{
+  "path": "fixtures/[sample]",
+  "targets": [
+    ["glob", "hasMagic"],
+    ["node:fs", "readdirSync"]
+  ]
+}

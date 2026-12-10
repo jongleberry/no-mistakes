@@ -13,29 +13,21 @@ impl<'a> Projector<'a, '_> {
         let receiver = process_global(self.semantic, expression)
             || self
                 .binding_symbol(id)
-                .is_some_and(|symbol| self.process_import(symbol))
+                .is_some_and(|symbol| process_object_import(self.process_import_kind(symbol)))
             || self
                 .const_init(id)
                 .is_some_and(|init| self.process_require(init));
         receiver && self.process_cwd_stable()
     }
 
-    fn process_import(&self, symbol: SymbolId) -> bool {
+    fn process_import_kind(&self, symbol: SymbolId) -> Option<AstKind<'a>> {
         let nodes = self.semantic.nodes();
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
         let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
-            return false;
+            return None;
         };
-        !import.import_kind.is_type()
-            && process_module(&crate::ast::js_literal(&import.source))
-            && match nodes.kind(declaration) {
-                AstKind::ImportDefaultSpecifier(_) | AstKind::ImportNamespaceSpecifier(_) => true,
-                AstKind::ImportSpecifier(binding) => {
-                    !binding.import_kind.is_type()
-                        && crate::module_facts::modules::name(&binding.imported) == "default"
-                }
-                _ => false,
-            }
+        (!import.import_kind.is_type() && process_module(&crate::ast::js_literal(&import.source)))
+            .then(|| nodes.kind(declaration))
     }
 
     fn process_require(&self, expression: &Expression<'a>) -> bool {
@@ -58,8 +50,13 @@ impl<'a> Projector<'a, '_> {
                 })
             })
             && scoping.symbol_ids().all(|symbol| {
+                let import = self.process_import_kind(symbol);
+                if named_process_import(import, "chdir") {
+                    return !self.exported.contains(&symbol.index())
+                        && !scoping.get_resolved_references(symbol).any(runtime_reference);
+                }
                 let declaration = scoping.symbol_declaration(symbol);
-                let module_binding = self.process_import(symbol)
+                let module_binding = process_object_import(import)
                     || matches!(nodes.kind(declaration), AstKind::VariableDeclarator(binding)
                         if matches!(binding.id, BindingPattern::BindingIdentifier(_))
                             && binding.init.as_ref().is_some_and(|init| self.process_require(init)));
@@ -83,11 +80,25 @@ fn process_module(source: &str) -> bool {
     matches!(source, "node:process" | "process")
 }
 
-fn process_reference_safe(nodes: &AstNodes<'_>, reference: &Reference) -> bool {
+fn process_object_import(kind: Option<AstKind<'_>>) -> bool {
+    matches!(
+        kind,
+        Some(AstKind::ImportDefaultSpecifier(_) | AstKind::ImportNamespaceSpecifier(_))
+    ) || named_process_import(kind, "default")
+}
+
+fn named_process_import(kind: Option<AstKind<'_>>, name: &str) -> bool {
+    matches!(kind, Some(AstKind::ImportSpecifier(binding))
+        if !binding.import_kind.is_type() && crate::module_facts::modules::name(&binding.imported) == name)
+}
+
+fn runtime_reference(reference: &Reference) -> bool {
     let flags = reference.flags();
-    !flags.is_value()
-        || flags.is_value_as_type()
-        || process_receiver_use_safe(nodes, reference.node_id())
+    flags.is_value() && !flags.is_value_as_type()
+}
+
+fn process_reference_safe(nodes: &AstNodes<'_>, reference: &Reference) -> bool {
+    !runtime_reference(reference) || process_receiver_use_safe(nodes, reference.node_id())
 }
 
 fn receiver_use<'n, 'a>(nodes: &'n AstNodes<'a>, reference: NodeId) -> Option<&'n AstNode<'a>> {
@@ -127,7 +138,7 @@ fn process_receiver_use_safe(nodes: &AstNodes<'_>, reference: NodeId) -> bool {
     };
     match property.as_ref() {
         // The namespace's default can expose the mutable process object.
-        "default" => false,
+        "default" | "chdir" => false,
         "cwd" => {
             matches!(nodes.parent_kind(access.id()), AstKind::CallExpression(call)
                 if call.callee.get_inner_expression().span() == access.kind().span())

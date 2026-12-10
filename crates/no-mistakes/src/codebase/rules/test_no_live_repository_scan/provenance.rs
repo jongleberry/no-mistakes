@@ -15,6 +15,13 @@ pub(super) fn scan_origin<'a>(
     {
         return Some(origin);
     }
+    raw_scan_origin(facts, site.offset)
+}
+
+pub(super) fn raw_scan_origin(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    offset: u32,
+) -> Option<&PathOrigin> {
     let paths = facts
         .module_bindings
         .as_deref()?
@@ -22,9 +29,9 @@ pub(super) fn scan_origin<'a>(
         .as_deref()?;
     paths
         .arg_paths
-        .get(&site.offset)
+        .get(&offset)
         .into_iter()
-        .chain(paths.arg_unproven.get(&site.offset))
+        .chain(paths.arg_unproven.get(&offset))
         .flatten()
         .find(|(index, _)| *index == 0)
         .map(|(_, origin)| origin)

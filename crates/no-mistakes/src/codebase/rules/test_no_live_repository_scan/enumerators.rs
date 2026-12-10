@@ -92,8 +92,15 @@ fn glob_target(target: KnownCallTargetRef<'_>) -> bool {
     };
     let module = specifier.strip_prefix("node:").unwrap_or(specifier);
     let path = export_path.strip_prefix("default.").unwrap_or(export_path);
-    GLOB_MODULES.contains(&module)
+    (GLOB_MODULES.contains(&module) && enumerates(specifier, export_path, &[]))
         || fs_enumerator_name(module, path).is_some_and(|name| matches!(name, "glob" | "globSync"))
+}
+
+pub(super) fn uses_glob_root(site: &ResolvedCallSite) -> bool {
+    site.targets().any(|candidate| {
+        matches!(candidate.target, KnownCallTargetRef::ModuleExport { specifier: "glob", .. })
+            && glob_target(candidate.target)
+    })
 }
 
 fn fs_enumerator_name<'a>(module: &str, path: &'a str) -> Option<&'a str> {

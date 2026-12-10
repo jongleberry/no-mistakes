@@ -129,15 +129,13 @@ pub(super) fn resolve_trial(
 }
 
 fn trial_action(receiver: &Runtime<'_>, args: &[Runtime<'_>]) -> Option<bool> {
-    if matches!(receiver, Runtime::Page(_) | Runtime::Locator(_)) {
-        match args.last() {
-            Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }) => {
-                return *trial
-            }
-            _ => {}
-        }
+    match (receiver, args.last()) {
+        (
+            Runtime::Page(_) | Runtime::Locator(_),
+            Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }),
+        ) => *trial,
+        _ => Some(false),
     }
-    Some(false)
 }
 
 fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {

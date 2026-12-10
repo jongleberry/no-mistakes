@@ -96,3 +96,34 @@ export async function shadowedTagAlias(ids: string[], sqlTag: typeof tag) {
     await read(shadowed`SELECT unnest(${chunk}::text[])`);
   }
 }
+
+export async function shadowedLocalWrite(ids: string[]) {
+  const filter = { key: 'all' };
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP), filter);
+    {
+      const filter = { key: 'all' };
+      filter.key = ids[i];
+    }
+  }
+}
+
+export async function nestedMapperReturns(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(chunk.map(id => {
+      const nested = [id].map(function (value) {
+        return value.trim();
+      });
+      let suffix = '';
+      suffix = nested[0];
+      return id + suffix;
+    }));
+    await read(chunk.map(id => {
+      const nested = [id].map(value => {
+        return value.trim();
+      });
+      return id + nested[0];
+    }));
+  }
+}

@@ -25,6 +25,12 @@ impl<'a> ChunkCalls<'_, 'a> {
             return;
         };
         let name = identifier.name.as_str();
+        // A const can receive property writes, but its binding is recreated in
+        // the loop body and cannot carry those writes into the next iteration.
+        self.mutable_items.insert(name, MutableChunkBinding {
+            declaration: identifier.span.start,
+            function_scoped: false,
+        });
         let value = self.argument(init);
         if value == ChunkValue::Independent {
             return;

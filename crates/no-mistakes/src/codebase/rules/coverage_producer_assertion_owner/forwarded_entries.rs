@@ -51,6 +51,18 @@ impl<'a> Entry<'a> {
         graph: &'a DepGraph,
         site: &'a ResolvedCallSite,
     ) -> Self {
+        if crate::codebase::dependencies::graph::is_constructor_bridge(
+            site.invocation,
+            &site.source_callee,
+        ) {
+            return Self {
+                key: EntryKey {
+                    supplied: self.key.supplied.clone(),
+                    ..EntryKey::default()
+                },
+                ..Self::default()
+            };
+        }
         let projections = graph.forwarded_assertion_sites(site);
         let mut supplied: Bindings<'a> = graph
             .assertion_inputs(site)

@@ -19,6 +19,7 @@ rules:
         - { file: review.mts, symbol: directAssertion }
         - { file: review.mts, symbol: chainedAssertion }
         - { file: review.mts, symbol: recursiveEntry }
+        - { file: review.mts, symbol: constructed }
       assertions: [{ module: "node:assert/strict", export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository

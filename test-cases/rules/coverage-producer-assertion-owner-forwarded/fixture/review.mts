@@ -38,3 +38,9 @@ function recursive(callback: () => void, count: number) {
   else callback()
 }
 export function recursiveEntry() { recursive(verify, 1) }
+
+function constructorLeaf(callback: () => void) { callback() }
+class ConstructorWrapper {
+  constructor(callback: () => void) { constructorLeaf(callback) }
+}
+export function constructed() { new ConstructorWrapper(verify) }

@@ -135,7 +135,13 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 });
         }
     }
-    tracking::track_inputs(&mut flow, &mut pass.assertion_sites, &pass.sites, demands);
+    tracking::track_inputs(
+        &mut flow,
+        &mut pass.assertion_sites,
+        &pass.sites,
+        &pass.constructor_routes,
+        demands,
+    );
 }
 
 fn unknown_projection(site: &ResolvedCallSite) -> ResolvedCallSite {

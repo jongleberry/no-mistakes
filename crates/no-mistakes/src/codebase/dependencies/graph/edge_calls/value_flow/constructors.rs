@@ -109,6 +109,18 @@ pub(super) fn route<'a>(routes: &'a ConstructorRoutes, node: &NodeId) -> Option<
     };
     routes.get(file.as_ref())?.get(id)
 }
+pub(super) fn invocation_target<'a>(
+    routes: &'a ConstructorRoutes,
+    invocation: InvocationKind,
+    target: &'a NodeId,
+) -> &'a NodeId {
+    if invocation == InvocationKind::Construct {
+        route(routes, target).unwrap_or(target)
+    } else {
+        target
+    }
+}
+
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn super_constructor(&self, file: &std::path::Path, owner: CallableId) -> FlowValue {
         match self

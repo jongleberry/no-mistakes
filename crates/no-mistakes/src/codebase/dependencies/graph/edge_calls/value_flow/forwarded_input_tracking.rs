@@ -7,6 +7,7 @@ pub(super) fn track_inputs(
     flow: &mut ValueFlowResolution<'_, '_>,
     assertion_sites: &mut AssertionCallSites,
     ordinary_sites: &[ResolvedCallSite],
+    constructors: &ConstructorRoutes,
     demands: Vec<Demand>,
 ) {
     if demands.is_empty() {
@@ -25,15 +26,18 @@ pub(super) fn track_inputs(
     for site in ordinary.chain(&assertion_sites.sites) {
         if !matches!(
             site.invocation,
-            InvocationKind::Call | InvocationKind::Callback
+            InvocationKind::Call | InvocationKind::Callback | InvocationKind::Construct
         ) {
             continue;
         }
-        if let Some(NodeId::Symbol {
+        let Some(target) = &site.target_node else {
+            continue;
+        };
+        if let NodeId::Symbol {
             file,
             callable_id: Some(owner),
             ..
-        }) = &site.target_node
+        } = constructors::invocation_target(constructors, site.invocation, target)
         {
             incoming
                 .entry((file.as_ref(), *owner))

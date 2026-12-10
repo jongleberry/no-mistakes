@@ -19,11 +19,7 @@ pub(super) fn incoming_inputs_iter<'a>(
             continue;
         }
         for target in site.target_nodes() {
-            let target = if site.invocation == InvocationKind::Construct {
-                constructors::route(constructors, target).unwrap_or(target)
-            } else {
-                target
-            };
+            let target = constructors::invocation_target(constructors, site.invocation, target);
             if let NodeId::Symbol {
                 file,
                 callable_id: Some(id),

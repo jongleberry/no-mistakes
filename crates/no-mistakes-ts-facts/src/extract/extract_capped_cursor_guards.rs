@@ -1,14 +1,18 @@
 #[derive(Default)]
 struct CursorGuards {
     bindings: FxHashSet<String>,
+    shadowed_bindings: FxHashSet<String>,
     writes: FxHashMap<String, Vec<u32>>,
     opaque: bool,
+    chunk_arguments: bool,
     escaped: FxHashSet<String>,
 }
 
 impl<'a> Visit<'a> for CursorGuards {
     fn visit_binding_identifier(&mut self, identifier: &oxc_ast::ast::BindingIdentifier<'a>) {
-        self.bindings.insert(identifier.name.to_string());
+        if !self.bindings.insert(identifier.name.to_string()) && self.chunk_arguments {
+            self.shadowed_bindings.insert(identifier.name.to_string());
+        }
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
@@ -45,12 +49,28 @@ impl<'a> Visit<'a> for CursorGuards {
             if let Some(expression) = argument.as_expression() {
                 self.escaped
                     .extend(cursor_plain_references(expression, false));
+            } else if let (true, Argument::SpreadElement(spread)) = (self.chunk_arguments, argument) {
+                self.escaped
+                    .extend(cursor_plain_references(&spread.argument, false));
             } else {
                 self.opaque = true;
             }
         }
-        walk::walk_call_expression(self, call);
+        let chunk_map = self.chunk_arguments
+            && matches!(&call.callee, Expression::StaticMemberExpression(member) if member.property.name == "map");
+        match (chunk_map, call.arguments.as_slice()) {
+            (true, [Argument::ArrowFunctionExpression(mapper)]) => {
+                self.visit_expression(&call.callee);
+                walk::walk_arrow_function_expression(self, mapper);
+            }
+            (true, [Argument::FunctionExpression(mapper)]) => {
+                self.visit_expression(&call.callee);
+                walk::walk_function(self, mapper, oxc_syntax::scope::ScopeFlags::Function);
+            }
+            _ => walk::walk_call_expression(self, call),
+        }
     }
+
     fn visit_new_expression(&mut self, _: &NewExpression<'a>) {
         self.opaque = true;
     }

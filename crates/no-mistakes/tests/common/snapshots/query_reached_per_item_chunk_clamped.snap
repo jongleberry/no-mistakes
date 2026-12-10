@@ -265,6 +265,69 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await read(ids.slice(i, i + Math.min(config.chunkSize, MAX_CHUNK)));",
           "target": "postgres: controlMathMinReplaced → read"
+        },
+        {
+          "file": "slice-bound.mts",
+          "import": "read",
+          "line": 45,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlIndexedChunk → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk[0]);",
+          "target": "postgres: controlIndexedChunk → read"
+        },
+        {
+          "file": "slice-bound.mts",
+          "import": "read",
+          "line": 46,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlIndexedChunk → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, chunk[0]);",
+          "target": "postgres: controlIndexedChunk → read"
+        },
+        {
+          "file": "slice-bound.mts",
+          "import": "read",
+          "line": 55,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlShadowedChunk → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlShadowedChunk → read"
+        },
+        {
+          "file": "slice-bound.mts",
+          "import": "read",
+          "line": 63,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `read` reaches `postgres` via controlQueryInMapper/<anonymous:4> → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => read(id)));",
+          "target": "postgres: controlQueryInMapper/<anonymous:4> → read"
+        },
+        {
+          "file": "slice-bound.mts",
+          "import": "read",
+          "line": 70,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMapperUpdatesCounter → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(() => i++));",
+          "target": "postgres: controlMapperUpdatesCounter → read"
+        },
+        {
+          "file": "slice-bound.mts",
+          "import": "read",
+          "line": 77,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlWrongSlice → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(id => id));",
+          "target": "postgres: controlWrongSlice → read"
+        },
+        {
+          "file": "slice-bound.mts",
+          "import": "read",
+          "line": 86,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlMutatedChunk → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, first);",
+          "target": "postgres: controlMutatedChunk → read"
         }
       ],
       "warnings": []

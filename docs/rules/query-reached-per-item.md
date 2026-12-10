@@ -260,22 +260,26 @@ tagged-template escapes, and callback parameters that expose the source array
 prevent the exemption.
 
 A fixed chunk loop must start at zero, compare against the input array's
-`length`, and advance by a positive constant integer greater than one. Only
-calls receiving the matching `ids.slice(i, i + CHUNK)` batch are exempt;
-a call receiving `ids[i]` still reports. The slice may appear inside an SQL
-parameter array. An enclosing open-ended per-item loop still reports the batch
-call once per outer item.
+`length`, and advance by a positive constant integer greater than one. Calls
+can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
+a local `const` inside the loop. Mapping the chunk or spreading it into an
+argument list or SQL parameter array preserves the batch. Calls that take a
+single element such as `chunk[0]` or `ids[i]` still report, as do queries made
+inside the mapper or inside an enclosing open-ended per-item loop.
 
-A chunk size read at runtime is also accepted when it is clamped to a constant
-with the global `Math.min(runtimeValue, CAP)`, where `CAP` is a constant integer
-greater than one. The clamp may be a `const` binding or written inline in both the
-loop update and the slice end; an inline clamp must repeat the same operands.
-The rule treats the cap as the chunk bound. It does not prove the runtime value is
-above one, so keep the cap and the configured size meaningful. An unclamped runtime
-size (`i += size`), a `let` binding, `Math.max`, a cap of one or less, a shadowed
-`Math`, a direct write to global `Math` anywhere in the file (writes through `globalThis` are not tracked), a sequence or call operand,
-and an operand the loop reassigns, rebinds, or passes to another call keep the call
-reported.
+A runtime chunk size can use the global `Math.min(runtimeValue, CAP)`, with a
+constant integer cap greater than one. A `const` can store the clamp result,
+including a call operand such as `Math.min(getLimit('chunk'), CAP)`. Use the
+same binding in the loop update and slice end. An inline clamp must repeat
+the same stable operands in both places. Repeated calls can return different
+values, so bind the clamp before the loop when one operand is a call.
+
+The rule uses the cap as the upper bound and assumes the configured size is
+meaningful and above one. An unclamped runtime size (`i += size`), a `let`
+binding, `Math.max`, a cap of one or less, a shadowed `Math`, a direct write
+to global `Math` anywhere in the file, or a sequence operand keep the call
+reported. The rule tracks inline operands that the loop reassigns, rebinds,
+or passes to another call. Writes through `globalThis` are outside its scope.
 
 A `while (cursor)` keyset loop exempts only a direct awaited page call followed
 immediately by `cursor = rows.at(-1)?.id`. The cursor must be an outer `let` /
@@ -301,8 +305,11 @@ for (let i = 0; i < ids.length; i += CHUNK) {
 }
 
 const MAX_CHUNK = 500;
-const chunk = Math.min(config.chunkSize, MAX_CHUNK); // runtime value clamped to a constant
-for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));
+const chunkSize = Math.min(getLimit('chunk'), MAX_CHUNK);
+for (let i = 0; i < ids.length; i += chunkSize) {
+  const chunk = ids.slice(i, i + chunkSize);
+  await read(chunk.map(id => JSON.stringify(id)));
+}
 
 type Kind = 'post' | 'comment';
 const grouped: Record<Kind, string[]> = groupByKind(items);

@@ -79,7 +79,7 @@ impl ImportCollector {
                 .and_then(|init| {
                     self.bounded_number(init)
                         .map(BoundedValue::Number)
-                        .or_else(|| self.clamp_cap(init).map(BoundedValue::Clamped))
+                        .or_else(|| self.clamp_cap(init, true).map(BoundedValue::Clamped))
                         .or_else(|| {
                             if literal_const_tuple(init) {
                                 Some(BoundedValue::Tuple)

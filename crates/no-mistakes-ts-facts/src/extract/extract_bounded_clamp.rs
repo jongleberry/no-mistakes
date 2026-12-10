@@ -12,18 +12,18 @@ impl ImportCollector {
             && self.callee_binding_scope("Math").is_none()
     }
 
-    fn clamp_cap(&self, expression: &Expression<'_>) -> Option<f64> {
+    fn clamp_cap(&self, expression: &Expression<'_>, call_operand: bool) -> Option<f64> {
         match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
             Expression::Identifier(id) => match self.bounded_value(id.name.as_str())? {
                 BoundedValue::Clamped(cap) => Some(cap),
                 _ => None,
             },
-            Expression::CallExpression(call) => self.clamp_call(call).map(|(cap, _)| cap),
+            Expression::CallExpression(call) => self.clamp_call(call, call_operand).map(|(cap, _)| cap),
             _ => None,
         }
     }
 
-    fn clamp_call(&self, call: &CallExpression<'_>) -> Option<(f64, Vec<String>)> {
+    fn clamp_call(&self, call: &CallExpression<'_>, call_operand: bool) -> Option<(f64, Vec<String>)> {
         if !self.builtin_bounded_math()
             || !matches!(
                 crate::syntax_helpers::unwrap_ts_wrappers(&call.callee),
@@ -43,7 +43,9 @@ impl ImportCollector {
                 operands.push(
                     stable_operand_name(expression).unwrap_or_else(|| number.to_string()),
                 );
-            } else {
+            } else if !call_operand
+                || !matches!(crate::syntax_helpers::unwrap_ts_wrappers(expression), Expression::CallExpression(_))
+            {
                 operands.push(stable_operand_name(expression)?);
             }
         }
@@ -52,14 +54,14 @@ impl ImportCollector {
 
     fn chunk_step_value(&self, expression: &Expression<'_>) -> Option<f64> {
         self.bounded_number(expression)
-            .or_else(|| self.clamp_cap(expression))
+            .or_else(|| self.clamp_cap(expression, false))
     }
 
     fn chunk_step_names(&self, step: ChunkStep<'_>) -> Vec<String> {
         match crate::syntax_helpers::unwrap_ts_wrappers(step.expr) {
             Expression::Identifier(id) => vec![id.name.to_string()],
             Expression::CallExpression(call) => self
-                .clamp_call(call)
+                .clamp_call(call, false)
                 .map(|(_, operands)| ["Math".to_string()].into_iter().chain(operands).collect())
                 .unwrap_or_default(),
             _ => Vec::new(),
@@ -91,8 +93,8 @@ impl ImportCollector {
                 end_id.name == name.name && self.chunk_step_value(end) == Some(step.value)
             }
             (Expression::CallExpression(end), Expression::CallExpression(update)) => {
-                let end = self.clamp_call(end);
-                end.is_some() && end == self.clamp_call(update)
+                let end = self.clamp_call(end, false);
+                end.is_some() && end == self.clamp_call(update, false)
             }
             _ => false,
         }

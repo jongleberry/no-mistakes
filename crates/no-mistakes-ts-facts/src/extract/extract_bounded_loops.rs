@@ -6,8 +6,16 @@ impl ImportCollector {
         let Some((counter, array, step)) = chunk_loop(self, statement) else {
             return;
         };
-        let mut guards = CursorGuards::default();
+        let mut guards = CursorGuards {
+            chunk_arguments: true,
+            ..CursorGuards::default()
+        };
         guards.visit_statement(&statement.body);
+        let written_roots: FxHashSet<_> = guards
+            .writes
+            .keys()
+            .filter_map(|key| key.split('.').next())
+            .collect();
         if guards.opaque
             || guards.writes.contains_key(counter)
             || guards.bindings.contains(counter)
@@ -19,48 +27,19 @@ impl ImportCollector {
                 .any(|root| guards.escaped.contains(root))
             || self.chunk_step_roots(step).iter().any(|root| {
                 guards.bindings.contains(root)
-                    || guards
-                        .writes
-                        .keys()
-                        .any(|key| key.split('.').next() == Some(root.as_str()))
+                    || written_roots.contains(root.as_str())
             })
         {
             return;
         }
-        struct Calls<'b> {
-            collector: &'b ImportCollector,
-            counter: &'b str,
-            array: &'b str,
-            step: ChunkStep<'b>,
-            offsets: Vec<u32>,
-        }
-        impl<'a> Visit<'a> for Calls<'_> {
-            fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-                let mut slices = 0;
-                if call.arguments.iter().all(|arg| {
-                    arg.as_expression().is_some_and(|arg| {
-                        chunk_argument(
-                            self.collector,
-                            arg,
-                            self.counter,
-                            self.array,
-                            self.step,
-                            &mut slices,
-                        )
-                    })
-                }) && slices > 0
-                    && !cursor_plain_references(&call.callee, true).contains(self.counter)
-                {
-                    self.offsets.push(call.span.start);
-                }
-                walk::walk_call_expression(self, call);
-            }
-        }
-        let mut calls = Calls {
+        let mut calls = ChunkCalls {
             collector: self,
+            guards: &guards,
+            written_roots,
             counter,
             array,
             step,
+            batches: FxHashSet::default(),
             offsets: Vec::new(),
         };
         calls.visit_statement(&statement.body);
@@ -127,7 +106,7 @@ fn chunk_loop<'a>(
         return None;
     }
     let exact = collector.bounded_number(&update.right);
-    let value = exact.or_else(|| collector.clamp_cap(&update.right))?;
+    let value = exact.or_else(|| collector.clamp_cap(&update.right, false))?;
     let step = ChunkStep {
         value,
         exact: exact.is_some(),

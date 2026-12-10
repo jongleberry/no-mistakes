@@ -176,3 +176,29 @@ export async function controlConditionalVarAssignment(ids: number[], reset: bool
     await read(ids.slice(i, i + CAP), key);
   }
 }
+
+export async function shadowedSwitchBatch(ids: number[], mode: string) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    switch (mode) {
+      case 'single':
+        const chunk = [ids[i]];
+        await read(chunk);
+        break;
+    }
+    await read(chunk);
+  }
+}
+
+export async function controlSwitchAliasMutation(ids: number[], shrink: boolean) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    switch (shrink) {
+      case true:
+        const alias = chunk;
+        alias.splice(1);
+        break;
+    }
+    await read(chunk);
+  }
+}

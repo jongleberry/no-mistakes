@@ -350,6 +350,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "final-review-provenance.mts",
           "import": "read",
+          "line": 186,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadowedSwitchBatch → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: shadowedSwitchBatch → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
+          "line": 202,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlSwitchAliasMutation → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlSwitchAliasMutation → read"
+        },
+        {
+          "file": "final-review-provenance.mts",
+          "import": "read",
           "line": 21,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlPropertyItem → read",
           "rule": "query-reached-per-item",

@@ -3,7 +3,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         &mut self,
         binding: &oxc_ast::ast::VariableDeclarator<'a>,
         function_scoped: bool,
-        block_start: u32,
+        block_start: Option<u32>,
     ) {
         let Some(identifier) = binding.id.get_binding_identifier() else {
             return;
@@ -21,7 +21,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             name,
             local.declaration,
             init,
-            function_scoped && block_start == self.body_start,
+            function_scoped && block_start == Some(self.body_start),
         );
     }
 

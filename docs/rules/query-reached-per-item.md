@@ -286,7 +286,9 @@ A `var` redeclaration with a scalar initializer directly in the loop body
 also clears it.
 An object replacement can acquire an item again through a property write, so
 the rule keeps the dependency. Queries inside a mapper or an enclosing
-open-ended per-item loop also report. A local batch loses its proof
+open-ended per-item loop also report. Calls inside a `switch` case keep
+their findings because a case can be reached directly or through fallthrough.
+A local batch loses its proof
 after a method that may change it or after the array escapes through an earlier
 call on a possible execution path, including through an object property. These
 exemptions apply to queries. A configured single-job enqueue still reports

@@ -85,42 +85,11 @@ impl<'a> ChunkCalls<'_, 'a> {
 
 impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
-        let mut hidden = Vec::new();
-        for statement in &block.body {
-            if let Statement::VariableDeclaration(decl) = statement {
-                let function_scoped = decl.kind == VariableDeclarationKind::Var;
-                for binding in &decl.declarations {
-                    self.visit_variable_declarator(binding);
-                    if !function_scoped {
-                        for identifier in binding.id.get_binding_identifiers() {
-                            let name = identifier.name.as_str();
-                            hidden.push((name, self.values.remove(name), self.mutable_items.remove(name)));
-                        }
-                    }
-                    if binding.id.get_binding_identifier().is_none() {
-                        self.remember_chunk_destructuring(binding);
-                    } else if decl.kind == VariableDeclarationKind::Const {
-                        self.remember_binding(binding);
-                    } else {
-                        self.remember_mutable_item(binding, function_scoped, block.span.start);
-                    }
-                }
-                continue;
-            }
-            if let Statement::ExpressionStatement(statement) = statement {
-                if let Expression::AssignmentExpression(assignment) = &statement.expression {
-                    self.visit_chunk_assignment(assignment, Some(block.span));
-                    continue;
-                }
-            }
-            self.visit_statement(statement);
-        }
-        for (name, value, mutable) in hidden.into_iter().rev() {
-            self.values.remove(name);
-            self.mutable_items.remove(name);
-            self.values.extend(value.map(|binding| (name, binding)));
-            self.mutable_items.extend(mutable.map(|declaration| (name, declaration)));
-        }
+        self.visit_chunk_block(block);
+    }
+
+    fn visit_switch_statement(&mut self, statement: &oxc_ast::ast::SwitchStatement<'a>) {
+        self.visit_chunk_switch(statement);
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {

@@ -135,10 +135,11 @@ pub(super) fn conditional_add_column(
         && column.identity.is_none()
         && column.default_expression.is_none()
         && column.generated_expression.is_none();
-    let categories = if preserves_namespace {
-        vec![Cat::Columns]
-    } else {
-        vec![Cat::Columns, Cat::Constraints, Cat::Indexes]
+    // PostgreSQL records NOT NULL in pg_constraint without creating an index.
+    let categories = match (preserves_namespace, column.nullable) {
+        (true, true) => vec![Cat::Columns],
+        (true, false) => vec![Cat::Columns, Cat::Constraints],
+        (false, _) => vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
     };
     conditional_table_change(table, if_exists, only, categories, preserves_namespace)
 }

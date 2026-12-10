@@ -39,6 +39,19 @@ fn final_review_plain_column_addition_does_not_shadow_index_drop() {
 }
 
 #[test]
+fn final_review_conditional_not_null_keeps_constraint_guards_uncertain() {
+    let state = replay_review_fixture("final-review-conditional-not-null.sql");
+    for name in ["metadata", "required"] {
+        let relation = state.relation("staging", name).unwrap();
+        assert!(!relation.coverage.constraints.is_proven(), "{name}");
+        assert!(relation.unique_constraints.is_empty(), "{name}");
+    }
+    let readers = state.relation("public", "readers").unwrap();
+    assert!(!readers.indexes.contains_key("readers_extra"));
+    assert!(!readers.indexes["lookup_key"].proven);
+}
+
+#[test]
 fn final_review_index_rename_can_reach_a_fallback_primary_key() {
     let state = replay_review_fixture("final-review-index-rename.sql");
     let readers = state.relation("public", "readers").unwrap();

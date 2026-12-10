@@ -9,7 +9,7 @@ pub(in crate::schema_state::replay) use inheritance_order::{
 };
 
 mod unsupported_ddl;
-use unsupported_ddl::unanalyzable_categories;
+use unsupported_ddl::{drops_routine_inventory, unanalyzable_categories};
 
 pub(super) fn apply_unanalyzable(
     state: &mut SchemaState,

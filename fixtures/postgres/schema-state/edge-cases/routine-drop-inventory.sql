@@ -20,6 +20,8 @@ ALTER SCHEMA renamed_into RENAME TO empty_app;
 ALTER SCHEMA existing_app RENAME TO renamed_into;
 CREATE FUNCTION "NewApp".local_version() RETURNS integer LANGUAGE sql RETURN 1;
 ALTER FUNCTION "NewApp".local_version() SET SCHEMA "NewApp";
+ALTER FUNCTION "NewApp".local_version() RENAME TO current_version;
+ALTER SCHEMA "NewApp" OWNER TO app_owner;
 DO $$
 BEGIN
   IF current_setting('app.create_schema', true) = 'on' THEN

@@ -9,12 +9,16 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
         matches!(&event.kind, Kind::CreateSchema { name, conditional: true } if name == "conditional_app")
     }));
     let state = SchemaState::from_named_files(&[(file.as_str(), facts)]);
+    let routine_gaps: Vec<_> = state
+        .opaque_statements
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| state.opaque_routine_applies(*index, None).is_some())
+        .collect();
     assert_eq!(
-        state
-            .opaque_statements
+        routine_gaps
             .iter()
-            .take(5)
-            .map(|gap| (gap.line, gap.categories.as_slice()))
+            .map(|(_, gap)| (gap.line, gap.categories.as_slice()))
             .collect::<Vec<_>>(),
         [
             (2, &[][..]),
@@ -35,33 +39,36 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
         Some("renamed_into"),
     ] {
         assert_eq!(
-            state.opaque_routine_applies(0, schema),
+            state.opaque_routine_applies(routine_gaps[0].0, schema),
             Some(true),
             "{schema:?}"
         );
         assert_eq!(
-            state.opaque_routine_applies(2, schema),
+            state.opaque_routine_applies(routine_gaps[2].0, schema),
             Some(true),
             "{schema:?}"
         );
     }
-    for index in 0..4 {
+    for &(index, _) in &routine_gaps[..4] {
         assert_eq!(
             state.opaque_routine_applies(index, Some("NewApp")),
             Some(false)
         );
     }
-    assert_eq!(state.opaque_routine_applies(4, Some("NewApp")), Some(true));
+    assert_eq!(
+        state.opaque_routine_applies(routine_gaps[4].0, Some("NewApp")),
+        Some(true)
+    );
 }
 
 #[test]
-fn dynamic_ddl_can_move_old_routines_into_a_new_schema() {
+fn opaque_execute_invalidates_new_schema_provenance() {
     let state = replay("routine-drop-dynamic-schema.sql");
     assert_eq!(
         state.opaque_routine_applies(0, Some("relocated")),
         Some(true)
     );
-    assert!(state.opaque_statements.iter().any(|gap| gap.line == 5));
+    assert!(state.opaque_statements.iter().any(|gap| gap.line == 3));
 }
 
 #[test]

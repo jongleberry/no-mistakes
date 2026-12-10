@@ -3,8 +3,6 @@ postgresCatalog:
   sqlInclude: [replay.sql]
   schema: app
 rules:
-  - rule: postgres-duplicate-function-body
-    scope: repository
   - rule: postgres-column-requires-trigger
     scope: repository
     options:

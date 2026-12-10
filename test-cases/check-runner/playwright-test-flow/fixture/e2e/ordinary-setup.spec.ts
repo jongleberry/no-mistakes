@@ -13,6 +13,7 @@ runTask("prepare orders", () => {
 });
 
 test("builds a URL before checking the destination", async ({ page }) => {
+  const localState = { page, retries: Number("2") };
   const destination = new URL("/orders", "https://example.test");
   await page.goto(destination.href);
   await expect(page).toHaveURL(destination.href);

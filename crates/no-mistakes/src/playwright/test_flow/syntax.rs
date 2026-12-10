@@ -98,31 +98,12 @@ impl Syntax<'_, '_> {
                 };
                 Value::New(import, self.arguments(&call.arguments)?)
             }
-            Expression::ObjectExpression(object) => Value::Container {
-                values: object
-                    .properties
-                    .iter()
-                    .filter_map(|property| match property {
-                        ObjectPropertyKind::ObjectProperty(property) => Some(&property.value),
-                        ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
-                        ObjectPropertyKind::MethodProperty(_) => None,
-                    })
-                    .filter_map(|value| self.value(value))
-                    .collect(),
-                trial: trial(object),
-            },
-            Expression::ArrayExpression(array) => Value::Container {
-                values: array
-                    .elements
-                    .iter()
-                    .filter_map(|element| match element {
-                        ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
-                        element => element.as_expression(),
-                    })
-                    .filter_map(|value| self.value(value))
-                    .collect(),
-                trial: false,
-            },
+            Expression::ObjectExpression(object) => {
+                Value::Container(super::containers::collect(self, expression, trial(object)))
+            }
+            Expression::ArrayExpression(_) => {
+                Value::Container(super::containers::collect(self, expression, false))
+            }
             Expression::StringLiteral(_)
             | Expression::NumericLiteral(_)
             | Expression::BooleanLiteral(_)

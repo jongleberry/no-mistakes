@@ -72,3 +72,22 @@ test("cannot resolve a call on a fixture container", async ({ page }) => {
   const target = details.getPage();
   await target.goto("/orders");
 });
+
+test("does not ignore a navigation inside an optional array element", async ({ page }) => {
+  await page.goto("/orders");
+  const responses = [await page.waitForURL("/orders"), (await page.goto("/settings"))?.status()];
+  await page.getByRole("button", { name: "Save" }).click();
+});
+
+test("does not assume ordering in an awaited batch of Playwright calls", async ({ page }) => {
+  await Promise.all([
+    await page.goto("/orders"),
+    page.waitForURL("/orders"),
+    page.getByRole("button", { name: "Filter" }).click(),
+  ]);
+});
+
+test("does not ignore a navigation inside an object property", async ({ page }) => {
+  const result = { status: (await page.goto("/orders"))?.status() };
+  await page.getByRole("button", { name: "Filter" }).click();
+});

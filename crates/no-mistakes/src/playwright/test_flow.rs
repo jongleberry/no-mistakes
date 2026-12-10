@@ -3,9 +3,11 @@ use crate::fx::FxHashMap;
 use oxc_semantic::SymbolId;
 
 mod classes;
+mod containers;
 mod extract;
 mod syntax;
 mod tags;
+pub(crate) use containers::ContainerReferences;
 pub(crate) use extract::collect;
 
 #[derive(Default)]
@@ -50,7 +52,7 @@ pub(crate) enum Value {
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
     New(ImportRef, Vec<Value>),
-    Container { values: Vec<Value>, trial: bool },
+    Container(containers::ContainerFacts),
     Other,
 }
 

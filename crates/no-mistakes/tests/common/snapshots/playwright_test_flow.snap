@@ -66,6 +66,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 76: could not analyze Playwright operations inside an object or array at the statement on line 78"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 82: could not analyze Playwright operations inside an object or array at the statement on line 83"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 90: could not analyze Playwright operations inside an object or array at the statement on line 91"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
           "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
         },
         {
@@ -439,6 +454,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
           "message": "test on line 70: could not resolve a call on a container holding a Playwright fixture at the statement on line 72"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 76: could not analyze Playwright operations inside an object or array at the statement on line 78"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 82: could not analyze Playwright operations inside an object or array at the statement on line 83"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 90: could not analyze Playwright operations inside an object or array at the statement on line 91"
         },
         {
           "consumer": "playwright-test-flow",

@@ -1,7 +1,7 @@
 use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use crate::fx::FxHashMap;
-use crate::playwright::test_flow::{Statement, Value};
+use crate::playwright::test_flow::{ContainerReferences, Statement, Value};
 use std::rc::Rc;
 
 impl<'a> Frame<'a> {
@@ -42,14 +42,19 @@ impl<'a> Frame<'a> {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
-            Value::Container { values, trial } => {
-                let values = self.arguments(values, line, modules, effects)?;
-                if values.iter().any(super::calls::carries_fixture) {
-                    Runtime::ContainerWithFixture { trial: *trial }
-                } else if *trial {
-                    Runtime::Trial
-                } else {
-                    Runtime::Other
+            Value::Container(container) => {
+                if self.references_fixture(&container.operations) {
+                    return Err(
+                        "could not analyze Playwright operations inside an object or array",
+                    );
+                }
+                match (
+                    self.references_fixture(&container.references),
+                    container.trial,
+                ) {
+                    (true, trial) => Runtime::ContainerWithFixture { trial },
+                    (false, true) => Runtime::Trial,
+                    (false, false) => Runtime::Other,
                 }
             }
             Value::Member(owner, name) => {
@@ -84,6 +89,15 @@ impl<'a> Frame<'a> {
             Value::New(import, args) => self.construct(import, args, line, modules, effects)?,
             _ => Runtime::Other,
         })
+    }
+
+    fn references_fixture(&self, references: &ContainerReferences) -> bool {
+        (references.uses_this && self.object.is_some())
+            || references.bindings.iter().any(|id| {
+                self.bindings
+                    .get(id)
+                    .is_some_and(super::calls::carries_fixture)
+            })
     }
 
     fn construct(

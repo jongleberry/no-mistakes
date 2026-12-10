@@ -79,9 +79,7 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("callback-bind-member.js"),
       externalCase("helper-uncertain-stored-local.js"),
     ],
-    invalid: [
-      externalCase("straight-fetch.js"),
-    ],
+    invalid: [externalCase("straight-fetch.js")],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
     "snapshots/postgres-no-external-call-while-holding-client.snap",

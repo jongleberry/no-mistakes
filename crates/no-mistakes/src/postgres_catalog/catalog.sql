@@ -164,7 +164,9 @@ WITH RECURSIVE selected AS (
     'hasDescendants', EXISTS (SELECT 1 FROM pg_catalog.pg_inherits i WHERE i.inhparent OPERATOR(pg_catalog.=) r.oid),
     'physicalPartition', CASE WHEN r.relkind OPERATOR(pg_catalog.=) 'p'
       THEN pg_catalog.jsonb_build_object('key', pg_catalog.pg_get_partkeydef(r.oid), 'defaultOnly',
-        (SELECT p.partdefid OPERATOR(pg_catalog.<>) 0 AND NOT EXISTS (
+        (SELECT EXISTS (
+          SELECT 1 FROM pg_catalog.pg_class d WHERE d.oid OPERATOR(pg_catalog.=) p.partdefid AND d.relkind OPERATOR(pg_catalog.<>) 'p'
+        ) AND NOT EXISTS (
           SELECT 1 FROM pg_catalog.pg_inherits i WHERE i.inhparent OPERATOR(pg_catalog.=) p.partrelid AND i.inhrelid OPERATOR(pg_catalog.<>) p.partdefid
         ) FROM pg_catalog.pg_partitioned_table p WHERE p.partrelid OPERATOR(pg_catalog.=) r.oid)) END,
     'foreignKeys', COALESCE((SELECT pg_catalog.jsonb_object_agg(c.name, pg_catalog.jsonb_build_object(

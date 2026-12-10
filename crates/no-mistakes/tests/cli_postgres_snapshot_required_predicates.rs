@@ -418,8 +418,12 @@ fn postgres_required_predicates_default_only_partition_check_json_snapshot() {
     );
     for mode in ["replay", "catalog"] {
         let rules = reports[mode]["report"]["rules"].as_array().unwrap();
-        assert_eq!(rules.len(), 1, "{mode}: {rules:?}");
-        assert_eq!(rules[0]["target"], "ranged_events");
+        let mut targets: Vec<_> = rules
+            .iter()
+            .map(|rule| rule["target"].as_str().unwrap())
+            .collect();
+        targets.sort_unstable();
+        assert_eq!(targets, ["nested_events", "ranged_events"], "{mode}");
     }
 }
 

@@ -18,6 +18,23 @@
         "id": { "dataType": "uuid", "ordinalPosition": 1 },
         "account_id": { "dataType": "uuid", "ordinalPosition": 2 }
       }
+    },
+    "nested_events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": true },
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "account_id": { "dataType": "uuid", "ordinalPosition": 2 }
+      }
+    },
+    "nested_events_default": {
+      "partitionOf": "nested_events",
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": false },
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "account_id": { "dataType": "uuid", "ordinalPosition": 2 }
+      }
     }
   }
 }

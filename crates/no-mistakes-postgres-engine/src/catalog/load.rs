@@ -1,5 +1,6 @@
 use super::snapshot::Snapshot;
 use anyhow::{bail, Result};
+use std::collections::BTreeSet;
 
 #[derive(Debug)]
 pub struct UnsupportedSavedCatalog(String);
@@ -91,6 +92,34 @@ pub(super) fn read_snapshot(
         .value
         .ok_or_else(|| anyhow::anyhow!("schemaCatalogPath {} is empty", path.display()))?;
     let locations = super::locations::catalog_locations(&value, &source);
-    let snapshot = parse_snapshot(&path.display().to_string(), value.into(), true)?;
+    let mut snapshot = parse_snapshot(&path.display().to_string(), value.into(), true)?;
+    correct_legacy_default_only(&mut snapshot);
     Ok((path, snapshot, locations))
+}
+
+fn correct_legacy_default_only(snapshot: &mut Snapshot) {
+    let schema = snapshot.schema.as_deref().unwrap_or("public");
+    let identity = |name: &str| {
+        let (owner, relation) = super::names::split_name(name);
+        (owner.unwrap_or_else(|| schema.to_owned()), relation)
+    };
+    // Older catalogs counted direct children. A retained partitioned child disproves a sole leaf.
+    let branch_parents: BTreeSet<_> = snapshot
+        .tables
+        .values()
+        .filter(|table| {
+            table
+                .relation_kind
+                .eq_ignore_ascii_case("partitioned table")
+        })
+        .filter_map(|table| table.partition_of.as_deref())
+        .map(identity)
+        .collect();
+    for (name, table) in &mut snapshot.tables {
+        if let Some(partition) = &mut table.physical_partition {
+            if partition.default_only == Some(true) && branch_parents.contains(&identity(name)) {
+                partition.default_only = Some(false);
+            }
+        }
+    }
 }

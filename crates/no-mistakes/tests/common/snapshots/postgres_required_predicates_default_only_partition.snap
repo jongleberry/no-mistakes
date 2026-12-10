@@ -13,6 +13,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "queries.ts",
+          "import": "nested_events.id",
+          "line": 6,
+          "message": "queries.ts:6: SELECT reads partitioned table nested_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM nested_events WHERE account_id = ${accountId}`);",
+          "target": "nested_events"
+        },
+        {
+          "file": "queries.ts",
           "import": "ranged_events.id",
           "line": 5,
           "message": "queries.ts:5: SELECT reads partitioned table ranged_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
@@ -83,6 +92,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "status": "violation",
           "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            262,
+            334
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
         }
       ],
       "warnings": []
@@ -97,6 +137,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "queries.ts",
+          "import": "nested_events.id",
+          "line": 6,
+          "message": "queries.ts:6: SELECT reads partitioned table nested_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM nested_events WHERE account_id = ${accountId}`);",
+          "target": "nested_events"
+        },
         {
           "file": "queries.ts",
           "import": "ranged_events.id",
@@ -166,6 +215,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             180,
             252
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            262,
+            334
           ],
           "status": "violation",
           "subcheck": "partition-key"

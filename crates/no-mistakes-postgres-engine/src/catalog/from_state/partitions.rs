@@ -1,4 +1,4 @@
-use no_mistakes_postgres_sql::{SchemaRelation, SchemaState};
+use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct PartitionFacts<'a> {
@@ -15,11 +15,12 @@ impl<'a> PartitionFacts<'a> {
         for relation in state.relations.values() {
             if relation.coverage.partitions.is_proven() {
                 if let Some((schema, name)) = &relation.partition_of {
-                    let (count, has_default) = partition_counts
+                    let (count, has_default_leaf) = partition_counts
                         .entry((schema.as_str(), name.as_str()))
                         .or_default();
                     *count += 1;
-                    *has_default |= relation.partition_default;
+                    *has_default_leaf |= relation.partition_default
+                        && relation.kind != SchemaRelationKind::PartitionedTable;
                 }
                 parents.extend(
                     relation
@@ -40,15 +41,15 @@ impl<'a> PartitionFacts<'a> {
     }
 
     pub(super) fn default_only(&self, relation: &SchemaRelation) -> Option<bool> {
-        let (count, has_default) = self
+        let (count, has_default_leaf) = self
             .partition_counts
             .get(&(relation.schema.as_str(), relation.name.as_str()))
             .copied()
             .unwrap_or_default();
-        if count > usize::from(has_default) {
+        if count > usize::from(has_default_leaf) {
             return Some(false);
         }
-        self.all_edges_proven.then_some(has_default)
+        self.all_edges_proven.then_some(has_default_leaf)
     }
 
     pub(super) fn has_descendants(&self, relation: &SchemaRelation) -> Option<bool> {

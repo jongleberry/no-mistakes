@@ -137,8 +137,8 @@ partitioned table. Every column of the partition key must be constrained;
 a column keeps that role with a `COLLATE` or operator class, as in
 `name COLLATE "C" text_pattern_ops`.
 The rule skips the partition-key requirement for range-partitioned tables
-whose only partition is known to be `DEFAULT`. A partition-key predicate
-cannot prune any of that table's partitions. Migration replay derives this
+whose only direct child is known to be a `DEFAULT` leaf. With one leaf there
+are no sibling partitions to prune. Migration replay derives this
 from declared partitions, and a saved catalog supplies it as
 `physicalPartition.defaultOnly`. Explicit `relations` requirements still apply.
 Expression partition keys are not guessed from queries: the rule reports one

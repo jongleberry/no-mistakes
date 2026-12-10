@@ -298,5 +298,7 @@ fact or evaluate array contents. An otherwise supported `INSERT ... SELECT`
 with `x = ANY(t.aliases)` can therefore be complete.
 
 Complete catalogs record `physicalPartition.defaultOnly` on partitioned
-tables. It is true when the default partition is the only direct child,
-including children that the catalog rolls into their parent.
+tables. It is true when the only direct child is a DEFAULT leaf, including
+leaves that the catalog rolls into their parent. Regenerate older catalogs
+if a DEFAULT child is partitioned in a different schema, where the catalog
+may have omitted the child and retained the original `defaultOnly` value.

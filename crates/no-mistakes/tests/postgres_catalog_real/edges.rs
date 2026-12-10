@@ -461,12 +461,18 @@ fn default_only_partition_metadata_counts_omitted_leaves() {
     let complete = database.catalog("partition_demo", None);
     assert_eq!(
         keys(&complete["tables"]),
-        ["audit_events", "empty_events", "mixed_events"]
+        [
+            "audit_events",
+            "empty_events",
+            "mixed_events",
+            "nested_events"
+        ]
     );
     for (name, expected) in [
         ("audit_events", true),
         ("empty_events", false),
         ("mixed_events", false),
+        ("nested_events", false),
     ] {
         assert_eq!(
             complete["tables"][name]["physicalPartition"]["defaultOnly"], expected,

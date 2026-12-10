@@ -1,0 +1,12 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [migration.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    include: [writes.sql, schema.json]
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: [writes.sql]
+      reportWriteOnlyColumns: true

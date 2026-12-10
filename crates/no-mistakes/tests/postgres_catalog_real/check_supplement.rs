@@ -106,17 +106,24 @@ fn live_catalog_matches_common_column_defaults_without_conflicts() {
 
 #[test]
 fn scoped_write_only_view_evidence_check_json_snapshot() {
-    use crate::check_json_snapshot::{assert_saved_fixture, rules_path};
+    use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
     let replay = rules_path("postgres-table-shape", "fixture", "possibly-surviving-view");
     let saved = rules_path("postgres-table-shape", "fixture", "write-only-view-evidence");
-    assert_saved_fixture(
+    let report = assert_saved_fixture_report(
         "postgres_scoped_write_only_view_evidence",
         &[
             ("outside_rule_scope", replay.clone(), replay.join(".no-mistakes.yml")),
+            ("survival_confirmed", replay.clone(), replay.join("catalog.yml")),
             ("saved_catalog", saved.clone(), saved.join(".no-mistakes.yml")),
         ],
+        &[],
+        &[],
     );
+    assert_eq!(report["outside_rule_scope"]["exitCode"], 1);
+    assert_eq!(report["survival_confirmed"]["exitCode"], 0);
+    assert_eq!(report["survival_confirmed"]["report"]["rules"], serde_json::json!([]));
+    assert_eq!(report["saved_catalog"]["exitCode"], 0);
 }
 
 #[test]

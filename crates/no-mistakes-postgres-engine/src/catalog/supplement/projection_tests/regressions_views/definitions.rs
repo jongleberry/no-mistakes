@@ -45,7 +45,7 @@ fn matching_view_enum_types_agree_in_scoped_and_unscoped_catalogs() {
             "integer"
         );
         let no_reads = shape.view_relation("public.no_table_reads").unwrap();
-        assert!(!no_reads.definition.is_empty());
+        assert!(no_reads.definition.is_empty());
     }
 }
 

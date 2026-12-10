@@ -18,6 +18,7 @@ use expression_details::check_naming_column;
 pub(crate) mod search_path;
 mod table;
 mod views;
+pub use views::view_query_relations;
 
 pub(crate) fn record_statement(
     statement: &Statement,

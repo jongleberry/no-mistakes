@@ -29,6 +29,8 @@ pub use events::{
     SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaForeignServerChange,
     SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
+#[doc(hidden)]
+pub use extract::view_query_relations;
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
     SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,

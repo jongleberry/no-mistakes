@@ -1,7 +1,26 @@
 use super::names::{ident_parts, qualified_name};
 use crate::idents::ident_key;
-use crate::schema_state::{SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation};
-use sqlparser::ast::{AlterView, AlterViewOperation};
+use crate::schema_state::{
+    SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation,
+};
+use sqlparser::ast::{AlterView, AlterViewOperation, Statement};
+
+#[doc(hidden)]
+pub fn view_query_relations(definition: &str) -> Option<Vec<SqlQualifiedName>> {
+    let prepared = crate::parse::PreparedSql::new(definition);
+    let statements = prepared.parse().ok()?;
+    let [Statement::Query(query)] = statements.as_slice() else {
+        return None;
+    };
+    let tokens = crate::statements::TableTokenIndex::from_iter(prepared.tokens());
+    let dependencies = crate::source::ddl::schema_dependencies(query.as_ref(), &tokens, None);
+    dependencies.complete.then_some(())?;
+    dependencies
+        .relations
+        .into_iter()
+        .map(super::auxiliary::qualified_fact)
+        .collect()
+}
 
 pub(super) fn record_column_rename(
     view: &AlterView,

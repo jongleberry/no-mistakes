@@ -2,10 +2,11 @@ use super::CatalogSupplement;
 use crate::catalog::from_state::format_relation_key;
 use crate::catalog::snapshot::{Snapshot, SnapshotView};
 use crate::catalog::CatalogObjectRef;
+use no_mistakes_postgres_sql::schema_state::view_query_relations;
 use no_mistakes_postgres_sql::{
-    CategoryCoverage, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaState,
+    CategoryCoverage, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaState, SchemaView,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn restore_view(
     views: &mut BTreeMap<String, SnapshotView>,
@@ -24,6 +25,9 @@ pub(super) fn restore_view(
         if let Some(observed) = observed {
             let mut restored = observed.clone();
             restored.comment.clone_from(&relation.comment);
+            if !matching_dependencies(view, relation, &restored.definition) {
+                restored.definition.clear();
+            }
             views.insert(key, restored);
         } else if supplement.is_some_and(|input| input.skipped_objects.contains_relation(&key)) {
             views.remove(&key);
@@ -42,7 +46,9 @@ pub(super) fn restore_view(
         .and_then(|input| input.sql.views.get(&key))
         .filter(|entry| entry.materialized == materialized);
     if let Some((entry, observed)) = views.get_mut(&key).zip(observed) {
-        if entry.definition.is_empty() {
+        if entry.definition.is_empty()
+            && matching_dependencies(view, relation, &observed.definition)
+        {
             entry.definition.clone_from(&observed.definition);
         }
     }
@@ -90,6 +96,25 @@ pub(super) fn restore_moved_views(
             ))
         })
         .collect()
+}
+
+fn matching_dependencies(view: &SchemaView, relation: &SchemaRelation, definition: &str) -> bool {
+    view_query_relations(definition).is_some_and(|observed| {
+        let observed = observed
+            .into_iter()
+            .map(|source| {
+                (
+                    source.schema.unwrap_or_else(|| relation.schema.clone()),
+                    source.name,
+                )
+            })
+            .collect::<BTreeSet<_>>();
+        if view.dependencies_complete {
+            observed == view.dependencies
+        } else {
+            view.dependencies.is_subset(&observed)
+        }
+    })
 }
 
 // A resolved column type gives a scoped identity for an enum even when its

@@ -189,7 +189,8 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
     };
     event.into_iter().collect()
 }
-fn qualified_fact(name: crate::source::PostgresSqlName) -> Option<SqlQualifiedName> {
+
+pub(super) fn qualified_fact(name: crate::source::PostgresSqlName) -> Option<SqlQualifiedName> {
     let mut parts = name.parts.into_iter().rev().map(|part| part.identity);
     Some(SqlQualifiedName {
         name: parts.next()?,

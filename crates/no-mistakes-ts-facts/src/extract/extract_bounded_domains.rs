@@ -27,6 +27,13 @@ impl ImportCollector {
         self.bounded_value_binding(name).map(|(_, value)| value)
     }
 
+    fn bounded_array(&self, name: &str) -> bool {
+        matches!(
+            self.bounded_value(name),
+            Some(BoundedValue::Array | BoundedValue::Tuple | BoundedValue::Sequence)
+        )
+    }
+
     fn bounded_value_binding(&self, name: &str) -> Option<(usize, BoundedValue)> {
         for (depth, scope) in self.lexical_scope_ids.iter().enumerate().rev() {
             if let Some(value) = self

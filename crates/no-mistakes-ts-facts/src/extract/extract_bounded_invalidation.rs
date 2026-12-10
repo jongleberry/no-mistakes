@@ -81,7 +81,12 @@ impl ImportCollector {
                 .first()
                 .and_then(Argument::as_expression)
                 .is_some_and(bounded_callback_hides_source);
-        if !iteration || !hidden_source {
+        let array_slice = !call.optional
+            && matches!(&call.callee, Expression::StaticMemberExpression(member)
+                if !member.optional && member.property.name == "slice"
+                    && matches!(&member.object, Expression::Identifier(id)
+                        if self.bounded_array(id.name.as_str())));
+        if !(array_slice || hidden_source) {
             self.invalidate_bounded_callee(&call.callee);
         }
         if object_read {

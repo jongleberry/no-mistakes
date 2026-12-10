@@ -107,3 +107,21 @@ export async function taggedTransaction(ids: string[]) {
     }
   });
 }
+
+export async function consecutiveChunkLoops(ids: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    await read(ids.slice(i, i + MAX_CHUNK));
+  }
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    await read(ids.slice(i, i + MAX_CHUNK));
+  }
+}
+
+declare function alterArray(ids: string[]): number;
+
+export async function controlSliceArgumentEscapesInput(ids: string[]) {
+  ids.slice(alterArray(ids));
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    await read(ids.slice(i, i + MAX_CHUNK));
+  }
+}

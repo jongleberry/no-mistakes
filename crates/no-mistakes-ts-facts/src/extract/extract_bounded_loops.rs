@@ -103,9 +103,7 @@ fn chunk_loop<'a>(
     let Expression::Identifier(array) = &length.object else {
         return None;
     };
-    if !matches!(collector.bounded_value(array.name.as_str()),
-        Some(BoundedValue::Array | BoundedValue::Tuple | BoundedValue::Sequence))
-    {
+    if !collector.bounded_array(array.name.as_str()) {
         return None;
     }
     let Expression::AssignmentExpression(update) = statement.update.as_ref()? else {

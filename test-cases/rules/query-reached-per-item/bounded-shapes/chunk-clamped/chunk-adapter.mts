@@ -8,3 +8,10 @@ export function makeAdapter() {
 }
 
 export const importedAdapter = makeAdapter();
+
+export interface Array<T> {
+  readonly length: number;
+  slice(start: number, end: number): [T];
+}
+
+export type ReadonlyArray<T> = Array<T>;

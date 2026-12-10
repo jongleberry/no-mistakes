@@ -11,6 +11,15 @@ impl ImportCollector {
         }
     }
 
+    fn bounded_declaration_type(&self, declarator: &oxc_ast::ast::VariableDeclarator<'_>) -> Option<BoundedValue> {
+        let ty = &declarator.type_annotation.as_ref()?.type_annotation;
+        if self.bounded_array_type(ty) {
+            Some(BoundedValue::Array)
+        } else {
+            self.closed_record(ty).then_some(BoundedValue::Keys)
+        }
+    }
+
     fn bounded_array_type(&self, ty: &oxc_ast::ast::TSType<'_>) -> bool {
         use oxc_ast::ast::{TSType, TSTypeOperatorOperator};
         match ty {
@@ -23,7 +32,7 @@ impl ImportCollector {
                 matches!(name.as_str(), "Array" | "ReadonlyArray")
                     && !self.type_binding_shadows(&name)
                     && !self.type_parameter_shadows(&name)
-                    && !self.predeclared_imported_bindings.contains(&name)
+                    && !self.bounded_domains.imported_array_types.contains(&name)
             }),
             _ => false,
         }
@@ -145,6 +154,21 @@ impl ImportCollector {
                     (specifier.local.name.as_str(), import.import_kind.is_type())
                 }
             };
+            if matches!(name, "Array" | "ReadonlyArray") {
+                self.bounded_domains.imported_array_types.insert(name.to_string());
+            }
+            if !type_only && import.source.value == "sql-template-strings" {
+                let tag = match specifier {
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => true,
+                    ImportDeclarationSpecifier::ImportSpecifier(specifier) => {
+                        matches!(specifier.imported.name().as_str(), "default" | "SQL")
+                    }
+                    _ => false,
+                };
+                if tag {
+                    self.bounded_domains.sql_tags.insert(name.to_string());
+                }
+            }
             self.bounded_domains.imported_record |= name == "Record";
             self.bounded_domains.imported_object |= name == "Object" && !type_only;
             self.bounded_domains.imported_math |= name == "Math" && !type_only;

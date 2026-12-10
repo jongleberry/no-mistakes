@@ -45,6 +45,9 @@ fn extract_import_facts_with_plan_and_rhs_probe(
             collector.lexical_scope_parents.insert(0, None);
             collector.next_lexical_scope_id = 1;
             predeclare_program_value_bindings(&mut collector, program);
+            if plan.per_item_calls {
+                collector.bounded_domains.value_binding_spans = crate::ast::value_binding_spans(program);
+            }
             let local_type_names = local_type_declaration_names(program);
             collector
                 .exported_functions

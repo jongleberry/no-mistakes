@@ -20,6 +20,9 @@ struct BoundedDomains {
     imported_object: bool,
     imported_math: bool,
     math_written: bool,
+    imported_array_types: FxHashSet<String>,
+    sql_tags: FxHashSet<String>,
+    value_binding_spans: FxHashMap<u32, u32>,
 }
 
 impl ImportCollector {
@@ -101,11 +104,7 @@ impl ImportCollector {
                         })
                 })
                 .or_else(|| {
-                    declarator
-                        .type_annotation
-                        .as_ref()
-                        .filter(|annotation| self.closed_record(&annotation.type_annotation))
-                        .map(|_| BoundedValue::Keys)
+                    self.bounded_declaration_type(declarator)
                 });
             if let Some(value) = value {
                 self.bounded_domains

@@ -110,29 +110,41 @@ impl ImportCollector {
         self.default_sql_tag_binding(name, *scope)
     }
 
-    pub(in crate::extract) fn default_sql_tag_binding(
+    pub(in crate::extract) fn bounded_sql_tag_binding(
         &self,
         name: &str,
         scope: Option<usize>,
     ) -> bool {
+        self.sql_tag_binding_visible(name, scope)
+            && (self.bounded_domains.sql_tags.contains(name) || self.default_sql_tag_import(name))
+    }
+
+    fn default_sql_tag_binding(&self, name: &str, scope: Option<usize>) -> bool {
+        self.sql_tag_binding_visible(name, scope) && self.default_sql_tag_import(name)
+    }
+
+    fn sql_tag_binding_visible(&self, name: &str, scope: Option<usize>) -> bool {
         !scope.is_some_and(|scope| scope != 0)
             && !self
                 .value_flow
                 .bindings
                 .iter()
                 .any(|binding| binding.name == name && binding.scope == scope.unwrap_or(0))
-            && self.call_import_bindings.iter().any(|import| {
-                !import.is_type_only
-                    && import.local == name
-                    && import.specifier == "sql-template-strings"
-                    && match import.kind {
-                        ImportedBindingKind::Default => true,
-                        ImportedBindingKind::Named => {
-                            matches!(import.imported.as_str(), "default" | "SQL")
-                        }
-                        ImportedBindingKind::Namespace => false,
+    }
+
+    fn default_sql_tag_import(&self, name: &str) -> bool {
+        self.call_import_bindings.iter().any(|import| {
+            !import.is_type_only
+                && import.local == name
+                && import.specifier == "sql-template-strings"
+                && match import.kind {
+                    ImportedBindingKind::Default => true,
+                    ImportedBindingKind::Named => {
+                        matches!(import.imported.as_str(), "default" | "SQL")
                     }
-            })
+                    ImportedBindingKind::Namespace => false,
+                }
+        })
     }
 
     pub(in super::super) fn sql_append_member_read(&self, object: &Expression<'_>) -> bool {

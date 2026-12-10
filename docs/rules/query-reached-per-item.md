@@ -263,7 +263,11 @@ A fixed chunk loop must start at zero, compare against the input array's
 `length`, and advance by a positive constant integer greater than one. Calls
 can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
 a local `const` inside the loop. The input needs recognizable array
-provenance, such as an array-typed parameter or a local array literal.
+provenance, such as an array-typed parameter, an array-typed local `const`,
+or a local array literal. An untyped JavaScript parameter or the untyped
+result of a helper call can now report even when the matching slice is passed
+directly. Use an array source with recognizable provenance or a justified
+suppression when the runtime input is known.
 Spreading the chunk or mapping it with an inline callback that uses its
 element or index parameter preserves the batch. A mapper can also capture a
 local `const` snapshot of the chunk counter.
@@ -584,6 +588,18 @@ On upgrade, remove entries that targeted a newly recognized batch call, such
 as a query on a local slice or a tagged SQL call with mapped batch substitutions.
 `ignore` omits unused-entry diagnostics.
 See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+
+An upgrade can also make a source suppression unused. With
+`reportUnusedDisableDirectives: report`, `unused-disable-directive` fails
+the check. Remove the obsolete `no-mistakes-disable-next-line query-reached-per-item`
+comment above the now-exempt call. Keep directives associated with remaining
+findings.
+
+An in-scope `advisory:query-reached-per-item` baseline entry for an exempt
+call can become stale and fail the check. From the repository root, run
+`no-mistakes check --write-baseline --format json` with the same configuration
+and analysis scope as CI to prune stale entries. Review the baseline diff
+before committing it. See [check baseline ratchet](../configuration/baseline-ratchet.md).
 
 With `reportUnusedAllowEntries: report` or `advise`, `allow[].file` also
 produce `unused-allow-entry` when the literal path is absent from both the

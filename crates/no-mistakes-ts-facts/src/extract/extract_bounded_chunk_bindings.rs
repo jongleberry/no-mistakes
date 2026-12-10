@@ -1,4 +1,25 @@
 impl<'a> ChunkCalls<'_, 'a> {
+    fn remember_mutable_item(&mut self, binding: &oxc_ast::ast::VariableDeclarator<'a>) -> Option<&'a str> {
+        let init = binding.init.as_ref()?;
+        self.invalidate_references(init, false);
+        if self.argument(init) != ChunkValue::PerItem {
+            return None;
+        }
+        let name = binding.id.get_binding_identifier()?.name.as_str();
+        if self.guards.shadowed_bindings.contains(name) {
+            return None;
+        }
+        self.values.insert(name, ChunkBinding {
+            origin: name,
+            contained: FxHashSet::default(),
+            value: ChunkValue::PerItem,
+            counter_snapshot: false,
+        });
+        Some(name)
+    }
+}
+
+impl<'a> ChunkCalls<'_, 'a> {
     fn remember_chunk_destructuring(
         &mut self,
         declaration: &oxc_ast::ast::VariableDeclarator<'a>,
@@ -30,42 +51,43 @@ impl<'a> ChunkCalls<'_, 'a> {
     }
 }
 
-fn mapper_uses_parameter(mapper: &Expression<'_>, parameters: &FxHashSet<&str>) -> bool {
-    if parameters.is_empty() {
-        return false;
-    }
-    #[derive(Default)]
-    struct BodyNames<'a> {
-        references: FxHashSet<&'a str>,
-        bindings: FxHashSet<&'a str>,
-    }
-
-    impl<'a> Visit<'a> for BodyNames<'a> {
-        fn visit_binding_identifier(&mut self, identifier: &oxc_ast::ast::BindingIdentifier<'a>) {
-            self.bindings.insert(identifier.name.as_str());
-        }
-
-        fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
-            self.references.insert(identifier.name.as_str());
-        }
-
-        fn visit_ts_type(&mut self, _: &oxc_ast::ast::TSType<'a>) {}
-    }
-
-    // A same-name body binding makes the reference ambiguous for this proof.
-    let mut names = BodyNames::default();
+fn mapper_uses_parameter(mapper: &Expression<'_>, spans: &FxHashMap<u32, u32>) -> bool {
+    let params = match mapper {
+        Expression::ArrowFunctionExpression(function) => &function.params,
+        Expression::FunctionExpression(function) => &function.params,
+        _ => return false,
+    };
+    let bindings: FxHashSet<_> = params.items.iter()
+        .flat_map(|param| param.pattern.get_binding_identifiers())
+        .map(|identifier| {
+            let start = identifier.span.start;
+            spans.get(&start).copied().unwrap_or(start)
+        })
+        .collect();
+    let mut reads = MapperParameterReads { spans, bindings, found: false };
     match mapper {
-        Expression::ArrowFunctionExpression(function) => {
-            names.visit_arrow_function_body(&function.body);
-        }
+        Expression::ArrowFunctionExpression(function) => reads.visit_arrow_function_body(&function.body),
         Expression::FunctionExpression(function) => {
             if let Some(body) = &function.body {
-                names.visit_function_body(body);
+                reads.visit_function_body(body);
             }
         }
-        _ => return false,
+        _ => {}
     }
-    parameters
-        .iter()
-        .any(|name| names.references.contains(name) && !names.bindings.contains(name))
+    reads.found
+}
+
+struct MapperParameterReads<'a> {
+    spans: &'a FxHashMap<u32, u32>,
+    bindings: FxHashSet<u32>,
+    found: bool,
+}
+
+impl<'a> Visit<'a> for MapperParameterReads<'_> {
+    fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
+        self.found |= self.spans.get(&reference.span.start)
+            .is_some_and(|binding| self.bindings.contains(binding));
+    }
+
+    fn visit_ts_type(&mut self, _: &oxc_ast::ast::TSType<'a>) {}
 }

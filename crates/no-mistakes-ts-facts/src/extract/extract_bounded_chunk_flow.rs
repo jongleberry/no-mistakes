@@ -19,7 +19,8 @@ impl<'a> ChunkCalls<'_, 'a> {
         });
         tracked.value = value;
         if matches!(crate::syntax_helpers::unwrap_ts_wrappers(init),
-            Expression::ArrayExpression(_) | Expression::ObjectExpression(_) | Expression::TaggedTemplateExpression(_))
+            Expression::ArrayExpression(_) | Expression::ObjectExpression(_)
+                | Expression::TaggedTemplateExpression(_) | Expression::ConditionalExpression(_))
         {
             self.retained_origins(init, false, &mut tracked.contained);
         }
@@ -83,7 +84,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         if self.argument(&member.object) != ChunkValue::Batch {
             return None;
         }
-        if mapper_uses_parameter(mapper, &locals) {
+        if mapper_uses_parameter(mapper, &self.collector.bounded_domains.value_binding_spans) {
             Some(ChunkValue::Batch)
         } else {
             Some(ChunkValue::PerItem)
@@ -102,8 +103,8 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
                         self.remember_chunk_destructuring(binding, &mut declared);
                     } else if decl.kind == VariableDeclarationKind::Const {
                         declared.extend(self.remember_binding(binding));
-                    } else if let Some(init) = &binding.init {
-                        self.invalidate_references(init, false);
+                    } else {
+                        declared.extend(self.remember_mutable_item(binding));
                     }
                 }
                 continue;

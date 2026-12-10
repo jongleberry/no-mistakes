@@ -20,7 +20,7 @@ impl ImportCollector {
             || guards.chunk_tags.iter().any(|name| {
                 guards.bindings.contains(name)
                     || written_roots.contains(name.as_str())
-                    || !self.default_sql_tag_binding(name, self.callee_binding_scope(name))
+                    || !self.bounded_sql_tag_binding(name, self.callee_binding_scope(name))
             })
             || guards.writes.contains_key(counter)
             || guards.bindings.contains(counter)

@@ -34,6 +34,9 @@ impl<'a> ChunkCalls<'_, 'a> {
                     ObjectPropertyKind::MethodProperty(_) => {}
                 }
             }
+        } else if let Expression::ConditionalExpression(conditional) = expression {
+            self.retained_origins(&conditional.consequent, spread, origins);
+            self.retained_origins(&conditional.alternate, spread, origins);
         } else if let Expression::TaggedTemplateExpression(tagged) = expression {
             for argument in &tagged.quasi.expressions {
                 self.retained_origins(argument, false, origins);

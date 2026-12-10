@@ -118,6 +118,16 @@ impl Syntax<'_, '_> {
             Expression::ArrayExpression(_) => {
                 Value::Container(super::containers::collect(self, expression, Trial::Absent))
             }
+            Expression::TemplateLiteral(template)
+                if template.expressions.is_empty()
+                    && template
+                        .quasis
+                        .first()
+                        .and_then(|quasi| quasi.value.cooked)
+                        .is_some_and(|text| text == "popup") =>
+            {
+                Value::PopupEvent
+            }
             Expression::TemplateLiteral(_) => Value::Template(
                 super::containers::collect(self, expression, Trial::Absent).operations,
             ),

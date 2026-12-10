@@ -29,3 +29,15 @@ test("keeps an unawaited popup promise incomplete", async ({ page }) => {
   const popup = page.waitForEvent("popup");
   await (await popup).goto("/orders");
 });
+
+test("checks a popup event in a template literal", async ({ page }) => {
+  const popup = await page.waitForEvent(`popup`);
+  await popup.goto("/orders");
+});
+
+test("checks navigation with a fixture-free template substitution", async ({ page }) => {
+  const orderId = 42;
+  await page.goto(`/orders/${orderId}`);
+  await expect(page).toHaveTitle("Order");
+  await page.getByRole("button").click();
+});

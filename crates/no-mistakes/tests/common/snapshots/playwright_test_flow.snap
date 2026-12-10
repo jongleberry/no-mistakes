@@ -451,6 +451,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/navigation-events.spec.ts",
+          "line": 33,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"checks a popup event in a template literal\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 35,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
           "line": 4,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
@@ -1093,6 +1107,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "e2e/navigation-events.spec.ts",
           "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 33,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"checks a popup event in a template literal\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 35,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await popup.goto(\"/orders\");"

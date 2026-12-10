@@ -118,6 +118,17 @@
           "messageId": "missingAction",
           "ruleId": "no-mistakes/playwright-require-interaction",
           "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 5,
+          "endLine": 15,
+          "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/wrapped-suite.spec.ts",
+          "line": 13,
+          "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+          "messageId": "missingAction",
+          "ruleId": "no-mistakes/playwright-require-interaction",
+          "severity": 2
         }
       ],
       "kind": "invalid",
@@ -198,6 +209,42 @@
           "allowTags": []
         }
       ]
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/concise-suite.spec.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 5,
+          "endLine": 6,
+          "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/concise-suite.spec.ts",
+          "line": 4,
+          "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+          "messageId": "missingAction",
+          "ruleId": "no-mistakes/playwright-require-interaction",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/reused-suite-callback.spec.ts",
+      "findings": [
+        {
+          "column": 3,
+          "endColumn": 5,
+          "endLine": 6,
+          "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/reused-suite-callback.spec.ts",
+          "line": 4,
+          "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+          "messageId": "missingAction",
+          "ruleId": "no-mistakes/playwright-require-interaction",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
     },
     {
       "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/wait-for-url.spec.ts",

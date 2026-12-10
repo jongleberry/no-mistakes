@@ -9,7 +9,7 @@ test.describe(
   }) satisfies () => void,
 );
 
-test.describe("orders with an uninspected suite body", () =>
+test.describe("orders with a concise suite callback", () =>
   test("navigates from a concise suite callback", async ({ page }) => {
     await page.goto("/orders");
   }),

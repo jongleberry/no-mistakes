@@ -45,6 +45,8 @@ it("snapshots navigation tests that must perform a user action", async () => {
             spec("setup-action"),
             spec("unreachable-setup"),
             spec("named-suite-smoke", none),
+            spec("concise-suite"),
+            spec("reused-suite-callback"),
             spec("wait-for-url", undefined, "playwright-assert-after-navigation"),
             spec("hover"),
             spec("tag-near-miss"),

@@ -4,6 +4,8 @@ use crate::fx::FxHashMap;
 use crate::playwright::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
 use std::rc::Rc;
 
+mod member;
+
 impl<'a> Frame<'a> {
     pub(super) fn run(
         &mut self,
@@ -54,28 +56,8 @@ impl<'a> Frame<'a> {
                 }
             }
             Value::Member(owner, name) => {
-                match self.value(owner, line, modules, effects)? {
-                    Runtime::Object(object) => {
-                        if let Some(value) = object.properties.get(name.as_str()) {
-                            return Ok(value.clone());
-                        }
-                        let field = object
-                            .class
-                            .fields
-                            .get(name)
-                            .ok_or("could not resolve the page-object field")?;
-                        let mut frame = self.in_object(Rc::clone(&object), line, effects)?;
-                        frame.bindings.clone_from(&object.params);
-                        frame.value(field, line, modules, effects)?
-                    }
-                    Runtime::ContainerWithFixture { .. } => {
-                        return Err("could not resolve a member of a container holding a Playwright fixture");
-                    }
-                    Runtime::Page(id) if name == "keyboard" => Runtime::Keyboard(id),
-                    Runtime::Page(id) if name == "mouse" => Runtime::Mouse(id),
-                    assertion @ Runtime::Assertion(_) if name == "not" => assertion,
-                    _ => Runtime::Other,
-                }
+                let receiver = self.value(owner, line, modules, effects)?;
+                self.member(receiver, name, line, modules, effects)?
             }
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?

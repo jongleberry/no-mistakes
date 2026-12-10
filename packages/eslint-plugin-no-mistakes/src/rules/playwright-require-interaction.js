@@ -2,7 +2,7 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { isFunction, unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { patternKey } = require("./playwright-static-call-alias");
 const { call, directTestFlow, imported, member } = require("./playwright-direct-test-flow");
@@ -40,16 +40,22 @@ module.exports = rule(
       CallExpression(node) {
         const registration = call(node);
         if (isSetupHook(registration?.callee, context)) {
-          const scope = reachableSetupScope(node, context.sourceCode.ast);
+          const scope = reachableScope(node, context.sourceCode.ast);
           if (scope) setupScopes.add(scope);
           return;
         }
         if (isPlaywrightSuite(registration?.callee, context)) {
-          const callback = suiteCallback(registration.arguments.at(-1), context);
+          const suite = unwrapExpression(registration.arguments.at(-1));
+          const variable =
+            suite?.type === "Identifier" ? resolveVariable(suite, context) : undefined;
+          const callback = isFunction(suite) ? suite : namedSuiteCallback(suite, variable, context);
           if (callback) {
-            const calls = registrations.get(callback) ?? [];
-            calls.push(node);
-            registrations.set(callback, calls);
+            const sites = registrations.get(callback) ?? {
+              suites: [],
+              direct: directInvocations(variable, context.sourceCode.ast),
+            };
+            sites.suites.push(node);
+            registrations.set(callback, sites);
           }
           return;
         }
@@ -59,26 +65,30 @@ module.exports = rule(
       "Program:exit"() {
         if (setupScopes.has(context.sourceCode.ast)) return;
         for (const node of candidates) {
-          if (tagged(node, allow) || !needsAction(node, new Set())) continue;
+          if (tagged(node, allow) || !needsAction(node)) continue;
           context.report({ node, messageId: "missingAction" });
         }
       },
     };
 
-    function needsAction(node, active) {
-      const scope = context.sourceCode
-        .getAncestors(node)
-        .findLast((ancestor) => registrations.has(ancestor));
-      if (!scope) return true;
-      if (scope.body.type !== "BlockStatement" || setupScopes.has(scope) || active.has(scope)) {
-        return false;
+    function needsAction(node) {
+      const pending = [node];
+      const visited = new Set();
+      while (pending.length > 0) {
+        const site = pending.pop();
+        const scope = context.sourceCode
+          .getAncestors(site)
+          .findLast((ancestor) => registrations.has(ancestor));
+        if (!scope) return true;
+        if (setupScopes.has(scope) || visited.has(scope)) continue;
+        visited.add(scope);
+        const { suites, direct } = registrations.get(scope);
+        for (const suite of suites) {
+          if (!tagged(suite, allow)) pending.push(suite);
+        }
+        for (const invocation of direct) pending.push(invocation);
       }
-      active.add(scope);
-      const required = registrations
-        .get(scope)
-        .some((suite) => !tagged(suite, allow) && needsAction(suite, active));
-      active.delete(scope);
-      return required;
+      return false;
     }
   },
 );
@@ -121,11 +131,7 @@ function isPlaywrightSuite(callee, context) {
   return describe?.property.name === "describe" && imported(describe.object, "test", context);
 }
 
-function suiteCallback(argument, context) {
-  const node = unwrapExpression(argument);
-  if (isFunction(node)) return node;
-  if (node?.type !== "Identifier") return undefined;
-  const variable = resolveVariable(node, context);
+function namedSuiteCallback(node, variable, context) {
   if (variable?.defs.length !== 1) return undefined;
   const [def] = variable.defs;
   if (def.type === "FunctionName") {
@@ -138,7 +144,15 @@ function suiteCallback(argument, context) {
   return isFunction(init) ? init : undefined;
 }
 
-function reachableSetupScope(node, program) {
+function directInvocations(variable, program) {
+  return (variable?.references ?? []).flatMap((reference) => {
+    const callee = unwrapTransparentParent(reference.identifier);
+    const invocation = call(callee.parent);
+    return invocation?.callee === callee && reachableScope(invocation, program) ? [invocation] : [];
+  });
+}
+
+function reachableScope(node, program) {
   let child = node;
   for (let parent = node.parent; parent && parent !== program; parent = parent.parent) {
     if (isFunction(parent)) return parent;

@@ -30,6 +30,7 @@ pub struct FinalizeInput<'a> {
 pub struct CheckResults {
     pub baseline_ratchet: Option<no_mistakes::check_ratchet::BaselineReport>,
     pub(super) baseline_sites: Vec<no_mistakes::check_ratchet::BaselineSite>,
+    pub(super) incomplete_unused_directive_paths: std::collections::BTreeSet<std::path::PathBuf>,
     pub incomplete: Vec<no_mistakes::codebase::check_outcome::CheckFailure>,
     pub react: Vec<react_traits::Violation>,
     pub queues: Vec<CheckFinding>,

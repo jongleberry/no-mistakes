@@ -93,6 +93,7 @@ pub(super) fn catalogs(
 pub(super) struct ObservedAdvisories {
     queues: BTreeSet<PathBuf>,
     directives: BTreeSet<PathBuf>,
+    pub(super) incomplete_unused_directives: BTreeSet<PathBuf>,
     unused_directives_enabled: bool,
 }
 
@@ -101,9 +102,11 @@ impl ObservedAdvisories {
         match kind {
             "queues-check" => Some(self.queues.contains(path)),
             "invalid-disable-directive" => Some(self.directives.contains(path)),
-            "unused-disable-directive" => {
-                Some(self.unused_directives_enabled && self.directives.contains(path))
-            }
+            "unused-disable-directive" => Some(
+                self.unused_directives_enabled
+                    && self.directives.contains(path)
+                    && !self.incomplete_unused_directives.contains(path),
+            ),
             _ => None,
         }
     }
@@ -138,6 +141,7 @@ impl BaselineCoverage {
                 },
                 unused_directives_enabled: config.report_unused_disable_directives
                     == crate::config::v2::DisableDirectivePolicy::Advise,
+                incomplete_unused_directives: BTreeSet::new(),
             };
         }
         Ok(self)

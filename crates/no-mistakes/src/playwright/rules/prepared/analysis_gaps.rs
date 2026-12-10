@@ -21,7 +21,10 @@ impl PreparedPlaywrightRules {
         root: &Path,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) {
-        use super::super::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS;
+        use super::super::{
+            PLAYWRIGHT_PREFER_TEST_ID_LOCATORS, PLAYWRIGHT_UNIQUE_HTML_IDS,
+            PLAYWRIGHT_UNIQUE_TEST_IDS,
+        };
 
         let files = self.snapshot.paths_for(root);
         let test_files = self.fact_plan.test_files_by_project();
@@ -40,6 +43,13 @@ impl PreparedPlaywrightRules {
                         for file in files.iter() {
                             session.record_check_file_analysis_gap(consumer, &file.path);
                         }
+                    }
+                } else if matches!(
+                    consumer,
+                    PLAYWRIGHT_UNIQUE_TEST_IDS | PLAYWRIGHT_UNIQUE_HTML_IDS
+                ) {
+                    for file in self.fact_plan.app_source_files(settings) {
+                        session.record_check_file_analysis_gap(consumer, file);
                     }
                 } else {
                     for file in files

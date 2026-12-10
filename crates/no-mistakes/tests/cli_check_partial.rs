@@ -190,6 +190,7 @@ fn check_json_snapshot_partial_prerequisites() {
         "partial-playwright",
         "partial-playwright-parse",
         "partial-playwright-selector",
+        "partial-vitest-assertions",
         "partial-vitest-parity",
         "partial-vitest-projects",
         "partial-vitest-partner",

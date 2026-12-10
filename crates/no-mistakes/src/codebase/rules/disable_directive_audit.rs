@@ -45,6 +45,12 @@ pub struct PreparedDisableDirectives {
     selector_skipped: BTreeMap<PathBuf, BTreeSet<String>>,
 }
 
+#[doc(hidden)]
+pub struct DirectiveAudit {
+    pub findings: Vec<RuleFinding>,
+    pub incomplete_unused_paths: BTreeSet<PathBuf>,
+}
+
 impl PreparedDisableDirectives {
     pub fn prepare(
         root: &Path,
@@ -124,33 +130,15 @@ impl PreparedDisableDirectives {
         let items = suppressed
             .iter()
             .map(|i| (i.source_file.as_str(), i.rule.as_str(), &i.directive));
-        self.findings_for_locations(items, &AnalysisGaps::default())
+        self.audit_locations(items, &AnalysisGaps::default())
+            .findings
     }
 
-    /// Complete internal consumption, independent of deduplicated public findings.
-    pub fn findings_from_consumed(
-        &self,
-        consumed: &[ConsumedDisableDirective],
-    ) -> Vec<RuleFinding> {
-        self.findings_excluding_incomplete(consumed, &AnalysisGaps::default())
-    }
-
-    fn findings_excluding_incomplete(
-        &self,
-        consumed: &[ConsumedDisableDirective],
-        gaps: &AnalysisGaps,
-    ) -> Vec<RuleFinding> {
-        let items = consumed
-            .iter()
-            .map(|i| (i.source_file.as_str(), i.rule.as_str(), &i.directive));
-        self.findings_for_locations(items, gaps)
-    }
-
-    fn findings_for_locations<'a>(
+    fn audit_locations<'a>(
         &self,
         consumed: impl Iterator<Item = (&'a str, &'a str, &'a SuppressionDirective)>,
         gaps: &AnalysisGaps,
-    ) -> Vec<RuleFinding> {
+    ) -> DirectiveAudit {
         let used: BTreeSet<_> = consumed
             .map(|(file, rule, directive)| {
                 (
@@ -160,9 +148,13 @@ impl PreparedDisableDirectives {
                 )
             })
             .collect();
+        let mut incomplete_unused_paths = BTreeSet::new();
         let mut findings: Vec<_> = self.comments.iter().filter_map(|comment| {
-            if matches!(comment.status, DirectiveStatus::Enabled) && gaps.contains(&comment.rule, &comment.file) { return None }
             if matches!(comment.status, DirectiveStatus::Enabled | DirectiveStatus::Disabled) && used.contains(&(comment.file.clone(), comment.rule.as_str(), comment.directive.clone())) { return None }
+            if matches!(comment.status, DirectiveStatus::Enabled) && gaps.contains(&comment.rule, &comment.file) {
+                incomplete_unused_paths.insert(crate::config::resolve(&self.root, Path::new(&comment.file)));
+                return None;
+            }
             let (rule, detail) = match comment.status {
                 DirectiveStatus::Enabled => (UNUSED_DISABLE_DIRECTIVE, format!("directive for `{}` suppressed no findings in this invocation", comment.rule)),
                 DirectiveStatus::Disabled => (INVALID_DISABLE_DIRECTIVE, format!("directive names disabled or out-of-scope rule `{}`", comment.rule)),
@@ -177,7 +169,10 @@ impl PreparedDisableDirectives {
         }).collect();
         findings.extend(self.read_failures.iter().cloned());
         super::sort_findings(&mut findings);
-        findings
+        DirectiveAudit {
+            findings,
+            incomplete_unused_paths,
+        }
     }
 }
 

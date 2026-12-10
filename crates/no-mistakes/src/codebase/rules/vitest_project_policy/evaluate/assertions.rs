@@ -10,9 +10,9 @@ pub(super) fn check(
 ) {
     for (property, required) in &options.required {
         match test.property(property) {
-            Some(value) if value.literal().is_none() => output
-                .incomplete
-                .push(incomplete(root, &value, property, name)),
+            Some(value) if value.literal().is_none() => {
+                record_unresolved(root, &value, property, name, output);
+            }
             Some(value)
                 if value
                     .literal()
@@ -28,9 +28,7 @@ pub(super) fn check(
     for property in &options.forbidden {
         if let Some(value) = test.property(property) {
             if matches!(value.kind, Kind::Unknown) {
-                output
-                    .incomplete
-                    .push(incomplete(root, &value, property, name));
+                record_unresolved(root, &value, property, name, output);
             } else {
                 output.findings.push(finding(
                     root,
@@ -41,6 +39,22 @@ pub(super) fn check(
             }
         }
     }
+}
+
+fn record_unresolved(
+    root: &Path,
+    value: &Value,
+    property: &str,
+    name: &str,
+    output: &mut Diagnostics,
+) {
+    let failure = incomplete(root, value, property, name);
+    output
+        .analysis_gaps
+        .entry(failure.clone())
+        .or_default()
+        .insert(value.file.clone());
+    output.incomplete.push(failure);
 }
 
 fn literals_equal(actual: &serde_json::Value, expected: &serde_json::Value) -> bool {

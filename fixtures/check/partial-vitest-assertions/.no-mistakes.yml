@@ -1,0 +1,10 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: vitest-project-policy
+    scope: repository
+    options:
+      config: vitest.config.ts
+      helpers: [parallelism.ts, retry.ts]
+      required:
+        fileParallelism: false
+      forbidden: [retry]

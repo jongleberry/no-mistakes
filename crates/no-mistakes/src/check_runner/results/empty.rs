@@ -35,6 +35,7 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
     CheckResults {
         baseline_ratchet: None,
         baseline_sites: Vec::new(),
+        incomplete_unused_directive_paths: Default::default(),
         incomplete: Vec::new(),
         react: Vec::new(),
         queues: Vec::new(),

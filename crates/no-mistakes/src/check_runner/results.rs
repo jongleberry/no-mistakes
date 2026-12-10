@@ -98,7 +98,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
             advisories: &mut advisories,
         },
     );
-    let directive_findings = disable_directives.findings_with_postgres(
+    let directive_audit = disable_directives.findings_with_postgres(
         config,
         filesystem_files,
         sources,
@@ -106,11 +106,10 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         &accounting.consumed,
         session,
     )?;
-
     if config.report_unused_disable_directives == DisableDirectivePolicy::Report {
-        rules.findings.extend(directive_findings);
+        rules.findings.extend(directive_audit.findings);
     } else {
-        advisories.extend(directive_findings);
+        advisories.extend(directive_audit.findings);
     }
     // The public `rules` list has historically contained both codebase and
     // filesystem findings in that domain order. Preserve it while retaining
@@ -147,6 +146,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     Ok(CheckResults {
         baseline_ratchet: None,
         baseline_sites,
+        incomplete_unused_directive_paths: directive_audit.incomplete_unused_paths,
         incomplete,
         timings: empty::timings([
             discover_duration,

@@ -180,6 +180,14 @@ impl PlaywrightFactPlan {
     pub fn config_files(&self) -> &crate::fx::PathSet {
         &self.config_files
     }
+    pub(crate) fn app_source_files(&self, settings: &Settings) -> impl Iterator<Item = &PathBuf> {
+        let key = PlaywrightSettingsKey::new(settings);
+        self.source_plans
+            .iter()
+            .find(|plan| plan.settings_key == key)
+            .into_iter()
+            .flat_map(|plan| plan.app_source_files.iter())
+    }
 
     pub fn source_plans_for<'a>(
         &'a self,

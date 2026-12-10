@@ -27,7 +27,7 @@ impl PreparedDisableDirectives {
         facts: &CheckFactMap,
         consumed: &[ConsumedDisableDirective],
         session: &crate::codebase::analysis_session::AnalysisSession,
-    ) -> Result<Vec<RuleFinding>> {
+    ) -> Result<DirectiveAudit> {
         let unparsed_files: BTreeSet<String> = facts
             .ts
             .iter()
@@ -42,9 +42,9 @@ impl PreparedDisableDirectives {
                 consumed.to_mut().extend(exemptions.iter().cloned());
             }
         }
-        let mut findings = self.findings_excluding_incomplete(&consumed, &gaps);
+        let mut audit = self.audit_consumed(&consumed, &gaps);
         if config.report_unused_disable_directives == DisableDirectivePolicy::Ignore {
-            return Ok(findings);
+            return Ok(audit);
         }
         let mut comments = Vec::new();
         for rule_id in crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS {
@@ -118,18 +118,20 @@ impl PreparedDisableDirectives {
                 comments.extend(extra);
             }
         }
-        findings.extend(
-            Self {
-                baseline_paths: Default::default(),
-                selector_skipped: Default::default(),
-                root: self.root.clone(),
-                comments,
-                read_failures: Vec::new(),
-            }
-            .findings_excluding_incomplete(&consumed, &gaps),
-        );
-        super::super::sort_findings(&mut findings);
-        Ok(findings)
+        let sql = Self {
+            baseline_paths: Default::default(),
+            selector_skipped: Default::default(),
+            root: self.root.clone(),
+            comments,
+            read_failures: Vec::new(),
+        }
+        .audit_consumed(&consumed, &gaps);
+        audit.findings.extend(sql.findings);
+        audit
+            .incomplete_unused_paths
+            .extend(sql.incomplete_unused_paths);
+        super::super::sort_findings(&mut audit.findings);
+        Ok(audit)
     }
 }
 

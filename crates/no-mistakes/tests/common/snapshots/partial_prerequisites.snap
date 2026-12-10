@@ -166,7 +166,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "web/app/excluded.tsx",
+          "line": 1,
+          "message": "directive for `playwright-unique-test-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file playwright-unique-test-ids: old duplicate",
+          "target": "playwright-unique-test-ids"
+        }
+      ],
       "warnings": []
     }
   },
@@ -288,6 +297,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": ""
         }
       ],
+      "warnings": []
+    }
+  },
+  "partial-vitest-assertions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

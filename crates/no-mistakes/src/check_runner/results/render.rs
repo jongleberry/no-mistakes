@@ -4,6 +4,7 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
     let CheckResults {
         baseline_ratchet,
         baseline_sites: _,
+        incomplete_unused_directive_paths: _,
         incomplete,
         react,
         queues,

@@ -128,7 +128,8 @@ fn unparsed_file_does_not_emit_unused_disable_directive() {
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     let findings = prepared
         .findings_with_postgres(&config, &files, &sources, &facts, &[], &session)
-        .unwrap();
+        .unwrap()
+        .findings;
     assert!(findings.is_empty(), "{findings:?}");
 }
 
@@ -155,6 +156,7 @@ fn incomplete_rule_file_pairs_do_not_emit_unused_disable_directives() {
         prepared
             .findings_with_postgres(&config, &files, &sources, &facts, &[], &session)
             .unwrap()
+            .findings
     };
     let rule = "react-no-nested-buttons-and-links";
     let baseline = run(&[]);
@@ -171,6 +173,7 @@ fn incomplete_rule_file_pairs_do_not_emit_unused_disable_directives() {
     assert!(prepared
         .findings_with_postgres(&config, &files, &sources, &facts, &[], &session)
         .unwrap()
+        .findings
         .is_empty());
 
     let mut config_failure = CheckFailure::new(rule, "testDir could not be prepared");
@@ -183,7 +186,8 @@ fn incomplete_rule_file_pairs_do_not_emit_unused_disable_directives() {
         session.record_check_failure(config_failure.clone());
         let findings = prepared
             .findings_with_postgres(&config, &files, &sources, &facts, &[], &session)
-            .unwrap();
+            .unwrap()
+            .findings;
         assert_eq!(findings.len(), expected, "{findings:?}");
     }
 

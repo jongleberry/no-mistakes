@@ -90,9 +90,9 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                     &outer.file,
                     call,
                     *argument,
-                    |flow, position, expression| {
+                    |flow, file, position, expression| {
                         if let Some((_, members)) =
-                            table.filter(|(argument, _)| *argument == position)
+                            table.filter(|(argument, _)| Some(*argument) == position)
                         {
                             require_all_targets = true;
                             return FlowValue::Choice(
@@ -102,10 +102,13 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                                     .collect(),
                             );
                         }
-                        canonical_parameter =
-                            invocation_argument::direct_parameter(&index, expression)
-                                .map(|parameter| parameter.index);
-                        flow.value(&outer.file, expression)
+                        canonical_parameter = invocation_argument::invocation_parameter(
+                            &index,
+                            (file, &outer.file),
+                            call.context,
+                            expression,
+                        );
+                        flow.value(file, expression)
                     },
                 )
                 .unwrap_or(FlowValue::Unknown);

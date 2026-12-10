@@ -83,10 +83,16 @@ fn trace_input(
     }
     let call = value_call(site, &index)?;
     let mut forwarded = None;
-    let value = flow.invocation_argument_with(&site.file, call, slot, |flow, _, argument| {
-        forwarded = invocation_argument::direct_parameter(&index, argument).map(|p| p.index);
-        flow.value(&site.file, argument)
-    })?;
+    let value =
+        flow.invocation_argument_with(&site.file, call, slot, |flow, file, _, argument| {
+            forwarded = invocation_argument::invocation_parameter(
+                &index,
+                (file, &site.file),
+                call.context,
+                argument,
+            );
+            flow.value(file, argument)
+        })?;
     if let Some(slot) = forwarded {
         return Some(AssertionInput::Parameter(slot));
     }

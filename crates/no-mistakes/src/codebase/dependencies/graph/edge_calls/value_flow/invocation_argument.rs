@@ -7,8 +7,8 @@ impl ValueFlowResolution<'_, '_> {
         call: &ValueCall,
         index: usize,
     ) -> Option<FlowValue> {
-        self.invocation_argument_with(caller, call, index, |flow, _, argument| {
-            flow.value(caller, argument)
+        self.invocation_argument_with(caller, call, index, |flow, file, _, argument| {
+            flow.value(file, argument)
         })
     }
 
@@ -17,7 +17,7 @@ impl ValueFlowResolution<'_, '_> {
         caller: &std::path::Path,
         call: &ValueCall,
         mut index: usize,
-        evaluate: impl FnOnce(&mut Self, usize, &ValueExpression) -> FlowValue,
+        evaluate: impl FnOnce(&mut Self, &std::path::Path, Option<usize>, &ValueExpression) -> FlowValue,
     ) -> Option<FlowValue> {
         let origins = self.default_origins.take();
         let mut callee = self.value(caller, &call.callee);
@@ -39,7 +39,7 @@ impl ValueFlowResolution<'_, '_> {
                     return Some(FlowValue::Unknown);
                 }
                 if let Some(argument) = bound.arguments.get(index) {
-                    return Some(self.value(&bound.file, argument));
+                    return Some(evaluate(self, &bound.file, None, argument));
                 }
                 index -= bound.arguments.len();
             }
@@ -49,7 +49,7 @@ impl ValueFlowResolution<'_, '_> {
         }
         call.arguments
             .get(index)
-            .map(|argument| evaluate(self, index, argument))
+            .map(|argument| evaluate(self, caller, Some(index), argument))
     }
 }
 
@@ -74,4 +74,18 @@ pub(super) fn direct_parameter<'a>(
         && parameter.invalidated_at.is_none()
         && parameter.mutation_contexts.is_empty())
     .then_some(parameter)
+}
+
+// A bound argument can belong to a different lexical frame than its invocation.
+pub(super) fn invocation_parameter(
+    index: &CallableFileIndex,
+    (argument_file, caller_file): (&std::path::Path, &std::path::Path),
+    context: Option<CallableId>,
+    expression: &ValueExpression,
+) -> Option<usize> {
+    (argument_file == caller_file)
+        .then(|| direct_parameter(index, expression))
+        .flatten()
+        .filter(|parameter| Some(parameter.owner) == context)
+        .map(|parameter| parameter.index)
 }

@@ -18,9 +18,9 @@ pub(in super::super) struct Entry<'a> {
 }
 
 impl<'a> Entry<'a> {
-    pub(super) fn root(root: bool) -> Self {
+    pub(super) fn root() -> Self {
         Self {
-            root,
+            root: true,
             ..Self::default()
         }
     }

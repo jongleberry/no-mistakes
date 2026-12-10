@@ -171,6 +171,14 @@ impl ImportCollector {
         let closed = |name: &str| {
             !data.escaped.contains(name) && !exports.is_some_and(|names| names.contains(name))
         };
+        let closed_aliases: FxHashSet<_> = data
+            .aliases
+            .iter()
+            .filter_map(|(alias, tables)| {
+                (closed(alias) && tables.iter().all(|table| closed(table)))
+                    .then_some(alias.as_str())
+            })
+            .collect();
         for (offset, argument, name) in &data.lookups {
             let Some(table) = data.tables.get(name).filter(|_| closed(name)) else {
                 continue;
@@ -178,7 +186,7 @@ impl ImportCollector {
             if table
                 .aliases
                 .iter()
-                .all(|alias| closed(alias) && data.aliases[alias].iter().all(|table| closed(table)))
+                .all(|alias| closed_aliases.contains(alias.as_str()))
             {
                 self.value_flow
                     .for_of

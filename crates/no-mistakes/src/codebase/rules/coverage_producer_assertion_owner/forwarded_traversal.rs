@@ -66,7 +66,7 @@ impl<'a> Frontier<'a> {
             queue: VecDeque::from([Visit {
                 node,
                 depth,
-                entry: Entry::root(depth == 0),
+                entry: Entry::root(),
             }]),
         }
     }

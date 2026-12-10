@@ -64,3 +64,12 @@ export async function multiStatementBody(name: keyof typeof twoStatements) {
 export async function effectfulArgument(name: keyof typeof effectful) {
   for (const runner of effectful[name]) await runStep(stepName(), runner)
 }
+
+async function needsCallback(callback?: () => Promise<void>) { await callback!() }
+const needsArgument = { ordinary: [needsCallback] } as const
+
+export async function unsuppliedTableMember(name: keyof typeof needsArgument) {
+  for (const runner of needsArgument[name]) await runStep(runner.name, runner)
+}
+
+export async function explicitMemberCallback() { await needsCallback(scenario) }

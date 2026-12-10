@@ -15,6 +15,9 @@ rules:
         - { file: boundaries.mts, symbol: literalArgument }
         - { file: boundaries.mts, symbol: multiStatementBody }
         - { file: boundaries.mts, symbol: effectfulArgument }
+        - { file: boundaries.mts, symbol: unsuppliedTableMember }
+        - { file: boundaries.mts, symbol: explicitMemberCallback }
+        - { file: review.mts, symbol: boundParameterChain }
         - { file: review.mts, symbol: chained }
         - { file: review.mts, symbol: wrapper }
         - { file: review.mts, symbol: leaf }

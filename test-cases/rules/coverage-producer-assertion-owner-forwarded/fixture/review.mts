@@ -44,3 +44,10 @@ class ConstructorWrapper {
   constructor(callback: () => void) { constructorLeaf(callback) }
 }
 export function constructed() { new ConstructorWrapper(verify) }
+
+function boundLeaf(callback: () => void) { callback() }
+function bindSupplied(callback: () => void) {
+  const invoke = boundLeaf.bind(null, callback)
+  invoke()
+}
+export function boundParameterChain() { bindSupplied(verify) }

@@ -87,3 +87,30 @@ fn migration_shape_restores_observed_view_reads_after_a_source_column_rename() {
         "SELECT event_id AS id FROM events"
     );
 }
+
+#[test]
+fn migration_shape_distinguishes_argument_labels_from_column_reads() {
+    let root = fixture_root();
+    let migration = "named-argument-view-reads.sql";
+    let source = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&source);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let schema = Some("public");
+    for (catalog, expected_gaps) in [
+        ("named-argument-view-reads.json", vec![]),
+        (
+            "named-argument-view-reads-stale.json",
+            vec![crate::catalog::CatalogObjectRef::View(
+                "event_intervals".into(),
+            )],
+        ),
+    ] {
+        let saved = supplement_from_file(&state, schema, &root, catalog, &FsSources).unwrap();
+        let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
+        assert_eq!(
+            observed.view_definition_gaps().collect::<Vec<_>>(),
+            expected_gaps,
+            "{catalog}"
+        );
+    }
+}

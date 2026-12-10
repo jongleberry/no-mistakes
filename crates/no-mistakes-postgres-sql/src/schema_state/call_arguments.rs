@@ -1,10 +1,25 @@
 use super::pg_type::format_type_reference;
 use crate::idents::ident_key;
-use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Value};
+use sqlparser::ast::{
+    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArgOperator, FunctionArguments, Value,
+};
 use std::collections::BTreeMap;
 
 mod count;
 pub(crate) use count::count_star;
+
+pub(crate) fn named_argument_label_addresses(
+    args: &[FunctionArg],
+) -> impl Iterator<Item = usize> + '_ {
+    args.iter().filter_map(|arg| match arg {
+        FunctionArg::ExprNamed {
+            name,
+            operator: FunctionArgOperator::RightArrow | FunctionArgOperator::Assignment,
+            ..
+        } => Some(std::ptr::from_ref(name).addr()),
+        _ => None,
+    })
+}
 
 pub(crate) fn known_signature(
     call: &Function,

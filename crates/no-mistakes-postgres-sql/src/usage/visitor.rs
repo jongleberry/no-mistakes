@@ -1,8 +1,9 @@
 use super::{details, scope::Bindings, SqlCatalogUsage};
 use crate::idents::{ident_key, object_name_identity, relation_part_key};
+use crate::schema_state::call_arguments::named_argument_label_addresses;
 use sqlparser::ast::{
-    Expr, FunctionArg, FunctionArgOperator, FunctionArguments, ObjectName, Query, Select,
-    SelectItem, SelectItemQualifiedWildcardKind, Statement, TableFactor, Visitor,
+    Expr, FunctionArg, FunctionArguments, ObjectName, Query, Select, SelectItem,
+    SelectItemQualifiedWildcardKind, Statement, TableFactor, Visitor,
 };
 use std::{collections::BTreeSet, ops::ControlFlow};
 
@@ -28,16 +29,8 @@ impl SqlCatalogUsage {
     }
 
     fn skip_argument_labels(&mut self, args: &[FunctionArg]) {
-        for arg in args {
-            if let FunctionArg::ExprNamed {
-                name,
-                operator: FunctionArgOperator::RightArrow | FunctionArgOperator::Assignment,
-                ..
-            } = arg
-            {
-                self.non_column_refs.insert(std::ptr::from_ref(name).addr());
-            }
-        }
+        self.non_column_refs
+            .extend(named_argument_label_addresses(args));
     }
 
     fn mark_wildcard_arguments(&mut self, args: &[sqlparser::ast::FunctionArg]) {

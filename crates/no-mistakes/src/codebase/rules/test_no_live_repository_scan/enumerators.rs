@@ -97,12 +97,6 @@ fn glob_target(target: KnownCallTargetRef<'_>) -> bool {
         || FS_MODULES.contains(&module) && matches!(path, "glob" | "globSync")
 }
 
-pub(super) fn simple_glob_pattern(pattern: &str) -> bool {
-    !pattern.starts_with('!')
-        && !pattern.contains(['\\', '{', '}', '(', ')', '[', ']'])
-        && !pattern.split('/').any(|part| part == "..")
-}
-
 /// A mocked method name that enumerates, so forwarding it is a pass-through.
 pub(super) fn spied_enumerator(name: &str, extra: &[Enumerator]) -> bool {
     FS_ENUMERATORS.contains(&name)

@@ -14,6 +14,7 @@ fn origin(anchor: PathAnchor, segments: &[&str]) -> PathOrigin {
         getter: None,
         root_tails: Vec::new(),
         ambiguous_segments: false,
+        unsafe_glob_segments: false,
         parameter_parent: false,
         captured_env: None,
         param: None,
@@ -158,6 +159,12 @@ fn runtime_assets_match_whole_segments_of_literal_paths_only() {
     let mut env = origin(PathAnchor::Cwd, &["db", "migrations"]);
     env.env = Some("X".into());
     assert!(declared(&env, root, file, &assets).is_none());
+    let mut native_separator = origin(PathAnchor::Relative, &["db", "migrations"]);
+    native_separator.ambiguous_segments = true;
+    assert_eq!(
+        declared(&native_separator, root, file, &assets).is_some(),
+        no_mistakes_invocation::platform::path::is_windows_host()
+    );
     // A file outside the invocation root cannot anchor a module-relative path.
     let outside = Path::new("/elsewhere/status.ts");
     assert!(declared(

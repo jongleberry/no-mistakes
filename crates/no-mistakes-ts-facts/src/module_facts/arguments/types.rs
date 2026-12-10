@@ -50,8 +50,9 @@ pub struct PathOrigin {
     pub segments: Vec<String>,
     /// True when a component after the anchor is not a literal.
     pub dynamic: bool,
-    /// Component projection lost information or depends on the path separator.
+    /// Component boundaries depend on the path separator.
     pub ambiguous_segments: bool,
+    pub unsafe_glob_segments: bool,
     /// Native dirname of a caller-supplied parameter whose parent is still unknown.
     pub parameter_parent: bool,
     /// The `process.env` variable the leading component reads, if any.
@@ -101,7 +102,6 @@ pub struct EnvWrite {
     pub origin: PathOrigin,
     pub scope: WriteScope,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArgumentText {
     pub index: usize,

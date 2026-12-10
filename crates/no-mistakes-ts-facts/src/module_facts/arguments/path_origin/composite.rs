@@ -39,7 +39,7 @@ impl<'a> Projector<'a, '_> {
             .with_value_kind(PathValueKind::Mutable)
     }
 
-    fn imported_dirname(&self, callee: &Expression<'a>) -> bool {
+    fn named_node_path_helper(&self, callee: &Expression<'a>, name: &str) -> bool {
         let Expression::Identifier(id) = callee else {
             return false;
         };
@@ -52,7 +52,7 @@ impl<'a> Projector<'a, '_> {
             (nodes.kind(declaration), nodes.parent_kind(declaration)),
             (AstKind::ImportSpecifier(binding), AstKind::ImportDeclaration(import))
                 if !binding.import_kind.is_type() && !import.import_kind.is_type()
-                    && matches!(&binding.imported, ModuleExportName::IdentifierName(name) if name.name == "dirname")
+                    && matches!(&binding.imported, ModuleExportName::IdentifierName(imported) if imported.name == name)
                     && matches!(crate::ast::js_literal(&import.source).as_ref(), "path" | "node:path")
         )
     }
@@ -94,8 +94,14 @@ impl<'a> Projector<'a, '_> {
                         }
                     }));
                 }
-                acc.unwrap_or_else(PathOrigin::unknown)
-                    .with_value_kind(PathValueKind::Scalar)
+                let mut path = acc.unwrap_or_else(PathOrigin::unknown);
+                if !self.named_node_path_helper(callee, name) {
+                    path.unsafe_glob_segments = true;
+                    for atom in &mut path.alternatives {
+                        atom.unsafe_glob_segments = true;
+                    }
+                }
+                path.with_value_kind(PathValueKind::Scalar)
             }
             "dirname" | "fileURLToPath" | "pathToFileURL" | "realpath" | "realpathSync" => {
                 let Some(Some(inner)) = args.next() else {
@@ -111,7 +117,7 @@ impl<'a> Projector<'a, '_> {
                 };
                 if name == "dirname" {
                     origin
-                        .parent(self.imported_dirname(callee))
+                        .parent(self.named_node_path_helper(callee, name))
                         .with_value_kind(kind)
                 } else {
                     origin.with_value_kind(kind)

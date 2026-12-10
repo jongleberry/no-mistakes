@@ -148,7 +148,9 @@ pub(crate) fn check_with_graph(
                     Verdict::Allowed => {}
                     _ if owned => {}
                     Verdict::Live(why) => {
-                        if !assets::covers(origin, ts, site, &root, &options.runtime_assets) {
+                        if !origin.is_some_and(|origin| {
+                            assets::covers(origin, site, &root, &options.runtime_assets)
+                        }) {
                             diagnostics.findings.push(findings::live(
                                 &root,
                                 application,

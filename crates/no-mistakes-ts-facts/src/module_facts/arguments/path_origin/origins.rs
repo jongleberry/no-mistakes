@@ -12,6 +12,7 @@ impl PathOrigin {
             segments: Vec::new(),
             dynamic: true,
             ambiguous_segments: false,
+            unsafe_glob_segments: false,
             parameter_parent: false,
             env: None,
             env_diagnostic: None,
@@ -39,6 +40,7 @@ impl PathOrigin {
             segments: Vec::new(),
             dynamic: false,
             ambiguous_segments: false,
+            unsafe_glob_segments: false,
             parameter_parent: false,
             env: None,
             env_diagnostic: None,
@@ -71,6 +73,7 @@ impl PathOrigin {
             segments: Vec::new(),
             dynamic: false,
             ambiguous_segments: false,
+            unsafe_glob_segments: false,
             parameter_parent: false,
             env: None,
             env_diagnostic: None,
@@ -90,8 +93,17 @@ impl PathOrigin {
             .split(['/', '\\'])
             .filter(|part| !part.is_empty() && *part != ".");
         origin.extend(parts.by_ref().take(32));
-        origin.ambiguous_segments = text.contains('\\') || parts.next().is_some();
+        origin.dynamic = parts.next().is_some();
+        origin.ambiguous_segments = text.contains('\\');
+        origin.unsafe_glob_segments = !Self::is_simple_glob(text);
         origin
+    }
+
+    /// Safe glob syntax before path normalization can remove components.
+    pub fn is_simple_glob(pattern: &str) -> bool {
+        !pattern.starts_with('!')
+            && !pattern.contains(['\\', '{', '}', '(', ')', '[', ']'])
+            && !pattern.split('/').any(|part| part == "..")
     }
 
     pub(super) fn with_value_kind(mut self, kind: PathValueKind) -> Self {
@@ -161,6 +173,7 @@ impl PathOrigin {
     fn append_single(mut self, tail: Self) -> Self {
         self.parameter_parent = false;
         self.ambiguous_segments |= tail.ambiguous_segments;
+        self.unsafe_glob_segments |= tail.unsafe_glob_segments;
         if (self.getter.is_some()
             || self.environment().is_some()
             || self.anchor == PathAnchor::Temp)

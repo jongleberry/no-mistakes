@@ -1,11 +1,9 @@
 //! Match a live enumeration root against the configured runtime-asset roots.
 use super::config::RuntimeAsset;
-use super::enumerators::{is_glob, simple_glob_pattern};
+use super::enumerators::is_glob;
 use crate::codebase::dependencies::graph::ResolvedCallSite;
-use crate::codebase::rules::call_policy::call_argument_values;
-use crate::codebase::ts_source::facts::TsFileFacts;
-use crate::codebase::ts_source::module_facts::arguments::ArgumentValue;
 use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin};
+use no_mistakes_invocation::platform::path::is_windows_host;
 use std::path::Path;
 
 fn parts(path: &Path) -> Vec<String> {
@@ -26,7 +24,10 @@ pub(super) fn declared<'o>(
     file: &Path,
     assets: &'o [RuntimeAsset],
 ) -> Option<&'o RuntimeAsset> {
-    if origin.dynamic || origin.ambiguous_segments || origin.env.is_some() || origin.param.is_some()
+    if origin.dynamic
+        || (origin.ambiguous_segments && !is_windows_host())
+        || origin.env.is_some()
+        || origin.param.is_some()
     {
         return None;
     }
@@ -53,22 +54,13 @@ pub(super) fn declared<'o>(
 }
 
 pub(super) fn covers(
-    origin: Option<&PathOrigin>,
-    facts: Option<&TsFileFacts>,
+    origin: &PathOrigin,
     site: &ResolvedCallSite,
     root: &Path,
     assets: &[RuntimeAsset],
 ) -> bool {
-    let Some(asset) = origin.and_then(|origin| declared(origin, root, &site.file, assets)) else {
+    let Some(asset) = declared(origin, root, &site.file, assets) else {
         return false;
     };
-    if !is_glob(site) {
-        return true;
-    }
-    let pattern = facts
-        .and_then(|facts| call_argument_values(facts, site.offset))
-        .and_then(|arguments| arguments.values.first());
-    !asset.root.contains(['*', '?'])
-        && matches!(pattern, Some(ArgumentValue::Scalar(serde_json::Value::String(value)))
-            if simple_glob_pattern(value))
+    !is_glob(site) || (!origin.unsafe_glob_segments && !asset.root.contains(['*', '?']))
 }

@@ -34,6 +34,7 @@ pub(super) fn relocate_relation(
         provenance,
     );
 
+    state.rename_possible_parent(&old, &new);
     for relation in state.relations.values_mut() {
         relation.rename_replacement_parent(&old, &new);
         for parent in relation

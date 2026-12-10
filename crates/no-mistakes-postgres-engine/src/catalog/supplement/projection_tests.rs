@@ -198,3 +198,6 @@ mod regressions_observed;
 mod regressions_skip;
 #[path = "projection_tests/regressions_views.rs"]
 mod regressions_views;
+
+#[path = "projection_tests/idempotent_guards.rs"]
+mod idempotent_guards;

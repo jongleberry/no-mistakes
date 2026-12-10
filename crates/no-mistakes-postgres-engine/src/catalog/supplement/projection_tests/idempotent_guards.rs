@@ -1,0 +1,133 @@
+#[test]
+fn postgres_idempotent_guard_uncertainty_respects_schema_qualified_targets() {
+    use crate::catalog::supplement::static_query_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql = std::fs::read_to_string(idempotent_guard_fixture().join("uncertain.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    let targets: Vec<_> = state
+        .opaque_statements
+        .iter()
+        .map(|statement| {
+            statement
+                .target
+                .as_ref()
+                .map(|(schema, relation)| (schema.as_str(), relation.as_str()))
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            Some(("public", "books")),
+            Some(("public", "books")),
+            Some(("public", "pending"))
+        ]
+    );
+    assert!(state.relations[&("archive".into(), "books".into())]
+        .coverage
+        .all_proven());
+    assert!(state.relations[&("public".into(), "readers".into())]
+        .coverage
+        .all_proven());
+
+    let catalog =
+        static_query_projection(&state, None, [("public".into(), "books".into())].into()).unwrap();
+    assert!(catalog.bounded_relation("books").is_none());
+    assert!(catalog.bounded_relation("archive.books").is_some());
+    assert!(catalog.bounded_relation("public.books").is_none());
+}
+
+#[test]
+fn postgres_idempotent_guard_withholds_unproven_unique_keys() {
+    use crate::catalog::supplement::static_query_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql =
+        std::fs::read_to_string(idempotent_guard_fixture().join("guard-bindings.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    for (schema, table) in [
+        ("public", "ledger"),
+        ("public", "journals"),
+        ("public", "pamphlets"),
+        ("annex", "pages"),
+        ("public", "labels"),
+    ] {
+        let relation = state.relation(schema, table).unwrap();
+        assert!(relation.unique_constraints.is_empty(), "{schema}.{table}");
+        assert!(
+            !relation.coverage.constraints.is_proven(),
+            "{schema}.{table}"
+        );
+    }
+
+    let addresses = state.relation("public", "addresses").unwrap();
+    assert!(addresses.check_constraints.contains_key("email_not_null"));
+    let meetings = state.relation("public", "meetings").unwrap();
+    assert!(!meetings.coverage.constraints.is_proven());
+    let volumes = state.relation("public", "volumes").unwrap();
+    assert!(!volumes.coverage.partitions.is_proven());
+    let scroll_items = state.relation("annex", "scroll_items").unwrap();
+    assert!(!scroll_items.coverage.constraints.is_proven());
+    let notes = state.relation("public", "notes").unwrap();
+    assert!(notes.columns.iter().any(|column| column.name == "title"));
+
+    let catalog = static_query_projection(
+        &state,
+        None,
+        [("public".into(), "archived_notes".into())].into(),
+    )
+    .unwrap();
+    assert!(catalog
+        .unique_keys_for_scan("public.notes", false)
+        .is_empty());
+    assert_eq!(
+        catalog.unique_keys_for_scan("public.notes", true),
+        [vec![String::from("id")]]
+    );
+    assert_eq!(catalog.has_descendants("public.notes"), None);
+}
+
+#[test]
+fn postgres_idempotent_guard_keeps_names_scoped_through_rename_and_drop() {
+    use crate::catalog::supplement::static_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql =
+        std::fs::read_to_string(idempotent_guard_fixture().join("conditional-names.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    for (schema, table) in [
+        ("records_store", "records"),
+        ("records_store", "staged_a"),
+        ("records_store", "staged_b"),
+        ("annex", "layout"),
+    ] {
+        let relation = state.relation(schema, table).unwrap();
+        assert!(relation.unique_constraints.is_empty(), "{schema}.{table}");
+        assert!(
+            !relation.coverage.constraints.is_proven(),
+            "{schema}.{table}"
+        );
+    }
+
+    assert!(state
+        .dropped_tables
+        .contains_key(&("public".into(), "pending_a".into())));
+    let drafts = state.relation("public", "drafts").unwrap();
+    assert!(!drafts.coverage.columns.is_proven());
+
+    let public = static_projection(&state, Some("public")).unwrap();
+    assert_eq!(public.unique_keys("folios"), [vec![String::from("id")]]);
+    assert_eq!(public.unique_keys("receipts"), [vec![String::from("id")]]);
+    assert!(public.unique_keys("transcripts").is_empty());
+    assert_eq!(
+        public.unique_keys_for_scan("transcripts", true),
+        [vec![String::from("id")]]
+    );
+    let annex = static_projection(&state, Some("annex")).unwrap();
+    assert!(annex.unique_keys("folios").is_empty());
+}
+
+fn idempotent_guard_fixture() -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture")
+}

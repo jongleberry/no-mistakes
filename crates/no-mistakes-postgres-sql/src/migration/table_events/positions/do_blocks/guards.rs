@@ -15,6 +15,7 @@ pub(in crate::migration) enum CatalogGuard {
     Constraint {
         name: String,
         relation: Option<SqlQualifiedName>,
+        catalog_qualified: bool,
     },
     Table {
         schema: String,
@@ -85,6 +86,7 @@ impl CatalogGuard {
             ("pg_catalog", "pg_constraint", 1) => Some(Self::Constraint {
                 name: value("conname")?,
                 relation: None,
+                catalog_qualified: parts.len() == 2,
             }),
             ("pg_catalog", "pg_constraint", 2) => {
                 let Reference::Name(relation) = regclass::reference(field("conrelid")?)? else {
@@ -93,6 +95,7 @@ impl CatalogGuard {
                 Some(Self::Constraint {
                     name: value("conname")?,
                     relation: Some(relation),
+                    catalog_qualified: parts.len() == 2,
                 })
             }
             ("pg_catalog", "pg_indexes", 3) => Some(Self::Index {

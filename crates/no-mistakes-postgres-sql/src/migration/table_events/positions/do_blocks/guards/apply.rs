@@ -10,7 +10,11 @@ impl CatalogGuard {
         }
         match (self, event) {
             (
-                Self::Constraint { name, relation },
+                Self::Constraint {
+                    name,
+                    relation,
+                    catalog_qualified,
+                },
                 Kind::AddConstraint {
                     table,
                     constraint,
@@ -22,11 +26,10 @@ impl CatalogGuard {
                     .as_ref()
                     .is_none_or(|relation| relation.name == table.name) =>
             {
-                *guard = Some(
-                    relation
-                        .clone()
-                        .map_or(ConstraintGuard::Global, ConstraintGuard::Relation),
-                );
+                *guard = Some(ConstraintGuard {
+                    relation: relation.clone(),
+                    catalog_qualified: *catalog_qualified,
+                });
             }
             (Self::Table { schema, name }, Kind::CreateTable(create))
                 if !create.temporary && matches_name(&create.table, schema, name) =>

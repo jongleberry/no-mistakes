@@ -11,19 +11,26 @@ pub(super) fn constraint_missing(
     guard: &ConstraintGuard,
     provenance: &SchemaProvenance,
 ) -> bool {
+    let categories = constraint.affected_categories();
     let Some(key) = resolve::relation_key(state, table) else {
+        scope::mark_table_change(
+            state,
+            table,
+            only,
+            &categories,
+            "constraint existence guard target is unresolved",
+            provenance,
+        );
         return false;
     };
     let name = constraint
         .name()
         .expect("only named constraints match existence guards");
     let target = &state.relations[&key];
-    let same_lookup = match guard {
-        ConstraintGuard::Global => true,
-        ConstraintGuard::Relation(relation) => {
+    let same_lookup = (guard.catalog_qualified || bare_constraint_catalog_is_visible(state))
+        && guard.relation.as_ref().is_none_or(|relation| {
             resolve::regclass_relation_key(state, relation).as_ref() == Some(&key)
-        }
-    };
+        });
     if same_lookup
         && apply_constraints::constraint_name_taken(target, name)
         && target.coverage.constraints.is_proven()
@@ -37,11 +44,28 @@ pub(super) fn constraint_missing(
         state,
         table,
         only,
-        &constraint.affected_categories(),
+        &categories,
         "constraint existence guard cannot prove which definition exists",
         provenance,
     );
     false
+}
+
+fn bare_constraint_catalog_is_visible(state: &SchemaState) -> bool {
+    const CATALOG: &str = "pg_constraint";
+    let path = resolve::effective_search_path(state);
+    // PostgreSQL searches pg_catalog ahead of ordinary schemas unless placed explicitly.
+    let explicit_catalog = path.iter().any(|schema| schema == "pg_catalog");
+    path.iter()
+        .take_while(|schema| schema.as_str() != "pg_catalog")
+        .filter(|schema| explicit_catalog || schema.as_str() == "pg_temp")
+        .all(|schema| {
+            !resolve::schema_name_taken(state, schema, CATALOG)
+                && !state
+                    .possible_tables
+                    .contains_key(&(schema.clone(), CATALOG.to_owned()))
+                && !super::possible_tables::may_have_untracked_binding(state, schema, CATALOG)
+        })
 }
 
 fn can_prove_absent(
@@ -53,9 +77,9 @@ fn can_prove_absent(
     let absent = |relation: &crate::schema_state::SchemaRelation| {
         relation.coverage.constraints.is_proven() && !constraint_name_taken(relation, name)
     };
-    match guard {
-        ConstraintGuard::Relation(_) => absent(target),
-        ConstraintGuard::Global => {
+    match &guard.relation {
+        Some(_) => absent(target),
+        None => {
             state.relations.values().all(absent)
                 && !state.opaque_statements.iter().any(|statement| {
                     statement

@@ -1,0 +1,21 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-migration.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-queries.sql]
+      columnBounds:
+        books.shelf_id: {reason: bounded shelf size}
+  - rule: postgres-lock-ordering
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-queries.sql]
+  - rule: postgres-grouping-not-aggregation
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-queries.sql]

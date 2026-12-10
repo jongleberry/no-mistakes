@@ -147,9 +147,22 @@ impl SchemaState {
         order
     }
 
-    /// Parents whose ordinary scans may include a conditionally created child.
+    /// Parents whose ordinary scans may include a child with uncertain presence or edges.
     pub fn possible_inheritance_parents(&self) -> impl Iterator<Item = &(String, String)> {
-        self.possible_tables.values().flatten()
+        self.possible_tables.values().flatten().chain(
+            self.relations
+                .values()
+                .filter(|relation| !relation.coverage.partitions.is_proven())
+                .flat_map(|relation| relation.inherited_from.iter().chain(&relation.partition_of)),
+        )
+    }
+
+    fn rename_possible_parent(&mut self, old: &(String, String), new: &(String, String)) {
+        for parents in self.possible_tables.values_mut() {
+            if parents.remove(old) {
+                parents.insert(new.clone());
+            }
+        }
     }
 
     /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.

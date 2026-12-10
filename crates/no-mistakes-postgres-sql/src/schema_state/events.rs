@@ -163,9 +163,9 @@ pub enum SqlSchemaEventKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ConstraintGuard {
-    Relation(SqlQualifiedName),
-    Global,
+pub struct ConstraintGuard {
+    pub relation: Option<SqlQualifiedName>,
+    pub catalog_qualified: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

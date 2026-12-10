@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { globSync, readdirSync } from "node:fs";
 import nativePath from "node:path";
 import { dirname, join } from "node:path/posix";
 import { fileURLToPath, pathToFileURL, URL as NodeURL } from "node:url";
@@ -168,4 +168,9 @@ test("an unknown suffix can undo a fixture component", () => {
 test("a literal parent can remove the known fixture suffix", () => {
   const area = process.argv[2] ?? "local";
   readdirSync(nativePath.join(import.meta.dirname, area, "fixtures", "..", "src"));
+});
+
+test("a glob can walk outside a proven fixture suffix", () => {
+  const area = process.argv[2] ?? "**";
+  globSync(nativePath.join("crates", area, "fixtures", "*.json"));
 });

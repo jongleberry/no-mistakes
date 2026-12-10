@@ -30,6 +30,8 @@ impl PathOrigin {
         let mut joined = self.append_single(tail);
         if joined.dynamic {
             joined.known_join_suffix = suffix;
+            // A glob can walk the unknown prefix before it reaches the known suffix.
+            joined.unsafe_glob_segments |= suffix != 0;
         }
         joined
     }

@@ -123,6 +123,24 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
             .as_ref()
             .unwrap()
             .ends_with(failed));
+        if file == "query-chunk.ts" {
+            let error = super::super::check_with_graph_and_session(
+                &root,
+                &selected,
+                &graph,
+                &facts,
+                Some(&sources),
+                None,
+            )
+            .unwrap_err();
+            let failure = error
+                .downcast_ref::<crate::codebase::check_outcome::CheckInputFailure>()
+                .unwrap();
+            assert_eq!(
+                failure.file.as_deref(),
+                Some(root.join("broken.ts").as_path())
+            );
+        }
         if file == "query-recovered.ts" {
             assert!(graph
                 .call_sites_in_file(&root.join(file))

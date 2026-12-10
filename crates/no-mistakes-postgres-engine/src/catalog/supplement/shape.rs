@@ -27,6 +27,14 @@ pub fn migration_shape_projection(
     let empty = BTreeMap::new();
     let resolved = supplement.map_or(&empty, |input| &input.resolved);
     let mut uncertain_view_presence = BTreeSet::new();
+    let mut system_inventory_gaps = BTreeSet::new();
+    let without_system_inventory = supplement.filter(|input| {
+        input
+            .sql
+            .search_path_evidence
+            .get("pg_catalog")
+            .is_none_or(Option::is_none)
+    });
     for (key, relation) in &state.relations {
         let name = format_relation_key(&key.0, &key.1, schema);
         if schema.is_some_and(|scope| scope != key.0) || relation.temporary {
@@ -38,6 +46,11 @@ pub fn migration_shape_projection(
             continue;
         }
         let Some(table) = shape.tables.get_mut(&name) else {
+            if without_system_inventory.is_some_and(|input| input.sql.views.contains_key(&name))
+                && auxiliary::uses_system_relation(relation)
+            {
+                system_inventory_gaps.insert(name.clone());
+            }
             uncertain_view_presence.extend(auxiliary::restore_view(
                 &mut shape.views,
                 relation,
@@ -164,6 +177,7 @@ pub fn migration_shape_projection(
     catalog.locations.shape.unobserved_view_moves =
         supplement.is_none() && state.has_possible_view_moves(schema);
     catalog.uncertain_view_presence = uncertain_view_presence;
+    catalog.locations.shape.system_inventory_gaps = system_inventory_gaps;
     Ok(catalog)
 }
 

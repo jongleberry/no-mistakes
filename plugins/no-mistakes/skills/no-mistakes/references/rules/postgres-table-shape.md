@@ -539,6 +539,8 @@ the application’s repository or project file inventory. Use
   so its definition can be replayed, supply a matching saved
   `schemaCatalogPath`, or connect to the matching database with
   `--connection-env`. The supplied view's reads must agree with replay.
+  If a stored view reads a system relation, export the saved catalog with
+  `no-mistakes postgres catalog --search-path-schema pg_catalog`.
   A possibly surviving view after a cascade remains an evidence gap until
   the catalog provides a compatible definition or establishes its absence.
 

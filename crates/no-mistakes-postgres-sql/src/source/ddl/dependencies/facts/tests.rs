@@ -57,7 +57,7 @@ fn sort_calls_orders_by_argument_types_when_name_and_span_match() {
         argument_types: args.map(|items| items.into_iter().map(String::from).collect()),
         count_star: false,
         argument_count: None,
-        ordered_set_count: false,
+        unsupported_count_syntax: false,
     };
     let mut list = vec![
         make(Some(vec!["text"])),

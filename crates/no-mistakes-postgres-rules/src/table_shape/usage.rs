@@ -162,6 +162,11 @@ pub(super) fn write_only_gaps(compiled: &Compiled, catalog: &SchemaCatalog) -> V
             &object,
             "write-only columns cannot be checked because replay could not prove this view definition",
         );
+        if catalog.view_gap_needs_system_inventory(&object) {
+            finding.message.push_str(
+                "; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+            );
+        }
         // Missing reads affect this rule application even when the view is outside its file scope.
         finding.target = None;
         findings.push(finding);

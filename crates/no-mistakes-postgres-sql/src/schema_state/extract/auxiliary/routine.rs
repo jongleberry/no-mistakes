@@ -151,7 +151,7 @@ pub(super) fn rename(
         argument_types: alter.function.args.as_deref().map(argument_types),
         count_star: false,
         argument_count: None,
-        ordered_set_count: false,
+        unsupported_count_syntax: false,
     };
     let new = match &alter.operation {
         AlterFunctionOperation::RenameTo { new_name } => SqlQualifiedName {
@@ -183,7 +183,7 @@ pub(super) fn function_refs(
                 argument_types: function.argument_types,
                 count_star: function.count_star,
                 argument_count: function.argument_count,
-                ordered_set_count: function.ordered_set_count,
+                unsupported_count_syntax: function.unsupported_count_syntax,
             })
         })
         .collect()

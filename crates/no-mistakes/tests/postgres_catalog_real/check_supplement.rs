@@ -209,3 +209,29 @@ fn live_catalog_restores_write_only_checks_for_an_unbound_view() {
     assert_eq!(findings[0]["target"], "column:events.payload", "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
 }
+
+#[test]
+fn system_view_recovery_requires_matching_reads_and_system_namespace_evidence() {
+    use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path("postgres-table-shape", "fixture", "system-view-recovery");
+    let cases = [
+        ("matching", ".no-mistakes.yml"),
+        ("missing_inventory", "without-inventory.yml"),
+        ("stale_routine", "stale.yml"),
+    ]
+    .map(|(case, config)| (case, root.clone(), root.join(config)));
+    let report = assert_saved_fixture_report("postgres_system_view_recovery", &cases, &[], &[]);
+    assert_eq!(report["matching"]["report"]["rules"][0]["target"], "column:accounts.name");
+    for case in ["missing_inventory", "stale_routine"] {
+        let finding = &report[case]["report"]["rules"][0];
+        assert!(finding["target"].is_null(), "{report}");
+        let message = finding["message"].as_str().unwrap();
+        assert!(message.contains("could not prove this view definition"), "{report}");
+        assert_eq!(
+            message.contains("--search-path-schema pg_catalog"),
+            case == "missing_inventory",
+            "{report}"
+        );
+    }
+}

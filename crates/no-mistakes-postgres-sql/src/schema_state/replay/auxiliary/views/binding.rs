@@ -8,8 +8,9 @@ pub(super) fn resolve_sources<'a>(
 ) -> (SourceBindings<'a>, BTreeSet<SqlQualifiedName>) {
     let mut bound = Vec::new();
     let mut unresolved = BTreeSet::new();
+    let path = view_search_path(state);
     for name in relations {
-        if let Some(key) = resolve::relation_key(state, name) {
+        if let Some(key) = view_source_key(state, name, &path) {
             bound.push((name, key));
         } else {
             unresolved.insert(name.clone());
@@ -29,13 +30,39 @@ pub(super) fn unresolved_source_path(
     {
         return None;
     }
+    Some(view_search_path(state))
+}
+
+fn view_search_path(state: &SchemaState) -> Vec<String> {
     // An implicit pg_catalog follows an implicit or first-position pg_temp.
     let mut path = resolve::effective_search_path(state);
     if !path.iter().any(|schema| schema == "pg_catalog") {
         let after_temp = usize::from(path.first().is_some_and(|schema| schema == "pg_temp"));
         path.insert(after_temp, "pg_catalog".into());
     }
-    Some(path)
+    path
+}
+
+fn view_source_key(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+    path: &[String],
+) -> Option<RelationKey> {
+    if name.schema.is_some() {
+        return resolve::relation_key(state, name);
+    }
+    for schema in path {
+        let key = (schema.clone(), name.name.clone());
+        if state.relations.contains_key(&key) {
+            return Some(key);
+        }
+        // Replay does not inventory built-in relations. A pg_-prefixed name
+        // can bind in pg_catalog ahead of a later application relation.
+        if schema == "pg_catalog" && name.name.starts_with("pg_") {
+            return None;
+        }
+    }
+    None
 }
 pub(super) fn record_possible_destination(
     state: &mut crate::schema_state::SchemaState,

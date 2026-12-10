@@ -4,7 +4,9 @@ use super::super::{
 };
 use crate::erased_visit::VisitErased;
 use crate::idents::ident_key;
-use crate::schema_state::call_arguments::{count_star, known_argument_types, ordered_set_count};
+use crate::schema_state::call_arguments::{
+    count_star, known_argument_types, unsupported_count_syntax,
+};
 use crate::statements::TableTokenIndex;
 use sqlparser::ast::{Expr, ObjectName, Query, Spanned, Statement, TableFactor, Visitor};
 use std::{
@@ -117,7 +119,7 @@ pub(super) fn collect(
                 );
                 if matches!(self.signatures, Signatures::View) {
                     reference.count_star = count_star(function).is_some();
-                    reference.ordered_set_count = ordered_set_count(function);
+                    reference.unsupported_count_syntax = unsupported_count_syntax(function);
                 }
                 self.functions.push(reference);
             }

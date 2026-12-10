@@ -11,15 +11,15 @@ pub(crate) fn count_star(call: &Function) -> Option<Option<&str>> {
         [FunctionArg::Unnamed(FunctionArgExpr::Wildcard)]
     ) || args.duplicate_treatment.is_some()
         || !args.clauses.is_empty()
-        || !call.within_group.is_empty()
+        || unsupported_count_syntax(call)
     {
         return None;
     }
     count_schema(call)
 }
 
-pub(crate) fn ordered_set_count(call: &Function) -> bool {
-    !call.within_group.is_empty() && count_schema(call).is_some()
+pub(crate) fn unsupported_count_syntax(call: &Function) -> bool {
+    (call.null_treatment.is_some() || !call.within_group.is_empty()) && count_schema(call).is_some()
 }
 
 fn count_schema(call: &Function) -> Option<Option<&str>> {

@@ -28,7 +28,7 @@ pub(in crate::schema_state::replay) fn invalidate_skipped_mutation(
             argument_types: argument_types.clone(),
             count_star: false,
             argument_count: None,
-            ordered_set_count: false,
+            unsupported_count_syntax: false,
         };
         for key in routine_targets(state, &target, false, false) {
             state

@@ -9,6 +9,18 @@ use std::collections::BTreeMap;
 
 use super::reads::recovered_definition;
 
+pub(super) fn uses_system_relation(relation: &SchemaRelation) -> bool {
+    relation.view.as_ref().is_some_and(|view| {
+        view.dependencies
+            .iter()
+            .any(|(schema, _)| schema == "pg_catalog")
+            || view.unresolved_relations().iter().any(|source| {
+                source.schema.as_deref() == Some("pg_catalog")
+                    || (source.schema.is_none() && source.name.starts_with("pg_"))
+            })
+    })
+}
+
 pub(super) fn restore_view(
     views: &mut BTreeMap<String, SnapshotView>,
     relation: &SchemaRelation,

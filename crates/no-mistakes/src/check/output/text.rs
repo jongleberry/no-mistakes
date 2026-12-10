@@ -1,3 +1,4 @@
+use super::SafeText;
 use std::borrow::Cow;
 
 macro_rules! diagnostic_line {
@@ -59,7 +60,7 @@ pub(super) fn site_location(
 
 pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
     if report.baseline_updated {
-        diagnostic_line!("Updated check baseline {}", report.baseline_file);
+        diagnostic_line!("Updated check baseline {}", SafeText(&report.baseline_file));
     }
     for site in &report.new {
         let detail = match site.kind.as_str() {
@@ -71,16 +72,16 @@ pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport
         };
         diagnostic_line!(
             "New {} at {} — {}",
-            site.kind,
-            super::BaselineField(&site.kind, &site_location(site)),
-            super::BaselineField(&site.kind, detail)
+            SafeText(&site.kind),
+            SafeText(&site_location(site)),
+            SafeText(detail)
         );
     }
     for entry in &report.stale {
         diagnostic_line!(
             "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
-            entry.kind,
-            super::BaselineField(&entry.kind, &entry.file),
+            SafeText(&entry.kind),
+            SafeText(&entry.file),
             entry.count
         );
     }

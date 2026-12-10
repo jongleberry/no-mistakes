@@ -61,7 +61,7 @@ pub(crate) struct DdlFunctionReference {
     pub(crate) argument_types: Option<Vec<String>>,
     pub(crate) count_star: bool,
     pub(crate) argument_count: Option<usize>,
-    pub(crate) ordered_set_count: bool,
+    pub(crate) unsupported_count_syntax: bool,
 }
 
 impl DdlFunctionReference {
@@ -80,7 +80,7 @@ impl DdlFunctionReference {
             argument_types,
             count_star: false,
             argument_count,
-            ordered_set_count: false,
+            unsupported_count_syntax: false,
         }
     }
 }
@@ -103,7 +103,10 @@ pub(super) fn sort_calls(functions: &mut Vec<DdlFunctionReference>) {
             .then_with(|| left.argument_types.cmp(&right.argument_types))
             .then_with(|| left.argument_count.cmp(&right.argument_count))
             .then_with(|| left.count_star.cmp(&right.count_star))
-            .then_with(|| left.ordered_set_count.cmp(&right.ordered_set_count))
+            .then_with(|| {
+                left.unsupported_count_syntax
+                    .cmp(&right.unsupported_count_syntax)
+            })
     });
     functions.dedup();
 }

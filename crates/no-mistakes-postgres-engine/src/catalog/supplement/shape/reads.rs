@@ -32,7 +32,14 @@ pub(super) fn recovered_definition<'a>(
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
     let bindings = matching_relations(view, &observed_relations, snapshot)?;
-    (authored_columns == &observed.usage.columns
+    let only_system_relations = !observed_relations.is_empty()
+        && observed_relations
+            .iter()
+            .all(|(schema, _)| schema == "pg_catalog");
+    let same_system_read_exclusion = !only_system_relations
+        || authored.usage.functions.is_empty() == observed.usage.functions.is_empty();
+    (same_system_read_exclusion
+        && authored_columns == &observed.usage.columns
         && wildcard_reads(&authored.usage, &relation.schema, &bindings)
             == wildcard_reads(&observed.usage, &relation.schema, &BTreeMap::new()))
     .then(|| {

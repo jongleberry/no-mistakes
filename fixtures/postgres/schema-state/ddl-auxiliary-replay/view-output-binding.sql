@@ -29,3 +29,12 @@ RESET search_path;
 CREATE TYPE pg_temp.text AS ENUM ('active');
 CREATE MATERIALIZED VIEW public.temp_shadowed_cast AS
     SELECT 'active'::text AS status;
+
+CREATE TABLE public.pg_class (oid uuid);
+SET search_path = public;
+CREATE VIEW public.system_oid AS
+    WITH source AS (SELECT oid FROM pg_class)
+    SELECT oid FROM source;
+CREATE VIEW public.qualified_application_oid AS SELECT oid FROM public.pg_class;
+SET search_path = public, pg_catalog;
+CREATE VIEW public.application_oid_first AS SELECT oid FROM pg_class;

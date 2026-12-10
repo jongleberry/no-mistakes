@@ -36,3 +36,12 @@ CREATE MATERIALIZED VIEW public.ordered_count AS
     SELECT count(*) WITHIN GROUP (ORDER BY active) AS total FROM public.jobs;
 CREATE MATERIALIZED VIEW public.qualified_ordered_count AS
     SELECT pg_catalog.count(*) WITHIN GROUP (ORDER BY active) AS total FROM public.jobs;
+
+CREATE FUNCTION public.ready(value integer, flag boolean DEFAULT true)
+RETURNS boolean LANGUAGE SQL IMMUTABLE RETURN flag;
+CREATE FUNCTION public.ready(value integer, label text DEFAULT '')
+RETURNS boolean LANGUAGE SQL IMMUTABLE RETURN label = '';
+CREATE MATERIALIZED VIEW public.unknown_ambiguous_defaults AS
+    SELECT count(*) FILTER (WHERE public.ready(1 + 1)) AS total FROM public.jobs;
+CREATE MATERIALIZED VIEW public.unsupported_null_treatment AS
+    SELECT pg_catalog.count(*) IGNORE NULLS OVER () AS total FROM public.jobs;

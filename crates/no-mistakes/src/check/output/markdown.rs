@@ -99,9 +99,10 @@ fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> 
         _ => site.message.as_deref().unwrap_or_default(),
     };
     format!(
-        "New {} at {} — {detail}",
-        site.kind,
-        super::text::site_location(site)
+        "New {} at {} — {}",
+        SafeText(&site.kind),
+        SafeText(&super::text::site_location(site)),
+        SafeText(detail)
     )
 }
 
@@ -123,7 +124,7 @@ fn format_stale_baseline_line(entry: &no_mistakes::check_ratchet::BaselineEntry)
 
 pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
     if report.baseline_updated {
-        diagnostic_line!("Updated check baseline {}", report.baseline_file);
+        diagnostic_line!("Updated check baseline {}", SafeText(&report.baseline_file));
     }
     for site in &report.new {
         diagnostic_line!("{}", format_new_baseline_line(site));

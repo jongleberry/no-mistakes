@@ -54,7 +54,7 @@ fn resolve_view_call(
     call: &SqlSchemaFunctionRef,
     candidates: &[SchemaFunctionKey],
 ) -> Option<SchemaFunctionKey> {
-    if call.ordered_set_count {
+    if call.unsupported_count_syntax {
         return None;
     }
     call.name.schema.as_ref()?;
@@ -93,14 +93,14 @@ fn accepts_arity(state: &SchemaState, key: &SchemaFunctionKey, count: usize) -> 
 }
 
 fn has_unbound_signature(call: &SqlSchemaFunctionRef, candidates: &[SchemaFunctionKey]) -> bool {
-    if call.ordered_set_count {
+    if call.unsupported_count_syntax {
         return true;
     }
     match call.name.schema.as_deref() {
         Some("pg_catalog") => {
             call.name.name == "count" && call.argument_count == Some(0) && !call.count_star
         }
-        Some(_) => candidates.is_empty() || call.argument_types.is_some(),
+        Some(_) => candidates.len() != 1 || call.argument_types.is_some(),
         None => false,
     }
 }

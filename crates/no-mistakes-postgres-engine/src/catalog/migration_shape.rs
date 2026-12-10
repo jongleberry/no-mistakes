@@ -24,6 +24,7 @@ pub(super) struct MigrationLocations {
     pub(super) unobserved_view_moves: bool,
     known_primary_keys: BTreeSet<String>,
     pub(super) first: Option<SchemaProvenance>,
+    pub(super) system_inventory_gaps: BTreeSet<String>,
 }
 
 impl SchemaCatalog {
@@ -39,6 +40,15 @@ impl SchemaCatalog {
                 }
             })
             .chain(self.uncertain_view_presence.iter().cloned())
+    }
+
+    pub fn view_gap_needs_system_inventory(&self, view: &CatalogObjectRef) -> bool {
+        match view {
+            CatalogObjectRef::View(name) | CatalogObjectRef::MaterializedView(name) => {
+                self.locations.shape.system_inventory_gaps.contains(name)
+            }
+            _ => false,
+        }
     }
 
     pub(super) fn with_migration_locations(

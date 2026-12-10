@@ -109,7 +109,7 @@ fn migration_diagnostics_escape_ci_delimiters_in_cli_output() {
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .args(["check", "--root"])
             .arg(&root)
-            .args(["--format", format])
+            .args(["--format", format, "--lock-timeout", "0"])
             .output()
             .unwrap();
         assert_eq!(output.status.code(), Some(1), "{output:?}");

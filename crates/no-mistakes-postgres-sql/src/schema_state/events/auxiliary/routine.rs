@@ -7,7 +7,7 @@ pub struct SqlSchemaFunctionRef {
     /// The extracted call is a syntactic `count(*)` in a view definition.
     pub count_star: bool,
     pub(crate) argument_count: Option<usize>,
-    pub(crate) ordered_set_count: bool,
+    pub(crate) unsupported_count_syntax: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

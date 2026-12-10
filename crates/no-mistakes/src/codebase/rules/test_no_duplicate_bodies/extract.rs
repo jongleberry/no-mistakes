@@ -1,5 +1,5 @@
 use super::registrations::{registration, Registration};
-use crate::ast::js_literal;
+use crate::ast::{js_literal, template_quasi_text};
 use crate::fx::FxHashMap;
 use oxc_ast::{ast::*, AstKind};
 use oxc_ast_visit::Visit;
@@ -90,6 +90,10 @@ pub(crate) fn collect(semantic: &Semantic<'_>, source: &str, tokens: &[Token]) -
             line: newlines.partition_point(|offset| *offset < call.span.start as usize) + 1,
             title: call.arguments.first().and_then(|title| match title {
                 Argument::StringLiteral(literal) => Some(js_literal(literal).into_owned()),
+                Argument::TemplateLiteral(title) if title.expressions.is_empty() => title
+                    .quasis
+                    .first()
+                    .map(|quasi| template_quasi_text(quasi).into_owned()),
                 _ => None,
             }),
             suite,

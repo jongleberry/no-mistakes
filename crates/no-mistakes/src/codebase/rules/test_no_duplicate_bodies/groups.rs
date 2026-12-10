@@ -144,7 +144,7 @@ impl Report<'_> {
         // disabled registrations that would otherwise have matched.
         if self.defer_suppression {
             for member in shorter.iter().copied().filter(|member| member.suppressed) {
-                self.push(kind, member, &shorter);
+                self.push(kind, member, &[member]);
             }
         }
     }

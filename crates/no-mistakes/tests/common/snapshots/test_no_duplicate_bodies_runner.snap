@@ -21,7 +21,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/catalog.test.ts",
           "line": 3,
-          "message": "Identical test bodies: \"reads published books\" at tests/catalog.test.ts:3, \"reads books from the public list\" at tests/catalog.test.ts:6. Merge these cases into one test or make each assert something different.",
+          "message": "Identical test bodies: \"reads published books\" at tests/catalog.test.ts:3, \"reads books from the public list\" at tests/catalog.test.ts:6, \"reads books with the Node runner\" at tests/node.test.ts:3. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "it(\"reads published books\", () => {"
         }

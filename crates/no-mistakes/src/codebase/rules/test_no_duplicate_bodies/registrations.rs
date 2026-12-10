@@ -84,20 +84,24 @@ fn binding_name<'a>(
     };
     let nodes = semantic.nodes();
     let declaration = scope.symbol_declaration(symbol);
-    let AstKind::ImportSpecifier(specifier) = nodes.kind(declaration) else {
-        return None;
-    };
     let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
         return None;
     };
-    if specifier.import_kind.is_type()
-        || import.import_kind.is_type()
-        || !matches!(
-            js_literal(&import.source).as_ref(),
-            "vitest" | "@jest/globals" | "@playwright/test" | "node:test"
-        )
-    {
+    if import.import_kind.is_type() {
         return None;
     }
-    Some(module_export_name(&specifier.imported))
+    let source = js_literal(&import.source);
+    match nodes.kind(declaration) {
+        AstKind::ImportSpecifier(specifier)
+            if !specifier.import_kind.is_type()
+                && matches!(
+                    source.as_ref(),
+                    "vitest" | "@jest/globals" | "@playwright/test" | "node:test"
+                ) =>
+        {
+            Some(module_export_name(&specifier.imported))
+        }
+        AstKind::ImportDefaultSpecifier(_) if source == "node:test" => Some("test".into()),
+        _ => None,
+    }
 }

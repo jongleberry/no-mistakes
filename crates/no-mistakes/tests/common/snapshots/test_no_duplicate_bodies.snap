@@ -33,6 +33,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "it(\"lists open tickets\", () => {"
         }
       ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "filesystem",
+          "file": "disabled.test.ts",
+          "line": 2,
+          "reason": "Identical test bodies: \"skips cross-file comparison\" at disabled.test.ts:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "disabled.test.ts",
+          "sourceLine": "test(\"skips cross-file comparison\", () => expect(readPage()).toEqual([]));"
+        },
+        {
+          "directive": {
+            "kind": "line",
+            "line": 11
+          },
+          "domain": "filesystem",
+          "file": "suppression.test.ts",
+          "line": 11,
+          "reason": "Identical test bodies: \"shows the offline error\" at suppression.test.ts:11. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "suppression.test.ts",
+          "sourceLine": "test(\"shows the offline error\", () => expect(readError()).toBe(true)); // no-mistakes-disable-line test-no-duplicate-bodies: offline setup"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 5
+          },
+          "domain": "filesystem",
+          "file": "suppression.test.ts",
+          "line": 6,
+          "reason": "Identical test bodies: \"uses the cached value offline\" at suppression.test.ts:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "suppression.test.ts",
+          "sourceLine": "it(\"uses the cached value offline\", function () {"
+        }
+      ],
       "warnings": []
     }
   }

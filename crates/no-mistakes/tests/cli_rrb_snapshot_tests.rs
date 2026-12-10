@@ -71,7 +71,7 @@ fn test_no_duplicate_bodies_json_matches_snapshot() {
             ".no-mistakes.yml",
         )],
         &[],
-        &[],
+        &["--include-suppressed"],
     );
     let result = &reports["configured"];
     assert_eq!(result["exitCode"], 1);

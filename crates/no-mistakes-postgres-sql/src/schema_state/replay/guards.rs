@@ -70,7 +70,9 @@ fn constraint_name_taken(relation: &crate::schema_state::SchemaRelation, name: &
     // An unnamed NOT NULL can acquire this suffix on PostgreSQL 18, including after a collision.
     let could_be_generated = name
         .rsplit_once("_not_null")
-        .is_some_and(|(_, suffix)| suffix.bytes().all(|byte| byte.is_ascii_digit()));
+        .is_some_and(|(prefix, suffix)| {
+            prefix.contains('_') && suffix.bytes().all(|byte| byte.is_ascii_digit())
+        });
     apply_constraints::constraint_name_taken(relation, name)
         || relation.columns.iter().any(|column| {
             !column.nullable

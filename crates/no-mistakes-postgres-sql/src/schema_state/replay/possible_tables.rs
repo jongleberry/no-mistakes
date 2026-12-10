@@ -50,6 +50,9 @@ pub(super) fn invalidate_shadowed_target(
                     record_rename(state, [key.clone()], new, provenance);
                     if definite_rename {
                         state.possible_tables.remove(&key);
+                        super::apply_table::record_unresolved_rename(
+                            state, table, false, new, provenance,
+                        );
                     }
                     return true;
                 }
@@ -58,7 +61,11 @@ pub(super) fn invalidate_shadowed_target(
         return false;
     };
     let mut possible = Vec::new();
+    let mut earlier_binding_proven_absent = true;
     for schema in resolve::effective_search_path(state) {
+        if possible.is_empty() && may_have_untracked_binding(state, &schema, name) {
+            earlier_binding_proven_absent = false;
+        }
         let key = (schema.clone(), name.to_owned());
         if state.relations.contains_key(&key) {
             if possible.is_empty() {
@@ -73,7 +80,9 @@ pub(super) fn invalidate_shadowed_target(
                     provenance,
                 );
             }
-            if matches!(event, Kind::DropTable { .. }) || definite_rename {
+            if earlier_binding_proven_absent
+                && (matches!(event, Kind::DropTable { .. }) || definite_rename)
+            {
                 state.possible_tables.remove(&possible[0]);
             }
             let target = SqlQualifiedName {
@@ -108,7 +117,7 @@ pub(super) fn invalidate_shadowed_target(
     if let Some((_, new)) = rename {
         if !possible.is_empty() {
             record_rename(state, possible.iter().cloned(), new, provenance);
-            if definite_rename {
+            if definite_rename && earlier_binding_proven_absent {
                 state.possible_tables.remove(&possible[0]);
             }
             return true;
@@ -176,4 +185,10 @@ pub(super) fn opaque_alter(state: &mut SchemaState, event: &Kind, provenance: &S
         }
     }
     scope::opaque_alter(state, event, provenance);
+}
+
+pub(super) fn may_have_untracked_binding(state: &SchemaState, schema: &str, name: &str) -> bool {
+    schema == "$user"
+        || (schema == "pg_temp"
+            && (state.has_unmodeled_temp_tables || state.unmodeled_temp_names.contains(name)))
 }

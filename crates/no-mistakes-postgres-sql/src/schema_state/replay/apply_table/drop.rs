@@ -40,16 +40,15 @@ pub(in crate::schema_state::replay) fn drop_table(
 }
 
 fn dropped_possible_schema(state: &SchemaState, table: &SqlQualifiedName) -> Option<String> {
-    if state.possible_tables.is_empty()
-        || state.has_unmodeled_temp_tables
-        || state.unmodeled_temp_names.contains(&table.name)
-    {
+    if state.possible_tables.is_empty() {
         return None;
     }
     // The caller has ruled out a definite binding before the first possible table.
     resolve::effective_search_path(state)
         .into_iter()
-        .take_while(|schema| schema != "$user")
+        .take_while(|schema| {
+            !super::super::possible_tables::may_have_untracked_binding(state, schema, &table.name)
+        })
         .find(|schema| {
             state
                 .possible_tables

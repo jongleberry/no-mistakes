@@ -272,6 +272,10 @@ fn postgres_idempotent_guard_withholds_unproven_unique_keys() {
         );
     }
 
+    let addresses = state.relation("public", "addresses").unwrap();
+    assert!(addresses.check_constraints.contains_key("email_not_null"));
+    let meetings = state.relation("public", "meetings").unwrap();
+    assert!(!meetings.coverage.constraints.is_proven());
     let volumes = state.relation("public", "volumes").unwrap();
     assert!(!volumes.coverage.partitions.is_proven());
     let scroll_items = state.relation("annex", "scroll_items").unwrap();
@@ -335,12 +339,20 @@ fn postgres_idempotent_guard_keeps_names_scoped_through_rename_and_drop() {
         );
     }
 
+    assert!(state
+        .dropped_tables
+        .contains_key(&("public".into(), "pending_a".into())));
     let drafts = state.relation("public", "drafts").unwrap();
     assert!(!drafts.coverage.columns.is_proven());
 
     let public = static_projection(&state, Some("public")).unwrap();
     assert_eq!(public.unique_keys("folios"), [vec![String::from("id")]]);
     assert_eq!(public.unique_keys("receipts"), [vec![String::from("id")]]);
+    assert!(public.unique_keys("transcripts").is_empty());
+    assert_eq!(
+        public.unique_keys_for_scan("transcripts", true),
+        [vec![String::from("id")]]
+    );
     let annex = static_projection(&state, Some("annex")).unwrap();
     assert!(annex.unique_keys("folios").is_empty());
 }

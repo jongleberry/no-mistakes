@@ -1,2 +1,3 @@
 CREATE TABLE public.accounts (name text);
-CREATE VIEW public.setting_names AS SELECT name FROM pg_catalog.pg_settings;
+SET search_path TO public;
+CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;

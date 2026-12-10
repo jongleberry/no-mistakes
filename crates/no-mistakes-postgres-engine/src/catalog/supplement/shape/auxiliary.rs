@@ -5,6 +5,7 @@ use crate::catalog::CatalogObjectRef;
 use no_mistakes_postgres_sql::{
     CategoryCoverage, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaState,
 };
+use sqlparser::ast::Query;
 use std::collections::BTreeMap;
 
 use super::reads::recovered_definition;
@@ -23,6 +24,7 @@ pub(super) fn uses_system_relation(relation: &SchemaRelation) -> bool {
 
 pub(super) fn restore_view(
     views: &mut BTreeMap<String, SnapshotView>,
+    recovered_queries: &mut BTreeMap<String, Box<Query>>,
     relation: &SchemaRelation,
     key: String,
     supplement: Option<&CatalogSupplement>,
@@ -37,10 +39,13 @@ pub(super) fn restore_view(
         if let Some((snapshot, observed)) = observed {
             let mut restored = observed.clone();
             restored.comment.clone_from(&relation.comment);
-            restored.definition =
+            restored.definition.clear();
+            if let Some((definition, query)) =
                 recovered_definition(view, relation, &observed.definition, snapshot)
-                    .unwrap_or_default()
-                    .into_owned();
+            {
+                restored.definition = definition;
+                recovered_queries.insert(key.clone(), query);
+            }
             views.insert(key, restored);
             return None;
         }
@@ -56,12 +61,13 @@ pub(super) fn restore_view(
     }
     if let Some((entry, input)) = views.get_mut(&key).zip(supplement) {
         if entry.definition.is_empty() {
-            if let Some(definition) =
-                observed_view(&input.sql, &key, materialized).and_then(|observed| {
+            if let Some((definition, query)) = observed_view(&input.sql, &key, materialized)
+                .and_then(|observed| {
                     recovered_definition(view, relation, &observed.definition, &input.sql)
                 })
             {
-                entry.definition = definition.into_owned();
+                entry.definition = definition;
+                recovered_queries.insert(key, query);
             }
         }
     }

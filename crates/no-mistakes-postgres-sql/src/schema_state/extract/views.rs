@@ -11,6 +11,7 @@ pub struct ViewQueryEvidence {
     pub relations: Vec<SqlQualifiedName>,
     pub usage: crate::usage::SqlCatalogUsage,
     pub qualified_definition: Option<String>,
+    pub query: Box<sqlparser::ast::Query>,
 }
 
 #[doc(hidden)]
@@ -19,8 +20,8 @@ pub fn view_query_evidence(
     pg_catalog_relations: Option<&BTreeSet<String>>,
 ) -> Option<ViewQueryEvidence> {
     let prepared = crate::parse::PreparedSql::new(definition);
-    let mut statements = prepared.parse().ok()?;
-    let [Statement::Query(query)] = statements.as_slice() else {
+    let mut statements = prepared.parse().ok()?.into_iter();
+    let (Some(Statement::Query(mut query)), None) = (statements.next(), statements.next()) else {
         return None;
     };
     let tokens = crate::statements::TableTokenIndex::from_iter(prepared.tokens());
@@ -43,9 +44,9 @@ pub fn view_query_evidence(
     let qualified_definition = if bindings.is_empty() {
         None
     } else {
-        let query = crate::schema_state::view_sources::qualify(query, &bindings)?.into_owned();
+        query =
+            Box::new(crate::schema_state::view_sources::qualify(&query, &bindings)?.into_owned());
         let definition = query.to_string();
-        statements[0] = Statement::Query(Box::new(query));
         for source in relations
             .iter_mut()
             .filter(|source| is_catalog_source(source))
@@ -56,8 +57,9 @@ pub fn view_query_evidence(
     };
     Some(ViewQueryEvidence {
         relations,
-        usage: crate::usage::SqlCatalogUsage::collect(&statements),
+        usage: crate::usage::SqlCatalogUsage::collect_query(&query),
         qualified_definition,
+        query,
     })
 }
 

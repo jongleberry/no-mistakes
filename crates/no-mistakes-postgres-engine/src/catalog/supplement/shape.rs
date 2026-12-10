@@ -27,6 +27,7 @@ pub fn migration_shape_projection(
     let empty = BTreeMap::new();
     let resolved = supplement.map_or(&empty, |input| &input.resolved);
     let mut uncertain_view_presence = BTreeSet::new();
+    let mut recovered_queries = BTreeMap::new();
     let mut system_inventory_gaps = BTreeSet::new();
     let without_system_inventory = supplement.filter(|input| {
         input
@@ -53,6 +54,7 @@ pub fn migration_shape_projection(
             }
             uncertain_view_presence.extend(auxiliary::restore_view(
                 &mut shape.views,
+                &mut recovered_queries,
                 relation,
                 name,
                 supplement,
@@ -178,6 +180,7 @@ pub fn migration_shape_projection(
         supplement.is_none() && state.has_possible_view_moves(schema);
     catalog.uncertain_view_presence = uncertain_view_presence;
     catalog.locations.shape.system_inventory_gaps = system_inventory_gaps;
+    catalog.cache_recovered_view_queries(recovered_queries);
     Ok(catalog)
 }
 

@@ -445,7 +445,10 @@ fn write_only_baseline_escapes_rendered_text_and_preserves_matching() {
     );
     let root = super::saved_fixture::materialize_path(&root);
     let args = ["--config", "baseline.yml", "--lock-timeout", "0"];
-    for format in ["human", "md"] {
+    for (format, escaped) in [
+        ("human", r"retained\u{23}#[literal]\u{3a}:name"),
+        ("md", r"retained\\u{23}\#\[literal\]\\u{3a}\:name"),
+    ] {
         let output = invoke(root.path(), format, &args);
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
@@ -453,10 +456,7 @@ fn write_only_baseline_escapes_rendered_text_and_preserves_matching() {
             .lines()
             .find(|line| line.starts_with("New advisory:postgres-table-shape"))
             .unwrap();
-        assert!(
-            pending.contains(r"retained\u{23}#[literal]\u{3a}:name"),
-            "{pending}"
-        );
+        assert!(pending.contains(escaped), "{pending}");
         assert!(
             !pending.contains("##[") && !pending.contains("::"),
             "{pending}"

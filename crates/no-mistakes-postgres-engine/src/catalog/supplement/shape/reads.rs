@@ -3,15 +3,15 @@ use crate::catalog::snapshot::Snapshot;
 use no_mistakes_postgres_sql::schema_state::view_query_evidence;
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_postgres_sql::{SchemaRelation, SchemaView};
-use std::borrow::Cow;
+use sqlparser::ast::Query;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn recovered_definition<'a>(
+pub(super) fn recovered_definition(
     view: &SchemaView,
     relation: &SchemaRelation,
-    definition: &'a str,
+    definition: &str,
     snapshot: &Snapshot,
-) -> Option<Cow<'a, str>> {
+) -> Option<(String, Box<Query>)> {
     let pg_catalog_relations = snapshot
         .search_path_evidence
         .get("pg_catalog")
@@ -43,9 +43,12 @@ pub(super) fn recovered_definition<'a>(
         && wildcard_reads(&authored.usage, &relation.schema, &bindings)
             == wildcard_reads(&observed.usage, &relation.schema, &BTreeMap::new()))
     .then(|| {
-        observed
-            .qualified_definition
-            .map_or(Cow::Borrowed(definition), Cow::Owned)
+        (
+            observed
+                .qualified_definition
+                .unwrap_or_else(|| definition.to_owned()),
+            observed.query,
+        )
     })
 }
 
@@ -85,15 +88,17 @@ fn match_unqualified_source<'a>(
         let relation = observed.get(&(schema.clone(), name.to_owned()));
         // Current application tables can postdate this view. Use its
         // stored references, except for system-namespace precedence.
-        if relation.is_some()
-            || (schema == "pg_catalog"
-                && snapshot
-                    .search_path_evidence
-                    .get(schema)
-                    .and_then(Option::as_ref)
-                    .is_some_and(|names| names.contains(name)))
-        {
+        if relation.is_some() {
             return relation;
+        }
+        if schema == "pg_catalog"
+            && snapshot
+                .search_path_evidence
+                .get(schema)
+                .and_then(Option::as_ref)
+                .map_or_else(|| name.starts_with("pg_"), |names| names.contains(name))
+        {
+            return None;
         }
     }
     None

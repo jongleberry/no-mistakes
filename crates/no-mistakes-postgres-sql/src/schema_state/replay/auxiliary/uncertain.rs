@@ -95,6 +95,7 @@ fn invalidate_enum(
         }
     }
     if cascade {
+        let views = super::type_references::enum_view_dependents(state, matches);
         super::type_references::invalidate_view_candidates(state, name, at);
         let routines = state
             .functions
@@ -103,18 +104,7 @@ fn invalidate_enum(
             .map(|(key, _)| key.clone())
             .collect();
         named::invalidate_functions(state, routines, at);
-        let views = state
-            .relations
-            .iter()
-            .filter(|(_, relation)| {
-                relation
-                    .view
-                    .as_ref()
-                    .is_some_and(|view| view.type_dependencies.iter().any(matches))
-            })
-            .map(|(key, _)| key.clone())
-            .collect();
-        views::invalidate_targets(state, views, at);
+        views::invalidate_possible_removals(state, &views, true, "conditional enum drop", at);
     }
 }
 

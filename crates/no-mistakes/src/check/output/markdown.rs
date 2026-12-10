@@ -54,24 +54,28 @@ impl fmt::Display for MarkdownCode<'_> {
     }
 }
 
-pub(super) fn print_rule(f: &RuleFinding) {
+fn format_rule(f: &RuleFinding) -> String {
     if has_literal_finding_fields(f) {
-        diagnostic_line!(
+        format!(
             "- {}:{} {} {}",
             MarkdownCode(&f.file),
             f.line,
             MarkdownText(&f.rule),
             MarkdownText(&f.message)
-        );
+        )
     } else {
-        diagnostic_line!(
+        format!(
             "- {}:{} {} {}",
             MarkdownCode(&f.file),
             f.line,
             SafeText(&f.rule),
-            SafeText(&f.message)
-        );
+            MarkdownText(&f.message)
+        )
     }
+}
+
+pub(super) fn print_rule(f: &RuleFinding) {
+    diagnostic_line!("{}", format_rule(f));
 }
 
 fn format_baseline_location(site: &no_mistakes::check_ratchet::BaselineSite) -> String {
@@ -102,7 +106,7 @@ fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> 
         "New {} at {} — {}",
         SafeText(&site.kind),
         SafeText(&super::text::site_location(site)),
-        SafeText(detail)
+        MarkdownText(detail)
     )
 }
 

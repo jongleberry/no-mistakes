@@ -90,12 +90,17 @@ impl SchemaView {
         if self.has_proven_definition() {
             return None;
         }
-        if !self.dependencies_complete {
-            return Some("unresolved relation or object reference".into());
-        }
-        if let Some(call) = self.unbound_function_signature.as_ref().or_else(|| {
+        let unbound_call = self.unbound_function_signature.as_ref().or_else(|| {
             view_calls::unbound_call(&self.function_call_candidates, &self.function_candidates)
-        }) {
+        });
+        if !self.dependencies_complete {
+            let reason = "unresolved relation or object reference";
+            return Some(unbound_call.map_or_else(
+                || reason.into(),
+                |call| format!("{reason}, {}", view_calls::unbound_call_message(call)),
+            ));
+        }
+        if let Some(call) = unbound_call {
             return Some(view_calls::unbound_call_message(call));
         }
         Some("view definition could not be bound or preserved during replay".into())

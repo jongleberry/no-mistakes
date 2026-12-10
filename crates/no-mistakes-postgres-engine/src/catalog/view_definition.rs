@@ -9,6 +9,9 @@ use sqlparser::ast::{
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+#[cfg(test)]
+mod tests;
+
 pub(super) type ViewProjections = DashMap<String, PreparedView>;
 
 #[derive(Debug)]
@@ -57,14 +60,14 @@ impl SchemaCatalog {
             .get_or_init(Default::default);
         let prepared = cache
             .entry(view.name.clone())
-            .or_insert_with(|| PreparedView::new(view));
+            .or_insert_with(|| PreparedView::new(view, None));
         Some(project(&prepared, view))
     }
 }
 
 impl PreparedView {
-    fn new(view: &CatalogView) -> Self {
-        let query = std::sync::OnceLock::new();
+    pub(super) fn new(view: &CatalogView, parsed: Option<Arc<Query>>) -> Self {
+        let query = parsed.map_or_else(std::sync::OnceLock::new, |query| Ok(query).into());
         let (columns, layout) = match &view.columns {
             Some(columns) => (
                 Some(Arc::new(columns.keys().cloned().collect())),

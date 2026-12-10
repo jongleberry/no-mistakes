@@ -69,7 +69,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-materialized-view-shape: materialized-view:qualified_filter at migrations/02_qualified_filter.sql:1 has no proven definition (unbound function call extensions.is_active); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:qualified_filter at migrations/02_qualified_filter.sql:1 has no proven definition (unresolved relation or object reference, unbound function call extensions.is_active); supply a complete schema catalog or a live database to check it",
         "postgres-materialized-view-shape: materialized-view:uncertain_count at migrations/01_views.sql:33 has no proven definition (unbound function call count); supply a complete schema catalog or a live database to check it",
         "postgres-materialized-view-shape: materialized-view:unresolved_function at migrations/01_views.sql:29 has no proven definition (unbound function call abs); supply a complete schema catalog or a live database to check it"
       ]
@@ -170,7 +170,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at migrations/00_guard.sql:9: conditional ALTER TABLE statement may execute",
-        "postgres-materialized-view-shape: materialized-view:qualified_filter at migrations/02_qualified_filter.sql:1 has no proven definition (unbound function call extensions.is_active); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:qualified_filter at migrations/02_qualified_filter.sql:1 has no proven definition (unresolved relation or object reference, unbound function call extensions.is_active); supply a complete schema catalog or a live database to check it",
         "postgres-materialized-view-shape: materialized-view:uncertain_count at migrations/01_views.sql:33 has no proven definition (unbound function call count); supply a complete schema catalog or a live database to check it",
         "postgres-materialized-view-shape: materialized-view:unresolved_function at migrations/01_views.sql:29 has no proven definition (unbound function call abs); supply a complete schema catalog or a live database to check it"
       ]

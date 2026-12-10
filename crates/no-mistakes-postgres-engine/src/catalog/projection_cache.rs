@@ -1,4 +1,8 @@
-use super::{view_definition::ViewProjections, SchemaCatalog};
+use super::{
+    view_definition::{PreparedView, ViewProjections},
+    SchemaCatalog,
+};
+use sqlparser::ast::Query;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 
@@ -17,5 +21,23 @@ pub(super) struct ProjectionCache {
 impl SchemaCatalog {
     pub(super) fn projections(&self) -> &ProjectionCache {
         self.projections.get_or_init(Default::default)
+    }
+
+    pub(super) fn cache_recovered_view_queries(&self, mut queries: BTreeMap<String, Box<Query>>) {
+        if queries.is_empty() {
+            return;
+        }
+        let cache = self
+            .projections()
+            .view_projections
+            .get_or_init(Default::default);
+        for view in self.views.values() {
+            if let Some(query) = queries.remove(&view.name) {
+                cache.insert(
+                    view.name.clone(),
+                    PreparedView::new(view, Some(query.into())),
+                );
+            }
+        }
     }
 }

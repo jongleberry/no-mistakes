@@ -147,6 +147,27 @@ pub(super) fn cast_data_type(expression: &Expr) -> Option<&DataType> {
     }
 }
 
+pub(super) fn enum_view_dependents(
+    state: &SchemaState,
+    matches: impl Fn(&(String, String)) -> bool,
+) -> Vec<(String, String)> {
+    state
+        .relations
+        .iter()
+        .filter(|(_, relation)| {
+            relation.view.as_ref().is_some_and(|view| {
+                view.type_dependencies.iter().any(&matches)
+                    || (relation.coverage.columns.is_proven()
+                        && relation
+                            .columns
+                            .iter()
+                            .any(|column| column.enum_type.as_ref().is_some_and(&matches)))
+            })
+        })
+        .map(|(key, _)| key.clone())
+        .collect()
+}
+
 pub(super) fn cast_type(expression: &Expr) -> Option<SqlQualifiedName> {
     let mut data_type = cast_data_type(expression)?;
     while let DataType::Array(

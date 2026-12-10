@@ -113,9 +113,12 @@ fn matching_reads(view: &SchemaView, relation: &SchemaRelation, definition: &str
             )
         })
         .collect::<BTreeSet<_>>();
+    let authored_columns = view
+        .direct_column_reads()
+        .unwrap_or(&authored.usage.columns);
     view.dependencies.is_subset(&observed_relations)
         && (!view.dependencies_complete || observed_relations == view.dependencies)
-        && authored.usage.columns == observed.usage.columns
+        && authored_columns == &observed.usage.columns
         && wildcard_reads(&authored.usage, &relation.schema)
             == wildcard_reads(&observed.usage, &relation.schema)
 }

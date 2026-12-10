@@ -121,6 +121,11 @@ impl SchemaView {
         self.has_proven_presence() && !self.identity_uncertain
     }
 
+    /// Direct source column names, including renames bound by replay.
+    pub fn direct_column_reads(&self) -> Option<&BTreeSet<String>> {
+        self.direct_columns.as_ref()
+    }
+
     pub fn has_proven_presence(&self) -> bool {
         !self.possibly_removed
     }

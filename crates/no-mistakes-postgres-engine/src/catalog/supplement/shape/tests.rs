@@ -63,3 +63,27 @@ fn migration_shape_keeps_uncertain_views_until_catalog_evidence_excludes_them() 
     assert!(observed.view_relation("legacy_ids").is_none());
     assert_eq!(observed.view_definition_gaps().count(), 0);
 }
+
+#[test]
+fn migration_shape_restores_observed_view_reads_after_a_source_column_rename() {
+    let root = fixture_root();
+    let migration = "renamed-view-source.sql";
+    let source = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&source);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let schema = Some("public");
+    let saved = supplement_from_file(
+        &state,
+        schema,
+        &root,
+        "renamed-view-source.json",
+        &FsSources,
+    )
+    .unwrap();
+    let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
+    assert_eq!(observed.view_definition_gaps().count(), 0);
+    assert_eq!(
+        observed.try_view_query("event_ids").unwrap().to_string(),
+        "SELECT event_id AS id FROM events"
+    );
+}

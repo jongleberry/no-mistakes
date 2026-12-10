@@ -16,12 +16,22 @@ pub(super) fn restore_view(
         return;
     };
     let materialized = relation.kind == SchemaRelationKind::MaterializedView;
+    if !view.has_proven_presence() {
+        // The SQL projection can retain a placeholder after an unresolved drop.
+        // Only the observed projection can confirm that it remains present.
+        let observed = supplement
+            .and_then(|input| input.database_conflicts.views.get(&key))
+            .filter(|entry| entry.materialized == materialized);
+        if let Some(observed) = observed {
+            views.insert(key, observed.clone());
+        } else {
+            views.remove(&key);
+        }
+        return;
+    }
     let observed = supplement
         .and_then(|input| input.sql.views.get(&key))
         .filter(|entry| entry.materialized == materialized);
-    if !view.has_proven_presence() && observed.is_none() {
-        return;
-    }
     views.entry(key).or_insert_with(|| SnapshotView {
         materialized,
         definition: observed

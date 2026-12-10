@@ -49,7 +49,7 @@ impl<'a> Projector<'a, '_> {
         expression: &Expression<'a>,
         depth: usize,
     ) -> bool {
-        if depth >= 16 || !self.module_meta_paths_stable() {
+        if depth >= 16 {
             return false;
         }
         match expression.get_inner_expression() {
@@ -68,8 +68,9 @@ impl<'a> Projector<'a, '_> {
                     && arg
                         .as_expression()
                         .is_some_and(|arg| meta_property(arg, "url"))
+                    && self.module_meta_paths_stable()
             }
-            other => meta_property(other, "filename"),
+            other => meta_property(other, "filename") && self.module_meta_paths_stable(),
         }
     }
 }

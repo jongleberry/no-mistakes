@@ -93,3 +93,9 @@ test("a converted module URL resolves to the same containing directory", () => {
 test("taking the parent of a module directory climbs out of it", () => {
   readdirSync(nativePath.join(nativePath.dirname(import.meta.dirname), "../assets/migrations"));
 });
+
+test("destructuring a metadata property preserves a separate asset read", () => {
+  const { resolve } = import.meta;
+  resolve("node:fs");
+  readdirSync(new URL("../assets/migrations", import.meta.url));
+});

@@ -1,6 +1,9 @@
 //! File-wide safety of the module metadata used as path anchors.
 use super::{member_mutations::member_assignment_target, Projector};
-use oxc_ast::{ast::Expression, AstKind};
+use oxc_ast::{
+    ast::{BindingPattern, Expression},
+    AstKind,
+};
 
 impl Projector<'_, '_> {
     pub(super) fn module_meta_paths_stable(&mut self) -> bool {
@@ -33,6 +36,11 @@ impl Projector<'_, '_> {
                                 }
                                 _ => true,
                             }
+                        }
+                        AstKind::VariableDeclarator(declaration)
+                            if matches!(declaration.id, BindingPattern::ObjectPattern(_)) =>
+                        {
+                            false
                         }
                         // An alias or an opaque use can mutate any metadata property.
                         _ => return false,

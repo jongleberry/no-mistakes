@@ -48,3 +48,35 @@ fn conditional_partition_creation_respects_complete_catalog_omission_counts() {
         assert_eq!(shape.table("events_archive").is_some(), may_be_present);
     }
 }
+
+#[test]
+fn unreplayed_partition_parent_leaves_child_presence_inconclusive() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "unreplayed-partition-parent.sql";
+    let sql = std::fs::read_to_string(root.join(name)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    let supplement = supplement_from_file(
+        &state,
+        Some("public"),
+        &root,
+        "unreplayed-partition-parent.json",
+        &FsSources,
+    )
+    .unwrap();
+    assert!(
+        supplement.conflicts.is_empty(),
+        "{:?}",
+        supplement.conflicts
+    );
+    let projection = supplement.project(CatalogTreatment::Sql).unwrap();
+    let shape = migration_shape_projection(&state, Some("public"), Some(&supplement)).unwrap();
+    for name in ["events_archive", "other_archive"] {
+        assert!(state
+            .relation("public", name)
+            .unwrap()
+            .has_unresolved_partition_parent());
+        assert!(projection.table(name).is_some());
+        assert!(shape.table(name).is_some());
+    }
+}

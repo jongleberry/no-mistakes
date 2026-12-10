@@ -1,10 +1,11 @@
-use super::SchemaRelation;
+use super::{SchemaProvenance, SchemaRelation};
 
 type RelationKey = (String, String);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PossibleTableReplacement {
     pub(crate) partition_of: Option<RelationKey>,
+    pub(crate) partition_parent_unresolved: bool,
     pub(crate) inherited_from: Vec<RelationKey>,
     pub(crate) foreign_server: Option<String>,
 }
@@ -18,6 +19,20 @@ impl PossibleTableReplacement {
 impl SchemaRelation {
     pub fn may_be_absent(&self) -> bool {
         self.possibly_absent
+    }
+
+    pub fn has_unresolved_partition_parent(&self) -> bool {
+        self.partition_parent_unresolved
+            || self
+                .possible_replacements
+                .iter()
+                .any(|replacement| replacement.partition_parent_unresolved)
+    }
+
+    pub(crate) fn mark_possible_removal(&mut self, reason: &str, provenance: &SchemaProvenance) {
+        self.possibly_absent = true;
+        self.coverage
+            .mark_possible_partition_removal(reason, provenance);
     }
 
     pub(crate) fn refresh_replacement_parents(&mut self) {

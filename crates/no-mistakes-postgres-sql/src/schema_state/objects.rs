@@ -18,6 +18,9 @@ pub struct SchemaRelation {
     pub(crate) foreign_server: Option<String>,
     pub temporary: bool,
     pub partition_of: Option<(String, String)>,
+    /// The authored partition link names a parent outside replay evidence.
+    #[serde(skip)]
+    pub(crate) partition_parent_unresolved: bool,
     #[serde(default)]
     pub partition_default: bool,
     pub inherited_from: Vec<(String, String)>,
@@ -58,12 +61,6 @@ pub struct SchemaRelation {
 }
 
 impl SchemaRelation {
-    pub(crate) fn mark_possible_removal(&mut self, reason: &str, provenance: &SchemaProvenance) {
-        self.possibly_absent = true;
-        self.coverage
-            .mark_possible_partition_removal(reason, provenance);
-    }
-
     pub(crate) fn mark_unknown(
         &mut self,
         category: SchemaCoverageCategory,

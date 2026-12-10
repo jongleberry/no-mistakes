@@ -122,6 +122,7 @@ pub(super) fn catalog_can_confirm_absence(
     omitted_leaves: impl Fn(&(String, String)) -> Option<u32>,
 ) -> bool {
     relation.may_be_absent()
+        && !relation.has_unresolved_partition_parent()
         && relation
             .partition_of
             .iter()
@@ -135,10 +136,13 @@ pub(super) fn catalog_omits_partition_leaf(
     relation: &SchemaRelation,
     parent_omitted_leaves: Option<u32>,
 ) -> bool {
+    let possible_unresolved_parent =
+        relation.may_be_absent() && relation.has_unresolved_partition_parent();
     parent_omitted_leaves != Some(0)
-        && relation.partition_of.is_some()
+        && (relation.partition_of.is_some() || possible_unresolved_parent)
         && relation.kind == SchemaRelationKind::Table
         && (relation.coverage.partitions.is_proven()
+            || possible_unresolved_parent
             || relation.may_be_absent() && relation.coverage.partitions.allows_only_removal())
         && relation.primary_key.is_none()
         && relation.foreign_keys.is_empty()

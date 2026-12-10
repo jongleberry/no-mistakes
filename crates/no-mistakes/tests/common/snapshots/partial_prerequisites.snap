@@ -266,6 +266,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "playwright-portable-roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-coverage",
+          "file": "dynamic.config.ts",
+          "message": "dynamic.config.ts: expected string literal for testDir",
+          "property": "testDir"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "sql-helper-prerequisite": {
     "exitCode": 1,
     "report": {

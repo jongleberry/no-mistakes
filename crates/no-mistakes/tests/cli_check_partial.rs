@@ -201,6 +201,12 @@ fn check_json_snapshot_partial_prerequisites() {
         (name, root.clone(), root.join(".no-mistakes.yml"))
     })
     .to_vec();
+    let root = fixture("partial-playwright-parse");
+    cases.push((
+        "playwright-portable-roots",
+        root.clone(),
+        root.join("portable-roots.yml"),
+    ));
     let root = fixture("../playwright/mixed-selection-prerequisites");
     cases.push((
         "mixed-playwright-selection",

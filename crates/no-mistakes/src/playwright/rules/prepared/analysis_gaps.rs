@@ -32,10 +32,9 @@ pub(super) fn record_config_gaps(
     let roots: Vec<_> = std::iter::once(&settings.frontend_root)
         .chain(&settings.selector_roots)
         .map(|scope| {
-            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-                root,
-                Path::new(scope),
-            ))
+            crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, scope),
+            )
         })
         .collect();
     for failure in failures {

@@ -17,6 +17,7 @@ mod replay;
 mod routine_gaps;
 mod type_identity;
 mod view_moves;
+mod view_sources;
 use routine_gaps::OpaqueRoutineScope;
 
 type DomainKey = (String, String);

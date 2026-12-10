@@ -1,8 +1,9 @@
 use super::super::{columns::unresolved_type_search_path, resolve};
 use super::named;
 use crate::schema_state::{
-    RelationCoverage, SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelation,
-    SchemaRelationKind, SchemaState, SchemaView, SqlQualifiedName, SqlSchemaCreateView,
+    view_sources, RelationCoverage, SchemaCoverageCategory as Cat, SchemaProvenance,
+    SchemaRelation, SchemaRelationKind, SchemaState, SchemaView, SqlQualifiedName,
+    SqlSchemaCreateView,
 };
 use std::collections::{BTreeMap, BTreeSet};
 mod aggregates;
@@ -38,8 +39,8 @@ pub(in crate::schema_state::replay) fn create(
     known_path: bool,
 ) {
     let (bindings, unresolved_relations) = binding::resolve_sources(state, &create.relations);
-    let unresolved_source_schemas =
-        binding::unresolved_source_schemas(state, &unresolved_relations, known_path);
+    let unresolved_source_path =
+        binding::unresolved_source_path(state, &unresolved_relations, known_path);
     let temporary = create.temporary
         || create.name.schema.as_deref() == Some("pg_temp")
         || (!create.materialized
@@ -65,8 +66,8 @@ pub(in crate::schema_state::replay) fn create(
     let dependencies_complete = create.dependencies_complete
         && bindings.len() == create.relations.len()
         && !regclass.unresolved;
-    let bound =
-        binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
+    let bound = view_sources::qualify(&create.query, &bindings)
+        .and_then(|query| wildcard::freeze(state, query));
     let calls = aggregates::remaining_calls(state, &create.functions, known_path);
     let types = super::type_references::bound_types(state, &create.query);
     let unqualified_type = types.candidates.iter().any(|ty| ty.schema.is_none());
@@ -153,7 +154,7 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidate_search_path,
                 definition_stale,
                 dependencies,
-                unresolved_source_schemas,
+                unresolved_source_path,
                 unresolved_relations,
                 regclass_dependencies: regclass.bound,
                 row_type_dependencies: types.row_types,

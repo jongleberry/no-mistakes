@@ -1,0 +1,114 @@
+use crate::catalog::names::split_name;
+use crate::catalog::snapshot::Snapshot;
+use no_mistakes_postgres_sql::schema_state::view_query_evidence;
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
+use no_mistakes_postgres_sql::{SchemaRelation, SchemaView};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) fn recovered_definition<'a>(
+    view: &SchemaView,
+    relation: &SchemaRelation,
+    definition: &'a str,
+    snapshot: &Snapshot,
+) -> Option<Cow<'a, str>> {
+    let pg_catalog_relations = snapshot
+        .search_path_evidence
+        .get("pg_catalog")
+        .and_then(Option::as_ref);
+    let authored = view_query_evidence(&view.definition, None)?;
+    let observed = view_query_evidence(definition, pg_catalog_relations)?;
+    let observed_relations = observed
+        .relations
+        .into_iter()
+        .map(|source| {
+            (
+                source.schema.unwrap_or_else(|| relation.schema.clone()),
+                source.name,
+            )
+        })
+        .collect::<BTreeSet<_>>();
+    let authored_columns = view
+        .direct_column_reads()
+        .unwrap_or(&authored.usage.columns);
+    let bindings = matching_relations(view, &observed_relations, snapshot)?;
+    (authored_columns == &observed.usage.columns
+        && wildcard_reads(&authored.usage, &relation.schema, &bindings)
+            == wildcard_reads(&observed.usage, &relation.schema, &BTreeMap::new()))
+    .then(|| {
+        observed
+            .qualified_definition
+            .map_or(Cow::Borrowed(definition), Cow::Owned)
+    })
+}
+
+fn matching_relations<'a>(
+    view: &SchemaView,
+    observed: &'a BTreeSet<(String, String)>,
+    snapshot: &Snapshot,
+) -> Option<BTreeMap<&'a str, &'a str>> {
+    let mut matched: BTreeSet<_> = view.dependencies.iter().collect();
+    let mut bindings = BTreeMap::new();
+    for source in view.unresolved_relations() {
+        let relation = if let Some(schema) = &source.schema {
+            observed.get(&(schema.clone(), source.name.clone()))?
+        } else {
+            let relation = match_unqualified_source(
+                &source.name,
+                view.unresolved_source_path()?,
+                observed,
+                snapshot,
+            )?;
+            bindings.insert(relation.1.as_str(), relation.0.as_str());
+            relation
+        };
+        // Qualified and unqualified references can identify the same relation.
+        matched.insert(relation);
+    }
+    matched.into_iter().eq(observed.iter()).then_some(bindings)
+}
+
+fn match_unqualified_source<'a>(
+    name: &str,
+    path: &[String],
+    observed: &'a BTreeSet<(String, String)>,
+    snapshot: &Snapshot,
+) -> Option<&'a (String, String)> {
+    for schema in path {
+        let relation = observed.get(&(schema.clone(), name.to_owned()));
+        // The catalog can prove a nearer namesake exists even when the
+        // observed view definition omits it or explicitly names another one.
+        if relation.is_some()
+            || snapshot
+                .search_path_evidence
+                .get(schema)
+                .and_then(Option::as_ref)
+                .is_some_and(|names| names.contains(name))
+        {
+            return relation;
+        }
+    }
+    None
+}
+
+fn wildcard_reads(
+    usage: &SqlCatalogUsage,
+    schema: &str,
+    bindings: &BTreeMap<&str, &str>,
+) -> BTreeSet<(String, String)> {
+    usage
+        .wildcard_relations
+        .iter()
+        .map(|source| {
+            let (owner, name) = split_name(source);
+            let owner = owner.unwrap_or_else(|| {
+                bindings
+                    .get(name.as_str())
+                    .copied()
+                    .unwrap_or(schema)
+                    .to_owned()
+            });
+            (owner, name)
+        })
+        .collect()
+}

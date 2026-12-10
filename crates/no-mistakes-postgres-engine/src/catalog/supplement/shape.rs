@@ -1,6 +1,7 @@
 use super::{build, coverage, CatalogSupplement, SchemaCatalog};
 mod auxiliary;
 mod column_types;
+mod reads;
 use crate::catalog::from_state::{convert_index, format_relation_key, snapshot_from_state};
 use crate::catalog::migration_shape::UnknownColumnTypes;
 use crate::catalog::names::split_key;

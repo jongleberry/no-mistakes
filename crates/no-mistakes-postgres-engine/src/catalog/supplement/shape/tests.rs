@@ -169,7 +169,9 @@ fn migration_shape_requires_observed_sources_to_match_unbound_migration_reads() 
             crate::catalog::CatalogObjectRef::View("dynamic_owner_event_ids".into()),
             crate::catalog::CatalogObjectRef::View("qualified_stale_event_ids".into()),
             crate::catalog::CatalogObjectRef::View("stale_cross_schema_join".into()),
+            crate::catalog::CatalogObjectRef::View("stale_default_system_relation".into()),
             crate::catalog::CatalogObjectRef::View("stale_event_ids".into()),
+            crate::catalog::CatalogObjectRef::View("stale_system_relation_rows".into()),
             crate::catalog::CatalogObjectRef::View("swapped_whole_row_read".into()),
         ]
     );
@@ -177,8 +179,22 @@ fn migration_shape_requires_observed_sources_to_match_unbound_migration_reads() 
         "joined_event_ids",
         "cross_schema_event_ids",
         "cross_schema_event_rows",
+        "application_relation_ids",
     ] {
         assert!(observed.try_view_query(view).is_ok(), "{view}");
+    }
+    for name in ["system_relation_ids", "system_relation_rows"] {
+        let query = observed.try_view_query(name).unwrap();
+        let usage = no_mistakes_postgres_sql::usage::SqlCatalogUsage::collect(&[
+            sqlparser::ast::Statement::Query(Box::new((*query).clone())),
+        ]);
+        assert_eq!(usage.relations, ["pg_catalog.pg_class".into()].into());
+        if name == "system_relation_rows" {
+            assert_eq!(
+                usage.wildcard_relations,
+                ["pg_catalog.pg_class".into()].into()
+            );
+        }
     }
     for view in ["event_ids", "qualified_event_ids"] {
         assert_eq!(

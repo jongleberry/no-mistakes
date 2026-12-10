@@ -94,6 +94,14 @@ pub fn object_name_key(name: &sqlparser::ast::ObjectName) -> String {
         .join(".")
 }
 
+pub(crate) fn pg_ident(name: &str) -> sqlparser::ast::Ident {
+    if pg_quote_ident(name).starts_with('"') {
+        sqlparser::ast::Ident::with_quote('"', name)
+    } else {
+        sqlparser::ast::Ident::new(name)
+    }
+}
+
 #[doc(hidden)]
 pub fn ident_key(ident: &sqlparser::ast::Ident) -> String {
     if ident.quote_style.is_some() {

@@ -17,6 +17,17 @@ CREATE VIEW public.stale_cross_schema_join AS
     SELECT pg_catalog.row_to_json(a) AS event FROM events a JOIN public.events b ON a.id = b.id;
 CREATE VIEW public.swapped_whole_row_read AS
     SELECT pg_catalog.row_to_json(a) AS event FROM events a JOIN public.events b ON a.id = b.id;
+CREATE VIEW public.system_relation_ids AS SELECT oid FROM pg_class;
+CREATE VIEW public.system_relation_rows AS
+    SELECT pg_catalog.row_to_json(source_row.*) AS item FROM pg_class source_row;
+CREATE VIEW public.stale_system_relation_rows AS
+    SELECT pg_catalog.row_to_json(source_row.*) AS item FROM pg_class source_row;
+
 SET search_path TO "$user", public;
 CREATE VIEW public.dynamic_owner_event_ids AS SELECT id FROM events;
+RESET search_path;
+CREATE VIEW public.stale_default_system_relation AS SELECT oid FROM pg_class;
+
+SET search_path TO public, pg_catalog;
+CREATE VIEW public.application_relation_ids AS SELECT oid FROM pg_class;
 RESET search_path;

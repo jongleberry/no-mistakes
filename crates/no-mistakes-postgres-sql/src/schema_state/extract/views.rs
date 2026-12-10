@@ -4,31 +4,60 @@ use crate::schema_state::{
     SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation,
 };
 use sqlparser::ast::{AlterView, AlterViewOperation, Statement};
+use std::collections::BTreeSet;
 
 #[doc(hidden)]
 pub struct ViewQueryEvidence {
     pub relations: Vec<SqlQualifiedName>,
     pub usage: crate::usage::SqlCatalogUsage,
+    pub qualified_definition: Option<String>,
 }
 
 #[doc(hidden)]
-pub fn view_query_evidence(definition: &str) -> Option<ViewQueryEvidence> {
+pub fn view_query_evidence(
+    definition: &str,
+    pg_catalog_relations: Option<&BTreeSet<String>>,
+) -> Option<ViewQueryEvidence> {
     let prepared = crate::parse::PreparedSql::new(definition);
-    let statements = prepared.parse().ok()?;
+    let mut statements = prepared.parse().ok()?;
     let [Statement::Query(query)] = statements.as_slice() else {
         return None;
     };
     let tokens = crate::statements::TableTokenIndex::from_iter(prepared.tokens());
     let dependencies = crate::source::ddl::schema_dependencies(query.as_ref(), &tokens, None);
     dependencies.complete.then_some(())?;
-    let relations = dependencies
+    let mut relations = dependencies
         .relations
         .into_iter()
         .map(super::auxiliary::qualified_fact)
-        .collect::<Option<_>>()?;
+        .collect::<Option<Vec<_>>>()?;
+    let is_catalog_source = |source: &SqlQualifiedName| {
+        source.schema.is_none()
+            && pg_catalog_relations.is_some_and(|names| names.contains(&source.name))
+    };
+    let bindings = relations
+        .iter()
+        .filter(|source| is_catalog_source(source))
+        .map(|source| (source, ("pg_catalog".into(), source.name.clone())))
+        .collect::<Vec<_>>();
+    let qualified_definition = if bindings.is_empty() {
+        None
+    } else {
+        let query = crate::schema_state::view_sources::qualify(query, &bindings)?.into_owned();
+        let definition = query.to_string();
+        statements[0] = Statement::Query(Box::new(query));
+        for source in relations
+            .iter_mut()
+            .filter(|source| is_catalog_source(source))
+        {
+            source.schema = Some("pg_catalog".into());
+        }
+        Some(definition)
+    };
     Some(ViewQueryEvidence {
         relations,
         usage: crate::usage::SqlCatalogUsage::collect(&statements),
+        qualified_definition,
     })
 }
 

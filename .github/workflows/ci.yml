@@ -272,6 +272,8 @@ jobs:
       - name: Checkout
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Check committed binary files
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2
@@ -322,6 +324,12 @@ jobs:
             fail=1
           done < "$matches"
           exit "$fail"
+      - name: Check OpenCode skills indexes
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 1
+        uses: jongleberry/ratchet-stack/.github/actions/skills-index@094fb31dbaefc1ee31b77a5b9f1d55e538cdc85f # main
+        with:
+          dirs: plugins/no-mistakes/skills plugins/no-mistakes-rules/skills
       - name: Set up pnpm and Node.js (attempt 1 of 2)
         id: pnpm-setup
         continue-on-error: true

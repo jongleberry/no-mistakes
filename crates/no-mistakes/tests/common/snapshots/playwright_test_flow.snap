@@ -369,6 +369,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test(\"confirms navigation in a callback reused outside smoke\", async ({ page }) => {"
         },
         {
+          "file": "e2e/named-suites.spec.ts",
+          "line": 31,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"confirms navigation in a callback also called outside the suite\", async ({ page }) => {"
+        },
+        {
           "file": "e2e/navigation-confirmation.spec.ts",
           "line": 100,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
@@ -1046,6 +1053,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"confirms navigation in a callback reused outside smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/named-suites.spec.ts",
+          "line": 31,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"confirms navigation in a callback also called outside the suite\", async ({ page }) => {"
         },
         {
           "file": "e2e/navigation-confirmation.spec.ts",

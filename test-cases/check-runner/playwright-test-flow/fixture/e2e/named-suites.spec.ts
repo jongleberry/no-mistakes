@@ -26,3 +26,14 @@ test.describe("@smoke declared", registerSmokeOrders);
 test.describe("arrow", { tag: "@smoke" }, registerSmokeProducts);
 test.describe("@smoke shared", registerSharedOrders);
 test.describe("untagged shared", registerSharedOrders);
+
+function registerEscapedOrders() {
+  test("confirms navigation in a callback also called outside the suite", async ({ page }) => {
+    await page.goto("/orders");
+    await expect(page).toHaveURL("/orders");
+  });
+}
+
+test.describe("@smoke orders with an escaped callback", registerEscapedOrders);
+const registerUngrouped = registerEscapedOrders;
+registerUngrouped();

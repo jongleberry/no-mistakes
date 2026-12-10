@@ -102,7 +102,14 @@ pub(super) fn prepare_with_settings(
                 &mut failed,
             )
         {
-            record_config_gaps(root, &root_paths, &settings, &failed, &mut analysis_gaps);
+            record_config_gaps(
+                root,
+                &root_paths,
+                &settings,
+                &failed,
+                flow_scopes.get(&settings.project).map(Vec::as_slice),
+                &mut analysis_gaps,
+            );
             failures.extend(failed.iter().cloned());
             prepared_selections.push(PreparedRuleSelection {
                 selection,

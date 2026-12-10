@@ -404,3 +404,32 @@ fn unknown_project_fact_selection_is_incomplete_only_in_partial_mode() {
             .is_none());
     }
 }
+
+#[test]
+fn interrupted_execution_marks_the_prepared_flow_scope() {
+    use crate::codebase::analysis_session::AnalysisSession;
+    use no_mistakes_invocation::RepoPath;
+
+    let root = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/check-runner/playwright-test-flow/fixture",
+    ));
+    let config: NoMistakesConfig = serde_yaml::from_str(include_str!(
+        "../../../../../../test-cases/check-runner/playwright-test-flow/fixture/.no-mistakes.yml"
+    ))
+    .unwrap();
+    let prepared = super::super::prepare(&root, None, &config)
+        .unwrap()
+        .unwrap();
+    let session = AnalysisSession::new(None);
+    prepared.record_execution_analysis_gaps(&root, &session);
+    let gaps = session.check_file_analysis_gaps();
+    assert!(gaps.contains(&(
+        super::super::PLAYWRIGHT_TEST_FLOW.into(),
+        RepoPath::resolve_os_path(&root, "e2e/named-suites.spec.ts"),
+    )));
+    assert!(!gaps.contains(&(
+        super::super::PLAYWRIGHT_TEST_FLOW.into(),
+        RepoPath::resolve_os_path(&root, "other/outside.spec.ts"),
+    )));
+}

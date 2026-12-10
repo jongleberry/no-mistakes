@@ -9,9 +9,6 @@ pub(in crate::playwright::test_flow) fn named_suite(
     let nodes = syntax.semantic.nodes();
     let symbol = function_binding(nodes.parent_kind(function), nodes.kind(function))?;
     let scoping = syntax.semantic.scoping();
-    if scoping.symbol_is_mutated(symbol) {
-        return None;
-    }
     let mut registrar = None;
     // A direct call, escape, or registration without a smoke tag prevents
     // attributing the shared function body to a smoke suite.

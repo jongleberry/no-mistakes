@@ -1,5 +1,6 @@
 use super::*;
 use crate::codebase::check_outcome::CheckFailure;
+use crate::playwright::rules::{PLAYWRIGHT_PREFER_TEST_ID_LOCATORS, PLAYWRIGHT_TEST_FLOW};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -21,13 +22,14 @@ impl PreparedPlaywrightRules {
         root: &Path,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) {
-        use super::super::{
-            PLAYWRIGHT_PREFER_TEST_ID_LOCATORS, PLAYWRIGHT_UNIQUE_HTML_IDS,
-            PLAYWRIGHT_UNIQUE_TEST_IDS,
-        };
+        use super::super::{PLAYWRIGHT_UNIQUE_HTML_IDS, PLAYWRIGHT_UNIQUE_TEST_IDS};
 
         let files = self.snapshot.paths_for(root);
         let test_files = self.fact_plan.test_files_by_project();
+        // The combined check aborts before flow evaluation on failure.
+        for file in self.fact_plan.flow_tests() {
+            session.record_check_file_analysis_gap(PLAYWRIGHT_TEST_FLOW, file);
+        }
         // The combined check discards findings from every ready selection on failure.
         for prepared in &self.selections {
             let Prerequisite::Ready(settings) = &prepared.settings else {
@@ -37,7 +39,11 @@ impl PreparedPlaywrightRules {
             let tests = test_files
                 .iter()
                 .find(|(project, _)| project == &settings.project);
-            for consumer in prepared.selection.consumers() {
+            for consumer in prepared
+                .selection
+                .consumers()
+                .filter(|&consumer| consumer != PLAYWRIGHT_TEST_FLOW)
+            {
                 if consumer == PLAYWRIGHT_PREFER_TEST_ID_LOCATORS {
                     if let Some((_, files)) = tests {
                         for file in files.iter() {
@@ -71,6 +77,7 @@ pub(super) fn record_config_gaps(
     files: &[PathBuf],
     settings: &config::Settings,
     failures: &[CheckFailure],
+    flow_filters: Option<&crate::playwright::rules::test_flow::Filters>,
     gaps: &mut AnalysisGaps,
 ) {
     if failures.is_empty() {
@@ -84,10 +91,15 @@ pub(super) fn record_config_gaps(
             files
                 .iter()
                 .filter(|path| {
-                    // A failed config leaves the test roots unknown. Locator
-                    // findings can be in test files outside the frontend roots.
-                    failure.consumer == super::super::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS
-                        || roots.iter().any(|scope| path.starts_with(scope))
+                    // A failed config leaves the test roots unknown. The
+                    // flow rule can still narrow by its configured file scope.
+                    match failure.consumer.as_str() {
+                        PLAYWRIGHT_TEST_FLOW => flow_filters.is_none_or(|filters| {
+                            filters.iter().any(|filter| filter.is_match(path))
+                        }),
+                        PLAYWRIGHT_PREFER_TEST_ID_LOCATORS => true,
+                        _ => roots.iter().any(|scope| path.starts_with(scope)),
+                    }
                 })
                 .cloned(),
         );

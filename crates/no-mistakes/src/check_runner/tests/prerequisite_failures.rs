@@ -231,3 +231,17 @@ fn graph_preparation_merges_ready_facts_and_marks_only_failed_applications() {
     .expect("strict preparation must preserve the config error");
     assert!(format!("{error:#}").contains("testDir"));
 }
+
+#[test]
+fn failed_playwright_flow_config_gaps_follow_the_rule_filter() {
+    let inputs = prepare_fixture("check/partial-playwright", "flow-suppression.yml");
+    let session = AnalysisSession::new(None);
+    prepared::failures::record(&session, &inputs);
+    let gaps = session.check_file_analysis_gaps();
+    let includes = |suffix| {
+        gaps.iter()
+            .any(|(rule, file)| rule == "playwright-test-flow" && file.ends_with(suffix))
+    };
+    assert!(includes("e2e/orders.spec.ts"), "{gaps:?}");
+    assert!(!includes("other/orders.spec.ts"), "{gaps:?}");
+}

@@ -1,7 +1,5 @@
-use super::{
-    syntax::{static_key, Syntax},
-    Value,
-};
+use super::{syntax::Syntax, Value};
+use crate::ast::property_key_name;
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use oxc_ast::ast::*;
 
@@ -43,24 +41,54 @@ fn smoke_details(arg: &Argument<'_>) -> bool {
     let Argument::ObjectExpression(details) = arg else {
         return false;
     };
-    details.properties.iter().any(|property| {
-        let ObjectPropertyKind::ObjectProperty(property) = property else {
-            return false;
-        };
-        if !static_key(&property.key, "tag") {
-            return false;
-        }
-        match &property.value {
-            Expression::StringLiteral(tag) => tag.value == "@smoke",
-            Expression::ArrayExpression(tags) => tags.elements.iter().any(|tag| {
-                matches!(tag, ArrayExpressionElement::StringLiteral(tag) if tag.value == "@smoke")
-            }),
-            _ => false,
-        }
-    })
+    effective_smoke_tag(details).unwrap_or(false)
+}
+
+fn effective_smoke_tag(details: &ObjectExpression<'_>) -> Option<bool> {
+    details
+        .properties
+        .iter()
+        .rev()
+        .find_map(|property| match property {
+            ObjectPropertyKind::ObjectProperty(property) => {
+                match property_key_name(&property.key) {
+                    Some(name) if name == "tag" => Some(is_smoke_tag(&property.value)),
+                    None => Some(false),
+                    _ => None,
+                }
+            }
+            ObjectPropertyKind::MethodProperty(method) => match property_key_name(&method.key) {
+                Some(name) if name != "tag" => None,
+                _ => Some(false),
+            },
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                match spread.argument.get_inner_expression() {
+                    Expression::ObjectExpression(object) => effective_smoke_tag(object),
+                    // An unresolved spread can replace an earlier smoke tag.
+                    _ => Some(false),
+                }
+            }
+        })
+}
+
+fn is_smoke_tag(value: &Expression<'_>) -> bool {
+    match value.get_inner_expression() {
+        Expression::StringLiteral(tag) => tag.value == "@smoke",
+        Expression::ArrayExpression(tags) => tags.elements.iter().any(|tag| {
+            matches!(tag, ArrayExpressionElement::StringLiteral(tag) if tag.value == "@smoke")
+        }),
+        _ => false,
+    }
 }
 
 fn smoke_title(call: &CallExpression<'_>) -> bool {
-    matches!(call.arguments.first(), Some(Argument::StringLiteral(title))
-        if title.value.as_str().is_some_and(|title| title.split_whitespace().any(|word| word == "@smoke")))
+    let has_smoke = |title: &str| title.split_whitespace().any(|word| word == "@smoke");
+    match call.arguments.first() {
+        Some(Argument::StringLiteral(title)) => title.value.as_str().is_some_and(has_smoke),
+        Some(Argument::TemplateLiteral(title)) if title.expressions.is_empty() => title
+            .quasis
+            .first()
+            .is_some_and(|quasi| has_smoke(crate::ast::template_quasi_text(quasi).as_ref())),
+        _ => false,
+    }
 }

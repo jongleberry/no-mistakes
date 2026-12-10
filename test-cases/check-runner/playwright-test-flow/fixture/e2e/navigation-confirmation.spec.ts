@@ -41,3 +41,24 @@ other.describe("a different runner", { tag: "@smoke" }, () => {
     await expect(page).toHaveURL("/orders");
   });
 });
+
+scenario.describe(`availability @smoke`, () => {
+  scenario("inherits a smoke tag from a static template title", async ({ page }) => {
+    await page.goto("/availability");
+    await page.waitForURL("/availability");
+  });
+});
+
+scenario.describe("catalog", { ...{ tag: "@smoke" } }, () => {
+  scenario("inherits a smoke tag from inline details", async ({ page }) => {
+    await page.goto("/catalog");
+    await page.waitForURL("/catalog");
+  });
+});
+
+scenario.describe("catalog", { tag: "@smoke", ...{ tag: "@regression" } }, () => {
+  scenario("uses the final tag from inline details", async ({ page }) => {
+    await page.goto("/catalog");
+    await page.waitForURL("/catalog");
+  });
+});

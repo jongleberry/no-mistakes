@@ -59,13 +59,21 @@ fn lookup_error<'a>(lookup: &'a FallbackTsFactLookup<'a>, path: &Path) -> Option
 
 #[test]
 fn fallback_lookup_forwards_scan_helpers_through_primary_and_fallback() {
-    struct Files(TsFactMap, Vec<PathBuf>);
+    use crate::codebase::{check_facts::PreparedPlaywrightTests, playwright_facts::Settings};
+
+    struct Files(TsFactMap, Vec<PathBuf>, PreparedPlaywrightTests);
     impl TsFactLookup for Files {
         fn get_ts_facts(&self, path: &Path) -> Option<&TsFileFacts> {
             self.0.get(path)
         }
         fn graph_files(&self) -> Option<&[PathBuf]> {
             Some(&self.1)
+        }
+        fn get_playwright_test_selection(
+            &self,
+            _settings: &Settings,
+        ) -> Option<&PreparedPlaywrightTests> {
+            Some(&self.2)
         }
     }
 
@@ -74,6 +82,7 @@ fn fallback_lookup_forwards_scan_helpers_through_primary_and_fallback() {
     let primary = Files(
         TsFactMap::from([(path.clone(), TsFileFacts::default())]),
         files.clone(),
+        Default::default(),
     );
     let fallback = TsFactMap::new();
     let visible: crate::fx::PathSet = files.clone().into_iter().collect();
@@ -102,10 +111,15 @@ fn fallback_lookup_forwards_scan_helpers_through_primary_and_fallback() {
         .get_or_compute_playwright_routes(&cache_settings(), &|| Vec::new())
         .is_empty());
     assert!(lookup.playwright_source_files().is_none());
+    assert!(std::ptr::eq(
+        lookup.get_playwright_test_selection(&cache_settings()).unwrap(),
+        &primary.2,
+    ));
 
     let mismatched: crate::fx::PathSet = [PathBuf::from("/repo/b.ts")].into_iter().collect();
     let lookup = FallbackTsFactLookup::new(&primary, &fallback, true, &files, &mismatched);
     assert!(lookup.playwright_source_files().is_none());
+    assert!(lookup.get_playwright_test_selection(&cache_settings()).is_none());
     assert!(lookup.get_playwright_test_files(None).is_none());
     assert!(lookup.get_playwright_fetch_facts(&path).is_none());
     assert!(

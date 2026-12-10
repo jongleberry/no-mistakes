@@ -66,3 +66,24 @@ DO $$ BEGIN
     EXECUTE 'ALTER TABLE IF EXISTS public.cascade_parent DROP CONSTRAINT cascade_parent_pkey CASCADE';
   END IF;
 END $$;
+
+SET search_path TO deployed, public;
+CREATE TABLE deployed.shadow_parent (id integer) PARTITION BY LIST (id);
+CREATE TABLE public.shadow_events (id integer);
+DROP TABLE IF EXISTS deployed.shadow_events;
+DO $$ BEGIN
+  IF to_regclass('deployed.shadow_events') IS NOT NULL THEN
+    ALTER TABLE deployed.shadow_parent ATTACH PARTITION deployed.shadow_events DEFAULT;
+  END IF;
+END $$;
+ALTER TABLE shadow_events ADD COLUMN payload text;
+
+CREATE TABLE public.renamed_orders (id integer PRIMARY KEY) PARTITION BY LIST (id);
+CREATE TABLE public.orders_leaf PARTITION OF public.renamed_orders FOR VALUES IN (1);
+CREATE TABLE public.parent_receipts (id integer REFERENCES public.renamed_orders (id));
+CREATE TABLE public.leaf_receipts (id integer REFERENCES public.orders_leaf (id));
+DO $$ BEGIN
+  IF current_setting('application_name') = 'rename_parent' THEN
+    ALTER TABLE public.renamed_orders RENAME TO archived_orders;
+  END IF;
+END $$;

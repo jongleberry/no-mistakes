@@ -458,3 +458,20 @@ fn postgres_replay_withholds_foreign_keys_that_reference_feasible_cascade_partit
         .coverage
         .all_proven());
 }
+
+#[test]
+fn postgres_replay_does_not_treat_an_attachment_as_creating_its_child() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let events = state.relation("public", "shadow_events").unwrap();
+    assert!(events.columns.iter().any(|column| column.name == "payload"));
+    assert!(events.coverage.columns.is_proven());
+}
+
+#[test]
+fn postgres_replay_does_not_invalidate_leaf_references_when_only_the_parent_is_renamed() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let parent = state.relation("public", "parent_receipts").unwrap();
+    assert!(!parent.coverage.constraints.is_proven());
+    let leaf = state.relation("public", "leaf_receipts").unwrap();
+    assert!(leaf.coverage.constraints.is_proven());
+}

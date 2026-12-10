@@ -74,7 +74,12 @@ pub(super) fn opaque_alter(
                 state, None, reason, provenance,
             );
         }
-        for target in super::dependencies::possible_partition_descendants(state, targets) {
+        let targets = if rename_target.is_some() {
+            targets.into_iter().collect()
+        } else {
+            super::dependencies::possible_partition_descendants(state, targets)
+        };
+        for target in targets {
             super::dependencies::invalidate_referencing_constraints(
                 state,
                 Some(target),

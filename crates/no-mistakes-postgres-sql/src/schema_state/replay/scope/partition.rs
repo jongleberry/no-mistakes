@@ -27,6 +27,9 @@ pub(in crate::schema_state::replay) fn mark_opaque_partition(
     if *attaches_partition {
         let parents = super::super::possible_tables::bindings(state, table);
         for child in &bindings {
+            if !state.relations.contains_key(child) && !state.possible_tables.contains_key(child) {
+                continue;
+            }
             state
                 .possible_tables
                 .entry(child.clone())

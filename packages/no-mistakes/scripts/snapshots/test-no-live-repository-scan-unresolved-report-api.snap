@@ -266,7 +266,7 @@
         "file": "tests/path-forms.test.ts",
         "import": "readdirSync",
         "line": 16,
-        "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+        "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
         "rule": "test-no-live-repository-scan",
         "target": "live repository scan",
         "sourceLine": "readdirSync(realpathSync(path.resolve(\".\"))); // LIVE relative"

@@ -50,6 +50,8 @@ pub struct PathOrigin {
     pub segments: Vec<String>,
     /// True when a component after the anchor is not a literal.
     pub dynamic: bool,
+    /// Number of final components a native join proves after an unknown prefix.
+    pub known_join_suffix: usize,
     /// Component boundaries depend on the path separator.
     pub ambiguous_segments: bool,
     pub unsafe_glob_segments: bool,

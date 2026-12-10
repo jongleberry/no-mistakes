@@ -42,12 +42,10 @@ impl<'a> Projector<'a, '_> {
             {
                 continue;
             }
-            acc = Some(acc.take().map_or(part.clone(), |prefix| {
-                if name == "resolve" {
-                    prefix.resolve_append(part)
-                } else {
-                    prefix.append(part)
-                }
+            acc = Some(acc.take().map_or(part.clone(), |prefix| match name {
+                "resolve" => prefix.resolve_append(part),
+                "join" if native => prefix.join_append(part),
+                _ => prefix.append(part),
             }));
         }
         let mut path = acc.unwrap_or_else(PathOrigin::unknown);

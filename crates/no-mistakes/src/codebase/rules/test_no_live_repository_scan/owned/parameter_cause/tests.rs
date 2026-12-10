@@ -25,6 +25,7 @@ fn parameter_origin(owner: u32) -> PathOrigin {
         ambiguous_segments: false,
         unsafe_glob_segments: false,
         inexact_components: false,
+        known_join_suffix: 0,
         parameter_parent: false,
         captured_env: None,
         param: Some(0),

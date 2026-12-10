@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import nativePath from "node:path";
 import { dirname, join } from "node:path/posix";
 import { fileURLToPath, pathToFileURL, URL as NodeURL } from "node:url";
+import * as nodeUrl from "node:url";
 import { test } from "vitest";
 import { readCurrentFileParent } from "../assets/migrations/local/commonjs-file.cjs";
 import { readReassignedFileParent } from "../assets/migrations/local/mutable-commonjs-file.cjs";
@@ -139,4 +140,32 @@ test("a dot constant keeps the joined path relative", () => {
 
 test("a truncated fixture prefix cannot establish containment", () => {
   readdirSync(nativePath.normalize("fixtures/a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../../src"));
+});
+
+test("a Node URL namespace conversion preserves the proven file URL", () => {
+  readdirSync(nodeUrl.fileURLToPath(new URL("../assets/migrations", import.meta.url)));
+});
+
+test("Node URL namespace round trips preserve the working-directory base", () => {
+  readdirSync(nodeUrl.fileURLToPath(nodeUrl.pathToFileURL("assets/migrations")));
+});
+
+test("a local URL namespace lookalike can still redirect a scan", () => {
+  const localUrl = { fileURLToPath: (_url: URL) => "src" };
+  readdirSync(localUrl.fileURLToPath(new URL("../assets/migrations", import.meta.url)));
+});
+
+test("a known fixture suffix survives an unknown join prefix", () => {
+  const area = process.argv[2] ?? "local";
+  readdirSync(nativePath.join(import.meta.dirname, area, "fixtures", "jobs", "..", "."));
+});
+
+test("an unknown suffix can undo a fixture component", () => {
+  const area = process.argv[2] ?? "../src";
+  readdirSync(nativePath.join(import.meta.dirname, "fixtures", area));
+});
+
+test("a literal parent can remove the known fixture suffix", () => {
+  const area = process.argv[2] ?? "local";
+  readdirSync(nativePath.join(import.meta.dirname, area, "fixtures", "..", "src"));
 });

@@ -13,6 +13,7 @@ mod forwarded;
 mod getters;
 mod glob_evidence;
 mod identifier;
+mod join_suffix;
 mod loop_bindings;
 mod member_effects;
 pub(super) mod member_mutations;

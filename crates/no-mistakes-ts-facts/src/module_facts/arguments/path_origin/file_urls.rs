@@ -34,14 +34,31 @@ impl<'a> Projector<'a, '_> {
     }
 
     fn node_url_import(&self, symbol: oxc_semantic::SymbolId, export: &str) -> bool {
+        self.node_url_binding(symbol, Some(export))
+    }
+
+    fn node_url_binding(&self, symbol: oxc_semantic::SymbolId, export: Option<&str>) -> bool {
         let nodes = self.semantic.nodes();
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
-        matches!(nodes.kind(declaration), AstKind::ImportSpecifier(binding)
-            if !binding.import_kind.is_type()
-            && matches!(&binding.imported, ModuleExportName::IdentifierName(name) if name.name == export))
-            && matches!(nodes.parent_kind(declaration), AstKind::ImportDeclaration(import)
-                if !import.import_kind.is_type()
-                && matches!(crate::ast::js_literal(&import.source).as_ref(), "node:url" | "url"))
+        let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
+            return false;
+        };
+        if import.import_kind.is_type()
+            || !matches!(
+                crate::ast::js_literal(&import.source).as_ref(),
+                "node:url" | "url"
+            )
+        {
+            return false;
+        }
+        match (nodes.kind(declaration), export) {
+            (AstKind::ImportSpecifier(binding), Some(export)) => {
+                !binding.import_kind.is_type()
+                    && matches!(&binding.imported, ModuleExportName::IdentifierName(name) if name.name == export)
+            }
+            (AstKind::ImportNamespaceSpecifier(_), None) => true,
+            _ => false,
+        }
     }
 
     pub(super) fn exact_url_conversion(
@@ -50,16 +67,14 @@ impl<'a> Projector<'a, '_> {
         name: &str,
         input: &Expression<'a>,
     ) -> bool {
-        if !self.named_url_conversion(call, name) {
+        if !self.node_url_conversion(call, name) {
             return false;
         }
         match name {
             "pathToFileURL" => true,
             "fileURLToPath" => match input.get_inner_expression() {
                 Expression::NewExpression(url) => self.node_url_constructor(&url.callee),
-                Expression::CallExpression(call) => {
-                    self.named_url_conversion(call, "pathToFileURL")
-                }
+                Expression::CallExpression(call) => self.node_url_conversion(call, "pathToFileURL"),
                 other => meta_property(other, "url"),
             },
             // Resolving symlinks can change the root even for a genuine Node binding.
@@ -67,11 +82,20 @@ impl<'a> Projector<'a, '_> {
         }
     }
 
-    fn named_url_conversion(&self, call: &CallExpression<'a>, name: &str) -> bool {
-        matches!(name, "pathToFileURL" | "fileURLToPath")
-            && call.arguments.len() == 1
-            && matches!(call.callee.get_inner_expression(), Expression::Identifier(id)
-                if self.binding_symbol(id).is_some_and(|symbol| self.node_url_import(symbol, name)))
+    fn node_url_conversion(&self, call: &CallExpression<'a>, name: &str) -> bool {
+        if !matches!(name, "pathToFileURL" | "fileURLToPath") || call.arguments.len() != 1 {
+            return false;
+        }
+        match call.callee.get_inner_expression() {
+            Expression::Identifier(id) => self
+                .binding_symbol(id)
+                .is_some_and(|symbol| self.node_url_import(symbol, name)),
+            Expression::StaticMemberExpression(member) if member.property.name == name => {
+                matches!(member.object.get_inner_expression(), Expression::Identifier(id)
+                    if self.binding_symbol(id).is_some_and(|symbol| self.node_url_binding(symbol, None)))
+            }
+            _ => false,
+        }
     }
 
     pub(super) fn module_file_reference(
@@ -95,7 +119,7 @@ impl<'a> Projector<'a, '_> {
                 let [arg] = call.arguments.as_slice() else {
                     return false;
                 };
-                self.named_url_conversion(call, "fileURLToPath")
+                self.node_url_conversion(call, "fileURLToPath")
                     && arg
                         .as_expression()
                         .is_some_and(|arg| meta_property(arg, "url"))

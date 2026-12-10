@@ -10,6 +10,7 @@ impl PathOrigin {
             anchor: PathAnchor::Unknown,
             segments: Vec::new(),
             dynamic: true,
+            known_join_suffix: 0,
             ambiguous_segments: false,
             unsafe_glob_segments: false,
             inexact_components: false,
@@ -39,6 +40,7 @@ impl PathOrigin {
             anchor,
             segments: Vec::new(),
             dynamic: false,
+            known_join_suffix: 0,
             ambiguous_segments: false,
             unsafe_glob_segments: false,
             inexact_components: false,
@@ -73,6 +75,7 @@ impl PathOrigin {
             },
             segments: Vec::new(),
             dynamic: false,
+            known_join_suffix: 0,
             ambiguous_segments: false,
             unsafe_glob_segments: false,
             inexact_components: false,
@@ -104,8 +107,9 @@ impl PathOrigin {
 
     pub(super) fn mark_inexact(&mut self) {
         self.inexact_components = true;
+        self.known_join_suffix = 0;
         for atom in &mut self.alternatives {
-            atom.inexact_components = true;
+            atom.mark_inexact();
         }
     }
 
@@ -130,6 +134,7 @@ impl PathOrigin {
             && self.value_kind == PathValueKind::Unknown
             && self.param.is_some()
             && self.segments.is_empty();
+        self.known_join_suffix = 0;
         if self.segments.last().is_some_and(|last| last != "..") {
             self.segments.pop();
         } else if self.anchor == PathAnchor::Temp
@@ -155,29 +160,9 @@ impl PathOrigin {
         }
     }
 
-    /// Append `tail` as trailing components of `self`.
-    pub(super) fn append(self, tail: Self) -> Self {
-        if self.alternatives.is_empty() && tail.alternatives.is_empty() {
-            return self.append_single(tail);
-        }
-        Self::alternatives(
-            self.atoms()
-                .iter()
-                .flat_map(|base| {
-                    tail.atoms().iter().map(|tail| {
-                        if tail.anchor == PathAnchor::Unknown {
-                            tail.clone()
-                        } else {
-                            base.clone().append_single(tail.clone())
-                        }
-                    })
-                })
-                .collect(),
-        )
-    }
-
-    fn append_single(mut self, tail: Self) -> Self {
+    pub(super) fn append_single(mut self, tail: Self) -> Self {
         self.parameter_parent = false;
+        self.known_join_suffix = 0;
         self.ambiguous_segments |= tail.ambiguous_segments;
         self.unsafe_glob_segments |= tail.unsafe_glob_segments;
         self.inexact_components |= tail.inexact_components;

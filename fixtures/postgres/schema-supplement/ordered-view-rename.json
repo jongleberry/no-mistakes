@@ -16,6 +16,12 @@
     },
     "alias_order": {
       "definition": " SELECT id AS source_id, alternate AS id FROM public.widgets ORDER BY id;"
+    },
+    "equivalent_alias": {
+      "definition": " SELECT widgets.id AS sort_id, alternate AS id FROM public.widgets ORDER BY sort_id;"
+    },
+    "random_order": {
+      "definition": " SELECT id, pg_catalog.random() AS first_draw, pg_catalog.random() AS second_draw FROM public.widgets ORDER BY 3 LIMIT 1;"
     }
   }
 }

@@ -19,7 +19,13 @@ fn ordered_view_reconciliation_compares_the_bound_sort_expression() {
         .iter()
         .map(|conflict| (conflict.object.as_str(), conflict.field))
         .collect();
-    assert_eq!(conflicts, [("view:public.alias_order", "definition")]);
+    assert_eq!(
+        conflicts,
+        [
+            ("view:public.alias_order", "definition"),
+            ("view:public.random_order", "definition"),
+        ]
+    );
 }
 
 #[test]

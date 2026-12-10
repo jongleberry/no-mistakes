@@ -67,7 +67,13 @@ impl<'a> Projector<'a, '_> {
         }
         let (mut paths, unknown) = self.object_shape(options, 0);
         Some(match paths.remove("cwd") {
-            Some(cwd) => cwd.append(origin),
+            Some(mut cwd) => {
+                cwd.unsafe_glob_segments = false;
+                for atom in &mut cwd.alternatives {
+                    atom.unsafe_glob_segments = false;
+                }
+                cwd.append(origin)
+            }
             None if unknown => PathOrigin::unknown(),
             None => origin,
         })

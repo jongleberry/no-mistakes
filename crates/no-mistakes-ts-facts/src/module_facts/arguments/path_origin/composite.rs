@@ -1,10 +1,15 @@
 //! Composite path expressions: templates, `new URL`, and path-helper calls.
-use super::super::PathValueKind;
+use super::super::{ArgumentValue, PathValueKind};
 use super::{PathAnchor, PathOrigin, Projector};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::ast::*;
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn template(&mut self, template: &TemplateLiteral<'a>, depth: usize) -> PathOrigin {
+        if !template.expressions.is_empty() {
+            if let Some(path) = self.static_template_path(template, depth) {
+                return path;
+            }
+        }
         let mut acc: Option<PathOrigin> = None;
         for (index, quasi) in template.quasis.iter().enumerate() {
             let text = crate::ast::template_quasi_text(quasi);
@@ -22,8 +27,35 @@ impl<'a> Projector<'a, '_> {
                 });
             }
         }
-        acc.unwrap_or_else(|| PathOrigin::literal(""))
-            .with_value_kind(PathValueKind::Scalar)
+        let mut path = acc.unwrap_or_else(|| PathOrigin::literal(""));
+        if !template.expressions.is_empty() {
+            path.mark_inexact();
+        }
+        path.with_value_kind(PathValueKind::Scalar)
+    }
+
+    fn static_template_path(
+        &mut self,
+        template: &TemplateLiteral<'a>,
+        depth: usize,
+    ) -> Option<PathOrigin> {
+        let mut combined = String::new();
+        for (index, quasi) in template.quasis.iter().enumerate() {
+            quasi.value.cooked?;
+            combined.push_str(&crate::ast::template_quasi_text(quasi));
+            if let Some(expression) = template.expressions.get(index) {
+                let ArgumentValue::Scalar(serde_json::Value::String(value)) =
+                    self.value(expression, depth + 1)
+                else {
+                    return None;
+                };
+                combined.push_str(&value);
+            }
+            if combined.len() > 4096 {
+                return None;
+            }
+        }
+        Some(PathOrigin::literal(&combined))
     }
 
     /// `new URL(relative, base)`.
@@ -37,24 +69,6 @@ impl<'a> Projector<'a, '_> {
         self.origin(base, depth + 1)
             .append(relative)
             .with_value_kind(PathValueKind::Mutable)
-    }
-
-    fn named_node_path_helper(&self, callee: &Expression<'a>, name: &str) -> bool {
-        let Expression::Identifier(id) = callee else {
-            return false;
-        };
-        let Some(symbol) = self.binding_symbol(id) else {
-            return false;
-        };
-        let nodes = self.semantic.nodes();
-        let declaration = self.semantic.scoping().symbol_declaration(symbol);
-        matches!(
-            (nodes.kind(declaration), nodes.parent_kind(declaration)),
-            (AstKind::ImportSpecifier(binding), AstKind::ImportDeclaration(import))
-                if !binding.import_kind.is_type() && !import.import_kind.is_type()
-                    && matches!(&binding.imported, ModuleExportName::IdentifierName(imported) if imported.name == name)
-                    && matches!(crate::ast::js_literal(&import.source).as_ref(), "path" | "node:path")
-        )
     }
 
     pub(super) fn call(&mut self, call: &CallExpression<'a>, depth: usize) -> PathOrigin {
@@ -95,11 +109,8 @@ impl<'a> Projector<'a, '_> {
                     }));
                 }
                 let mut path = acc.unwrap_or_else(PathOrigin::unknown);
-                if !self.named_node_path_helper(callee, name) {
-                    path.unsafe_glob_segments = true;
-                    for atom in &mut path.alternatives {
-                        atom.unsafe_glob_segments = true;
-                    }
+                if !self.node_path_helper(callee, name) {
+                    path.mark_inexact();
                 }
                 path.with_value_kind(PathValueKind::Scalar)
             }
@@ -117,7 +128,10 @@ impl<'a> Projector<'a, '_> {
                 };
                 if name == "dirname" {
                     origin
-                        .parent(self.named_node_path_helper(callee, name))
+                        .parent(
+                            matches!(callee, Expression::Identifier(_))
+                                && self.node_path_helper(callee, name),
+                        )
                         .with_value_kind(kind)
                 } else {
                     origin.with_value_kind(kind)

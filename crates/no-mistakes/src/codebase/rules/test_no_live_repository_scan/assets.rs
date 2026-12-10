@@ -25,6 +25,7 @@ pub(super) fn declared<'o>(
     assets: &'o [RuntimeAsset],
 ) -> Option<&'o RuntimeAsset> {
     if origin.dynamic
+        || origin.inexact_components
         || (origin.ambiguous_segments && !is_windows_host())
         || origin.env.is_some()
         || origin.param.is_some()

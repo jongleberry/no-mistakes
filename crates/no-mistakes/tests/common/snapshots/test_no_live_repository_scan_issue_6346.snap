@@ -164,7 +164,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/runtime-asset-globs.test.ts",
           "import": "globSync",
-          "line": 11,
+          "line": 12,
           "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(\"assets/migrations/{../../src,local}/**\");",
@@ -173,7 +173,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/runtime-asset-globs.test.ts",
           "import": "globSync",
-          "line": 15,
+          "line": 16,
           "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(\"assets/migrations/[.][.]/src/**\");",
@@ -182,7 +182,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tests/runtime-asset-globs.test.ts",
           "import": "globSync",
-          "line": 28,
+          "line": 29,
           "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "globSync(join(\"assets\", \"migrations\", \"*.sql\"));",
@@ -190,11 +190,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 38,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"*.sql\", { cwd: path.join(\"assets\", \"migrations\") });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 43,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(`${root}-source/**`);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
           "import": "readdirSync",
-          "line": 19,
+          "line": 20,
           "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(\"assets/migrations/a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../../../src\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "readdirSync",
+          "line": 44,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(`${root}-source`);",
           "target": "live repository scan"
         }
       ],

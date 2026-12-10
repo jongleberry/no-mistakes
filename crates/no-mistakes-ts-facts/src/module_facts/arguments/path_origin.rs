@@ -20,6 +20,7 @@ mod nullish;
 mod object_paths;
 mod object_rest;
 mod origins;
+mod path_helpers;
 mod patterns;
 mod positions;
 mod sources;

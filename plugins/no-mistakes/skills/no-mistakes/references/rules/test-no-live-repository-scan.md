@@ -951,8 +951,8 @@ rules:
 
 A literal path at or under a declared root is allowed. Matching uses whole
 path segments, so `assets/migrations-src` and the parent `assets` still report,
-as does a path with a dynamic component. A glob needs statically known pattern
-components. The proof accepts wildcard syntax such as `assets/migrations/*`
+as does a path with a dynamic component or unproven boundaries from string
+interpolation. A glob needs statically known pattern components. The proof accepts wildcard syntax such as `assets/migrations/*`
 and keeps a diagnostic for parent traversal, braces, or character classes.
 Set `root` relative to the invocation root using segments other than `..`,
 and give a `reason` that identifies the shipped input. Delete the entry to

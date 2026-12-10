@@ -53,6 +53,7 @@ pub struct PathOrigin {
     /// Component boundaries depend on the path separator.
     pub ambiguous_segments: bool,
     pub unsafe_glob_segments: bool,
+    pub inexact_components: bool,
     /// Native dirname of a caller-supplied parameter whose parent is still unknown.
     pub parameter_parent: bool,
     /// The `process.env` variable the leading component reads, if any.
@@ -109,7 +110,6 @@ pub struct ArgumentText {
     pub line: u32,
     pub text: String,
 }
-
 /// Facts that let a rule trace a path through callers, env vars, and mocks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PathProvenance {

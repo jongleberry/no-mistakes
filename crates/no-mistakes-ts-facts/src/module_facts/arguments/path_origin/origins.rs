@@ -13,6 +13,7 @@ impl PathOrigin {
             dynamic: true,
             ambiguous_segments: false,
             unsafe_glob_segments: false,
+            inexact_components: false,
             parameter_parent: false,
             env: None,
             env_diagnostic: None,
@@ -41,6 +42,7 @@ impl PathOrigin {
             dynamic: false,
             ambiguous_segments: false,
             unsafe_glob_segments: false,
+            inexact_components: false,
             parameter_parent: false,
             env: None,
             env_diagnostic: None,
@@ -74,6 +76,7 @@ impl PathOrigin {
             dynamic: false,
             ambiguous_segments: false,
             unsafe_glob_segments: false,
+            inexact_components: false,
             parameter_parent: false,
             env: None,
             env_diagnostic: None,
@@ -93,7 +96,7 @@ impl PathOrigin {
             .split(['/', '\\'])
             .filter(|part| !part.is_empty() && *part != ".");
         origin.extend(parts.by_ref().take(32));
-        origin.dynamic = parts.next().is_some();
+        origin.inexact_components = parts.next().is_some();
         origin.ambiguous_segments = text.contains('\\');
         origin.unsafe_glob_segments = !Self::is_simple_glob(text);
         origin
@@ -104,6 +107,13 @@ impl PathOrigin {
         !pattern.starts_with('!')
             && !pattern.contains(['\\', '{', '}', '(', ')', '[', ']'])
             && !pattern.split('/').any(|part| part == "..")
+    }
+
+    pub(super) fn mark_inexact(&mut self) {
+        self.inexact_components = true;
+        for atom in &mut self.alternatives {
+            atom.inexact_components = true;
+        }
     }
 
     pub(super) fn with_value_kind(mut self, kind: PathValueKind) -> Self {
@@ -174,6 +184,7 @@ impl PathOrigin {
         self.parameter_parent = false;
         self.ambiguous_segments |= tail.ambiguous_segments;
         self.unsafe_glob_segments |= tail.unsafe_glob_segments;
+        self.inexact_components |= tail.inexact_components;
         if (self.getter.is_some()
             || self.environment().is_some()
             || self.anchor == PathAnchor::Temp)

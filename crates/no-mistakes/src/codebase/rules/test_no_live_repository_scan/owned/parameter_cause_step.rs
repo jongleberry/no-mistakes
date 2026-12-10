@@ -125,6 +125,7 @@ impl Owners<'_> {
                 let mut argument = argument.clone();
                 if parents > 0 {
                     if argument.anchor != PathAnchor::Temp
+                        || argument.inexact_components
                         || argument.ambiguous_segments
                         || argument.dynamic
                         || !argument.root_tails.is_empty()

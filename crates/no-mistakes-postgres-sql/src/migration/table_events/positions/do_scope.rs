@@ -30,7 +30,19 @@ impl Positions {
                         if let Some(marker) =
                             transactions::parse_do_command(&inner_code, order.clone())
                         {
-                            self.2.push(marker);
+                            if scope.has_unmodeled_jump()
+                                && matches!(
+                                    marker.command,
+                                    transactions::Command::Rollback
+                                        | transactions::Command::RollbackAndChain
+                                )
+                            {
+                                // Neither schema replay nor marker projection can
+                                // use a rollback that the jump may have bypassed.
+                                self.1.insert(order.clone(), false);
+                            } else {
+                                self.2.push(marker);
+                            }
                         }
                     }
                     ExecutionState::Conditional => {

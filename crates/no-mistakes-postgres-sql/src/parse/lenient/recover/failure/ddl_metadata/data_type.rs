@@ -3,12 +3,15 @@
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo};
 pub(super) fn valid(data_type: &DataType) -> bool {
     match data_type {
-        DataType::Char(Some(CharacterLength::Max))
-        | DataType::Character(Some(CharacterLength::Max))
-        | DataType::CharVarying(Some(CharacterLength::Max))
-        | DataType::CharacterVarying(Some(CharacterLength::Max))
-        | DataType::Varchar(Some(CharacterLength::Max))
-        | DataType::DecimalUnsigned(_)
+        DataType::Char(length)
+        | DataType::Character(length)
+        | DataType::CharVarying(length)
+        | DataType::CharacterVarying(length)
+        | DataType::Varchar(length) => matches!(
+            length,
+            None | Some(CharacterLength::IntegerLength { unit: None, .. })
+        ),
+        DataType::DecimalUnsigned(_)
         | DataType::DecUnsigned(_)
         | DataType::FloatUnsigned(_)
         | DataType::TinyIntUnsigned(_)

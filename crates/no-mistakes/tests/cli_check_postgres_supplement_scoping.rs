@@ -29,6 +29,8 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         ("sibling-handler", "sibling-handler", "check.yml"),
         ("long-schema", "long-schema", "check.yml"),
         ("invalid-length", "invalid-length", "check.yml"),
+        ("exit-skips-rollback", "exit-skips-rollback", "check.yml"),
+        ("workflow-marker", "workflow-marker", "check.yml"),
         ("stale-allowances", "stale-allowances", "check.yml"),
         ("indexed-schemas-owner", "indexed-schemas", "archive.yml"),
         ("argument-modes-owner", "argument-modes", "archive.yml"),
@@ -73,6 +75,26 @@ fn postgres_routine_drop_escapes_control_characters_in_stderr() {
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(stderr.contains(r"retired\nname"), "{stderr:?}");
     assert!(!stderr.contains("retired\nname"), "{stderr:?}");
+}
+
+#[test]
+fn postgres_routine_drop_escapes_workflow_markers_in_stderr() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/workflow-marker",
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", "check.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.contains(r"legacy\u{23}#[review-fixture]"),
+        "{stderr:?}"
+    );
+    assert!(!stderr.contains("##[review-fixture]"), "{stderr:?}");
 }
 
 #[test]

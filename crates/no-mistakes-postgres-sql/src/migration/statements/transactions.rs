@@ -19,11 +19,11 @@ type Sources<'a> = (
 
 pub(in crate::migration) fn record_migration_policy(
     sql: &str,
-    procedural_body: bool,
+    body: (bool, bool),
     facts: &mut SqlSchemaFileFacts,
     sources: Option<Sources<'_>>,
 ) -> Vec<Span> {
-    let spans = super::record_new(sql, procedural_body, facts);
+    let spans = super::record_new(sql, body, facts);
     if let Some((statements, tokens, locations)) = sources {
         record_transactions(facts, statements, tokens, locations, &spans);
     }

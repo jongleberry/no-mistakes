@@ -360,10 +360,18 @@ fn nested_postgres_statement_policy_check_json_snapshot() {
 fn postgres_sql_statement_policy_labeled_setting_partition_review_check_json_snapshot() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/schema-supplement/foreign-partition");
-    assert_saved_fixture_report(
+    let reports = assert_saved_fixture_report(
         "postgres_sql_statement_policy_labeled_setting",
         &[("labeled-setting", root.clone(), root.join("labeled-setting.yml"))],
         &[],
         &[],
     );
+    let mut lines: Vec<_> = reports["labeled-setting"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [4, 11, 17, 28, 36, 48, 61]);
 }

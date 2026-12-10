@@ -39,7 +39,7 @@ pub fn extract_from_parsed_with_failures(
         failures,
         tokens,
         statement_locations,
-        false,
+        (false, false),
         TriggerSource::default(),
     );
     facts.function_calls.extend_from_slice(functions);
@@ -56,7 +56,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
     failures: &[super::types::SqlUnanalyzableStatement],
     tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
     statement_locations: Option<&[sqlparser::tokenizer::Location]>,
-    procedural_body: bool,
+    (procedural_body, starts_in_declarations): (bool, bool),
     trigger: TriggerSource<'_>,
 ) -> (SqlSchemaFileFacts, Vec<table_events::SearchPathOp>) {
     let mut facts = SqlSchemaFileFacts {
@@ -82,7 +82,7 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
     ));
     let mut barriers = definitions::Barriers::new(statements::record_migration_policy(
         sql,
-        procedural_body,
+        (procedural_body, starts_in_declarations),
         &mut facts,
         transactions,
     ));

@@ -23,8 +23,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "final-review.ts",
           "import": "maybe_moved.id",
-          "line": 10,
-          "message": "final-review.ts:10: SELECT reads partitioned table maybe_moved without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "line": 9,
+          "message": "final-review.ts:9: SELECT reads partitioned table maybe_moved without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
           "rule": "postgres-required-predicates",
           "sourceLine": "await query(sql`SELECT id FROM maybe_moved`)",
           "target": "maybe_moved"

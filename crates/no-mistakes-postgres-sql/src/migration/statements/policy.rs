@@ -59,15 +59,15 @@ pub const TRANSACTION_CONTROL_KINDS: &[&str] = &[
 
 pub(in super::super) fn record(
     sql: &str,
-    procedural: bool,
+    body: (bool, bool),
     facts: &mut SqlSchemaFileFacts,
 ) -> PolicySpans {
-    let spans = direct(sql, procedural, facts);
+    let spans = direct(sql, body, facts);
     // Dollar-quoted DO bodies are already peeled into AST metadata. Only the
     // new token facts need this projection; do not duplicate existing metadata.
     for body in super::super::dynamic::peeled_schema_bodies(sql) {
         let mut nested = SqlSchemaFileFacts::default();
-        direct(&body.sql, true, &mut nested);
+        direct(&body.sql, (true, body.starts_in_declarations), &mut nested);
         for mut kind in nested.statement_kinds {
             kind.line = body.source_line(kind.line);
             facts.statement_kinds.push(kind);
@@ -85,11 +85,14 @@ pub(in super::super) fn record(
     spans
 }
 
-fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> PolicySpans {
+fn direct(
+    sql: &str,
+    (procedural, mut declarations): (bool, bool),
+    facts: &mut SqlSchemaFileFacts,
+) -> PolicySpans {
     let mut spans = PolicySpans::default();
     let normalized = normalize_copy_data_for_tokens(sql);
     let tokens = tokenize_raw_unicode(&normalized);
-    let mut declarations = false;
     for code in significant_chunks(&tokens) {
         let start = statement_head::scan(&code, procedural, &mut declarations);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();

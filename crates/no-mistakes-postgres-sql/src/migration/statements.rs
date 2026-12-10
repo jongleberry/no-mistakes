@@ -114,7 +114,7 @@ pub(crate) fn policy_facts_with_locations(
         statements,
         tokens,
         statement_locations,
-        false,
+        (false, false),
         synthetic_where,
     )
 }
@@ -124,7 +124,7 @@ fn policy_facts_inner(
     statements: &[Statement],
     tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
     statement_locations: Option<&[Location]>,
-    procedural_body: bool,
+    (procedural_body, starts_in_declarations): (bool, bool),
     synthetic_where: bool,
 ) -> SqlSchemaFileFacts {
     let mut facts = SqlSchemaFileFacts::default();
@@ -143,7 +143,7 @@ fn policy_facts_inner(
             &mut facts,
         );
     }
-    record_new(sql, procedural_body, &mut facts);
+    record_new(sql, (procedural_body, starts_in_declarations), &mut facts);
     let body_sources = super::dynamic::schema_bodies(sql)
         .into_iter()
         .map(|dynamic| (dynamic, true));
@@ -183,7 +183,7 @@ fn policy_facts_inner(
             &parsed,
             &tokens,
             Some(&locations),
-            is_body,
+            (is_body, dynamic.starts_in_declarations),
             false,
         );
         nested.function_calls.extend(functions);

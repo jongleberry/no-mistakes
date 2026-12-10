@@ -61,14 +61,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "labeled-setting.sql",
-          "line": 59,
-          "message": "labeled-setting.sql:59: SQL matching this rule must not change PostgreSQL setting `work_mem`",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "set work_mem%TYPE;",
-          "target": "setting:work_mem"
-        },
-        {
-          "file": "labeled-setting.sql",
           "line": 61,
           "message": "labeled-setting.sql:61: SQL matching this rule must not change PostgreSQL setting `work_mem`",
           "rule": "postgres-sql-statement-policy",

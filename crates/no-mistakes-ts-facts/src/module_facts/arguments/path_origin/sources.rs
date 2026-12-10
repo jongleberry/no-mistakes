@@ -3,6 +3,7 @@ use super::{PathOrigin, Projector};
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
+use std::borrow::Cow;
 
 /// True for the unshadowed global `process`.
 pub(in super::super) fn process_global(
@@ -54,6 +55,68 @@ pub(in super::super) fn env_name(
 }
 
 impl<'a> Projector<'a, '_> {
+    pub(super) fn node_process(&mut self, expression: &Expression<'a>) -> bool {
+        if process_global(self.semantic, expression) {
+            return true;
+        }
+        let Expression::Identifier(id) = expression.get_inner_expression() else {
+            return false;
+        };
+        let Some(symbol) = self.binding_symbol(id) else {
+            return false;
+        };
+        let nodes = self.semantic.nodes();
+        let declaration = self.semantic.scoping().symbol_declaration(symbol);
+        if let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) {
+            return !import.import_kind.is_type()
+                && matches!(
+                    crate::ast::js_literal(&import.source).as_ref(),
+                    "node:process" | "process"
+                )
+                && match nodes.kind(declaration) {
+                    AstKind::ImportDefaultSpecifier(_) | AstKind::ImportNamespaceSpecifier(_) => {
+                        true
+                    }
+                    AstKind::ImportSpecifier(binding) => {
+                        !binding.import_kind.is_type()
+                            && crate::module_facts::modules::name(&binding.imported) == "default"
+                    }
+                    _ => false,
+                };
+        }
+        self.const_init(id)
+            .and_then(|init| self.global_require_source(init))
+            .is_some_and(|source| matches!(source.as_ref(), "node:process" | "process"))
+    }
+
+    pub(super) fn global_require_source(
+        &self,
+        expression: &Expression<'a>,
+    ) -> Option<Cow<'a, str>> {
+        let Expression::CallExpression(call) = expression.get_inner_expression() else {
+            return None;
+        };
+        let Expression::Identifier(loader) = call.callee.get_inner_expression() else {
+            return None;
+        };
+        let [argument] = call.arguments.as_slice() else {
+            return None;
+        };
+        let Expression::StringLiteral(source) = argument.as_expression()?.get_inner_expression()
+        else {
+            return None;
+        };
+        (loader.name == "require"
+            && loader.reference_id.get().is_some_and(|reference| {
+                self.semantic
+                    .scoping()
+                    .get_reference(reference)
+                    .symbol_id()
+                    .is_none()
+            }))
+        .then(|| crate::ast::js_literal(source))
+    }
+
     pub(super) fn env_origin(&mut self, expression: &Expression<'a>) -> PathOrigin {
         match env_name(self.semantic, expression) {
             Some(name) => PathOrigin {

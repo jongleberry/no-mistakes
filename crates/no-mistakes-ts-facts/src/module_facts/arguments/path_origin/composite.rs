@@ -1,6 +1,6 @@
 //! Composite path expressions: templates and path-helper calls.
 use super::super::{ArgumentValue, PathValueKind};
-use super::{process_global, PathAnchor, PathOrigin, Projector};
+use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::ast::*;
 
 impl<'a> Projector<'a, '_> {
@@ -67,7 +67,7 @@ impl<'a> Projector<'a, '_> {
             Expression::Identifier(id) => (id.name.as_str(), None),
             Expression::StaticMemberExpression(member) => {
                 let name = member.property.name.as_str();
-                if name == "cwd" && process_global(self.semantic, &member.object) {
+                if name == "cwd" && self.node_process(&member.object) {
                     return PathOrigin::anchored(PathAnchor::Cwd);
                 }
                 (name, callee_root(&member.object))

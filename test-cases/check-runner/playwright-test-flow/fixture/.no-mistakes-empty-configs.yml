@@ -1,0 +1,7 @@
+tests:
+  playwright:
+    configs: []
+rules:
+  - rule: playwright-test-flow
+    scope: repository
+    include: ["unconfigured/**"]

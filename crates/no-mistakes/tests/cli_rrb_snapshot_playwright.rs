@@ -104,6 +104,11 @@ fn playwright_test_flow_json_matches_snapshot() {
                 "playwright-test-flow/fixture",
                 ".no-mistakes-projects.yml",
             ),
+            c(
+                "explicit_empty_configs",
+                "playwright-test-flow/fixture",
+                ".no-mistakes-empty-configs.yml",
+            ),
         ],
     );
 }

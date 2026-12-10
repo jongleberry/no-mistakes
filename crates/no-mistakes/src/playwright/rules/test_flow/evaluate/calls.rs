@@ -35,7 +35,7 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         let (args, awaited) = invocation;
         if awaited && user_action(&receiver, method) {
-            match trial_action(&receiver, args) {
+            match trial_action(&receiver, method, args) {
                 Some(false) => effects.acts = true,
                 Some(true) => {}
                 None => effects.uncertain_action = effects.uncertain_action.or(line),
@@ -128,12 +128,16 @@ pub(super) fn resolve_trial(
     }
 }
 
-fn trial_action(receiver: &Runtime<'_>, args: &[Runtime<'_>]) -> Option<bool> {
-    match (receiver, args.last()) {
-        (
-            Runtime::Page(_) | Runtime::Locator(_),
-            Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }),
-        ) => *trial,
+fn trial_action(receiver: &Runtime<'_>, method: &str, args: &[Runtime<'_>]) -> Option<bool> {
+    let options = match (receiver, method) {
+        (Runtime::Page(_), "dragAndDrop") => 2,
+        (Runtime::Locator(_), "dragTo") => 1,
+        (Runtime::Page(_), "check" | "click" | "dblclick" | "tap" | "uncheck") => 1,
+        (Runtime::Locator(_), "check" | "click" | "dblclick" | "tap" | "uncheck") => 0,
+        _ => return Some(false),
+    };
+    match args.get(options) {
+        Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }) => *trial,
         _ => Some(false),
     }
 }

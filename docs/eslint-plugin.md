@@ -206,8 +206,8 @@ imported page objects. See the [ESLint rule](eslint-rules/playwright-assert-afte
 ### `playwright-require-interaction`
 
 Opt-in. Requires a user action in direct callbacks that call `page.goto`.
-Literal tags on tests and enclosing suites can opt out, with `@smoke` as the
-default. Applicable setup hooks can also supply interactions. Use the
+Use `allowTags` to set the literal tags that opt out on tests or enclosing
+suites. The default is `["@smoke"]`. Applicable setup hooks can also supply interactions. Use the
 [Rust check](rules/playwright-test-flow.md) for shared fixtures and imported
 page objects. See the [ESLint rule](eslint-rules/playwright-require-interaction.md).
 

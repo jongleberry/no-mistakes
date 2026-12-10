@@ -180,3 +180,4 @@ fn mixed_check_and_symbols_keep_explicit_ignored_targets_in_the_one_parse_scope(
 }
 
 include!("symbols/playwright.rs");
+include!("symbols/playwright_flow.rs");

@@ -60,3 +60,27 @@ test("a known action clears the need to resolve other trial options", async ({ p
   await page.getByRole("button").click({ trial: isDryRun() });
   await page.getByRole("button").click();
 });
+
+test("counts a file upload with a spread-built payload", async ({ page }) => {
+  const csvPayload = {
+    name: "orders.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("id\n12"),
+  };
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.locator("input[type=file]").setInputFiles({ ...csvPayload });
+});
+
+test("counts a page click with an explicit selector and options", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.click("button", { trial: false });
+});
+
+test("counts a drag with its target preceding the options", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("listitem").dragTo(page.getByRole("list"), { trial: false });
+  await page.dragAndDrop("#order", "#destination", { trial: false });
+});

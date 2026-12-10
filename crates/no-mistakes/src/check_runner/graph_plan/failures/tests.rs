@@ -75,6 +75,37 @@ fn prepared_failure_keeps_non_test_directory_error_location() {
 }
 
 #[test]
+fn prepared_failure_records_failed_application_files_as_analysis_gaps() {
+    let (root, config, visible, failure) = fixture_failure();
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    initialize(&session, &config);
+    record_prepared(
+        &root,
+        &session,
+        &config,
+        &visible.paths_for(&root),
+        &failure,
+    )
+    .unwrap();
+    let gaps = session.check_file_analysis_gaps();
+    for file in ["broken/graph.ts", "broken/page.tsx"] {
+        assert!(
+            gaps.iter().any(|(consumer, gap)| {
+                consumer == "forbidden-dependencies" && gap.ends_with(file)
+            }),
+            "{file}: {gaps:?}"
+        );
+    }
+    assert!(
+        !gaps
+            .iter()
+            .any(|(_, gap)| gap.starts_with(root.join("good"))),
+        "{gaps:?}"
+    );
+}
+
+#[test]
 fn failure_attribution_preserves_invalid_rule_demand_and_filter_errors() {
     let (root, config, visible, failure) = fixture_failure();
     for invalid_filter in [false, true] {

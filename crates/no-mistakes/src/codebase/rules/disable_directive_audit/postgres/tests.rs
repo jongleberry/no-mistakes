@@ -123,8 +123,9 @@ fn unparsed_file_does_not_emit_unused_disable_directive() {
         ..Default::default()
     };
     facts.ts.insert(path, Arc::new(unparsed));
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     let findings = prepared
-        .findings_with_postgres(&config, &files, &sources, &facts, &[], &[])
+        .findings_with_postgres(&config, &files, &sources, &facts, &[], &session)
         .unwrap();
     assert!(findings.is_empty(), "{findings:?}");
 }
@@ -145,8 +146,12 @@ fn incomplete_rule_file_pairs_do_not_emit_unused_disable_directives() {
     let prepared = PreparedDisableDirectives::prepare(&root, &config, &files, &sources).unwrap();
     let facts = CheckFactMap::default();
     let run = |failures: &[CheckFailure]| {
+        let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+        for failure in failures {
+            session.record_check_failure(failure.clone());
+        }
         prepared
-            .findings_with_postgres(&config, &files, &sources, &facts, &[], failures)
+            .findings_with_postgres(&config, &files, &sources, &facts, &[], &session)
             .unwrap()
     };
     let rule = "react-no-nested-buttons-and-links";
@@ -155,14 +160,30 @@ fn incomplete_rule_file_pairs_do_not_emit_unused_disable_directives() {
     assert_eq!(baseline[0].rule, "unused-disable-directive");
 
     let mut file_failure = CheckFailure::new(rule, "could not parse the file");
-    file_failure.file = Some(path);
+    file_failure.file = Some(path.clone());
     assert!(run(&[file_failure]).is_empty());
     assert!(run(&[CheckFailure::new(rule, "missing catalog")]).is_empty());
+
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    session.record_check_file_analysis_gap(rule, &path);
+    assert!(prepared
+        .findings_with_postgres(&config, &files, &sources, &facts, &[], &session)
+        .unwrap()
+        .is_empty());
 
     let mut config_failure = CheckFailure::new(rule, "testDir could not be prepared");
     config_failure.file = Some(root.join("playwright.config.ts"));
     config_failure.property = Some("testDir".into());
-    assert!(run(&[config_failure]).is_empty());
+    assert!(run(&[config_failure.clone()]).is_empty());
+    for (gap, expected) in [(root.join("broken/graph.ts"), 1), (path.clone(), 0)] {
+        let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+        session.record_check_failure_analysis_gaps(&config_failure, [gap]);
+        session.record_check_failure(config_failure.clone());
+        let findings = prepared
+            .findings_with_postgres(&config, &files, &sources, &facts, &[], &session)
+            .unwrap();
+        assert_eq!(findings.len(), expected, "{findings:?}");
+    }
 
     let mut unrelated = CheckFailure::new("postgres-no-offset", "could not parse the file");
     unrelated.file = Some(root.join("a-disabled.tsx"));

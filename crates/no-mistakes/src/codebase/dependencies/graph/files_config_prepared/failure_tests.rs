@@ -10,13 +10,17 @@ fn graph_failure_preserves_unrelated_project_and_app_consumers() {
         "../../../../../../../fixtures/playwright/partial-config-failure/graph-scopes.yml"
     ))
     .unwrap();
-    let files = [root.join("good/page.tsx"), root.join("broken/page.tsx")];
+    let files = [
+        root.join("good/page.tsx"),
+        root.join("broken/src/page.tsx"),
+        root.join("broken/helper.ts"),
+    ];
     let failure = PlaywrightPreparationFailure {
         file: Some(root.join("playwright.projects.config.ts")),
         project: Some("broken".into()),
         config_name: None,
         message: "expected string literal for testDir".into(),
-        roots: vec![root.join("broken")],
+        roots: vec![root.join("broken/src")],
     };
     assert!(!failure
         .affects_rule(&root, &config, &config.rules[0], &files)
@@ -24,6 +28,16 @@ fn graph_failure_preserves_unrelated_project_and_app_consumers() {
     assert!(failure
         .affects_rule(&root, &config, &config.rules[1], &files)
         .unwrap());
+    assert_eq!(
+        failure
+            .analysis_files(&root, &config, &config.rules[1], &files)
+            .unwrap(),
+        vec![root.join("broken/src/page.tsx"), root.join("broken/helper.ts")]
+    );
+    assert!(failure
+        .analysis_files(&root, &config, &config.rules[0], &files)
+        .unwrap()
+        .is_empty());
     let mut app_only = config.rules[0].clone();
     app_only.tests.playwright.clear();
     assert!(!failure

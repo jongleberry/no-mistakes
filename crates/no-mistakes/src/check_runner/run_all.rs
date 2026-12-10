@@ -170,7 +170,6 @@ fn run(
     })?;
     check_timeout()?;
     let completed = results::retain_domain_checks(&session, domain_checks);
-    let check_failures = session.check_failures();
     let mut results = results::finalize_domain_checks(results::FinalizeInput {
         root: &root,
         facts: &facts,
@@ -190,7 +189,7 @@ fn run(
         unproven_member_query_sql: facts.unproven_member_query_sql(),
         sql_verdicts: facts.sql_verdicts(),
         include_sql_verdicts: options.include_sql_verdicts,
-        check_failures: &check_failures,
+        session: session.as_ref(),
     })?;
     results.incomplete.extend(session.check_failures());
     coverage.set_runner_directory_covered(session.runner_bare_required_covered());

@@ -25,7 +25,7 @@ impl PreparedDisableDirectives {
         sources: &SourceStore,
         facts: &CheckFactMap,
         consumed: &[ConsumedDisableDirective],
-        check_failures: &[crate::codebase::check_outcome::CheckFailure],
+        session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Result<Vec<RuleFinding>> {
         let unparsed_files: BTreeSet<String> = facts
             .ts
@@ -33,7 +33,7 @@ impl PreparedDisableDirectives {
             .filter(|(_, file_facts)| file_facts.parse_error.is_some())
             .map(|(path, _)| relative_slash_path(&self.root, path))
             .collect();
-        let gaps = AnalysisGaps::new(&self.root, check_failures, unparsed_files);
+        let gaps = AnalysisGaps::new(&self.root, session, unparsed_files);
         let mut consumed = std::borrow::Cow::Borrowed(consumed);
         if let Some(sink) = &facts.baseline_sql_gaps {
             let exemptions = sink.consumed.lock().unwrap();

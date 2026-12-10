@@ -36,7 +36,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         unproven_member_query_sql,
         sql_verdicts,
         include_sql_verdicts,
-        check_failures,
+        session,
     } = input;
     let pre_suppressed = suppression::take_pre_suppressed(&mut completed);
     let warnings::CollectedWarnings {
@@ -104,7 +104,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         sources,
         facts,
         &accounting.consumed,
-        check_failures,
+        session,
     )?;
 
     if config.report_unused_disable_directives == DisableDirectivePolicy::Report {

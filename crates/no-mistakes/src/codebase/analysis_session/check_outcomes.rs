@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod analysis_gaps;
 mod vitest_project_policy;
 
 #[derive(Default)]
@@ -17,6 +18,8 @@ pub(super) struct CheckOutcomes {
     >,
     demands: DashMap<String, BTreeSet<PathBuf>>,
     failures: DashMap<CheckFailure, ()>,
+    failures_with_file_analysis_gaps: DashMap<CheckFailure, ()>,
+    file_analysis_gaps: DashMap<(String, PathBuf), ()>,
     source_failures: DashMap<PathBuf, String>,
     prerequisites: DashMap<String, crate::codebase::check_outcome::Prerequisite<()>>,
     runner_bare_required_covered: AtomicBool,

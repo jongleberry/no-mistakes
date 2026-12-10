@@ -43,21 +43,21 @@ pub(crate) fn record_prepared(
         let mut selected = config.clone();
         selected.rules = vec![rule.clone()];
         let demand = no_mistakes::codebase::rules::try_canonical_graph_plan(&selected)?;
-        if demand.is_some_and(|plan| plan.playwright_routes || plan.playwright_selectors)
-            && error.affects_rule(root, config, rule, files)?
-        {
-            mark(
-                session,
-                rule,
-                ordinal,
-                CheckFailure {
-                    consumer: rule.rule.clone(),
-                    file: error.file.clone(),
-                    property: error.message.contains("testDir").then(|| "testDir".into()),
-                    message: error.message.clone(),
-                },
-            );
+        if !demand.is_some_and(|plan| plan.playwright_routes || plan.playwright_selectors) {
+            continue;
         }
+        let analysis_files = error.analysis_files(root, config, rule, files)?;
+        if analysis_files.is_empty() {
+            continue;
+        }
+        let failure = CheckFailure {
+            consumer: rule.rule.clone(),
+            file: error.file.clone(),
+            property: error.message.contains("testDir").then(|| "testDir".into()),
+            message: error.message.clone(),
+        };
+        session.record_check_failure_analysis_gaps(&failure, analysis_files);
+        mark(session, rule, ordinal, failure);
     }
     Ok(())
 }

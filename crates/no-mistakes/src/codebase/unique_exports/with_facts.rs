@@ -97,6 +97,9 @@ fn analyze_project_roots_with_facts(
             }
         }
         if failed {
+            for file in &analysis_files {
+                session.record_check_file_analysis_gap(super::RULE_ID, file);
+            }
             return Ok(Vec::new());
         }
     }

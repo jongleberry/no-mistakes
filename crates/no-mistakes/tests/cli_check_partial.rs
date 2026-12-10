@@ -138,6 +138,19 @@ fn disabled_parse_failure_does_not_discard_independent_unique_export_application
             .any(|finding| { finding["exportName"] == "duplicate" }),
         "{report}"
     );
+    assert!(
+        !report["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|finding| {
+                finding["rule"] == "unused-disable-directive"
+                    && finding["file"]
+                        .as_str()
+                        .is_some_and(|file| file.ends_with("bad/valid.ts"))
+            }),
+        "{report}"
+    );
 }
 
 #[test]

@@ -178,7 +178,7 @@ impl SharedCheckContext {
             unproven_member_query_sql: facts.unproven_member_query_sql(),
             sql_verdicts: facts.sql_verdicts(),
             include_sql_verdicts,
-            check_failures: &check_failures,
+            session: session.as_ref(),
         })?;
         results.incomplete.extend(check_failures);
         results.incomplete.sort();

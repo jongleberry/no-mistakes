@@ -1,11 +1,11 @@
-use crate::codebase::check_outcome::CheckFailure;
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::relative_slash_path;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-/// Rule/file pairs whose findings are incomplete in this invocation. A failure
-/// without a file, or one naming a configuration property, means the rule's
-/// incomplete input cannot be narrowed to the file in the diagnostic.
+/// Rule/file pairs whose findings are incomplete in this invocation. Unless a
+/// producer records exact file gaps, a failure without a file or one naming a
+/// configuration property cannot be narrowed to the file in the diagnostic.
 #[derive(Default)]
 pub(super) struct AnalysisGaps {
     files: BTreeSet<String>,
@@ -16,14 +16,17 @@ pub(super) struct AnalysisGaps {
 impl AnalysisGaps {
     pub(super) fn new(
         root: &Path,
-        failures: &[CheckFailure],
+        session: &AnalysisSession,
         unparsed_files: BTreeSet<String>,
     ) -> Self {
         let mut gaps = Self {
             files: unparsed_files,
             ..Default::default()
         };
-        for failure in failures {
+        for failure in session.check_failures() {
+            if session.check_failure_has_analysis_gaps(&failure) {
+                continue;
+            }
             if failure.property.is_none() {
                 if let Some(file) = &failure.file {
                     gaps.rule_files
@@ -34,6 +37,12 @@ impl AnalysisGaps {
                 }
             }
             gaps.rules.insert(failure.consumer.clone());
+        }
+        for (rule, file) in session.check_file_analysis_gaps() {
+            gaps.rule_files
+                .entry(rule)
+                .or_default()
+                .insert(relative_slash_path(root, &file));
         }
         gaps
     }

@@ -21,8 +21,9 @@ reportUnusedDisableDirectives: advise
 comment hid nothing. The audit does not call a directive stale for a file the
 rule did not fully analyze in the same invocation; inspect the `incomplete`
 entry, repair that input, and rerun before removing the exception. When the
-failure cannot be attributed to one file, the incomplete rule invocation keeps
-its unused directives out of the audit. `invalid-disable-directive` separately
+failure cannot be attributed to the files the rule would have analyzed, the
+incomplete rule invocation keeps its unused directives out of the audit.
+`invalid-disable-directive` separately
 identifies an unknown rule name, a known rule that is disabled, or an
 ineffective comment placement. Use the canonical rule ID,
 which is the configured `rule` value. The structured finding's `target` contains

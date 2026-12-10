@@ -24,7 +24,7 @@ pub struct FinalizeInput<'a> {
     pub unproven_member_query_sql: u32,
     pub sql_verdicts: Vec<no_mistakes::codebase::postgres::SqlObligationVerdict>,
     pub include_sql_verdicts: bool,
-    pub check_failures: &'a [no_mistakes::codebase::check_outcome::CheckFailure],
+    pub session: &'a no_mistakes::codebase::analysis_session::AnalysisSession,
 }
 
 pub struct CheckResults {

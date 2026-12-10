@@ -124,3 +124,6 @@ pub fn fact_plan_for_consumers(
     plan.set_test_files_by_project(test_files_by_project.into_iter().collect());
     Ok(Some(plan))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

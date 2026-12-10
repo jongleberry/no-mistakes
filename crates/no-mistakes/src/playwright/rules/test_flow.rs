@@ -14,6 +14,9 @@ use std::path::Path;
 mod evaluate;
 mod module;
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;
+
 pub const RULE_ID: &str = "playwright-test-flow";
 
 fn check(

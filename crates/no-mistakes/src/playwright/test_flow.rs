@@ -22,6 +22,12 @@ pub(crate) struct Test {
     pub body: Vec<Statement>,
 }
 
+impl FileFacts {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.tests.is_empty() && self.classes.is_empty()
+    }
+}
+
 pub(crate) struct Class {
     pub constructor_properties: FxHashMap<String, usize>,
     pub params: FxHashMap<SymbolId, usize>,

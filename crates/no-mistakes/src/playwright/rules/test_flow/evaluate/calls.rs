@@ -22,19 +22,13 @@ impl<'a> Frame<'a> {
         };
         let receiver = self.value(owner, line, modules, effects)?;
         let method = method.as_str();
+        if awaited && user_action(&receiver, method) {
+            effects.acts |= !args.iter().any(|arg| matches!(arg, Runtime::Trial));
+            return Some(Runtime::Other);
+        }
         match receiver {
             Runtime::Expect if method == "soft" => {
                 return Some(Runtime::Assertion(args.first().and_then(assertion_subject)));
-            }
-            Runtime::Keyboard(_)
-                if awaited && matches!(method, "down" | "up" | "press" | "type" | "insertText") =>
-            {
-                effects.acts = true;
-            }
-            Runtime::Mouse(_)
-                if awaited && matches!(method, "down" | "up" | "click" | "dblclick" | "wheel") =>
-            {
-                effects.acts = true;
             }
             Runtime::Page(page) if method == "goto" && awaited => {
                 effects.navigates = true;
@@ -44,9 +38,6 @@ impl<'a> Frame<'a> {
             }
             Runtime::Page(page) | Runtime::Locator(page) if LOCATORS.contains(&method) => {
                 return Some(Runtime::Locator(page));
-            }
-            Runtime::Page(_) | Runtime::Locator(_) if ACTIONS.contains(&method) && awaited => {
-                effects.acts |= !args.iter().any(|arg| matches!(arg, Runtime::Trial));
             }
             Runtime::Context if method == "newPage" && awaited => {
                 let id = effects.next_page;
@@ -66,6 +57,15 @@ impl<'a> Frame<'a> {
             _ => return unknown(&args),
         }
         Some(Runtime::Other)
+    }
+}
+
+fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
+    match receiver {
+        Runtime::Page(_) | Runtime::Locator(_) => ACTIONS.contains(&method),
+        Runtime::Keyboard(_) => matches!(method, "down" | "up" | "press" | "type" | "insertText"),
+        Runtime::Mouse(_) => matches!(method, "down" | "up" | "click" | "dblclick" | "wheel"),
+        _ => false,
     }
 }
 

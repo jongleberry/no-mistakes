@@ -138,7 +138,8 @@ pub(crate) fn collect_with_postgres(
                     .playwright
                     .is_some_and(|plan| plan.file(path).is_some()),
             )
-        });
+        })
+        .filter(|facts| !facts.is_empty());
     let postgres_file = finish_sql(&ts);
     let symbols = ts.symbols.clone();
     CheckFileFacts {

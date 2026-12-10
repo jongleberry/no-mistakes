@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import AssignedOrders, { InheritedOrders } from "../support/assigned";
+import AssignedOrders, { ComputedFieldOrders, ConfiguredOrders, InheritedOrders } from "../support/assigned";
 import { expect as fixtureExpect, test } from "../support/index";
 import { test as ambiguous } from "../support/ambiguous";
 import { test as unrelated } from "../support/other-runner";
@@ -78,4 +78,14 @@ test("keeps checking after a soft assertion from a fixture re-export @smoke", as
 
 ambiguous("does not guess which fixture registrar wins", async ({ page }) => {
   await page.goto("/orders");
+});
+
+test("skips a constructor with runtime setup", async ({ page }) => {
+  const orders = new ConfiguredOrders(page);
+  await orders.open();
+});
+
+test("skips a constructor with a computed field assignment", async ({ page }) => {
+  const orders = new ComputedFieldOrders(page);
+  await orders.open();
 });

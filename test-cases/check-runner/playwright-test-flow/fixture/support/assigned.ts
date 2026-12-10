@@ -30,3 +30,25 @@ export default class AssignedOrders {
 }
 
 export class InheritedOrders extends AssignedOrders {}
+
+export class ConfiguredOrders {
+  constructor(readonly page: Page) {
+    page.setDefaultTimeout(30_000);
+  }
+
+  async open() {
+    await this.page.goto("/orders");
+  }
+}
+
+export class ComputedFieldOrders {
+  readonly page: Page;
+
+  constructor(page: Page) {
+    this["page"] = page;
+  }
+
+  async open() {
+    await this.page.goto("/orders");
+  }
+}

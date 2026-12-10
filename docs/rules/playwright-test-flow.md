@@ -1,9 +1,13 @@
-# playwright-test-flow
+# `playwright-test-flow`
+
+## Why and when
 
 Check cross-file Playwright test flows. A navigation needs an awaited web-first
 assertion on the same page before the next navigation on that page or the end
 of the test. A test that navigates also needs a user action, such as a click or
 fill. Mark deliberate navigation-only tests with the `@smoke` tag.
+
+## Configuration
 
 Enable the rule for a [configured Playwright project](../configuration/tests.md#playwright):
 
@@ -14,6 +18,8 @@ rules:
       playwright: [browser]
 ```
 
+## What it requires
+
 The check follows named imports and re-exports of a shared registrar derived
 from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
 For imported page-object classes, it follows pages passed to the constructor,
@@ -21,6 +27,8 @@ statically initialized locator fields, and awaited zero-argument methods whose
 bodies use or return those fields. The check follows returned navigation
 promises and locators. Assertions on another page and generic boolean
 assertions leave the navigation unchecked.
+
+## Counterexample
 
 ```ts
 // fixtures.ts
@@ -37,7 +45,9 @@ test("opens orders", async ({ page }) => {
 });
 ```
 
-Add a locator assertion and perform a user action in the callback:
+## Valid example
+
+The callback asserts on the destination and performs a user action.
 
 ```ts
 import { expect } from "@playwright/test";
@@ -50,9 +60,18 @@ test("filters orders", async ({ page }) => {
 });
 ```
 
-Use direct, ordered statements with static property names and stable bindings.
-When a callback or helper depends on dynamic control flow, rewrite it into a
-static form for analysis. Use the
+## Fix
+
+Add the missing web-first assertion or user action. Use direct, ordered
+statements with static property names and stable bindings.
+
+## Options
+
+The rule is disabled by default and has no rule-local options.
+
+## Related rules
+
+Use the
 [navigation assertion lint](../eslint-rules/playwright-assert-after-navigation.md)
 and [interaction lint](../eslint-rules/playwright-require-interaction.md) for
 plain tests with direct imports from `@playwright/test`.

@@ -49,7 +49,7 @@ impl PreparedPlaywrightRules {
             let Prerequisite::Ready(settings) = &selection.settings else {
                 return None;
             };
-            (selection.selection.selects_existing_rules()
+            ((!selection.selection.test_flow || selection.selection.selects_existing_rules())
                 && settings.project.as_deref() == project
                 && app.is_none_or(|app| selection.selection.app.as_deref() == Some(app)))
             .then(|| settings.clone())

@@ -72,6 +72,16 @@ fn report_view_requires_an_exact_match_when_the_caller_names_an_app() {
 }
 
 #[test]
+fn flow_only_settings_do_not_override_a_frontend_report() {
+    let mut prepared = prepared(Some("main"), None);
+    prepared.selections[0].selection.test_flow = true;
+    assert!(prepared.report_view(Some("main"), None, false).is_none());
+
+    prepared.selections[0].selection.coverage = true;
+    assert!(prepared.report_view(Some("main"), None, false).is_some());
+}
+
+#[test]
 fn partial_preparation_retains_valid_config_and_failure_location() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/playwright/partial-config-failure");

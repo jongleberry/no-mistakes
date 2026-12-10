@@ -4,7 +4,7 @@ use super::*;
 mod worklist;
 #[path = "forwarded_callbacks.rs"]
 mod forwarded;
-pub(in super::super) use forwarded::project_forwarded_callbacks;
+use forwarded::project_forwarded_callbacks;
 
 pub(in super::super) fn project_builtin_callbacks(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -28,7 +28,10 @@ pub(in super::super) fn project_builtin_callbacks(
         (!owner.values.builtin_callbacks.is_empty() || !owner.values.native_callbacks.is_empty())
             .then(|| (path.clone(), std::sync::Arc::new(owner)))
     }).collect();
-    if prepared.is_empty() { return; }
+    if prepared.is_empty() {
+        project_forwarded_callbacks(inputs, facts, resolver, indexes, pass);
+        return;
+    }
     let owner_indexes = CallableResolutionIndexes {
         files: std::sync::Arc::new(dashmap::DashMap::default()),
         namespace_roots: indexes.namespace_roots.clone(),
@@ -75,7 +78,10 @@ pub(in super::super) fn project_builtin_callbacks(
                 .entry(offset).or_default().extend(members);
         }
     }
-    if sites.is_empty() { return; }
+    if sites.is_empty() {
+        project_forwarded_callbacks(inputs, facts, resolver, indexes, pass);
+        return;
+    }
     let forwarded = prepared.iter().any(|(_, owner)| !owner.values.forwarded_callbacks.is_empty());
     if forwarded {
         sites = worklist::refine_callbacks(inputs, facts, resolver, &owner_indexes, pass, sites);
@@ -113,4 +119,5 @@ pub(in super::super) fn project_builtin_callbacks(
         }
     }
     pass.assertion_sites.sites = sites;
+    project_forwarded_callbacks(inputs, facts, resolver, &owner_indexes, pass);
 }

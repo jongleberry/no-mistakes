@@ -105,8 +105,8 @@ fn visit_node<'a>(
         .copied()
         .filter(|site| eligible(site, cx.facts))
     {
-        let scope = (node, node_sites);
-        if let Some(projected) = forwarded::at_entry(entry, site) {
+        let scope = (node, node_sites, &entry);
+        if let Some(projected) = entry.projection(cx.graph, site) {
             if projected.require_all_targets {
                 targets.require(cx, &projected.site, out);
                 continue;
@@ -134,7 +134,7 @@ fn visit_node<'a>(
 
 fn visit_site<'a>(
     cx: &Context<'a, '_>,
-    (node, node_sites): (&NodeId, &[&'a ResolvedCallSite]),
+    (node, node_sites, entry): (&NodeId, &[&'a ResolvedCallSite], &Entry<'a>),
     site: &'a ResolvedCallSite,
     (targets, live_fs): (&mut Targets<'a>, &mut Vec<&'a ResolvedCallSite>),
     out: &mut Outcome,
@@ -162,18 +162,23 @@ fn visit_site<'a>(
     }
     let modeled = forwarded::model_contracts(cx, node, site, out);
     for contract in &modeled {
-        targets.add(&contract.to, None);
+        targets.add(&contract.to, Entry::default());
     }
     for target in site.target_nodes() {
-        let entry = cx.graph.forwarded_assertion_sites(site);
-        targets.add(target, (!entry.is_empty()).then_some((site, entry)));
+        targets.add(target, entry.for_call(cx.graph, site));
     }
     // External calls are opaque boundaries unless explicitly modeled. Node `fs`
     // is modeled I/O; known globals remain syntactically classified, while
     // dynamic targets abstain.
     if let Some(callbacks) = builtins::classify(site, node_sites, cx.calls, cx.facts) {
         for callback in callbacks.executed {
-            visit_site(cx, (node, node_sites), callback, (targets, live_fs), out);
+            visit_site(
+                cx,
+                (node, node_sites, entry),
+                callback,
+                (targets, live_fs),
+                out,
+            );
         }
         for callback in callbacks.unresolved {
             out.dispatch(

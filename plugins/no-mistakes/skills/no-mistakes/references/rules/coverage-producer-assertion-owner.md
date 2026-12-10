@@ -327,7 +327,9 @@ When a repository helper invokes a callback parameter directly, the rule
 resolves that parameter from the argument at the incoming call. A call that
 passes an unknown callback follows `unanalyzable`. Other calls to the same
 helper can still prove their own assertion owners. When a helper forwards its
-own parameter, the rule also accepts an existing proof through that call chain.
+own parameter, the rule can reuse an existing proof through the chain if the
+producer's call supplies the same callback. A configured producer starts with
+its callback parameters unknown until a call supplies a target.
 
 A module-private `as const` object can map keys to literal arrays of
 statically resolved functions. It can also reference module-private `as const`

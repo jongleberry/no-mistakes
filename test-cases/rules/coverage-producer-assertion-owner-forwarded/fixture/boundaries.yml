@@ -12,9 +12,13 @@ rules:
         - { file: boundaries.mts, symbol: opaqueMember }
         - { file: boundaries.mts, symbol: twoCalls }
         - { file: review.mts, symbol: chained }
+        - { file: review.mts, symbol: wrapper }
+        - { file: review.mts, symbol: leaf }
         - { file: review.mts, symbol: boundUnused }
         - { file: review.mts, symbol: boundShifted }
         - { file: review.mts, symbol: directAssertion }
+        - { file: review.mts, symbol: chainedAssertion }
+        - { file: review.mts, symbol: recursiveEntry }
       assertions: [{ module: "node:assert/strict", export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository

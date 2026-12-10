@@ -1,5 +1,7 @@
 use super::*;
 use std::path::PathBuf;
+#[path = "forwarded_input_tracking.rs"]
+mod tracking;
 
 type ParameterCalls<'a> = FxHashMap<(PathBuf, CallableId), Vec<(&'a ResolvedCallSite, usize)>>;
 
@@ -14,6 +16,18 @@ pub(in super::super::super) fn project_forwarded_callbacks(
     for site in &pass.sites {
         if let Some(index) = invoked_parameter(site, facts, indexes) {
             if let Some(owner) = site.caller_id {
+                pass.assertion_sites
+                    .parameter_invocations
+                    .entry(site.file.clone())
+                    .or_default()
+                    .insert(
+                        site.offset,
+                        ForwardedAssertionSite {
+                            site: unknown_projection(site),
+                            require_all_targets: false,
+                            canonical_parameter: None,
+                        },
+                    );
                 parameter_calls
                     .entry((site.file.clone(), owner))
                     .or_default()
@@ -24,19 +38,6 @@ pub(in super::super::super) fn project_forwarded_callbacks(
     if parameter_calls.is_empty() {
         return;
     }
-    let builtin_projections: FxHashSet<_> = pass
-        .assertion_sites
-        .sites
-        .iter()
-        .filter(|site| site.invocation == InvocationKind::Call && !site.has_unknown_target())
-        .map(|site| {
-            (
-                site.file.as_path(),
-                site.offset,
-                site.source_callee.as_str(),
-            )
-        })
-        .collect();
     let cache = ParameterCache::for_callback_ownership();
     let phases = execution_phases::ModuleWriterPhases::default();
     let incoming = ParameterInputs::default();
@@ -55,6 +56,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         false,
     );
 
+    let mut demands = Vec::new();
     for outer in pass
         .sites
         .iter()
@@ -82,7 +84,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             .and_then(|file| file.value_flow.for_of.runner_dispatches.get(&outer.offset));
         for (inner, argument) in calls {
             let mut require_all_targets = false;
-            let mut forwarded_parameter = false;
+            let mut canonical_parameter = None;
             let value = flow
                 .invocation_argument_with(
                     &outer.file,
@@ -100,32 +102,17 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                                     .collect(),
                             );
                         }
-                        forwarded_parameter =
-                            invocation_argument::direct_parameter(&index, expression).is_some();
+                        canonical_parameter =
+                            invocation_argument::direct_parameter(&index, expression)
+                                .map(|parameter| parameter.index);
                         flow.value(&outer.file, expression)
                     },
                 )
                 .unwrap_or(FlowValue::Unknown);
-            // Defer forwarded parameters to a known canonical proof through the
-            // caller, including the native-callback worklist when it refines the site.
-            if forwarded_parameter
-                && matches!(value, FlowValue::Unknown)
-                && (!inner.has_unknown_target()
-                    || builtin_projections.contains(&(
-                        inner.file.as_path(),
-                        inner.offset,
-                        inner.source_callee.as_str(),
-                    )))
-            {
-                continue;
+            if let (Some(caller), Some(parameter)) = (outer.caller_id, canonical_parameter) {
+                demands.push((outer.file.clone(), caller, parameter));
             }
-            let mut site = (*inner).clone();
-            site.target = ResolvedCallTarget::Unknown;
-            site.target_node = None;
-            site.alternatives.clear();
-            site.returned_from.clear();
-            site.typed_from.clear();
-            site.returned_member_from.clear();
+            let mut site = unknown_projection(inner);
             apply_value::apply_value(inputs, facts, indexes, &mut site, value, false);
             pass.assertion_edges
                 .extend(site.target_nodes().map(|target| {
@@ -144,9 +131,22 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 .push(ForwardedAssertionSite {
                     site,
                     require_all_targets,
+                    canonical_parameter,
                 });
         }
     }
+    tracking::track_inputs(&mut flow, &mut pass.assertion_sites, &pass.sites, demands);
+}
+
+fn unknown_projection(site: &ResolvedCallSite) -> ResolvedCallSite {
+    let mut site = site.clone();
+    site.target = ResolvedCallTarget::Unknown;
+    site.target_node = None;
+    site.alternatives.clear();
+    site.returned_from.clear();
+    site.typed_from.clear();
+    site.returned_member_from.clear();
+    site
 }
 
 fn invoked_parameter(

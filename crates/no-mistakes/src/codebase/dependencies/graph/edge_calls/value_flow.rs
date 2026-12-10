@@ -196,4 +196,4 @@ pub(super) mod opaque_entry_mode;
 mod builtin_callback_projection;
 #[path = "value_flow/builtin_callbacks.rs"]
 mod builtin_callbacks;
-pub(super) use builtin_callback_projection::{project_builtin_callbacks, project_forwarded_callbacks};
+pub(super) use builtin_callback_projection::project_builtin_callbacks;

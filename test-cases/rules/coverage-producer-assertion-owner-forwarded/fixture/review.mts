@@ -3,8 +3,8 @@ import { equal } from 'node:assert/strict'
 function verify() { equal(1, 1) }
 function noop() {}
 
-function leaf(callback: () => void) { callback() }
-function wrapper(callback: () => void) { leaf(callback) }
+export function leaf(callback: () => void) { callback() }
+export function wrapper(callback: () => void) { leaf(callback) }
 
 export function chained() { wrapper(verify) }
 
@@ -28,3 +28,13 @@ const assertions = { ordinary: [equal], scenario: [verify] } as const
 export function directAssertion(key: keyof typeof assertions) {
   for (const runner of assertions[key]) invokeAssertion(runner)
 }
+
+function assertLeaf(callback: typeof equal) { callback(1, 1) }
+function assertThroughChain(callback: typeof equal) { assertLeaf(callback) }
+export function chainedAssertion() { assertThroughChain(equal) }
+
+function recursive(callback: () => void, count: number) {
+  if (count > 0) recursive(callback, count - 1)
+  else callback()
+}
+export function recursiveEntry() { recursive(verify, 1) }

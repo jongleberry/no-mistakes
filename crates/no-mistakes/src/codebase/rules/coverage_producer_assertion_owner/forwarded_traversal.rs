@@ -1,19 +1,7 @@
 use super::*;
-use crate::codebase::dependencies::graph::ForwardedAssertionSite;
-
-pub(super) type Entry<'a> = Option<(&'a ResolvedCallSite, &'a [ForwardedAssertionSite])>;
-
-pub(super) fn at_entry<'a>(
-    entry: Entry<'a>,
-    site: &ResolvedCallSite,
-) -> Option<&'a ForwardedAssertionSite> {
-    entry?.1.iter().find(|projected| {
-        projected.site.file == site.file
-            && projected.site.caller_id == site.caller_id
-            && projected.site.offset == site.offset
-            && projected.site.source_callee == site.source_callee
-    })
-}
+#[path = "forwarded_entries.rs"]
+mod entries;
+pub(super) use entries::Entry;
 
 #[derive(Default)]
 pub(super) struct Targets<'a> {
@@ -62,7 +50,7 @@ pub(super) struct Visit<'a> {
     pub(super) entry: Entry<'a>,
 }
 
-type Seen<'a> = FxHashSet<(NodeId, Option<(&'a Path, u32)>)>;
+type Seen<'a> = FxHashSet<(NodeId, entries::EntryKey<'a>)>;
 
 pub(super) struct Frontier<'a> {
     seen: Seen<'a>,
@@ -72,11 +60,13 @@ pub(super) struct Frontier<'a> {
 impl<'a> Frontier<'a> {
     pub(super) fn new(node: NodeId, depth: usize) -> Self {
         Self {
-            seen: [(node.clone(), None)].into_iter().collect(),
+            seen: [(node.clone(), entries::EntryKey::default())]
+                .into_iter()
+                .collect(),
             queue: VecDeque::from([Visit {
                 node,
                 depth,
-                entry: None,
+                entry: Entry::root(depth == 0),
             }]),
         }
     }
@@ -109,10 +99,7 @@ impl<'a> Frontier<'a> {
                 }
             }
             for entry in ordinary.remove(target).into_iter().flatten() {
-                let key = (
-                    target.clone(),
-                    entry.map(|(site, _)| (site.file.as_path(), site.offset)),
-                );
+                let key = (target.clone(), entry.key());
                 if self.seen.contains(&key) {
                     continue;
                 }

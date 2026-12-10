@@ -135,32 +135,28 @@ fn comparison_evidence_matches_generated_enum_literal_casts() {
 
 #[test]
 fn uncatalogued_cascaded_view_stays_excluded_from_the_observed_fallback() {
-    let sql = "CREATE TABLE accounts (id bigint, legacy_id bigint);
-        CREATE VIEW legacy_ids AS SELECT a.legacy_id FROM accounts a JOIN accounts b ON b.id = a.id;
-        ALTER TABLE accounts DROP COLUMN legacy_id CASCADE;";
+    let sql = include_str!(
+        "../../../../../fixtures/postgres/schema-supplement/uncatalogued-cascaded-view.sql"
+    );
+    let snapshot = include_str!(
+        "../../../../../fixtures/postgres/schema-supplement/uncatalogued-cascaded-view.json"
+    );
     let facts = extract_migration_facts(sql);
     let state = SchemaState::from_named_files(&[("objects.sql", &facts)]);
     let result = supplement_from_value(
         &state,
         Some("public"),
-        serde_json::json!({
-            "formatVersion": 2,
-            "coverage": "complete",
-            "schema": "public",
-            "tables": {
-                "accounts": {
-                    "relationKind": "table",
-                    "columns": {
-                        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 }
-                    },
-                    "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
-                    "indexes": {}
-                }
-            },
-            "views": {}
-        }),
+        serde_json::from_str(snapshot).unwrap(),
     )
     .unwrap();
+    let skip = result.project(CatalogTreatment::Skip).unwrap();
+    assert!(skip.views().next().is_none());
+    assert!(skip.table("accounts").is_some());
+    assert!(result
+        .has_complete_skip_category(no_mistakes_postgres_sql::SchemaCoverageCategory::Columns));
+    assert!(!result.conflicts.iter().any(|conflict| {
+        conflict.object == "view:public.legacy_ids" && conflict.field == "presence"
+    }));
     let observed = result
         .project_observed()
         .expect("uncatalogued view should build a fallback")

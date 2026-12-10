@@ -23,7 +23,9 @@ pub(super) fn restore_view(
             .and_then(|input| input.database_conflicts.views.get(&key))
             .filter(|entry| entry.materialized == materialized);
         if let Some(observed) = observed {
-            views.insert(key, observed.clone());
+            let mut restored = observed.clone();
+            restored.comment.clone_from(&relation.comment);
+            views.insert(key, restored);
         } else {
             views.remove(&key);
         }

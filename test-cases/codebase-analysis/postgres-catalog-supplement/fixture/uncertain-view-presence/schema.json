@@ -21,7 +21,8 @@
     },
     "observed_summary": {
       "materialized": true,
-      "definition": "SELECT 1 AS id"
+      "definition": "SELECT 1 AS id",
+      "comment": "Stale catalog comment"
     }
   }
 }

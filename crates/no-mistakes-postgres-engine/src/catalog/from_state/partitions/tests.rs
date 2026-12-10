@@ -134,6 +134,10 @@ fn wrapper_cleanup_preserves_a_possible_local_replacement() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-dropped-foreign-partition.sql"
     )));
+    let view = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/dependent-replacement-view.sql"
+    )));
     let drop_local = extract_migration_facts(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres/schema-supplement/foreign-partition/drop-local-replacement.sql"
@@ -143,7 +147,8 @@ fn wrapper_cleanup_preserves_a_possible_local_replacement() {
             ("01.sql", &setup),
             ("02.sql", first),
             ("03.sql", &replace),
-            ("04.sql", last),
+            ("04.sql", &view),
+            ("05.sql", last),
         ];
         let replayed = SchemaState::from_named_files(&files);
         let parent = replayed.relation("public", "events").unwrap();
@@ -155,12 +160,85 @@ fn wrapper_cleanup_preserves_a_possible_local_replacement() {
             .dropped_tables
             .contains_key(&("public".into(), "events_archive".into())));
 
-        files.push(("05.sql", &drop_local));
+        let report = replayed
+            .relation("public", "archive_report")
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap();
+        assert!(!report.has_proven_definition());
+
+        files.push(("06.sql", &drop_local));
         let cleaned = SchemaState::from_named_files(&files);
         let parent = cleaned.relation("public", "events").unwrap();
         assert_eq!(
             PartitionFacts::from_state(&cleaned).default_only(parent),
             (Some(true), Some(true))
+        );
+    }
+}
+
+#[test]
+fn dropping_a_replacement_parent_releases_the_partition_name() {
+    let [setup, old, new] = wrapper_migrations();
+    let replace = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-dropped-foreign-partition.sql"
+    )));
+    let recreate = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-and-drop-parent.sql"
+    )));
+    let state = SchemaState::from_named_files(&[
+        ("01.sql", &setup),
+        ("02.sql", &old),
+        ("03.sql", &replace),
+        ("04.sql", &new),
+        ("05.sql", &recreate),
+    ]);
+    let archive = state.relation("public", "events_archive").unwrap();
+    assert_eq!(archive.partition_key.as_deref(), Some("RANGE(id)"));
+    assert_eq!(
+        PartitionFacts::from_state(&state).default_only(archive),
+        (Some(false), Some(false))
+    );
+}
+
+#[test]
+fn server_cascades_remove_only_replacements_bound_to_the_dropped_servers() {
+    let [setup, _, _] = wrapper_migrations();
+    let same = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-foreign-on-same-server.sql"
+    )));
+    let other = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-foreign-on-other-server.sql"
+    )));
+    let drop_other = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/drop-replacement-server.sql"
+    )));
+    let same_cascade = SchemaState::from_named_files(&[("01.sql", &setup), ("02.sql", &same)]);
+    let other_partial = SchemaState::from_named_files(&[("01.sql", &setup), ("02.sql", &other)]);
+    let other_cascade = SchemaState::from_named_files(&[
+        ("01.sql", &setup),
+        ("02.sql", &other),
+        ("03.sql", &drop_other),
+    ]);
+    for (state, expected) in [
+        (same_cascade, Some(true)),
+        (other_partial, None),
+        (other_cascade, Some(true)),
+    ] {
+        let parent = state.relation("public", "events").unwrap();
+        assert_eq!(
+            PartitionFacts::from_state(&state).default_only(parent),
+            (expected, expected)
+        );
+        assert_eq!(
+            state.relation("public", "events_archive").is_none(),
+            expected.is_some()
         );
     }
 }

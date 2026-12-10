@@ -145,9 +145,7 @@ pub(super) fn rename_relation(
     super::dependencies::invalidate_renamed_relation_expressions(state, old.clone(), provenance);
 
     for relation in state.relations.values_mut() {
-        if relation.possible_replacement_parents.remove(&old) {
-            relation.possible_replacement_parents.insert(new.clone());
-        }
+        relation.rename_replacement_parent(&old, &new);
         for parent in relation
             .partition_of
             .iter_mut()

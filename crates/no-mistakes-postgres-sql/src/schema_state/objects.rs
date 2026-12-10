@@ -1,3 +1,6 @@
+mod replacements;
+pub(crate) use replacements::PossibleTableReplacement;
+
 use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{
     RelationCoverage, SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind,
@@ -20,6 +23,10 @@ pub struct SchemaRelation {
     pub inherited_from: Vec<(String, String)>,
     #[serde(skip)]
     pub(crate) possibly_absent: bool,
+    #[serde(skip)]
+    pub(crate) possible_replacements: Vec<PossibleTableReplacement>,
+    #[serde(skip)]
+    pub(crate) replacement_only: bool,
     /// Parents of a possible same-name replacement after this relation's removal.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub possible_replacement_parents: BTreeSet<(String, String)>,

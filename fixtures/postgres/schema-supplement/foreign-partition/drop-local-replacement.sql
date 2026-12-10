@@ -1,1 +1,1 @@
-DROP TABLE IF EXISTS events_archive;
+DROP TABLE IF EXISTS events_archive CASCADE;

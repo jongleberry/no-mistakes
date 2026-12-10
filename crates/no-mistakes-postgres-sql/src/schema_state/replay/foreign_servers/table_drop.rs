@@ -1,5 +1,9 @@
 use super::super::{apply_table, auxiliary, resolve, SchemaProvenance, SchemaState};
-use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaRelationKind, SqlQualifiedName};
+use crate::schema_state::{
+    ForeignServerUncertainty, SchemaCoverageCategory as Cat, SchemaRelation, SchemaRelationKind,
+    SqlQualifiedName,
+};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(in crate::schema_state::replay) fn mark_possible_table_drop(
     state: &mut SchemaState,
@@ -47,16 +51,22 @@ pub(super) fn drop_server_tables(
     let replacements: Vec<_> = tables
         .iter()
         .filter_map(|key| {
-            let parents = &state.relations[key].possible_replacement_parents;
-            (!parents.is_empty()).then(|| (key.clone(), parents.clone()))
+            let candidates = &mut state
+                .relations
+                .get_mut(key)
+                .expect("drop target")
+                .possible_replacements;
+            (!candidates.is_empty()).then(|| (key.clone(), std::mem::take(candidates)))
         })
         .collect();
-    apply_table::drop_resolved_keys(state, tables, true, provenance);
-    for (key, mut parents) in replacements {
-        parents.retain(|parent| state.relations.contains_key(parent));
+    let replacement_keys = replacements.iter().map(|(key, _)| key.clone()).collect();
+    apply_table::drop_resolved_keys(state, tables, true, &replacement_keys, provenance);
+    for (key, candidates) in replacements {
         let mut replacement =
             apply_table::empty_relation(key.clone(), SchemaRelationKind::Table, provenance);
-        replacement.possible_replacement_parents = parents;
+        replacement.possible_replacements = candidates;
+        replacement.replacement_only = true;
+        replacement.refresh_replacement_parents();
         let reason = "a same-name replacement may survive the foreign server cascade";
         replacement.mark_possible_removal(reason, provenance);
         for category in Cat::ALL
@@ -68,4 +78,22 @@ pub(super) fn drop_server_tables(
         state.dropped_tables.remove(&key);
         state.relations.insert(key, replacement);
     }
+}
+
+pub(super) fn remove_definite_server_replacements(
+    relation: &mut SchemaRelation,
+    servers: &BTreeSet<String>,
+    uncertain: &BTreeMap<String, ForeignServerUncertainty>,
+) -> bool {
+    let before = relation.possible_replacements.len();
+    relation.possible_replacements.retain(|replacement| {
+        replacement
+            .foreign_server
+            .as_ref()
+            .is_none_or(|server| !servers.contains(server) || uncertain.contains_key(server))
+    });
+    if relation.possible_replacements.len() != before {
+        relation.refresh_replacement_parents();
+    }
+    relation.replacement_only && relation.possible_replacements.is_empty()
 }

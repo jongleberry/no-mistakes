@@ -85,6 +85,11 @@ pub(super) fn apply(
                 if relation.foreign_server.as_ref() == Some(old) {
                     relation.foreign_server = Some(new.clone());
                 }
+                for replacement in &mut relation.possible_replacements {
+                    if replacement.foreign_server.as_ref() == Some(old) {
+                        replacement.foreign_server = Some(new.clone());
+                    }
+                }
             }
         }
     }
@@ -158,6 +163,16 @@ fn cascade_tables(
     let mut possible = Vec::new();
     let reason = "foreign server or wrapper drop has uncertain dependencies";
     for (key, relation) in &mut state.relations {
+        if !conditional
+            && table_drop::remove_definite_server_replacements(
+                relation,
+                servers,
+                &state.uncertain_foreign_servers,
+            )
+        {
+            tables.push(key.clone());
+            continue;
+        }
         let Some(server) = &relation.foreign_server else {
             continue;
         };

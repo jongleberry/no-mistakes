@@ -3,7 +3,10 @@ use super::columns::ReplayContext;
 use super::{apply_constraints, resolve};
 use crate::schema_state::events::{SqlSchemaConstraintDef, SqlSchemaCreateTable};
 use crate::schema_state::model::{RelationCoverage, SchemaCoverageCategory, SchemaProvenance};
-use crate::schema_state::{objects::SchemaRelation, SchemaState};
+use crate::schema_state::{
+    objects::{PossibleTableReplacement, SchemaRelation},
+    SchemaState,
+};
 mod additions;
 mod copies;
 mod drop;
@@ -124,18 +127,26 @@ fn record_possible_replacement_parents(
     {
         return;
     }
-    let parents: Vec<_> = create
-        .partition_of
-        .iter()
-        .chain(&create.inherits)
-        .filter_map(|parent| resolve::relation_key(state, parent))
-        .collect();
-    state
+    let replacement = PossibleTableReplacement {
+        partition_of: create
+            .partition_of
+            .as_ref()
+            .and_then(|parent| resolve::relation_key(state, parent)),
+        inherited_from: create
+            .inherits
+            .iter()
+            .filter_map(|parent| resolve::relation_key(state, parent))
+            .collect(),
+        foreign_server: create.foreign_server.clone(),
+    };
+    let relation = state
         .relations
         .get_mut(key)
-        .expect("possibly removed relation")
-        .possible_replacement_parents
-        .extend(parents);
+        .expect("possibly removed relation");
+    if !relation.possible_replacements.contains(&replacement) {
+        relation.possible_replacements.push(replacement);
+        relation.refresh_replacement_parents();
+    }
 }
 
 pub(super) fn owned_index_keys(

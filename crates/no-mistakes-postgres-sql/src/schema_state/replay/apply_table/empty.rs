@@ -16,6 +16,8 @@ pub(in crate::schema_state::replay) fn empty_relation(
         partition_default: false,
         inherited_from: Vec::new(),
         possibly_absent: false,
+        possible_replacements: Vec::new(),
+        replacement_only: false,
         possible_replacement_parents: Default::default(),
         partition_key: None,
         partition_key_ast: None,

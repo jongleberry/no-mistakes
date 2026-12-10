@@ -103,6 +103,8 @@ pub(in crate::schema_state::replay) fn create(
         key,
         SchemaRelation {
             possibly_absent: false,
+            possible_replacements: Vec::new(),
+            replacement_only: false,
             possible_replacement_parents: Default::default(),
             schema,
             name: create.name.name.clone(),

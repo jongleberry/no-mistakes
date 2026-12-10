@@ -26,6 +26,7 @@ struct ParsedProgram<'a> {
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 enum ParseMode {
     Standard,
+    CommonJs,
     TypeScriptFallback,
     LegacySymbols,
 }
@@ -56,6 +57,7 @@ mod fallback;
 mod intern;
 mod parse;
 mod tokens;
+pub use parse::legacy_symbols_share_standard_parse;
 use parse::parse_program;
 
 impl ParsedProgramCache {
@@ -173,6 +175,7 @@ impl ParsedProgramCache {
         on_parse: impl FnOnce(),
     ) -> Result<Rc<CachedProgram>, String> {
         let path = self.intern_path(crate::path_norm::normalize_path(path));
+        let mode = mode.for_path(&path);
         let key = (Arc::clone(&path), mode);
         let previous = self.entries.borrow().get(&key).cloned();
         let source = match previous {
@@ -190,15 +193,4 @@ impl ParsedProgramCache {
         self.entries.borrow_mut().insert(key, cached.clone());
         cached
     }
-}
-
-/// Whether the regular file-backed parser uses exactly the legacy
-/// `extract_symbols_at_path` source type for `path`.
-pub fn legacy_symbols_share_standard_parse(path: &Path) -> bool {
-    let Ok(source_type) = SourceType::from_path(path) else {
-        return false;
-    };
-    !source_type.is_javascript()
-        && !source_type.is_typescript_definition()
-        && source_type.is_unambiguous()
 }

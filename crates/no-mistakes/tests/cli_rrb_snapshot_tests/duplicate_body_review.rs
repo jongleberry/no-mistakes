@@ -1,0 +1,169 @@
+use super::{assert_saved_fixture_report, c, duplicate_bodies_cli, duplicate_body_baseline::check};
+use std::fs;
+
+#[test]
+fn test_no_duplicate_bodies_prunes_the_ignore_mode_upgrade_baseline() {
+    let (_, fixture, _) = c(
+        "ignore mode upgrade",
+        "test-no-duplicate-bodies/review/audit-upgrade",
+        "ignore.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let config = root.join("ignore.yml");
+    let kind = "advisory:invalid-disable-directive";
+    let report = check(root, &config, &[], 1);
+    assert_eq!(report["baselineRatchet"]["counts"][kind]["stale"], 1);
+    assert_eq!(report["advisories"], serde_json::json!([]));
+    check(root, &config, &["--write-baseline"], 0);
+    check(root, &config, &[], 0);
+}
+
+#[test]
+fn test_no_duplicate_bodies_audit_baseline_accepts_normalized_javascript_lines() {
+    let (_, fixture, _) = c(
+        "JavaScript line endings",
+        "test-no-duplicate-bodies/review/audit",
+        "rewrite.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(&fixture);
+    let root = saved.path();
+    let config = root.join("rewrite.yml");
+    let kind = "advisory:invalid-disable-directive";
+    let written = check(root, &config, &["--write-baseline"], 0);
+    assert_eq!(written["baselineRatchet"]["counts"][kind]["baselined"], 1);
+    fs::copy(root.join("lf-example.js"), root.join("audit.test.js")).unwrap();
+    let report = check(root, &config, &[], 0);
+    assert_eq!(report["baselineRatchet"]["counts"][kind]["baselined"], 1);
+}
+
+#[test]
+fn test_no_duplicate_bodies_writes_and_prunes_sibling_audit_baselines() {
+    let (_, fixture, _) = c(
+        "sibling directive",
+        "test-no-duplicate-bodies/review/sibling/request",
+        "review-audit.yml",
+    );
+    let saved = super::super::saved_fixture::materialize_path(fixture.parent().unwrap());
+    let root = saved.path().join("request");
+    let config = root.join("review-audit.yml");
+    let kind = "advisory:unused-disable-directive";
+    let report = check(&root, &config, &["--write-baseline"], 0);
+    assert_eq!(report["baselineRatchet"]["counts"][kind]["baselined"], 1);
+    let entry = &report["baselineRatchet"]["baselined"][0];
+    assert!(
+        entry["file"].as_str().unwrap().starts_with("@project/"),
+        "{entry}"
+    );
+    check(&root, &config, &[], 0);
+    fs::copy(
+        saved.path().join("shifted-second.js"),
+        saved.path().join("external/tests/review-audit.js"),
+    )
+    .unwrap();
+    let report = check(&root, &config, &[], 1);
+    assert_eq!(report["baselineRatchet"]["counts"][kind]["stale"], 1);
+}
+
+#[test]
+fn test_no_duplicate_bodies_defers_unused_directives_in_the_incomplete_application() {
+    let fixture = c(
+        "partial",
+        "test-no-duplicate-bodies/review/partial-scope",
+        ".no-mistakes.yml",
+    );
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_review_partial",
+        &[fixture],
+        &[],
+        &[],
+    );
+    let report = &reports["partial"]["report"];
+    assert_eq!(report["incomplete"][0]["file"], "broken.test.js");
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["file"], "other.test.js");
+    assert_eq!(findings[0]["rule"], "unused-disable-directive");
+}
+
+#[test]
+fn test_no_duplicate_bodies_rejects_hash_comments_after_a_fatal_parse() {
+    let (_, root, config) = c(
+        "invalid JavaScript comment",
+        "test-no-duplicate-bodies/review/fatal",
+        "invalid-hash.yml",
+    );
+    let report = check(&root, &config, &[], 1);
+    assert_eq!(report["incomplete"][0]["file"], "invalid-hash.js");
+}
+
+#[test]
+fn test_no_duplicate_bodies_omits_github_file_properties_for_incomplete_sibling_checks() {
+    let (_, root, config) = c(
+        "incomplete sibling",
+        "test-no-duplicate-bodies/review/sibling/request",
+        "review-broken.yml",
+    );
+    let report = check(&root, &config, &[], 1);
+    let file = report["incomplete"][0]["file"].as_str().unwrap();
+    assert!(file.ends_with("/external/tests/review-broken.js"), "{file}");
+    let output = duplicate_bodies_cli(&root, &config, "github");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let annotation = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        annotation.starts_with("::error title=test-no-duplicate-bodies::"),
+        "{annotation}"
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_reports_playwright_inline_overloads_and_renders_filenames_literally() {
+    let fixture = c(
+        "registrations",
+        "test-no-duplicate-bodies/review/playwright",
+        ".no-mistakes.yml",
+    );
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_review_playwright",
+        std::slice::from_ref(&fixture),
+        &[],
+        &[],
+    );
+    let report = &reports["registrations"]["report"];
+    let (_, root, config) = fixture;
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{report}");
+    let messages = findings
+        .iter()
+        .map(|finding| finding["message"].as_str().unwrap())
+        .collect::<Vec<_>>()
+        .join("\n");
+    for expected in [
+        "expected failure",
+        "short prefix",
+        "long prefix",
+        "retained\u{202e}.test.js",
+    ] {
+        assert!(messages.contains(expected), "{messages}");
+    }
+    assert!(!messages.contains("unsupported"), "{messages}");
+    for format in ["human", "md"] {
+        let output = duplicate_bodies_cli(&root, &config, format);
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(!text.contains('\u{202e}'), "{text}");
+        assert!(text.contains("u{202e}"), "{text}");
+    }
+}
+
+#[test]
+fn test_no_duplicate_bodies_allows_top_level_return_only_in_commonjs_package() {
+    let (_, root, config) = c(
+        "package modes",
+        "test-no-duplicate-bodies/review/package-mode",
+        ".no-mistakes.yml",
+    );
+    let report = check(&root, &config, &[], 1);
+    let incomplete = report["incomplete"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 1, "{report}");
+    assert_eq!(incomplete[0]["file"], "nested/wrapper.test.js");
+}

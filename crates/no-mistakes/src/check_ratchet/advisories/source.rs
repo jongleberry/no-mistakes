@@ -1,5 +1,9 @@
 use crate::codebase::ts_source::SourceStore;
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 pub(in crate::check_ratchet) fn without_line_directive(source: &str) -> &str {
     let Some((before, _)) = source.rsplit_once("no-mistakes-disable-line") else {
@@ -19,30 +23,28 @@ pub(in crate::check_ratchet) struct Lines {
 }
 
 pub(in crate::check_ratchet) fn line_at<'a>(
-    files: &'a mut BTreeMap<(String, bool), Lines>,
+    files: &'a mut BTreeMap<(PathBuf, bool), Lines>,
     sources: &SourceStore,
     root: &Path,
     (file, line, rule): (&str, usize, &str),
 ) -> (&'a str, Option<(u32, u32)>) {
     let javascript = rule == crate::codebase::rules::test_no_duplicate_bodies::RULE_ID;
-    let file = files
-        .entry((file.to_owned(), javascript))
-        .or_insert_with(|| {
-            let Some(source) = sources
-                .guarded_regular_path(root, &crate::config::resolve(root, Path::new(file)))
-                .and_then(|path| sources.read_source_path(&path).ok())
-            else {
-                return Lines::default();
-            };
-            let mut starts = vec![0];
-            if javascript {
-                starts.extend(crate::text::js_line_breaks(&source).map(|(_, end)| end));
-            } else {
-                starts
-                    .extend(memchr::memchr_iter(b'\n', source.as_bytes()).map(|offset| offset + 1));
-            }
-            Lines { source, starts }
-        });
+    let path = crate::config::resolve(root, Path::new(file));
+    let file = files.entry((path.clone(), javascript)).or_insert_with(|| {
+        let Some(source) = sources
+            .guarded_regular_path(root, &path)
+            .and_then(|path| sources.read_source_path(&path).ok())
+        else {
+            return Lines::default();
+        };
+        let mut starts = vec![0];
+        if javascript {
+            starts.extend(crate::text::js_line_breaks(&source).map(|(_, end)| end));
+        } else {
+            starts.extend(memchr::memchr_iter(b'\n', source.as_bytes()).map(|offset| offset + 1));
+        }
+        Lines { source, starts }
+    });
     let Some(start) = line.checked_sub(1).and_then(|index| file.starts.get(index)) else {
         return ("", None);
     };

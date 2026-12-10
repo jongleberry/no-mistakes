@@ -49,8 +49,29 @@ pub(super) fn project(session: &AnalysisSession, path: &Path, source: &Arc<str>)
             .into_owned()
             .into();
     }
-    match crate::text::normalize_js_line_breaks(source) {
-        std::borrow::Cow::Borrowed(_) => Arc::clone(source),
-        std::borrow::Cow::Owned(text) => text.into(),
+    let normalized = crate::text::normalize_js_line_breaks(source);
+    // A fatal parse can discard the comment list. Recover only the header,
+    // where neither string literals nor non-JavaScript comment prefixes apply.
+    let mut rest = normalized.strip_prefix('\u{FEFF}').unwrap_or(&normalized);
+    if rest.starts_with("#!") {
+        rest = after_line(rest);
     }
+    loop {
+        rest = rest.trim_start();
+        if rest.starts_with("//") {
+            rest = after_line(rest);
+        } else if let Some(block) = rest.strip_prefix("/*") {
+            let Some((_, after)) = block.split_once("*/") else {
+                break;
+            };
+            rest = after;
+        } else {
+            break;
+        }
+    }
+    normalized[..normalized.len() - rest.len()].into()
+}
+
+fn after_line(source: &str) -> &str {
+    source.split_once('\n').map_or("", |(_, after)| after)
 }

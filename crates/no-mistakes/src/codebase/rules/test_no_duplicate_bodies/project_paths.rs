@@ -76,11 +76,25 @@ impl ProjectPaths {
         })
     }
 
+    pub(crate) fn external_displayed<'a>(&'a self, file: &'a str) -> Option<ExternalPath<'a>> {
+        self.0.iter().find_map(|project| {
+            let display_root = RepoPath::slash_os_display(&project.root);
+            let relative = Path::new(file)
+                .strip_prefix(Path::new(&display_root))
+                .ok()?;
+            project
+                .includes(&project.root.join(relative))
+                .then_some(ExternalPath { project, relative })
+        })
+    }
+
     pub(crate) fn resolve(&self, root: &Path, kind: &str, key: &str) -> Option<PathBuf> {
-        let Some(external) = key
-            .strip_prefix(PREFIX)
-            .filter(|_| kind.strip_prefix("advisory:") == Some(super::RULE_ID))
-        else {
+        let Some(external) = key.strip_prefix(PREFIX).filter(|_| {
+            matches!(
+                kind.strip_prefix("advisory:"),
+                Some(super::RULE_ID | "invalid-disable-directive" | "unused-disable-directive")
+            )
+        }) else {
             return Some(RepoPath::resolve_native_path(root, Path::new(key)));
         };
         let (id, relative) = external.split_once('/')?;
@@ -98,16 +112,24 @@ impl Project {
 
 impl ExternalPath<'_> {
     pub(crate) fn key(&self) -> String {
-        let path = relative_slash_path(Path::new(""), self.relative);
+        let path = self.relative();
         format!("{PREFIX}{}/{path}", self.project.id)
     }
 
     pub(crate) fn display(&self) -> String {
-        let path = relative_slash_path(Path::new(""), self.relative);
+        let path = self.relative();
         format!("{PREFIX}{}/{path}", self.project.name)
     }
 
     pub(crate) fn root(&self) -> &Path {
         &self.project.root
+    }
+
+    pub(crate) fn native_path(&self) -> PathBuf {
+        self.project.root.join(self.relative)
+    }
+
+    pub(crate) fn relative(&self) -> String {
+        relative_slash_path(Path::new(""), self.relative)
     }
 }

@@ -56,10 +56,11 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
             String::new(),
             no_mistakes_invocation::RepoPath::slash_os_display,
         );
+        let (file, line) = rule_location(&failure.consumer, &file, None);
         out.push(annotation(
             "error",
-            &file,
-            None,
+            file,
+            line,
             &failure.consumer,
             &failure.message,
         ));
@@ -143,7 +144,10 @@ pub(in crate::check) fn lines(results: &CheckResults) -> Vec<String> {
                 "Stale baseline entry ({}); prune with no-mistakes check --write-baseline",
                 entry.count
             );
-            let file = if entry.kind.strip_prefix("advisory:") == Some(RULE_ID)
+            let file = if entry
+                .kind
+                .strip_prefix("advisory:")
+                .is_some_and(|rule| rule == RULE_ID || super::is_disable_audit(rule))
                 && entry.file.starts_with("@project/")
             {
                 ""

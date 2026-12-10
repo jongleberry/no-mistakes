@@ -1,0 +1,4 @@
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [wrapper.test.js, nested/wrapper.test.js]

@@ -12,14 +12,18 @@ impl ParsedProgramCache {
     ) -> Option<T> {
         let path = self.interned_lookup(&crate::path_norm::normalize_path(path))?;
         let entries = self.entries.borrow();
-        let cached = [ParseMode::Standard, ParseMode::LegacySymbols]
-            .into_iter()
-            .filter_map(|mode| entries.get(&(path.clone(), mode)))
-            .filter_map(|result| result.as_ref().ok())
-            .find(|cached| {
-                let parsed = cached.borrow_dependent();
-                std::ptr::eq(&parsed.program, program)
-            })?;
+        let cached = [
+            ParseMode::Standard,
+            ParseMode::CommonJs,
+            ParseMode::LegacySymbols,
+        ]
+        .into_iter()
+        .filter_map(|mode| entries.get(&(path.clone(), mode)))
+        .filter_map(|result| result.as_ref().ok())
+        .find(|cached| {
+            let parsed = cached.borrow_dependent();
+            std::ptr::eq(&parsed.program, program)
+        })?;
         cached
             .borrow_dependent()
             .tokens

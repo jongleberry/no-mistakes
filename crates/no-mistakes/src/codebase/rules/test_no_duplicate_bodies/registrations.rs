@@ -122,14 +122,17 @@ struct RegistrationBinding<'a> {
     node_supported: bool,
     todo: bool,
     suite_mode: bool,
+    playwright_only: bool,
+    concurrent: bool,
 }
 
 impl RegistrationBinding<'_> {
     fn supports_runner(&self, runner: Runner) -> bool {
         match runner {
             Runner::Node => self.node_supported,
-            Runner::Playwright => !self.todo && (!self.suite_mode || self.describe),
-            _ => !self.todo,
+            Runner::Playwright => !self.todo && !self.concurrent,
+            Runner::Vitest => !self.todo && !self.playwright_only && !self.suite_mode,
+            _ => !self.todo && !self.playwright_only,
         }
     }
 }
@@ -143,6 +146,8 @@ fn registration_binding<'a>(
     let mut members = 0;
     let mut todo = false;
     let mut suite_mode = false;
+    let mut playwright_only = false;
+    let mut concurrent = false;
     let mut node_supported = true;
     while let Expression::StaticMemberExpression(member) = callee {
         members += 1;
@@ -150,8 +155,10 @@ fn registration_binding<'a>(
         // A Node suite modifier follows describe: test.describe.only.
         node_supported &= !describe && matches!(name, "only" | "skip" | "describe" | "todo");
         match name {
-            "only" | "skip" | "concurrent" => {}
-            "serial" | "parallel" => suite_mode = !describe,
+            "only" | "skip" => {}
+            "concurrent" => concurrent = true,
+            "serial" | "parallel" => suite_mode = true,
+            "fail" | "fixme" => playwright_only = true,
             "todo" => todo = true,
             modifier @ ("skipIf" | "runIf" | "each" | "for") if curried => factory = Some(modifier),
             "describe" if !describe => describe = true,
@@ -162,6 +169,9 @@ fn registration_binding<'a>(
     let Expression::Identifier(identifier) = callee else {
         return None;
     };
+    if suite_mode && !describe {
+        return None;
+    }
     Some(RegistrationBinding {
         identifier,
         describe,
@@ -171,5 +181,7 @@ fn registration_binding<'a>(
             && (!todo || (members == 1 && !curried)),
         todo,
         suite_mode,
+        playwright_only,
+        concurrent,
     })
 }

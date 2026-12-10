@@ -97,7 +97,12 @@ fn test_no_duplicate_bodies_keeps_file_suppressions_for_fatal_parses_and_hashban
     }
 }
 
-fn check(root: &Path, config: &Path, extra: &[&str], expected_code: i32) -> serde_json::Value {
+pub(super) fn check(
+    root: &Path,
+    config: &Path,
+    extra: &[&str],
+    expected_code: i32,
+) -> serde_json::Value {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["check", "--format", "json", "--root"])
         .arg(root)

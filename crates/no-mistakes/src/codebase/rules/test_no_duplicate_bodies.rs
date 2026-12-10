@@ -97,6 +97,7 @@ pub(super) fn check_prepared(
         let files = selected(root, config, rule, files, sources)?;
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
         let mut members = Vec::new();
+        let mut incomplete = false;
         for path in &files {
             let file = relative_slash_path(root, path);
             let suppression = sources.suppressions_for_path(path);
@@ -116,6 +117,7 @@ pub(super) fn check_prepared(
                     if let Some(session) =
                         session.filter(|session| session.partial_checks_enabled())
                     {
+                        incomplete = true;
                         session.record_check_failure(CheckFailure {
                             consumer: RULE_ID.into(),
                             file: Some(PathBuf::from(&file)),
@@ -128,7 +130,7 @@ pub(super) fn check_prepared(
                 }
                 continue;
             };
-            let location = project_paths.external(Path::new(&file)).map(|path| {
+            let location = project_paths.external(path).map(|path| {
                 Arc::new(baseline::ProjectLocation {
                     display: path.display(),
                     key: path.key(),
@@ -142,6 +144,11 @@ pub(super) fn check_prepared(
                 body,
                 suppressed: disabled(body.line.try_into().ok()),
             }));
+        }
+        if let Some(session) = session.filter(|_| incomplete) {
+            for path in &files {
+                session.record_check_file_analysis_gap(RULE_ID, path);
+            }
         }
         Ok(groups::findings(
             &members,

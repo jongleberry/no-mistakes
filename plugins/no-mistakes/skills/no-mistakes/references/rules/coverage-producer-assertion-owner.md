@@ -25,6 +25,8 @@ rules:
 prepared callable by file and symbol; missing or ambiguous selectors are errors.
 ## Options and defaults
 
+See the [bundled configuration reference](../docs/configuration/rules.md#coverage-producer-assertion-ownership).
+
 There are no framework, test-location, or assertion-name defaults. Assertion
 imports match resolved module/export identities, including named imports,
 namespace member calls, and imported aliases. For the Node assert specifiers

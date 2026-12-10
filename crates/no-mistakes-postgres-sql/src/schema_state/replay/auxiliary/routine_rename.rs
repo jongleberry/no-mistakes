@@ -9,11 +9,20 @@ pub(super) fn apply(
     known_path: bool,
     at: &SchemaProvenance,
 ) {
+    let keys = uncertain::routine_targets(state, target, false, known_path);
+    let exact = known_path
+        && !conditional
+        && matches!(keys.as_slice(), [key] if state.functions[key].has_proven_identity());
     if let Some(schema) = &new.schema {
+        let resolved_source = match keys.as_slice() {
+            [key] if exact => Some(key.schema.as_str()),
+            _ => None,
+        };
         let source_start = target
             .name
             .schema
-            .as_ref()
+            .as_deref()
+            .or(resolved_source)
             .and_then(|source| state.routine_schema_start.get(source))
             .copied();
         if let Some(source_start) = source_start {
@@ -24,10 +33,6 @@ pub(super) fn apply(
             state.routine_schema_start.remove(schema);
         }
     }
-    let keys = uncertain::routine_targets(state, target, false, known_path);
-    let exact = known_path
-        && !conditional
-        && matches!(keys.as_slice(), [key] if state.functions[key].has_proven_identity());
     if keys.is_empty() {
         named::invalidate_untracked_function(state, &target.name, at);
         return;

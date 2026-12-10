@@ -20,29 +20,16 @@ impl ValueFlowResolution<'_, '_> {
         evaluate: impl FnOnce(&mut Self, &std::path::Path, Option<usize>, &ValueExpression) -> FlowValue,
     ) -> Option<FlowValue> {
         let origins = self.default_origins.take();
-        let mut callee = self.value(caller, &call.callee);
+        let callee = self.value(caller, &call.callee);
         self.default_origins = origins;
-        loop {
-            callee = match callee {
-                FlowValue::Possible(executor)
-                | FlowValue::Returned { executor, .. }
-                | FlowValue::Provenance { executor, .. } => *executor,
-                other => {
-                    callee = other;
-                    break;
-                }
-            };
-        }
-        let index = if let FlowValue::Bound { arguments, .. } = &callee {
-            match bound_argument(arguments, index) {
+        let index = {
+            match bound_argument(preset_arguments(&callee), index) {
                 BoundArgument::Known(file, argument) => {
                     return Some(evaluate(self, file, None, argument));
                 }
                 BoundArgument::Unknown => return Some(FlowValue::Unknown),
                 BoundArgument::Written(index) => index,
             }
-        } else {
-            index
         };
         if call.spread_at.is_some_and(|spread| index >= spread) {
             return Some(FlowValue::Unknown);
@@ -50,6 +37,16 @@ impl ValueFlowResolution<'_, '_> {
         call.arguments
             .get(index)
             .map(|argument| evaluate(self, caller, Some(index), argument))
+    }
+}
+
+pub(super) fn preset_arguments(mut value: &FlowValue) -> &[BoundArguments] {
+    loop {
+        match value.executor() {
+            FlowValue::Returned { executor, .. } => value = executor,
+            FlowValue::Bound { arguments, .. } => return arguments,
+            _ => return &[],
+        }
     }
 }
 

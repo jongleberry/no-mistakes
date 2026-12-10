@@ -3,7 +3,7 @@ use oxc_ast::ast::ObjectPropertyKind;
 
 #[path = "runner_table_syntax.rs"]
 mod syntax;
-use syntax::{const_literal, runner_dispatch};
+use syntax::{const_literal, fixed_runner_key, runner_dispatch};
 
 type Members = std::sync::Arc<Vec<ValueExpression>>;
 
@@ -12,13 +12,22 @@ pub(super) struct RunnerTables {
     arrays: FxHashMap<String, Members>,
     tables: FxHashMap<String, Table>,
     aliases: FxHashMap<String, Vec<String>>,
-    lookups: Vec<(u32, usize, String)>,
+    lookups: Vec<Lookup>,
+    constant_keys: FxHashMap<usize, FxHashMap<String, String>>,
     allowed_reads: FxHashSet<u32>,
     escaped: FxHashSet<String>,
 }
 
+struct Lookup {
+    offset: u32,
+    argument: usize,
+    table: String,
+    key: Option<String>,
+}
+
 struct Table {
     members: Members,
+    keys: FxHashMap<String, std::ops::Range<usize>>,
     aliases: Vec<String>,
 }
 
@@ -60,15 +69,19 @@ impl ImportCollector {
         let mut members = Vec::new();
         let mut aliases = Vec::new();
         let mut reads = Vec::new();
-        let mut keys = fx_set();
+        let mut keys = fx_map();
         for property in &object.properties {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
                 return None;
             };
-            let key = property.key.literal_name()?;
-            if key == "__proto__" || !keys.insert(key) {
+            let key = match &property.key {
+                oxc_ast::ast::PropertyKey::StaticStringLiteral(key) => crate::ast::js_literal(key),
+                _ => property.key.literal_name()?.into_cow_str()?,
+            };
+            if key == "__proto__" || keys.contains_key(key.as_ref()) {
                 return None;
             }
+            let start = members.len();
             if let Expression::Identifier(alias) = property.value.get_inner_expression() {
                 members.extend(arrays.get(alias.name.as_str())?.iter().cloned());
                 aliases.push(alias.name.to_string());
@@ -76,6 +89,7 @@ impl ImportCollector {
             } else {
                 members.extend(self.runner_array(&property.value)?);
             }
+            keys.insert(key.into_owned(), start..members.len());
             if members.len() > 32 {
                 return None;
             }
@@ -83,6 +97,7 @@ impl ImportCollector {
         (!members.is_empty()).then_some((
             Table {
                 members: members.into(),
+                keys,
                 aliases,
             },
             reads,
@@ -99,6 +114,7 @@ impl ImportCollector {
         {
             for declarator in &declaration.declarations {
                 self.record_runner_table(declarator);
+                self.record_runner_constant(declarator);
             }
         }
     }
@@ -130,22 +146,38 @@ impl ImportCollector {
         let Expression::Identifier(table) = lookup.object.get_inner_expression() else {
             return;
         };
-        if lookup.optional
-            || !matches!(
-                lookup.expression.get_inner_expression(),
-                Expression::Identifier(_)
-            )
-            || self.callee_binding_scope(table.name.as_str()) != Some(0)
-        {
+        if lookup.optional || self.callee_binding_scope(table.name.as_str()) != Some(0) {
             return;
         }
+        let key = match lookup.expression.get_inner_expression() {
+            Expression::Identifier(name) => self
+                .callee_binding_scope(name.name.as_str())
+                .and_then(|scope| {
+                    self.receiver_escapes
+                        .runner_tables
+                        .constant_keys
+                        .get(&scope)
+                })
+                .and_then(|bindings| bindings.get(name.name.as_str()))
+                .cloned(),
+            literal => {
+                let Some(key) = fixed_runner_key(literal) else {
+                    return;
+                };
+                Some(key)
+            }
+        };
         let Some((offset, argument)) = runner_dispatch(body, runner.name.as_str()) else {
             return;
         };
         let data = &mut self.receiver_escapes.runner_tables;
         data.allowed_reads.insert(table.span.start);
-        data.lookups
-            .push((offset, argument, table.name.to_string()));
+        data.lookups.push(Lookup {
+            offset,
+            argument,
+            table: table.name.to_string(),
+            key,
+        });
     }
 
     pub(super) fn record_runner_reference(&mut self, identifier: &IdentifierReference<'_>) {
@@ -162,37 +194,6 @@ impl ImportCollector {
                 .runner_tables
                 .escaped
                 .insert(identifier.name.to_string());
-        }
-    }
-
-    pub(super) fn finish_runner_tables(&mut self) {
-        let data = std::mem::take(&mut self.receiver_escapes.runner_tables);
-        let exports = self.value_flow.for_of.exported.get(&0);
-        let closed = |name: &str| {
-            !data.escaped.contains(name) && !exports.is_some_and(|names| names.contains(name))
-        };
-        let closed_aliases: FxHashSet<_> = data
-            .aliases
-            .iter()
-            .filter_map(|(alias, tables)| {
-                (closed(alias) && tables.iter().all(|table| closed(table)))
-                    .then_some(alias.as_str())
-            })
-            .collect();
-        for (offset, argument, name) in &data.lookups {
-            let Some(table) = data.tables.get(name).filter(|_| closed(name)) else {
-                continue;
-            };
-            if table
-                .aliases
-                .iter()
-                .all(|alias| closed_aliases.contains(alias.as_str()))
-            {
-                self.value_flow
-                    .for_of
-                    .runner_dispatches
-                    .insert(*offset, (*argument, table.members.clone()));
-            }
         }
     }
 }

@@ -1,0 +1,186 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "callback-defaults": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "final-review.mts",
+          "line": 8,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#omittedDefault",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function omittedDefault() { withDefault() }",
+          "target": "omittedDefault"
+        },
+        {
+          "file": "final-review.mts",
+          "line": 9,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#undefinedDefault",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function undefinedDefault() { withDefault(undefined) }",
+          "target": "undefinedDefault"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "initializer-source-failure": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "coverage-producer-assertion-owner",
+          "file": "initializer-broken-source.mts",
+          "message": "source failure in initializer-broken-source.mts: parsing initializer-broken-source.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 22, end: 23 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "review-regressions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 38,
+              "sourceLine": "delete ({ get value() { verify(); return { nested: 0 } } })[key].nested"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 37,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:38 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#deleteWithNestedGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function deleteWithNestedGetter(key: 'value') {",
+          "target": "deleteWithNestedGetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 41,
+              "sourceLine": "delete ({ nested: 0 })[({ get value() { verify(); return 'nested' } })[key]]"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 40,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:41 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#deleteWithGetterKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function deleteWithGetterKey(key: 'value') {",
+          "target": "deleteWithGetterKey"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 44,
+              "sourceLine": "({ get [1e21]() { verify() }, '1000000000000000000000': 0 })[key]"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 43,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:44 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#numericGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function numericGetter(key: '1e+21') {",
+          "target": "numericGetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 47,
+              "sourceLine": "({ get '1e+21'() { verify() } })[1e21]"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 46,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:47 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#numericRead",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function numericRead() {",
+          "target": "numericRead"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module review-regressions.mts#boundedNestedTable",
+              "file": "review-regressions.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 21,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module review-regressions.mts#boundedNestedTable; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#boundedNestedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundedNestedTable(key: keyof typeof mixed) {",
+          "target": "boundedNestedTable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-regressions.mts",
+          "line": 15,
+          "message": "runner table members have no reachable assertion owner (review-regressions.mts#noop); call an assertion-bearing helper from each member: review-regressions.mts#fixedUnownedKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function fixedUnownedKey() {",
+          "target": "fixedUnownedKey"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 31,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#deleteOptionalGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function deleteOptionalGetter(key: 'value') {",
+          "target": "deleteOptionalGetter"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 34,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#deleteGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function deleteGetter(key: 'value') {",
+          "target": "deleteGetter"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 52,
+          "message": "runner table members have no reachable assertion owner (runner-factory.mts#runWithDefault); call an assertion-bearing helper from each member: review-regressions.mts#factoryTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function factoryTable(key: keyof typeof factories) {",
+          "target": "factoryTable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

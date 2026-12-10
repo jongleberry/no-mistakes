@@ -3,6 +3,7 @@ fn record_inline_computed_getter_read(
     member: &ComputedMemberExpression<'_>,
 ) {
     use crate::{ast, syntax_helpers::unwrap_ts_wrappers};
+    use oxc_syntax::number::ToJsString;
     if !collector.collect_call_eligibility {
         return;
     }
@@ -11,7 +12,7 @@ fn record_inline_computed_getter_read(
     };
     let name = match unwrap_ts_wrappers(&member.expression) {
         Expression::StringLiteral(key) => Some(ast::js_literal(key)),
-        Expression::NumericLiteral(key) => Some(key.value.to_string().into()),
+        Expression::NumericLiteral(key) => Some(key.value.to_js_string().into()),
         _ => None,
     };
     // Inline getter bodies have no modeled receiver. Keep uncertainty at
@@ -28,12 +29,11 @@ fn record_inline_computed_getter_read(
 }
 
 fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -> bool {
-    use crate::ast::property_key_name;
     let mut overwritten = fx_set();
     object.properties.iter().rev().find_map(|property| {
         let (key, getter) = match property {
             ObjectPropertyKind::ObjectProperty(property) => {
-                let key = property_key_name(&property.key);
+                let key = inline_getter_key(&property.key);
                 // The literal prototype setter never creates an own property.
                 if !property.shorthand
                     && !property.key.is_computed()
@@ -45,7 +45,7 @@ fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -
             }
             // A setter preserves a previously declared getter for the same key.
             ObjectPropertyKind::MethodProperty(method) if method.kind != ObjectMethodKind::Set => {
-                (property_key_name(&method.key), method.kind == ObjectMethodKind::Get)
+                (inline_getter_key(&method.key), method.kind == ObjectMethodKind::Get)
             }
             _ => return None,
         };
@@ -62,6 +62,17 @@ fn could_read_inline_getter(object: &ObjectExpression<'_>, name: Option<&str>) -
         overwritten.extend(key);
         None
     }).unwrap_or(false)
+}
+
+fn inline_getter_key<'a>(key: &oxc_ast::ast::PropertyKey<'a>) -> Option<std::borrow::Cow<'a, str>> {
+    use oxc_ast::ast::PropertyKey;
+    use oxc_syntax::number::ToJsString;
+    match key {
+        PropertyKey::NumericLiteral(key) | PropertyKey::StaticNumericLiteral(key) => {
+            Some(key.value.to_js_string().into())
+        }
+        key => crate::ast::property_key_name(key),
+    }
 }
 
 fn record_object_getter_read(

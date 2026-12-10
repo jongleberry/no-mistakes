@@ -52,6 +52,7 @@ pub(super) fn value_call<'a>(
 
 pub(super) fn record_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
+    facts: &dyn TsFactLookup,
     incoming: &ResolvedCallSite,
     (callback, members): (&ResolvedCallSite, Option<&[Vec<ForwardedAssertionSite>]>),
     edges: &mut Vec<Edge>,
@@ -63,11 +64,17 @@ pub(super) fn record_edges(
         .flatten()
         .flatten()
         .flat_map(|member| member.site.target_nodes());
-    edges.extend(callback.target_nodes().chain(member_targets).map(|target| {
+    let targets = callback.target_nodes().chain(member_targets);
+    edges.extend(targets.filter(|target| !is_generator_target(target, facts)).map(|target| {
         (
             incoming.source_node(&inputs.interner),
             target.clone(),
             EdgeKind::AssertionOwner,
         )
     }));
+}
+
+pub(in super::super) fn is_generator_target(node: &NodeId, facts: &dyn TsFactLookup) -> bool {
+    matches!(node, NodeId::Symbol { file, callable_id: Some(id), .. }
+        if facts.get_ts_facts(file).is_some_and(|file| file.value_flow.generator_callables.contains(id)))
 }

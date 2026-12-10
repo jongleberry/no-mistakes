@@ -6,7 +6,7 @@ mod bound_members;
 mod tracking;
 #[path = "forwarded_sites.rs"]
 mod sites;
-pub(super) use sites::{assertion_execution_site, invoked_parameter};
+pub(super) use sites::{assertion_execution_site, invoked_parameter, is_generator_target};
 use sites::{record_edges, unknown_projection, value_call};
 
 type ParameterCalls<'a> = FxHashMap<(PathBuf, CallableId), Vec<(&'a ResolvedCallSite, ValueParameter)>>;
@@ -156,6 +156,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             };
             record_edges(
                 inputs,
+                facts,
                 outer,
                 (&site, table_members.as_deref()),
                 &mut pass.assertion_edges,

@@ -1,5 +1,5 @@
 use super::*;
-use invocation_argument::{bound_argument, BoundArgument};
+use invocation_argument::{bound_argument, preset_arguments, BoundArgument};
 
 pub(super) fn project(
     flow: &mut ValueFlowResolution<'_, '_>,
@@ -16,10 +16,7 @@ pub(super) fn project(
         .iter()
         .zip(alternatives)
         .map(|(member, alternative)| {
-            let arguments = match member.executor() {
-                FlowValue::Bound { arguments, .. } => arguments.as_slice(),
-                _ => &[],
-            };
+            let arguments = preset_arguments(member);
             let Some(
                 NodeId::Symbol {
                     file,

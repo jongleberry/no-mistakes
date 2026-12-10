@@ -109,7 +109,7 @@ pub(in super::super) fn project_builtin_callbacks(
         {
             continue;
         }
-        for target in site.target_nodes() {
+        for target in site.target_nodes().filter(|target| !forwarded::is_generator_target(target, facts)) {
             pass.assertion_edges.push((
                 site.source_node(&inputs.interner),
                 target.clone(),

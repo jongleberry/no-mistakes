@@ -1,13 +1,16 @@
 fn visit_static_member_expression_with_getters<'a>(
     collector: &mut ImportCollector,
     member: &StaticMemberExpression<'a>,
+    reads_value: bool,
 ) {
     collector.note_sql_fragment_member(&member.object, Some(member.property.name.as_str()));
     collector.mark_member_object_registry(&member.object);
     collector.note_selected_member(&member.object, member.property.name.as_str());
     if let Some(name) = simple_static_member_name(member) {
-        record_static_getter_read(collector, member.span.start, &name);
-        record_object_getter_read(collector, member, &name);
+        if reads_value {
+            record_static_getter_read(collector, member.span.start, &name);
+            record_object_getter_read(collector, member, &name);
+        }
         collector.push_value_symbol_reference(name);
     }
     walk::walk_static_member_expression(collector, member);
@@ -15,8 +18,11 @@ fn visit_static_member_expression_with_getters<'a>(
 fn visit_computed_member_expression_with_getters<'a>(
     collector: &mut ImportCollector,
     member: &ComputedMemberExpression<'a>,
+    reads_value: bool,
 ) {
-    record_inline_computed_getter_read(collector, member);
+    if reads_value {
+        record_inline_computed_getter_read(collector, member);
+    }
     let property = if let Expression::StringLiteral(property) =
         crate::syntax_helpers::unwrap_ts_wrappers(&member.expression)
     {
@@ -32,7 +38,9 @@ fn visit_computed_member_expression_with_getters<'a>(
         collector.note_selected_member(&member.object, crate::ast::js_literal(property).as_ref());
     }
     if let Some(name) = simple_computed_member_name(member) {
-        record_static_getter_read(collector, member.span.start, &name);
+        if reads_value {
+            record_static_getter_read(collector, member.span.start, &name);
+        }
         collector.push_value_symbol_reference(name);
     }
     collector.visit_expression(&member.object);
@@ -173,28 +181,4 @@ fn walk_assignment_lhs_without_written_getter<'a>(
         walk::walk_assignment_target(collector, target);
     }
     collector.metadata_rows.writing = previous;
-}
-
-fn visit_update_expression_with_calls<'a>(
-    collector: &mut ImportCollector,
-    update: &oxc_ast::ast::UpdateExpression<'a>,
-) {
-    collector.record_callable_assignment(
-        update.argument.as_assignment_target(),
-        None,
-        false,
-        update.span.end,
-    );
-    collector.record_replacement_target(
-        update.argument.as_assignment_target(),
-        ValueExpression::Unknown,
-        update.span.end,
-    );
-    record_assignment_target_writes(
-        collector,
-        update.argument.as_assignment_target(),
-        update.span.start,
-        update.span.end,
-    );
-    walk::walk_update_expression(collector, update);
 }

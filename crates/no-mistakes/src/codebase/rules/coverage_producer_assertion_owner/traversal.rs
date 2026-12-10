@@ -10,6 +10,7 @@ struct Context<'a, 'f> {
     facts: &'f dyn TsFactLookup,
     calls: &'a builtins::CallIndex<'f>,
     contracts: &'a [ownership::Contract],
+    table_paths: &'a FxHashSet<NodeId>,
 }
 pub(super) fn analyze<'f>(
     root: &NodeId,
@@ -20,7 +21,7 @@ pub(super) fn analyze<'f>(
         &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
         &builtins::CallIndex<'f>,
     ),
-    contracts: &[ownership::Contract],
+    (contracts, table_paths): (&[ownership::Contract], &FxHashSet<NodeId>),
 ) -> Outcome {
     let (sites, calls) = site_inputs;
     let cx = Context {
@@ -29,6 +30,7 @@ pub(super) fn analyze<'f>(
         facts,
         calls,
         contracts,
+        table_paths,
     };
     let mut remaining = options.max_nodes.unwrap_or(10000) - 1;
     let mut required = VecDeque::new();
@@ -123,7 +125,6 @@ fn visit_node<'a>(
             out.dispatch(site, "callback execution alongside fs I/O is not modeled");
         }
     }
-    targets.forward_constructor(cx.graph, node, entry);
     targets
 }
 fn visit_site<'a>(

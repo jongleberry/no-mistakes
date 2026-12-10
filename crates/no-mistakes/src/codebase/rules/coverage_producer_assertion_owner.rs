@@ -34,6 +34,7 @@ pub(crate) fn check(
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
     // Group existing occurrences once; each producer only visits its reachable owners.
+    let mut table_roots = Vec::new();
     let mut sites: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
     let replaced: FxHashSet<_> = graph
         .assertion_call_sites()
@@ -62,8 +63,17 @@ pub(crate) fn check(
         })
         .chain(graph.assertion_call_sites())
     {
-        sites.entry(source(site)).or_default().push(site);
+        let caller = source(site);
+        if graph.forwarded_assertion_sites(site).iter().any(|site| site.table_members.is_some()) {
+            table_roots.push(caller.clone());
+        }
+        sites.entry(caller).or_default().push(site);
     }
+    // A cutoff preserves possible table obligations even before the table is
+    // visited. Preflight reachability uses only canonical execution edges.
+    let table_edges = [EdgeKind::Call, EdgeKind::AssertionOwner].into_iter().collect();
+    let table_paths: FxHashSet<_> = graph.dependents_of(&table_roots, None, Some(&table_edges))
+        .into_iter().map(|entry| entry.node).chain(table_roots).collect();
     let call_index = builtins::CallIndex::new(&sites, facts);
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
@@ -81,7 +91,7 @@ pub(crate) fn check(
                 graph,
                 facts,
                 (&sites, &call_index),
-                &contracts,
+                (&contracts, &table_paths),
             );
             source_failures::require_sources(&root, &outcome)
                 .inspect_err(|_| producer_selection::record_gaps(session, &declaration_files))?;

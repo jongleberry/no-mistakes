@@ -24,7 +24,7 @@ pub(in super::super) fn collect_constructors(
     }
 }
 
-pub(in super::super) fn prepare_constructor_routes(pass: &mut CallPass) {
+pub(in super::super) fn prepare_constructor_routes(pass: &mut CallPass, assertion_owners: bool) {
     let mut own: ConstructorRoutes = fx_map();
     for site in &pass.sites {
         if site.invocation == InvocationKind::Membership && site.source_callee == "constructor" {
@@ -49,12 +49,41 @@ pub(in super::super) fn prepare_constructor_routes(pass: &mut CallPass) {
             insert_route(&mut pass.super_constructors, constructor, target);
         } else {
             insert_route(&mut routes, &derived, target.clone());
-            pass.assertion_sites.implicit_constructors.insert(derived.clone(), target.clone());
+            if assertion_owners {
+                pass.assertion_sites.sites.extend(inherited_constructor_bridge(&derived, &target));
+            }
             pass.edges.push((derived, target, EdgeKind::Call));
         }
     }
     pass.constructor_routes = routes;
 }
+fn inherited_constructor_bridge(class: &NodeId, target: &NodeId) -> Option<ResolvedCallSite> {
+    let NodeId::Symbol { file, symbol, callable_id: Some(id) } = class else {
+        return None;
+    };
+    let NodeId::Symbol { file: target_file, symbol: target_symbol, .. } = target else {
+        return None;
+    };
+    Some(ResolvedCallSite {
+        file: file.to_path_buf(),
+        caller: Some(symbol.to_string()),
+        caller_id: Some(*id),
+        offset: id.0,
+        line: 0,
+        invocation: InvocationKind::Membership,
+        source_callee: "constructor".to_string(),
+        target: ResolvedCallTarget::RepositoryFunction {
+            file: target_file.to_path_buf(),
+            scope: target_symbol.to_string(),
+        },
+        target_node: Some(target.clone()),
+        alternatives: Vec::new(),
+        returned_from: Vec::new(),
+        typed_from: Vec::new(),
+        returned_member_from: Vec::new(),
+    })
+}
+
 fn find_constructor(
     node: &NodeId,
     own: &ConstructorRoutes,

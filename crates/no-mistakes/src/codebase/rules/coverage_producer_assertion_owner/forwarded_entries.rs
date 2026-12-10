@@ -128,6 +128,9 @@ pub(in super::super) fn handle_conditional_dispatch(
     {
         return false;
     }
+    for failed in cx.graph.failed_call_sources(site) {
+        out.record_source_failure(failed, cx.facts);
+    }
     let inert = !cx.options.assertions.iter().any(|assertion| assertion.matches(site))
         && builtins::classify(site, node_sites, cx.calls, cx.facts).is_some_and(|callbacks| {
             callbacks.executed.is_empty() && callbacks.unresolved.is_empty()

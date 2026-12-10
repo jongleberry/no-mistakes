@@ -1,0 +1,26 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: review-regressions.mts, symbol: fixedKey }
+        - { file: review-regressions.mts, symbol: fixedUnownedKey }
+        - { file: review-regressions.mts, symbol: deleteOptionalGetter }
+        - { file: review-regressions.mts, symbol: deleteGetter }
+        - { file: review-regressions.mts, symbol: deleteWithNestedGetter }
+        - { file: review-regressions.mts, symbol: deleteWithGetterKey }
+        - { file: review-regressions.mts, symbol: numericGetter }
+        - { file: review-regressions.mts, symbol: numericRead }
+        - { file: review-regressions.mts, symbol: factoryTable }
+        - { file: review-regressions.mts, symbol: inheritedCallback }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 1
+      producers:
+        - { file: review-regressions.mts, symbol: boundedNestedTable }
+        - { file: review-regressions.mts, symbol: boundedOrdinaryCall }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

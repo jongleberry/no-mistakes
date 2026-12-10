@@ -128,27 +128,29 @@ fn assertion_owner_storage_callback_proof_belongs_to_the_supplying_invocation() 
 #[test]
 fn assertion_owner_queries_require_an_executed_callback() {
     let root = forwarded_fixture();
-    for (producer, runner) in [
-        ("boundaries.mts#dormantTable", "dormantRunner"),
-        ("boundaries.mts#unreachableTable", "unreachableRunner"),
-    ] {
-        let report = dependency_report(&root, producer, &["assertion-owner"]);
-        let files = report["files"].as_array().unwrap();
-        assert!(
-            files.iter().any(|node| node["symbol"] == runner),
-            "{report}"
-        );
-        assert!(
-            files.iter().all(|node| node["symbol"] != "scenario"),
-            "{report}"
-        );
-    }
     let report = dependency_report(
         &root,
-        "boundaries.mts#unreachableEntry",
+        "boundaries.mts#unreachableTable",
         &["assertion-owner"],
     );
-    assert_eq!(report["files"], serde_json::json!([]), "{report}");
+    let files = report["files"].as_array().unwrap();
+    assert!(
+        files
+            .iter()
+            .any(|node| node["symbol"] == "unreachableRunner"),
+        "{report}"
+    );
+    assert!(
+        files.iter().all(|node| node["symbol"] != "scenario"),
+        "{report}"
+    );
+    for producer in [
+        "boundaries.mts#unreachableEntry",
+        "boundaries.mts#dormantTable",
+    ] {
+        let report = dependency_report(&root, producer, &["assertion-owner"]);
+        assert_eq!(report["files"], serde_json::json!([]), "{report}");
+    }
 }
 
 #[test]
@@ -177,5 +179,53 @@ fn assertion_owner_queries_do_not_credit_conditional_parameter_initializers() {
             .iter()
             .any(|node| node["symbol"] == "computedKeyProof"),
         "{report}"
+    );
+}
+
+#[test]
+fn assertion_owner_mixed_queries_stop_at_discarded_generators() {
+    let root = forwarded_fixture();
+    for (producer, reaches_verify) in [("discardedGenerator", false), ("executedCallback", true)] {
+        let report = dependency_report(
+            &root,
+            &format!("review-regressions.mts#{producer}"),
+            &["call", "assertion-owner"],
+        );
+        let files = report["files"].as_array().unwrap();
+        assert!(
+            files.iter().any(|node| node["symbol"] == "invoke"),
+            "{report}"
+        );
+        assert_eq!(
+            files.iter().any(|node| node["symbol"] == "verify"),
+            reaches_verify,
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn assertion_owner_review_regressions_check_json_snapshot() {
+    let root = forwarded_fixture();
+    let failure = root.with_file_name("source-failure");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "coverage_producer_assertion_owner_review_regressions",
+        &[
+            (
+                "review-regressions",
+                root.clone(),
+                root.join("review-regressions.yml"),
+            ),
+            (
+                "callback-defaults",
+                root.clone(),
+                root.join("callback-defaults.yml"),
+            ),
+            (
+                "initializer-source-failure",
+                failure.clone(),
+                failure.join("initializer-source-failure.yml"),
+            ),
+        ],
     );
 }

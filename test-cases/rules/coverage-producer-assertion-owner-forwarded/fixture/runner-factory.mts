@@ -5,3 +5,8 @@ function verify() { equal(1, 1) }
 
 export function makeRunner() { return run }
 export function independentProof() { run(verify) }
+export function* dormant() { independentProof() }
+
+function runWithDefault(callback = verify) { callback() }
+function noop() {}
+export function makeUnownedRunner() { return runWithDefault.bind(null, noop) }

@@ -45,13 +45,6 @@ struct AssertionCallSites {
     forwarded: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<ForwardedAssertionSite>>>,
     inputs: AssertionInputs,
     parameter_invocations: FxHashMap<PathBuf, FxHashMap<u32, ForwardedAssertionSite>>,
-    implicit_constructors: FxHashMap<NodeId, NodeId>,
-}
-
-impl DepGraph {
-    pub(crate) fn implicit_assertion_constructor(&self, class: &NodeId) -> Option<&NodeId> {
-        self.assertion_call_sites.implicit_constructors.get(class)
-    }
 }
 
 /// The supplied target belongs to one incoming call and one parameter invocation.

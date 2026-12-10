@@ -180,3 +180,15 @@ export async function mapperFallback(ids: (string | null)[]) {
     }));
   }
 }
+
+export async function shadowedSharedWrite(ids: string[], requestFilter: { key: string }) {
+  const filter = requestFilter;
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP), filter);
+    {
+      const filter = requestFilter;
+      const alias = filter;
+      alias.key = ids[i];
+    }
+  }
+}

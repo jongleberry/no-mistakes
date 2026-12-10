@@ -773,6 +773,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "review-batch-controls.mts",
           "import": "read",
+          "line": 187,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via shadowedSharedWrite → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP), filter);",
+          "target": "postgres: shadowedSharedWrite → read"
+        },
+        {
+          "file": "review-batch-controls.mts",
+          "import": "read",
           "line": 30,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via carriedBinding → read",
           "rule": "query-reached-per-item",

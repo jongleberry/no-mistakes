@@ -3,6 +3,10 @@ impl<'a> ChunkCalls<'_, 'a> {
         loop {
             let known = self.carried_items.len();
             self.visit_statement(body);
+            if self.shared_item_write {
+                // Another name outside the loop can read the same object.
+                return Vec::new();
+            }
             if self.offsets.is_empty() || self.carried_items.len() == known {
                 return self.offsets;
             }
@@ -25,11 +29,10 @@ impl<'a> ChunkCalls<'_, 'a> {
             return;
         };
         let name = identifier.name.as_str();
-        // A const can receive property writes, but its binding is recreated in
-        // the loop body and cannot carry those writes into the next iteration.
         self.mutable_items.insert(name, MutableChunkBinding {
             declaration: identifier.span.start,
             function_scoped: false,
+            aliases_enclosing: self.aliases_enclosing(init),
         });
         let value = self.argument(init);
         if value == ChunkValue::Independent {

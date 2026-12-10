@@ -1,4 +1,10 @@
 impl<'a> ChunkCalls<'_, 'a> {
+    fn aliases_enclosing(&self, expression: &Expression<'_>) -> bool {
+        matches!(expression.get_inner_expression(), Expression::Identifier(id)
+            if id.name != self.counter
+                && self.mutable_items.get(id.name.as_str()).is_none_or(|local| local.aliases_enclosing))
+    }
+
     fn remember_mutable_item(
         &mut self,
         binding: &oxc_ast::ast::VariableDeclarator<'a>,
@@ -9,9 +15,11 @@ impl<'a> ChunkCalls<'_, 'a> {
             return;
         };
         let name = identifier.name.as_str();
+        let aliases_enclosing = binding.init.as_ref().is_some_and(|init| self.aliases_enclosing(init));
         let local = *self.mutable_items.entry(name).or_insert(MutableChunkBinding {
             declaration: identifier.span.start,
             function_scoped,
+            aliases_enclosing,
         });
         let Some(init) = &binding.init else {
             return;
@@ -43,6 +51,13 @@ impl<'a> ChunkCalls<'_, 'a> {
             return;
         };
         let local = self.mutable_items.get(name).copied();
+        if member_write
+            && local.is_some_and(|local| local.aliases_enclosing)
+            && self.argument(&assignment.right) == ChunkValue::PerItem
+        {
+            self.shared_item_write = true;
+            return;
+        }
         let definite_replacement = !member_write
             && assignment.operator == oxc_ast::ast::AssignmentOperator::Assign
             && local.zip(statement_block).is_some_and(|(local, block)| {
@@ -124,6 +139,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             self.mutable_items.entry(identifier.name.as_str()).or_insert(MutableChunkBinding {
                 declaration: identifier.span.start,
                 function_scoped,
+                aliases_enclosing: false,
             });
         }
         let Some(init) = &declaration.init else {

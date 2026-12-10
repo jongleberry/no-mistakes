@@ -8,6 +8,7 @@ struct ChunkCalls<'c, 'a> {
     values: FxHashMap<&'a str, ChunkBinding>,
     mutable_items: FxHashMap<&'a str, MutableChunkBinding>,
     carried_items: FxHashMap<&'a str, u32>,
+    shared_item_write: bool,
     invalidated: FxHashSet<u32>,
     offsets: Vec<u32>,
 }
@@ -16,6 +17,7 @@ struct ChunkCalls<'c, 'a> {
 struct MutableChunkBinding {
     declaration: u32,
     function_scoped: bool,
+    aliases_enclosing: bool,
 }
 
 // Higher values take precedence when a call receives multiple arguments.

@@ -1,4 +1,4 @@
-use super::super::{auxiliary, resolve, SchemaProvenance, SchemaState};
+use super::super::{apply_table, auxiliary, resolve, SchemaProvenance, SchemaState};
 use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaRelationKind, SqlQualifiedName};
 
 pub(in crate::schema_state::replay) fn mark_possible_table_drop(
@@ -36,5 +36,36 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
         auxiliary::invalidate_possible_relation_removals(
             state, &possible, true, reason, provenance,
         );
+    }
+}
+
+pub(super) fn drop_server_tables(
+    state: &mut SchemaState,
+    tables: Vec<(String, String)>,
+    provenance: &SchemaProvenance,
+) {
+    let replacements: Vec<_> = tables
+        .iter()
+        .filter_map(|key| {
+            let parents = &state.relations[key].possible_replacement_parents;
+            (!parents.is_empty()).then(|| (key.clone(), parents.clone()))
+        })
+        .collect();
+    apply_table::drop_resolved_keys(state, tables, true, provenance);
+    for (key, mut parents) in replacements {
+        parents.retain(|parent| state.relations.contains_key(parent));
+        let mut replacement =
+            apply_table::empty_relation(key.clone(), SchemaRelationKind::Table, provenance);
+        replacement.possible_replacement_parents = parents;
+        let reason = "a same-name replacement may survive the foreign server cascade";
+        replacement.mark_possible_removal(reason, provenance);
+        for category in Cat::ALL
+            .into_iter()
+            .filter(|category| *category != Cat::Partitions)
+        {
+            replacement.mark_unknown(category, reason, provenance);
+        }
+        state.dropped_tables.remove(&key);
+        state.relations.insert(key, replacement);
     }
 }

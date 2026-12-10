@@ -1,4 +1,4 @@
-use super::{apply_table, auxiliary, SchemaProvenance, SchemaState};
+use super::{auxiliary, SchemaProvenance, SchemaState};
 use crate::schema_state::events::SqlSchemaForeignServerChange as Change;
 use crate::schema_state::ForeignServerUncertainty::{
     ExistingBinding, PossibleRemoval, TentativeCreation,
@@ -175,7 +175,7 @@ fn cascade_tables(
         }
     }
     auxiliary::invalidate_possible_relation_removals(state, &possible, true, reason, provenance);
-    apply_table::drop_resolved_keys(state, tables, true, provenance);
+    table_drop::drop_server_tables(state, tables, provenance);
 }
 
 mod table_drop;

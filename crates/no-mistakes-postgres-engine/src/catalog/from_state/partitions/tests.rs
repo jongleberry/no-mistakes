@@ -42,8 +42,7 @@ fn definite_server_cleanup_removes_partitions_after_a_possible_drop() {
     }
 }
 
-#[test]
-fn wrapper_cleanup_withholds_the_exemption_until_the_last_possible_binding_is_gone() {
+fn wrapper_migrations() -> [no_mistakes_postgres_sql::SqlSchemaFileFacts; 3] {
     let setup = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres/schema-supplement/foreign-partition/server-recreated-wrapper.sql"
@@ -56,9 +55,12 @@ fn wrapper_cleanup_withholds_the_exemption_until_the_last_possible_binding_is_go
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres/schema-supplement/foreign-partition/drop-new-wrapper.sql"
     ));
-    let setup = extract_migration_facts(setup);
-    let old = extract_migration_facts(old);
-    let new = extract_migration_facts(new);
+    [setup, old, new].map(extract_migration_facts)
+}
+
+#[test]
+fn wrapper_cleanup_withholds_the_exemption_until_the_last_possible_binding_is_gone() {
+    let [setup, old, new] = wrapper_migrations();
     for (first, last) in [(&old, &new), (&new, &old)] {
         let partial = SchemaState::from_named_files(&[("01.sql", &setup), ("02.sql", first)]);
         let child = partial.relation("public", "events_archive").unwrap();
@@ -123,4 +125,42 @@ fn possible_detach_preserves_an_existing_table_name() {
     assert_eq!(partitions.default_only(old_parent), (None, None));
     let parent = state.relation("public", "events").unwrap();
     assert_eq!(partitions.default_only(parent), (Some(true), Some(true)));
+}
+
+#[test]
+fn wrapper_cleanup_preserves_a_possible_local_replacement() {
+    let [setup, old, new] = wrapper_migrations();
+    let replace = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/replace-dropped-foreign-partition.sql"
+    )));
+    let drop_local = extract_migration_facts(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/drop-local-replacement.sql"
+    )));
+    for (first, last) in [(&old, &new), (&new, &old)] {
+        let mut files = vec![
+            ("01.sql", &setup),
+            ("02.sql", first),
+            ("03.sql", &replace),
+            ("04.sql", last),
+        ];
+        let replayed = SchemaState::from_named_files(&files);
+        let parent = replayed.relation("public", "events").unwrap();
+        assert_eq!(
+            PartitionFacts::from_state(&replayed).default_only(parent),
+            (None, None)
+        );
+        assert!(!replayed
+            .dropped_tables
+            .contains_key(&("public".into(), "events_archive".into())));
+
+        files.push(("05.sql", &drop_local));
+        let cleaned = SchemaState::from_named_files(&files);
+        let parent = cleaned.relation("public", "events").unwrap();
+        assert_eq!(
+            PartitionFacts::from_state(&cleaned).default_only(parent),
+            (Some(true), Some(true))
+        );
+    }
 }

@@ -4,16 +4,17 @@ use super::{apply_constraints, resolve};
 use crate::schema_state::events::{SqlSchemaConstraintDef, SqlSchemaCreateTable};
 use crate::schema_state::model::{RelationCoverage, SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::{objects::SchemaRelation, SchemaState};
-use std::collections::BTreeMap;
 mod additions;
 mod copies;
 mod drop;
+mod empty;
 pub(super) use additions::{add_column, add_constraint};
 pub(super) use drop::{
     drop_resolved_key, drop_resolved_keys, drop_table, handle_opaque_rename,
     invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,
     mark_unmodeled_temp_rename, record_rename, record_unresolved_rename,
 };
+pub(super) use empty::empty_relation;
 
 pub(super) fn create_table(
     state: &mut SchemaState,
@@ -62,34 +63,15 @@ pub(super) fn create_table(
         }
     }
     let mut relation = SchemaRelation {
-        schema,
-        name: create.table.name.clone(),
-        kind: create.kind,
         foreign_server: create.foreign_server.clone(),
         temporary: create.temporary,
         partition_of: partition_of.clone(),
         partition_default: create.partition_default,
         inherited_from,
-        possibly_absent: false,
-        possible_replacement_parents: Default::default(),
         partition_key: create.partition_key.as_ref().map(ToString::to_string),
         partition_key_ast: create.partition_key.clone(),
-        comment: None,
-        comment_provenance: None,
-        columns: Vec::new(),
-        primary_key: None,
-        unique_constraints: BTreeMap::new(),
-        foreign_keys: BTreeMap::new(),
-        check_constraints: BTreeMap::new(),
-        indexes: BTreeMap::new(),
-        view: None,
-        triggers: BTreeMap::new(),
-        policies: BTreeMap::new(),
-        row_security_enabled: false,
-        row_security_provenance: None,
-        row_security_forced: false,
         coverage,
-        provenance: provenance.clone(),
+        ..empty_relation((schema, create.table.name.clone()), create.kind, provenance)
     };
     let like_indexes = copies::populate(state, create, &mut relation);
     state.relations.insert(key.clone(), relation);

@@ -82,7 +82,11 @@ pub(super) fn conditional_scope(
             table,
             cascade: false,
             ..
-        } => (Some(table), Cat::ALL.to_vec(), OpaqueTablePresence::None),
+        } => (
+            Some(table),
+            Cat::ALL.to_vec(),
+            OpaqueTablePresence::DroppedTable,
+        ),
         Kind::DropTable { cascade: true, .. }
         | Kind::DropIndex { .. }
         | Kind::DropSequence { .. }

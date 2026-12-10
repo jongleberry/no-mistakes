@@ -185,8 +185,19 @@ pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -
     let key = (schema.to_string(), name.to_string());
     state.relations.contains_key(&key)
         || state.sequences.contains_key(&key)
-        || state
-            .relations
-            .iter()
-            .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(name))
+        || schema_relations(state, schema).any(|relation| relation.indexes.contains_key(name))
 }
+
+pub(super) fn schema_relations<'a>(
+    state: &'a SchemaState,
+    schema: &'a str,
+) -> impl Iterator<Item = &'a SchemaRelation> {
+    state
+        .relations
+        .range((schema.to_owned(), String::new())..)
+        .take_while(move |((owner, _), _)| owner == schema)
+        .map(|(_, relation)| relation)
+}
+
+#[cfg(test)]
+mod tests;

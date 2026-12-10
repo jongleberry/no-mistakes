@@ -1,0 +1,111 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "review-omitted-bounds": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-omitted-bounds-queries.sql",
+          "line": 1,
+          "message": "review-omitted-bounds-queries.sql:1: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
+  "review-omitted-view-bound": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-omitted-bounds-queries.sql",
+          "line": 1,
+          "message": "review-omitted-bounds-queries.sql:1: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
+  "review-replay-gaps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-replay-gaps-queries.sql",
+          "line": 2,
+          "message": "review-replay-gaps-queries.sql:2: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        },
+        {
+          "file": "review-replay-gaps-queries.sql",
+          "line": 3,
+          "message": "review-replay-gaps-queries.sql:3: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.accounts WHERE id::text = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "review-replay-gaps-queries.sql",
+          "line": 3,
+          "message": "review-replay-gaps-queries.sql:3: WHERE applies cast to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM public.accounts WHERE id::text = $1;",
+          "target": "accounts.id"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations",
+        "postgres-no-transformed-uuid-predicates checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
+  "review-wrong-bound-kind": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option columnBounds: public.reader_view.id does not resolve to one catalog table"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  }
+}

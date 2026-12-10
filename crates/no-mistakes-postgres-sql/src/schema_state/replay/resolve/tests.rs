@@ -1,0 +1,35 @@
+use super::{schema_relations, SchemaState};
+
+#[test]
+fn temp_catalog_candidate_inventory_is_limited_to_the_temp_schema() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture/review-catalog-schema-range.sql"
+    ));
+    let (before_drop, _) = sql.split_once("DROP TABLE pg_temp.staging;").unwrap();
+    let facts = crate::extract_migration_facts(before_drop);
+    let mut state = super::super::steps::init_state(&[("fixture.sql", &facts)]);
+    super::super::replay_file(&mut state, &mut Default::default(), "fixture.sql", &facts);
+    assert_eq!(state.relations.len(), 4);
+    let candidates: Vec<_> = schema_relations(&state, "pg_temp")
+        .map(|relation| relation.name.as_str())
+        .collect();
+    assert_eq!(candidates, ["staging"]);
+    assert!(!super::super::guards::bare_catalog_is_visible(
+        &state,
+        "pg_constraint"
+    ));
+
+    let facts = crate::extract_migration_facts(sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    assert!(state
+        .relation("public", "items")
+        .unwrap()
+        .check_constraints
+        .is_empty());
+    assert!(state
+        .relation("public", "entries")
+        .unwrap()
+        .check_constraints
+        .contains_key("entries_check"));
+}

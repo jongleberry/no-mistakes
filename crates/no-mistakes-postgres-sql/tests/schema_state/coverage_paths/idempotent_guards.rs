@@ -382,3 +382,43 @@ fn postgres_replay_preserves_feasible_rename_destinations_after_a_shadowed_drop(
 
 #[path = "replay_lifecycle.rs"]
 mod replay_lifecycle;
+
+#[test]
+fn postgres_idempotent_guard_preserves_only_current_schema_evidence() {
+    let state = replay_review_fixture("review-replay-gaps.sql");
+    assert!(!state
+        .relation("public", "items")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    assert!(state
+        .relation("public", "readers")
+        .unwrap()
+        .coverage
+        .all_proven());
+    assert!(!state.opaque_statements.iter().any(|gap| {
+        gap.target
+            .as_ref()
+            .is_some_and(|(_, name)| matches!(name.as_str(), "readers" | "removed"))
+    }));
+    for target in [
+        "reader_children",
+        "missing_columns",
+        "missing_indexes",
+        "concurrent_entries",
+    ] {
+        assert!(
+            state.opaque_statements.iter().any(|gap| {
+                gap.target
+                    .as_ref()
+                    .is_some_and(|(schema, name)| schema == "public" && name == target)
+            }),
+            "{target}: {:?}",
+            state.opaque_statements
+        );
+    }
+    let concurrent = state.relation("public", "concurrent_entries").unwrap();
+    assert!(concurrent.indexes.is_empty());
+    assert!(!concurrent.coverage.indexes.is_proven());
+}

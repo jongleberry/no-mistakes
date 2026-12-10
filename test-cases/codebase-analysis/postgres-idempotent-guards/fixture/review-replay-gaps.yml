@@ -1,0 +1,14 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-replay-gaps.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-replay-gaps-queries.sql]
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-replay-gaps-queries.sql]

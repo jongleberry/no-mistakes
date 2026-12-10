@@ -13,6 +13,7 @@ mod copies;
 mod drop;
 mod empty;
 pub(super) use drop::mark_possible_drop;
+pub(super) use drop::record_conditional_drop;
 mod inherited_constraint_names;
 pub(super) use additions::{add_column, add_constraint};
 pub(super) use drop::{

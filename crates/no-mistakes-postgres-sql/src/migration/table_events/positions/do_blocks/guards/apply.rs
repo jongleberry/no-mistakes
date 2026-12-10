@@ -49,7 +49,8 @@ impl CatalogGuard {
                     name,
                 },
                 Kind::CreateIndex(create),
-            ) if matches_name(&create.table, schema, table)
+            ) if !create.ast.concurrently
+                && matches_name(&create.table, schema, table)
                 && create
                     .name
                     .as_ref()
@@ -67,10 +68,12 @@ impl CatalogGuard {
                     table: target,
                     column,
                     if_not_exists,
+                    catalog_guard,
                     ..
                 },
             ) if matches_name(target, schema, table) && column.name == *name => {
                 *if_not_exists = true;
+                *catalog_guard = true;
             }
             _ => return false,
         }

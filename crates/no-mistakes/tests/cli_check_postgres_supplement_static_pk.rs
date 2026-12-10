@@ -164,3 +164,21 @@ fn postgres_idempotent_guard_scoped_catalog_review_check_json_snapshot() {
     );
     assert_eq!(result["migration-only"]["exitCode"], 1, "{result}");
 }
+
+#[test]
+fn postgres_idempotent_guard_final_review_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "review-omitted-bounds",
+        "review-omitted-view-bound",
+        "review-wrong-bound-kind",
+        "review-replay-gaps",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_final_review",
+        &cases,
+        &[],
+        &[],
+    );
+}

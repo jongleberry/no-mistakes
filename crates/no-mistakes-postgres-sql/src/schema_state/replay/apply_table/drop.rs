@@ -209,6 +209,7 @@ fn remove_dropped_tables(
     for parents in state.possible_tables.values_mut() {
         parents.retain(|parent| !dropped.contains(parent));
     }
+    conditional::retire_gaps(state, &dropped.iter().cloned().collect::<Vec<_>>());
     for rel_key in dropped {
         state.possible_tables.remove(rel_key);
         state.possibly_removed_tables.remove(rel_key);
@@ -222,7 +223,9 @@ fn remove_dropped_tables(
     dependencies::remove_owned_sequences(state, dropped)
 }
 
+mod conditional;
 mod dependents;
+pub(in crate::schema_state::replay) use conditional::record_conditional_drop;
 use dependents::invalidate_possible_dependents;
 mod markers;
 mod rename;

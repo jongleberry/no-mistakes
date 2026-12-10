@@ -79,6 +79,7 @@ pub enum SqlSchemaEventKind {
         table_if_exists: bool,
         only: bool,
         if_not_exists: bool,
+        catalog_guard: bool,
         column: SqlSchemaColumnDef,
         constraints: Vec<SqlSchemaConstraintDef>,
     },
@@ -181,6 +182,7 @@ pub enum OpaqueTablePresence {
     All,
     TempTable(Option<String>),
     Schema(String),
+    DroppedTable,
     CreatedTable {
         table: SqlQualifiedName,
         inherits: Vec<SqlQualifiedName>,

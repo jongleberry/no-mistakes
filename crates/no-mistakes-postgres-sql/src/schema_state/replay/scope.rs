@@ -109,6 +109,9 @@ impl<'a> PendingForeignKeys<'a> {
                 constraints,
                 ..
             } => {
+                if super::guards::unresolved_column_target(state, event, provenance) {
+                    return;
+                }
                 if !add_column(
                     state,
                     table,

@@ -15,11 +15,30 @@ pub fn static_query_projection(
     omitted: std::collections::BTreeSet<(String, String)>,
 ) -> Result<SchemaCatalog> {
     let mut snapshot = static_snapshot(state, schema);
-    let omitted = omitted
-        .into_iter()
-        .map(|(owner, name)| crate::catalog::from_state::format_relation_key(&owner, &name, schema))
-        .collect();
-    let skipped = skip::SkippedObjects::from_tables(omitted).apply(&mut snapshot);
+    let mut omitted_views = std::collections::BTreeSet::new();
+    let mut unresolved = std::collections::BTreeSet::new();
+    let mut tables = std::collections::BTreeSet::new();
+    use crate::catalog::from_state::format_relation_key;
+    use crate::catalog::names::normalize_table_name;
+    use no_mistakes_postgres_sql::SchemaRelationKind;
+    for key in omitted {
+        let name = format_relation_key(&key.0, &key.1, schema);
+        match state.relations.get(&key).map(|relation| relation.kind) {
+            Some(SchemaRelationKind::View | SchemaRelationKind::MaterializedView) => {
+                snapshot.views.remove(&name);
+                omitted_views.insert(normalize_table_name(&name));
+            }
+            Some(SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable) => {
+                tables.insert(name);
+            }
+            None => {
+                unresolved.insert(normalize_table_name(&name));
+            }
+        }
+    }
+    let mut skipped = skip::SkippedObjects::from_tables(tables).apply(&mut snapshot);
+    skipped.views = omitted_views;
+    skipped.unresolved_relations = unresolved;
     let catalog = build_static(state, schema, snapshot, skipped)?;
     if schema.is_none() {
         preserve_bare_name_ambiguity(&catalog);
@@ -32,7 +51,7 @@ fn preserve_bare_name_ambiguity(catalog: &SchemaCatalog) {
     use crate::catalog::{fallback, names};
     let mut tables = fallback::build(&catalog.model_tables);
     let mut views = fallback::build(&catalog.views);
-    for key in &catalog.skipped.tables {
+    for key in catalog.skipped.relation_names() {
         let (_, bare) = names::split_key(key);
         tables.unique.insert(bare.clone(), None);
         views.unique.insert(bare, None);

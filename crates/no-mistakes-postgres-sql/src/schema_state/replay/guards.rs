@@ -1,3 +1,6 @@
+mod targets;
+pub(super) use targets::{record_unresolved_index, unresolved_column_target};
+
 use super::{apply_constraints, resolve, scope};
 use crate::schema_state::SqlSchemaEventKind as Kind;
 use crate::schema_state::{
@@ -70,12 +73,11 @@ pub(super) fn proven_occupied_name(state: &SchemaState, schema: &str, name: &str
     {
         return true;
     }
-    state.relations.iter().any(|((owner, _), relation)| {
-        owner == schema
-            && relation
-                .indexes
-                .get(name)
-                .is_some_and(|index| index.proven && !index.name_uncertain)
+    resolve::schema_relations(state, schema).any(|relation| {
+        relation
+            .indexes
+            .get(name)
+            .is_some_and(|index| index.proven && !index.name_uncertain)
     })
 }
 

@@ -86,13 +86,11 @@ fn mark_change(
             .into_iter()
             .skip(1)
         {
-            let relation = state
-                .relations
-                .get_mut(&child)
-                .expect("existing descendant");
-            for category in categories {
-                relation.mark_unknown(*category, reason, provenance);
-            }
+            let target = SqlQualifiedName {
+                schema: Some(child.0),
+                name: child.1,
+            };
+            apply_scoped_opaque(state, &target, categories, reason, provenance);
         }
     }
 }

@@ -55,6 +55,7 @@ pub(super) fn extract_alter_table(
                     table_if_exists: alter.if_exists,
                     only: alter.only,
                     if_not_exists: *if_not_exists,
+                    catalog_guard: false,
                     column,
                     constraints,
                 }

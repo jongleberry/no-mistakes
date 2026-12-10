@@ -13,6 +13,7 @@ pub struct SkippedCatalogObjects {
     pub(super) dropped_all_checks: BTreeSet<String>,
     pub(super) dropped_partitions: BTreeSet<String>,
     pub(super) views: BTreeSet<String>,
+    pub(super) unresolved_relations: BTreeSet<String>,
     pub(super) functions: BTreeSet<String>,
     pub(super) enums: BTreeSet<String>,
 }
@@ -22,8 +23,16 @@ impl SkippedCatalogObjects {
         self.tables.is_empty()
             && self.columns.is_empty()
             && self.views.is_empty()
+            && self.unresolved_relations.is_empty()
             && self.functions.is_empty()
             && self.enums.is_empty()
+    }
+
+    pub(super) fn relation_names(&self) -> impl Iterator<Item = &String> {
+        self.tables
+            .iter()
+            .chain(&self.views)
+            .chain(&self.unresolved_relations)
     }
 
     pub fn omits_tables(&self) -> bool {
@@ -82,26 +91,39 @@ impl SkippedCatalogObjects {
 impl super::SchemaCatalog {
     /// Whether a name identifies exactly one omitted table in a scoped catalog.
     pub fn resolves_to_skipped_table(&self, name: &str) -> bool {
-        if self.skipped.tables.is_empty() {
+        self.resolves_to_omission(name, &self.skipped.tables)
+    }
+
+    /// Whether a name identifies exactly one omitted view in a scoped catalog.
+    pub fn resolves_to_skipped_view(&self, name: &str) -> bool {
+        self.resolves_to_omission(name, &self.skipped.views)
+    }
+
+    fn resolves_to_omission(&self, name: &str, omissions: &BTreeSet<String>) -> bool {
+        if omissions.is_empty() {
             return false;
         }
         let (qualifier, bare) = super::names::split_name(name);
-        if qualifier.is_some() {
-            return self.has_skipped_table(name);
+        if let Some(qualifier) = qualifier {
+            if let Some(schema) = &self.schema {
+                return qualifier == *schema
+                    && omissions.contains(&normalize_table_name(
+                        &no_mistakes_postgres_sql::idents::pg_quote_ident(&bare),
+                    ));
+            }
+            return omissions.contains(&normalize_table_name(name));
         }
         let matches = |key: &String| super::names::split_key(key).1 == bare;
-        self.skipped
-            .tables
-            .iter()
-            .filter(|key| matches(key))
-            .take(2)
-            .count()
-            == 1
-            && !self
-                .model_tables
-                .keys()
+        omissions.iter().any(matches)
+            && self
+                .skipped
+                .relation_names()
+                .chain(self.model_tables.keys())
                 .chain(self.views.keys())
-                .any(matches)
+                .filter(|key| matches(key))
+                .take(2)
+                .count()
+                == 1
     }
 
     pub fn has_skipped_table(&self, name: &str) -> bool {

@@ -139,6 +139,15 @@ pub(super) fn apply_object_event(
                     provenance,
                 );
             } else if let Some(target) = target {
+                if matches!(
+                    table_presence,
+                    crate::schema_state::OpaqueTablePresence::DroppedTable
+                ) {
+                    apply_table::record_conditional_drop(
+                        state, target, categories, reason, provenance,
+                    );
+                    return;
+                }
                 resolve::apply_scoped_opaque(state, target, categories, reason, provenance);
             } else {
                 resolve::poison_all_defined(state, categories, reason, provenance);

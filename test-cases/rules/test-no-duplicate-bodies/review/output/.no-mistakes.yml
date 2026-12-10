@@ -3,3 +3,4 @@ rules:
     scope: repository
     include: ["*.test.js"]
     exclude: ["audit*.test.js"]
+    message: "Controls round trip \u007f\u0085\u009f"

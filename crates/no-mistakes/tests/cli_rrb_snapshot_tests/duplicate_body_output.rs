@@ -56,8 +56,9 @@ fn test_no_duplicate_bodies_structured_output_preserves_decoded_delimiters() {
     for output in [&json, &yaml] {
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(!stdout.contains("##["), "{stdout}");
         assert!(
-            !stdout.contains("##[") && !stdout.contains("::"),
+            stdout.starts_with('{') && stdout.contains(":: delimiters"),
             "{stdout}"
         );
     }
@@ -65,10 +66,9 @@ fn test_no_duplicate_bodies_structured_output_preserves_decoded_delimiters() {
     let yaml: serde_json::Value = serde_yaml::from_slice(&yaml.stdout).unwrap();
     assert_eq!(json, yaml);
     assert!(json["rules"][0]["file"].as_str().unwrap().contains("##["));
-    assert!(json["rules"][0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("##["));
+    let message = json["rules"][0]["message"].as_str().unwrap();
+    assert!(message.contains("##["));
+    assert!(message.ends_with("Controls round trip \u{7f}\u{85}\u{9f}"));
 }
 
 #[test]

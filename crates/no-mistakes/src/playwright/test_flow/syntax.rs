@@ -1,4 +1,4 @@
-use super::{Statement as Event, Value};
+use super::{Statement as Event, Trial, Value};
 use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
 use crate::fx::FxHashMap;
 use oxc_ast::ast::*;
@@ -66,6 +66,13 @@ impl Syntax<'_, '_> {
         Some(output)
     }
 
+    pub fn concise_body(&self, expression: &Expression<'_>) -> Option<Vec<Event>> {
+        Some(vec![Event::Return(
+            self.line(expression.span().start),
+            self.expression(expression.get_inner_expression(), true)?,
+        )])
+    }
+
     pub fn value(&self, expression: &Expression<'_>) -> Option<Value> {
         self.expression(expression.get_inner_expression(), false)
     }
@@ -80,6 +87,7 @@ impl Syntax<'_, '_> {
                     })
             }),
             Expression::ThisExpression(_) => Value::This,
+            Expression::BooleanLiteral(value) => Value::Boolean(value.value),
             Expression::StaticMemberExpression(member) if !member.optional => Value::Member(
                 Box::new(self.value(&member.object)?),
                 member.property.name.to_string(),
@@ -93,22 +101,26 @@ impl Syntax<'_, '_> {
                 awaited,
             ),
             Expression::NewExpression(call) => {
-                let Value::Import(import) = self.value(&call.callee)? else {
-                    return None;
+                let import = match self.value(&call.callee)? {
+                    Value::Import(import) => Some(import),
+                    _ => None,
                 };
                 Value::New(import, self.arguments(&call.arguments)?)
             }
-            Expression::ObjectExpression(object) => {
-                Value::Container(super::containers::collect(self, expression, trial(object)))
-            }
+            Expression::ObjectExpression(object) => Value::Container(super::containers::collect(
+                self,
+                expression,
+                self.trial(object),
+            )),
             Expression::ArrayExpression(_) => {
-                Value::Container(super::containers::collect(self, expression, false))
+                Value::Container(super::containers::collect(self, expression, Trial::Absent))
             }
+            Expression::TemplateLiteral(_) => Value::Template(
+                super::containers::collect(self, expression, Trial::Absent).operations,
+            ),
             Expression::StringLiteral(_)
             | Expression::NumericLiteral(_)
-            | Expression::BooleanLiteral(_)
             | Expression::NullLiteral(_)
-            | Expression::TemplateLiteral(_)
             | Expression::RegExpLiteral(_) => Value::Other,
             _ => return None,
         })
@@ -120,14 +132,41 @@ impl Syntax<'_, '_> {
             .map(|arg| self.value(arg.as_expression()?))
             .collect()
     }
-}
-
-fn trial(object: &ObjectExpression<'_>) -> bool {
-    object.properties.iter().any(|property| {
-        matches!(property, ObjectPropertyKind::ObjectProperty(property)
-            if static_key(&property.key, "trial")
-            && matches!(&property.value, Expression::BooleanLiteral(value) if value.value))
-    })
+    fn trial(&self, object: &ObjectExpression<'_>) -> Trial {
+        object
+            .properties
+            .iter()
+            .rev()
+            .find_map(|property| {
+                let value = match property {
+                    ObjectPropertyKind::SpreadProperty(spread) => {
+                        match spread.argument.get_inner_expression() {
+                            Expression::ObjectExpression(object) => self.trial(object),
+                            _ => Trial::Unknown,
+                        }
+                    }
+                    ObjectPropertyKind::ObjectProperty(property)
+                        if property.key.as_expression().is_some() =>
+                    {
+                        Trial::Unknown
+                    }
+                    ObjectPropertyKind::ObjectProperty(property)
+                        if static_key(&property.key, "trial") =>
+                    {
+                        match property.value.get_inner_expression() {
+                            Expression::BooleanLiteral(value) => Trial::Literal(value.value),
+                            Expression::Identifier(id) => {
+                                self.symbol(id).map_or(Trial::Unknown, Trial::Binding)
+                            }
+                            _ => Trial::Unknown,
+                        }
+                    }
+                    _ => Trial::Absent,
+                };
+                (!matches!(value, Trial::Absent)).then_some(value)
+            })
+            .unwrap_or_default()
+    }
 }
 
 pub(super) fn static_key(key: &PropertyKey<'_>, expected: &str) -> bool {

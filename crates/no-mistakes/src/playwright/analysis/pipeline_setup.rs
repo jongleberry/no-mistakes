@@ -28,6 +28,11 @@ pub(crate) fn discover_playwright_test_files(
     facts: Option<&dyn TsFactLookup>,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<(Vec<DiscoveredTestFile>, Vec<String>)> {
+    if let Some((files, warnings)) =
+        facts.and_then(|facts| facts.get_playwright_test_selection(settings))
+    {
+        return Ok((files.as_ref().clone(), warnings.as_ref().clone()));
+    }
     if let Some(test_files) =
         facts.and_then(|facts| facts.get_playwright_test_files(settings.project.as_deref()))
     {

@@ -29,6 +29,39 @@ fn check(
     session: &crate::codebase::analysis_session::AnalysisSession,
     sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
+    let scopes = path_filters(root, config)?;
+    let mut findings = Vec::new();
+    for selection in &prepared.selections {
+        if !selection.selection.test_flow {
+            continue;
+        }
+        let crate::codebase::check_outcome::Prerequisite::Ready(settings) = &selection.settings
+        else {
+            continue;
+        };
+        let Some(filters) = scopes.get(&settings.project) else {
+            continue;
+        };
+        if let Some((files, _)) = facts.playwright_test_selection(settings) {
+            findings.extend(
+                files
+                    .par_iter()
+                    .filter(|file| filters.iter().any(|filter| filter.is_match(&file.path)))
+                    .flat_map_iter(|file| {
+                        evaluate::check_file(root, &file.path, facts, graph, session, sources)
+                    })
+                    .collect::<Vec<_>>(),
+            );
+        }
+    }
+    crate::codebase::rules::sort_findings(&mut findings);
+    Ok(findings)
+}
+
+fn path_filters(
+    root: &Path,
+    config: &NoMistakesConfig,
+) -> Result<std::collections::BTreeMap<Option<String>, Vec<RulePathFilter>>> {
     let mut scopes = std::collections::BTreeMap::<_, Vec<_>>::new();
     for rule in config.rule_applications(RULE_ID) {
         let projects = projects_for_rule(config, rule);
@@ -42,34 +75,25 @@ fn check(
             )?);
         }
     }
-    let mut findings = Vec::new();
-    for selection in &prepared.selections {
-        if !selection.selection.test_flow {
-            continue;
-        }
-        let crate::codebase::check_outcome::Prerequisite::Ready(settings) = &selection.settings
-        else {
-            continue;
-        };
-        let Some(filters) = scopes.get(&settings.project) else {
-            continue;
-        };
-        for (project, files) in facts.playwright_test_files_by_project.iter() {
-            if *project == settings.project {
-                findings.extend(
-                    files
-                        .par_iter()
-                        .filter(|file| filters.iter().any(|filter| filter.is_match(&file.path)))
-                        .flat_map_iter(|file| {
-                            evaluate::check_file(root, &file.path, facts, graph, session, sources)
-                        })
-                        .collect::<Vec<_>>(),
-                );
-            }
-        }
+    Ok(scopes)
+}
+
+pub(super) fn scope_tests(
+    root: &Path,
+    config: &NoMistakesConfig,
+    settings: &crate::playwright::config::Settings,
+    files: &[crate::playwright::analysis::context::DiscoveredTestFile],
+    plan: &mut crate::codebase::check_facts::PlaywrightFactPlan,
+) -> Result<()> {
+    if let Some(filters) = path_filters(root, config)?.get(&settings.project) {
+        plan.include_flow_tests(
+            files
+                .iter()
+                .filter(|file| filters.iter().any(|filter| filter.is_match(&file.path)))
+                .map(|file| file.path.clone()),
+        );
     }
-    crate::codebase::rules::sort_findings(&mut findings);
-    Ok(findings)
+    Ok(())
 }
 
 impl RuleSelection {

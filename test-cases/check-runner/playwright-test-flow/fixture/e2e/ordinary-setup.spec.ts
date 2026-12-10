@@ -1,5 +1,4 @@
 import { setImmediate } from "node:timers";
-import { URL } from "node:url";
 import { expect } from "@playwright/test";
 
 import { test } from "../support/registrars";
@@ -25,4 +24,39 @@ test("interacts with a described filtered locator", async ({ page }) => {
   const row = page.getByRole("row").filter({ has: page.getByText("Order 12") }).describe("Order 12 row");
   await expect(row).toBeVisible();
   await row.click();
+});
+
+test("asserts and interacts inside an iframe", async ({ page }) => {
+  await page.goto("/orders");
+  const frame = page.frameLocator("iframe").frameLocator("iframe");
+  const heading = page.locator("iframe").contentFrame().getByRole("heading");
+  await expect(heading).toBeVisible();
+  await frame.getByRole("button").click();
+  await frame.owner().click();
+});
+
+test("uses an effective trial option from an inline spread", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("button").click({ ...{ trial: true } });
+});
+
+test("uses a constant trial option", async ({ page }) => {
+  const dryRun = true;
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("button").click({ trial: dryRun });
+});
+
+test("a later spread can enable an action", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("button").click({ trial: true, ...{ trial: false } });
+});
+
+test("a known action clears the need to resolve other trial options", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("button").click({ trial: isDryRun() });
+  await page.getByRole("button").click();
 });

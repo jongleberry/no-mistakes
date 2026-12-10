@@ -7,7 +7,7 @@ mod containers;
 mod extract;
 mod syntax;
 mod tags;
-pub(crate) use containers::{ContainerFacts, ContainerReferences};
+pub(crate) use containers::{ContainerFacts, ContainerReferences, Trial};
 pub(crate) use extract::collect;
 
 #[derive(Default)]
@@ -18,12 +18,13 @@ pub(crate) struct FileFacts {
 
 pub(crate) struct Test {
     pub registrar: ImportRef,
+    pub registrar_factory: bool,
     pub page: Option<SymbolId>,
     pub context: Option<SymbolId>,
     pub line: u32,
     pub smoke: bool,
     pub smoke_suites: Vec<ImportRef>,
-    pub body: Vec<Statement>,
+    pub body: Option<Vec<Statement>>,
 }
 
 impl FileFacts {
@@ -49,9 +50,11 @@ pub(crate) enum Value {
     Binding(SymbolId),
     Import(ImportRef),
     This,
+    Boolean(bool),
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
-    New(ImportRef, Vec<Value>),
+    New(Option<ImportRef>, Vec<Value>),
+    Template(ContainerReferences),
     Container(containers::ContainerFacts),
     Other,
 }

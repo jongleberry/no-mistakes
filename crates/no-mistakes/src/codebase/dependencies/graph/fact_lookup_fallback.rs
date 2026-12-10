@@ -87,14 +87,12 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
     fn graph_files(&self) -> Option<&[PathBuf]> {
         Some(self.graph_files)
     }
-
     fn get_playwright_facts(
         &self,
         path: &Path,
     ) -> Option<&crate::codebase::check_facts::PlaywrightTestFacts> {
         self.primary.get_playwright_facts(path)
     }
-
     fn get_playwright_parse_error(&self, path: &Path) -> Option<&str> {
         if self.prefer_fallback {
             match self
@@ -115,7 +113,6 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
             }
         }
     }
-
     fn playwright_source_files(&self) -> Option<&[PathBuf]> {
         if self.reuse_primary_playwright_cache {
             self.primary.playwright_source_files()
@@ -123,7 +120,6 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
             None
         }
     }
-
     fn playwright_matcher_warnings(&self, project: Option<&str>) -> &[String] {
         if self.reuse_primary_playwright_cache {
             self.primary.playwright_matcher_warnings(project)
@@ -131,7 +127,14 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
             &[]
         }
     }
-
+    fn get_playwright_test_selection(
+        &self,
+        settings: &crate::codebase::playwright_facts::Settings,
+    ) -> Option<&crate::codebase::check_facts::PreparedPlaywrightTests> {
+        self.reuse_primary_playwright_cache
+            .then(|| self.primary.get_playwright_test_selection(settings))
+            .flatten()
+    }
     fn get_playwright_test_files(
         &self,
         project: Option<&str>,
@@ -142,7 +145,6 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
             None
         }
     }
-
     fn get_playwright_fetch_facts(
         &self,
         path: &Path,

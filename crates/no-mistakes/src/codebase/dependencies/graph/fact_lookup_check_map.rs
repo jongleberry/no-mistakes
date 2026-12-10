@@ -57,6 +57,13 @@ impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
             .map(|(_, warnings)| warnings.as_slice()).unwrap_or_default()
     }
 
+    fn get_playwright_test_selection(
+        &self,
+        settings: &crate::codebase::playwright_facts::Settings,
+    ) -> Option<&crate::codebase::check_facts::PreparedPlaywrightTests> {
+        self.playwright_test_selection(settings)
+    }
+
     fn get_playwright_test_files(
         &self,
         project: Option<&str>,

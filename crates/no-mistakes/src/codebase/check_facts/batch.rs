@@ -46,6 +46,7 @@ pub(in crate::codebase::check_facts) fn collect_check_fact_batch_with_sql_seeds(
     }
     let mut demands = demands_by_path(&requests);
     let mut collected = super::sql_scope::collect(session, &requests, &mut demands, sql_seeds);
+    collected.extend(super::flow_scope::collect(session, &requests, &mut demands));
     let cache = crate::ast::current_request_parse_cache();
     let demands = demands
         .into_iter()

@@ -12,7 +12,6 @@ use rayon::prelude::*;
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
-    sync::Arc,
 };
 
 #[path = "edge_playwright_route_layouts.rs"]
@@ -74,31 +73,12 @@ fn collect_playwright_route_edges_for_settings(
     if routes.is_empty() {
         return Vec::new();
     }
-    let test_files = match facts
-        .and_then(|facts| facts.get_playwright_test_files(settings.project.as_deref()))
-    {
-        Some(test_files) => test_files,
-        None => {
-            let Ok(playwright) = crate::playwright::playwright_config::load_many_with_sources(
-                root,
-                &settings.playwright_configs,
-                settings.project.as_deref(),
-                Some(snapshot.source_store_for(root).as_ref()),
-            ) else {
-                return Vec::new();
-            };
-            let Ok(test_files) =
-                crate::playwright::analysis::discover::discover_test_files_from_visible(
-                    root,
-                    settings,
-                    &playwright,
-                    snapshot,
-                )
-            else {
-                return Vec::new();
-            };
-            Arc::new(test_files)
-        }
+    let Ok((test_files, _)) =
+        crate::playwright::analysis::pipeline_setup::discover_playwright_test_files(
+            root, settings, facts, snapshot,
+        )
+    else {
+        return Vec::new();
     };
     let route_idx = crate::playwright::analysis::routes_index::route_index(root, &routes);
     let selector_regexes = crate::playwright::selectors::compile_selector_regexes_with_html_ids(

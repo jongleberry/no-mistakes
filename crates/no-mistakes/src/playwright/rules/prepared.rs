@@ -8,7 +8,6 @@ use anyhow::Result;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
-
 type SettingsForProject<'a> = dyn FnMut(Option<String>, Option<String>, &VisiblePathSnapshot) -> Result<config::Settings>
     + 'a;
 
@@ -33,7 +32,6 @@ impl PreparedPlaywrightRules {
     pub fn warnings(&self) -> &[String] {
         &self.warnings
     }
-
     pub fn fact_plan(&self) -> PlaywrightFactPlan {
         self.fact_plan.clone()
     }
@@ -160,7 +158,11 @@ pub(super) fn prepare_with_settings(
             }
             Err(error) => return Err(error),
         };
-        warnings.extend(project_warnings);
+        warnings.extend(project_warnings.iter().cloned());
+        fact_plan.add_test_selection(&settings, Arc::clone(&test_files), project_warnings);
+        if selection.test_flow {
+            super::test_flow::scope_tests(root, config, &settings, &test_files, &mut fact_plan)?;
+        }
         test_files_by_project.insert(settings.project.clone(), test_files);
         prepared_selections.push(PreparedRuleSelection {
             selection,
@@ -190,7 +192,6 @@ pub(super) fn prepare_with_settings(
         analysis_gaps,
     }))
 }
-
 mod add_settings;
 mod analysis_gaps;
 use analysis_gaps::{record_config_gaps, AnalysisGaps};

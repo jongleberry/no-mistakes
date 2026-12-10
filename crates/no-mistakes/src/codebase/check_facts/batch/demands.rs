@@ -22,6 +22,7 @@ pub(super) fn demands_by_path(
             complexity_paths: request.plan.complexity_paths.clone(),
             test_reliability_paths: request.plan.test_reliability_paths.clone(),
             playwright_fixture_support: request.plan.playwright_fixture_support,
+            playwright_test_flow: request.plan.playwright_test_flow,
             graph_context: request.plan.graph_context.clone(),
             integration_runner_configs: request.plan.integration_runner_configs.clone(),
             ..CheckFactPlan::default()

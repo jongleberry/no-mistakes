@@ -58,6 +58,11 @@ pub(super) fn collect<'a>(
             .with_check_syntax_error(true)
             .build(program)
     });
+    if plan.request.playwright_test_flow && semantic.is_some() {
+        if let Some(observer) = crate::diagnostics::current() {
+            observer.increment("playwright.flow_semantic_files", 1);
+        }
+    }
     let mut ts_plan = plan.ts;
     ts_plan.imports |= fixture_support;
     let ts = facts::collect_file_facts_from_program_with_semantic(

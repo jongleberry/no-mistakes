@@ -11,6 +11,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 109: could not analyze Playwright operations inside a template substitution at the statement on line 110"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 114: could not resolve the Playwright trial option at the statement on line 117"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 120: could not resolve the Playwright trial option at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 126: could not resolve registrar `makeRegistrar` from `../support/unresolved-registrars`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
           "message": "test on line 13: could not resolve registrar `missingExport` from `../support/registrars`: the registrar export could not be found"
         },
         {
@@ -90,8 +115,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/parse-error.spec.ts",
+          "message": "parsing e2e/parse-error.spec.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 15: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 20: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 25: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
           "message": "test on line 31: could not resolve a supported page-object class or constructor at the statement on line 32"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
@@ -285,6 +335,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"requires action when an unresolved spread can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/ordinary-setup.spec.ts",
+          "line": 38,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"uses an effective trial option from an inline spread\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/ordinary-setup.spec.ts",
+          "line": 44,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"uses a constant trial option\", async ({ page }) => {"
         },
         {
           "file": "e2e/static-scope.spec.ts",
@@ -399,12 +463,65 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "batch_input": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/scoped.spec.ts",
+          "line": 2,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"check project\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/scoped.spec.ts",
+          "line": 3,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/\");"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "cross_file": {
     "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 109: could not analyze Playwright operations inside a template substitution at the statement on line 110"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 114: could not resolve the Playwright trial option at the statement on line 117"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 120: could not resolve the Playwright trial option at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 126: could not resolve registrar `makeRegistrar` from `../support/unresolved-registrars`: the registrar returned by an imported factory is unsupported"
+        },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/incomplete.spec.ts",
@@ -487,8 +604,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/parse-error.spec.ts",
+          "message": "parsing e2e/parse-error.spec.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 15: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 20: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 25: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
           "message": "test on line 31: could not resolve a supported page-object class or constructor at the statement on line 32"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
         },
         {
           "consumer": "playwright-test-flow",
@@ -682,6 +824,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "scenario(\"requires action when an unresolved spread can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/ordinary-setup.spec.ts",
+          "line": 38,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"uses an effective trial option from an inline spread\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/ordinary-setup.spec.ts",
+          "line": 44,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"uses a constant trial option\", async ({ page }) => {"
         },
         {
           "file": "e2e/static-scope.spec.ts",

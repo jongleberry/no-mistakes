@@ -90,6 +90,11 @@ fn playwright_test_flow_json_matches_snapshot() {
         "playwright_test_flow",
         &[
             c(
+                "batch_input",
+                "playwright-test-flow/batch",
+                ".no-mistakes.yml",
+            ),
+            c(
                 "cross_file",
                 "playwright-test-flow/fixture",
                 ".no-mistakes.yml",

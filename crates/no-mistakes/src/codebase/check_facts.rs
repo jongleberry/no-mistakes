@@ -14,6 +14,8 @@ mod file;
 mod file_parse_error;
 pub(crate) use file_parse_error::panic_facts as panicked_file_facts;
 mod map;
+pub use map::PreparedPlaywrightTests;
+mod flow_scope;
 mod plan;
 mod playwright_facts;
 mod playwright_plan;

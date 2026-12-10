@@ -2,7 +2,7 @@ import { test as missingModule } from "../support/not-present";
 import { missingExport } from "../support/registrars";
 import { test as ambiguous } from "../support/ambiguous";
 import { test } from "../support/registrars";
-import { selected, wrapped } from "../support/unresolved-registrars";
+import { makeRegistrar, selected, wrapped } from "../support/unresolved-registrars";
 import { ContextOrders, OptionsOrders, Orders } from "../support/orders";
 import { test as otherRunner } from "../support/other-runner";
 import { expect } from "@playwright/test";
@@ -97,4 +97,32 @@ test("awaits an assertion alias inside an array", async ({ page }) => {
   const destination = expect(page);
   const checks = [await destination.toHaveURL("/orders")];
   await page.getByRole("button").click();
+});
+
+
+test("keeps a registration with an unsupported callback", async ({ page }) => {
+  if (shouldNavigate()) {
+    await page.goto("/orders");
+  }
+});
+
+test("detects navigation inside a template substitution", async ({ page }) => {
+  const result = `status ${await page.goto("/orders")}`;
+  console.log(result);
+});
+
+test("cannot infer whether the only action is a trial", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("button").click({ trial: isDryRun() });
+});
+
+test("cannot infer what an opaque spread overrides", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page).toHaveURL("/orders");
+  await page.getByRole("button").click({ trial: false, ...actionOptions });
+});
+
+makeRegistrar()("keeps the fixture-bearing factory registration", async ({ page }) => {
+  await page.goto("/orders");
 });

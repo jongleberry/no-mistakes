@@ -1,7 +1,7 @@
 use super::{PlaywrightFactPlan, PlaywrightSettingsKey, PlaywrightSourceFactPlan};
 use crate::codebase::playwright_facts::{
     paths::{build_globset, relative_string},
-    DiscoveredTestFile, Settings,
+    Settings,
 };
 use crate::codebase::playwright_hooks;
 use std::collections::HashSet;
@@ -126,47 +126,12 @@ impl PlaywrightFactPlan {
             .map(|(source, _)| source)
     }
 
-    pub(crate) fn set_test_files_by_project(
-        &mut self,
-        mut files: Vec<(Option<String>, Arc<Vec<DiscoveredTestFile>>)>,
-    ) {
-        files.sort_by(|left, right| left.0.cmp(&right.0));
-        files.dedup_by(|left, right| left.0 == right.0);
-        self.test_files_by_project = Arc::new(files);
-    }
-
-    pub(crate) fn add_test_files_for_project(
-        &mut self,
-        project: Option<String>,
-        files: Arc<Vec<DiscoveredTestFile>>,
-    ) {
-        let mut test_files = self.test_files_by_project.as_ref().clone();
-        match test_files
-            .iter_mut()
-            .find(|(candidate, _)| candidate == &project)
-        {
-            Some((_, existing)) => {
-                let mut merged = existing.as_ref().clone();
-                merged.extend(files.iter().cloned());
-                merged.sort_by(|left, right| left.path.cmp(&right.path));
-                merged.dedup_by(|left, right| left.path == right.path);
-                *existing = Arc::new(merged);
-            }
-            None => test_files.push((project, files)),
-        }
-        self.set_test_files_by_project(test_files);
-    }
-
     pub fn source_files(&self) -> Arc<Vec<PathBuf>> {
         Arc::clone(&self.source_files)
     }
 
     pub fn files(&self) -> &[PathBuf] {
         self.source_files.as_slice()
-    }
-
-    pub(crate) fn test_files_by_project(&self) -> super::super::PlaywrightTestFilesByProject {
-        Arc::clone(&self.test_files_by_project)
     }
 
     pub fn contains_source(&self, path: &Path) -> bool {

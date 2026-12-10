@@ -1,5 +1,5 @@
 use super::{Effects, Frame, Modules, Runtime};
-use crate::playwright::test_flow::{Value, ACTIONS, LOCATORS, MATCHERS};
+use crate::playwright::test_flow::{Trial, Value, ACTIONS, LOCATORS, MATCHERS};
 
 impl<'a> Frame<'a> {
     pub(super) fn call(
@@ -35,7 +35,11 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         let (args, awaited) = invocation;
         if awaited && user_action(&receiver, method) {
-            effects.acts |= !trial_action(&receiver, args);
+            match trial_action(&receiver, args) {
+                Some(false) => effects.acts = true,
+                Some(true) => {}
+                None => effects.uncertain_action = effects.uncertain_action.or(line),
+            }
             return Ok(Runtime::Other);
         }
         match receiver {
@@ -54,7 +58,20 @@ impl<'a> Frame<'a> {
             Runtime::Page(page) if method == "waitForURL" && awaited => {
                 effects.pending.remove(&page);
             }
-            Runtime::Page(page) | Runtime::Locator(page) if LOCATORS.contains(&method) => {
+            Runtime::Page(page) | Runtime::Locator(page) | Runtime::FrameLocator(page)
+                if method == "frameLocator" =>
+            {
+                return Ok(Runtime::FrameLocator(page));
+            }
+            Runtime::Locator(page) if method == "contentFrame" => {
+                return Ok(Runtime::FrameLocator(page));
+            }
+            Runtime::FrameLocator(page) if method == "owner" => {
+                return Ok(Runtime::Locator(page));
+            }
+            Runtime::Page(page) | Runtime::Locator(page) | Runtime::FrameLocator(page)
+                if LOCATORS.contains(&method) =>
+            {
                 return Ok(Runtime::Locator(page));
             }
             locator @ Runtime::Locator(_) if method == "describe" => return Ok(locator),
@@ -93,14 +110,31 @@ impl<'a> Frame<'a> {
     }
 }
 
-fn trial_action(receiver: &Runtime<'_>, args: &[Runtime<'_>]) -> bool {
-    matches!(receiver, Runtime::Page(_) | Runtime::Locator(_))
-        && args.iter().any(|arg| {
-            matches!(
-                arg,
-                Runtime::Trial | Runtime::ContainerWithFixture { trial: true }
-            )
-        })
+pub(super) fn resolve_trial(
+    bindings: &crate::fx::FxHashMap<oxc_semantic::SymbolId, Runtime<'_>>,
+    trial: Trial,
+) -> Option<bool> {
+    match trial {
+        Trial::Absent => Some(false),
+        Trial::Literal(value) => Some(value),
+        Trial::Binding(id) => match bindings.get(&id) {
+            Some(Runtime::Boolean(value)) => Some(*value),
+            _ => None,
+        },
+        Trial::Unknown => None,
+    }
+}
+
+fn trial_action(receiver: &Runtime<'_>, args: &[Runtime<'_>]) -> Option<bool> {
+    if matches!(receiver, Runtime::Page(_) | Runtime::Locator(_)) {
+        match args.last() {
+            Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }) => {
+                return *trial
+            }
+            _ => {}
+        }
+    }
+    Some(false)
 }
 
 fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
@@ -116,6 +150,7 @@ fn page(value: &Runtime<'_>) -> Option<u32> {
     match value {
         Runtime::Page(page)
         | Runtime::Locator(page)
+        | Runtime::FrameLocator(page)
         | Runtime::Keyboard(page)
         | Runtime::Mouse(page) => Some(*page),
         _ => None,

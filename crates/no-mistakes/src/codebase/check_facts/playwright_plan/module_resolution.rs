@@ -81,6 +81,17 @@ impl PlaywrightModuleResolution {
         )
     }
 
+    pub(crate) fn support_path(
+        &self,
+        specifier: &str,
+        importer: &Path,
+    ) -> Option<std::path::PathBuf> {
+        match self.identity(specifier, importer)? {
+            ModuleIdentity::Path(path) => Some(path),
+            ModuleIdentity::External(_) => None,
+        }
+    }
+
     fn identity(&self, specifier: &str, importing_file: &Path) -> Option<ModuleIdentity> {
         match &self.tsconfig {
             PlaywrightTsConfig::Single(tsconfig) => {

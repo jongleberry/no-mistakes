@@ -41,16 +41,15 @@ impl<'a> Frame<'a> {
         Ok(match value {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
+            Value::Boolean(value) => Runtime::Boolean(*value),
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
                 self.check_container_operations(container)?;
-                match (
-                    self.references_fixture(&container.references),
-                    container.trial,
-                ) {
-                    (true, trial) => Runtime::ContainerWithFixture { trial },
-                    (false, true) => Runtime::Trial,
-                    (false, false) => Runtime::Other,
+                let trial = super::calls::resolve_trial(&self.bindings, container.trial);
+                if self.references_fixture(&container.references) {
+                    Runtime::ContainerWithFixture { trial }
+                } else {
+                    Runtime::Options(trial)
                 }
             }
             Value::Member(owner, name) => {
@@ -82,7 +81,17 @@ impl<'a> Frame<'a> {
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?
             }
-            Value::New(import, args) => self.construct(import, args, line, modules, effects)?,
+            Value::New(import, args) => {
+                self.construct(import.as_ref(), args, line, modules, effects)?
+            }
+            Value::Template(operations) => {
+                if self.references_fixture(operations) {
+                    return Err(
+                        "could not analyze Playwright operations inside a template substitution",
+                    );
+                }
+                Runtime::Other
+            }
             _ => Runtime::Other,
         })
     }
@@ -111,7 +120,7 @@ impl<'a> Frame<'a> {
 
     fn construct(
         &self,
-        import: &ImportRef,
+        import: Option<&ImportRef>,
         args: &[Value],
         line: Option<u32>,
         modules: &Modules<'a>,
@@ -121,8 +130,8 @@ impl<'a> Frame<'a> {
         if !args.iter().any(super::calls::carries_fixture) {
             return Ok(Runtime::Other);
         }
-        let (file, class) = modules
-            .class(self.file, import)
+        let (file, class) = import
+            .and_then(|import| modules.class(self.file, import))
             .ok_or("could not resolve a supported page-object class or constructor")?;
         let properties = class
             .constructor_properties

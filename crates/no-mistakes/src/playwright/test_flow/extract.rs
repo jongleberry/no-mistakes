@@ -125,30 +125,50 @@ impl Collector<'_, '_> {
             }
             expression => expression,
         };
-        let super::Value::Import(registrar) = self.syntax.value(callee)? else {
-            return None;
-        };
-        let (params, body) = match call.arguments.last()?.as_expression()? {
+        let (registrar, registrar_factory) = self.registrar(callee)?;
+        let (params, body) = match call
+            .arguments
+            .last()?
+            .as_expression()?
+            .get_inner_expression()
+        {
             Expression::ArrowFunctionExpression(callback) => (
                 &callback.params,
-                &callback.body.as_function_body()?.statements,
+                match &callback.body {
+                    ArrowFunctionBody::FunctionBody(body) => {
+                        self.syntax.statements(&body.statements)
+                    }
+                    body => self.syntax.concise_body(body.as_expression()?),
+                },
             ),
-            Expression::FunctionExpression(callback) if !callback.generator => {
-                (&callback.params, &callback.body.as_ref()?.statements)
-            }
+            Expression::FunctionExpression(callback) if !callback.generator => (
+                &callback.params,
+                self.syntax.statements(&callback.body.as_ref()?.statements),
+            ),
             _ => return None,
         };
         let pattern = params.items.first().map(|param| &param.pattern);
         let (page, context) = (fixture(pattern, "page"), fixture(pattern, "context"));
         Some(Test {
             registrar,
+            registrar_factory,
             page,
             context,
             line: self.syntax.line(call.span.start),
             smoke: call_is_smoke(call),
             smoke_suites: self.smoke_suites.clone(),
-            body: self.syntax.statements(body)?,
+            body,
         })
+    }
+    fn registrar(&self, callee: &Expression<'_>) -> Option<(ImportRef, bool)> {
+        let (callee, factory) = match callee.get_inner_expression() {
+            Expression::CallExpression(factory) if !factory.optional => (&factory.callee, true),
+            _ => (callee, false),
+        };
+        let super::Value::Import(import) = self.syntax.value(callee)? else {
+            return None;
+        };
+        Some((import, factory))
     }
 }
 

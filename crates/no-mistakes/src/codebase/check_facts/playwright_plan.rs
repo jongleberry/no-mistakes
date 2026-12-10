@@ -9,6 +9,7 @@ mod merge;
 mod module_resolution;
 mod regex_cache;
 mod source;
+mod test_selection;
 mod warnings;
 pub(crate) use module_resolution::PlaywrightModuleResolution;
 use regex_cache::SelectorRegexCache;
@@ -21,6 +22,8 @@ pub struct PlaywrightFactPlan {
     config_files: Arc<crate::fx::PathSet>,
     source_plans: Vec<PlaywrightSourceFactPlan>,
     test_files_by_project: super::PlaywrightTestFilesByProject,
+    flow_tests: Arc<crate::fx::PathSet>,
+    test_files_by_settings: super::map::PlaywrightTestFilesBySettings,
     matcher_warnings: Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,
     module_resolution: Option<Arc<PlaywrightModuleResolution>>,
     regex_cache: SelectorRegexCache,

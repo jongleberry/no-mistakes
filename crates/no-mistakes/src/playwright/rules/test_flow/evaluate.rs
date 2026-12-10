@@ -1,7 +1,6 @@
 use super::{finding, module::Modules, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::check_outcome::CheckFailure;
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
@@ -11,7 +10,9 @@ use oxc_semantic::SymbolId;
 use std::{path::Path, rc::Rc};
 
 mod calls;
+mod failures;
 mod frame;
+use failures::{report_failure, report_source_failure};
 
 const MAX_OBJECT_EXPANSIONS: usize = 256;
 
@@ -21,13 +22,15 @@ enum Runtime<'a> {
     Context,
     Page(u32),
     Locator(u32),
+    FrameLocator(u32),
     Keyboard(u32),
     Mouse(u32),
     Object(Rc<Object<'a>>),
     Expect,
     Assertion(Option<(u32, bool)>),
-    Trial,
-    ContainerWithFixture { trial: bool },
+    Boolean(bool),
+    Options(Option<bool>),
+    ContainerWithFixture { trial: Option<bool> },
 }
 
 struct Object<'a> {
@@ -42,6 +45,7 @@ struct Effects {
     cross_file: bool,
     navigates: bool,
     acts: bool,
+    uncertain_action: Option<u32>,
     next_page: u32,
     object_expansions: usize,
     pending: FxHashMap<u32, u32>,
@@ -54,36 +58,6 @@ impl Effects {
             return format!("exceeded the page-object evaluation limit of {MAX_OBJECT_EXPANSIONS}");
         }
         format!("{reason} at the statement on line {statement}")
-    }
-}
-
-fn record_failure(session: &AnalysisSession, file: &Path, line: u32, reason: &str) {
-    session.record_check_failure(CheckFailure {
-        consumer: RULE_ID.into(),
-        file: Some(file.to_owned()),
-        property: None,
-        message: format!("test on line {line}: {reason}"),
-    });
-}
-
-fn report_failure(
-    root: &Path,
-    session: &AnalysisSession,
-    sources: &SourceStore,
-    file: &Path,
-    line: u32,
-    reason: &str,
-    findings: &mut Vec<RuleFinding>,
-) {
-    // Keep suppression accounting in the ordinary rule-finding path.
-    if sources
-        .suppressions_for_path(file)
-        .and_then(|index| index.matching(RULE_ID, Some(line), true))
-        .is_some()
-    {
-        findings.push(finding(root, file, line, reason));
-    } else {
-        record_failure(session, file, line, reason);
     }
 }
 
@@ -103,17 +77,30 @@ pub(super) fn check_file(
     session: &AnalysisSession,
     sources: &SourceStore,
 ) -> Vec<RuleFinding> {
-    let Some(module) = facts
-        .ts
-        .get(file)
-        .and_then(|file| file.playwright_test_flow.as_ref())
-    else {
+    let Some(prepared) = facts.ts.get(file) else {
+        report_source_failure(
+            session,
+            sources,
+            file,
+            "prepared Playwright spec facts are unavailable",
+        );
+        return Vec::new();
+    };
+    let Some(module) = prepared.playwright_test_flow.as_ref() else {
+        if let Some(error) = prepared.parse_error.as_deref() {
+            report_source_failure(session, sources, file, error);
+        }
         return Vec::new();
     };
     let modules = Modules { facts, graph };
     let mut findings = Vec::new();
     for test in &module.tests {
-        match modules.registrar(file, &test.registrar) {
+        let registrar = if test.registrar_factory {
+            Err("the registrar returned by an imported factory is unsupported")
+        } else {
+            modules.registrar(file, &test.registrar)
+        };
+        match registrar {
             Ok(true) => {}
             Ok(false) => continue,
             Err(_) if test.page.is_none() && test.context.is_none() => continue,
@@ -133,6 +120,20 @@ pub(super) fn check_file(
                 continue;
             }
         }
+        let Some(body) = &test.body else {
+            if test.page.is_some() || test.context.is_some() {
+                report_failure(
+                    root,
+                    session,
+                    sources,
+                    file,
+                    test.line,
+                    "could not lower the test callback to supported statements",
+                    &mut findings,
+                );
+            }
+            continue;
+        };
         let mut effects = Effects {
             cross_file: !test.registrar.is_playwright_test(),
             next_page: 1,
@@ -152,7 +153,7 @@ pub(super) fn check_file(
         if let Some(context) = test.context {
             frame.bindings.insert(context, Runtime::Context);
         }
-        if let Err((statement, reason)) = frame.run(&test.body, &modules, &mut effects) {
+        if let Err((statement, reason)) = frame.run(body, &modules, &mut effects) {
             report_failure(
                 root,
                 session,
@@ -167,7 +168,7 @@ pub(super) fn check_file(
         if !effects.cross_file {
             continue;
         }
-        findings.extend(effects.unchecked.into_iter().chain(effects.pending.into_values()).map(|line| {
+        findings.extend(effects.unchecked.iter().chain(effects.pending.values()).copied().map(|line| {
             finding(root, file, line, "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.")
         }));
         if effects.navigates
@@ -178,11 +179,22 @@ pub(super) fn check_file(
                 .iter()
                 .any(|suite| modules.registrar(file, suite) == Ok(true))
         {
-            findings.push(finding(root, file, test.line, "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke."));
+            if let Some(line) = effects.uncertain_action {
+                report_failure(
+                    root,
+                    session,
+                    sources,
+                    file,
+                    test.line,
+                    &effects.failure_reason(line, "could not resolve the Playwright trial option"),
+                    &mut findings,
+                );
+            } else {
+                findings.push(finding(root, file, test.line, "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke."));
+            }
         }
     }
     findings
 }
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

@@ -6,12 +6,21 @@ use oxc_ast::{
 use oxc_ast_visit::Visit;
 use oxc_semantic::SymbolId;
 
+#[derive(Clone, Copy, Default)]
+pub(crate) enum Trial {
+    #[default]
+    Absent,
+    Literal(bool),
+    Binding(SymbolId),
+    Unknown,
+}
+
 #[derive(Default)]
 pub(crate) struct ContainerFacts {
     pub(crate) references: ContainerReferences,
     pub(crate) operations: ContainerReferences,
     pub(crate) locator_receivers: Vec<SymbolId>,
-    pub(crate) trial: bool,
+    pub(crate) trial: Trial,
 }
 
 #[derive(Default)]
@@ -25,7 +34,7 @@ pub(crate) struct ContainerReferences {
 pub(super) fn collect<'ast>(
     syntax: &Syntax<'_, 'ast>,
     expression: &Expression<'ast>,
-    trial: bool,
+    trial: Trial,
 ) -> ContainerFacts {
     let mut visitor = References {
         syntax,

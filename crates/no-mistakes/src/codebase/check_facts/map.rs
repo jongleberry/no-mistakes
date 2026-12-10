@@ -28,6 +28,14 @@ pub(crate) type PlaywrightTestFilesByProject = Arc<
         Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
     )>,
 >;
+pub(crate) type PlaywrightTestFilesBySettings =
+    Arc<HashMap<PlaywrightSettingsKey, PreparedPlaywrightTests>>;
+
+pub type PreparedPlaywrightTests = (
+    Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
+    Arc<Vec<String>>,
+);
+
 type AppSelectorOccurrencesCache =
     Arc<DashMap<(PlaywrightSettingsKey, bool), Result<Arc<Vec<AppSelector>>, String>>>;
 type PlaywrightRoutesCache = Arc<DashMap<PlaywrightSettingsKey, Arc<Vec<crate::routes::Route>>>>;
@@ -69,6 +77,7 @@ pub struct CheckFactMap {
         std::collections::BTreeMap<PathBuf, RunnerConfigFileFacts>,
     pub playwright_source_files: Arc<Vec<PathBuf>>,
     pub(crate) playwright_test_files_by_project: PlaywrightTestFilesByProject,
+    pub(crate) playwright_test_files_by_settings: PlaywrightTestFilesBySettings,
     pub playwright_matcher_warnings: Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,
     pub stats: CheckFactStats,
     /// Deduped SQL-looking member `.query` calls that were not proven executors.

@@ -28,13 +28,6 @@ pub(in crate::parse::lenient::recover) fn recover(
     if action.is_some_and(|at| !guarded_prefix(&tokens[at..start], is_txn_action)) {
         return None;
     }
-    if let Some((change, _)) = partition::recover_partition_change(
-        &tokens[start..],
-        original.map(|tokens| &tokens[start..]),
-        allow_concurrent_detach,
-    ) {
-        return Some(LocatedStatement::plain(change));
-    }
     let mut located = match original {
         Some(tokens) => tokens[start..].to_vec(),
         None => tokens[start..]
@@ -48,8 +41,17 @@ pub(in crate::parse::lenient::recover) fn recover(
     let mut parser =
         Parser::new(crate::source::dialect_for(&located)).with_tokens_with_locations(located);
     let policy_start = parser.peek_token().span.start;
-    let statement = parser.parse_statement().ok()?;
-    if partition_sound::has_pg_partition(&statement)
+    // Preserve the PostgreSQL partition name and bound on guarded SQL.
+    let Ok(statement) = parser.parse_statement() else {
+        return partition::recover_partition_change(
+            &tokens[start..],
+            original.map(|tokens| &tokens[start..]),
+            allow_concurrent_detach,
+        )
+        .map(|(change, _)| LocatedStatement::plain(change));
+    };
+    let partition_complete = partition_sound::has_pg_partition(&statement);
+    if partition_complete
         && (parser.peek_token().token != Token::EOF
             || !partition_sound::acceptable(&statement, allow_concurrent_detach))
     {
@@ -63,5 +65,6 @@ pub(in crate::parse::lenient::recover) fn recover(
     // A validated procedural prefix can belong to the recovered utility action.
     located.complete = utility && (procedural_body || next_non_ws(tokens, 0) == Some(start));
     located.policy_start = Some(policy_start);
+    located.partition_complete = partition_complete;
     Some(located)
 }

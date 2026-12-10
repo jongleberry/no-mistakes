@@ -30,6 +30,7 @@ pub(super) fn merge(
     let mut database_conflicts = BTreeMap::new();
     let mut database_views = BTreeMap::new();
     let mut resolved = BTreeMap::new();
+    let mut confirmed_absent_tables = BTreeSet::new();
     let mut database_index_tables = BTreeSet::new();
     let mut coverage = super::coverage_state::SupplementCoverage::new(&source, schema);
     let observed_coverage = super::coverage::ObservedCoverage::from_snapshot(&source);
@@ -88,24 +89,20 @@ pub(super) fn merge(
         let candidate = source.tables.remove(&observed_key);
         let view = source.views.remove(&observed_key);
         let observed = candidate.is_some() || view.is_some();
-        if !observed && super::table::catalog_can_confirm_absence(relation) {
+        let omitted_leaves = |parent: &(String, String)| {
+            prepare::omitted_leaves(&parent_omitted_leaves, scope.as_deref(), parent)
+        };
+        if !observed && super::table::catalog_can_confirm_absence(relation, omitted_leaves) {
             entry.remove();
-            resolved.insert(
-                (relation_schema.clone(), name.clone()),
-                BTreeSet::from(SchemaCoverageCategory::ALL),
-            );
+            let relation_key = (relation_schema.clone(), name.clone());
+            confirmed_absent_tables.insert(relation_key.clone());
+            resolved.insert(relation_key, BTreeSet::from(SchemaCoverageCategory::ALL));
             continue;
         }
+        let parent_omits = (!relation.may_be_absent())
+            .then(|| relation.partition_of.as_ref().and_then(omitted_leaves))
+            .flatten();
         let baseline = entry.into_mut();
-        let parent_omits = relation
-            .partition_of
-            .as_ref()
-            .filter(|(ps, _)| scope.as_deref().is_none_or(|selected| ps == selected))
-            .and_then(|(ps, pn)| {
-                parent_omitted_leaves
-                    .get(&format_relation_key(ps, pn, scope.as_deref()))
-                    .copied()
-            });
         let omitted_partition_leaf = candidate.is_none()
             && view.is_none()
             && super::table::catalog_omits_partition_leaf(relation, parent_omits);
@@ -169,6 +166,7 @@ pub(super) fn merge(
         sql,
         skipped_objects,
         resolved,
+        confirmed_absent_tables,
         observed_untargeted: coverage.observed_untargeted,
         locations,
         complete_categories: coverage.complete,

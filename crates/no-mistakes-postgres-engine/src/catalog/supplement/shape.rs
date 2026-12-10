@@ -26,10 +26,7 @@ pub fn migration_shape_projection(
             continue;
         }
         let observed = supplement.and_then(|input| input.sql.tables.get(&name));
-        if observed.is_none()
-            && resolved.contains_key(key)
-            && super::table::catalog_can_confirm_absence(relation)
-        {
+        if supplement.is_some_and(|input| input.confirmed_absent_tables.contains(key)) {
             shape.tables.remove(&name);
             continue;
         }

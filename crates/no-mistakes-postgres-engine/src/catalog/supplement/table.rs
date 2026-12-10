@@ -116,11 +116,17 @@ fn effective_kind(kind: &str) -> &str {
     }
 }
 
-// A complete catalog can still omit partition leaves, so a missing leaf is inconclusive.
-pub(super) fn catalog_can_confirm_absence(relation: &SchemaRelation) -> bool {
+// Absence is conclusive only when every candidate parent accounts for omitted leaves.
+pub(super) fn catalog_can_confirm_absence(
+    relation: &SchemaRelation,
+    omitted_leaves: impl Fn(&(String, String)) -> Option<u32>,
+) -> bool {
     relation.may_be_absent()
-        && relation.partition_of.is_none()
-        && relation.possible_replacement_parents.is_empty()
+        && relation
+            .partition_of
+            .iter()
+            .chain(&relation.possible_replacement_parents)
+            .all(|parent| omitted_leaves(parent) == Some(0))
 }
 
 // The catalog generator retains subpartitioned tables and leaves with local keys.
@@ -132,7 +138,8 @@ pub(super) fn catalog_omits_partition_leaf(
     parent_omitted_leaves != Some(0)
         && relation.partition_of.is_some()
         && relation.kind == SchemaRelationKind::Table
-        && relation.coverage.partitions.is_proven()
+        && (relation.coverage.partitions.is_proven()
+            || relation.may_be_absent() && relation.coverage.partitions.allows_only_removal())
         && relation.primary_key.is_none()
         && relation.foreign_keys.is_empty()
 }

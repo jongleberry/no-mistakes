@@ -100,3 +100,6 @@ pub(super) fn merge(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod conditional_tests;

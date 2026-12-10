@@ -1,4 +1,5 @@
 use super::{resolve, Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName};
+use crate::schema_state::objects::PossibleTableReplacement;
 use std::collections::BTreeMap;
 
 pub(super) fn inherit(
@@ -55,6 +56,17 @@ pub(super) fn mark_possible_attachment(
             .mark_possible_partition_removal(reason, provenance);
         for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
             child.mark_unknown(category, reason, provenance);
+        }
+    } else if !child.coverage.partitions.is_proven() && child.partition_of.as_ref() != Some(&parent)
+    {
+        let candidate = PossibleTableReplacement {
+            partition_of: Some(parent),
+            inherited_from: child.inherited_from.clone(),
+            foreign_server: child.foreign_server.clone(),
+        };
+        if !child.possible_replacements.contains(&candidate) {
+            child.possible_replacements.push(candidate);
+            child.refresh_replacement_parents();
         }
     }
 }

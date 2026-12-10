@@ -48,11 +48,11 @@ impl<'a> Projector<'a, '_> {
                     && crate::module_facts::modules::name(&binding.imported) == expected
             }
             AstKind::ImportNamespaceSpecifier(_) => {
-                member == Some(expected) && self.disposable_namespace_stable(symbol, expected)
+                member == Some(expected) && self.import_members_stable(symbol, &[expected])
             }
             AstKind::ImportDefaultSpecifier(_) => {
                 let module = if asynchronous { "fs/promises" } else { "fs" };
-                member == Some(expected) && self.disposable_defaults_stable(module, expected)
+                member == Some(expected) && self.default_import_members_stable(module, &[expected])
             }
             _ => false,
         };
@@ -66,56 +66,5 @@ impl<'a> Projector<'a, '_> {
             } else {
                 matches!(crate::ast::js_literal(&import.source).as_ref(), "node:fs" | "fs")
             })
-    }
-    fn disposable_defaults_stable(&mut self, module: &str, expected: &str) -> bool {
-        let semantic = self.semantic;
-        for alias in semantic.scoping().symbol_ids() {
-            if !self.take() {
-                return false;
-            }
-            let declaration = semantic.scoping().symbol_declaration(alias);
-            if !matches!(
-                semantic.nodes().kind(declaration),
-                AstKind::ImportDefaultSpecifier(_)
-            ) {
-                continue;
-            }
-            if matches!(semantic.nodes().parent_kind(declaration),
-            AstKind::ImportDeclaration(import)
-                if {
-                    let source = crate::ast::js_literal(&import.source);
-                    source.strip_prefix("node:").unwrap_or(&source) == module
-                })
-                && !self.disposable_namespace_stable(alias, expected)
-            {
-                return false;
-            }
-        }
-        true
-    }
-    fn disposable_namespace_stable(
-        &mut self,
-        symbol: oxc_semantic::SymbolId,
-        expected: &str,
-    ) -> bool {
-        let semantic = self.semantic;
-        for reference in semantic.scoping().get_resolved_references(symbol) {
-            if !self.take() || reference.flags().is_write() {
-                return false;
-            }
-            let member = semantic.nodes().parent_id(reference.node_id());
-            let AstKind::StaticMemberExpression(access) = semantic.nodes().kind(member) else {
-                return false;
-            };
-            if access.property.name != expected {
-                return false;
-            }
-            if !matches!(semantic.nodes().parent_kind(member),
-                AstKind::CallExpression(call) if call.callee.get_inner_expression().span() == access.span)
-            {
-                return false;
-            }
-        }
-        true
     }
 }

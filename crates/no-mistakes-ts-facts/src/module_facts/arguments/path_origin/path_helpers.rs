@@ -3,7 +3,7 @@ use super::Projector;
 use oxc_ast::{ast::*, AstKind};
 
 impl<'a> Projector<'a, '_> {
-    pub(super) fn node_path_helper(&self, callee: &Expression<'a>, name: &str) -> bool {
+    pub(super) fn node_path_helper(&mut self, callee: &Expression<'a>, name: &str) -> bool {
         let (id, namespace) = match callee {
             Expression::Identifier(id) => (id, false),
             Expression::StaticMemberExpression(member) => {
@@ -36,6 +36,13 @@ impl<'a> Projector<'a, '_> {
                     && matches!(&binding.imported, ModuleExportName::IdentifierName(imported) if imported.name == name)
             }
             AstKind::ImportNamespaceSpecifier(_) => namespace,
+            AstKind::ImportDefaultSpecifier(_) => {
+                namespace
+                    && self.default_import_members_stable(
+                        "path",
+                        &["join", "resolve", "normalize", "dirname"],
+                    )
+            }
             _ => false,
         }
     }

@@ -1,6 +1,7 @@
 import { globSync } from "fast-glob";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
+import defaultPath from "node:path";
 import * as path from "node:path";
 import { test } from "vitest";
 
@@ -47,4 +48,8 @@ test("interpolation can select a sibling of the declared asset directory", () =>
 test("interpolation followed by a slash stays in a declared subtree", () => {
   const root = "assets/migrations";
   globSync(`${root}/local/**`);
+});
+
+test("reads a declared asset with a default Node path import", () => {
+  readdirSync(defaultPath.join("assets", "migrations"));
 });

@@ -94,9 +94,11 @@ impl<'a> Projector<'a, '_> {
         match name {
             "tmpdir" => PathOrigin::anchored(PathAnchor::SharedTemp),
             "cwd" if receiver == Some("process") => PathOrigin::anchored(PathAnchor::Cwd),
-            "join" | "resolve" | "normalize"
-                if receiver.is_none_or(|r| matches!(r, "path" | "posix" | "win32")) =>
-            {
+            "join" | "resolve" | "normalize" => {
+                let native = self.node_path_helper(callee, name);
+                if !native && receiver.is_some_and(|r| !matches!(r, "path" | "posix" | "win32")) {
+                    return PathOrigin::unknown();
+                }
                 let mut acc: Option<PathOrigin> = None;
                 for arg in args {
                     let part = arg.map_or_else(PathOrigin::unknown, |e| self.origin(e, depth + 1));
@@ -109,7 +111,7 @@ impl<'a> Projector<'a, '_> {
                     }));
                 }
                 let mut path = acc.unwrap_or_else(PathOrigin::unknown);
-                if !self.node_path_helper(callee, name) {
+                if !native {
                     path.mark_inexact();
                 }
                 path.with_value_kind(PathValueKind::Scalar)

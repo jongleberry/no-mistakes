@@ -1,5 +1,4 @@
-use super::super::PathValueKind;
-use super::{PathAnchor, PathOrigin};
+use super::{super::PathValueKind, PathAnchor, PathOrigin};
 
 impl PathOrigin {
     pub fn unknown() -> Self {
@@ -96,7 +95,8 @@ impl PathOrigin {
             .split(['/', '\\'])
             .filter(|part| !part.is_empty() && *part != ".");
         origin.extend(parts.by_ref().take(32));
-        origin.inexact_components = parts.next().is_some();
+        origin.dynamic = parts.next().is_some();
+        origin.inexact_components = origin.dynamic;
         origin.ambiguous_segments = text.contains('\\');
         origin.unsafe_glob_segments = !Self::is_simple_glob(text);
         origin

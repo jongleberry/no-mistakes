@@ -131,4 +131,53 @@ impl<'a> Projector<'a, '_> {
         }
         true
     }
+
+    pub(super) fn default_import_members_stable(&mut self, module: &str, methods: &[&str]) -> bool {
+        let semantic = self.semantic;
+        for alias in semantic.scoping().symbol_ids() {
+            if !self.take() {
+                return false;
+            }
+            let declaration = semantic.scoping().symbol_declaration(alias);
+            if !matches!(
+                semantic.nodes().kind(declaration),
+                AstKind::ImportDefaultSpecifier(_)
+            ) {
+                continue;
+            }
+            if matches!(semantic.nodes().parent_kind(declaration),
+            AstKind::ImportDeclaration(import)
+                if {
+                    let source = crate::ast::js_literal(&import.source);
+                    source.strip_prefix("node:").unwrap_or(&source) == module
+                })
+                && !self.import_members_stable(alias, methods)
+            {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn import_members_stable(&mut self, symbol: oxc_semantic::SymbolId, methods: &[&str]) -> bool {
+        let semantic = self.semantic;
+        for reference in semantic.scoping().get_resolved_references(symbol) {
+            if !self.take() || reference.flags().is_write() {
+                return false;
+            }
+            let member = semantic.nodes().parent_id(reference.node_id());
+            let AstKind::StaticMemberExpression(access) = semantic.nodes().kind(member) else {
+                return false;
+            };
+            if !methods.contains(&access.property.name.as_str()) {
+                return false;
+            }
+            if !matches!(semantic.nodes().parent_kind(member),
+                AstKind::CallExpression(call) if call.callee.get_inner_expression().span() == access.span)
+            {
+                return false;
+            }
+        }
+        true
+    }
 }

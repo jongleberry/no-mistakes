@@ -10,8 +10,9 @@ fn benchmark_adapters_preserve_output_with_and_without_observers() {
     assert!(!check_diagnostics.work.is_empty());
     assert_eq!(check_diagnostics.work["source.reads"], 19);
     assert_eq!(check_diagnostics.work["manifest.parses"], 4);
-    assert_eq!(check_diagnostics.work["manifest.requests"], 10);
-    assert_eq!(check_diagnostics.work["manifest.cache_hits"], 6);
+    // Graph preparation borrows the workspace already prepared by the check.
+    assert_eq!(check_diagnostics.work["manifest.requests"], 8);
+    assert_eq!(check_diagnostics.work["manifest.cache_hits"], 4);
 }
 
 #[test]

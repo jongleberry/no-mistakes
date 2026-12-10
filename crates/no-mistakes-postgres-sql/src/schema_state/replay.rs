@@ -96,7 +96,7 @@ fn apply_event<'a>(
     ctx: &mut columns::ReplayContext,
     tx: &mut columns::TxState,
     pending: &mut scope::PendingForeignKeys<'a>,
-    provenance: SchemaProvenance,
+    mut provenance: SchemaProvenance,
     event: &'a SqlSchemaEvent,
 ) {
     // Explicit attachments update coverage in place. CREATE INDEX separately
@@ -110,6 +110,13 @@ fn apply_event<'a>(
     ) {
         state.attachment_coverage = None;
     }
+    provenance.preserves_namespace = matches!(
+        event.kind,
+        Kind::OpaqueAlter {
+            preserves_namespace: true,
+            ..
+        }
+    );
     if !ctx.uncertain_temp_names.is_empty() {
         steps::invalidate_uncertain_temp_shadow(state, ctx, &event.kind, &provenance);
     }

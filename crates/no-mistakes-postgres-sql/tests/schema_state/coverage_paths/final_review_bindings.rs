@@ -22,6 +22,23 @@ fn final_review_generated_index_name_can_redirect_a_later_drop() {
 }
 
 #[test]
+fn final_review_index_drop_accounts_for_shared_guessed_and_explicit_names() {
+    let state = replay_review_fixture("final-review-index-same-schema.sql");
+    let zeta = state.relation("public", "zeta").unwrap();
+    assert!(!zeta.indexes["alpha_id_idx"].proven);
+}
+
+#[test]
+fn final_review_plain_column_addition_does_not_shadow_index_drop() {
+    let state = replay_review_fixture("final-review-index-plain-column.sql");
+    let readers = state.relation("public", "readers").unwrap();
+    assert!(readers.coverage.indexes.is_proven());
+    assert!(!readers.indexes.contains_key("readers_lookup"));
+    let metadata = state.relation("staging", "metadata").unwrap();
+    assert!(!metadata.coverage.columns.is_proven());
+}
+
+#[test]
 fn final_review_index_rename_can_reach_a_fallback_primary_key() {
     let state = replay_review_fixture("final-review-index-rename.sql");
     let readers = state.relation("public", "readers").unwrap();

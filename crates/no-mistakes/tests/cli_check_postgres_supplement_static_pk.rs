@@ -253,6 +253,7 @@ fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
 fn postgres_idempotent_guard_binding_regressions_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let cases = [
+        "final-review-index-plain-column",
         "final-review-shared-line",
         "final-review-separate-lines",
         "final-review-view-drop",
@@ -275,4 +276,7 @@ fn postgres_idempotent_guard_binding_regressions_check_json_snapshot() {
         view_drop["report"]["rules"][0]["target"],
         "table:reader_view"
     );
+    let index_drop = &result["final-review-index-plain-column"];
+    assert_eq!(index_drop["exitCode"], 1);
+    assert_eq!(index_drop["report"]["rules"][0]["target"], "table:readers");
 }

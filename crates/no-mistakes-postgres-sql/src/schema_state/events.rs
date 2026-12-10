@@ -14,7 +14,6 @@ pub use index::{
 };
 pub use mutation::SqlSchemaTableMutation;
 pub use table_like::{SqlSchemaColumnDef, SqlSchemaTableLike};
-
 /// Ordered schema-state replay event extracted during the shared schema-facts pass.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaEvent {
@@ -61,6 +60,7 @@ pub enum SqlSchemaEventKind {
         attaches_partition: bool,
         invalidate_incoming_foreign_keys: bool,
         rename_target: Option<String>,
+        preserves_namespace: bool,
     },
     CreateTable(SqlSchemaCreateTable),
     ForeignServer {

@@ -17,6 +17,7 @@ pub(in crate::schema_state::replay) fn mark_resolved_gap(
         file: provenance.file.clone(),
         line: provenance.line,
         replay_step: provenance.replay_step,
+        preserves_namespace: provenance.preserves_namespace,
         reason: reason.to_string(),
         target: Some(key),
         categories: categories.to_vec(),

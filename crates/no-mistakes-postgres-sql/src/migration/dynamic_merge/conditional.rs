@@ -6,7 +6,10 @@ use crate::schema_state::{
 use crate::types::SqlCreationNamespace;
 
 mod scope;
-use scope::{conditional_scope, conditional_table_change, make_named_mutation_conditional};
+use scope::{
+    conditional_add_column, conditional_scope, conditional_table_change,
+    make_named_mutation_conditional,
+};
 
 pub(in crate::migration) fn record_schema_events(
     statement: &sqlparser::ast::Statement,
@@ -137,14 +140,20 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                         }
                         _ => None,
                     },
+                    preserves_namespace: false,
                 };
             }
             Kind::AddColumn {
                 table,
                 table_if_exists,
                 only,
+                column,
+                constraints,
                 ..
-            } => event.kind = conditional_table_change(table, *table_if_exists, *only, cats()),
+            } => {
+                event.kind =
+                    conditional_add_column(table, *table_if_exists, *only, column, constraints)
+            }
             Kind::AddConstraint {
                 table,
                 table_if_exists,
@@ -157,16 +166,19 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                     *table_if_exists,
                     *only,
                     constraint.affected_categories(),
+                    false,
                 );
             }
             Kind::SetColumnDefault { table, only, .. } => {
-                event.kind = conditional_table_change(table, false, *only, vec![Cat::Columns]);
+                event.kind =
+                    conditional_table_change(table, false, *only, vec![Cat::Columns], false);
             }
             Kind::SetColumnNotNull { table, only, .. } => {
-                event.kind = conditional_table_change(table, false, *only, cats());
+                event.kind = conditional_table_change(table, false, *only, cats(), false);
             }
             Kind::ValidateConstraint { table, only, .. } => {
-                event.kind = conditional_table_change(table, false, *only, vec![Cat::Constraints]);
+                event.kind =
+                    conditional_table_change(table, false, *only, vec![Cat::Constraints], false);
             }
             Kind::RenameIndex(index) => {
                 let mut index = index.clone();

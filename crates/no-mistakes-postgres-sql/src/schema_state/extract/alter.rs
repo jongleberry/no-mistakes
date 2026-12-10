@@ -108,6 +108,7 @@ pub(super) fn extract_alter_table(
                 attaches_partition: false,
                 invalidate_incoming_foreign_keys: false,
                 rename_target: None,
+                preserves_namespace: false,
             };
         }
         out.push(SqlSchemaEvent::at(line, source_order.to_vec(), kind));

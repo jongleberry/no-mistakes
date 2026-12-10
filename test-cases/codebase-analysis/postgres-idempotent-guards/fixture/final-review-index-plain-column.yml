@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [final-review-index-plain-column.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-review-index-plain-column-queries.sql]

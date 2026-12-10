@@ -7,6 +7,8 @@ pub struct SchemaProvenance {
     pub line: usize,
     #[serde(skip)]
     pub(crate) replay_step: Option<usize>,
+    #[serde(skip)]
+    pub(crate) preserves_namespace: bool,
 }
 
 impl SchemaProvenance {
@@ -15,6 +17,7 @@ impl SchemaProvenance {
             file: file.into(),
             line: line.max(1),
             replay_step: None,
+            preserves_namespace: false,
         }
     }
 }
@@ -166,6 +169,8 @@ pub struct OpaqueSchemaStatement {
     pub categories: Vec<SchemaCoverageCategory>,
     #[serde(skip)]
     pub replay_step: Option<usize>,
+    #[serde(skip)]
+    pub(crate) preserves_namespace: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

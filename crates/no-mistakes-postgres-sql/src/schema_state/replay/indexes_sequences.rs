@@ -158,7 +158,7 @@ pub(super) fn drop_index(
         None => resolve::effective_search_path(state),
     };
     let (owners, unambiguous) = feasible_index_owners(state, name);
-    if name.schema.is_none() && !unambiguous && !owners.is_empty() {
+    if !owners.is_empty() && !unambiguous && (name.schema.is_none() || owners.len() > 1) {
         index_names::mark_uncertain_drop(state, owners, cascade, provenance);
         return;
     }

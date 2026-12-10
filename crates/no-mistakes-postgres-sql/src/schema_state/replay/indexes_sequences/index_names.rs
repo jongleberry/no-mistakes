@@ -5,25 +5,27 @@ pub(in crate::schema_state::replay) fn index_owner(
     state: &SchemaState,
     name: &SqlQualifiedName,
 ) -> Option<(String, String)> {
-    index_owners(state, name).next()
+    index_schemas(state, name).into_iter().find_map(|schema| {
+        index_owners_in_schema(state, &schema, &name.name)
+            .next()
+            .map(|relation| (schema.clone(), relation.name.clone()))
+    })
 }
 
-fn index_owners<'a>(
+fn index_schemas(state: &SchemaState, name: &SqlQualifiedName) -> Vec<String> {
+    name.schema.as_ref().map_or_else(
+        || resolve::effective_search_path(state),
+        |schema| vec![schema.clone()],
+    )
+}
+
+fn index_owners_in_schema<'a>(
     state: &'a SchemaState,
-    name: &'a SqlQualifiedName,
-) -> impl Iterator<Item = (String, String)> + 'a {
-    name.schema
-        .as_ref()
-        .map_or_else(
-            || resolve::effective_search_path(state),
-            |schema| vec![schema.clone()],
-        )
-        .into_iter()
-        .filter_map(|schema| {
-            resolve::schema_relations(state, &schema)
-                .find(|relation| relation.indexes.contains_key(&name.name))
-                .map(|relation| (schema.clone(), relation.name.clone()))
-        })
+    schema: &'a str,
+    name: &'a str,
+) -> impl Iterator<Item = &'a crate::schema_state::SchemaRelation> + 'a {
+    resolve::schema_relations(state, schema)
+        .filter(move |relation| relation.indexes.contains_key(name))
 }
 
 pub(in crate::schema_state::replay) fn feasible_index_owners(
@@ -31,19 +33,22 @@ pub(in crate::schema_state::replay) fn feasible_index_owners(
     name: &SqlQualifiedName,
 ) -> (Vec<(String, String)>, bool) {
     let mut owners = Vec::new();
-    for key in index_owners(state, name) {
-        let index = &state.relations[&key].indexes[&name.name];
-        let proven_binding = index.proven
-            && !index.name_uncertain
-            && !state.possibly_removed_tables.contains(&key)
-            && state.relations[&key]
-                .view
-                .as_ref()
-                .is_none_or(|view| view.has_proven_presence());
-        let unambiguous =
-            proven_binding && owners.is_empty() && unshadowed_index_name(state, name, &key.0);
-        owners.push(key);
+    for schema in index_schemas(state, name) {
+        let mut proven_binding = false;
+        for relation in index_owners_in_schema(state, &schema, &name.name) {
+            let key = (schema.clone(), relation.name.clone());
+            let index = &relation.indexes[&name.name];
+            proven_binding |= index.proven
+                && !index.name_uncertain
+                && !state.possibly_removed_tables.contains(&key)
+                && relation
+                    .view
+                    .as_ref()
+                    .is_none_or(|view| view.has_proven_presence());
+            owners.push(key);
+        }
         if proven_binding {
+            let unambiguous = owners.len() == 1 && unshadowed_index_name(state, name, &schema);
             return (owners, unambiguous);
         }
     }
@@ -75,13 +80,12 @@ pub(in crate::schema_state::replay) fn conditional_drop_index(
     provenance: &SchemaProvenance,
 ) {
     let reason = "conditional DROP INDEX may execute";
-    if let Some(owner) = index_owner(state, name).filter(|key| {
+    let (owners, unambiguous) = feasible_index_owners(state, name);
+    if let Some(owner) = owners.into_iter().next().filter(|key| {
         let relation = &state.relations[key];
-        relation.kind == crate::schema_state::SchemaRelationKind::Table
-            && unshadowed_index_name(state, name, &key.0)
-            && relation.indexes.get(&name.name).is_some_and(|index| {
-                index.proven && !index.name_uncertain && index.partition_of.is_none()
-            })
+        unambiguous
+            && relation.kind == crate::schema_state::SchemaRelationKind::Table
+            && relation.indexes[&name.name].partition_of.is_none()
     }) {
         resolve::mark_resolved_gap(
             state,
@@ -101,7 +105,7 @@ pub(super) fn mark_uncertain_drop(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    let reason = "DROP INDEX may reach a later search-path binding";
+    let reason = "DROP INDEX target may bind to a different index";
     if cascade {
         resolve::poison_all_defined(
             state,

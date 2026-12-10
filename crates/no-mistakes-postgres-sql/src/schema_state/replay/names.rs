@@ -76,7 +76,8 @@ pub(in crate::schema_state::replay) fn namespace_is_uncertain(
         .next()
         .is_some_and(|((owner, _), _)| owner == schema)
         || state.opaque_statements.iter().any(|gap| {
-            gap.target.as_ref().is_none_or(|(owner, _)| owner == schema)
+            !gap.preserves_namespace
+                && gap.target.as_ref().is_none_or(|(owner, _)| owner == schema)
                 && gap.categories.iter().any(|category| {
                     matches!(
                         category,

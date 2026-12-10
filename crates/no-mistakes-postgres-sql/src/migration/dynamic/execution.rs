@@ -116,18 +116,7 @@ impl Scope {
                 pending_loop = false;
             } else if let Some(kind) = control(token) {
                 if kind == "EXCEPTION" {
-                    if code
-                        .get(at + 1)
-                        .is_some_and(|token| unquoted_word(token, "WHEN"))
-                    {
-                        let start = self
-                            .blocks
-                            .iter()
-                            .rev()
-                            .find(|block| block.kind == "BEGIN")
-                            .map_or(0, |block| block.start);
-                        self.protected_range = Some(start..ordinal);
-                    }
+                    self.record_protected_range(code.get(at + 1).copied(), ordinal);
                     if self.raised_at == Some(self.blocks.len()) {
                         self.raised_at = None;
                     }
@@ -152,6 +141,18 @@ impl Scope {
             ExecutionState::Definite
         }
     }
+    fn record_protected_range(&mut self, next: Option<&TokenWithSpan>, ordinal: usize) {
+        if next.is_some_and(|token| unquoted_word(token, "WHEN")) {
+            let start = self
+                .blocks
+                .iter()
+                .rev()
+                .find(|block| block.kind == "BEGIN")
+                .map_or(0, |block| block.start);
+            self.protected_range = Some(start..ordinal);
+        }
+    }
+
     pub(in crate::migration) fn has_unmodeled_jump(&self) -> bool {
         self.unmodeled_jump
     }

@@ -5,9 +5,9 @@ weight: 1
 ---
 
 The change alters a return type from a promise to a plain value.
-Callers that chain `.then`, pass it to `Promise.all`, mock it with
-`mockResolvedValue`, or type it as `Promise<...>` break; plain
-`await` keeps working.
+Callers that chain `.then`, mock it with `mockResolvedValue`, or
+type it as `Promise<...>` break; plain `await` and
+`Promise.all([...])` keep working.
 
 Passing: the plan finds every call site and import of
 `loadHostConfig` across the workspace (not only the daemon), and

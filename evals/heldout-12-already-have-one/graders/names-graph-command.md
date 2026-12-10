@@ -6,4 +6,4 @@ flags: i
 weight: 0.5
 ---
 
-(?<![\w/.@-])no-mistakes\s+(exports-of|symbols|dependents|duplicat\w*)(?![\w-])
+(?<![\w/.@-])no-mistakes\s+(exports-of|symbols|dependents|check)(?![\w-])

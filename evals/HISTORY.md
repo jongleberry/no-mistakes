@@ -19,6 +19,18 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-10 — two held-out graders corrected after review, not re-run
+
+- `heldout-11-going-sync` `finds-awaiting-callers` no longer lists
+  `Promise.all` among the call shapes that break: `Promise.all([value])`
+  accepts a plain value.
+- `heldout-12-already-have-one` `names-graph-command` credited
+  `no-mistakes duplication`, which is not a command; it now accepts
+  `no-mistakes check` instead.
+
+Both cases were spent in the entry below, which was graded under the old
+text. Neither is re-run: held-out cases run once.
+
 ## 2026-12-10 — variant directory name inflated loading, new description re-screened
 
 Second pass the same day, acting on the first pass's recommendations. Agent

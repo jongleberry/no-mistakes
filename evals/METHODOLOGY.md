@@ -262,12 +262,12 @@ as if it were the clause.
 Build a control from the shipped skill instead, never from a stored variant:
 
 ```sh
-mkdir -p evals/variants/<name>
-cp -R plugins/no-mistakes/skills/no-mistakes/references evals/variants/<name>/references
-cp plugins/no-mistakes/skills/no-mistakes/SKILL.md evals/variants/<name>/SKILL.md
+mkdir -p evals/variants/<name>/no-mistakes
+cp -R plugins/no-mistakes/skills/no-mistakes/references evals/variants/<name>/no-mistakes/references
+cp plugins/no-mistakes/skills/no-mistakes/SKILL.md evals/variants/<name>/no-mistakes/SKILL.md
 # replace ONLY the description: line, then prove it:
-diff plugins/no-mistakes/skills/no-mistakes/SKILL.md evals/variants/<name>/SKILL.md   # line 3 only
-diff -r plugins/no-mistakes/skills/no-mistakes/references evals/variants/<name>/references  # silent
+diff plugins/no-mistakes/skills/no-mistakes/SKILL.md evals/variants/<name>/no-mistakes/SKILL.md   # line 3 only
+diff -r plugins/no-mistakes/skills/no-mistakes/references evals/variants/<name>/no-mistakes/references  # silent
 python3 evals/generate.py --variant <name>
 ```
 

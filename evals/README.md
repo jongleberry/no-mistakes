@@ -453,13 +453,14 @@ One line per rules case:
 - **Rules rows are 3 attempts per arm.** One attempt is a third of a row, and
   the 95% interval on 3 of 3 runs from 44% to 100%.
 
-**Where Δ comes from.** The content-only column is lower than should-fire
-Δ on `before-edit` (+0.15 of +0.23), `after-edit` (+0.00 of +0.11) and
-`lang-graph` (+0.08 of +0.25): there, much of the gain is the regex. On
-`usage` (loaded 5/12) the content graders carry it. `queues`, `signature` and
-`napi` show content gains with the skill never loaded in the with arm, so
-those are noise between two arms that ran the same way. The
-per-grader table for the 2026-11-21 run is in
+**Where Δ comes from.** In the current table the content-only column is
+near zero on `after-edit`, `before-edit`, `ci`, `queues` and `signature`
+(+0.00 to +0.06 of +0.25 to +0.33): there the gain is the
+`names-graph-command` regex, so the skill got used but the plans graded
+about the same. `usage` (+0.42 of +0.42) is carried by content graders;
+`lang-graph` (+0.17 of +0.39), `duplication` (+0.11 of +0.30) and `napi`
+(+0.08 of +0.31) split between the two. The per-grader table for the
+2026-11-21 run is in
 [HISTORY.md](HISTORY.md#2026-11-21--re-baseline-under-the-sonnet-agent-and-opus-judge).
 
 ## What this suite does NOT measure

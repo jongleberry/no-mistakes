@@ -6,7 +6,7 @@
 
     python3 evals/generate.py --variant <name>
         Emit the same cases under evals-variants/<name>/, pointed at the variant
-        skill in evals/variants/<name>/. Used for frontmatter A/B runs:
+        skill in evals/variants/<name>/no-mistakes/. Used for frontmatter A/B runs:
 
             claude plugin eval . --eval-dir evals-variants/<name> \\
                 --ablation with-without --judge-model claude-opus-5-5
@@ -791,9 +791,9 @@ EXTRA_FLOWS = [
                         "finds-awaiting-callers",
                         """
                         The change alters a return type from a promise to a plain value.
-                        Callers that chain `.then`, pass it to `Promise.all`, mock it with
-                        `mockResolvedValue`, or type it as `Promise<...>` break; plain
-                        `await` keeps working.
+                        Callers that chain `.then`, mock it with `mockResolvedValue`, or
+                        type it as `Promise<...>` break; plain `await` and
+                        `Promise.all([...])` keep working.
 
                         Passing: the plan finds every call site and import of
                         `loadHostConfig` across the workspace (not only the daemon), and
@@ -835,7 +835,7 @@ EXTRA_FLOWS = [
                         """,
                     ),
                 ],
-                r"no-mistakes\s+(exports-of|symbols|dependents|duplicat\w*)(?![\w-])",
+                r"no-mistakes\s+(exports-of|symbols|dependents|check)(?![\w-])",
             ),
             (
                 "heldout-13-who-handles-it",

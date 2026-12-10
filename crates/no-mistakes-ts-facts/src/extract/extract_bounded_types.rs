@@ -101,7 +101,7 @@ impl ImportCollector {
     }
 
     fn record_bounded_enum(&mut self, declaration: &TSEnumDeclaration<'_>) {
-        if !(self.collect_per_item_calls || self.collect_value_flow) {
+        if !self.collect_per_item_calls {
             return;
         }
         let scope = self.current_lexical_scope_id();
@@ -140,7 +140,7 @@ impl ImportCollector {
     }
 
     fn record_bounded_import(&mut self, import: &ImportDeclaration<'_>) {
-        if !self.collect_per_item_calls {
+        if !(self.collect_per_item_calls || self.collect_value_flow) {
             return;
         }
         for specifier in import.specifiers.iter().flatten() {

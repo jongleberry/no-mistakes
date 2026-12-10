@@ -88,6 +88,7 @@ pub(super) fn create_table(
         triggers: BTreeMap::new(),
         policies: BTreeMap::new(),
         row_security_enabled: false,
+        row_security_provenance: None,
         row_security_forced: false,
         coverage,
         provenance: provenance.clone(),

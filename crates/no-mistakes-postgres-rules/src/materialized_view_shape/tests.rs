@@ -40,6 +40,7 @@ fn usable_requires_valid_ready_and_live_index_flags() {
 fn compile_validates_catalog_path_base_tables_window_functions_and_allows() {
     let valid = Options {
         schema_catalog_path: "schema.json".to_string(),
+        sql_include: Vec::new(),
         min_additional_indexes: Some(2),
         window_functions: vec!["fn_min_uuidv7".into(), "public.fn_floor".into()],
         allow_base_tables: vec![BaseTable {
@@ -57,11 +58,7 @@ fn compile_validates_catalog_path_base_tables_window_functions_and_allows() {
     assert_eq!(compiled.functions.len(), 2);
     assert_eq!(compiled.base_tables.len(), 1);
 
-    assert!(compile(&Options::default())
-        .err()
-        .unwrap()
-        .to_string()
-        .contains("schemaCatalogPath"));
+    assert!(compile(&Options::default()).is_ok());
 
     let mut blank_table = valid.clone();
     blank_table.allow_base_tables[0].table = " ".to_string();
@@ -111,6 +108,7 @@ fn compile_validates_catalog_path_base_tables_window_functions_and_allows() {
 fn evaluate_applies_custom_message_prefix_and_preserves_rule_id() {
     let options = Options {
         schema_catalog_path: "schema.json".to_string(),
+        sql_include: Vec::new(),
         min_additional_indexes: None,
         window_functions: vec!["fn_min_uuidv7".to_string()],
         allow_base_tables: vec![BaseTable {

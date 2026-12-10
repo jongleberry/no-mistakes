@@ -171,3 +171,191 @@ fn postgres_lock_written_rows_membership_followups_check_json_snapshot() {
     assert_eq!(lines, [10, 16, 28, 34]);
     assert!(report["rules"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn postgres_schema_replay_group_b_and_f_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-lock-written-rows-only",
+        "fixture",
+        "schema-replay",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_schema_replay_group_b_and_f",
+        &[
+            (
+                "migration_only",
+                root.clone(),
+                root.join(".no-mistakes.yml"),
+            ),
+            (
+                "opaque_and_excluded_catalog",
+                root.clone(),
+                root.join("opaque.yml"),
+            ),
+            (
+                "opaque_report",
+                root.clone(),
+                root.join("opaque-report.yml"),
+            ),
+            (
+                "opaque_ignore",
+                root.clone(),
+                root.join("opaque-ignore.yml"),
+            ),
+            (
+                "unrelated_index_gap",
+                root.clone(),
+                root.join("unrelated-index-gap.yml"),
+            ),
+            (
+                "conditional_routine",
+                root.clone(),
+                root.join("conditional-routine.yml"),
+            ),
+            (
+                "scoped_and_restored_routines",
+                root.clone(),
+                root.join("scoped-and-restored-routines.yml"),
+            ),
+            (
+                "routine_moves_and_path",
+                root.clone(),
+                root.join("routine-moves-and-path.yml"),
+            ),
+            (
+                "routine_path_scope",
+                root.clone(),
+                root.join("routine-path-scope.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let checked = &report["migration_only"]["report"];
+    let rules = checked["rules"].as_array().unwrap();
+    for rule in [
+        "postgres-duplicate-function-body",
+        "postgres-column-requires-trigger",
+        "postgres-materialized-view-shape",
+    ] {
+        assert!(
+            rules.iter().any(|finding| {
+                finding["rule"] == rule && finding["file"] == "migrations/01_accounts.sql"
+            }),
+            "{rule}: {checked}"
+        );
+    }
+    assert!(
+        rules.iter().any(|finding| {
+            finding["target"] == "materialized-view:public.report_clock"
+                && finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("usable, nonpartial unique index")
+        }),
+        "{checked}"
+    );
+    assert!(
+        checked["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| { warning.as_str().unwrap().contains("public.report_clock") }),
+        "{checked}"
+    );
+    let lock_findings: Vec<_> = rules
+        .iter()
+        .filter(|finding| finding["rule"] == "postgres-lock-written-rows-only")
+        .collect();
+    assert_eq!(lock_findings.len(), 2, "{checked}");
+    assert!(lock_findings.iter().any(|finding| {
+        finding["line"] == 11 && finding["target"] == "row-lock-unwritten-relation"
+    }));
+    assert!(lock_findings
+        .iter()
+        .any(|finding| { finding["line"] == 28 && finding["target"] == "table-lock" }));
+    let advisories = checked["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1, "{checked}");
+    assert!(advisories[0]["target"]
+        .as_str()
+        .unwrap()
+        .contains("guard-exists-lock"));
+    let opaque_report = &report["opaque_and_excluded_catalog"]["report"];
+    assert!(opaque_report.get("incomplete").is_none(), "{opaque_report}");
+    assert!(
+        !opaque_report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|finding| {
+                finding["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("stale allow entry")
+            }),
+        "{opaque_report}"
+    );
+    let warnings = opaque_report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 2, "{opaque_report}");
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("unknown.sql:1")),
+        "{opaque_report}"
+    );
+    assert_eq!(report["opaque_report"]["exitCode"], 1);
+    assert!(
+        report["opaque_report"]["report"]["incomplete"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("unknown.sql:1")
+    );
+    assert_eq!(report["opaque_ignore"]["exitCode"], 0);
+    assert_eq!(report["unrelated_index_gap"]["exitCode"], 0);
+    assert_eq!(report["conditional_routine"]["exitCode"], 1);
+    assert_eq!(report["scoped_and_restored_routines"]["exitCode"], 0);
+    assert_eq!(report["routine_moves_and_path"]["exitCode"], 1);
+    let scoped_path = &report["routine_path_scope"]["report"];
+    assert!(scoped_path.get("incomplete").is_none(), "{scoped_path}");
+    assert_eq!(
+        scoped_path["rules"].as_array().unwrap().len(),
+        2,
+        "{scoped_path}"
+    );
+    assert_eq!(
+        report["routine_moves_and_path"]["report"]["rules"],
+        serde_json::json!([])
+    );
+    let moved_gaps = report["routine_moves_and_path"]["report"]["incomplete"][0]["message"]
+        .as_str()
+        .unwrap();
+    for line in [9, 10, 23] {
+        assert!(
+            moved_gaps.contains(&format!("routine-moves-and-path.sql:{line}:")),
+            "{moved_gaps}"
+        );
+    }
+    let routine_gap = report["conditional_routine"]["report"]["incomplete"][0]["message"]
+        .as_str()
+        .unwrap();
+    assert!(
+        routine_gap.contains("conditional-routine.sql:"),
+        "{routine_gap}"
+    );
+    assert!(!routine_gap.contains("index-gap.sql"), "{routine_gap}");
+    assert!(routine_gap.contains("unknown search_path"), "{routine_gap}");
+    assert!(
+        !routine_gap.contains("99_unknown_trigger.sql"),
+        "{routine_gap}"
+    );
+    assert!(!report["opaque_ignore"]["report"]
+        .to_string()
+        .contains("unknown.sql"));
+    assert!(
+        warnings.iter().any(|warning| warning
+            .as_str()
+            .unwrap()
+            .contains("trigger function cannot be resolved")),
+        "{opaque_report}"
+    );
+}

@@ -1,3 +1,8 @@
+mod migration;
+mod view;
+pub(super) use migration::migration_gaps;
+pub(super) use view::{report_partial_for_evidence, schema_evidence};
+
 use crate::config::v2::schema::{CatalogConflictAllowance, CatalogConflicts};
 use anyhow::{ensure, Result};
 use no_mistakes_postgres_engine::catalog::supplement::CatalogConflict;
@@ -67,6 +72,14 @@ impl Reports {
 
     pub(super) fn partial_indexes(&mut self) {
         self.warnings.insert("postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env".into());
+    }
+
+    pub(super) fn warn_without_catalog(
+        &mut self,
+        rule: &crate::config::v2::schema::RuleDef,
+        warn: fn(&crate::config::v2::schema::RuleDef) -> Option<&'static str>,
+    ) {
+        self.warnings.extend(warn(rule).map(str::to_owned));
     }
 
     pub(super) fn skipped(&mut self, rule: &str) {
@@ -139,3 +152,32 @@ fn escape_controls(text: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+pub(super) fn warn_missing_function_inventory(
+    rule: &crate::config::v2::schema::RuleDef,
+    static_only: bool,
+    reports: &mut Reports,
+) {
+    if static_only
+        && rule.rule == "postgres-object-naming"
+        && rule.options.get("patterns").is_some_and(|patterns| {
+            patterns.get("function").is_some() || patterns.get("triggerFunction").is_some()
+        })
+    {
+        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
+    }
+}
+
+fn lock_evidence(
+    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    rule: &crate::config::v2::schema::RuleDef,
+    reports: &mut Reports,
+) {
+    if rule.rule == "postgres-lock-written-rows-only"
+        && catalog.from_migrations()
+        && !catalog.has_complete_row_security()
+    {
+        let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
+        reports.warn_without_catalog(rule, spec.warning_without_catalog);
+    }
+}

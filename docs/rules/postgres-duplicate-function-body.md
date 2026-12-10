@@ -9,7 +9,7 @@ them.
 
 ## What it catches/requires
 
-The rule reads function bodies from the schema catalog. A function with no
+The rule compares live function definitions after migration replay. A function with no
 body, or a body that fails to tokenize, is skipped. `AS '...'` is a body, and
 a doubled quote inside it is one quote. Whitespace and comments are dropped,
 and a trailing `;` is dropped so `END;` and `END` match. A default or comment
@@ -45,19 +45,11 @@ These two functions have otherwise-matching bodies, but their calls to
 `fn_touch_orders()` and `fn_touch_invoices()` stay distinct because the called
 name is kept.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "functions": {
-    "fn_guard_orders": {
-      "definition": "CREATE FUNCTION fn_guard_orders() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_touch_orders(TG_TABLE_NAME); PERFORM set_config('app.order', TG_TABLE_NAME, true); RAISE EXCEPTION '% is immutable', TG_TABLE_NAME; RETURN NEW; END $$;"
-    },
-    "fn_guard_invoices": {
-      "definition": "CREATE FUNCTION fn_guard_invoices() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_touch_invoices(TG_TABLE_NAME); PERFORM set_config('app.order', TG_TABLE_NAME, true); RAISE EXCEPTION '% is immutable', TG_TABLE_NAME; RETURN NEW; END $$;"
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE FUNCTION fn_guard_orders() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_touch_orders(TG_TABLE_NAME); PERFORM set_config('app.order', TG_TABLE_NAME, true); RAISE EXCEPTION '% is immutable', TG_TABLE_NAME; RETURN NEW; END $$;
+
+CREATE FUNCTION fn_guard_invoices() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_touch_invoices(TG_TABLE_NAME); PERFORM set_config('app.order', TG_TABLE_NAME, true); RAISE EXCEPTION '% is immutable', TG_TABLE_NAME; RETURN NEW; END $$;
 ```
 
 ## Counterexample
@@ -68,22 +60,13 @@ to the same body, including a copy that uses `USING ERRCODE` or a format
 argument. `NEW.title IS DISTINCT FROM OLD.title` matches `NEW.body IS DISTINCT
 FROM OLD.body` while `normalizeIdentifiers` is true.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "functions": {
-    "fn_reject_orders_update": {
-      "definition": "CREATE FUNCTION fn_reject_orders_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'orders rows are immutable'; END IF; RETURN NEW; END $$;"
-    },
-    "fn_reject_invoices_update": {
-      "definition": "CREATE FUNCTION fn_reject_invoices_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'invoices rows are immutable'; END IF; RETURN NEW; END $$;"
-    },
-    "fn_reject_refunds_update": {
-      "definition": "CREATE FUNCTION fn_reject_refunds_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'refunds rows are immutable' USING ERRCODE = '23514'; END IF; RETURN NEW; END $$;"
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE FUNCTION fn_reject_orders_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'orders rows are immutable'; END IF; RETURN NEW; END $$;
+
+CREATE FUNCTION fn_reject_invoices_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'invoices rows are immutable'; END IF; RETURN NEW; END $$;
+
+CREATE FUNCTION fn_reject_refunds_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'refunds rows are immutable' USING ERRCODE = '23514'; END IF; RETURN NEW; END $$;
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-duplicate-function-body.md).

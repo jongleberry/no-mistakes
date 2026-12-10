@@ -1,5 +1,5 @@
 use anyhow::{bail, Result};
-use no_mistakes_postgres_engine::{require_catalog_path, AllowEntry, AllowList};
+use no_mistakes_postgres_engine::{AllowEntry, AllowList};
 use no_mistakes_postgres_sql::idents::parse_relation_identity;
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -21,6 +21,7 @@ pub struct BaseTable {
 #[serde(default, rename_all = "camelCase")]
 pub struct Options {
     pub schema_catalog_path: String,
+    pub sql_include: Vec<String>,
     pub min_additional_indexes: Option<u64>,
     pub window_functions: Vec<String>,
     pub allow_base_tables: Vec<BaseTable>,
@@ -36,7 +37,6 @@ pub struct Compiled {
 }
 
 pub fn compile(options: &Options) -> Result<Compiled> {
-    require_catalog_path(RULE_ID, &options.schema_catalog_path)?;
     let mut seen = BTreeSet::new();
     for entry in &options.allow_base_tables {
         if entry.table.trim().is_empty() || entry.reason.trim().is_empty() {

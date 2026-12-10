@@ -1,0 +1,58 @@
+use super::super::Evidence;
+use super::{escape_controls, lock_evidence, CatalogObjectRef, Reports};
+use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
+use crate::config::v2::schema::RuleDef;
+
+fn view_evidence(
+    reports: &mut Reports,
+    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    rule: &crate::config::v2::schema::RuleDef,
+) {
+    if rule.rule != "postgres-materialized-view-shape" || !catalog.from_migrations() {
+        return;
+    }
+    for view in catalog.views().filter(|view| view.materialized) {
+        let missing = match (view.definition.is_empty(), view.indexes.is_none()) {
+            (true, true) => "definition and index inventory",
+            (true, false) => "definition",
+            (false, true) => "index inventory",
+            (false, false) => continue,
+        };
+        let object = CatalogObjectRef::MaterializedView(view.name.clone());
+        let location = catalog
+            .migration_location(&object)
+            .map(|site| format!(" at {}:{}", site.file, site.line))
+            .unwrap_or_default();
+        reports.warnings.insert(escape_controls(&format!(
+            "postgres-materialized-view-shape: {object}{location} has no proven {missing}; supply a complete schema catalog or a live database to check it"
+        )));
+    }
+}
+
+pub(in crate::codebase::postgres::catalog_checks) fn schema_evidence(
+    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    rule: &crate::config::v2::schema::RuleDef,
+    reports: &mut Reports,
+) {
+    view_evidence(reports, catalog, rule);
+    lock_evidence(catalog, rule, reports);
+}
+
+pub(in crate::codebase::postgres::catalog_checks) fn report_partial_for_evidence(
+    evidence: Evidence,
+    rule: &RuleDef,
+    reports: &mut Reports,
+) {
+    let spec = catalog_rule_spec(&rule.rule);
+    match spec.coverage {
+        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys
+            if rule.options.get("foreignKeys").is_none() && !evidence.columns_complete =>
+        {
+            reports.warnings.insert("postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable".into());
+        }
+        CatalogCoverageRequirement::UsableIndexes if !evidence.database_indexes_complete => {
+            reports.partial_indexes();
+        }
+        _ => {}
+    }
+}

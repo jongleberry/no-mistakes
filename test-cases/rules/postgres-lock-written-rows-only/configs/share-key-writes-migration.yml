@@ -1,0 +1,19 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [migration.sql]
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      executorFactoryNames: [beginTransaction]
+      executorTypeNames: [TransactionQuery]
+      transactionExecutorTypeNames: [TransactionQuery]
+      checks:
+        row-lock-unwritten-relation: ignore
+        table-lock: ignore
+        constant-advisory-lock: ignore
+        row-lock-outside-transaction: ignore
+        share-lock-then-write: advise
+      unanalyzableSql: advise

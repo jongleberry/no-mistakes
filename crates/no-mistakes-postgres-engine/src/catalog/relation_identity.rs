@@ -96,13 +96,33 @@ impl SchemaCatalog {
         columns: &[String],
         only: bool,
     ) -> bool {
-        let pinned: Vec<String> = columns
-            .iter()
-            .map(|column| names::normalize_identifier(column))
-            .collect();
-        self.unique_keys_for_scan(table, only)
-            .iter()
-            .any(|key| !key.is_empty() && key.iter().all(|column| pinned.contains(column)))
+        columns_pin_one_row(self.unique_keys_for_scan(table, only), columns)
+    }
+
+    /// Unique keys for row-lock reasoning, including immediate migration-defined indexes.
+    pub fn unique_keys_for_lock(&self, table: &str, only: bool) -> Vec<Vec<String>> {
+        let mut keys = self.unique_keys_for_scan(table, only);
+        let catalog_table = self
+            .relation(table)
+            .filter(|_| only || !self.has_inheritance_descendants(table))
+            .and_then(|relation| self.arbiter_table(&relation.name));
+        if let Some(table) = catalog_table {
+            for key in &table.migration_lock_keys {
+                if !keys.contains(key) {
+                    keys.push(key.clone());
+                }
+            }
+        }
+        keys
+    }
+
+    pub fn columns_pin_one_row_for_lock(
+        &self,
+        table: &str,
+        columns: &[String],
+        only: bool,
+    ) -> bool {
+        columns_pin_one_row(self.unique_keys_for_lock(table, only), columns)
     }
 
     /// Whether `column` of a base table cannot hold NULL. `ctid` never does.
@@ -138,4 +158,13 @@ impl SchemaCatalog {
             .zip(self.relation(right))
             .is_some_and(|(left, right)| left.name == right.name)
     }
+}
+
+fn columns_pin_one_row(keys: Vec<Vec<String>>, columns: &[String]) -> bool {
+    let pinned: Vec<String> = columns
+        .iter()
+        .map(|column| names::normalize_identifier(column))
+        .collect();
+    keys.iter()
+        .any(|key| !key.is_empty() && key.iter().all(|column| pinned.contains(column)))
 }

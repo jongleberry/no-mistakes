@@ -155,7 +155,7 @@ impl Projection for Bounds<'_> {
                     scalar::scalar(value, self.functions)
                         && (!scalar::uses_configured_function(value, self.functions)
                             || keys::key_column(self.catalog, table, &column))
-                }) && keys::indexed_column(table, &column)
+                }) && keys::indexed_column(self.catalog, table, &column)
             }
             Expr::Between {
                 low,
@@ -168,7 +168,7 @@ impl Projection for Bounds<'_> {
                     && (!(scalar::uses_configured_function(low, self.functions)
                         || scalar::uses_configured_function(high, self.functions))
                         || keys::key_column(self.catalog, table, &column))
-                    && keys::indexed_column(table, &column)
+                    && keys::indexed_column(self.catalog, table, &column)
             }
             _ => false,
         };

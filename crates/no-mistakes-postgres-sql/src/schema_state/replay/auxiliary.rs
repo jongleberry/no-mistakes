@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod named;
 pub(super) use named::{enum_key, type_uses_search_path};
 mod relations;
+mod routine_gaps;
+pub(super) use routine_gaps::record_opaque_routine;
 mod routine_rename;
 mod type_references;
 pub(super) use type_references::invalidate_view_candidates;
@@ -67,6 +69,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             views::drop(state, name, *materialized, *if_exists, *cascade, at);
         }
         Event::ConditionalEnumMutation { .. } | Event::ConditionalRoutineMutation { .. } => {
+            let routine_scope = routine_gaps::opaque_routine_scope(state, event, true);
             uncertain::invalidate_named_mutation(state, event, true, at);
             resolve::poison_all_defined(
                 state,
@@ -74,6 +77,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 "conditional schema statement may execute",
                 at,
             );
+            routine_gaps::record_scope(state, routine_scope);
         }
         Event::Relation {
             table,

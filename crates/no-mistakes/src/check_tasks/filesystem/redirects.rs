@@ -156,15 +156,15 @@ pub(super) fn run(
     )?;
     diagnostics.append(lock_reason_diagnostics);
     let config = config.as_ref();
-    let findings = if defer_suppression {
+    let findings =
         rules::run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppression(
-            root, config, files, prepared, facts,
-        )?
-    } else {
-        rules::run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts(
-            root, config, files, prepared, facts,
-        )?
-    };
+            root,
+            config,
+            files,
+            prepared,
+            facts,
+            defer_suppression,
+        )?;
     if let Some(facts) = facts {
         diagnostics.advisories.extend(
             rules::postgres_unanalyzable_schema::diagnostics(root, config, files, facts)?

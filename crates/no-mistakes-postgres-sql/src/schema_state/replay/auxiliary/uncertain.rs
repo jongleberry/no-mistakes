@@ -1,4 +1,4 @@
-use super::{named, resolve, views, Event};
+use super::{named, views, Event};
 use crate::schema_state::{
     SchemaFunctionKey, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef,
 };
@@ -148,20 +148,14 @@ pub(super) fn routine_targets(
 ) -> Vec<SchemaFunctionKey> {
     let name = &target.name;
     let signature = target.argument_types.as_deref();
-    if known_path && replace {
-        let key = SchemaFunctionKey {
-            schema: resolve::creation_schema(state, name.schema.as_deref()),
-            name: name.name.clone(),
-            argument_types: named::canonical_arguments(state, signature.unwrap_or_default()),
-        };
-        return state
-            .functions
-            .contains_key(&key)
-            .then_some(key)
-            .into_iter()
-            .collect();
-    }
-    if known_path {
+    if replace {
+        if let Some(keys) = super::routine_gaps::replacement_keys(state, target, known_path) {
+            return keys
+                .into_iter()
+                .filter(|key| state.functions.contains_key(key))
+                .collect();
+        }
+    } else if known_path {
         let resolved = named::function_keys(state, name, signature);
         if !resolved.is_empty()
             && resolved
@@ -171,14 +165,19 @@ pub(super) fn routine_targets(
             return resolved;
         }
     }
+    let candidate_path = if replace {
+        super::routine_gaps::possible_creation_path(state, known_path)
+    } else {
+        known_path.then_some(state.search_path.as_slice())
+    };
     state
         .functions
         .keys()
         .filter(|key| {
             key.name == name.name
-                && (!known_path
-                    || name.schema.is_some()
-                    || (key.schema != "pg_temp" && state.search_path.contains(&key.schema)))
+                && (name.schema.is_some()
+                    || candidate_path
+                        .is_none_or(|path| key.schema != "pg_temp" && path.contains(&key.schema)))
                 && name
                     .schema
                     .as_ref()
@@ -186,11 +185,12 @@ pub(super) fn routine_targets(
                 && signature.is_none_or(|types| {
                     types.len() == key.argument_types.len()
                         && types.iter().zip(&key.argument_types).all(|(raw, bound)| {
-                            raw == bound
-                                || named::builtin_argument_display(raw) == Some(bound)
-                                || (named::type_uses_search_path(raw)
-                                    && crate::decoded_parts(raw).last()
-                                        == crate::decoded_parts(bound).last())
+                            super::routine_gaps::argument_matches(
+                                state,
+                                raw,
+                                bound,
+                                replace && known_path,
+                            )
                         })
                 })
         })

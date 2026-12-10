@@ -49,8 +49,9 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppr
     files: &[PathBuf],
     prepared: PreparedFilesystemRuleInputs<'_>,
     facts: Option<&crate::codebase::check_facts::CheckFactMap>,
+    defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
-    next_config::run(root, config, files, prepared, facts, true)
+    next_config::run(root, config, files, prepared, facts, defer_suppression)
 }
 
 pub(super) fn report_embedded_parse_failures(

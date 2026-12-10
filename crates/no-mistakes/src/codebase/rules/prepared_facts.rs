@@ -7,26 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod included_rule;
+mod migration;
+mod schema;
 pub(crate) use included_rule::run_included_postgres_rule;
-
-/// Prepare the standalone rule's schema catalog using the request's source store.
-pub(crate) fn prepare_schema_rule_facts(
-    root: &Path,
-    config: &NoMistakesConfig,
-    all_files: &[PathBuf],
-    sources: &Arc<SourceStore>,
-    rule_id: &str,
-) -> Result<CheckFactMap> {
-    let catalog_paths =
-        crate::codebase::postgres::configured_schema_catalog_paths(config, &[rule_id])?;
-    Ok(crate::codebase::postgres::prepare_embedded_sql_facts(
-        root,
-        all_files,
-        Arc::clone(sources),
-        Vec::new(),
-        catalog_paths,
-    ))
-}
+pub(crate) use schema::prepare_schema_rule_facts;
 
 /// Prepare SQL facts for one standalone rule with its own declared fact demand.
 pub(crate) fn prepare_sql_rule_facts(
@@ -51,7 +35,7 @@ pub(crate) fn check_prepared_schema_rule(
     all_files: &[PathBuf],
     sources: &Arc<SourceStore>,
     rule_id: &str,
-    check: impl FnOnce(
+    check: impl Fn(
         &Path,
         &NoMistakesConfig,
         &[PathBuf],
@@ -59,6 +43,9 @@ pub(crate) fn check_prepared_schema_rule(
         &CheckFactMap,
     ) -> Result<Vec<RuleFinding>>,
 ) -> Result<Vec<RuleFinding>> {
+    if migration::requested(config, rule_id) {
+        return migration::check(root, config, all_files, sources, rule_id, check);
+    }
     let facts = prepare_schema_rule_facts(root, config, all_files, sources, rule_id)?;
     check(root, config, all_files, sources, &facts)
 }
@@ -69,7 +56,7 @@ pub(crate) fn check_prepared_sql_rule(
     all_files: &[PathBuf],
     sources: &Arc<SourceStore>,
     rule_id: &str,
-    check: impl FnOnce(
+    check: impl Fn(
         &Path,
         &NoMistakesConfig,
         &[PathBuf],
@@ -91,24 +78,35 @@ pub(crate) fn check_prepared_sql_rule(
         None
     };
     let config = prepared_config.as_ref().unwrap_or(config);
-    let facts = prepare_sql_rule_facts(root, config, all_files, sources, rule_id)?;
-    let mut findings = check(root, config, all_files, sources, &facts)?;
-    if super::postgres_unanalyzable_schema::RULE_IDS.contains(&rule_id) {
-        findings.extend(
-            super::postgres_unanalyzable_schema::diagnostics_for_rule(
-                root, config, all_files, &facts, rule_id,
-            )?
-            .findings,
-        );
+    let run = |root: &Path,
+               config: &NoMistakesConfig,
+               all_files: &[PathBuf],
+               sources: &SourceStore,
+               facts: &CheckFactMap| {
+        let mut findings = check(root, config, all_files, sources, facts)?;
+        if super::postgres_unanalyzable_schema::RULE_IDS.contains(&rule_id) {
+            findings.extend(
+                super::postgres_unanalyzable_schema::diagnostics_for_rule(
+                    root, config, all_files, facts, rule_id,
+                )?
+                .findings,
+            );
+        }
+        // JSON relation advice is restricted to recovered literal writes, never opaque SQL.
+        if rule_id != super::POSTGRES_JSON_RELATION_IDS {
+            findings.extend(super::postgres_undeclared_executors::check(
+                root, config, rule_id, all_files, facts,
+            )?);
+        }
+        super::sort_findings(&mut findings);
+        Ok(findings)
+    };
+    if migration::requested(config, rule_id) {
+        migration::check(root, config, all_files, sources, rule_id, run)
+    } else {
+        let facts = prepare_sql_rule_facts(root, config, all_files, sources, rule_id)?;
+        run(root, config, all_files, sources, &facts)
     }
-    // JSON relation advice is restricted to recovered literal writes, never opaque SQL.
-    if rule_id != super::POSTGRES_JSON_RELATION_IDS {
-        findings.extend(super::postgres_undeclared_executors::check(
-            root, config, rule_id, all_files, &facts,
-        )?);
-    }
-    super::sort_findings(&mut findings);
-    Ok(findings)
 }
 
 /// Keep option parsing ahead of this lookup so configuration errors retain
@@ -121,7 +119,7 @@ pub(crate) fn selected_schema_catalog<'a>(
     path: &str,
 ) -> Result<Option<&'a crate::codebase::postgres::SchemaCatalog>> {
     let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-    if !facts.catalog_matches_path(path, |path| filter.is_match(path)) {
+    if path.is_empty() || !facts.catalog_matches_path(path, |path| filter.is_match(path)) {
         return Ok(None);
     }
     facts.postgres_schema_catalog(path).map(Some)

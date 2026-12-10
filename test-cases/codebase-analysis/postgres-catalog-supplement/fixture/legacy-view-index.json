@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {},
+  "views": {
+    "legacy_view": {
+      "materialized": true,
+      "definition": "SELECT 1 AS id",
+      "columns": { "id": { "dataType": "integer", "ordinalPosition": 1 } }
+    }
+  }
+}

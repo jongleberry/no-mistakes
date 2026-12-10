@@ -257,8 +257,9 @@ scope paths. The names are `pg_advisory_lock`, `pg_advisory_lock_shared`,
 `pg_advisory_xact_lock`, `pg_advisory_xact_lock_shared`, `pg_try_advisory_lock`,
 `pg_try_advisory_lock_shared`, `pg_try_advisory_xact_lock`, and
 `pg_try_advisory_xact_lock_shared`. Table locks can order later DDL in the same
-transaction, including a guard-relation read between the lock and DDL. Optional
-`schemaCatalogPath` supplies known schema relationships for DDL targets.
+transaction, including a guard-relation read between the lock and DDL.
+Migration replay supplies schema relationships for DDL targets and trigger
+writes. An optional catalog supplies additional evidence.
 For migration-backed PostgreSQL query, index, predicate, and ordering rules,
 set `postgresCatalog.sqlInclude` or the project's PostgreSQL `sqlInclude` to
 the migration files. A saved catalog or `--connection-env` supplies observed
@@ -289,8 +290,9 @@ encoded-id columns without a foreign key, `json` / `jsonb` columns that have not
 and stale `opaqueIds`, `opaqueJson`, and `aliases` entries. See
 the [rule contract](rules/postgres-relational-storage.md).
 
-For catalog review, opt into `postgres-materialized-view-shape` with
-`schemaCatalogPath`. The shared application `severity` defaults to `error`;
+For schema review, select migrations with `sqlInclude` for
+`postgres-materialized-view-shape`, `postgres-duplicate-function-body`, and
+`postgres-column-requires-trigger`. The shared application `severity` defaults to `error`;
 set `severity: advisory` for non-failing findings. It checks for missing
 concurrent-refresh unique indexes, additional read indexes
 (`minAdditionalIndexes`, default `1`), and unbounded

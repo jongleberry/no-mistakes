@@ -1,7 +1,3 @@
-use anyhow::Result;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-
 use super::finite_set_consistency;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{
@@ -9,6 +5,9 @@ use crate::codebase::check_facts::{
 };
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
+use anyhow::Result;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     use super::*;
@@ -28,6 +27,18 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     .chain(crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS)
     .any(|rule_id| rule_enabled(config, rule_id))
         || test_reliability::configured(config)
+        || migration_catalog_requested(config)
+}
+
+pub(super) fn migration_catalog_requested(config: &NoMistakesConfig) -> bool {
+    use crate::codebase::postgres::has_migration_scope;
+    use crate::codebase::rules::catalog_rule::uses_migration_objects;
+    config.rules.iter().any(|rule| {
+        rule.enabled
+            && config.rule_has_effective_target(rule)
+            && uses_migration_objects(&rule.rule)
+            && has_migration_scope(config, rule)
+    })
 }
 
 pub(super) fn prepare_call_site_facts(
@@ -85,6 +96,9 @@ pub(super) fn prepare_call_site_facts(
         plan.graph.imports = true;
     }
     crate::codebase::postgres::configure_prepared_postgres_plan(root, config, &mut plan)?;
+    if migration_catalog_requested(config) {
+        crate::codebase::postgres::configure_catalog_supplement_plan(config, &mut plan, false)?;
+    }
     crate::codebase::postgres::assign_prepared_embedded_sql_options(config, &mut plan)?;
     plan.embedded_sql = !plan.embedded_sql_options.is_empty();
     if !has_fact_demand(&plan, needs_call_sites) {
@@ -181,6 +195,5 @@ fn collect_fact_files(
     files.dedup();
     Ok(files)
 }
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

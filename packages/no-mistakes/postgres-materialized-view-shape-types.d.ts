@@ -12,8 +12,11 @@ export interface PostgresMaterializedViewShapeAllowEntry {
   reason: string;
 }
 
-/** Options for the `postgres-materialized-view-shape` catalog rule. */
+/** Options for the `postgres-materialized-view-shape` schema rule. */
 export interface PostgresMaterializedViewShapeOptions {
+  /** Root-relative migration globs. */
+  sqlInclude?: string[];
+  /** Optional root-relative catalog supplement. */
   schemaCatalogPath?: string;
   /** Number of indexes required in addition to the refresh index; default 1. */
   minAdditionalIndexes?: number;

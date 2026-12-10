@@ -141,6 +141,7 @@ pub(in crate::schema_state::replay) fn create(
             triggers,
             policies: BTreeMap::new(),
             row_security_enabled: false,
+            row_security_provenance: None,
             row_security_forced: false,
         },
     );

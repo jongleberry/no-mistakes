@@ -1,0 +1,243 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "conditional_routine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at conditional-routine.sql:13: statement target depends on an unknown search_path\nError: PostgreSQL schema evidence unavailable at conditional-routine.sql:7: conditional schema statement may execute"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at conditional-routine.sql:13: statement target depends on an unknown search_path\nError: PostgreSQL schema evidence unavailable at conditional-routine.sql:7: conditional schema statement may execute"
+      ]
+    }
+  },
+  "migration_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "query.ts",
+          "line": 17,
+          "message": "query.ts:17: postgres-lock-written-rows-only application #0 reports an advisory violation for guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"DELETE FROM ONLY accounts WHERE id IN (SELECT id FROM ONLY accounts WHERE id = $1 FOR UPDATE)\", [id]);",
+          "target": "guard-exists-lock"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 18,
+          "message": "migrations/01_accounts.sql: materialized-view:public.account_summary: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW account_summary AS SELECT id FROM accounts;",
+          "target": "materialized-view:public.account_summary"
+        },
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 3,
+          "message": "migrations/01_accounts.sql: table:public.subscriptions: table has column updated_at but no BEFORE UPDATE FOR EACH ROW trigger executing touch_timestamp()",
+          "rule": "postgres-column-requires-trigger",
+          "sourceLine": "CREATE TABLE subscriptions (id integer PRIMARY KEY, updated_at timestamptz);",
+          "target": "table:public.subscriptions"
+        },
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 31,
+          "message": "migrations/01_accounts.sql: materialized-view:public.report_clock: missing a usable, nonpartial unique index on plain columns; add one to support REFRESH MATERIALIZED VIEW CONCURRENTLY",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW report_clock AS SELECT now() AS refreshed_at;",
+          "target": "materialized-view:public.report_clock"
+        },
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 5,
+          "message": "migrations/01_accounts.sql: function:public.account_label(): function body duplicates 1 other function(s) after normalizing names and literals: public.subscription_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION account_label() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;",
+          "target": "function:public.account_label()"
+        },
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 6,
+          "message": "migrations/01_accounts.sql: function:public.subscription_label(): function body duplicates 1 other function(s) after normalizing names and literals: public.account_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION subscription_label() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "function:public.subscription_label()"
+        },
+        {
+          "file": "query.ts",
+          "line": 11,
+          "message": "query.ts:11: row-lock-unwritten-relation: locked row in subscriptions is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"SELECT id FROM subscriptions WHERE id = $1 FOR UPDATE\", [id]);",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "query.ts",
+          "line": 28,
+          "message": "query.ts:28: table-lock: LOCK TABLE widens contention; lock only the row being written",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx.query(\"LOCK TABLE accounts IN SHARE MODE\");",
+          "target": "table-lock"
+        }
+      ],
+      "warnings": [
+        "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath",
+        "postgres-materialized-view-shape: materialized-view:public.report_clock at migrations/01_accounts.sql:31 has no proven definition; supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "opaque_and_excluded_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 5,
+          "message": "migrations/01_accounts.sql: function:public.account_label(): function body duplicates 1 other function(s) after normalizing names and literals: public.subscription_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION account_label() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;",
+          "target": "function:public.account_label()"
+        },
+        {
+          "file": "migrations/01_accounts.sql",
+          "line": 6,
+          "message": "migrations/01_accounts.sql: function:public.subscription_label(): function body duplicates 1 other function(s) after normalizing names and literals: public.account_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION subscription_label() RETURNS integer LANGUAGE sql AS $$ SELECT 2 $$;",
+          "target": "function:public.subscription_label()"
+        }
+      ],
+      "warnings": [
+        "PostgreSQL schema evidence unavailable at migrations/99_unknown_trigger.sql:1: trigger function cannot be resolved",
+        "PostgreSQL schema evidence unavailable at unknown.sql:1: DROP TYPE CASCADE on an unknown type"
+      ]
+    }
+  },
+  "opaque_ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "opaque_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at unknown.sql:1: DROP TYPE CASCADE on an unknown type"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at unknown.sql:1: DROP TYPE CASCADE on an unknown type"
+      ]
+    }
+  },
+  "routine_moves_and_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:10: conditional schema statement may execute\nError: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:23: conditional schema statement may execute\nError: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:9: conditional schema statement may execute"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:10: conditional schema statement may execute\nError: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:23: conditional schema statement may execute\nError: PostgreSQL schema evidence unavailable at routine-moves-and-path.sql:9: conditional schema statement may execute"
+      ]
+    }
+  },
+  "routine_path_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "routine-path-scope.sql",
+          "line": 3,
+          "message": "routine-path-scope.sql: function:first_label(): function body duplicates 1 other function(s) after normalizing names and literals: other_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION public.first_label() RETURNS integer LANGUAGE sql RETURN 1;",
+          "target": "function:first_label()"
+        },
+        {
+          "file": "routine-path-scope.sql",
+          "line": 4,
+          "message": "routine-path-scope.sql: function:other_label(): function body duplicates 1 other function(s) after normalizing names and literals: first_label(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION public.other_label() RETURNS integer LANGUAGE sql RETURN 2;",
+          "target": "function:other_label()"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scoped_and_restored_routines": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unrelated_index_gap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

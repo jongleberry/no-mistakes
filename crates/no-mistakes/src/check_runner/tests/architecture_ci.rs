@@ -49,7 +49,9 @@ fn aggregate_vitest_ci_coverage_reuses_the_request_snapshot() {
             .count(),
         1
     );
-    assert!(tasks.contains("run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts"));
+    assert!(tasks.contains(
+        "run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppression"
+    ));
     assert!(dispatcher.contains("check_with_files_and_catalog"));
     assert!(dispatcher.contains("check_with_files_from_snapshot_catalog_sources_and_workflows"));
     assert_eq!(

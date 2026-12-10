@@ -163,7 +163,6 @@ fn materialized_view_invalid_options_fail_with_actionable_errors() {
     for (options, field) in [
         ("invalid-reason.yml", "reason"),
         ("invalid-min.yml", "minAdditionalIndexes"),
-        ("missing-catalog.yml", "schemaCatalogPath"),
         ("invalid-window-name.yml", "windowFunctions"),
         ("invalid-window-target.yml", "windowFunctions"),
         ("duplicate-base-allow.yml", "allowBaseTables"),

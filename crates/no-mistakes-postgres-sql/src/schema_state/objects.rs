@@ -35,6 +35,8 @@ pub struct SchemaRelation {
     pub policies: BTreeMap<String, SchemaPolicy>,
     #[serde(default)]
     pub row_security_enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row_security_provenance: Option<SchemaProvenance>,
     #[serde(default)]
     pub row_security_forced: bool,
     pub coverage: RelationCoverage,

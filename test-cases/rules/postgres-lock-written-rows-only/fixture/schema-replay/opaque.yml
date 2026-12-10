@@ -1,0 +1,18 @@
+version: 2
+unanalyzable: advise
+postgresCatalog:
+  sqlInclude: [migrations/*.sql, unknown.sql]
+rules:
+  - rule: postgres-column-requires-trigger
+    scope: repository
+    include: [migrations/*.sql]
+    options:
+      schemaCatalogPath: excluded.json
+      allow:
+        - object: table:public.subscriptions
+          reason: Trigger management is temporarily delegated to the service.
+      requirements:
+        - column: updated_at
+          function: touch_timestamp
+  - rule: postgres-duplicate-function-body
+    scope: repository

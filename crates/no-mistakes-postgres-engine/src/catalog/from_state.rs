@@ -11,6 +11,7 @@ use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::BTreeMap;
 
 mod auxiliary;
+pub(super) use auxiliary::function_key;
 mod objects;
 mod partitions;
 mod quote;
@@ -53,7 +54,8 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
             all_proven &= rel.coverage.all_proven();
             tables.insert(key, convert_table(&partitions, rel, schema));
         } else if let Some(view) = auxiliary::view(rel) {
-            all_proven &= !view.materialized || rel.coverage.indexes.is_proven();
+            all_proven &= !view.definition.is_empty()
+                && (!view.materialized || rel.coverage.indexes.is_proven());
             views.insert(key, view);
         } else {
             all_proven = false;

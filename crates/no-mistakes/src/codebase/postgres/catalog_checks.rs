@@ -16,6 +16,7 @@ use std::{
 
 mod bind;
 mod cache;
+mod findings;
 mod project;
 mod report;
 use cache::Projections;
@@ -99,13 +100,12 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         let options: RuleInput = rule.try_rule_options()?;
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
         let migrations = scope::migration_scope(config, rule, &options);
-        if !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty()) {
-            if let Some(warning) = (spec.warning_without_catalog)(rule) {
-                reports.warnings.insert(warning.into());
+        if !options.uses_catalog(&rule.rule, live.is_some(), !migrations.is_empty())
+            || (live.is_none() && !scope::needs_saved_catalog(root, config, rule, files)?)
+        {
+            if options.schema_catalog_path.trim().is_empty() {
+                reports.warn_without_catalog(rule, spec.warning_without_catalog);
             }
-            continue;
-        }
-        if live.is_none() && !scope::needs_saved_catalog(root, config, rule, files)? {
             continue;
         }
         let Some(scope) = projection_scope(
@@ -126,12 +126,26 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             reports.skipped(&rule.rule);
             continue;
         }
-        cache::warn_missing_function_inventory(
+        report::warn_missing_function_inventory(
             rule,
             live.is_none() && scope.path.is_empty() && !scope.migrations.is_empty(),
             &mut reports,
         );
+        let migration_only =
+            crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
+                && live.is_none()
+                && scope.path.is_empty();
+        let migration_patterns = migration_only.then(|| scope.migrations.clone());
         let selected = projections.prepare(scope, project_input, facts, &mut reports)?;
+        if let Some(patterns) = migration_patterns {
+            report::migration_gaps(
+                &mut reports,
+                projections.replayed_state(&patterns),
+                &rule.rule,
+                schema,
+                config.effective_rule_analysis(rule)?.unanalyzable,
+            );
+        }
         bind::apply_projection(
             &mut effective.rules[index],
             &mut alternate.rules[index],

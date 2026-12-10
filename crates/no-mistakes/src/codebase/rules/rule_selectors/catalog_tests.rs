@@ -99,3 +99,22 @@ fn catalog_requirements_follow_application_options() {
         }
     }
 }
+
+#[test]
+fn migration_rule_catalog_selector_follows_selected_supplement() {
+    let config = crate::config::v2::NoMistakesConfig::default();
+    let mut rule = RuleDef {
+        rule: "postgres-materialized-view-shape".into(),
+        scope: Some(RuleScope::Repository),
+        options: serde_yaml::from_str("sqlInclude: [migrations/*.sql]").unwrap(),
+        ..Default::default()
+    };
+    let requires = |rule: &RuleDef| {
+        super::application_requires_schema_catalog(std::path::Path::new("."), &config, rule, &[])
+    };
+    assert!(!requires(&rule));
+    rule.options["schemaCatalogPath"] = serde_yaml::Value::String("schema.json".into());
+    assert!(requires(&rule));
+    rule.include = vec!["migrations/*.sql".into()];
+    assert!(!requires(&rule));
+}

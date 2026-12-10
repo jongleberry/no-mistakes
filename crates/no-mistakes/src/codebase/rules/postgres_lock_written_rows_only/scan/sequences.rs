@@ -68,13 +68,17 @@ fn redundant_prelocks(
         }
         if let Some(keys) = &write_facts.multi_row_upsert_keys {
             let same_transaction = lock_tx.is_some() && lock_tx == write_tx;
-            if same_transaction && facts.lock_writes.prelock.as_ref().is_some_and(|(lock, _)| {
-                rows::stable_prelock_key(lock, call) && keys.iter().any(|write| {
-                    relations::same(lock.relation.as_deref(), write.relation.as_deref()) == Some(true)
-                        && rows::stable_prelock_key(write, write_call)
-                        && rows::compare_keys(lock, call, write, write_call) == Some(true)
+            if same_transaction
+                && facts.lock_writes.prelock.as_ref().is_some_and(|(lock, _)| {
+                    rows::stable_prelock_key(lock, call)
+                        && keys.iter().any(|write| {
+                            relations::same(lock.relation.as_deref(), write.relation.as_deref())
+                                == Some(true)
+                                && rows::stable_prelock_key(write, write_call)
+                                && rows::compare_keys(lock, call, write, write_call) == Some(true)
+                        })
                 })
-            }) {
+            {
                 output.unresolved(
                     &site,
                     "the following multi-row upsert can affect the locked key; cannot prove the pre-lock is redundant",
@@ -134,7 +138,7 @@ fn redundant_prelocks(
                 continue;
             }
             if !write_facts.conditional_write_unique
-                && !unique::key(catalog, call, lock, unresolved, *only)
+                && !unique::key(catalog, call, lock, unresolved)
             {
                 output.unresolved(&site, "cannot prove the pre-lock predicate identifies one row; provide schemaCatalogPath with a matching unique key");
                 continue;

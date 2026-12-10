@@ -1,9 +1,7 @@
 use super::{Compiled, RULE_ID};
 use crate::bounded_statements::bounded_view_selects;
 use no_mistakes_postgres_engine::view_bounds::BOUNDED_VIEW_MARKER;
-use no_mistakes_postgres_engine::{
-    catalog_finding, CatalogIndexInfo, CatalogObjectRef, CatalogView, SchemaCatalog,
-};
+use no_mistakes_postgres_engine::{CatalogIndexInfo, CatalogObjectRef, CatalogView, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,7 +20,7 @@ pub fn evaluate(
     let findings_by_view: Vec<Vec<RuleFinding>> = views
         .par_iter()
         .map(|view| {
-            let mut messages = index_problems(view, compiled.additional);
+            let mut messages = index_problems(catalog, view, compiled.additional);
             expand(
                 &view.name,
                 catalog,
@@ -34,7 +32,7 @@ pub fn evaluate(
             messages
                 .into_iter()
                 .map(|message| {
-                    catalog_finding(
+                    catalog.schema_finding(
                         RULE_ID,
                         &compiled.path,
                         &CatalogObjectRef::MaterializedView(view.name.clone()),
@@ -46,7 +44,7 @@ pub fn evaluate(
         .collect();
     let findings = findings_by_view.into_iter().flatten().collect();
     let mut findings = compiled.allow.clone().apply(&compiled.path, findings);
-    if views.iter().any(|view| view.indexes.is_none()) {
+    if !catalog.from_migrations() && views.iter().any(|view| view.indexes.is_none()) {
         findings.push(RuleFinding {
             causes: Vec::new(),
             uncovered_lines: Vec::new(),
@@ -73,12 +71,17 @@ pub fn usable(index: &CatalogIndexInfo) -> bool {
     index.valid && index.ready && index.live
 }
 
-fn index_problems(view: &CatalogView, minimum: u64) -> BTreeSet<String> {
+fn index_problems(catalog: &SchemaCatalog, view: &CatalogView, minimum: u64) -> BTreeSet<String> {
     let mut messages = BTreeSet::new();
     let Some(indexes) = &view.indexes else {
         return messages;
     };
-    let indexes: Vec<_> = indexes.iter().filter(|index| usable(index)).collect();
+    let indexes: Vec<_> = indexes
+        .iter()
+        .filter(|index| {
+            usable(index) || catalog.migration_view_index_usable(&view.name, &index.name)
+        })
+        .collect();
     let unique = indexes.iter().any(|index| {
         index.unique
             && index.immediate
@@ -114,6 +117,9 @@ fn definition_problems(
     view: &CatalogView,
 ) -> Problems {
     let mut problems = Problems::default();
+    if catalog.from_migrations() && view.definition.is_empty() {
+        return problems;
+    }
     let selects = match bounded_view_selects(view, &compiled.functions, catalog) {
         Ok(selects) => selects,
         Err(error) => {

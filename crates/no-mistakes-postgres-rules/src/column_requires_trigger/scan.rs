@@ -1,15 +1,30 @@
 use super::{Compiled, Requirement, RULE_ID};
 use no_mistakes_postgres_engine::{
-    catalog_finding, CatalogObjectRef, CatalogTable, CatalogTrigger, SchemaCatalog, TriggerEvent,
-    TriggerTiming,
+    CatalogObjectRef, CatalogTable, CatalogTrigger, SchemaCatalog, TriggerEvent, TriggerTiming,
 };
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
+    let mut deferred = Vec::new();
     for table in catalog.logical_tables() {
+        if !catalog.has_trigger_inventory(&table.name) || !catalog.has_column_inventory(&table.name)
+        {
+            let object = CatalogObjectRef::Table(table.name.clone());
+            deferred.extend(
+                compiled
+                    .allow
+                    .matching_objects([&object])
+                    .enumerate()
+                    .filter_map(|(index, matched)| matched.then_some(index)),
+            );
+        }
+        if !catalog.has_trigger_inventory(&table.name) {
+            continue;
+        }
         for requirement in &compiled.requirements {
             findings.extend(findings_for(
+                catalog,
                 &compiled.schema_catalog_path,
                 table,
                 &compiled.requirements,
@@ -17,15 +32,19 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
             ));
         }
     }
-    let mut findings = compiled
-        .allow
-        .clone()
-        .apply(&compiled.schema_catalog_path, findings);
+    let mut findings = compiled.allow.clone().apply_with(
+        &compiled.schema_catalog_path,
+        findings,
+        |finding| finding,
+        |finding| finding,
+        &deferred,
+    );
     sort_findings(&mut findings);
     findings
 }
 
 fn findings_for(
+    catalog: &SchemaCatalog,
     catalog_path: &str,
     table: &CatalogTable,
     requirements: &[Requirement],
@@ -37,6 +56,9 @@ fn findings_for(
         .iter()
         .any(|column| column.name == requirement.column);
     if !has_column {
+        if !catalog.has_column_inventory(&table.name) {
+            return Vec::new();
+        }
         return table
             .triggers
             .iter()
@@ -52,7 +74,7 @@ fn findings_for(
                     })
             })
             .map(|trigger| {
-                catalog_finding(
+                catalog.schema_finding(
                     RULE_ID,
                     catalog_path,
                     &object,
@@ -78,7 +100,7 @@ fn findings_for(
         .collect();
     if let [trigger] = column_lists.as_slice() {
         let columns = trigger.update_columns.join(", ");
-        return vec![catalog_finding(
+        return vec![catalog.schema_finding(
             RULE_ID,
             catalog_path,
             &object,
@@ -88,7 +110,7 @@ fn findings_for(
             ),
         )];
     }
-    vec![catalog_finding(
+    vec![catalog.schema_finding(
         RULE_ID,
         catalog_path,
         &object,

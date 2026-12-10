@@ -13,7 +13,9 @@ mod oid_literals;
 mod pg_type;
 mod regclass;
 mod replay;
+mod routine_gaps;
 mod type_identity;
+use routine_gaps::OpaqueRoutineScope;
 
 pub use auxiliary::*;
 pub use events::auxiliary::*;
@@ -55,6 +57,8 @@ pub struct SchemaState {
     pub enums: BTreeMap<(String, String), SchemaEnum>,
     /// Opaque statements encountered during replay, in replay order.
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    opaque_routine_statements: BTreeMap<usize, OpaqueRoutineScope>,
     #[doc(hidden)]
     #[serde(default)]
     pub next_index_order: usize,
@@ -65,6 +69,14 @@ pub struct SchemaState {
 }
 
 impl SchemaState {
+    /// Whether a routine statement leaves unresolved evidence in the selected schema.
+    /// Returns `None` for statements without a dedicated routine scope.
+    pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {
+        self.opaque_routine_statements
+            .get(&index)
+            .map(|scope| scope.applies(&self.functions, schema))
+    }
+
     fn allocate_index_order(&mut self) -> usize {
         let order = self.next_index_order;
         self.next_index_order += 1;

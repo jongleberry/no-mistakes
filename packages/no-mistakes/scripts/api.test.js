@@ -813,6 +813,7 @@ test("materialized-view shape options export their named allowance contracts", (
   );
   assert.match(types, /export interface PostgresMaterializedViewShapeOptions/);
   assert.doesNotMatch(types, /\bmode\??:/);
+  assert.match(types, /sqlInclude\?: string\[\];/);
   assert.match(types, /schemaCatalogPath\?: string;/);
   assert.match(types, /minAdditionalIndexes\?: number;/);
   assert.match(types, /windowFunctions\?: string\[\];/);

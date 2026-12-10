@@ -1,0 +1,10 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [legacy-view-index.sql]
+rules:
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      schemaCatalogPath: legacy-view-index.json
+      minAdditionalIndexes: 0

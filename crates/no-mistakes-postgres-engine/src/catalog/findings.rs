@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::str::FromStr;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CatalogObjectRef {
     Table(String),
     Column { table: String, column: String },
@@ -145,28 +145,6 @@ pub struct AllowList {
 impl AllowList {
     pub fn contains(&self, object: &str) -> bool {
         self.matching_entries([object]).any(|matched| matched)
-    }
-
-    pub fn matching_entries<'a, const N: usize>(
-        &'a self,
-        objects: [&'a str; N],
-    ) -> impl Iterator<Item = bool> + 'a {
-        let targets = objects.map(canonical_key);
-        self.keys
-            .iter()
-            .zip(&self.ambiguous_columns)
-            .map(move |(key, ambiguous)| !ambiguous && targets.contains(key))
-    }
-
-    pub fn entry_keys(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
-        self.keys.iter().map(String::as_str).enumerate()
-    }
-
-    pub fn entry_objects(&self) -> impl Iterator<Item = (usize, &str)> + '_ {
-        self.entries
-            .iter()
-            .enumerate()
-            .map(|(index, entry)| (index, entry.object.as_str()))
     }
 
     pub fn compile(rule_id: &str, entries: Vec<AllowEntry>) -> Result<Self> {

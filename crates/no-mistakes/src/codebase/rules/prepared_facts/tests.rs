@@ -164,3 +164,120 @@ fn coverage_gap_prepared_rule_errors() {
         "file selection must reject the application include"
     );
 }
+
+#[test]
+fn standalone_migration_check_honors_unanalyzable_policy() {
+    use crate::codebase::rules::postgres_duplicate_function_body::check_with_files;
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &crate::test_support::rule_fixture_root("postgres-lock-written-rows-only")
+            .join("schema-replay"),
+    );
+    for (options, incomplete_file) in [
+        ("opaque.yml", None),
+        ("opaque-ignore.yml", None),
+        ("opaque-report.yml", Some("unknown.sql:1")),
+        ("unrelated-index-gap.yml", None),
+        ("conditional-routine.yml", Some("conditional-routine.sql:")),
+        ("scoped-and-restored-routines.yml", None),
+    ] {
+        let config = crate::config::v2::load_v2_config(&root, Some(&root.join(options))).unwrap();
+        let files =
+            crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+        let checked = check_with_files(&root, &config, &files);
+        if let Some(file) = incomplete_file {
+            let error = detail(checked.expect_err("report must fail on opaque evidence"));
+            assert!(error.contains(file), "{error}");
+        } else {
+            assert!(checked.is_ok(), "{options}: {checked:?}");
+        }
+    }
+}
+
+#[test]
+fn standalone_schema_rules_replay_migrations_without_a_saved_catalog() {
+    use crate::codebase::rules::{
+        postgres_column_requires_trigger, postgres_duplicate_function_body,
+        postgres_lock_written_rows_only, postgres_materialized_view_shape,
+    };
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &crate::test_support::rule_fixture_root("postgres-lock-written-rows-only")
+            .join("schema-replay"),
+    );
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let files =
+        crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+    type Check =
+        fn(&Path, &NoMistakesConfig, &[PathBuf]) -> anyhow::Result<Vec<super::RuleFinding>>;
+    let cases: [(Check, &str, usize); 4] = [
+        (
+            postgres_column_requires_trigger::check_with_files,
+            "migrations/01_accounts.sql",
+            3,
+        ),
+        (
+            postgres_duplicate_function_body::check_with_files,
+            "migrations/01_accounts.sql",
+            5,
+        ),
+        (
+            postgres_materialized_view_shape::check_with_files,
+            "migrations/01_accounts.sql",
+            18,
+        ),
+        (
+            postgres_lock_written_rows_only::check_with_files,
+            "query.ts",
+            11,
+        ),
+    ];
+    for (check, file, line) in cases {
+        let findings = check(&root, &config, &files).unwrap();
+        assert!(
+            findings
+                .iter()
+                .any(|finding| finding.file == file && finding.line == line),
+            "missing finding at {file}:{line}: {findings:?}"
+        );
+    }
+    let shared =
+        crate::codebase::rules::run_filesystem_rules_with_config(&root, &config, &files).unwrap();
+    for rule in [
+        "postgres-column-requires-trigger",
+        "postgres-duplicate-function-body",
+        "postgres-lock-written-rows-only",
+        "postgres-materialized-view-shape",
+    ] {
+        assert!(
+            shared.iter().any(|finding| finding.rule == rule),
+            "{rule}: {shared:?}"
+        );
+    }
+}
+
+#[test]
+fn standalone_routine_rule_checks_both_definition_projections() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/schema-supplement"),
+    );
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join("group-b-review.yml"))).unwrap();
+    let files =
+        crate::codebase::ts_source::discover_files(&root, &config.filesystem.skip_directories);
+    let findings = crate::codebase::rules::postgres_duplicate_function_body::check_with_files(
+        &root, &config, &files,
+    )
+    .unwrap();
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    assert!(
+        findings
+            .iter()
+            .all(|finding| finding.message.starts_with("[database] ")),
+        "{findings:?}"
+    );
+    let shared =
+        crate::codebase::rules::run_filesystem_rules_with_config(&root, &config, &files).unwrap();
+    assert_eq!(shared, findings);
+}

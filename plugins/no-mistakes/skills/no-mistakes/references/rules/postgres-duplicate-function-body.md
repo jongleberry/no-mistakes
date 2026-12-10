@@ -4,21 +4,18 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 
 Functions whose bodies are the same once names and literals are normalized are
 reported as one cluster. A single function, a body below `minTokens`, or the
-same text in two languages produces nothing. `schemaCatalogPath` or a live
-connection (`check --connection-env <NAME>` or the Node API `connectionEnv`)
-supplies the catalog evidence; with a migration scope
-(`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
-the rule skips with a warning; with neither a catalog nor a migration scope,
-omitting `schemaCatalogPath` is a configuration error (exit 2). See the
+same text in two languages produces nothing. The rule replays the SQL selected by
+`options.sqlInclude`, project PostgreSQL `sqlInclude`, or `postgresCatalog.sqlInclude`.
+The default reports clusters of at least two functions. A saved catalog or live
+connection can supply additional evidence. See the
 [schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
-With only `schemaCatalogPath` set, the defaults report every cluster of at least two functions.
 
 ```yaml
 rules:
   - rule: postgres-duplicate-function-body
     scope: repository
     options:
-      schemaCatalogPath: db/schema.json
+      sqlInclude: [migrations/*.sql]
       minClusterSize: 2
       minTokens: 12
       normalizeIdentifiers: true
@@ -35,7 +32,7 @@ them.
 
 ## What it catches/requires
 
-The rule reads function bodies from the schema catalog. A function with no
+The rule compares live function definitions after migration replay. A function with no
 body, or a body that fails to tokenize, is skipped. `AS '...'` is a body, and
 a doubled quote inside it is one quote. Whitespace and comments are dropped,
 and a trailing `;` is dropped so `END;` and `END` match. A default or comment
@@ -67,14 +64,13 @@ drift so a fix has to be repeated in each copy.
 
 ## Options and defaults
 
-`schemaCatalogPath` names a catalog generated with [`no-mistakes postgres catalog`](../docs/cli/postgres.md)
-(optional when a live connection or migration scope is configured; with neither
-a catalog nor a migration scope, omitting it fails configuration with exit 2). `minClusterSize` defaults to `2` and must be
+Use `schemaCatalogPath` or `--connection-env` (`connectionEnv` in the Node API)
+for supplemental evidence. `minClusterSize` defaults to `2` and must be
 at least 2. `minTokens` defaults to `1` and must be at least 1.
 `normalizeIdentifiers` and `normalizeRaise` default to `true`.
 `keepIdentifiers` and `allow` default to `[]`. An empty allow reason, an
 invalid object ref, or a duplicate allow object fails configuration.
-`include`, `exclude`, and `projects` apply to the schema catalog path. Only
+Findings use the defining migration line where available. `include`, `exclude`, and `projects` scope reported files. Only
 `sql` and `plpgsql` bodies are compared; a missing language is compared only
 with other bodies that also omit it. Unquoted call names fold;
 quoted call names and schema qualifiers stay distinct. Other identifiers
@@ -121,19 +117,11 @@ These two functions have otherwise-matching bodies, but their calls to
 `fn_touch_orders()` and `fn_touch_invoices()` stay distinct because the called
 name is kept.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "functions": {
-    "fn_guard_orders": {
-      "definition": "CREATE FUNCTION fn_guard_orders() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_touch_orders(TG_TABLE_NAME); PERFORM set_config('app.order', TG_TABLE_NAME, true); RAISE EXCEPTION '% is immutable', TG_TABLE_NAME; RETURN NEW; END $$;"
-    },
-    "fn_guard_invoices": {
-      "definition": "CREATE FUNCTION fn_guard_invoices() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_touch_invoices(TG_TABLE_NAME); PERFORM set_config('app.order', TG_TABLE_NAME, true); RAISE EXCEPTION '% is immutable', TG_TABLE_NAME; RETURN NEW; END $$;"
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE FUNCTION fn_guard_orders() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_touch_orders(TG_TABLE_NAME); PERFORM set_config('app.order', TG_TABLE_NAME, true); RAISE EXCEPTION '% is immutable', TG_TABLE_NAME; RETURN NEW; END $$;
+
+CREATE FUNCTION fn_guard_invoices() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_touch_invoices(TG_TABLE_NAME); PERFORM set_config('app.order', TG_TABLE_NAME, true); RAISE EXCEPTION '% is immutable', TG_TABLE_NAME; RETURN NEW; END $$;
 ```
 
 ## Counterexample
@@ -144,22 +132,13 @@ to the same body, including a copy that uses `USING ERRCODE` or a format
 argument. `NEW.title IS DISTINCT FROM OLD.title` matches `NEW.body IS DISTINCT
 FROM OLD.body` while `normalizeIdentifiers` is true.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "functions": {
-    "fn_reject_orders_update": {
-      "definition": "CREATE FUNCTION fn_reject_orders_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'orders rows are immutable'; END IF; RETURN NEW; END $$;"
-    },
-    "fn_reject_invoices_update": {
-      "definition": "CREATE FUNCTION fn_reject_invoices_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'invoices rows are immutable'; END IF; RETURN NEW; END $$;"
-    },
-    "fn_reject_refunds_update": {
-      "definition": "CREATE FUNCTION fn_reject_refunds_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'refunds rows are immutable' USING ERRCODE = '23514'; END IF; RETURN NEW; END $$;"
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE FUNCTION fn_reject_orders_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'orders rows are immutable'; END IF; RETURN NEW; END $$;
+
+CREATE FUNCTION fn_reject_invoices_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'invoices rows are immutable'; END IF; RETURN NEW; END $$;
+
+CREATE FUNCTION fn_reject_refunds_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM fn_verify_record(TG_TABLE_NAME); IF NEW.id IS NULL THEN RAISE EXCEPTION 'refunds rows are immutable' USING ERRCODE = '23514'; END IF; RETURN NEW; END $$;
 ```
 
 ## Fix
@@ -174,11 +153,15 @@ those differences are intentional.
 
 ### Effort
 
-Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges the generated schema catalog (`schemaCatalogPath`); executor calls in TS/JS are not evaluated.
+Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`, or the invocation override) is not an error: the rule has no low implementation, so the check warns `requested effort low; effective effort max because this rule has no low implementation` and runs at `max`. It judges schema definitions from migrations and optional catalog evidence.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), this rule has no inputs it must guess at, so nothing is silently treated as clean. This rule has no unanalyzable inputs: it judges the configured schema catalog, a JSONC file read directly from `schemaCatalogPath` (no SQL is parsed by the rule), so every entry is either present or absent. A catalog that cannot be read, is not valid JSONC, is empty, or is not a valid snapshot is a hard error, not an unanalyzable input. The repository-level `unanalyzable` default does not affect it.
+Only function definitions whose bodies and identities can be recovered are
+eligible for comparison. A replacement or drop takes effect before clustering.
+Use the object reference shown in the finding for `allow`, or put a
+`no-mistakes-disable-next-line postgres-duplicate-function-body` comment above
+the reported SQL definition.
 
 ## Suppression
 
@@ -190,18 +173,12 @@ allow:
     reason: Kept separate on purpose; audited by a different team
 ```
 
-Snapshot JSON cannot carry `no-mistakes-disable` comments. Suppress one
+For findings located in a saved catalog, suppress one
 function with `allow: [{object, reason}]`, where `object` is
 `function:<snapshot key>` and `reason` is non-empty. An entry that matches
 nothing is reported as a stale allow entry.
 
 ## Related rules
 
-`postgres-column-requires-trigger` reads trigger definitions from the same
-schema catalog. This rule reads function bodies and does not compare them to
-the triggers that call them.
-
-Stale allow reporting retains this rule's established diagnostic messages and
-severity for checked inputs. Entries outside the checked scope stay silent;
-uncertain or partial selector coverage cannot prove staleness. See
-[allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).
+[`postgres-column-requires-trigger`](postgres-column-requires-trigger.md)
+checks that each column that needs trigger maintenance has a matching trigger.

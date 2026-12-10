@@ -54,29 +54,30 @@ pub(super) fn arbiter_table(table: &SnapshotTable) -> ArbiterTable {
             )
         })
         .collect();
-    let static_unique_keys = table
-        .indexes
-        .values()
-        .filter(|index| {
-            index.static_uniqueness
-                && index.constraint_backed
-                && index.immediate.unwrap_or(true)
-                && index.predicate.is_none()
-                && index.access_method.eq_ignore_ascii_case("btree")
-                && !index.keys.is_empty()
-                && index
+    let raw_keys = |filter: fn(&crate::catalog::snapshot::SnapshotIndex) -> bool| {
+        table
+            .indexes
+            .values()
+            .filter(|index| {
+                filter(index)
+                    && index.immediate.unwrap_or(true)
+                    && index.predicate.is_none()
+                    && index.access_method.eq_ignore_ascii_case("btree")
+                    && !index.keys.is_empty()
+                    && index
+                        .keys
+                        .iter()
+                        .all(|key| key.ordering_supported.unwrap_or(true))
+            })
+            .filter_map(|index| {
+                index
                     .keys
                     .iter()
-                    .all(|key| key.ordering_supported.unwrap_or(true))
-        })
-        .filter_map(|index| {
-            index
-                .keys
-                .iter()
-                .map(|key| super::super::names::plain_column(&key.expression))
-                .collect::<Option<Vec<_>>>()
-        })
-        .collect();
+                    .map(|key| super::super::names::plain_column(&key.expression))
+                    .collect::<Option<Vec<_>>>()
+            })
+            .collect()
+    };
     ArbiterTable {
         indexes,
         bounded_indexes: table
@@ -84,7 +85,10 @@ pub(super) fn arbiter_table(table: &SnapshotTable) -> ArbiterTable {
             .iter()
             .filter_map(|(name, index)| super::super::bounded::from_snapshot(name, index))
             .collect(),
-        static_unique_keys,
+        static_unique_keys: raw_keys(|index| index.static_uniqueness && index.constraint_backed),
+        migration_lock_keys: raw_keys(|index| {
+            index.migration_index_proof && index.unique && !index.primary
+        }),
         unique_constraints,
     }
 }

@@ -100,9 +100,11 @@ fn related(catalog: &SchemaCatalog, left: &str, right: &str) -> bool {
     };
     catalog
         .relation(left)
+        .filter(|table| catalog.same_relation(left, &table.name))
         .is_some_and(|table| links(table, right))
         || catalog
             .relation(right)
+            .filter(|table| catalog.same_relation(right, &table.name))
             .is_some_and(|table| links(table, left))
 }
 

@@ -1,5 +1,5 @@
 use super::{Compiled, RULE_ID};
-use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_postgres_engine::{CatalogObjectRef, SchemaCatalog};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 
@@ -71,7 +71,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<RuleFinding
                 .message
                 .clone()
                 .unwrap_or_else(|| finding_text(count, &names, key.kind));
-            findings.push(catalog_finding(
+            findings.push(catalog.schema_finding(
                 RULE_ID,
                 &compiled.schema_catalog_path,
                 &CatalogObjectRef::Function(name.clone()),

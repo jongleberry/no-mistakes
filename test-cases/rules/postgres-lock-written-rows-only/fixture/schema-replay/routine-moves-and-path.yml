@@ -1,0 +1,9 @@
+version: 2
+reportUnusedDisableDirectives: ignore
+unanalyzable: report
+postgresCatalog:
+  schema: public
+  sqlInclude: [routine-moves-and-path.sql]
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository

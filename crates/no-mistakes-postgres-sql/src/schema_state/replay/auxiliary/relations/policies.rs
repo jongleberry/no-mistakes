@@ -77,7 +77,10 @@ pub(super) fn apply(rel: &mut SchemaRelation, change: &Change, at: &SchemaProven
         Change::RowSecurity {
             forced: false,
             value,
-        } => rel.row_security_enabled = *value,
+        } => {
+            rel.row_security_enabled = *value;
+            rel.row_security_provenance = Some(at.clone());
+        }
         Change::CommentTrigger(name, comment) => {
             if let Some(trigger) = rel.triggers.get_mut(name) {
                 trigger.comment.clone_from(comment);

@@ -188,11 +188,12 @@ cannot compare the keys, it follows `unanalyzableSql`. An earlier proven
 `FOR UPDATE` on the same row already holds the stronger lock.
 
 `FOR KEY SHARE` matches a later delete or an update that can change a key
-column of the locked relation. Set `schemaCatalogPath` to identify key columns
-from valid, immediate, non-partial unique indexes on plain columns. The check
+column of the locked relation. The rule identifies key columns from immediate,
+nonpartial unique indexes on plain columns proved by migrations or optional
+catalog evidence. The check
 uses explicit assignment targets, including tuple assignments. An assignment
 such as `SET id = id` preserves the key, and non-key updates are compatible
-with `FOR KEY SHARE`. The catalog is needed for key-column updates.
+with `FOR KEY SHARE`.
 
 ```sql
 SELECT 1 FROM accounts WHERE id = $1 FOR SHARE;
@@ -217,7 +218,7 @@ direct, awaited `SELECT 1` or a plain projection of the equality key with
 `FOR UPDATE` whose result is discarded when the next direct awaited SQL call is
 a conditional `UPDATE` or supported upsert with
 the same statically proven unique row key. An `UPDATE` requires a matching
-unique key in the complete catalog supplied through `schemaCatalogPath`.
+unique key proved by migration replay or optional catalog evidence.
 For a supported upsert with one `VALUES` row, a single-column `ON CONFLICT`
 target establishes the unique key. A fully decoded multi-row upsert that
 targets the locked relation and the same stable key in the transaction
@@ -369,8 +370,9 @@ lock. The rule accepts a lock when the same transaction later runs `ALTER TABLE`
 (including `ATTACH PARTITION` or `DETACH PARTITION`) or `DROP TABLE` on that
 relation, or on a relation connected through partitioning, inheritance, or a
 foreign key. Statically recovered `CREATE TABLE` statements in the transaction
-can establish those relationships. Optional `schemaCatalogPath` supplies
-existing partition, inheritance, and foreign-key relationships.
+can establish those relationships. Migration replay supplies existing partition,
+inheritance, and foreign-key relationships. Qualify relation names when the
+analysis has no declared schema.
 
 ```ts
 const tx = await beginTransaction();
@@ -400,19 +402,22 @@ unrelated locked relation that is never read before the DDL also reports.
 
 ## Trigger-derived writes
 
-Set optional `schemaCatalogPath` to a PostgreSQL schema catalog JSON file, relative
-to the analyzed root, to include trigger effects in transaction write sets.
-Trigger inference requires complete catalog coverage; ordering-only catalogs
-provide DDL relationships without inferred trigger writes:
+Select migrations with project PostgreSQL `sqlInclude` or
+`postgresCatalog.sqlInclude` to include trigger effects in transaction write
+sets. An optional schema catalog or live database can supply additional evidence.
 
 ```yaml
-options:
-  importSpecifier: "@example/db"
-  executorFactoryNames: [beginTransaction]
-  schemaCatalogPath: schema.json
+postgresCatalog:
+  sqlInclude: [db/migrations/*.sql]
+rules:
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorFactoryNames: [beginTransaction]
 ```
 
-For example, the catalog can describe an `AFTER INSERT ON log` trigger whose
+For example, migrations can define an `AFTER INSERT ON log` trigger whose
 function performs `UPDATE r SET latest = NEW.id WHERE id = NEW.r_id`. This
 transaction then writes the locked relation through that trigger:
 
@@ -435,8 +440,7 @@ Static writes in SQL and simple PL/pgSQL function bodies contribute their target
 relations. These facts establish relation writes without claiming a proven
 matching row key. A trigger on an unwritten source table, an unmatched event or
 column, a `WHEN` condition, or a body that cannot be analyzed contributes no
-write evidence, so an otherwise unwritten lock remains reported. Without a
-catalog, the rule uses only its existing direct and helper write evidence.
+write evidence, so an otherwise unwritten lock remains reported.
 The catalog generator omits disabled and replica-only triggers; unattached
 functions and dropped triggers supply no write evidence. Transactions that change
 `session_replication_role` use only direct write evidence: the catalog does not
@@ -567,7 +571,7 @@ The rule can prove a row lock locally when its own SQL statement writes the
 locked rows. For example, a CTE can select a column from rows with `FOR UPDATE`
 and a `DELETE ... USING` can match the target to that CTE on the same column.
 Use `IS NOT DISTINCT FROM` for a nullable join key. An equality join requires
-a non-null key proven by the CTE predicate or by `schemaCatalogPath` with
+a non-null key proven by the CTE predicate or by schema evidence with
 complete coverage when the surrounding SQL leaves that schema evidence intact.
 The rule checks for local proof before consulting the write set of a configured
 transaction. Local proof can also establish that the locked rows are written
@@ -600,18 +604,13 @@ names. See [executor selection](../docs/configuration/rules.md#postgresql-execut
 for explicit empty lists and configuration warnings. Declare these options in
 the project's PostgreSQL scope when the rule inherits one.
 
-`schemaCatalogPath` defaults to absent. When supplied (or when a live connection
-is supplied via `--connection-env` / `connectionEnv`), it provides PostgreSQL
-schema metadata used to connect DDL targets to locked relations through
-partitioning, inheritance, and foreign keys (with enabled row-security rewrite
-checks such as `redundant-subquery-lock` and `prelock-to-read-prior-value`, omitting both a
-catalog and `--connection-env` warns and skips those rewrite checks while
-continuing SQL-only checks; see the
-[schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)).
-Guard-read proofs do not require a catalog. Ordering-only catalogs are accepted,
-but absent relationship metadata cannot prove that two relations are linked.
-Only complete catalogs contribute trigger-derived write evidence and non-null
-CTE join-key evidence.
+Select migrations through project PostgreSQL `sqlInclude` or
+`postgresCatalog.sqlInclude`. A repository application's `options.sqlInclude`
+selects files for the trigger-function lock check.
+Optional `schemaCatalogPath` and live `--connection-env` or Node
+`connectionEnv` supply observed evidence. If a rewrite needs row-security
+facts the analysis cannot prove, the check warns and skips that rewrite.
+[Schema supplements](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 
 `row-lock-unwritten-relation`, `table-lock`, `constant-advisory-lock`, and
 `row-lock-outside-transaction` default to `advise`. `share-lock-then-write`

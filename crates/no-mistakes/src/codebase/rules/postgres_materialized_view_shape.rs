@@ -16,16 +16,20 @@ pub(crate) fn check_with_files_sources_and_facts(
     _sources: &crate::codebase::ts_source::SourceStore,
     facts: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Vec<RuleFinding>> {
-    super::run_rule_applications(config, RULE_ID, |rule| {
-        let mut compiled = compile(&rule.try_rule_options()?)?;
-        let Some(catalog) =
-            super::selected_schema_catalog(root, config, rule, facts, &compiled.path)?
-        else {
-            return Ok(Vec::new());
-        };
-        compiled.path = facts.catalog_report_path(&compiled.path).into();
-        Ok(evaluate(&compiled, catalog, rule.message.as_deref()))
-    })
+    super::run_catalog_rule(
+        root,
+        config,
+        facts,
+        RULE_ID,
+        |rule| {
+            let compiled = compile(&rule.try_rule_options()?)?;
+            Ok((compiled.path.clone(), (compiled, rule.message.clone())))
+        },
+        |(mut compiled, message), catalog, path| {
+            compiled.path = path.to_owned();
+            evaluate(&compiled, catalog, message.as_deref())
+        },
+    )
 }
 
 fn compile_applications(config: &NoMistakesConfig) -> Result<Vec<Compiled>> {

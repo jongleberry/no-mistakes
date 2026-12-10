@@ -3,7 +3,6 @@ use crate::codebase::rules::catalog_rule::{
     catalog_rule_spec, CatalogCoverageRequirement, CatalogRuleSpec,
 };
 use std::collections::btree_map::Entry;
-
 #[derive(Default)]
 pub(super) struct Projections {
     pub(super) primary: Catalogs,
@@ -68,6 +67,10 @@ impl Projections {
         Ok(entry.insert(key).clone())
     }
 
+    pub(super) fn replayed_state(&self, patterns: &[String]) -> &SchemaState {
+        &self.states[patterns]
+    }
+
     pub(super) fn can_bind(&mut self, key: &str, rule: &RuleDef) -> bool {
         let spec = catalog_rule_spec(&rule.rule);
         can_bind(
@@ -86,7 +89,8 @@ impl Projections {
     }
 
     pub(super) fn report_partial_evidence(&self, key: &str, rule: &RuleDef, reports: &mut Reports) {
-        report_partial_for_evidence(self.evidence[key], rule, reports);
+        super::report::report_partial_for_evidence(self.evidence[key], rule, reports);
+        super::report::schema_evidence(&self.primary[key], rule, reports);
     }
 
     pub(super) fn report_alternate_partial_evidence(
@@ -95,7 +99,8 @@ impl Projections {
         rule: &RuleDef,
         reports: &mut Reports,
     ) {
-        report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
+        super::report::report_partial_for_evidence(self.alternate_evidence[key], rule, reports);
+        super::report::schema_evidence(&self.alternate[key], rule, reports);
     }
 
     pub(super) fn has_alternate(&self, key: &str) -> bool {
@@ -114,21 +119,6 @@ impl Projections {
                 &mut self.alternate_partial,
             )
         })
-    }
-}
-
-fn report_partial_for_evidence(evidence: Evidence, rule: &RuleDef, reports: &mut Reports) {
-    let spec = catalog_rule_spec(&rule.rule);
-    match spec.coverage {
-        CatalogCoverageRequirement::LocalColumnsUnlessForeignKeys
-            if rule.options.get("foreignKeys").is_none() && !evidence.columns_complete =>
-        {
-            reports.warnings.insert("postgres-column-naming checked available columns; some PostgreSQL column inventories are unavailable".into());
-        }
-        CatalogCoverageRequirement::UsableIndexes if !evidence.database_indexes_complete => {
-            reports.partial_indexes();
-        }
-        _ => {}
     }
 }
 
@@ -162,7 +152,10 @@ fn can_bind(
     match catalog.coverage() {
         CatalogCoverage::Complete => return true,
         CatalogCoverage::Ordering => {
-            return spec.coverage == CatalogCoverageRequirement::Ordering;
+            return matches!(
+                spec.coverage,
+                CatalogCoverageRequirement::Ordering | CatalogCoverageRequirement::LockProofs
+            );
         }
         CatalogCoverage::Partial => {}
     }
@@ -178,28 +171,15 @@ fn can_bind(
         CatalogCoverageRequirement::CompleteColumns => evidence.query_columns_complete,
         CatalogCoverageRequirement::CompletePartitions => evidence.partitions_complete,
         CatalogCoverageRequirement::QuerySchema => evidence.query_schema_complete,
+        CatalogCoverageRequirement::MigrationObjects | CatalogCoverageRequirement::LockProofs => {
+            true
+        }
         CatalogCoverageRequirement::Complete
         | CatalogCoverageRequirement::Ordering
         | CatalogCoverageRequirement::UsableIndexes => false,
     };
     if satisfied {
         partial.insert(key.to_owned());
-        return true;
     }
-    false
-}
-
-pub(super) fn warn_missing_function_inventory(
-    rule: &RuleDef,
-    static_only: bool,
-    reports: &mut Reports,
-) {
-    if static_only
-        && rule.rule == "postgres-object-naming"
-        && rule.options.get("patterns").is_some_and(|patterns| {
-            patterns.get("function").is_some() || patterns.get("triggerFunction").is_some()
-        })
-    {
-        reports.warnings.insert("postgres-object-naming cannot inspect function names from migration replay; supply --connection-env (connectionEnv in the Node API) or schemaCatalogPath".into());
-    }
+    satisfied
 }

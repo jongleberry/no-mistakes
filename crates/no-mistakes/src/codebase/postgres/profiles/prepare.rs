@@ -25,7 +25,11 @@ pub(crate) fn prepare_rule_sql_facts(
     );
     let low_annotation = rule_ids.contains(&"postgres-require-query-annotation")
         && super::annotation_effort::low_requested(config)?;
-    let patterns = sql_patterns(config, rule_ids)?;
+    let migration_plan = standalone_catalog_plan(config, rule_ids)?;
+    let mut patterns = sql_patterns(config, rule_ids)?;
+    patterns.extend(migration_plan.postgres_sql_include);
+    patterns.sort();
+    patterns.dedup();
     let trigger_schema = rule_ids.contains(&"postgres-lock-written-rows-only")
         && !super::plan::trigger_sql_patterns(config)?.is_empty();
     let lock_inventory_helpers = lock_helper_paths(root, files, config, rule_ids)?;
@@ -50,7 +54,9 @@ pub(crate) fn prepare_rule_sql_facts(
     let mut fact_plan = crate::codebase::check_facts::CheckFactPlan {
         raw_source: low_plan.raw_source,
         sql_identifier_profiles: low_plan.sql_identifier_profiles,
-        postgres_schema: trigger_schema || schema_facts_requested(rule_ids),
+        postgres_schema: migration_plan.postgres_schema
+            || trigger_schema
+            || schema_facts_requested(rule_ids),
         postgres_dml: dml_facts_requested(
             config,
             rule_ids,
@@ -119,7 +125,7 @@ pub(crate) fn prepare_rule_sql_facts(
         embedded_sql_options: profiles,
         embedded_sql_head_calls_only: head_calls_only,
         embedded_sql_rule_ids,
-        postgres_schema_catalog_paths: configured_schema_catalog_paths(config, rule_ids)?,
+        postgres_schema_catalog_paths: migration_plan.postgres_schema_catalog_paths,
         ..Default::default()
     };
     fact_plan.require_call_site_paths(&lock_inventory_helpers);
@@ -133,6 +139,23 @@ pub(crate) fn prepare_rule_sql_facts(
             sources,
         ),
     )
+}
+
+fn standalone_catalog_plan(
+    config: &NoMistakesConfig,
+    rule_ids: &[&str],
+) -> Result<crate::codebase::check_facts::CheckFactPlan> {
+    let mut migration_plan = crate::codebase::check_facts::CheckFactPlan {
+        postgres_schema_catalog_paths: configured_schema_catalog_paths(config, rule_ids)?,
+        ..Default::default()
+    };
+    if rule_ids
+        .iter()
+        .any(|id| crate::codebase::rules::catalog_rule::uses_migration_objects(id))
+    {
+        super::super::configure_catalog_supplement_plan(config, &mut migration_plan, false)?;
+    }
+    Ok(migration_plan)
 }
 
 fn lock_helper_paths(

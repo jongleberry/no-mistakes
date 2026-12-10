@@ -6,24 +6,19 @@
 
 Concurrent refresh needs a unique index. Ranking reads need their own access
 path, and a materialized view over growing tables should not accumulate an
-unbounded history. Enable this rule when reviewing schema catalog changes. It
-needs complete catalog facts, including index state. Supply a saved
-`schemaCatalogPath` or a live database through `check --connection-env <NAME>`
-(or the Node API's `connectionEnv`); with a migration scope
-(`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
-the rule skips with a warning because migration SQL alone cannot establish
-every input; with neither a catalog nor a migration scope, omitting
-`schemaCatalogPath` is a configuration error (exit 2). See the
-[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
-for input selection and skip behavior.
+unbounded history. The rule replays SQL selected by `options.sqlInclude`, project PostgreSQL
+`sqlInclude`, or `postgresCatalog.sqlInclude`. To supply observed index
+state or fill gaps in replay, use `schemaCatalogPath` or
+`--connection-env` (`connectionEnv` in the Node API). See the
+[schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 Refresh scheduling and per-view EXPLAIN checks are outside its scope.
 
 ## What it catches/requires
 
-Only catalog `views` entries with `materialized: true` are checked. Each needs
+Each materialized view needs
 a unique index suitable for concurrent refresh and at least
 `minAdditionalIndexes` other indexes. A partial or expression unique index
-does not establish the concurrent-refresh requirement. The refresh index must also be valid, ready, live, and immediate.
+does not establish the concurrent-refresh requirement. The refresh index must be immediate. When observed index state is available, it must also be valid, ready, and live.
 
 Every base table is presumed growing unless `allowBaseTables` names it with
 a reason. The defining query must constrain each read through either a range
@@ -85,8 +80,8 @@ Findings identify the materialized view and the missing index or unbounded
 base table. A read inside a referenced view includes its path, for example
 `unbounded base table records via view some_view`. A direct unbounded read
 has no `via view` suffix. Separate direct and referenced reads remain separate
-findings, even when they read the same table. Catalog scope filters apply to
-`schemaCatalogPath`.
+findings, even when they read the same table. Findings use the view definition's
+migration file and line where available, so SQL suppression comments apply.
 
 ## SQL examples
 
@@ -128,67 +123,26 @@ CREATE MATERIALIZED VIEW all_orders AS SELECT id, score FROM orders;
 
 ## Valid example
 
-Compliant example: the generated catalog records the window and both indexes.
-Configure `windowFunctions: [fn_min_uuidv7]` and retain `orders.id` as a
-primary or unique key. A plain range on an indexed timestamp column is another
-supported window.
+The indexed order-number range bounds the base-table read. The materialized
+view has a unique index for concurrent refresh and an additional ranking index.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": { "id": { "dataType": "uuid" }, "score": { "dataType": "integer" } },
-      "primaryKey": { "columns": ["id"] }
-    }
-  },
-  "views": {
-    "recent_orders": {
-      "materialized": true,
-      "definition": "SELECT id, score FROM orders WHERE id >= fn_min_uuidv7(now() - interval '7 days')",
-      "indexes": {
-        "recent_orders_id": {
-          "unique": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "accessMethod": "btree",
-          "keys": [{ "column": "id", "expression": "id" }]
-        },
-        "recent_orders_score": {
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "accessMethod": "btree",
-          "keys": [{ "column": "score", "expression": "score" }]
-        }
-      }
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE TABLE orders (id uuid PRIMARY KEY, score integer, order_number bigint);
+CREATE INDEX orders_order_number ON orders (order_number);
+
+CREATE MATERIALIZED VIEW recent_orders AS
+SELECT id, score FROM orders WHERE order_number >= 1000;
+CREATE UNIQUE INDEX recent_orders_id ON recent_orders (id);
+CREATE INDEX recent_orders_score ON recent_orders (score);
 ```
 
 ## Counterexample
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": { "id": { "dataType": "uuid" }, "score": { "dataType": "integer" } },
-      "primaryKey": { "columns": ["id"] }
-    }
-  },
-  "views": {
-    "all_orders": {
-      "materialized": true,
-      "definition": "SELECT id, score FROM orders",
-      "indexes": {}
-    }
-  }
-}
+```sql
+-- migrations/01_schema.sql
+CREATE TABLE orders (id uuid PRIMARY KEY, score integer, order_number bigint);
+CREATE MATERIALIZED VIEW all_orders AS SELECT id, score FROM orders;
 ```
 
 This has no refresh index, no ranking index, and no bound on `orders`.

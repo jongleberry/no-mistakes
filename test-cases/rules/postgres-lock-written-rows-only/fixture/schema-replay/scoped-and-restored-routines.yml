@@ -1,0 +1,9 @@
+version: 2
+reportUnusedDisableDirectives: ignore
+unanalyzable: report
+postgresCatalog:
+  schema: public
+  sqlInclude: [scoped-and-restored-routines.sql, catalog-type-restored.sql]
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository

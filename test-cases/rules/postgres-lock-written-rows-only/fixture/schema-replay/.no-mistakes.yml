@@ -1,0 +1,31 @@
+version: 2
+reportUnusedDisableDirectives: ignore
+postgresCatalog:
+  sqlInclude: [migrations/01_accounts.sql]
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository
+  - rule: postgres-column-requires-trigger
+    scope: repository
+    options:
+      requirements:
+        - column: updated_at
+          function: touch_timestamp
+  - rule: postgres-materialized-view-shape
+    scope: repository
+    options:
+      minAdditionalIndexes: 0
+      allowBaseTables:
+        - table: accounts
+          reason: Account metadata is capped in this service.
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorFactoryNames: [beginTransaction]
+      unanalyzableSql: ignore
+      checks:
+        row-lock-unwritten-relation: fail
+        table-lock: fail
+        redundant-subquery-lock: advise
+        guard-exists-lock: advise

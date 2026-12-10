@@ -1,5 +1,5 @@
 use crate::codebase::postgres::{
-    CatalogCoverage, CatalogTriggerWrite, CatalogTriggerWrites, SchemaCatalog, TriggerEvent,
+    CatalogTriggerWrite, CatalogTriggerWrites, SchemaCatalog, TriggerEvent,
 };
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -10,7 +10,7 @@ pub(super) struct Triggers<'a> {
 impl<'a> Triggers<'a> {
     pub fn new(catalog: Option<&'a SchemaCatalog>) -> anyhow::Result<Self> {
         let effects = catalog
-            .filter(|catalog| catalog.coverage() == CatalogCoverage::Complete)
+            .filter(|catalog| super::has_schema_proofs(catalog))
             .map(SchemaCatalog::trigger_write_effects)
             .transpose()?
             .unwrap_or_default();

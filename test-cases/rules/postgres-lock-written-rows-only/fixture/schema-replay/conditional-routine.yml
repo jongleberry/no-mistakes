@@ -1,0 +1,8 @@
+version: 2
+reportUnusedDisableDirectives: ignore
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [conditional-routine.sql, index-gap.sql, migrations/99_unknown_trigger.sql]
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository

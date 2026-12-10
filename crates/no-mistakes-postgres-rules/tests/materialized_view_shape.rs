@@ -167,7 +167,6 @@ fn invalid_configs_fail_during_option_parsing_or_compilation() {
     for (name, expected) in [
         ("invalid-reason", "reason"),
         ("invalid-min", "expected u64"),
-        ("missing-catalog", "schemaCatalogPath"),
         ("invalid-window-name", "windowFunctions"),
         ("invalid-window-target", "windowFunctions"),
         ("duplicate-base-allow", "allowBaseTables"),
@@ -176,4 +175,10 @@ fn invalid_configs_fail_during_option_parsing_or_compilation() {
         let error = compile_config(name).err().unwrap().to_string();
         assert!(error.contains(expected), "{name}: {error}");
     }
+}
+
+#[test]
+fn configuration_can_omit_the_saved_catalog() {
+    let (compiled, _) = compile_config("missing-catalog").unwrap();
+    assert!(compiled.path.is_empty());
 }

@@ -1,0 +1,14 @@
+version: 2
+reportUnusedDisableDirectives: ignore
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [index-gap.sql]
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository
+  - rule: postgres-column-requires-trigger
+    scope: repository
+    options:
+      requirements:
+        - column: updated_at
+          function: touch_timestamp

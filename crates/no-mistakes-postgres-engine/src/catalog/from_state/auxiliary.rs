@@ -23,10 +23,8 @@ pub(super) fn functions(
                 all_proven = false;
                 return None;
             }
-            let name = format_relation_key(&key.schema, &key.name, schema);
-            let arguments = format_function_arguments(function, schema);
             Some((
-                format!("{name}({arguments})"),
+                function_key(key, function, schema),
                 SnapshotFunction {
                     definition: function.definition.clone(),
                     returns_set: Some(function.returns_set),
@@ -35,6 +33,16 @@ pub(super) fn functions(
         })
         .collect();
     (functions, all_proven)
+}
+
+pub(in crate::catalog) fn function_key(
+    key: &no_mistakes_postgres_sql::SchemaFunctionKey,
+    function: &no_mistakes_postgres_sql::SchemaFunction,
+    schema: Option<&str>,
+) -> String {
+    let name = format_relation_key(&key.schema, &key.name, schema);
+    let arguments = format_function_arguments(function, schema);
+    format!("{name}({arguments})")
 }
 
 pub(super) fn enums(
@@ -75,10 +83,16 @@ pub(super) fn enums(
 }
 
 pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {
+    let materialized = rel.kind == SchemaRelationKind::MaterializedView;
     let view = rel
         .view
         .as_ref()
-        .filter(|view| view.has_proven_definition())?;
+        .filter(|view| materialized || view.has_proven_definition())?;
+    let definition = if view.has_proven_definition() {
+        view.definition.clone()
+    } else {
+        String::new()
+    };
     let indexes = rel.coverage.indexes.is_proven().then(|| {
         rel.indexes
             .values()
@@ -87,8 +101,8 @@ pub(super) fn view(rel: &SchemaRelation) -> Option<SnapshotView> {
     });
     Some(SnapshotView {
         columns: None,
-        materialized: rel.kind == SchemaRelationKind::MaterializedView,
-        definition: view.definition.clone(),
+        materialized,
+        definition,
         indexes,
         comment: rel.comment.clone(),
     })

@@ -16,11 +16,12 @@ pub(super) fn replay(
     create: &SqlSchemaCreateView,
     at: &SchemaProvenance,
     definition_proven: bool,
+    known_path: bool,
 ) -> Option<Vec<SchemaColumn>> {
     if !definition_proven {
         return None;
     }
-    let mut outputs = project(state, query?, &Ctes::default())?;
+    let mut outputs = project(state, query?, &Ctes::default(), known_path)?;
     for (output, alias) in outputs.iter_mut().zip(&create.column_aliases) {
         output.name = ident_key(alias);
     }
@@ -85,7 +86,12 @@ impl Ctes<'_> {
     }
 }
 
-fn project(state: &SchemaState, query: &Query, outer: &Ctes<'_>) -> Option<Vec<Output>> {
+fn project(
+    state: &SchemaState,
+    query: &Query,
+    outer: &Ctes<'_>,
+    known_path: bool,
+) -> Option<Vec<Output>> {
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;
     };
@@ -98,7 +104,7 @@ fn project(state: &SchemaState, query: &Query, outer: &Ctes<'_>) -> Option<Vec<O
             return None;
         }
         for cte in &with.cte_tables {
-            let mut columns = project(state, &cte.query, &ctes)?;
+            let mut columns = project(state, &cte.query, &ctes, known_path)?;
             for (output, alias) in columns.iter_mut().zip(&cte.alias.columns) {
                 output.name = ident_key(&alias.name);
             }
@@ -121,13 +127,18 @@ fn project(state: &SchemaState, query: &Query, outer: &Ctes<'_>) -> Option<Vec<O
                 SelectItem::UnnamedExpr(expr) => (expr, implicit_output_label(expr)?),
                 _ => return None,
             };
-            let kind = output_type(state, expr, source.as_ref())?;
+            let kind = output_type(state, expr, source.as_ref(), known_path)?;
             Some(Output { name, kind })
         })
         .collect()
 }
 
-fn output_type(state: &SchemaState, expr: &Expr, source: Option<&Source>) -> Option<OutputType> {
+fn output_type(
+    state: &SchemaState,
+    expr: &Expr,
+    source: Option<&Source>,
+    known_path: bool,
+) -> Option<OutputType> {
     let expr = unwrap_expr(expr);
     let scalar = match expr {
         Expr::Identifier(name) => return Some(source?.column(&[], name)?.kind.clone()),
@@ -135,7 +146,7 @@ fn output_type(state: &SchemaState, expr: &Expr, source: Option<&Source>) -> Opt
             let (name, qualifier) = parts.split_last()?;
             return Some(source?.column(qualifier, name)?.kind.clone());
         }
-        Expr::Cast { data_type, .. } => casts::builtin_type(state, data_type)?,
+        Expr::Cast { data_type, .. } => casts::builtin_type(state, data_type, known_path)?,
         Expr::Function(call) if count_star(call).is_some() => "bigint".to_string(),
         Expr::Value(value) => match &value.value {
             Value::Boolean(_) => "boolean".to_string(),

@@ -49,6 +49,7 @@ pub(super) fn apply(
     event: &Event,
     at: &SchemaProvenance,
     top_level: bool,
+    known_path: bool,
 ) {
     match event {
         Event::CreateDomain { name, base } => domains::create(state, name, base.as_ref()),
@@ -60,7 +61,7 @@ pub(super) fn apply(
         Event::CreateView(view) if view.conditional => {
             views::conditional_view(state, event, &view.name, at)
         }
-        Event::CreateView(view) => views::create(state, view, at),
+        Event::CreateView(view) => views::create(state, view, at, known_path),
         Event::RenameFunction {
             target,
             new,

@@ -39,11 +39,13 @@ fn matching_view_enum_types_agree_in_scoped_and_unscoped_catalogs() {
         )
         .unwrap();
         let grouped = shape.view_relation("public.grouped_widgets").unwrap();
-        assert!(grouped.definition.contains("id AS widget_id"));
+        assert!(grouped.definition.is_empty());
         assert_eq!(
             grouped.columns.as_ref().unwrap()["widget_id"].data_type,
             "integer"
         );
+        let no_reads = shape.view_relation("public.no_table_reads").unwrap();
+        assert!(no_reads.definition.is_empty());
     }
 }
 

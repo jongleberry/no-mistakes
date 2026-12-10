@@ -2,10 +2,11 @@ use super::{Ctes, Output, OutputType};
 use crate::idents::ident_key;
 use crate::schema_state::SchemaState;
 use sqlparser::ast::{Ident, TableFactor};
+use std::collections::{btree_map::Entry, BTreeMap};
 
 pub(super) struct Source {
     qualifier: Vec<String>,
-    columns: Vec<Output>,
+    columns: BTreeMap<String, Option<Output>>,
 }
 
 impl Source {
@@ -60,7 +61,19 @@ impl Source {
                 column.name = ident_key(&alias.name);
             }
         }
-        Some(Self { qualifier, columns })
+        let mut by_name = BTreeMap::new();
+        for column in columns {
+            match by_name.entry(column.name.clone()) {
+                Entry::Vacant(entry) => {
+                    entry.insert(Some(column));
+                }
+                Entry::Occupied(mut entry) => *entry.get_mut() = None,
+            }
+        }
+        Some(Self {
+            qualifier,
+            columns: by_name,
+        })
     }
 
     pub(super) fn column(&self, qualifier: &[Ident], name: &Ident) -> Option<&Output> {
@@ -70,9 +83,6 @@ impl Source {
         {
             return None;
         }
-        let name = ident_key(name);
-        let mut columns = self.columns.iter().filter(|column| column.name == name);
-        let first = columns.next()?;
-        columns.next().is_none().then_some(first)
+        self.columns.get(&ident_key(name))?.as_ref()
     }
 }

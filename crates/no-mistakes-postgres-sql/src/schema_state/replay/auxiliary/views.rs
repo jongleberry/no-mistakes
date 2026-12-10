@@ -36,6 +36,7 @@ pub(in crate::schema_state::replay) fn create(
     state: &mut SchemaState,
     create: &SqlSchemaCreateView,
     at: &SchemaProvenance,
+    known_path: bool,
 ) {
     let bindings: Vec<_> = create
         .relations
@@ -69,7 +70,7 @@ pub(in crate::schema_state::replay) fn create(
         && !regclass.unresolved;
     let bound =
         binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
-    let calls = aggregates::remaining_calls(state, &create.functions);
+    let calls = aggregates::remaining_calls(state, &create.functions, known_path);
     let types = super::type_references::bound_types(state, &create.query);
     let unqualified_type = types.candidates.iter().any(|ty| ty.schema.is_none());
     let type_candidate_search_path = unresolved_type_search_path(state, unqualified_type);
@@ -108,6 +109,7 @@ pub(in crate::schema_state::replay) fn create(
         create,
         at,
         dependencies_complete && !definition_stale,
+        known_path,
     );
     if columns.is_none() {
         coverage.mark_unknown(Cat::Columns, "view output types require query analysis", at);

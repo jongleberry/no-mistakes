@@ -7,9 +7,19 @@ mod auxiliary_extract_boundaries;
 fn dropping_an_enum_can_remove_views_with_typed_outputs_during_column_cascade() {
     let loaded = load_sql_files(
         &fixture_dir("ddl-auxiliary-replay"),
-        &["drop-view-output-enum.sql"],
+        &[
+            "drop-view-output-enum.sql",
+            "drop-view-output-enum_cascade.sql",
+        ],
     );
-    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let before = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let typed = before.relation("public", "widget_states").unwrap();
+    assert!(typed.coverage.columns.is_proven());
+    assert_eq!(typed.columns[0].data_type, "widget_state");
+    let state = SchemaState::from_named_files(&[
+        (&loaded[0].0, &loaded[0].1),
+        (&loaded[1].0, &loaded[1].1),
+    ]);
     assert!(state.relation("public", "widget_states").is_none());
     assert!(state.relation("public", "displayed_states").is_none());
     let table = state.relation("public", "widgets").unwrap();

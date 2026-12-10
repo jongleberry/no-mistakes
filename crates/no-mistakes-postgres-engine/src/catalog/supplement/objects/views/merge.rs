@@ -107,10 +107,7 @@ fn equivalent_columns(
         && proven.iter().all(|(name, column)| {
             observed.get(name).is_some_and(|supplied| {
                 column.ordinal_position == supplied.ordinal_position
-                    && super::super::super::columns::equivalent_type(
-                        &column.data_type,
-                        &supplied.data_type,
-                    )
+                    && super::column_type::equivalent(&column.data_type, &supplied.data_type)
             })
         })
 }

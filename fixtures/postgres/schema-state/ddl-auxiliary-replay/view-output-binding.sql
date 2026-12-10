@@ -14,6 +14,16 @@ CREATE MATERIALIZED VIEW public.renamed_output AS SELECT id FROM public.widgets 
 ALTER MATERIALIZED VIEW public.renamed_output RENAME COLUMN id TO widget_id;
 CREATE VIEW public.renamed_grouped AS SELECT id FROM public.widgets GROUP BY id;
 ALTER VIEW public.renamed_grouped RENAME COLUMN id TO widget_id;
+CREATE VIEW public.renamed_computed AS SELECT id + 1 AS id FROM public.widgets;
+ALTER VIEW public.renamed_computed RENAME COLUMN id TO widget_id;
+CREATE VIEW public.renamed_union AS
+    SELECT id FROM public.widgets UNION ALL SELECT id FROM public.widgets;
+ALTER VIEW public.renamed_union RENAME COLUMN id TO widget_id;
+CREATE VIEW public.renamed_unbound AS SELECT abs(id) AS id FROM public.widgets;
+ALTER VIEW public.renamed_unbound RENAME COLUMN id TO widget_id;
+CREATE VIEW public.ambiguous_source AS
+    WITH s AS (SELECT id AS repeated, id AS repeated, id AS distinct_id FROM public.widgets)
+    SELECT distinct_id FROM s;
 
 RESET search_path;
 CREATE TYPE pg_temp.text AS ENUM ('active');

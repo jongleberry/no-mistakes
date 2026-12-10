@@ -6,6 +6,7 @@ use crate::catalog::snapshot::Snapshot;
 use no_mistakes_postgres_sql::{idents::pg_quote_ident, SchemaRelationKind, SchemaState};
 use std::collections::BTreeSet;
 
+mod column_type;
 mod merge;
 
 pub(super) fn reconcile(

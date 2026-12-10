@@ -53,6 +53,7 @@ pub(super) fn enums(
         .relations
         .values()
         .filter(|relation| schema.is_none_or(|schema| schema == relation.schema))
+        .filter(|relation| relation.view.is_none())
         .filter(|relation| relation.coverage.columns.is_proven())
         .flat_map(|relation| {
             relation

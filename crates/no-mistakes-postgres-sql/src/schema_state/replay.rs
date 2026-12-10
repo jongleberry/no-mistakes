@@ -158,7 +158,9 @@ fn apply_event<'a>(
                 state.routine_inventory_imports.remove(name);
             }
         }
-        Kind::Auxiliary(aux) => auxiliary::apply(state, aux, &provenance, top_level),
+        Kind::Auxiliary(aux) => {
+            auxiliary::apply(state, aux, &provenance, top_level, !tx.unknown_path)
+        }
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => possible_tables::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(state, ctx),

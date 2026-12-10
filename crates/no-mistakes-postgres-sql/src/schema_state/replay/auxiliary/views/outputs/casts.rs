@@ -2,11 +2,15 @@ use crate::output_label::type_label;
 use crate::schema_state::{pg_type, SchemaState};
 use sqlparser::ast::DataType;
 
-pub(super) fn builtin_type(state: &SchemaState, data_type: &DataType) -> Option<String> {
-    proven(state, data_type).then(|| pg_type::format_pg_type(data_type))
+pub(super) fn builtin_type(
+    state: &SchemaState,
+    data_type: &DataType,
+    known_path: bool,
+) -> Option<String> {
+    proven(state, data_type, known_path).then(|| pg_type::format_pg_type(data_type))
 }
 
-fn proven(state: &SchemaState, data_type: &DataType) -> bool {
+fn proven(state: &SchemaState, data_type: &DataType, known_path: bool) -> bool {
     match data_type {
         DataType::SmallInt(_)
         | DataType::Int(_)
@@ -22,12 +26,12 @@ fn proven(state: &SchemaState, data_type: &DataType) -> bool {
         | DataType::CharVarying(_)
         | DataType::CharacterVarying(_) => true,
         DataType::Custom(..) => false,
-        DataType::Array(..) => {
-            pg_type::array_element(data_type).is_some_and(|element| proven(state, element))
-        }
+        DataType::Array(..) => pg_type::array_element(data_type)
+            .is_some_and(|element| proven(state, element, known_path)),
         _ => type_label(data_type).is_some_and(|name| {
             let temp_type = ("pg_temp".into(), name);
-            super::super::aggregates::catalog_is_first(state)
+            known_path
+                && super::super::aggregates::catalog_is_first(state)
                 && !state.has_unmodeled_temp_tables
                 && !state.relations.contains_key(&temp_type)
                 && !state.enums.contains_key(&temp_type)

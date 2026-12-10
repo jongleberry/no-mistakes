@@ -35,12 +35,7 @@ pub(super) fn restore_view(
     let observed = supplement
         .and_then(|input| input.sql.views.get(&key))
         .filter(|entry| entry.materialized == materialized);
-    let entry = views.entry(key).and_modify(|restored| {
-        if let (true, Some(observed)) = (restored.definition.is_empty(), observed) {
-            restored.definition.clone_from(&observed.definition);
-        }
-    });
-    entry.or_insert_with(|| SnapshotView {
+    views.entry(key).or_insert_with(|| SnapshotView {
         materialized,
         definition: observed
             .map(|entry| entry.definition.clone())

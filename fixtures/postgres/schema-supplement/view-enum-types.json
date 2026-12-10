@@ -23,6 +23,18 @@
     },
     "grouped_widgets": {
       "definition": " SELECT id AS widget_id FROM public.widgets GROUP BY id;"
+    },
+    "event_types": {
+      "definition": " SELECT id, codes, state FROM audit.events;",
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "codes": { "dataType": "integer[]", "ordinalPosition": 2 },
+        "state": { "dataType": "audit.event_state", "ordinalPosition": 3 }
+      }
+    },
+    "no_table_reads": {
+      "materialized": true,
+      "definition": " SELECT id FROM public.widgets;"
     }
   }
 }

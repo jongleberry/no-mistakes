@@ -83,4 +83,30 @@ fn view_output_evidence_respects_creation_types_and_later_column_renames() {
     let grouped = state.relation("public", "renamed_grouped").unwrap();
     assert_eq!(grouped.columns[0].name, "widget_id");
     assert!(!grouped.view.as_ref().unwrap().has_proven_definition());
+    let computed = state.relation("public", "renamed_computed").unwrap();
+    assert!(!computed.coverage.columns.is_proven());
+    let computed_definition = computed.view.as_ref().unwrap();
+    assert!(computed_definition.has_proven_definition());
+    assert!(computed_definition
+        .definition
+        .contains("id + 1 AS widget_id"));
+    for name in ["renamed_union", "renamed_unbound"] {
+        let relation = state.relation("public", name).unwrap();
+        assert!(!relation.view.as_ref().unwrap().has_proven_definition());
+    }
+    let ambiguous = state.relation("public", "ambiguous_source").unwrap();
+    assert_eq!(ambiguous.columns[0].name, "distinct_id");
+}
+
+#[test]
+fn unknown_creation_search_path_withholds_shadowable_casts() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-auxiliary-replay"),
+        &["view-output-unknown-path.sql"],
+    );
+    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    let unknown = state.relation("public", "unknown_cast").unwrap();
+    assert!(!unknown.coverage.columns.is_proven());
+    let fixed = state.relation("public", "unknown_fixed_cast").unwrap();
+    assert_eq!(fixed.columns[0].data_type, "integer");
 }

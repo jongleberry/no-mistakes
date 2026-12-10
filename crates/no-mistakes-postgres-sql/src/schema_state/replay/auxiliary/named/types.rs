@@ -89,7 +89,8 @@ pub(in crate::schema_state::replay::auxiliary) fn drop_known_type(
         .filter(|(_, relation)| {
             relation.view.as_ref().is_some_and(|view| {
                 view.type_dependencies.iter().any(removed)
-                    || relation.columns.iter().any(matches_column)
+                    || (relation.coverage.columns.is_proven()
+                        && relation.columns.iter().any(matches_column))
             })
         })
         .map(|(key, _)| key.clone())

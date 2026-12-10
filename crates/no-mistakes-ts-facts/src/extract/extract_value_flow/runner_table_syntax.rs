@@ -79,7 +79,7 @@ impl ImportCollector {
     }
 }
 
-pub(super) fn fixed_runner_key(expression: &Expression<'_>) -> Option<String> {
+fn fixed_runner_key(expression: &Expression<'_>) -> Option<String> {
     use oxc_syntax::number::ToJsString;
     match expression.get_inner_expression() {
         Expression::StringLiteral(key) => Some(crate::ast::js_literal(key).into_owned()),
@@ -89,6 +89,18 @@ pub(super) fn fixed_runner_key(expression: &Expression<'_>) -> Option<String> {
 }
 
 impl ImportCollector {
+    pub(super) fn runner_lookup_key(&self, expression: &Expression<'_>) -> Option<LookupKey> {
+        match expression.get_inner_expression() {
+            Expression::Identifier(name) => Some(
+                self.callee_binding_scope(name.name.as_str())
+                    .map_or(LookupKey::Dynamic, |scope| {
+                        LookupKey::Binding(scope, name.name.to_string())
+                    }),
+            ),
+            literal => fixed_runner_key(literal).map(LookupKey::Fixed),
+        }
+    }
+
     pub(super) fn record_runner_constant(&mut self, declaration: &VariableDeclarator<'_>) {
         if let (BindingPattern::BindingIdentifier(name), Some(key)) = (
             &declaration.id,
@@ -131,7 +143,7 @@ impl ImportCollector {
                 .iter()
                 .all(|alias| closed_aliases.contains(alias.as_str()))
             {
-                let members = match &lookup.key {
+                let members = match data.fixed_key(&lookup.key) {
                     Some(key) => {
                         let Some(range) = table.keys.get(key) else {
                             continue;
@@ -145,6 +157,18 @@ impl ImportCollector {
                     .runner_dispatches
                     .insert(lookup.offset, (lookup.argument, members));
             }
+        }
+    }
+}
+
+impl RunnerTables {
+    fn fixed_key<'a>(&'a self, key: &'a LookupKey) -> Option<&'a str> {
+        match key {
+            LookupKey::Fixed(key) => Some(key),
+            LookupKey::Binding(scope, name) => {
+                self.constant_keys.get(scope)?.get(name).map(String::as_str)
+            }
+            LookupKey::Dynamic => None,
         }
     }
 }

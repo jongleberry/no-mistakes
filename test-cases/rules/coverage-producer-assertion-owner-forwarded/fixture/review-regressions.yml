@@ -6,6 +6,7 @@ rules:
     options:
       producers:
         - { file: review-regressions.mts, symbol: fixedKey }
+        - { file: review-regressions.mts, symbol: laterFixedKey }
         - { file: review-regressions.mts, symbol: fixedUnownedKey }
         - { file: review-regressions.mts, symbol: deleteOptionalGetter }
         - { file: review-regressions.mts, symbol: deleteGetter }
@@ -23,4 +24,6 @@ rules:
       producers:
         - { file: review-regressions.mts, symbol: boundedNestedTable }
         - { file: review-regressions.mts, symbol: boundedOrdinaryCall }
+        - { file: review-regressions.mts, symbol: boundedDormantTable }
+        - { file: review-regressions.mts, symbol: boundedDeadTable }
       assertions: [{ module: 'node:assert/strict', export: equal }]

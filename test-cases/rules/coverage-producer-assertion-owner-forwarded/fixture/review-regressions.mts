@@ -12,6 +12,10 @@ export function fixedKey() {
   const key = 'verified'
   for (const runner of mixed[key]) invoke(runner)
 }
+export function laterFixedKey() {
+  for (const runner of mixed[laterKey]) invoke(runner)
+}
+const laterKey = 'verified'
 export function fixedUnownedKey() {
   for (const runner of mixed['unowned']) invoke(runner)
 }
@@ -26,6 +30,19 @@ export function boundedNestedTable(key: keyof typeof mixed) {
 export function boundedOrdinaryCall() {
   equal(1, 1)
   noop()
+}
+function* dormantTable() { dispatchMixed('unowned') }
+function discardTableIterator() { dormantTable() }
+export function boundedDormantTable() {
+  equal(1, 1)
+  discardTableIterator()
+}
+function skipTable() {
+  if (false) dispatchMixed('unowned')
+}
+export function boundedDeadTable() {
+  equal(1, 1)
+  skipTable()
 }
 
 export function deleteOptionalGetter(key: 'value') {

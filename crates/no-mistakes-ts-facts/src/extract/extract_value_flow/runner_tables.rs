@@ -3,7 +3,7 @@ use oxc_ast::ast::ObjectPropertyKind;
 
 #[path = "runner_table_syntax.rs"]
 mod syntax;
-use syntax::{const_literal, fixed_runner_key, runner_dispatch};
+use syntax::{const_literal, runner_dispatch};
 
 type Members = std::sync::Arc<Vec<ValueExpression>>;
 
@@ -22,7 +22,13 @@ struct Lookup {
     offset: u32,
     argument: usize,
     table: String,
-    key: Option<String>,
+    key: LookupKey,
+}
+
+enum LookupKey {
+    Fixed(String),
+    Binding(usize, String),
+    Dynamic,
 }
 
 struct Table {
@@ -149,23 +155,8 @@ impl ImportCollector {
         if lookup.optional || self.callee_binding_scope(table.name.as_str()) != Some(0) {
             return;
         }
-        let key = match lookup.expression.get_inner_expression() {
-            Expression::Identifier(name) => self
-                .callee_binding_scope(name.name.as_str())
-                .and_then(|scope| {
-                    self.receiver_escapes
-                        .runner_tables
-                        .constant_keys
-                        .get(&scope)
-                })
-                .and_then(|bindings| bindings.get(name.name.as_str()))
-                .cloned(),
-            literal => {
-                let Some(key) = fixed_runner_key(literal) else {
-                    return;
-                };
-                Some(key)
-            }
+        let Some(key) = self.runner_lookup_key(&lookup.expression) else {
+            return;
         };
         let Some((offset, argument)) = runner_dispatch(body, runner.name.as_str()) else {
             return;

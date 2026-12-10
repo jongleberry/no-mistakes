@@ -17,6 +17,7 @@ mod external;
 mod ownership;
 mod producer_selection;
 mod source_failures;
+mod table_paths;
 mod traversal;
 mod uncertainty;
 use config::Options;
@@ -69,11 +70,7 @@ pub(crate) fn check(
         }
         sites.entry(caller).or_default().push(site);
     }
-    // A cutoff preserves possible table obligations even before the table is
-    // visited. Preflight reachability uses only canonical execution edges.
-    let table_edges = [EdgeKind::Call, EdgeKind::AssertionOwner].into_iter().collect();
-    let table_paths: FxHashSet<_> = graph.dependents_of(&table_roots, None, Some(&table_edges))
-        .into_iter().map(|entry| entry.node).chain(table_roots).collect();
+    let table_paths = table_paths::executable_dependents(graph, facts, &sites, table_roots)?;
     let call_index = builtins::CallIndex::new(&sites, facts);
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;

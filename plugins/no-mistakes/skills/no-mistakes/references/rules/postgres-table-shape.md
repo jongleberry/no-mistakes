@@ -516,8 +516,10 @@ the application’s repository or project file inventory. Use
 - `reportWriteOnlyColumns` reports named writes with no observed read in the
   selected SQL, catalog views, or static SQL routine bodies. An ambiguous
   column name is treated conservatively. Column reads are matched by name,
-  including qualified reads. Wildcards and whole-row expressions protect the
-  columns of their bound relations. A `NATURAL JOIN` protects both sides of
+  including qualified reads. Direct reads from a view that only reads system
+  relations outside the catalog projection do not count for application
+  columns. Wildcards and whole-row expressions protect the columns of their
+  bound relations. A `NATURAL JOIN` protects both sides of
   the join because the database can read any same-named column. `JOIN ...
   USING` columns count as reads in `SELECT`, `UPDATE ... FROM`, and
   `DELETE ... USING`. An `ORDER BY` name that matches a select-list output

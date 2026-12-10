@@ -76,14 +76,15 @@ fn match_unqualified_source<'a>(
 ) -> Option<&'a (String, String)> {
     for schema in path {
         let relation = observed.get(&(schema.clone(), name.to_owned()));
-        // The catalog can prove a nearer namesake exists even when the
-        // observed view definition omits it or explicitly names another one.
+        // Current application tables can postdate this view. Use its
+        // stored references, except for system-namespace precedence.
         if relation.is_some()
-            || snapshot
-                .search_path_evidence
-                .get(schema)
-                .and_then(Option::as_ref)
-                .is_some_and(|names| names.contains(name))
+            || (schema == "pg_catalog"
+                && snapshot
+                    .search_path_evidence
+                    .get(schema)
+                    .and_then(Option::as_ref)
+                    .is_some_and(|names| names.contains(name)))
         {
             return relation;
         }

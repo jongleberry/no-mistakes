@@ -1,7 +1,7 @@
 use super::{compile::Compiled, name::has_name, scan::report};
 use anyhow::{Context, Result};
 use no_mistakes_postgres_engine::{CatalogObjectRef, SchemaCatalog};
-use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
+use no_mistakes_postgres_sql::{decoded_parts, usage::SqlCatalogUsage};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use sqlparser::ast::Statement;
 use std::collections::BTreeSet;
@@ -54,9 +54,16 @@ pub(super) fn collect(
                     origin.file, origin.line
                 ))
             })?;
-            write_only_reads.merge(&SqlCatalogUsage::collect(&[Statement::Query(Box::new(
-                (*query).clone(),
-            ))]));
+            let mut reads =
+                SqlCatalogUsage::collect(&[Statement::Query(Box::new((*query).clone()))]);
+            if !reads.relations.is_empty() && reads.relations.iter().all(|source| {
+                matches!(decoded_parts(source).as_slice(), [schema, _] if schema == "pg_catalog")
+                    && catalog.relation(source).is_none()
+            }) {
+                // A system-only view cannot read application columns with the same names.
+                reads.columns.clear();
+            }
+            write_only_reads.merge(&reads);
         }
         for function in catalog.functions() {
             let Some(language @ ("sql" | "plpgsql")) = function.language.as_deref() else {

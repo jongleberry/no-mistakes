@@ -23,6 +23,8 @@ A matching saved catalog or live database can provide the unavailable
 definition when its table and column reads agree with replay. A view that may
 have survived a cascade remains a write-only evidence gap until a catalog
 establishes its absence or supplies a compatible definition.
+A view that reads only system relations outside the catalog projection
+contributes no direct reads for same-named application columns.
 
 Use `commentReasonTokens` to require evidence in the catalog's table comment.
 A matching table passes when its comment contains any configured token as a

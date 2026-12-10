@@ -203,3 +203,25 @@ fn migration_shape_requires_observed_sources_to_match_unbound_migration_reads() 
         );
     }
 }
+
+#[test]
+fn migration_shape_keeps_a_view_binding_after_a_nearer_table_is_created() {
+    let root = fixture_root();
+    let migration = "view-source-later-shadow.sql";
+    let source = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&source);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+    let schema = Some("public");
+    for catalog in [
+        "view-source-before-shadow.json",
+        "view-source-after-shadow.json",
+    ] {
+        let saved = supplement_from_file(&state, schema, &root, catalog, &FsSources).unwrap();
+        let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
+        assert_eq!(observed.view_definition_gaps().count(), 0, "{catalog}");
+        assert!(
+            observed.try_view_query("original_event_ids").is_ok(),
+            "{catalog}"
+        );
+    }
+}

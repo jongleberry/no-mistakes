@@ -141,6 +141,24 @@ fn scoped_write_only_view_evidence_check_json_snapshot() {
 }
 
 #[test]
+fn system_view_read_keeps_same_named_application_column_write_only() {
+    use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path("postgres-table-shape", "fixture", "system-view-write-only");
+    let report = assert_saved_fixture_report(
+        "postgres_system_view_write_only",
+        &[("system_sources", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &report["system_sources"];
+    assert_eq!(report["exitCode"], 1);
+    let findings = report["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "column:accounts.name");
+}
+
+#[test]
 fn write_only_view_evidence_escapes_delimiters_in_human_output() {
     use crate::check_json_snapshot::rules_path;
 

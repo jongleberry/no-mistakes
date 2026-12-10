@@ -1,0 +1,24 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "searchPathEvidence": {"pg_catalog": ["pg_settings"]},
+  "tables": {
+    "accounts": {
+      "columns": {
+        "name": {"dataType": "text", "ordinalPosition": 1, "nullable": true},
+        "slug": {"dataType": "text", "ordinalPosition": 2, "nullable": true}
+      }
+    }
+  },
+  "views": {
+    "account_slugs": {
+      "columns": {"slug": {"dataType": "text", "ordinalPosition": 1}},
+      "definition": "SELECT slug FROM accounts"
+    },
+    "setting_names": {
+      "columns": {"name": {"dataType": "text", "ordinalPosition": 1}},
+      "definition": "SELECT name FROM pg_settings"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 use super::*;
 use std::path::PathBuf;
+#[path = "forwarded_bound_members.rs"]
+mod bound_members;
 #[path = "forwarded_input_tracking.rs"]
 mod tracking;
 
@@ -24,7 +26,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                         site.offset,
                         ForwardedAssertionSite {
                             site: unknown_projection(site),
-                            require_all_targets: false,
+                            table_members: None,
                             canonical_parameter: None,
                         },
                     );
@@ -116,7 +118,21 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 demands.push((outer.file.clone(), caller, parameter));
             }
             let mut site = unknown_projection(inner);
-            apply_value::apply_value(inputs, facts, indexes, &mut site, value, false);
+            let table_members = if let (true, FlowValue::Choice(members)) =
+                (require_all_targets, &value)
+            {
+                apply_value::apply_value(inputs, facts, indexes, &mut site, value.clone(), false);
+                Some(bound_members::project(
+                    &mut flow,
+                    &parameter_calls,
+                    members,
+                    &site.alternatives,
+                    &mut pass.assertion_edges,
+                ))
+            } else {
+                apply_value::apply_value(inputs, facts, indexes, &mut site, value, false);
+                None
+            };
             pass.assertion_edges
                 .extend(site.target_nodes().map(|target| {
                     (
@@ -133,7 +149,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 .or_default()
                 .push(ForwardedAssertionSite {
                     site,
-                    require_all_targets,
+                    table_members,
                     canonical_parameter,
                 });
         }

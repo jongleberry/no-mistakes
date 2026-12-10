@@ -18,8 +18,9 @@ pub(in super::super) struct Entry<'a> {
 }
 
 impl<'a> Entry<'a> {
-    pub(super) fn root() -> Self {
+    pub(in super::super) fn root(projections: &'a [ForwardedAssertionSite]) -> Self {
         Self {
+            projections,
             root: true,
             ..Self::default()
         }
@@ -30,15 +31,16 @@ impl<'a> Entry<'a> {
         graph: &'a DepGraph,
         site: &ResolvedCallSite,
     ) -> Option<&'a ForwardedAssertionSite> {
-        if self.root {
-            return graph.assertion_parameter_invocation(site);
-        }
         let projected = self.projections.iter().find(|projected| {
             projected.site.file == site.file
                 && projected.site.caller_id == site.caller_id
                 && projected.site.offset == site.offset
                 && projected.site.source_callee == site.source_callee
-        })?;
+        });
+        if self.root {
+            return projected.or_else(|| graph.assertion_parameter_invocation(site));
+        }
+        let projected = projected?;
         let proven = projected
             .canonical_parameter
             .and_then(|slot| binding(&self.key.caller, slot))

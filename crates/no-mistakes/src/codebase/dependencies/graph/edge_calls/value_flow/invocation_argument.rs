@@ -16,7 +16,7 @@ impl ValueFlowResolution<'_, '_> {
         &mut self,
         caller: &std::path::Path,
         call: &ValueCall,
-        mut index: usize,
+        index: usize,
         evaluate: impl FnOnce(&mut Self, &std::path::Path, Option<usize>, &ValueExpression) -> FlowValue,
     ) -> Option<FlowValue> {
         let origins = self.default_origins.take();
@@ -33,17 +33,17 @@ impl ValueFlowResolution<'_, '_> {
                 }
             };
         }
-        if let FlowValue::Bound { arguments, .. } = callee {
-            for bound in arguments {
-                if bound.spread_at.is_some_and(|spread| index >= spread) {
-                    return Some(FlowValue::Unknown);
+        let index = if let FlowValue::Bound { arguments, .. } = &callee {
+            match bound_argument(arguments, index) {
+                BoundArgument::Known(file, argument) => {
+                    return Some(evaluate(self, file, None, argument));
                 }
-                if let Some(argument) = bound.arguments.get(index) {
-                    return Some(evaluate(self, &bound.file, None, argument));
-                }
-                index -= bound.arguments.len();
+                BoundArgument::Unknown => return Some(FlowValue::Unknown),
+                BoundArgument::Written(index) => index,
             }
-        }
+        } else {
+            index
+        };
         if call.spread_at.is_some_and(|spread| index >= spread) {
             return Some(FlowValue::Unknown);
         }
@@ -51,6 +51,25 @@ impl ValueFlowResolution<'_, '_> {
             .get(index)
             .map(|argument| evaluate(self, caller, Some(index), argument))
     }
+}
+
+pub(super) enum BoundArgument<'a> {
+    Known(&'a std::path::Path, &'a ValueExpression),
+    Unknown,
+    Written(usize),
+}
+
+pub(super) fn bound_argument(arguments: &[BoundArguments], mut index: usize) -> BoundArgument<'_> {
+    for bound in arguments {
+        if bound.spread_at.is_some_and(|spread| index >= spread) {
+            return BoundArgument::Unknown;
+        }
+        if let Some(argument) = bound.arguments.get(index) {
+            return BoundArgument::Known(&bound.file, argument);
+        }
+        index -= bound.arguments.len();
+    }
+    BoundArgument::Written(index)
 }
 
 // Only an unchanged, directly named parameter can use the ordinary incoming proof.

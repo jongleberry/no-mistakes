@@ -1,4 +1,5 @@
 use super::*;
+use crate::codebase::dependencies::graph::ForwardedAssertionSite;
 #[path = "forwarded_entries.rs"]
 mod entries;
 pub(super) use entries::Entry;
@@ -6,7 +7,7 @@ pub(super) use entries::Entry;
 #[derive(Default)]
 pub(super) struct Targets<'a> {
     ordinary: FxHashMap<NodeId, Vec<Entry<'a>>>,
-    required: BTreeSet<NodeId>,
+    required: FxHashMap<NodeId, Vec<&'a [ForwardedAssertionSite]>>,
 }
 
 impl<'a> Targets<'a> {
@@ -17,29 +18,35 @@ impl<'a> Targets<'a> {
     pub(super) fn require(
         &mut self,
         cx: &Context<'_, '_>,
-        site: &ResolvedCallSite,
+        table: &'a ForwardedAssertionSite,
+        members: &'a [Vec<ForwardedAssertionSite>],
         out: &mut Outcome,
     ) {
-        let mut unknown = site.has_unknown_target();
-        for candidate in site.targets() {
-            if candidate.node.is_none_or(|node| !generator(node, cx.facts))
-                && cx
-                    .options
-                    .assertions
-                    .iter()
-                    .any(|selector| selector.matches_target(candidate.target))
-            {
-                out.assertion = true;
-            } else if let Some(target) = candidate.node {
-                self.required.insert(target.clone());
-                out.assertion = true;
-            } else {
-                unknown = true;
+        let mut unknown = table.site.has_unknown_target();
+        for (alternative, projections) in table.site.alternatives.iter().zip(members) {
+            for candidate in alternative.targets() {
+                if candidate.node.is_none_or(|node| !generator(node, cx.facts))
+                    && cx
+                        .options
+                        .assertions
+                        .iter()
+                        .any(|selector| selector.matches_target(candidate.target))
+                {
+                    out.assertion = true;
+                } else if let Some(target) = candidate.node {
+                    let entries = self.required.entry(target.clone()).or_default();
+                    if !projections.is_empty() || !entries.iter().any(|entry| entry.is_empty()) {
+                        entries.push(projections);
+                    }
+                    out.assertion = true;
+                } else {
+                    unknown = true;
+                }
             }
         }
         if unknown {
             out.unresolved_members = true;
-            out.dispatch(site, "runner table member target is unknown");
+            out.dispatch(&table.site, "runner table member target is unknown");
         }
     }
 }
@@ -58,16 +65,12 @@ pub(super) struct Frontier<'a> {
 }
 
 impl<'a> Frontier<'a> {
-    pub(super) fn new(node: NodeId, depth: usize) -> Self {
+    pub(super) fn new(visit: Visit<'a>) -> Self {
         Self {
-            seen: [(node.clone(), entries::EntryKey::default())]
+            seen: [(visit.node.clone(), visit.entry.key())]
                 .into_iter()
                 .collect(),
-            queue: VecDeque::from([Visit {
-                node,
-                depth,
-                entry: Entry::root(),
-            }]),
+            queue: VecDeque::from([visit]),
         }
     }
 
@@ -80,7 +83,7 @@ impl<'a> Frontier<'a> {
         cx: &Context<'_, '_>,
         (node, depth): (&NodeId, usize),
         targets: Targets<'a>,
-        (required, remaining): (&mut VecDeque<(NodeId, usize)>, &mut usize),
+        (required, remaining): (&mut VecDeque<Visit<'a>>, &mut usize),
         out: &mut Outcome,
     ) {
         let max_depth = cx.options.max_depth.unwrap_or(64);
@@ -91,9 +94,13 @@ impl<'a> Frontier<'a> {
             if !matches!(kind, EdgeKind::Call | EdgeKind::AssertionOwner) {
                 continue;
             }
-            if members.remove(target) {
+            for projections in members.remove(target).into_iter().flatten() {
                 if admit(node, depth, (max_depth, max_nodes), remaining, out) {
-                    required.push_back((target.clone(), depth + 1));
+                    required.push_back(Visit {
+                        node: target.clone(),
+                        depth: depth + 1,
+                        entry: Entry::root(projections),
+                    });
                 } else {
                     out.unresolved_members = true;
                 }

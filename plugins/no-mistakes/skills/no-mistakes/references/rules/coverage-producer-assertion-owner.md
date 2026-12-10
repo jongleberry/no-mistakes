@@ -330,8 +330,8 @@ helper can still prove their own assertion owners. When a helper forwards its
 own parameter, the rule can reuse an existing proof through the chain if the
 producer's call supplies the same callback. A configured producer starts with
 its callback parameters unknown until a call supplies a target. A runner table
-member also starts with unknown callback parameters when its arguments cannot
-be traced. Construction
+member can prove a callback supplied by its own `.bind()` arguments.
+Callback parameters stay unknown when no argument supplies them. Construction
 executes the instance constructor. Static members named `constructor` can
 contribute an owner through their own invocation.
 

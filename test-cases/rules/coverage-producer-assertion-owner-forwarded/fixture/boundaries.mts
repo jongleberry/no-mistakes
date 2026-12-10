@@ -1,6 +1,7 @@
 import { scenario } from './scenario.mts'
 import { runStep } from './runner-support.mts'
 import { unowned } from './runner.mts'
+import assert from 'node:assert/strict'
 
 const shared = [scenario] as const
 const privateTable = { ordinary: shared } as const
@@ -73,3 +74,25 @@ export async function unsuppliedTableMember(name: keyof typeof needsArgument) {
 }
 
 export async function explicitMemberCallback() { await needsCallback(scenario) }
+
+async function boundRunner(callback?: () => Promise<void>) { await callback!() }
+const bound = boundRunner.bind(null, scenario)
+const boundUnowned = boundRunner.bind(null, unowned)
+const boundScenario = scenario.bind(null)
+const boundAssertion = assert.equal.bind(null, 42, 42)
+const unfilled = boundRunner.bind(null)
+const suppliedTable = { ordinary: [bound, boundScenario, boundAssertion] } as const
+const partlySupplied = { ordinary: [bound, boundRunner, unfilled] } as const
+const mixedBindings = { ordinary: [bound, boundUnowned] } as const
+
+export async function boundTableMember(name: keyof typeof suppliedTable) {
+  for (const runner of suppliedTable[name]) await runStep(runner.name, runner)
+}
+
+export async function boundAndUnsupplied(name: keyof typeof partlySupplied) {
+  for (const runner of partlySupplied[name]) await runStep(runner.name, runner)
+}
+
+export async function mixedBoundMembers(name: keyof typeof mixedBindings) {
+  for (const runner of mixedBindings[name]) await runStep(runner.name, runner)
+}

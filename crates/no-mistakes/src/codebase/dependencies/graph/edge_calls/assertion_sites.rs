@@ -16,7 +16,7 @@ struct AssertionCallSites {
 #[derive(Debug)]
 pub(crate) struct ForwardedAssertionSite {
     pub(crate) site: ResolvedCallSite,
-    pub(crate) require_all_targets: bool,
+    pub(crate) table_members: Option<Vec<Vec<ForwardedAssertionSite>>>,
     pub(crate) canonical_parameter: Option<usize>,
 }
 

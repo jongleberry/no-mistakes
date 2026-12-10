@@ -42,15 +42,15 @@ pub(super) fn analyze<'f>(
     };
     let mut remaining = options.max_nodes.unwrap_or(10000) - 1;
     let mut required = VecDeque::new();
-    let mut out = walk(&cx, sites, (root.clone(), 0), &mut remaining, &mut required);
-    while let Some((member, depth)) = required.pop_front() {
-        let proof = walk(
-            &cx,
-            sites,
-            (member.clone(), depth),
-            &mut remaining,
-            &mut required,
-        );
+    let root = Visit {
+        node: root.clone(),
+        depth: 0,
+        entry: Entry::root(&[]),
+    };
+    let mut out = walk(&cx, sites, root, &mut remaining, &mut required);
+    while let Some(visit) = required.pop_front() {
+        let member = visit.node.clone();
+        let proof = walk(&cx, sites, visit, &mut remaining, &mut required);
         if !proof.assertion {
             if proof.causes.is_empty() && proof.source_failures.is_empty() {
                 out.missing_members.insert(member);
@@ -68,12 +68,12 @@ pub(super) fn analyze<'f>(
 fn walk<'a>(
     cx: &Context<'a, '_>,
     sites: &'a FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
-    (root, depth): (NodeId, usize),
+    visit: Visit<'a>,
     remaining: &mut usize,
-    required: &mut VecDeque<(NodeId, usize)>,
+    required: &mut VecDeque<Visit<'a>>,
 ) -> Outcome {
     let mut out = Outcome::default();
-    let mut frontier = Frontier::new(root, depth);
+    let mut frontier = Frontier::new(visit);
     while let Some(Visit { node, depth, entry }) = frontier.pop() {
         let file = node.as_file().expect("callable file");
         if unavailable(file, cx.facts) {
@@ -107,8 +107,8 @@ fn visit_node<'a>(
     {
         let scope = (node, node_sites, &entry);
         if let Some(projected) = entry.projection(cx.graph, site) {
-            if projected.require_all_targets {
-                targets.require(cx, &projected.site, out);
+            if let Some(members) = &projected.table_members {
+                targets.require(cx, projected, members, out);
                 continue;
             }
             visit_site(

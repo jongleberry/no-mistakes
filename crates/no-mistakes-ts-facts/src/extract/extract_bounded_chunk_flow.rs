@@ -14,17 +14,12 @@ impl<'a> ChunkCalls<'_, 'a> {
             origin: name,
             contained: FxHashSet::default(),
             value,
+            counter_snapshot: matches!(crate::syntax_helpers::unwrap_ts_wrappers(init),
+                Expression::Identifier(id) if id.name == self.counter),
         });
         tracked.value = value;
-        if value == ChunkValue::ContainsBatch
-            && matches!(crate::syntax_helpers::unwrap_ts_wrappers(init), Expression::ArrayExpression(_))
-        {
-            for name in cursor_plain_references(init, false) {
-                if let Some(binding) = self.values.get(name.as_str()) {
-                    tracked.contained.insert(binding.origin);
-                    tracked.contained.extend(binding.contained.iter().copied());
-                }
-            }
+        if matches!(crate::syntax_helpers::unwrap_ts_wrappers(init), Expression::ArrayExpression(_)) {
+            self.retained_origins(init, false, &mut tracked.contained);
         }
         if self.written_roots.contains(name) {
             self.invalidated.insert(tracked.origin);
@@ -77,7 +72,8 @@ impl<'a> ChunkCalls<'_, 'a> {
             .collect();
         // A closure that captures a batch could pass it elsewhere while mapping.
         cursor_plain_references(mapper, true).iter().all(|name| {
-            locals.contains(name.as_str()) || !self.values.contains_key(name.as_str())
+            locals.contains(name.as_str())
+                || self.values.get(name.as_str()).is_none_or(|binding| binding.counter_snapshot)
         })
     }
 }
@@ -109,6 +105,19 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
         self.invalidate_references(&assignment.right, false);
     }
 
+    fn visit_if_statement(&mut self, statement: &oxc_ast::ast::IfStatement<'a>) {
+        self.visit_expression(&statement.test);
+        if let Some(alternate) = &statement.alternate {
+            let after_test = self.invalidated.clone();
+            self.visit_statement(&statement.consequent);
+            let after_consequent = std::mem::replace(&mut self.invalidated, after_test);
+            self.visit_statement(alternate);
+            self.invalidated.extend(after_consequent);
+        } else {
+            self.visit_statement(&statement.consequent);
+        }
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         // Evaluate nested arguments first so writes inside them invalidate the outer proof.
         walk::walk_call_expression(self, call);
@@ -123,9 +132,20 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
         }
         if !self.values.is_empty() && !self.safe_mapper(call) {
             self.invalidate_references(&call.callee, true);
-            for argument in call.arguments.iter().filter_map(Argument::as_expression) {
-                self.invalidate_references(argument, false);
+            let mut escaped = FxHashSet::default();
+            for argument in &call.arguments {
+                match argument {
+                    Argument::SpreadElement(spread) => {
+                        self.retained_origins(&spread.argument, true, &mut escaped);
+                    }
+                    _ => {
+                        if let Some(expression) = argument.as_expression() {
+                            self.retained_origins(expression, false, &mut escaped);
+                        }
+                    }
+                }
             }
+            self.invalidated.extend(escaped);
         }
     }
 

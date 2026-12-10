@@ -1,0 +1,53 @@
+declare function read(...args: unknown[]): Promise<unknown>;
+declare function stage(value: string[]): Promise<void>;
+declare function stageWrapped(value: string[][]): Promise<void>;
+const MAX_CHUNK = 500;
+
+export async function controlSpreadBatchTuple(ids: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    await read(...[chunk]);
+    await read(chunk);
+  }
+}
+
+export async function controlBranchBatch(ids: string[], archived: boolean) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    if (archived) {
+      await read(chunk, 'archived');
+    } else {
+      await read(chunk, 'active');
+    }
+    await read(chunk);
+  }
+}
+
+export async function copyBatch(ids: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    await stage([...chunk]);
+    const copy = [...chunk];
+    await stage(copy);
+    await read(chunk);
+  }
+}
+
+export async function controlCopyContainingBatch(ids: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    const wrapped = [chunk];
+    const copy = [...wrapped];
+    await stageWrapped(copy);
+    await read(chunk);
+  }
+}
+
+export async function controlCaptureCounterSnapshot(ids: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    const start = i;
+    await read(chunk.map((_, index) => start + index));
+    await read(start);
+  }
+}

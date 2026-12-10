@@ -24,6 +24,7 @@ struct ChunkBinding<'a> {
     origin: &'a str,
     contained: FxHashSet<&'a str>,
     value: ChunkValue,
+    counter_snapshot: bool,
 }
 
 impl ChunkCalls<'_, '_> {
@@ -93,10 +94,9 @@ impl ChunkCalls<'_, '_> {
     }
 
     fn spread(&self, expression: &Expression<'_>) -> ChunkValue {
-        if self.argument(expression) == ChunkValue::Batch {
-            ChunkValue::Batch
-        } else {
-            ChunkValue::PerItem
+        match self.argument(expression) {
+            value @ (ChunkValue::Batch | ChunkValue::ContainsBatch) => value,
+            _ => ChunkValue::PerItem,
         }
     }
 }

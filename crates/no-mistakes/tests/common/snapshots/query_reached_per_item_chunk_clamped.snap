@@ -24,6 +24,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "chunk-flow.mts",
+          "import": "read",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlSpreadBatchTuple → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlSpreadBatchTuple → read"
+        },
+        {
+          "file": "chunk-flow.mts",
+          "import": "read",
+          "line": 22,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlBranchBatch → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlBranchBatch → read"
+        },
+        {
+          "file": "chunk-flow.mts",
+          "import": "read",
+          "line": 42,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlCopyContainingBatch → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlCopyContainingBatch → read"
+        },
+        {
+          "file": "chunk-flow.mts",
+          "import": "read",
+          "line": 51,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlCaptureCounterSnapshot → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(start);",
+          "target": "postgres: controlCaptureCounterSnapshot → read"
+        },
+        {
           "file": "entry.mts",
           "import": "read",
           "line": 105,

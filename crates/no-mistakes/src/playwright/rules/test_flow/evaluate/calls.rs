@@ -42,6 +42,9 @@ impl<'a> Frame<'a> {
             }
             return Ok(Runtime::Other);
         }
+        if let Some(locator) = locator_chain(&receiver, method) {
+            return Ok(locator);
+        }
         match receiver {
             Runtime::Expect if method == "soft" => {
                 return Ok(Runtime::Assertion(args.first().and_then(assertion_subject)));
@@ -58,23 +61,6 @@ impl<'a> Frame<'a> {
             Runtime::Page(page) if method == "waitForURL" && awaited => {
                 effects.pending.remove(&page);
             }
-            Runtime::Page(page) | Runtime::Locator(page) | Runtime::FrameLocator(page)
-                if method == "frameLocator" =>
-            {
-                return Ok(Runtime::FrameLocator(page));
-            }
-            Runtime::Locator(page) if method == "contentFrame" => {
-                return Ok(Runtime::FrameLocator(page));
-            }
-            Runtime::FrameLocator(page) if method == "owner" => {
-                return Ok(Runtime::Locator(page));
-            }
-            Runtime::Page(page) | Runtime::Locator(page) | Runtime::FrameLocator(page)
-                if LOCATORS.contains(&method) =>
-            {
-                return Ok(Runtime::Locator(page));
-            }
-            locator @ Runtime::Locator(_) if method == "describe" => return Ok(locator),
             Runtime::Context if method == "newPage" && awaited => {
                 let id = effects.next_page;
                 effects.next_page += 1;
@@ -107,6 +93,23 @@ impl<'a> Frame<'a> {
             _ => return unknown(args),
         }
         Ok(Runtime::Other)
+    }
+}
+
+fn locator_chain<'a>(receiver: &Runtime<'a>, method: &str) -> Option<Runtime<'a>> {
+    let page = match receiver {
+        Runtime::Page(page) | Runtime::Locator(page) | Runtime::FrameLocator(page) => *page,
+        _ => return None,
+    };
+    match method {
+        "frameLocator" => Some(Runtime::FrameLocator(page)),
+        "contentFrame" if matches!(receiver, Runtime::Locator(_)) => {
+            Some(Runtime::FrameLocator(page))
+        }
+        "owner" if matches!(receiver, Runtime::FrameLocator(_)) => Some(Runtime::Locator(page)),
+        "describe" if matches!(receiver, Runtime::Locator(_)) => Some(Runtime::Locator(page)),
+        _ if LOCATORS.contains(&method) => Some(Runtime::Locator(page)),
+        _ => None,
     }
 }
 

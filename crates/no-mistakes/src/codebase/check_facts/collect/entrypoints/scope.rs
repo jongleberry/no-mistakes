@@ -57,9 +57,8 @@ pub(super) fn collect_with_scope(
     plan.playwright_test_flow &= playwright
         .as_ref()
         .is_some_and(|plan| !plan.flow_tests().is_empty());
-    let flow_scoped = plan.playwright_test_flow
-        && precollected.is_empty()
-        && supplemental_call_sites.is_empty();
+    let flow_scoped =
+        plan.playwright_test_flow && precollected.is_empty() && supplemental_call_sites.is_empty();
     let mut map = if sql_seeds.is_some() || flow_scoped {
         let mut map = crate::codebase::check_facts::batch::collect_check_fact_batch_with_sql_seeds(
             session.session,

@@ -90,12 +90,9 @@ function subject(node, page, context) {
   if (method === "frameLocator" || (method === "contentFrame" && receiver === "locator")) {
     return "frame";
   }
-  if (
-    LOCATORS.has(method) ||
-    (method === "owner" && receiver === "frame") ||
-    (method === "describe" && receiver === "locator")
-  )
-    return "locator";
+  if (LOCATORS.has(method)) return "locator";
+  if (receiver === "frame" && method === "owner") return "locator";
+  if (receiver === "locator" && method === "describe") return "locator";
   return null;
 }
 

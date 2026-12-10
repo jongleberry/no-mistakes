@@ -44,6 +44,7 @@ impl ReplayContext {
             .push(crate::schema_state::OpaqueSchemaStatement {
                 file: provenance.file.clone(),
                 line: provenance.line,
+                replay_step: provenance.replay_step,
                 reason: "CREATE TABLE IF NOT EXISTS cannot prove name was not created under unknown search_path"
                     .to_string(),
                 target: Some((schema.to_string(), create.table.name.clone())),

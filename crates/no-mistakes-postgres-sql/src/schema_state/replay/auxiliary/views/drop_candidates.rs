@@ -53,12 +53,12 @@ pub(super) fn retire_possible_qualified_view(
         return;
     };
     let key = (schema.clone(), name.name.clone());
-    if state.possible_creation_kinds.get(&key).map(Vec::as_slice) == Some(&[kind])
-        && state.possible_tables.contains_key(&key)
-        && state
-            .relations
-            .get(&key)
-            .is_none_or(|relation| relation.kind == kind)
+    let retained = state.relations.get(&key);
+    let possible = state.possible_tables.contains_key(&key);
+    let possible_kinds = state.possible_creation_kinds.get(&key).map(Vec::as_slice);
+    if (retained.is_some() || possible)
+        && retained.is_none_or(|relation| relation.kind == kind)
+        && (!possible || possible_kinds == Some(&[kind]))
     {
         state.possible_tables.remove(&key);
         state.possible_creation_kinds.remove(&key);

@@ -9,7 +9,9 @@ pub(in crate::schema_state::replay) fn rename(
     rename: &SqlSchemaRenameIndex,
     provenance: &SchemaProvenance,
 ) {
-    let Some(owner) = super::super::indexes_sequences::index_owner(state, &rename.name) else {
+    let (owners, unambiguous) =
+        super::super::indexes_sequences::feasible_index_owners(state, &rename.name);
+    if owners.is_empty() {
         if !rename.if_exists || state.has_relation_opacity() {
             resolve::apply_opaque(
                 state,
@@ -20,28 +22,27 @@ pub(in crate::schema_state::replay) fn rename(
             );
         }
         return;
-    };
-    let constraint_backed = state.relations[&owner].indexes[&rename.name.name].constraint_backed;
-    if rename.conditional {
-        let target = SqlQualifiedName {
-            schema: Some(owner.0),
-            name: owner.1,
-        };
+    }
+    if unambiguous && !rename.conditional {
+        rename_on_relation(state, &owners[0], &rename.name.name, &rename.new);
+        return;
+    }
+    for owner in owners {
+        let constraint_backed =
+            state.relations[&owner].indexes[&rename.name.name].constraint_backed;
         let categories = if constraint_backed {
             &[Cat::Constraints, Cat::Indexes][..]
         } else {
             &[Cat::Indexes][..]
         };
-        resolve::apply_opaque(
+        resolve::mark_resolved_gap(
             state,
-            Some(&target),
+            owner,
             categories,
-            "conditional ALTER INDEX may execute",
+            "ALTER INDEX may rename a different index or leave it unchanged",
             provenance,
         );
-        return;
     }
-    rename_on_relation(state, &owner, &rename.name.name, &rename.new);
 }
 
 pub(super) fn promote(

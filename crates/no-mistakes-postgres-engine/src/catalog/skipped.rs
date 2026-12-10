@@ -16,9 +16,28 @@ pub struct SkippedCatalogObjects {
     pub(super) unresolved_relations: BTreeSet<String>,
     pub(super) functions: BTreeSet<String>,
     pub(super) enums: BTreeSet<String>,
+    unique_omissions: BTreeMap<String, Option<String>>,
 }
 
 impl SkippedCatalogObjects {
+    fn index_omissions<'a>(&mut self, retained_names: impl Iterator<Item = &'a String>) {
+        if self.tables.is_empty() && self.views.is_empty() {
+            return;
+        }
+        let mut names = BTreeMap::new();
+        for key in self.relation_names() {
+            let (_, bare) = super::names::split_key(key);
+            names
+                .entry(bare)
+                .and_modify(|value| *value = None)
+                .or_insert_with(|| Some(key.clone()));
+        }
+        for key in retained_names {
+            names.remove(&super::names::split_key(key).1);
+        }
+        self.unique_omissions = names;
+    }
+
     pub fn is_empty(&self) -> bool {
         self.tables.is_empty()
             && self.columns.is_empty()
@@ -89,6 +108,11 @@ impl SkippedCatalogObjects {
 }
 
 impl super::SchemaCatalog {
+    pub(super) fn set_skipped_objects(&mut self, mut skipped: SkippedCatalogObjects) {
+        skipped.index_omissions(self.model_tables.keys().chain(self.views.keys()));
+        self.skipped = skipped;
+    }
+
     /// Whether a name identifies exactly one omitted table in a scoped catalog.
     pub fn resolves_to_skipped_table(&self, name: &str) -> bool {
         self.resolves_to_omission(name, &self.skipped.tables)
@@ -113,17 +137,11 @@ impl super::SchemaCatalog {
             }
             return omissions.contains(&normalize_table_name(name));
         }
-        let matches = |key: &String| super::names::split_key(key).1 == bare;
-        omissions.iter().any(matches)
-            && self
-                .skipped
-                .relation_names()
-                .chain(self.model_tables.keys())
-                .chain(self.views.keys())
-                .filter(|key| matches(key))
-                .take(2)
-                .count()
-                == 1
+        self.skipped
+            .unique_omissions
+            .get(&bare)
+            .and_then(Option::as_ref)
+            .is_some_and(|key| omissions.contains(key))
     }
 
     pub fn has_skipped_table(&self, name: &str) -> bool {
@@ -153,3 +171,6 @@ impl super::SchemaCatalog {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

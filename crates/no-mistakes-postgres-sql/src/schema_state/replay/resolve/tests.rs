@@ -9,7 +9,13 @@ fn temp_catalog_candidate_inventory_is_limited_to_the_temp_schema() {
     let (before_drop, _) = sql.split_once("DROP TABLE pg_temp.staging;").unwrap();
     let facts = crate::extract_migration_facts(before_drop);
     let mut state = super::super::steps::init_state(&[("fixture.sql", &facts)]);
-    super::super::replay_file(&mut state, &mut Default::default(), "fixture.sql", &facts);
+    super::super::replay_file(
+        &mut state,
+        &mut Default::default(),
+        "fixture.sql",
+        &facts,
+        0,
+    );
     assert_eq!(state.relations.len(), 4);
     let candidates: Vec<_> = schema_relations(&state, "pg_temp")
         .map(|relation| relation.name.as_str())

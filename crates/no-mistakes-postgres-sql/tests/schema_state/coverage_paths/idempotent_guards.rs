@@ -430,3 +430,6 @@ fn postgres_replay_keeps_routine_scope_when_an_earlier_table_gap_is_retired() {
     assert_eq!(state.opaque_routine_applies(0, Some("public")), Some(false));
     assert_eq!(state.opaque_routine_applies(0, Some("staging")), Some(true));
 }
+
+#[path = "final_review_bindings.rs"]
+mod final_review_bindings;

@@ -64,7 +64,7 @@ impl CatalogSupplement {
         locations.record_migration_indexes(&snapshot);
         let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
         catalog.locations = locations;
-        catalog.skipped = skipped;
+        catalog.set_skipped_objects(skipped);
         let observed = match treatment {
             CatalogTreatment::Sql | CatalogTreatment::Skip => &self.database_index_tables,
             CatalogTreatment::Database => &self.observed_index_tables,
@@ -86,7 +86,7 @@ impl CatalogSupplement {
         Some(
             build::from_snapshot(&self.reference, snapshot).map(|mut catalog| {
                 catalog.locations = locations;
-                catalog.skipped = skipped;
+                catalog.set_skipped_objects(skipped);
                 self.record_unobserved_index_tables(&mut catalog, &self.database_index_tables);
                 catalog
             }),

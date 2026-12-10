@@ -248,3 +248,31 @@ fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
         );
     }
 }
+
+#[test]
+fn postgres_idempotent_guard_binding_regressions_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "final-review-shared-line",
+        "final-review-separate-lines",
+        "final-review-view-drop",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_binding_regressions",
+        &cases,
+        &[],
+        &[],
+    );
+    let shared = &result["final-review-shared-line"];
+    let separate = &result["final-review-separate-lines"];
+    assert_eq!(shared["report"]["rules"], separate["report"]["rules"]);
+    assert_eq!(shared["report"]["warnings"], separate["report"]["warnings"]);
+    assert_eq!(shared["exitCode"], 0);
+    let view_drop = &result["final-review-view-drop"];
+    assert_eq!(view_drop["exitCode"], 1);
+    assert_eq!(
+        view_drop["report"]["rules"][0]["target"],
+        "table:reader_view"
+    );
+}

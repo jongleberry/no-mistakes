@@ -5,20 +5,49 @@ pub(in crate::schema_state::replay) fn index_owner(
     state: &SchemaState,
     name: &SqlQualifiedName,
 ) -> Option<(String, String)> {
+    index_owners(state, name).next()
+}
+
+fn index_owners<'a>(
+    state: &'a SchemaState,
+    name: &'a SqlQualifiedName,
+) -> impl Iterator<Item = (String, String)> + 'a {
     name.schema
         .as_ref()
         .map_or_else(
             || resolve::effective_search_path(state),
             |schema| vec![schema.clone()],
         )
-        .iter()
-        .find_map(|schema| {
-            state
-                .relations
-                .iter()
-                .find(|((s, _), relation)| s == schema && relation.indexes.contains_key(&name.name))
-                .map(|(key, _)| key.clone())
+        .into_iter()
+        .filter_map(|schema| {
+            resolve::schema_relations(state, &schema)
+                .find(|relation| relation.indexes.contains_key(&name.name))
+                .map(|relation| (schema.clone(), relation.name.clone()))
         })
+}
+
+pub(in crate::schema_state::replay) fn feasible_index_owners(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+) -> (Vec<(String, String)>, bool) {
+    let mut owners = Vec::new();
+    for key in index_owners(state, name) {
+        let index = &state.relations[&key].indexes[&name.name];
+        let proven_binding = index.proven
+            && !index.name_uncertain
+            && !state.possibly_removed_tables.contains(&key)
+            && state.relations[&key]
+                .view
+                .as_ref()
+                .is_none_or(|view| view.has_proven_presence());
+        let unambiguous =
+            proven_binding && owners.is_empty() && unshadowed_index_name(state, name, &key.0);
+        owners.push(key);
+        if proven_binding {
+            return (owners, unambiguous);
+        }
+    }
+    (owners, false)
 }
 
 pub(in crate::schema_state::replay) fn opaque_index(
@@ -68,16 +97,10 @@ pub(in crate::schema_state::replay) fn conditional_drop_index(
 
 pub(super) fn mark_uncertain_drop(
     state: &mut SchemaState,
-    name: &SqlQualifiedName,
-    owner: Option<&(String, String)>,
+    owners: Vec<(String, String)>,
     cascade: bool,
     provenance: &SchemaProvenance,
-) -> bool {
-    if name.schema.is_some()
-        || !owner.is_some_and(|key| !state.relations[key].indexes[&name.name].proven)
-    {
-        return false;
-    }
+) {
     let reason = "DROP INDEX may reach a later search-path binding";
     if cascade {
         resolve::poison_all_defined(
@@ -90,15 +113,6 @@ pub(super) fn mark_uncertain_drop(
             provenance,
         );
     } else {
-        let schemas = resolve::effective_search_path(state);
-        let owners = state
-            .relations
-            .iter()
-            .filter(|((schema, _), relation)| {
-                schemas.contains(schema) && relation.indexes.contains_key(&name.name)
-            })
-            .map(|(key, _)| key.clone())
-            .collect();
         let affected = super::super::dependencies::possible_partition_descendants(state, owners);
         for (schema, name) in affected {
             let table = SqlQualifiedName {
@@ -114,7 +128,6 @@ pub(super) fn mark_uncertain_drop(
             );
         }
     }
-    true
 }
 
 fn unshadowed_index_name(state: &SchemaState, name: &SqlQualifiedName, owner: &str) -> bool {

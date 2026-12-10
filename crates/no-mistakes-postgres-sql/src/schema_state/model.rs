@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 pub struct SchemaProvenance {
     pub file: String,
     pub line: usize,
+    #[serde(skip)]
+    pub(crate) replay_step: Option<usize>,
 }
 
 impl SchemaProvenance {
@@ -12,6 +14,7 @@ impl SchemaProvenance {
         Self {
             file: file.into(),
             line: line.max(1),
+            replay_step: None,
         }
     }
 }
@@ -50,6 +53,8 @@ pub enum CategoryCoverage {
         /// The recorded edges may disappear, and no new edge is possible.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         removal_only: bool,
+        #[serde(skip)]
+        replay_step: Option<usize>,
     },
 }
 
@@ -129,6 +134,7 @@ impl RelationCoverage {
                 file: provenance.file.clone(),
                 line: provenance.line,
                 removal_only: false,
+                replay_step: provenance.replay_step,
             };
         }
     }
@@ -144,6 +150,7 @@ impl RelationCoverage {
                 file: provenance.file.clone(),
                 line: provenance.line,
                 removal_only: true,
+                replay_step: provenance.replay_step,
             };
         }
     }
@@ -157,6 +164,8 @@ pub struct OpaqueSchemaStatement {
     pub reason: String,
     pub target: Option<(String, String)>,
     pub categories: Vec<SchemaCoverageCategory>,
+    #[serde(skip)]
+    pub replay_step: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

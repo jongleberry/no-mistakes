@@ -27,9 +27,10 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     ordered.sort_by(|left, right| cmp_sql_rel(left.0, right.0));
     let mut state = steps::init_state(&ordered);
     let mut ctx = columns::ReplayContext::default();
+    let mut next_step = 0;
     for (file, facts) in ordered {
         state.search_path = steps::default_search_path();
-        replay_file(&mut state, &mut ctx, file, facts.ddl_facts());
+        next_step = replay_file(&mut state, &mut ctx, file, facts.ddl_facts(), next_step);
         steps::discard_temporary(&mut state);
         ctx.uncertain_temp_names.clear();
     }
@@ -43,7 +44,8 @@ fn replay_file(
     ctx: &mut columns::ReplayContext,
     file: &str,
     facts: &SqlSchemaFileFacts,
-) {
+    first_step: usize,
+) -> usize {
     let mut steps: Vec<Step<'_>> =
         Vec::with_capacity(facts.schema_events.len() + facts.unanalyzable_statements.len());
     steps.extend(facts.schema_events.iter().map(Step::Event));
@@ -59,30 +61,34 @@ fn replay_file(
     let mut pending = scope::PendingForeignKeys::default();
     let mut previous = None;
     let mut active_do = None;
-    let mut steps = steps.into_iter().peekable();
-    while let Some(step) = steps.next() {
+    let next_step = first_step + steps.len();
+    let mut steps = steps.into_iter().enumerate().peekable();
+    while let Some((ordinal, step)) = steps.next() {
         let order = step.sort_key().0;
         if previous != Some(order) {
-            pending.flush(state, file);
+            pending.flush(state);
             previous = Some(order);
         }
         if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
-            pending.flush(state, file);
+            pending.flush(state);
         }
-        let reversed = steps::inheritance_pair(state, &step, steps.peek());
+        let reversed = steps::inheritance_pair(state, &step, steps.peek().map(|(_, next)| next));
+        let mut provenance = SchemaProvenance::new(file, step.sort_key().1);
+        provenance.replay_step = Some(first_step + ordinal);
         match step {
-            Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
+            Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, provenance, event),
             Step::Unanalyzable(stmt) => {
                 state.attachment_coverage = None;
-                resolve::apply_unanalyzable(state, file, stmt);
+                resolve::apply_unanalyzable(state, &provenance, stmt);
             }
         }
         steps::restore_inheritance(state, reversed);
     }
-    pending.flush(state, file);
+    pending.flush(state);
     if active_do.is_some() {
         tx.end_implicit_do(state, ctx);
     }
+    next_step
 }
 
 fn apply_event<'a>(
@@ -90,10 +96,9 @@ fn apply_event<'a>(
     ctx: &mut columns::ReplayContext,
     tx: &mut columns::TxState,
     pending: &mut scope::PendingForeignKeys<'a>,
-    file: &str,
+    provenance: SchemaProvenance,
     event: &'a SqlSchemaEvent,
 ) {
-    use super::events::SqlSchemaEventKind as Kind;
     // Explicit attachments update coverage in place. CREATE INDEX separately
     // invalidates it if the new index can change partition attachments.
     if !matches!(
@@ -105,7 +110,6 @@ fn apply_event<'a>(
     ) {
         state.attachment_coverage = None;
     }
-    let provenance = SchemaProvenance::new(file, event.line);
     if !ctx.uncertain_temp_names.is_empty() {
         steps::invalidate_uncertain_temp_shadow(state, ctx, &event.kind, &provenance);
     }
@@ -118,7 +122,7 @@ fn apply_event<'a>(
             return;
         }
         ctx.record_ambiguous_create(&event.kind);
-        steps::invalidate_unknown_path_presence(state, &event.kind);
+        scope::invalidate_unknown_path_presence(state, &event.kind);
         if let Kind::Auxiliary(event) = &event.kind {
             auxiliary::invalidate_skipped_mutation(state, event, &provenance);
         }
@@ -189,43 +193,5 @@ fn apply_event<'a>(
             pending.defer_validation(table, name, *only)
         }
         _ => dispatch::apply_object_event(state, event, ctx, &provenance),
-    }
-}
-
-fn invalidate_unknown_path_presence(state: &mut SchemaState, kind: &Kind) {
-    use super::events::SqlSchemaTableMutation;
-    match kind {
-        Kind::CreateTable(create) if !create.temporary => {
-            if create.table.schema.is_none() {
-                state.unmodeled_temp_names.insert(create.table.name.clone());
-            }
-            apply_table::invalidate_dropped_name(
-                state,
-                create.table.schema.as_deref(),
-                &create.table.name,
-            );
-        }
-        Kind::AlterTable {
-            table,
-            if_exists,
-            mutation: SqlSchemaTableMutation::RenameTable { new },
-            ..
-        }
-        | Kind::OpaqueAlter {
-            table,
-            if_exists,
-            rename_target: Some(new),
-            ..
-        } if !(*if_exists
-            && table.schema.is_some()
-            && apply_table::is_proven_absent(state, table)) =>
-        {
-            apply_table::mark_unmodeled_temp_rename(state, table, None);
-            apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
-        }
-        Kind::Opaque { table_presence, .. } => {
-            apply_table::invalidate_opaque_presence(state, table_presence, true);
-        }
-        _ => {}
     }
 }

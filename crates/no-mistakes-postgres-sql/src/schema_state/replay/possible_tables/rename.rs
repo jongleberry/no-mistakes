@@ -23,6 +23,9 @@ pub(super) fn record_rename(
     provenance: &SchemaProvenance,
 ) {
     for key in candidates {
+        if key.1 == new {
+            continue;
+        }
         let mut parents = state.possible_tables.get(&key).cloned().unwrap_or_default();
         if let Some(relation) = state.relations.get(&key) {
             parents.extend(
@@ -32,6 +35,7 @@ pub(super) fn record_rename(
                     .chain(&relation.partition_of)
                     .cloned(),
             );
+            state.possibly_removed_tables.insert(key.clone());
         }
         super::super::apply_table::invalidate_dropped_name(state, Some(&key.0), new);
         state

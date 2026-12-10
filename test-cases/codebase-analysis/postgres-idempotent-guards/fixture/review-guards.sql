@@ -84,7 +84,7 @@ DO $$ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint
     WHERE conname = 'local_check' AND conrelid = 'only_parent'::regclass) THEN
-    ALTER TABLE ONLY public.only_parent ADD CONSTRAINT local_check CHECK (id > 0);
+    ALTER TABLE ONLY public.only_parent ADD CONSTRAINT local_check CHECK (id > 0) NO INHERIT;
   END IF;
 END $$;
 SET search_path TO public;

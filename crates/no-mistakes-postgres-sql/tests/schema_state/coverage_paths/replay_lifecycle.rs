@@ -43,6 +43,13 @@ fn postgres_replay_scopes_incoming_foreign_keys_for_possible_alter_targets() {
     let state = replay_review_fixture("review-partition-lifecycle.sql");
     let readers = state.relation("public", "unrelated_reader").unwrap();
     assert!(readers.coverage.constraints.is_proven());
+    assert!(state.opaque_statements.iter().any(|gap| {
+        gap.line == 56
+            && gap
+                .target
+                .as_ref()
+                .is_some_and(|(schema, table)| schema == "public" && table == "conditional_item")
+    }));
     assert!(state
         .opaque_statements
         .iter()

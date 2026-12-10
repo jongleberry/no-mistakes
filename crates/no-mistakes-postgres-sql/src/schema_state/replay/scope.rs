@@ -10,7 +10,9 @@ pub(super) mod partition_rename;
 mod search_path;
 pub(super) use coverage::{mark_index_change, mark_table_change};
 pub(super) use partition::mark_opaque_partition;
-pub(super) use search_path::{depends_on_search_path, unqualified};
+pub(super) use search_path::{
+    depends_on_search_path, invalidate_unknown_path_presence, unqualified,
+};
 
 pub(super) fn qualified_alter_target(kind: &Kind) -> Option<(&SqlQualifiedName, bool)> {
     match kind {
@@ -87,7 +89,7 @@ pub(super) struct PendingForeignKeys<'a> {
         &'a SqlQualifiedName,
         &'a SqlSchemaConstraintDef,
         bool,
-        usize,
+        crate::schema_state::SchemaProvenance,
     )>,
     validations: Vec<(&'a SqlQualifiedName, &'a str, bool)>,
 }
@@ -135,7 +137,8 @@ impl<'a> PendingForeignKeys<'a> {
         };
         for constraint in constraints {
             if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-                self.items.push((table, constraint, only, provenance.line));
+                self.items
+                    .push((table, constraint, only, provenance.clone()));
             } else {
                 add_constraint(state, table, only, constraint, provenance);
             }
@@ -151,9 +154,8 @@ impl<'a> PendingForeignKeys<'a> {
         self.validations.push((table, name, only));
     }
 
-    pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState, file: &str) {
-        for (table, constraint, only, line) in self.items.drain(..) {
-            let provenance = crate::schema_state::SchemaProvenance::new(file, line);
+    pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState) {
+        for (table, constraint, only, provenance) in self.items.drain(..) {
             super::apply_table::add_constraint(state, table, only, constraint, &provenance);
         }
         for (table, name, only) in self.validations.drain(..) {

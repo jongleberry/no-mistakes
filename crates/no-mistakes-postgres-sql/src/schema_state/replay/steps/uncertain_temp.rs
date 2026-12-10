@@ -51,6 +51,7 @@ pub(in crate::schema_state::replay) fn invalidate_uncertain_temp_shadow(
                 state.opaque_statements.push(OpaqueSchemaStatement {
                     file: provenance.file.clone(),
                     line: provenance.line,
+                    replay_step: provenance.replay_step,
                     reason: "view definition may depend on temporary relation removed by conditional DISCARD TEMP".to_string(),
                     target: Some((schema, view.name.name.clone())),
                     categories: Cat::ALL.to_vec(),

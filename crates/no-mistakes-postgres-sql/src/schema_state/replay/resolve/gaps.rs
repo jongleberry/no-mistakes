@@ -16,6 +16,7 @@ pub(in crate::schema_state::replay) fn mark_resolved_gap(
     state.opaque_statements.push(OpaqueSchemaStatement {
         file: provenance.file.clone(),
         line: provenance.line,
+        replay_step: provenance.replay_step,
         reason: reason.to_string(),
         target: Some(key),
         categories: categories.to_vec(),

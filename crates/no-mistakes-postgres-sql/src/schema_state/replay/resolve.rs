@@ -17,7 +17,7 @@ use unsupported_ddl::unanalyzable_categories;
 
 pub(super) fn apply_unanalyzable(
     state: &mut SchemaState,
-    file: &str,
+    provenance: &SchemaProvenance,
     stmt: &SqlUnanalyzableStatement,
 ) {
     let routine_drop = stmt.drops_routine_inventory();
@@ -30,9 +30,8 @@ pub(super) fn apply_unanalyzable(
         state.has_unmodeled_temp_tables = true;
         state.dropped_tables.clear();
     }
-    let provenance = SchemaProvenance::new(file, stmt.line);
     let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
-    poison_all_defined(state, &categories, &reason, &provenance);
+    poison_all_defined(state, &categories, &reason, provenance);
     if routine_drop {
         state.record_routine_inventory_drop(stmt.restricted_routine_schemas.clone());
     }
@@ -69,6 +68,7 @@ pub(super) fn apply_scoped_opaque(
         state.opaque_statements.push(OpaqueSchemaStatement {
             file: provenance.file.clone(),
             line: provenance.line,
+            replay_step: provenance.replay_step,
             reason: reason.to_string(),
             target: Some((schema, target.name.clone())),
             categories: categories.to_vec(),
@@ -89,6 +89,7 @@ pub(super) fn apply_additive_index_opaque(
     state.opaque_statements.push(OpaqueSchemaStatement {
         file: provenance.file.clone(),
         line: provenance.line,
+        replay_step: provenance.replay_step,
         reason: reason.to_string(),
         target: Some(key),
         categories: vec![SchemaCoverageCategory::Indexes],
@@ -111,6 +112,7 @@ pub(super) fn poison_all_defined(
     state.opaque_statements.push(OpaqueSchemaStatement {
         file: provenance.file.clone(),
         line: provenance.line,
+        replay_step: provenance.replay_step,
         reason: reason.to_string(),
         target: None,
         categories: categories.to_vec(),

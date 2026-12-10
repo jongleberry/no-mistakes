@@ -81,7 +81,9 @@ pub(super) fn scoped_projection(
             .copied()
             .filter(|cat| query_category(*cat))
         {
-            local_gaps.insert((gap.file.as_str(), gap.line, cat));
+            if let Some(step) = gap.replay_step {
+                local_gaps.insert((step, cat));
+            }
             if matches_scope(&target.0, schema) {
                 skipped.insert(target.clone());
             }
@@ -92,7 +94,7 @@ pub(super) fn scoped_projection(
             continue;
         }
         for cat in Category::ALL.into_iter().filter(|cat| query_category(*cat)) {
-            let CategoryCoverage::Unknown { file, line, .. } = relation.coverage.category(cat)
+            let CategoryCoverage::Unknown { replay_step, .. } = relation.coverage.category(cat)
             else {
                 continue;
             };
@@ -104,7 +106,7 @@ pub(super) fn scoped_projection(
             {
                 continue;
             }
-            if !local_gaps.contains(&(file.as_str(), *line, cat)) {
+            if !replay_step.is_some_and(|step| local_gaps.contains(&(step, cat))) {
                 return Ok(None);
             }
             skipped.insert(key.clone());

@@ -72,7 +72,7 @@ fn build_static(
     locations.record_migration_indexes(&snapshot);
     let mut catalog = build::from_snapshot("<static-schema>", snapshot)?;
     catalog.locations = locations;
-    catalog.skipped = skipped;
+    catalog.set_skipped_objects(skipped);
     for (owner, name) in state.possible_inheritance_parents() {
         if schema.is_some_and(|selected| owner != selected) {
             continue;

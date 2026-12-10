@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: ["final-review-separate-lines.sql"]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: ["queries/*.sql"]

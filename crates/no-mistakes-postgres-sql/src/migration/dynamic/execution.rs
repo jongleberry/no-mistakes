@@ -1,4 +1,5 @@
 use super::{Token, TokenWithSpan};
+use std::ops::Range;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "execution/tests.rs"]
@@ -8,7 +9,9 @@ mod tests;
 /// still retain those statements; this tracks control prefixes, not SQL expressions.
 #[derive(Default)]
 pub(in crate::migration) struct Scope {
-    blocks: Vec<&'static str>,
+    blocks: Vec<Block>,
+    next_ordinal: usize,
+    protected_range: Option<Range<usize>>,
     // Unconditional RETURN makes the remaining body unreachable; conditional RETURN makes it conditional.
     execution_stopped: bool,
     conditional_return: bool,
@@ -17,6 +20,11 @@ pub(in crate::migration) struct Scope {
     // Block depth of an unconditional RAISE EXCEPTION; the rest of that block is
     // unreachable until its EXCEPTION handler (or the block end) is reached.
     raised_at: Option<usize>,
+}
+
+struct Block {
+    kind: &'static str,
+    start: usize,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35,6 +43,8 @@ impl Scope {
         &mut self,
         code: &[&TokenWithSpan],
     ) -> ExecutionState {
+        let ordinal = self.next_ordinal;
+        self.next_ordinal += 1;
         let was_stopped = self.execution_stopped || self.raised_at.is_some();
         let mut branch_stopped = self.returned_at.is_some();
         let mut at = 0;
@@ -45,7 +55,7 @@ impl Scope {
                     unquoted_word(next, "NEXT") || unquoted_word(next, "QUERY")
                 });
                 if !continues {
-                    if self.blocks.iter().all(|kind| *kind == "BEGIN") {
+                    if self.blocks.iter().all(|block| block.kind == "BEGIN") {
                         self.execution_stopped = true;
                     } else {
                         self.conditional_return = true;
@@ -58,7 +68,7 @@ impl Scope {
                 let raises = code
                     .get(at + 1)
                     .is_some_and(|next| unquoted_word(next, "EXCEPTION"));
-                if raises && self.blocks.iter().all(|kind| *kind == "BEGIN") {
+                if raises && self.blocks.iter().all(|block| block.kind == "BEGIN") {
                     self.raised_at.get_or_insert(self.blocks.len());
                 }
                 break;
@@ -78,7 +88,7 @@ impl Scope {
                     .get(at + 1)
                     .and_then(|token| control(token))
                     .unwrap_or("BEGIN");
-                if let Some(position) = self.blocks.iter().rposition(|entry| *entry == kind) {
+                if let Some(position) = self.blocks.iter().rposition(|block| block.kind == kind) {
                     self.blocks.truncate(position);
                     if self.raised_at.is_some_and(|depth| position < depth) {
                         // No handler caught the exception, so later statements never run.
@@ -92,12 +102,26 @@ impl Scope {
                 }
                 at += usize::from(kind != "BEGIN");
             } else if unquoted_word(token, "FOR") || unquoted_word(token, "WHILE") {
-                self.blocks.push("LOOP");
+                self.blocks.push(Block {
+                    kind: "LOOP",
+                    start: ordinal,
+                });
                 pending_loop = true;
             } else if unquoted_word(token, "LOOP") && pending_loop {
                 pending_loop = false;
             } else if let Some(kind) = control(token) {
                 if kind == "EXCEPTION" {
+                    if code
+                        .get(at + 1)
+                        .is_some_and(|token| unquoted_word(token, "WHEN"))
+                    {
+                        self.protected_range = self
+                            .blocks
+                            .iter()
+                            .rev()
+                            .find(|block| block.kind == "BEGIN")
+                            .map(|block| block.start..ordinal);
+                    }
                     if self.raised_at == Some(self.blocks.len()) {
                         self.raised_at = None;
                     }
@@ -106,17 +130,24 @@ impl Scope {
                         branch_stopped = false;
                     }
                 }
-                self.blocks.push(kind);
+                self.blocks.push(Block {
+                    kind,
+                    start: ordinal,
+                });
             }
             at += 1;
         }
         if was_stopped || branch_stopped {
             ExecutionState::Unreachable
-        } else if self.conditional_return || !self.blocks.iter().all(|kind| *kind == "BEGIN") {
+        } else if self.conditional_return || !self.blocks.iter().all(|block| block.kind == "BEGIN")
+        {
             ExecutionState::Conditional
         } else {
             ExecutionState::Definite
         }
+    }
+    pub(in crate::migration) fn take_protected_range(&mut self) -> Option<Range<usize>> {
+        self.protected_range.take()
     }
 }
 

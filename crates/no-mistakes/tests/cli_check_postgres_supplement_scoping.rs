@@ -22,6 +22,8 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         ("bounded-join", "bounded-join", "check.yml"),
         ("indexed-schemas", "indexed-schemas", "check.yml"),
         ("caught-schema", "caught-schema", "check.yml"),
+        ("plain-do", "plain-do", "check.yml"),
+        ("sibling-handler", "sibling-handler", "check.yml"),
         ("long-schema", "long-schema", "check.yml"),
         ("invalid-length", "invalid-length", "check.yml"),
         ("stale-allowances", "stale-allowances", "check.yml"),

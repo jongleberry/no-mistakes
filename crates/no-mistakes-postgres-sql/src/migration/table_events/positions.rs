@@ -120,6 +120,11 @@ impl Positions {
         facts: &mut crate::SqlSchemaFileFacts,
         expire_autocommit: bool,
     ) {
+        transactions::retain_routine_drops(
+            &mut facts.unanalyzable_statements,
+            &self.2,
+            expire_autocommit,
+        );
         facts.unanalyzable_statements.sort_by_key(|item| item.line);
         facts
             .table_events

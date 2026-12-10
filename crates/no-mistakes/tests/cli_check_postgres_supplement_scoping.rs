@@ -22,6 +22,8 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         ("unknown-path", "unknown-path", "check.yml"),
         ("source-only", "source-only", "check.yml"),
         ("savepoint", "savepoint", "check.yml"),
+        ("rolled-back-routine", "rolled-back-routine", "check.yml"),
+        ("committed-routine", "rolled-back-routine", "archive.yml"),
         ("existing-schema", "existing-schema", "check.yml"),
         ("relation-only", "existing-schema", "relation-only.yml"),
         ("recreated-schema", "recreated-schema", "check.yml"),

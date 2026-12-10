@@ -2,6 +2,26 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "committed-routine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`"
+      ]
+    }
+  },
   "conditional-cascade": {
     "exitCode": 1,
     "report": {
@@ -141,6 +161,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
       ]
+    }
+  },
+  "rolled-back-routine": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
     }
   },
   "savepoint": {

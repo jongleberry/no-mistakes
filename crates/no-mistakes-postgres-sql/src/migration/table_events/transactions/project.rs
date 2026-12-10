@@ -1,9 +1,10 @@
 use super::state::{DoScope, TxState};
-use super::Marker;
+use super::{retained_events, Marker};
 use crate::schema_state::{
     SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation,
 };
-use crate::types::{SqlCreationNamespace, SqlTableSchemaEvent};
+use crate::types::{SqlCreationNamespace, SqlTableSchemaEvent, SqlUnanalyzableStatement};
+use std::collections::BTreeSet;
 
 mod apply;
 use apply::ProjectState;
@@ -135,4 +136,30 @@ fn advance_until(
             *rename_at += 1;
         }
     }
+}
+
+pub(in crate::migration::table_events) fn retain_routine_drops(
+    statements: &mut Vec<SqlUnanalyzableStatement>,
+    markers: &[Marker],
+    expire_autocommit: bool,
+) {
+    if markers.is_empty() {
+        return;
+    }
+    let mut orders: Vec<_> = statements
+        .iter()
+        .filter(|statement| statement.is_drop_routine())
+        .map(|statement| statement.source_order.as_slice())
+        .collect();
+    orders.sort_unstable();
+    let retained = retained_events(&orders, markers, expire_autocommit);
+    let discarded: BTreeSet<_> = orders
+        .into_iter()
+        .zip(retained)
+        .filter(|(_, keep)| !keep)
+        .map(|(order, _)| order.to_vec())
+        .collect();
+    statements.retain(|statement| {
+        !statement.is_drop_routine() || !discarded.contains(&statement.source_order)
+    });
 }

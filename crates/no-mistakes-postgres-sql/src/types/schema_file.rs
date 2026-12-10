@@ -67,6 +67,14 @@ pub struct SqlUnanalyzableStatement {
     pub preserves_table_presence: bool,
 }
 
+impl SqlUnanalyzableStatement {
+    pub(crate) fn is_drop_routine(&self) -> bool {
+        let mut head = self.head.split_whitespace();
+        matches!((head.next(), head.next()), (Some(a), Some(b))
+            if self.valid_unsupported && a.eq_ignore_ascii_case("DROP") && b.eq_ignore_ascii_case("ROUTINE"))
+    }
+}
+
 /// Schema facts for one SQL file read through `SourceStore`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SqlSchemaFileFacts {

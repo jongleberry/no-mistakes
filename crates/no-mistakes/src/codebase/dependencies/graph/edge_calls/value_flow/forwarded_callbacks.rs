@@ -90,12 +90,15 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         if !forwards_arguments {
             continue;
         }
-        let Some(call) = value_call(outer, &index) else {
+        let (Some(file_facts), Some(call)) =
+            (facts.get_ts_facts(&outer.file), value_call(outer, &index))
+        else {
             continue;
         };
-        let table = facts
-            .get_ts_facts(&outer.file)
-            .and_then(|file| file.value_flow.for_of.runner_dispatches.get(&outer.offset));
+        if !outer.is_reachable(file_facts) {
+            continue;
+        }
+        let table = file_facts.value_flow.for_of.runner_dispatches.get(&outer.offset);
         for (inner, parameter) in calls {
             let mut require_all_targets = false;
             let mut canonical_parameter = None;

@@ -22,7 +22,14 @@ pub(super) fn invoked_parameter(
     let index = indexes.file(facts, &site.file)?;
     let call = value_call(site, &index)?;
     let parameter = invocation_argument::direct_parameter(&index, &call.callee)?;
-    (!call.bound && parameter.name == site.source_callee).then(|| parameter.clone())
+    if call.bound
+        || parameter.name != site.source_callee
+        || index.values.generator_callables.contains(&parameter.owner)
+    {
+        return None;
+    }
+    site.is_reachable(facts.get_ts_facts(&site.file)?)
+        .then(|| parameter.clone())
 }
 
 pub(super) fn value_call<'a>(

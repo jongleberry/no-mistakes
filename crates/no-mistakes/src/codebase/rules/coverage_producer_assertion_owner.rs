@@ -148,19 +148,9 @@ pub(super) fn eligible(site: &ResolvedCallSite, facts: &dyn TsFactLookup) -> boo
     {
         return false;
     }
-    facts.get_ts_facts(&site.file).is_some_and(|facts| {
-        !failed(facts)
-            && (bridge || {
-                let ranges = &facts.unreachable_call_ranges;
-                let end = ranges.partition_point(|(owner, start, _)| {
-                    (*owner, *start) <= (site.caller_id, site.offset)
-                });
-                end == 0 || {
-                    let (owner, _, until) = ranges[end - 1];
-                    owner != site.caller_id || site.offset >= until
-                }
-            })
-    })
+    facts
+        .get_ts_facts(&site.file)
+        .is_some_and(|facts| !failed(facts) && (bridge || site.is_reachable(facts)))
 }
 
 pub(super) fn generator(node: &NodeId, facts: &dyn TsFactLookup) -> bool {

@@ -114,3 +114,30 @@ async function runParser(parseInt: (input: string) => Promise<void>) { await par
 export async function shadowedBuiltinCallback() { await runParser(maybeRunner) }
 
 export async function knownShadowedCallback() { await runParser(scenario) }
+
+function* dormantRunner(callback: () => Promise<void>) {
+  void callback()
+  yield 1
+}
+function discardIterator(runner: () => Generator<number>) { runner() }
+const boundDormant = dormantRunner.bind(null, scenario)
+const generators = { ordinary: [boundDormant] } as const
+export function dormantTable(name: keyof typeof generators) {
+  for (const runner of generators[name]) discardIterator(runner)
+}
+
+function unreachableRunner(callback: () => Promise<void>) {
+  return
+  void callback()
+}
+function invokeVoid(runner: () => void) { runner() }
+const boundUnreachable = unreachableRunner.bind(null, scenario)
+const unreachableMembers = { ordinary: [boundUnreachable] } as const
+export function unreachableTable(name: keyof typeof unreachableMembers) {
+  for (const runner of unreachableMembers[name]) invokeVoid(runner)
+}
+
+export async function unreachableEntry() {
+  return
+  await runStep(scenario.name, scenario)
+}

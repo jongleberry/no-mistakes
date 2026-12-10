@@ -211,6 +211,15 @@ test("only the cache-building jobs can run on a push to main", () => {
   assert.deepEqual(runningJobs().sort(), PUSH_JOBS);
 });
 
+test("main-push jobs never prepare the OpenCode skills-index action", () => {
+  const skillIndexAction = /^jongleberry\/ratchet-stack\/\.github\/actions\/skills-index@/;
+  for (const id of runningJobs()) {
+    for (const step of ci.jobs[id].steps ?? []) {
+      assert.doesNotMatch(step.uses ?? "", skillIndexAction, id);
+    }
+  }
+});
+
 test("measurement-branch pushes keep running everything", () => {
   assert.deepEqual(ci.on.push.branches, ["main", "ci/cold-build", "ci/warm-build-*"]);
   for (const [id, job] of Object.entries(ci.jobs)) {

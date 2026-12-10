@@ -23,8 +23,6 @@ CORE_RUNTIME_FILES = {
     "src/codebase/rules/require_storybook_stories/colocated_tests.rs",
     "src/codebase/testing_analysis/discovered_tests.rs",
     "src/integration_tests.rs",
-    "src/integration_tests/test_config/playwright/tests.rs",
-    "src/integration_tests/test_config/vitest/tests.rs",
     "src/playwright/playwright_tests.rs",
     "src/tests/prepared_plan/scope_runner_tests.rs",
 }

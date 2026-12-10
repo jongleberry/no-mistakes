@@ -14,7 +14,10 @@ BYTE_BUDGET = 5_000_000
 
 
 def fixture_members(name: str) -> list[str]:
-    return (FIXTURES / name).read_text(encoding="utf-8").splitlines()
+    members = (FIXTURES / name).read_text(encoding="utf-8").splitlines()
+    if not members:
+        raise ValueError(f"Cargo archive path fixture {name} is empty")
+    return members
 
 
 def write_archive(path: Path, members: list[str]) -> None:
@@ -71,6 +74,10 @@ class CargoPackageContentsTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("No Cargo archives found", result.stderr)
+
+    def test_rejects_empty_path_fixture(self) -> None:
+        with self.assertRaisesRegex(ValueError, "empty.txt is empty"):
+            fixture_members("empty.txt")
 
     def run_guard_at_size(self, size: int) -> subprocess.CompletedProcess[str]:
         path = self.directory / ARCHIVE_NAME

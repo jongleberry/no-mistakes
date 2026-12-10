@@ -185,11 +185,12 @@ pub(super) fn routine_targets(
                 && signature.is_none_or(|types| {
                     types.len() == key.argument_types.len()
                         && types.iter().zip(&key.argument_types).all(|(raw, bound)| {
-                            raw == bound
-                                || named::builtin_argument_display(raw) == Some(bound)
-                                || (named::type_uses_search_path(raw)
-                                    && crate::decoded_parts(raw).last()
-                                        == crate::decoded_parts(bound).last())
+                            super::routine_gaps::argument_matches(
+                                state,
+                                raw,
+                                bound,
+                                replace && known_path,
+                            )
                         })
                 })
         })

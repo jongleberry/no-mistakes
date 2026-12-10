@@ -1,6 +1,7 @@
 use super::{named, Event};
 use crate::schema_state::{
-    object_type_identity, OpaqueRoutineScope, SchemaFunctionKey, SchemaState, SqlSchemaFunctionRef,
+    object_type_identity, OpaqueRoutineScope, SchemaFunctionKey, SchemaState, SqlQualifiedName,
+    SqlSchemaFunctionRef,
 };
 
 pub(in crate::schema_state::replay) fn record_opaque_routine(
@@ -111,8 +112,57 @@ fn type_binding_is_known(state: &SchemaState, ty: &str, known_path: bool) -> boo
         return false;
     };
     state.search_path.len() == 1
+        || catalog_argument_precedes_temp(state, ty)
         || object_type_identity(ty, state, &state.search_path)
             .is_some_and(|(owner, _)| owner == *first)
+}
+
+fn catalog_argument_precedes_temp(state: &SchemaState, ty: &str) -> bool {
+    let catalog = state
+        .search_path
+        .iter()
+        .position(|schema| schema == "pg_catalog");
+    let temporary = state
+        .search_path
+        .iter()
+        .position(|schema| schema == "pg_temp");
+    named::builtin_argument_display(ty).is_some()
+        && temporary.is_some_and(|temp| catalog.is_none_or(|catalog| catalog < temp))
+        && named::catalog_type_is_first(
+            state,
+            &SqlQualifiedName {
+                schema: None,
+                name: "bpchar".into(),
+            },
+        )
+}
+
+pub(super) fn argument_matches(
+    state: &SchemaState,
+    raw: &str,
+    bound: &str,
+    limit_path: bool,
+) -> bool {
+    if raw == bound || named::builtin_argument_display(raw) == Some(bound) {
+        return true;
+    }
+    if !named::type_uses_search_path(raw) {
+        return false;
+    }
+    let parts = crate::decoded_parts(bound);
+    if crate::decoded_parts(raw).last() != parts.last() {
+        return false;
+    }
+    match parts.as_slice() {
+        [owner, _] if limit_path => {
+            matches!(owner.as_str(), "pg_catalog" | "pg_temp")
+                || state
+                    .search_path
+                    .iter()
+                    .any(|schema| schema == owner || schema == "$user")
+        }
+        _ => true,
+    }
 }
 
 pub(super) fn possible_creation_path(state: &SchemaState, known_path: bool) -> Option<&[String]> {

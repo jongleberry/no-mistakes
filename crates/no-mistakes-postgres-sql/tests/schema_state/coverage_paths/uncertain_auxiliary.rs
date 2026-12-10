@@ -29,6 +29,18 @@ fn conditional_replacement_keeps_creation_namespace_and_type_lookup_separate() {
         &["public.status"]
     ));
     assert!(routine_is_proven(&state, "priority", "label", &["integer"]));
+    assert!(routine_is_proven(
+        &state,
+        "priority",
+        "scoped_label",
+        &["archive.status"]
+    ));
+    assert!(!routine_is_proven(
+        &state,
+        "priority",
+        "scoped_label",
+        &["public.status"]
+    ));
 }
 
 #[test]

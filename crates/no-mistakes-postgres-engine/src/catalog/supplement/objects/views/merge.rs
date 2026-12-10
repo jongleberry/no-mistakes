@@ -64,6 +64,9 @@ pub(super) fn reconcile_view(
         );
         matches
     });
+    if migration_definition.is_none() {
+        baseline.definition.clone_from(&candidate.definition);
+    }
     if definitions_match && baseline.columns.is_none() {
         baseline.columns.clone_from(&candidate.columns);
     }

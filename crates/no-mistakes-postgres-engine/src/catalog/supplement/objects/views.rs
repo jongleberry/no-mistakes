@@ -38,8 +38,9 @@ pub(super) fn reconcile(
         let projected = sql.views.remove(&key);
         let projected_definition = projected
             .as_ref()
-            .map(|baseline| baseline.definition.clone());
-        let candidate_view = source.views.remove(&observed_key);
+            .map(|baseline| baseline.definition.clone())
+            .filter(|definition| !definition.is_empty());
+        let mut candidate_view = source.views.remove(&observed_key);
         let candidate_table = source.tables.remove(&observed_key);
         let relation_name = format!(
             "{}.{}",
@@ -91,6 +92,11 @@ pub(super) fn reconcile(
         if let Some(view) = baseline.as_mut() {
             view.comment.clone_from(&relation.comment);
             view.materialized = relation.kind == SchemaRelationKind::MaterializedView;
+            if let Some(candidate) = candidate_view.as_mut().filter(|candidate| {
+                candidate.materialized && view.materialized && candidate.indexes.is_none()
+            }) {
+                candidate.indexes.clone_from(&view.indexes);
+            }
         }
         if let Some(view) = baseline {
             sql.views.insert(key.clone(), view);

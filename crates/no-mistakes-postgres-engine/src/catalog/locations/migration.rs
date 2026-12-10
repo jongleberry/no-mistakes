@@ -70,6 +70,22 @@ impl MigrationLocations {
 }
 
 impl crate::catalog::SchemaCatalog {
+    pub fn schema_finding(
+        &self,
+        rule_id: &str,
+        fallback: &str,
+        object: &CatalogObjectRef,
+        text: &str,
+    ) -> no_mistakes_rule_kernel::finding::RuleFinding {
+        let location = self.migration_location(object);
+        let path = location.map_or(fallback, |site| site.file.as_str());
+        let mut finding = crate::catalog::catalog_finding(rule_id, path, object, text);
+        if let Some(site) = location {
+            finding.line = site.line;
+        }
+        finding
+    }
+
     pub fn is_migration_only(&self) -> bool {
         self.locations.migration.is_some()
     }

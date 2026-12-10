@@ -158,24 +158,6 @@ impl super::SchemaCatalog {
 }
 
 impl super::SchemaCatalog {
-    pub fn schema_finding(
-        &self,
-        rule_id: &str,
-        fallback: &str,
-        object: &CatalogObjectRef,
-        text: &str,
-    ) -> no_mistakes_rule_kernel::finding::RuleFinding {
-        let location = self.migration_location(object);
-        let path = location.map_or(fallback, |site| site.file.as_str());
-        let mut finding = super::catalog_finding(rule_id, path, object, text);
-        if let Some(site) = location {
-            finding.line = site.line;
-        }
-        finding
-    }
-}
-
-impl super::SchemaCatalog {
     pub fn has_column_inventory(&self, table: &str) -> bool {
         !self.locations.unknown_columns.contains(table)
     }

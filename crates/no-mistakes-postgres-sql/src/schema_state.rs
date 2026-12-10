@@ -161,6 +161,9 @@ impl SchemaState {
     }
 
     fn rename_possible_parent(&mut self, old: &(String, String), new: &(String, String)) {
+        if self.possibly_removed_tables.remove(old) {
+            self.possibly_removed_tables.insert(new.clone());
+        }
         if let Some(parents) = self.possible_tables.remove(old) {
             self.possible_tables
                 .entry(new.clone())

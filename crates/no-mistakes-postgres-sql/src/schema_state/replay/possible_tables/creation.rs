@@ -80,3 +80,13 @@ pub(in crate::schema_state::replay) fn inheritance_parent(
     }
     resolved
 }
+
+pub(in crate::schema_state::replay) fn may_have_untracked_binding(
+    state: &SchemaState,
+    schema: &str,
+    name: &str,
+) -> bool {
+    schema == "$user"
+        || (schema == "pg_temp"
+            && (state.has_unmodeled_temp_tables || state.unmodeled_temp_names.contains(name)))
+}

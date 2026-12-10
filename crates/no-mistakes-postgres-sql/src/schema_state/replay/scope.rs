@@ -54,7 +54,12 @@ pub(super) fn opaque_alter(
             return;
         }
     }
-    if *if_exists && key.is_none() {
+    if *if_exists
+        && key.is_none()
+        && super::possible_tables::bindings(state, table)
+            .iter()
+            .all(|candidate| !state.possible_tables.contains_key(candidate))
+    {
         return;
     }
     mark_table_change(state, table, *only, categories, reason, provenance);

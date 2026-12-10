@@ -5,7 +5,9 @@ use crate::schema_state::{
 };
 
 mod creation;
-pub(super) use creation::{bindings, inheritance_parent, record_create};
+pub(super) use creation::{
+    bindings, inheritance_parent, may_have_untracked_binding, record_create,
+};
 
 /// A possible earlier table in the path can divert a later mutation from its known target.
 pub(super) fn invalidate_shadowed_target(
@@ -93,7 +95,9 @@ fn invalidate_known_target(
         name: key.1.clone(),
     };
     let reason = "statement target may be shadowed by a conditionally created table";
-    if drops_binding {
+    if let Kind::DropTable { cascade, .. } = event {
+        super::apply_table::mark_possible_drop(state, key.clone(), *cascade, reason, provenance);
+    } else if drops_binding {
         state.possibly_removed_tables.insert(key.clone());
     }
     let categories = steps::affected_categories(event);
@@ -108,11 +112,10 @@ fn invalidate_known_target(
     }
     if matches!(
         event,
-        Kind::DropTable { .. }
-            | Kind::OpaqueAlter {
-                invalidate_incoming_foreign_keys: true,
-                ..
-            }
+        Kind::OpaqueAlter {
+            invalidate_incoming_foreign_keys: true,
+            ..
+        }
     ) || matches!(event, Kind::AlterTable { mutation, .. } if mutation.may_change_incoming_foreign_keys())
     {
         super::dependencies::invalidate_referencing_constraints(
@@ -149,7 +152,13 @@ fn record_rename(
     for key in candidates {
         let mut parents = state.possible_tables.get(&key).cloned().unwrap_or_default();
         if let Some(relation) = state.relations.get(&key) {
-            parents.extend(relation.inherited_from.iter().cloned());
+            parents.extend(
+                relation
+                    .inherited_from
+                    .iter()
+                    .chain(&relation.partition_of)
+                    .cloned(),
+            );
         }
         super::apply_table::invalidate_dropped_name(state, Some(&key.0), new);
         state
@@ -183,10 +192,4 @@ pub(super) fn opaque_alter(state: &mut SchemaState, event: &Kind, provenance: &S
         }
     }
     scope::opaque_alter(state, event, provenance);
-}
-
-pub(super) fn may_have_untracked_binding(state: &SchemaState, schema: &str, name: &str) -> bool {
-    schema == "$user"
-        || (schema == "pg_temp"
-            && (state.has_unmodeled_temp_tables || state.unmodeled_temp_names.contains(name)))
 }

@@ -12,6 +12,7 @@ mod additions;
 mod copies;
 mod drop;
 mod empty;
+pub(super) use drop::mark_possible_drop;
 mod inherited_constraint_names;
 pub(super) use additions::{add_column, add_constraint};
 pub(super) use drop::{
@@ -186,8 +187,9 @@ fn skip_conditional_create(
     let conditional = create.if_not_exists || create.conditional || create.catalog_guard.is_some();
     let occupied = conditional && resolve::schema_name_taken(state, schema, &key.1);
     let uncertain_occupant = occupied
-        && create.catalog_guard.is_some()
-        && !super::guards::proven_occupied_name(state, schema, &key.1);
+        && (state.possibly_removed_tables.contains(key)
+            || (create.catalog_guard.is_some()
+                && !super::guards::proven_occupied_name(state, schema, &key.1)));
     if occupied && !uncertain_occupant && (create.if_not_exists || !shadowed_guard) {
         record_same_name_replacement(state, key, create);
         return true;

@@ -38,6 +38,23 @@ pub(in crate::schema_state::replay) fn mark_index_change(
     );
 }
 
+pub(super) fn mark_partition_change(
+    state: &mut SchemaState,
+    table: &SqlQualifiedName,
+    categories: &[Cat],
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    mark_change(
+        state,
+        table,
+        Descendants::Partitions,
+        categories,
+        reason,
+        provenance,
+    );
+}
+
 enum Descendants {
     None,
     Partitions,

@@ -13,6 +13,7 @@ pub(super) use routine_gaps::record_opaque_routine;
 mod routine_rename;
 mod type_references;
 pub(super) use type_references::invalidate_view_candidates;
+pub(super) use views::invalidate_possible_removals;
 mod uncertain;
 mod views;
 pub(super) use relations::{

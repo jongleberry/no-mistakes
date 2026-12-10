@@ -23,7 +23,7 @@ pub(in crate::schema_state::replay) fn mark_opaque_partition(
         ));
     }
     for (schema, name) in bindings {
-        super::super::resolve::apply_scoped_opaque(
+        super::coverage::mark_partition_change(
             state,
             &SqlQualifiedName {
                 schema: Some(schema),

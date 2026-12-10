@@ -379,3 +379,41 @@ fn postgres_replay_preserves_feasible_rename_destinations_after_a_shadowed_drop(
         }));
     }
 }
+
+#[test]
+fn postgres_replay_preserves_possible_edges_across_rename_and_native_create() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let parents: std::collections::BTreeSet<_> = state
+        .possible_inheritance_parents()
+        .map(|(schema, table)| (schema.as_str(), table.as_str()))
+        .collect();
+    for expected in [
+        ("fallback", "renamed_parent"),
+        ("public", "inheritance_root"),
+        ("deployed", "rename_root"),
+    ] {
+        assert!(parents.contains(&expected), "{expected:?}");
+    }
+}
+
+#[test]
+fn postgres_replay_invalidates_feasible_drop_and_attachment_dependents() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let fallback = state.relation("fallback", "drop_leaf").unwrap();
+    assert!(!fallback.coverage.columns.is_proven());
+    for (name, survives) in [("dependent_view", false), ("independent_view", true)] {
+        let view = state
+            .relation("public", name)
+            .unwrap()
+            .view
+            .as_ref()
+            .unwrap();
+        assert_eq!(view.has_proven_presence(), survives, "{name}");
+    }
+    for name in ["attach_child", "attach_leaf"] {
+        let coverage = &state.relation("deployed", name).unwrap().coverage;
+        assert!(!coverage.indexes.is_proven(), "{name}");
+        assert!(!coverage.constraints.is_proven(), "{name}");
+        assert!(!coverage.columns.is_proven(), "{name}");
+    }
+}

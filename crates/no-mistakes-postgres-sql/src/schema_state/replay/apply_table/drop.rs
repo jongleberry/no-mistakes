@@ -138,6 +138,35 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     }
 }
 
+pub(in crate::schema_state::replay) fn mark_possible_drop(
+    state: &mut SchemaState,
+    key: (String, String),
+    cascade: bool,
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    let descendants = resolve::drop_descendant_closure(state, vec![key], cascade);
+    let targets: Vec<_> = descendants
+        .dropped
+        .into_iter()
+        .chain(descendants.uncertain)
+        .collect();
+    state
+        .possibly_removed_tables
+        .extend(targets.iter().cloned());
+    for target in &targets {
+        dependencies::invalidate_referencing_constraints(
+            state,
+            Some(target.clone()),
+            reason,
+            provenance,
+        );
+    }
+    if cascade {
+        auxiliary::invalidate_possible_removals(state, &targets, true, reason, provenance);
+    }
+}
+
 fn remove_replacements_of_dropped_parents(
     state: &mut SchemaState,
     dropped: &BTreeSet<(String, String)>,

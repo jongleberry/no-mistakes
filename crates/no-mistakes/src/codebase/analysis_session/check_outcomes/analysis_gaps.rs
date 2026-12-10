@@ -54,9 +54,7 @@ impl AnalysisSession {
         let failures: Vec<_> = self
             .check_failures()
             .into_iter()
-            .filter(|failure| {
-                failure.consumer == consumer && !self.check_failure_has_analysis_gaps(failure)
-            })
+            .filter(|failure| failure.consumer == consumer)
             .collect();
         if failures.is_empty() {
             return Ok(());

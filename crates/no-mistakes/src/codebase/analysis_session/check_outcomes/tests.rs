@@ -110,3 +110,43 @@ fn vitest_declared_scan_failure_gaps_only_the_unreadable_helper() {
         vec![("vitest-project-policy".to_owned(), helper)]
     );
 }
+
+#[test]
+fn application_failure_gaps_union_across_applications_sharing_a_failure() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/partial-entrypoint");
+    let config =
+        crate::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    let failure = CheckFailure {
+        consumer: "required-entrypoint-reachability".into(),
+        file: Some(root.join("src/broken.ts")),
+        property: None,
+        message: "could not be analyzed".into(),
+    };
+    let files: Vec<_> = ["src/broken.ts", "src/valid.ts", "src/entrypoint.ts"]
+        .iter()
+        .map(|file| root.join(file))
+        .collect();
+    session.record_check_failure(failure.clone());
+    session
+        .record_application_failure_analysis_gaps(
+            &root,
+            &config,
+            "required-entrypoint-reachability",
+            &files,
+        )
+        .unwrap();
+    let first = session.check_file_analysis_gaps().len();
+    assert!(first > 0);
+    session
+        .record_application_failure_analysis_gaps(
+            &root,
+            &config,
+            "required-entrypoint-reachability",
+            &files,
+        )
+        .unwrap();
+    assert_eq!(session.check_file_analysis_gaps().len(), first);
+}

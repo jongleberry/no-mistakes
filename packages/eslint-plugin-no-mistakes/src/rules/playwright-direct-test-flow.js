@@ -83,9 +83,19 @@ function call(node) {
 function subject(node, page, context) {
   if (node?.type === "Identifier" && resolveVariable(node, context) === page) return "page";
   const callee = member(call(node)?.callee);
-  if (callee && LOCATORS.has(callee.property.name) && subject(callee.object, page, context)) {
-    return "locator";
+  if (!callee) return null;
+  const receiver = subject(callee.object, page, context);
+  if (!receiver) return null;
+  const method = callee.property.name;
+  if (method === "frameLocator" || (method === "contentFrame" && receiver === "locator")) {
+    return "frame";
   }
+  if (
+    LOCATORS.has(method) ||
+    (method === "owner" && receiver === "frame") ||
+    (method === "describe" && receiver === "locator")
+  )
+    return "locator";
   return null;
 }
 
@@ -96,7 +106,7 @@ function assertion(callee, page, context) {
   const target = subject(expect.arguments[0], page, context);
   const matcher = callee.property.name;
   return (
-    target !== null &&
+    (target === "page" || target === "locator") &&
     (SHARED_MATCHERS.has(matcher) ||
       (target === "page" ? PAGE_MATCHERS.has(matcher) : LOCATOR_MATCHERS.has(matcher)))
   );
@@ -159,7 +169,7 @@ function directTestFlow(node, context) {
       navigates = true;
     } else if (target === "page" && method === "waitForURL" && awaited) {
       pending = undefined;
-    } else if (ACTIONS.has(method) && awaited) {
+    } else if (target !== "frame" && ACTIONS.has(method) && awaited) {
       const actionTrial = trial(expression.arguments.at(-1));
       if (actionTrial === null) return null;
       acts ||= !actionTrial;
@@ -185,4 +195,20 @@ function enclosingPlaywrightSuites(node, context) {
   });
 }
 
-module.exports = { directTestFlow, enclosingPlaywrightSuites };
+function hasApplicableSetup(suites, context) {
+  const program = context.sourceCode.ast;
+  const bodies = [program.body, ...suites.map((suite) => suite.arguments.at(-1).body.body)];
+  return bodies.some((body) =>
+    body?.some((statement) => {
+      const registration = statement.type === "ExpressionStatement" && call(statement.expression);
+      const callee = member(registration?.callee);
+      return (
+        callee &&
+        ["beforeAll", "beforeEach"].includes(callee.property.name) &&
+        imported(callee.object, "test", context)
+      );
+    }),
+  );
+}
+
+module.exports = { directTestFlow, enclosingPlaywrightSuites, hasApplicableSetup };

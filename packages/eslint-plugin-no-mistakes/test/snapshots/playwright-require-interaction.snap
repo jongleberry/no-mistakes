@@ -7,6 +7,12 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/iframe.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/tag-on-test.spec.ts",
       "findings": [],
       "kind": "valid",
@@ -72,6 +78,24 @@
           "endLine": 21,
           "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/navigation-only.spec.ts",
           "line": 18,
+          "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+          "messageId": "missingAction",
+          "ruleId": "no-mistakes/playwright-require-interaction",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/setup-action.spec.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 3,
+          "endLine": 17,
+          "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/setup-action.spec.ts",
+          "line": 14,
           "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
           "messageId": "missingAction",
           "ruleId": "no-mistakes/playwright-require-interaction",

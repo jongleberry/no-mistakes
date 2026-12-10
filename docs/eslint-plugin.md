@@ -198,17 +198,18 @@ statement. This rule has no options. See [the rule reference](eslint-rules/playw
 
 ### `playwright-assert-after-navigation`
 
-Opt-in. Requires an awaited web-first assertion after each Playwright
-navigation. Follows statically resolved helpers within the same file. See [the rule reference](eslint-rules/playwright-assert-after-navigation.md).
+Opt-in. Requires an awaited web-first assertion or URL wait after navigation
+in direct callbacks registered with the imported Playwright `test`.
+Use the [Rust check](rules/playwright-test-flow.md) for shared fixtures and
+imported page objects. See the [ESLint rule](eslint-rules/playwright-assert-after-navigation.md).
 
 ### `playwright-require-interaction`
 
-Opt-in. Not enabled by `configs.recommended` or `configs.strict`.
-`allowTags` defaults to `["@smoke"]`. A test or enclosing `describe` whose
-Playwright `tag` option or title `@tag` token exactly matches one of those
-strings may navigate without a user action. A `const` options object or tag
-list is followed. A configured list replaces the default. See
-[the rule reference](eslint-rules/playwright-require-interaction.md).
+Opt-in. Requires a user action in direct callbacks that call `page.goto`.
+Literal tags on tests and enclosing suites can opt out, with `@smoke` as the
+default. Applicable setup hooks can also supply interactions. Use the
+[Rust check](rules/playwright-test-flow.md) for shared fixtures and imported
+page objects. See the [ESLint rule](eslint-rules/playwright-require-interaction.md).
 
 ### `playwright-no-browser-new-page`
 

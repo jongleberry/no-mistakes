@@ -29,6 +29,7 @@ it("snapshots navigation tests that must perform a user action", async () => {
         {
           valid: [
             spec("plain-action"),
+            spec("iframe", undefined, "playwright-assert-after-navigation"),
             spec("tag-on-test"),
             spec("tag-on-describe"),
             spec("fixture-registrar"),
@@ -36,6 +37,7 @@ it("snapshots navigation tests that must perform a user action", async () => {
           ],
           invalid: [
             spec("navigation-only"),
+            spec("setup-action"),
             spec("wait-for-url", undefined, "playwright-assert-after-navigation"),
             spec("hover"),
             spec("tag-near-miss"),

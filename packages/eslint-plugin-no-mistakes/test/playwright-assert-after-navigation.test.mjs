@@ -27,6 +27,8 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("external-valid"),
             spec("wrapped-step"),
             spec("wait-for-url"),
+            spec("iframe"),
+            spec("described-locator"),
           ],
           invalid: [spec("plain"), spec("aria-snapshot-missing"), spec("unawaited-wait-for-url")],
         },

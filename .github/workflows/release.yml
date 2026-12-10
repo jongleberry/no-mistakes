@@ -450,6 +450,10 @@ jobs:
         timeout-minutes: 25
         run: cargo publish --dry-run --locked --workspace
 
+      - name: Check Cargo archive contents and size
+        timeout-minutes: 1
+        run: python3 .github/scripts/check-cargo-package-contents.py
+
       # rust-cache's post step walks `target/package/**/tests/{target,trybuild}`.
       # Those dirs are absent from the packaged crate, and Node's ENOENT
       # (`Error: ENOENT: …, opendir '…'`) becomes a GitHub error annotation

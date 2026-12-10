@@ -7,6 +7,17 @@ license.workspace = true
 description = "Node.js N-API bindings for no-mistakes"
 repository.workspace = true
 publish = false
+exclude = [
+    "**/tests/**",
+    "**/benches/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+    "**/snapshots/**",
+    "**/integration_tests/**",
+]
 
 [lints]
 workspace = true

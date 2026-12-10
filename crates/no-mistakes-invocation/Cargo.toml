@@ -8,7 +8,17 @@ license.workspace = true
 description = "Process-wide invocation locking, deadlines, child process-tree control, and OS platform adapters for no-mistakes"
 repository.workspace = true
 documentation = "https://github.com/jongleberry/no-mistakes"
-exclude = ["tests/**"]
+exclude = [
+    "**/tests/**",
+    "**/benches/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+    "**/snapshots/**",
+    "**/integration_tests/**",
+]
 
 [lints]
 workspace = true

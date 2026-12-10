@@ -8,6 +8,17 @@ autotests = false
 license.workspace = true
 description = "Static analysis tools for codebase dependency and symbol queries"
 repository.workspace = true
+exclude = [
+    "**/tests/**",
+    "**/benches/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+    "**/snapshots/**",
+    "**/integration_tests/**",
+]
 
 [lints]
 workspace = true

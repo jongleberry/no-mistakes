@@ -326,6 +326,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
             ("whole_row", root.clone(), root.join("row-queries.yml")),
             ("scoped", root.clone(), root.join("scoped-queries.yml")),
             ("renamed", renamed.clone(), renamed.join(".no-mistakes.yml")),
+            ("renamed_scoped", renamed.clone(), renamed.join("scoped.yml")),
         ],
         &[],
         &[],
@@ -371,6 +372,7 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
     }
     assert!(report["renamed"]["report"]["incomplete"].is_null());
     assert_eq!(report["renamed"]["report"]["rules"].as_array().unwrap().len(), 3);
+    assert_eq!(report["renamed_scoped"]["exitCode"], 1);
 }
 
 #[test]

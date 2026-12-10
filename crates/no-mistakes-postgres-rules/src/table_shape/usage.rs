@@ -156,11 +156,14 @@ fn write_only_ready(
         } else {
             CatalogObjectRef::View(view.name.clone())
         };
-        findings.push(report(
+        let mut finding = report(
             &compiled.schema_catalog_path,
             &object,
             "write-only columns cannot be checked because replay could not prove this view definition",
-        ));
+        );
+        // Missing reads affect this rule application even when the view is outside its file scope.
+        finding.target = None;
+        findings.push(finding);
     }
     findings.is_empty()
 }

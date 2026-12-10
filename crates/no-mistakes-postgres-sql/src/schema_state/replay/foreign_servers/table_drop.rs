@@ -11,8 +11,7 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
     let Some(key) = resolve::relation_key(state, table) else {
         return;
     };
-    let relation = state.relations.get_mut(&key).expect("resolved drop target");
-    if foreign != (relation.kind == SchemaRelationKind::ForeignTable) {
+    if foreign != (state.relations[&key].kind == SchemaRelationKind::ForeignTable) {
         return;
     }
     let reason = if foreign {
@@ -20,16 +19,22 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
     } else {
         "conditional DROP TABLE may remove this relation"
     };
-    for category in Cat::ALL {
-        if category == Cat::Partitions {
-            relation
-                .coverage
-                .mark_possible_partition_removal(reason, provenance);
-        } else {
+    let descendants = resolve::drop_descendant_closure(state, vec![key], cascade);
+    let mut possible = descendants.dropped;
+    possible.extend(descendants.uncertain);
+    for key in &possible {
+        let relation = state.relations.get_mut(key).expect("known relation");
+        relation.mark_possible_removal(reason, provenance);
+        for category in Cat::ALL
+            .into_iter()
+            .filter(|category| *category != Cat::Partitions)
+        {
             relation.mark_unknown(category, reason, provenance);
         }
     }
     if cascade {
-        auxiliary::invalidate_possible_relation_removals(state, &[key], true, reason, provenance);
+        auxiliary::invalidate_possible_relation_removals(
+            state, &possible, true, reason, provenance,
+        );
     }
 }

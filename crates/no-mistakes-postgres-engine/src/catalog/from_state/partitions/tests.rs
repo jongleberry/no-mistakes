@@ -11,7 +11,9 @@ fn caught_table_ddl_keeps_both_partition_memberships_possible() {
     let state = SchemaState::from_named_files(&[("do-table-rollback.sql", &facts)]);
     let partitions = PartitionFacts::from_state(&state);
     for table in ["dropped_events", "detached_events"] {
-        let child = state.relation("public", &format!("{table}_archive")).unwrap();
+        let child = state
+            .relation("public", &format!("{table}_archive"))
+            .unwrap();
         assert!(child.coverage.partitions.allows_only_removal(), "{table}");
         let parent = state.relation("public", table).unwrap();
         assert_eq!(partitions.default_only(parent), (None, None), "{table}");
@@ -32,6 +34,69 @@ fn definite_server_cleanup_removes_partitions_after_a_possible_drop() {
     let partitions = PartitionFacts::from_state(&state);
     for (table, expected) in [("events", Some(true)), ("renamed_events", None)] {
         let parent = state.relation("public", table).unwrap();
-        assert_eq!(partitions.default_only(parent), (expected, expected), "{table}");
+        assert_eq!(
+            partitions.default_only(parent),
+            (expected, expected),
+            "{table}"
+        );
     }
+}
+
+#[test]
+fn recreated_server_can_use_a_wrapper_that_survives_the_cascade() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/server-recreated-wrapper.sql"
+    ));
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("server-recreated-wrapper.sql", &facts)]);
+    let child = state.relation("public", "events_archive").unwrap();
+    assert!(child.coverage.partitions.allows_only_removal());
+    let parent = state.relation("public", "events").unwrap();
+    assert_eq!(
+        PartitionFacts::from_state(&state).default_only(parent),
+        (None, None)
+    );
+}
+
+#[test]
+fn possible_table_cascade_can_free_an_inherited_table_name_for_a_partition() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/cascade-replacement.sql"
+    ));
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("cascade-replacement.sql", &facts)]);
+    let archive = state.relation("public", "archive").unwrap();
+    assert!(archive
+        .possible_replacement_parents
+        .contains(&("public".into(), "events".into())));
+    let parent = state.relation("public", "events").unwrap();
+    assert_eq!(
+        PartitionFacts::from_state(&state).default_only(parent),
+        (None, None)
+    );
+}
+
+#[test]
+fn possible_detach_preserves_an_existing_table_name() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/detach-retains-name.sql"
+    ));
+    let facts = extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("detach-retains-name.sql", &facts)]);
+    let archive = state.relation("public", "archive").unwrap();
+    assert!(
+        archive.coverage.partitions.allows_only_removal(),
+        "{:?}, {:?}",
+        archive.coverage.partitions,
+        state.opaque_statements
+    );
+    assert!(archive.possible_replacement_parents.is_empty());
+    let partitions = PartitionFacts::from_state(&state);
+    let old_parent = state.relation("public", "old_events").unwrap();
+    assert_eq!(partitions.default_only(old_parent), (None, None));
+    let parent = state.relation("public", "events").unwrap();
+    assert_eq!(partitions.default_only(parent), (Some(true), Some(true)));
 }

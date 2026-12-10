@@ -22,6 +22,20 @@ pub(super) fn apply(
             wrapper,
             if_not_exists,
         } => {
+            if (conditional || *if_not_exists)
+                && state.uncertain_foreign_servers.get(name) == Some(&PossibleRemoval)
+                && state
+                    .foreign_servers
+                    .get(name)
+                    .is_some_and(|current| current != wrapper)
+            {
+                // A successful recreation can reuse the name under another wrapper.
+                state
+                    .possible_foreign_wrappers
+                    .entry(name.clone())
+                    .or_default()
+                    .insert(wrapper.clone());
+            }
             if conditional {
                 if !state.foreign_servers.contains_key(name) {
                     state
@@ -151,9 +165,7 @@ fn cascade_tables(
             || (could_target_uncertain
                 && state.uncertain_foreign_servers.get(server) == Some(&ExistingBinding))
         {
-            relation
-                .coverage
-                .mark_possible_partition_removal(reason, provenance);
+            relation.mark_possible_removal(reason, provenance);
             possible.push(key.clone());
         } else if targeted {
             tables.push(key.clone());

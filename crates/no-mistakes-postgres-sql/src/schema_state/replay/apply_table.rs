@@ -70,6 +70,7 @@ pub(super) fn create_table(
         partition_of: partition_of.clone(),
         partition_default: create.partition_default,
         inherited_from,
+        possibly_absent: false,
         possible_replacement_parents: Default::default(),
         partition_key: create.partition_key.as_ref().map(ToString::to_string),
         partition_key_ast: create.partition_key.clone(),
@@ -137,7 +138,7 @@ fn record_possible_replacement_parents(
     if !state
         .relations
         .get(key)
-        .is_some_and(|relation| relation.coverage.partitions.allows_only_removal())
+        .is_some_and(|relation| relation.possibly_absent)
     {
         return;
     }

@@ -102,6 +102,7 @@ pub(in crate::schema_state::replay) fn create(
     state.relations.insert(
         key,
         SchemaRelation {
+            possibly_absent: false,
             possible_replacement_parents: Default::default(),
             schema,
             name: create.name.name.clone(),

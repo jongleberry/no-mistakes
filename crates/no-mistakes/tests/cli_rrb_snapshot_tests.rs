@@ -156,15 +156,28 @@ fn test_no_duplicate_bodies_reports_javascript_line_terminators() {
     );
     let report = &reports["mixed"]["report"];
     let findings = report["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0]["line"], 2);
-    assert!(findings[0]["message"]
+    assert_eq!(findings.len(), 2, "{report}");
+    let duplicate = findings
+        .iter()
+        .find(|finding| finding["rule"] == "test-no-duplicate-bodies")
+        .unwrap();
+    assert_eq!(duplicate["line"], 2);
+    assert!(duplicate["message"]
         .as_str()
         .unwrap()
         .contains("mixed.test.js:5"));
+    let email = findings
+        .iter()
+        .find(|finding| finding["rule"] == "test-email-domain-policy")
+        .unwrap();
+    assert_eq!(email["import"], "unexpected@example.com");
     let suppressed = report["suppressed"].as_array().unwrap();
-    assert_eq!(suppressed.len(), 1);
-    assert_eq!(suppressed[0]["line"], 4);
+    assert_eq!(suppressed.len(), 2, "{report}");
+    assert!(suppressed.iter().all(|finding| finding["line"] == 4));
+    assert!(
+        report["advisories"].as_array().unwrap().is_empty(),
+        "{report}"
+    );
 }
 
 #[test]

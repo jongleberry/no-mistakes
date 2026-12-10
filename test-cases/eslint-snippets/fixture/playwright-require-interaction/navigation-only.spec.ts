@@ -14,3 +14,8 @@ test("a load wait does not check or interact with the destination", async ({ pag
   await page.goto("/orders");
   await page.waitForLoadState("domcontentloaded");
 });
+
+test("a title read does not count as interaction", async ({ page }) => {
+  await page.goto("/orders");
+  await page.title();
+});

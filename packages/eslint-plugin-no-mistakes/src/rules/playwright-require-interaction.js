@@ -46,23 +46,31 @@ module.exports = rule(
 );
 
 function tagged(node, allow) {
+  if (allow.size === 0) return false;
   const titleArgument = node.arguments[0];
   const title =
     titleArgument?.type === "TemplateLiteral" && titleArgument.expressions.length === 0
       ? titleArgument.quasis[0].value.cooked
       : titleArgument?.value;
   if (typeof title === "string" && title.split(/\s+/u).some((word) => allow.has(word))) return true;
-  const details = node.arguments[1];
-  if (details?.type !== "ObjectExpression") return false;
-  return details.properties.some((property) => {
-    if (
-      property.type !== "Property" ||
-      property.computed ||
-      (property.key.name ?? property.key.value) !== "tag"
-    )
-      return false;
-    const tags =
-      property.value.type === "ArrayExpression" ? property.value.elements : [property.value];
-    return tags.some((tag) => tag?.type === "Literal" && allow.has(tag.value));
-  });
+  if (node.arguments.length !== 3) return false;
+  const value = effectiveTag(node.arguments[1]);
+  if (value === null) return true;
+  const tags = value?.type === "ArrayExpression" ? value.elements : [value];
+  return tags.some((tag) => tag?.type === "Literal" && allow.has(tag.value));
+}
+
+function effectiveTag(details) {
+  if (details.type !== "ObjectExpression") return null;
+  for (let index = details.properties.length - 1; index >= 0; index--) {
+    const property = details.properties[index];
+    if (property.type === "SpreadElement") {
+      const value = effectiveTag(property.argument);
+      if (value !== undefined) return value;
+    } else {
+      if (property.computed) return null;
+      if ((property.key.name ?? property.key.value) === "tag") return property.value;
+    }
+  }
+  return undefined;
 }

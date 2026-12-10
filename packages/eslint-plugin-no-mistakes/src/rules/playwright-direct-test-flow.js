@@ -161,7 +161,7 @@ function directTestFlow(node, context) {
       const actionTrial = trial(expression.arguments.at(-1));
       if (actionTrial === null) return null;
       acts ||= !actionTrial;
-    } else if (!NON_ACTIONS.has(method)) {
+    } else if (!(NON_ACTIONS.has(method) || (target === "page" && method === "title"))) {
       return null;
     }
   }

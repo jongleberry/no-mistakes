@@ -26,3 +26,16 @@ test.describe("outer", { tag: ["@slow", "@smoke"] }, () => {
 test(`checks availability @smoke`, async ({ page }) => {
   await page.goto("/status");
 });
+
+test.describe("retains the static tag", { tag: "@smoke", ...{ annotation: [] } }, () => {
+  test("loads", async ({ page }) => {
+    await page.goto("/static");
+  });
+});
+
+const details = { tag: "@regression" };
+test.describe("computes the suite tag", { tag: "@smoke", ...details }, () => {
+  test("loads", async ({ page }) => {
+    await page.goto("/dynamic");
+  });
+});

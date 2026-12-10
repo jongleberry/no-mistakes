@@ -144,6 +144,9 @@ impl PathOrigin {
             || self.environment().is_some()
         {
             self.segments.push("..".to_owned());
+        } else if matches!(self.anchor, PathAnchor::Module | PathAnchor::Cwd) {
+            // The module anchor can describe a directory or a file reference.
+            self.mark_inexact();
         }
         self
     }

@@ -3,6 +3,7 @@ import nativePath from "node:path";
 import { dirname, join } from "node:path/posix";
 import { URL as NodeURL } from "node:url";
 import { test } from "vitest";
+import { readAssetContainingChild, readParentOfAsset } from "../assets/migrations/local/parent.js";
 import { dirname as redirected } from "../src/redirected-path.js";
 
 test("reports resolution against the parent of a file URL", () => {
@@ -66,4 +67,16 @@ test("keeps a finding for a lexical dot in a POSIX parent", () => {
   readdirSync(nativePath.join(nativePath.dirname(dotted), "assets/migrations"));
   readdirSync(nativePath.join(dirname("src/tmp/.."), "assets/migrations"));
   readdirSync(nativePath.join(dirname("src/."), "assets/migrations"));
+});
+
+test("the parent of the asset is still a live scan", () => {
+  readParentOfAsset();
+});
+
+test("the parent of an asset child stays inside the declaration", () => {
+  readAssetContainingChild();
+});
+
+test("the parent of the working directory cannot prove asset containment", () => {
+  readdirSync(nativePath.join(nativePath.dirname(process.cwd()), "assets/migrations"));
 });

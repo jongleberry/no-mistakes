@@ -19,14 +19,19 @@ impl<'a> Projector<'a, '_> {
             return PathOrigin::unknown();
         }
         let mut acc: Option<PathOrigin> = None;
-        for (index, argument) in call.arguments.iter().enumerate() {
+        let arguments = if name == "normalize" {
+            &call.arguments[..call.arguments.len().min(1)]
+        } else {
+            &call.arguments
+        };
+        for (index, argument) in arguments.iter().enumerate() {
             let argument = argument
                 .as_expression()
                 .map(Expression::get_inner_expression);
             // An empty first argument does not make a later absolute component relative.
             if name == "join"
                 && acc.is_none()
-                && index + 1 < call.arguments.len()
+                && index + 1 < arguments.len()
                 && matches!(argument, Some(Expression::StringLiteral(text)) if text.value.is_empty())
             {
                 continue;

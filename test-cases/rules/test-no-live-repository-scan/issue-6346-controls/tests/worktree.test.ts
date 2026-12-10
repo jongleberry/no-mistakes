@@ -48,6 +48,5 @@ test("a locally constructed cwd can use a redirecting helper", async () => {
 });
 
 test("a default cwd can use a redirecting helper", async () => {
-  const root = await mkdtemp(join(tmpdir(), "scan-"));
-  await globWithDefaultRedirect("**/*.txt", root);
+  await globWithDefaultRedirect("**/*.txt");
 });

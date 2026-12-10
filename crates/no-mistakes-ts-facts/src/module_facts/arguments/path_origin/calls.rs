@@ -49,7 +49,11 @@ impl<'a> Projector<'a, '_> {
         if origin.anchor != PathAnchor::Relative {
             return Some(origin);
         }
-        let Some(options) = call.arguments.get(1).and_then(Argument::as_expression) else {
+        let Some(options) = call.arguments.get(1) else {
+            return Some(origin);
+        };
+        let Some(options) = options.as_expression() else {
+            origin.mark_inexact();
             return Some(origin);
         };
         let kind = match options.get_inner_expression() {
@@ -63,6 +67,7 @@ impl<'a> Projector<'a, '_> {
             kind,
             Expression::ObjectExpression(_) | Expression::Identifier(_)
         ) {
+            origin.mark_inexact();
             return Some(origin);
         }
         let (mut paths, unknown) = self.object_shape(options, 0);

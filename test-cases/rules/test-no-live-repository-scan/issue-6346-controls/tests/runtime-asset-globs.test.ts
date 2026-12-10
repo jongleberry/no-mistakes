@@ -53,3 +53,15 @@ test("interpolation followed by a slash stays in a declared subtree", () => {
 test("reads a declared asset with a default Node path import", () => {
   readdirSync(defaultPath.join("assets", "migrations"));
 });
+
+function scanOptions() {
+  return { cwd: "src" };
+}
+
+test("an opaque options producer cannot prove an asset cwd", () => {
+  fastGlob.sync("assets/migrations/*.sql", scanOptions());
+});
+
+test("a spread options argument cannot prove an asset cwd", () => {
+  fastGlob.sync("assets/migrations/*.sql", ...[scanOptions()] as const);
+});

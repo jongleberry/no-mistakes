@@ -33,7 +33,7 @@ export async function globWithLocalRedirect(pattern: string) {
   return glob(pattern, { cwd: path.join(root) });
 }
 
-export function globWithDefaultRedirect(pattern: string, root: string, cwd = path.join(root)) {
+export function globWithDefaultRedirect(pattern: string, cwd = path.join("fixtures")) {
   return glob(pattern, { cwd });
 }
 

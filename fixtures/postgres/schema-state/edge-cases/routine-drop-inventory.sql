@@ -18,3 +18,12 @@ ALTER FUNCTION public.old_value() SET SCHEMA moved_into;
 CREATE SCHEMA renamed_into;
 ALTER SCHEMA renamed_into RENAME TO empty_app;
 ALTER SCHEMA existing_app RENAME TO renamed_into;
+CREATE FUNCTION "NewApp".local_version() RETURNS integer LANGUAGE sql RETURN 1;
+ALTER FUNCTION "NewApp".local_version() SET SCHEMA "NewApp";
+DO $$
+BEGIN
+  IF current_setting('app.create_schema', true) = 'on' THEN
+    CREATE SCHEMA conditional_app;
+  END IF;
+END
+$$;

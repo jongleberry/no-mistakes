@@ -1,9 +1,14 @@
 use super::{fixture_dir, load_sql_files, SchemaState};
-use no_mistakes_postgres_sql::SchemaCoverageCategory as Cat;
+use no_mistakes_postgres_sql::{SchemaCoverageCategory as Cat, SqlSchemaEventKind as Kind};
 
 #[test]
 fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_categories() {
-    let state = replay("routine-drop-inventory.sql");
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["routine-drop-inventory.sql"]);
+    let (file, facts) = &loaded[0];
+    assert!(facts.ddl_facts().schema_events.iter().any(|event| {
+        matches!(&event.kind, Kind::CreateSchema { name, conditional: true } if name == "conditional_app")
+    }));
+    let state = SchemaState::from_named_files(&[(file.as_str(), facts)]);
     assert_eq!(
         state
             .opaque_statements
@@ -25,6 +30,7 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
         Some("existing_app"),
         Some("unmodeled_app"),
         Some("rolled_back"),
+        Some("conditional_app"),
         Some("moved_into"),
         Some("renamed_into"),
     ] {
@@ -46,6 +52,16 @@ fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_cate
         );
     }
     assert_eq!(state.opaque_routine_applies(4, Some("NewApp")), Some(true));
+}
+
+#[test]
+fn dynamic_ddl_can_move_old_routines_into_a_new_schema() {
+    let state = replay("routine-drop-dynamic-schema.sql");
+    assert_eq!(
+        state.opaque_routine_applies(0, Some("relocated")),
+        Some(true)
+    );
+    assert!(state.opaque_statements.iter().any(|gap| gap.line == 5));
 }
 
 #[test]

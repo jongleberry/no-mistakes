@@ -27,6 +27,13 @@ pub(super) struct Snapshot {
     pub(super) views: BTreeMap<String, SnapshotView>,
 }
 
+impl Snapshot {
+    pub(super) fn set_projected_coverage(&mut self, coverage: super::CatalogCoverage) {
+        self.coverage = coverage;
+        self.relation_coverage = None;
+    }
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct SnapshotTable {

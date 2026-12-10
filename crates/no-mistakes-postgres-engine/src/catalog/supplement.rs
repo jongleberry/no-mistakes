@@ -53,7 +53,7 @@ impl CatalogSupplement {
         };
         let skipped = if treatment == CatalogTreatment::Skip {
             let skipped = self.skipped_objects.apply(&mut snapshot);
-            snapshot.coverage = coverage::level(&self.skip_complete_categories);
+            snapshot.set_projected_coverage(coverage::level(&self.skip_complete_categories));
             skipped
         } else {
             Default::default()
@@ -78,7 +78,7 @@ impl CatalogSupplement {
         let mut snapshot = self.sql.clone();
         let skipped = skip::SkippedObjects::from_tables(self.uncatalogued_tables.clone())
             .apply(&mut snapshot);
-        snapshot.coverage = coverage::level(&self.observed_complete_categories);
+        snapshot.set_projected_coverage(coverage::level(&self.observed_complete_categories));
         let mut locations = self.locations.clone();
         locations.record_migration_indexes(&snapshot);
         Some(

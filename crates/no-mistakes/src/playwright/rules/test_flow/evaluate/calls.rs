@@ -23,7 +23,7 @@ impl<'a> Frame<'a> {
         let receiver = self.value(owner, line, modules, effects)?;
         let method = method.as_str();
         if awaited && user_action(&receiver, method) {
-            effects.acts |= !args.iter().any(|arg| matches!(arg, Runtime::Trial));
+            effects.acts |= !trial_action(&receiver, &args);
             return Some(Runtime::Other);
         }
         match receiver {
@@ -58,6 +58,11 @@ impl<'a> Frame<'a> {
         }
         Some(Runtime::Other)
     }
+}
+
+fn trial_action(receiver: &Runtime<'_>, args: &[Runtime<'_>]) -> bool {
+    matches!(receiver, Runtime::Page(_) | Runtime::Locator(_))
+        && args.iter().any(|arg| matches!(arg, Runtime::Trial))
 }
 
 fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {

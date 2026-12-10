@@ -21,7 +21,8 @@ export default class AssignedOrders {
   }
 
   async filter() {
-    return await this.page.keyboard.press("Enter");
+    const options = { delay: 0, trial: true };
+    return await this.page.keyboard.press("Enter", options);
   }
 
   async unsupported(action: () => Promise<void>) {

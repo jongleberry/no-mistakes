@@ -54,14 +54,6 @@ struct Effects {
     unchecked: Vec<u32>,
 }
 
-impl Effects {
-    fn new_page<'a>(&mut self) -> Runtime<'a> {
-        let id = self.next_page;
-        self.next_page += 1;
-        Runtime::Page(id)
-    }
-}
-
 struct Frame<'a> {
     file: &'a Path,
     bindings: FxHashMap<SymbolId, Runtime<'a>>,

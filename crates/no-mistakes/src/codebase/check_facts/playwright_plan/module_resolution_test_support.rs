@@ -19,14 +19,16 @@ impl PlaywrightModuleResolution {
 fn flow_and_graph_share_classifications_for_the_same_visible_imports() {
     use crate::codebase::analysis_session::AnalysisSession;
     use crate::codebase::dependencies::graph::GraphFiles;
-    use crate::codebase::ts_resolver::{ImportResolution, ProjectImportResolver};
+    use crate::codebase::ts_resolver::{normalize_path, ImportResolution, ProjectImportResolver};
+    use no_mistakes_invocation::RepoPath;
+    use std::path::Path;
 
-    let root = crate::codebase::ts_resolver::normalize_path(
-        &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/check-runner/playwright-test-flow/fixture"),
-    );
-    let importer = root.join("e2e/derived-receivers.spec.ts");
-    let support = root.join("support/start-navigation.ts");
+    let root = normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/check-runner/playwright-test-flow/fixture",
+    ));
+    let importer = RepoPath::resolve_os_path(&root, "e2e/derived-receivers.spec.ts");
+    let support = RepoPath::resolve_os_path(&root, "support/start-navigation.ts");
     let specifier = "../support/start-navigation";
     let visible = vec![importer.clone(), support.clone()];
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);

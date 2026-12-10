@@ -1,5 +1,6 @@
 use super::prepared::{prepare_with_settings, PreparationOptions, PreparedPlaywrightRules};
 use crate::codebase::check_facts::PlaywrightFactPlan;
+use crate::codebase::check_outcome::Prerequisite;
 use crate::config::v2::NoMistakesConfig;
 use crate::playwright::config;
 use crate::playwright::fsutil::VisiblePathSnapshot;
@@ -130,5 +131,27 @@ impl PreparedPlaywrightRules {
         &self,
     ) -> Option<&crate::codebase::check_facts::PlaywrightModuleResolution> {
         self.fact_plan.module_resolution()
+    }
+    /// An omitted app filter must reuse the prepared project selection.
+    pub fn report_view(
+        &self,
+        project: Option<&str>,
+        app: Option<&str>,
+        scan_html_ids: bool,
+    ) -> Option<(config::Settings, PlaywrightFactPlan)> {
+        let settings = self.selections.iter().find_map(|selection| {
+            let Prerequisite::Ready(settings) = &selection.settings else {
+                return None;
+            };
+            ((!selection.selection.test_flow || selection.selection.selects_existing_rules())
+                && settings.project.as_deref() == project
+                && app.is_none_or(|app| selection.selection.app.as_deref() == Some(app)))
+            .then(|| settings.clone())
+        })?;
+        let mut fact_plan = self.fact_plan.clone();
+        if scan_html_ids {
+            fact_plan.require_html_id_scan(&settings);
+        }
+        Some((settings, fact_plan))
     }
 }

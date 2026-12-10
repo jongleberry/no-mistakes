@@ -6,6 +6,14 @@ use std::rc::Rc;
 
 mod member;
 
+impl Effects {
+    pub(super) fn new_page<'a>(&mut self) -> Runtime<'a> {
+        let id = self.next_page;
+        self.next_page += 1;
+        Runtime::Page(id)
+    }
+}
+
 impl<'a> Frame<'a> {
     pub(super) fn run(
         &mut self,

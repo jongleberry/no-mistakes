@@ -115,11 +115,11 @@ fn chunk_mapper_fallback_resolves_saved_lexical_bindings() {
 }
 
 #[test]
-fn chunk_item_provenance_survives_only_possible_or_compound_overwrites() {
+fn chunk_item_provenance_clears_after_a_definite_scalar_overwrite() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts"
     );
-    assert_eq!(per_item_count(source), 2);
+    assert_eq!(per_item_count(source), 3);
 }
 
 #[test]

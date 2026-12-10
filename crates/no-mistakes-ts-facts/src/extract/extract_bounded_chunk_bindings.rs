@@ -33,8 +33,9 @@ impl<'a> ChunkCalls<'_, 'a> {
         } else if value == ChunkValue::Independent
             && assignment.operator == oxc_ast::ast::AssignmentOperator::Assign
             && statement_block.is_some_and(|block| block.start <= declaration && declaration < block.end)
+            && scalar_overwrite(&assignment.right)
         {
-            // The assignment must execute on the path to subsequent statements in this block.
+            // Only a scalar replacement cannot acquire an item through a later property write.
             self.values.remove(name);
         }
     }
@@ -49,6 +50,12 @@ impl<'a> ChunkCalls<'_, 'a> {
             counter_snapshot: false,
         });
     }
+}
+
+fn scalar_overwrite(expression: &Expression<'_>) -> bool {
+    let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
+    (expression.is_literal() && !matches!(expression, Expression::RegExpLiteral(_)))
+        || expression.is_no_substitution_template()
 }
 
 impl<'a> ChunkCalls<'_, 'a> {

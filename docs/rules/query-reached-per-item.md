@@ -278,8 +278,11 @@ Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag, or a spread tuple such as `read(...[chunk])`
 also counts. A batch length can accompany the batch. Calls that take a single
 element such as `chunk[0]` or `ids[i]` still report, including when the element
-comes from a later assignment to a local variable. Queries inside a mapper or an
-enclosing open-ended per-item loop also report. A local batch loses its proof
+comes from a later assignment to a local variable. A definite scalar-literal
+replacement in the variable's declaring block clears that earlier dependency.
+An object replacement can acquire an item again through a property write, so
+the rule keeps the dependency. Queries inside a mapper or an enclosing
+open-ended per-item loop also report. A local batch loses its proof
 after a method that may change it or after the array escapes through an earlier
 call on a possible execution path, including through an object property. These
 exemptions apply to queries. A configured single-job enqueue still reports

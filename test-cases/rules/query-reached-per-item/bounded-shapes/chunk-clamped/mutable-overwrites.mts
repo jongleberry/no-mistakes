@@ -31,3 +31,13 @@ export async function compoundOverwrite(ids: string[]) {
     await read(chunk, key);
   }
 }
+
+export async function filterReplacement(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    let filter = { id: ids[i] };
+    filter = { id: 'all' };
+    filter.id = ids[i];
+    await read(chunk, filter);
+  }
+}

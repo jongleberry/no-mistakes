@@ -60,20 +60,20 @@ include!("extract_visit_tail.rs");
 include!("extract_visit_type_and_expression_methods.rs");
 #[path = "extract_held_client.rs"]
 mod extract_held_client;
-#[path = "extract_held_client_helpers.rs"]
-mod extract_held_client_helpers;
-#[path = "extract_held_client_release.rs"]
-mod extract_held_client_release;
-#[path = "extract_held_client_hold.rs"]
-mod extract_held_client_hold;
-#[path = "extract_held_client_flow.rs"]
-mod extract_held_client_flow;
-#[path = "extract_held_client_flow_control.rs"]
-mod extract_held_client_flow_control;
 #[path = "extract_held_client_closure.rs"]
 mod extract_held_client_closure;
 #[path = "extract_held_client_closure_scan.rs"]
 mod extract_held_client_closure_scan;
+#[path = "extract_held_client_flow.rs"]
+mod extract_held_client_flow;
+#[path = "extract_held_client_flow_control.rs"]
+mod extract_held_client_flow_control;
+#[path = "extract_held_client_helpers.rs"]
+mod extract_held_client_helpers;
+#[path = "extract_held_client_hold.rs"]
+mod extract_held_client_hold;
+#[path = "extract_held_client_release.rs"]
+mod extract_held_client_release;
 #[cfg(test)]
 #[path = "extract_held_client_tests.rs"]
 mod extract_held_client_tests;

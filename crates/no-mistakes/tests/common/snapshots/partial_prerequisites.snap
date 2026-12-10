@@ -196,6 +196,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "callback-control.ts",
+          "line": 1,
+          "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file query-reached-per-item: stale callback exception",
+          "target": "query-reached-per-item"
+        },
+        {
           "file": "healthy.ts",
           "line": 1,
           "message": "directive for `query-reached-per-item` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",

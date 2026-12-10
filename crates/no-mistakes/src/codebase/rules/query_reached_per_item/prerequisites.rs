@@ -20,7 +20,7 @@ pub(super) fn require_sources(
 
 pub(super) fn require_reachable<'a>(
     graph: &DepGraph,
-    sites: impl IntoIterator<Item = (&'a ResolvedCallSite, &'a [NodeId])>,
+    sites: impl IntoIterator<Item = (&'a ResolvedCallSite, Option<&'a [NodeId]>)>,
     excluded: &[NodeId],
     session: Option<&AnalysisSession>,
 ) -> Result<()> {
@@ -28,9 +28,10 @@ pub(super) fn require_reachable<'a>(
         return Ok(());
     }
     let sites: Vec<_> = sites.into_iter().collect();
-    let roots = sites
-        .iter()
-        .flat_map(|(site, args)| candidate_targets(site, args));
+    let roots = sites.iter().flat_map(|(site, args)| {
+        site.target_nodes()
+            .chain(args.iter().copied().flatten())
+    });
     let reachable = reachable_sources(graph, roots.cloned().collect(), excluded);
     let files: BTreeSet<_> = reachable.iter().filter_map(NodeId::as_file).collect();
     let mut failed = BTreeSet::new();
@@ -55,7 +56,12 @@ pub(super) fn require_reachable<'a>(
     for (site, args) in sites {
         let direct_failure = record_failed_call_sources(graph, site, &mut failed);
         if let Some(session) = session.filter(|_| {
-            direct_failure || candidate_targets(site, args).any(|node| incomplete.contains(node))
+            let reaches_gap = |node: &NodeId| incomplete.contains(node);
+            direct_failure
+                || match args {
+                    Some(args) => args.iter().any(reaches_gap),
+                    None => site.target_nodes().any(reaches_gap),
+                }
         }) {
             session.record_check_file_analysis_gap(RULE_ID, &site.file);
         }
@@ -67,13 +73,6 @@ pub(super) fn require_reachable<'a>(
             .chain(failed.into_iter().map(NodeId::file)),
         session,
     )
-}
-
-fn candidate_targets<'a>(
-    site: &'a ResolvedCallSite,
-    args: &'a [NodeId],
-) -> impl Iterator<Item = &'a NodeId> {
-    site.target_nodes().chain(args)
 }
 
 fn record_failed_call_sources(

@@ -116,9 +116,9 @@ pub(crate) fn check_with_graph_and_session(
                 graph,
                 candidates
                     .iter()
-                    .map(|(site, _)| (*site, &[][..]))
+                    .map(|(site, _)| (*site, None))
                     .chain(arg_candidates.iter().map(|candidate| {
-                        (candidate.site, candidate.arg_nodes.as_slice())
+                        (candidate.site, Some(candidate.arg_nodes.as_slice()))
                     })),
                 &excluded,
                 session,

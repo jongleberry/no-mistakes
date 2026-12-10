@@ -36,8 +36,12 @@ impl Scope {
         if self.skipped_until.is_some_and(|depth| position < depth) {
             self.skipped_until = None;
         }
-        if self.conditional_until.is_some_and(|depth| position < depth) {
-            self.conditional_until = None;
+        if self
+            .jump_targets
+            .last()
+            .is_some_and(|depth| position < *depth)
+        {
+            drop(self.jump_targets.split_off(&(position + 1)));
         }
     }
 

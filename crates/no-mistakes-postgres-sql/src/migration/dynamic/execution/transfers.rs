@@ -54,16 +54,15 @@ impl Scope {
             return;
         };
         let depth = position + 1;
+        self.jump_targets.insert(depth);
         // Inside the target, only plain nested blocks guarantee this jump.
         if condition.is_empty()
             && self.blocks[depth..]
                 .iter()
                 .all(|block| block.kind == "BEGIN")
         {
-            self.skipped_until = Some(depth);
-        } else {
-            self.conditional_until =
-                Some(self.conditional_until.map_or(depth, |old| old.min(depth)));
+            // An earlier conditional jump to a deeper block can resume first.
+            self.skipped_until = self.jump_targets.last().copied();
         }
     }
 }

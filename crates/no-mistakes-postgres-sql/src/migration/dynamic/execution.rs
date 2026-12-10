@@ -1,4 +1,5 @@
 use super::{Token, TokenWithSpan};
+use std::collections::BTreeSet;
 
 mod blocks;
 use blocks::{has_closing_label, Block};
@@ -27,7 +28,7 @@ pub(in crate::migration) struct Scope {
     // unreachable until its EXCEPTION handler (or the block end) is reached.
     raised_at: Option<usize>,
     skipped_until: Option<usize>,
-    conditional_until: Option<usize>,
+    jump_targets: BTreeSet<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -145,7 +146,7 @@ impl Scope {
     }
 
     fn unconditional(&self) -> bool {
-        self.conditional_until.is_none() && self.blocks.iter().all(|block| block.kind == "BEGIN")
+        self.jump_targets.is_empty() && self.blocks.iter().all(|block| block.kind == "BEGIN")
     }
 }
 

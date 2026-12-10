@@ -99,12 +99,19 @@ fn vitest_declared_scan_failure_gaps_only_the_unreadable_helper() {
         property: Some("declared".into()),
         message: "cannot parse configured source".into(),
     };
+    let fileless = CheckFailure {
+        consumer: "vitest-project-policy".into(),
+        file: None,
+        property: Some("declared".into()),
+        message: "catalog unreadable".into(),
+    };
     let diagnostics = crate::codebase::testing_analysis::vitest_policy::Diagnostics {
         findings: Vec::new(),
-        incomplete: vec![failure.clone()],
+        incomplete: vec![failure.clone(), fileless.clone()],
     };
     session.set_prepared_vitest_project_policy(std::sync::Arc::new(diagnostics));
     assert!(session.check_failure_has_analysis_gaps(&failure));
+    assert!(!session.check_failure_has_analysis_gaps(&fileless));
     assert_eq!(
         session.check_file_analysis_gaps(),
         vec![("vitest-project-policy".to_owned(), helper)]

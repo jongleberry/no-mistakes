@@ -45,14 +45,14 @@ impl<'a> ChunkCalls<'_, 'a> {
         }
     }
 
-    fn safe_mapper(&self, call: &CallExpression<'_>) -> bool {
+    fn map_preserves_batch(&self, call: &CallExpression<'_>) -> bool {
         let Expression::StaticMemberExpression(member) = &call.callee else {
             return false;
         };
         let [argument] = call.arguments.as_slice() else {
             return false;
         };
-        if member.property.name != "map" {
+        if call.optional || member.optional || member.property.name != "map" {
             return false;
         }
         let Some(mapper) = argument.as_expression() else {
@@ -70,11 +70,18 @@ impl<'a> ChunkCalls<'_, 'a> {
             .flat_map(|param| param.pattern.get_binding_identifiers())
             .map(|identifier| identifier.name.as_str())
             .collect();
-        // A closure that captures a batch could pass it elsewhere while mapping.
-        cursor_plain_references(mapper, true).iter().all(|name| {
-            locals.contains(name.as_str())
-                || self.values.get(name.as_str()).is_none_or(|binding| binding.counter_snapshot)
-        })
+        let references = cursor_plain_references(mapper, true);
+        let varies_by_element = locals.iter().any(|name| references.contains(*name));
+        // A counter snapshot alone selects the same value on every mapper invocation.
+        let preserves_elements = references.iter().all(|name| {
+            let name = name.as_str();
+            locals.contains(name)
+                || self.values.get(name).map_or(
+                    name != self.counter || varies_by_element,
+                    |binding| binding.counter_snapshot && varies_by_element,
+                )
+        });
+        preserves_elements && self.argument(&member.object) == ChunkValue::Batch
     }
 }
 
@@ -130,7 +137,7 @@ impl<'a> Visit<'a> for ChunkCalls<'_, 'a> {
         {
             self.offsets.push(call.span.start);
         }
-        if !self.values.is_empty() && !self.safe_mapper(call) {
+        if !self.values.is_empty() && !self.map_preserves_batch(call) {
             self.invalidate_references(&call.callee, true);
             let mut escaped = FxHashSet::default();
             for argument in &call.arguments {

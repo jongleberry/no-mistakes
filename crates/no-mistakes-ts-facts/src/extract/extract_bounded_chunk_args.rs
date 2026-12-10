@@ -58,9 +58,7 @@ impl ChunkCalls<'_, '_> {
             Expression::CallExpression(call) if !call.optional => {
                 if let Expression::StaticMemberExpression(member) = &call.callee {
                     if !member.optional
-                        && (self.is_slice(call, member)
-                            || (self.safe_mapper(call)
-                                && self.argument(&member.object) == ChunkValue::Batch))
+                        && (self.is_slice(call, member) || self.map_preserves_batch(call))
                     {
                         return ChunkValue::Batch;
                     }

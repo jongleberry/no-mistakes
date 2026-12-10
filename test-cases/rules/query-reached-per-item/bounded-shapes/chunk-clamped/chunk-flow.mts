@@ -51,3 +51,20 @@ export async function controlCaptureCounterSnapshot(ids: string[]) {
     await read(start);
   }
 }
+
+export async function mappedCopy(ids: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    const copy = [...chunk.map(chunk => JSON.stringify(chunk))];
+    await stage(chunk);
+    await read(copy);
+  }
+}
+
+export async function controlRepeatedCounterSnapshot(ids: string[]) {
+  for (let i = 0; i < ids.length; i += MAX_CHUNK) {
+    const chunk = ids.slice(i, i + MAX_CHUNK);
+    const start = i;
+    await read(chunk.map(() => ids[start]));
+  }
+}

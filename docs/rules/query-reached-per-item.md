@@ -264,8 +264,9 @@ A fixed chunk loop must start at zero, compare against the input array's
 can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
 a local `const` inside the loop. Spreading the chunk or mapping it with an
 inline callback that sees only the element and index preserves the batch.
-The mapper can use a local `const` snapshot of the chunk counter. Passing the
-slice in an SQL parameter array or spreading a tuple such as `read(...[chunk])`
+The mapper can use a local `const` snapshot of the chunk counter when it also
+uses its element or index parameter. Passing the slice in an SQL parameter
+array or spreading a tuple such as `read(...[chunk])`
 also counts. Calls that take a single element such as `chunk[0]` or `ids[i]`
 still report, as do queries made inside the mapper or inside an enclosing
 open-ended per-item loop. A local batch loses its proof after a method that may

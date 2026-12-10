@@ -27,7 +27,10 @@ impl<'a> ChunkCalls<'_, 'a> {
                 origins.insert(binding.origin);
             }
             origins.extend(binding.contained.iter().copied());
-        } else {
+        } else if !matches!(expression, Expression::CallExpression(call)
+            if self.map_preserves_batch(call))
+        {
+            // Fall back to referenced bindings when the result is not proven fresh.
             for name in cursor_plain_references(expression, false) {
                 if let Some(binding) = self.values.get(name.as_str()) {
                     origins.insert(binding.origin);

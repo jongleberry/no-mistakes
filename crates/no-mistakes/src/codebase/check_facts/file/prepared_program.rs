@@ -34,7 +34,8 @@ pub(super) fn collect<'a>(
     stored_source: Option<Arc<str>>,
 ) -> PreparedProgramFacts<'a> {
     let reliability_demand = plan.request.test_reliability_paths.get(path);
-    let fixture_support = plan.request.playwright_fixture_support
+    let fixture_support = (plan.request.playwright_fixture_support
+        || plan.request.playwright_test_flow)
         && program.body.iter().any(|statement| {
             statement
                 .as_module_declaration()

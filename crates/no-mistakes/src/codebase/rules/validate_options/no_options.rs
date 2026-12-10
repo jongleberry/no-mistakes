@@ -29,6 +29,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (playwright::PLAYWRIGHT_COVERAGE, decode::<NoOptions>),
     (playwright::PLAYWRIGHT_UNIQUE_TEST_IDS, decode::<NoOptions>),
     (playwright::PLAYWRIGHT_UNIQUE_HTML_IDS, decode::<NoOptions>),
+    (playwright::PLAYWRIGHT_TEST_FLOW, decode::<NoOptions>),
     (
         playwright::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS,
         decode::<NoOptions>,

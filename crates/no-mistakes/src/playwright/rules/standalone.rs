@@ -34,7 +34,10 @@ pub fn check(
     }
 
     let mut findings = Vec::new();
-    for selection in selections {
+    for selection in selections
+        .into_iter()
+        .filter(|selection| selection.selects_existing_rules())
+    {
         let settings = config::load_settings_from_visible(
             root,
             config_path,

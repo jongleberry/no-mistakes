@@ -124,6 +124,21 @@ pub(crate) fn collect_with_postgres(
             (source_facts, static_exports, test_facts)
         })
         .unwrap_or_default();
+    let playwright_test_flow = prepared
+        .semantic
+        .as_ref()
+        .filter(|_| plan.playwright_test_flow)
+        .map(|semantic| {
+            crate::playwright::test_flow::collect(
+                program,
+                source,
+                &semantic.semantic,
+                &ts.imported_bindings,
+                variant
+                    .playwright
+                    .is_some_and(|plan| plan.file(path).is_some()),
+            )
+        });
     let postgres_file = finish_sql(&ts);
     let symbols = ts.symbols.clone();
     CheckFileFacts {
@@ -159,6 +174,7 @@ pub(crate) fn collect_with_postgres(
         sql_source_prerequisites: Default::default(),
         server_route_client_boundary,
         playwright,
+        playwright_test_flow,
         playwright_fetch,
         playwright_app_selectors: playwright_source.selectors,
         playwright_app_text_targets: playwright_source.text_targets,

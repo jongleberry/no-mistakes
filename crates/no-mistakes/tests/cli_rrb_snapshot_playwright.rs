@@ -83,3 +83,15 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn playwright_test_flow_json_matches_snapshot() {
+    assert_saved_fixture(
+        "playwright_test_flow",
+        &[c(
+            "cross_file",
+            "playwright-test-flow/fixture",
+            ".no-mistakes.yml",
+        )],
+    );
+}

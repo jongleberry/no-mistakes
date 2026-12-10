@@ -1,0 +1,103 @@
+use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
+use crate::fx::FxHashMap;
+use oxc_semantic::SymbolId;
+
+mod classes;
+mod extract;
+mod syntax;
+pub(crate) use extract::collect;
+
+#[derive(Default)]
+pub(crate) struct FileFacts {
+    pub tests: Vec<Test>,
+    pub classes: FxHashMap<String, Class>,
+}
+
+pub(crate) struct Test {
+    pub registrar: ImportRef,
+    pub page: Option<SymbolId>,
+    pub context: Option<SymbolId>,
+    pub line: u32,
+    pub smoke: bool,
+    pub body: Vec<Statement>,
+}
+
+pub(crate) struct Class {
+    pub pages: FxHashMap<String, usize>,
+    pub fields: FxHashMap<String, Value>,
+    pub methods: FxHashMap<String, Option<Vec<Statement>>>,
+}
+
+pub(crate) enum Statement {
+    Bind(SymbolId, Value),
+    Call(u32, Value),
+}
+
+pub(crate) enum Value {
+    Binding(SymbolId),
+    Import(ImportRef),
+    This,
+    Member(Box<Value>, String),
+    Call(Box<Value>, Vec<Value>, bool),
+    New(ImportRef, Vec<Value>),
+    Trial,
+    Other,
+}
+
+pub(crate) const ACTIONS: &[&str] = &[
+    "check",
+    "click",
+    "dblclick",
+    "dragAndDrop",
+    "dragTo",
+    "fill",
+    "press",
+    "pressSequentially",
+    "setInputFiles",
+    "selectOption",
+    "tap",
+    "type",
+    "uncheck",
+];
+pub(crate) const LOCATORS: &[&str] = &[
+    "locator",
+    "getByAltText",
+    "getByLabel",
+    "getByPlaceholder",
+    "getByRole",
+    "getByTestId",
+    "getByText",
+    "getByTitle",
+    "filter",
+    "first",
+    "last",
+    "nth",
+];
+pub(crate) const MATCHERS: &[&str] = &[
+    "toBeAttached",
+    "toBeChecked",
+    "toBeDisabled",
+    "toBeEditable",
+    "toBeEmpty",
+    "toBeEnabled",
+    "toBeFocused",
+    "toBeHidden",
+    "toBeInViewport",
+    "toBeVisible",
+    "toContainClass",
+    "toContainText",
+    "toHaveAccessibleDescription",
+    "toHaveAccessibleErrorMessage",
+    "toHaveAccessibleName",
+    "toHaveAttribute",
+    "toHaveClass",
+    "toHaveCount",
+    "toHaveCSS",
+    "toHaveId",
+    "toHaveJSProperty",
+    "toHaveRole",
+    "toHaveText",
+    "toHaveValue",
+    "toHaveValues",
+    "toMatchAriaSnapshot",
+];

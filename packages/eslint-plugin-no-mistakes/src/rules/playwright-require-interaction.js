@@ -2,17 +2,9 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const {
-  classifyCall,
-  collectTags,
-  createResolver,
-  hookApplies,
-  optedOut,
-} = require("./playwright-require-interaction-api");
-const { mergeEffects, scanCallback } = require("./playwright-require-interaction-scan");
+const { directTestFlow } = require("./playwright-direct-test-flow");
 
 const RULE_ID = "playwright-require-interaction";
-const DEFAULT_ALLOW_TAGS = ["@smoke"];
 
 module.exports = rule(
   {
@@ -26,11 +18,7 @@ module.exports = rule(
         type: "object",
         additionalProperties: false,
         properties: {
-          allowTags: {
-            type: "array",
-            items: { type: "string" },
-            uniqueItems: true,
-          },
+          allowTags: { type: "array", items: { type: "string" }, uniqueItems: true },
         },
       },
     ],
@@ -41,65 +29,32 @@ module.exports = rule(
   },
   (context) => {
     const suppressed = ruleSuppression(context, RULE_ID);
-    const allow = allowTags(context);
-    const calls = [];
-
+    const allow = new Set(context.options[0]?.allowTags ?? ["@smoke"]);
     return {
       CallExpression(node) {
-        calls.push(node);
-      },
-      "Program:exit"() {
-        const resolveApi = createResolver(context);
-        const tests = [];
-        const describes = [];
-        const hooks = [];
-        for (const call of calls) {
-          const info = classifyCall(call, resolveApi, context);
-          if (!info) continue;
-          info.tags = info.kind === "hook" ? new Set() : collectTags(call, context);
-          if (info.kind === "test") tests.push(info);
-          else if (info.kind === "describe") describes.push(info);
-          else hooks.push(info);
-        }
-        const cache = new Map();
-        for (const test of tests) {
-          if (optedOut(test, describes, allow) || suppressed(test.node)) continue;
-          const effects = effectsFor(test, hooks, describes, cache, context);
-          if (effects.navigates && !effects.acts && !effects.opaque) {
-            context.report({ node: test.node, messageId: "missingAction" });
-          }
+        const flow = directTestFlow(node, context);
+        if (flow?.navigates && !flow.acts && !tagged(node, allow) && !suppressed(node)) {
+          context.report({ node, messageId: "missingAction" });
         }
       },
     };
   },
 );
 
-function allowTags(context) {
-  const option = context.options[0] ?? {};
-  const list = Object.hasOwn(option, "allowTags") ? option.allowTags : DEFAULT_ALLOW_TAGS;
-  return new Set(
-    Array.isArray(list) ? list.filter((tag) => typeof tag === "string") : DEFAULT_ALLOW_TAGS,
-  );
-}
-
-function effectsFor(test, hooks, describes, cache, context) {
-  const parts = [cached(cache, test.fn, context)];
-  for (const hook of hooks) {
-    if (!hookApplies(hook, test, describes)) continue;
-    parts.push(
-      hook.opaque
-        ? { navigates: false, acts: false, opaque: true }
-        : cached(cache, hook.fn, context),
-    );
-  }
-  return mergeEffects(parts);
-}
-
-function cached(cache, fn, context) {
-  let effects = cache.get(fn);
-  if (!effects) {
-    effects = scanCallback(fn, context);
-    cache.set(fn, effects);
-  }
-  return effects;
+function tagged(node, allow) {
+  const title = node.arguments[0]?.value;
+  if (typeof title === "string" && title.split(/\s+/u).some((word) => allow.has(word))) return true;
+  const details = node.arguments[1];
+  if (details?.type !== "ObjectExpression") return false;
+  return details.properties.some((property) => {
+    if (
+      property.type !== "Property" ||
+      property.computed ||
+      (property.key.name ?? property.key.value) !== "tag"
+    )
+      return false;
+    const tags =
+      property.value.type === "ArrayExpression" ? property.value.elements : [property.value];
+    return tags.some((tag) => tag?.type === "Literal" && allow.has(tag.value));
+  });
 }

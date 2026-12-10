@@ -1,0 +1,129 @@
+use super::{Statement as Event, Value};
+use crate::codebase::testing_analysis::reliability::playwright_provenance::ImportRef;
+use crate::fx::FxHashMap;
+use oxc_ast::ast::*;
+use oxc_semantic::{Semantic, SymbolId};
+use oxc_span::GetSpan;
+
+pub(super) struct Syntax<'a, 'ast> {
+    pub semantic: &'a Semantic<'ast>,
+    pub imports: FxHashMap<SymbolId, ImportRef>,
+    pub newlines: Vec<usize>,
+}
+
+impl Syntax<'_, '_> {
+    pub fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
+        let scope = self.semantic.scoping();
+        let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
+        (!scope.symbol_is_mutated(symbol)).then_some(symbol)
+    }
+
+    pub fn line(&self, offset: u32) -> u32 {
+        1 + self
+            .newlines
+            .partition_point(|&newline| newline < offset as usize) as u32
+    }
+
+    pub fn statements(&self, statements: &[Statement<'_>]) -> Option<Vec<Event>> {
+        let mut output = Vec::new();
+        for statement in statements {
+            match statement {
+                Statement::ExpressionStatement(expression) => {
+                    let value = self.value(&expression.expression)?;
+                    output.push(Event::Call(self.line(expression.span.start), value));
+                }
+                Statement::VariableDeclaration(declaration) => {
+                    for item in &declaration.declarations {
+                        let BindingPattern::BindingIdentifier(id) = &item.id else {
+                            return None;
+                        };
+                        let id = id.symbol_id.get()?;
+                        if !declaration.kind.is_const()
+                            || self.semantic.scoping().symbol_is_mutated(id)
+                        {
+                            return None;
+                        }
+                        output.push(Event::Bind(id, self.value(item.init.as_ref()?)?));
+                    }
+                }
+                Statement::ReturnStatement(statement) => {
+                    let expression = statement.argument.as_ref()?;
+                    output.push(Event::Call(
+                        self.line(expression.span().start),
+                        self.value(expression)?,
+                    ));
+                    break;
+                }
+                _ => return None,
+            }
+        }
+        Some(output)
+    }
+
+    pub fn value(&self, expression: &Expression<'_>) -> Option<Value> {
+        self.expression(expression.get_inner_expression(), false)
+    }
+
+    fn expression(&self, expression: &Expression<'_>, awaited: bool) -> Option<Value> {
+        Some(match expression {
+            Expression::Identifier(id) => self.symbol(id).map_or(Value::Other, |symbol| {
+                self.imports
+                    .get(&symbol)
+                    .map_or(Value::Binding(symbol), |import| {
+                        Value::Import(import.clone())
+                    })
+            }),
+            Expression::ThisExpression(_) => Value::This,
+            Expression::StaticMemberExpression(member) if !member.optional => Value::Member(
+                Box::new(self.value(&member.object)?),
+                member.property.name.to_string(),
+            ),
+            Expression::AwaitExpression(await_expr) => {
+                return self.expression(await_expr.argument.get_inner_expression(), true);
+            }
+            Expression::CallExpression(call) if !call.optional => Value::Call(
+                Box::new(self.value(&call.callee)?),
+                self.arguments(&call.arguments)?,
+                awaited,
+            ),
+            Expression::NewExpression(call) => {
+                let Value::Import(import) = self.value(&call.callee)? else {
+                    return None;
+                };
+                Value::New(import, self.arguments(&call.arguments)?)
+            }
+            Expression::ObjectExpression(object) if trial(object) => Value::Trial,
+            Expression::StringLiteral(_)
+            | Expression::NumericLiteral(_)
+            | Expression::BooleanLiteral(_)
+            | Expression::NullLiteral(_)
+            | Expression::TemplateLiteral(_)
+            | Expression::ObjectExpression(_)
+            | Expression::RegExpLiteral(_)
+            | Expression::ArrayExpression(_) => Value::Other,
+            _ => return None,
+        })
+    }
+
+    fn arguments(&self, arguments: &[Argument<'_>]) -> Option<Vec<Value>> {
+        arguments
+            .iter()
+            .map(|arg| self.value(arg.as_expression()?))
+            .collect()
+    }
+}
+
+fn trial(object: &ObjectExpression<'_>) -> bool {
+    object.properties.iter().any(|property| {
+        matches!(property, ObjectPropertyKind::ObjectProperty(property)
+            if static_key(&property.key, "trial")
+            && matches!(&property.value, Expression::BooleanLiteral(value) if value.value))
+    })
+}
+
+pub(super) fn static_key(key: &PropertyKey<'_>, expected: &str) -> bool {
+    matches!(
+        key,
+        PropertyKey::StaticIdentifier(_) | PropertyKey::StaticStringLiteral(_)
+    ) && key.static_name().is_some_and(|name| name == expected)
+}

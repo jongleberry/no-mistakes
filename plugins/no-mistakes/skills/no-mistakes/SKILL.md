@@ -219,6 +219,7 @@ Read it before configuring the rule.
 
 - [`test-no-unmocked-dynamic-imports`](references/rules/test-no-unmocked-dynamic-imports.md)
 - [`playwright-unique-test-ids`](references/rules/playwright-unique-test-ids.md) (also `playwright-coverage`)
+- [`playwright-test-flow`](references/rules/playwright-test-flow.md)
 - [`playwright-unique-html-ids`](references/rules/playwright-unique-html-ids.md)
 - [`nextjs-no-caching`](references/rules/nextjs-no-caching.md)
 - [`require-storybook-stories`](references/rules/require-storybook-stories.md)

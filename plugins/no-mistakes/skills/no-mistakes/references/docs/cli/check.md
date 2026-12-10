@@ -248,6 +248,9 @@ name that rewrite. `playwright-unique-html-ids` also supports `low`: literal HTM
 checked, and other ID expressions use the selected unanalyzable policy. This
 rule remains enabled when `tests.playwright.selectors.htmlIds` is `false`. See
 [the rule](../../rules/playwright-unique-html-ids.md#effort).
+Enable [playwright-test-flow](../../rules/playwright-test-flow.md) to check navigation
+and interaction through shared fixtures and imported page objects in a configured
+Playwright project.
 `check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph.
 
 Enable `react-no-nested-buttons-and-links` to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.

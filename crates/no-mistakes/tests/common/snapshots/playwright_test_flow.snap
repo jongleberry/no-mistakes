@@ -1,0 +1,60 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cross_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 24,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 31,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 5,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"missing assertion and action\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 6,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 9,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"missing checks after the helper navigates\", async ({ page }) => {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

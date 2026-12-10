@@ -20,6 +20,7 @@ pub(super) struct RuleSelection {
     /// app instead of re-deriving it and risking disagreement.
     pub(super) app: Option<String>,
     pub(super) coverage: bool,
+    pub(super) test_flow: bool,
     pub(super) unique_test_ids: bool,
     pub(super) unique_html_ids: bool,
     pub(super) prefer_test_id_locators: bool,
@@ -30,6 +31,7 @@ pub(super) struct RuleSelection {
 impl RuleSelection {
     pub(super) fn consumers(&self) -> impl Iterator<Item = &'static str> {
         [
+            (self.test_flow, super::PLAYWRIGHT_TEST_FLOW),
             (self.coverage, PLAYWRIGHT_COVERAGE),
             (self.unique_test_ids, PLAYWRIGHT_UNIQUE_TEST_IDS),
             (self.unique_html_ids, PLAYWRIGHT_UNIQUE_HTML_IDS),
@@ -49,6 +51,7 @@ impl Default for RuleSelection {
             playwright_project: None,
             app: None,
             coverage: false,
+            test_flow: false,
             unique_test_ids: false,
             unique_html_ids: false,
             prefer_test_id_locators: false,
@@ -98,6 +101,14 @@ pub(super) fn rule_selections(
         config,
         PLAYWRIGHT_PREFER_TEST_ID_LOCATORS,
         |selection| selection.prefer_test_id_locators = true,
+        &mut by_project,
+        &mut app_bindings,
+    );
+
+    add_rule_selections(
+        config,
+        super::PLAYWRIGHT_TEST_FLOW,
+        |selection| selection.test_flow = true,
         &mut by_project,
         &mut app_bindings,
     );

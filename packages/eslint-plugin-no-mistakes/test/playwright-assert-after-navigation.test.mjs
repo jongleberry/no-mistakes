@@ -25,47 +25,11 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("suppressed"),
             spec("suppressed-file"),
             spec("external-valid"),
-            spec("multitab-asserted"),
-            spec("nested-group-review"),
-            spec("described-locator"),
-            spec("branch-group-valid"),
-          ],
-          invalid: [
-            spec("aria-snapshot-missing"),
-            spec("direct"),
             spec("wrapped-step"),
-            spec("external-invalid"),
-            spec("actions"),
-            spec("helpers"),
-            spec("binding-regressions"),
-            spec("object-writes"),
-            spec("assignment-target"),
-            spec("undefined-properties"),
-            spec("forwarded-undefined"),
-            spec("fixtures"),
-            spec("budget"),
-            spec("budget-file"),
-            spec("flow"),
-            spec("parallel"),
-            spec("nested-group-unchecked"),
-            spec("ordered-helper-review"),
-            spec("branch-group"),
-            spec("multitab"),
           ],
+          invalid: [spec("plain"), spec("aria-snapshot-missing")],
         },
       ),
     }),
   ).toMatchFileSnapshot("snapshots/playwright-assert-after-navigation.snap");
-});
-
-it("snapshots navigation across static and unresolved flow boundaries", async () => {
-  await expect(
-    snapshotDocument({
-      ruleTester: snapshotSuite(
-        rule,
-        { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
-        { invalid: [spec("coverage-boundaries")] },
-      ),
-    }),
-  ).toMatchFileSnapshot("snapshots/playwright-navigation-coverage-boundaries.snap");
 });

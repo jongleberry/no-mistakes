@@ -13,6 +13,7 @@ impl CheckFactPlan {
         super::super::family_scope::include_scopes(self, &other);
         self.merge_call_site_paths(&other);
         self.playwright_fixture_support |= other.playwright_fixture_support;
+        self.playwright_test_flow |= other.playwright_test_flow;
         if !other.nested_control_paths.is_empty()
             && !Arc::ptr_eq(&self.nested_control_paths, &other.nested_control_paths)
         {

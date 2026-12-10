@@ -252,6 +252,10 @@
     "kind": "section"
   },
   {
+    "doc": "docs/rules/playwright-test-flow.md",
+    "kind": "section"
+  },
+  {
     "doc": "docs/rules/playwright-unique-test-ids.md",
     "kind": "section"
   },

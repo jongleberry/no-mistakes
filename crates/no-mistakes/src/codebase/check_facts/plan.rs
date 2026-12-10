@@ -32,6 +32,8 @@ pub struct CheckFactPlan {
     >,
     #[doc(hidden)]
     pub playwright_fixture_support: bool,
+    #[doc(hidden)]
+    pub playwright_test_flow: bool,
     /// Exact call-source demand; broad `graph.call_sites` remains independent.
     #[doc(hidden)]
     pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,

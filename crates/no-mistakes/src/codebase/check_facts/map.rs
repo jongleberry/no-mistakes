@@ -163,6 +163,7 @@ pub struct CheckFileFacts {
     pub(crate) server_route_client_boundary:
         Option<crate::codebase::ts_source::facts::react_analysis::ServerRouteClientBoundaryFacts>,
     pub(crate) playwright: Option<PlaywrightTestFacts>,
+    pub(crate) playwright_test_flow: Option<crate::playwright::test_flow::FileFacts>,
     pub(crate) playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
     pub playwright_app_selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
     pub(crate) playwright_app_text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,

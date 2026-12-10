@@ -17,6 +17,7 @@ mod routes;
 mod rule_findings;
 pub mod rules;
 pub mod selectors;
+pub(crate) mod test_flow;
 pub(crate) use crate::codebase::playwright_facts::test_file_occurrences;
 pub mod test_patterns;
 #[cfg(test)]

@@ -65,6 +65,7 @@ pub(super) const GROUPS: &[(RuleGroup, &[&str])] = &[
             "playwright-coverage",
             "playwright-no-serial",
             "playwright-prefer-test-id-locators",
+            "playwright-test-flow",
             "playwright-unique-html-ids",
             "playwright-unique-test-ids",
         ],

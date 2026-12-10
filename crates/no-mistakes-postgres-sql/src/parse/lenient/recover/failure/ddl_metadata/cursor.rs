@@ -130,25 +130,19 @@ impl Cursor<'_> {
         if !(self.word("IN") || self.word("OUT") || self.word("INOUT")) {
             self.word("VARIADIC");
         }
-        if self
-            .0
-            .try_parse(|parser| {
-                let ty = parser.parse_data_type()?;
-                if super::data_type::valid(&ty)
-                    && matches!(parser.peek_token().token, Token::Comma | Token::RParen)
-                {
-                    Ok(())
-                } else {
-                    Err(sqlparser::parser::ParserError::ParserError(
-                        "expected routine argument type".into(),
-                    ))
-                }
-            })
-            .is_ok()
-        {
-            return true;
+        match self.0.try_parse(|parser| {
+            let ty = parser.parse_data_type()?;
+            if matches!(parser.peek_token().token, Token::Comma | Token::RParen) {
+                Ok(super::data_type::valid(&ty))
+            } else {
+                Err(sqlparser::parser::ParserError::ParserError(
+                    "expected routine argument type".into(),
+                ))
+            }
+        }) {
+            Ok(valid) => valid,
+            Err(_) => self.identifier() && self.data_type(),
         }
-        self.identifier() && self.data_type()
     }
 
     pub fn aggregate_signature(&mut self) -> bool {

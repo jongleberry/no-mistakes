@@ -9,6 +9,8 @@ pub(super) struct Snapshot {
     pub(super) coverage: super::CatalogCoverage,
     #[serde(skip)]
     pub(super) relation_coverage: Option<super::CatalogCoverage>,
+    #[serde(skip)]
+    pub(super) column_allowances_proven: bool,
     #[serde(default)]
     pub(super) schema: Option<String>,
     /// Only explicitly requested schemas are authoritative; a missing key is unknown.
@@ -31,6 +33,7 @@ impl Snapshot {
     pub(super) fn set_projected_coverage(&mut self, coverage: super::CatalogCoverage) {
         self.coverage = coverage;
         self.relation_coverage = None;
+        self.column_allowances_proven = false;
     }
 }
 

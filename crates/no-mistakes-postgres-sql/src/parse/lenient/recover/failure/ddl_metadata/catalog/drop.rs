@@ -95,7 +95,9 @@ pub(in super::super) fn routine_schemas(c: &mut Cursor<'_>) -> Option<Option<BTr
         if let Some(word) = schema {
             let mut ident = Ident::new(word.value);
             ident.quote_style = word.quote_style;
-            schemas.insert(crate::idents::ident_key(&ident));
+            schemas.insert(crate::idents::truncate_identifier(
+                crate::idents::ident_key(&ident),
+            ));
         } else {
             qualified = false;
         }

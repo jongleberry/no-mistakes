@@ -110,10 +110,11 @@ fn apply_event<'a>(
         return;
     }
     match &event.kind {
+        // A procedural block can catch a failed CREATE without creating a namespace.
         Kind::CreateSchema {
             name,
             conditional: false,
-        } => {
+        } if event.source_order.len() == 1 => {
             if let Some(order) = state.last_routine_inventory_drop {
                 // The earlier namespace may still have replayed definitions after DROP OWNED.
                 state.clear_routines_in_schema(name);

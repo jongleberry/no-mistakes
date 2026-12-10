@@ -112,7 +112,13 @@ fn inventory_gaps<'a>(state: &'a SchemaState, schema: &'a str) -> impl Iterator<
     index
         .global
         .iter()
-        .chain(index.by_schema.get(schema).into_iter().flatten())
+        .chain(
+            index
+                .by_schema
+                .get(crate::idents::stored_identifier(schema))
+                .into_iter()
+                .flatten(),
+        )
         .copied()
         .filter(move |&gap| state.opaque_routine_applies(gap, Some(schema)) == Some(true))
         .chain(

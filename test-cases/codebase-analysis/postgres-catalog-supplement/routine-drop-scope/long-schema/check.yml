@@ -1,0 +1,7 @@
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [replay.sql]
+  schema: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository

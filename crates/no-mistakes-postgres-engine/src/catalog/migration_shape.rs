@@ -125,6 +125,11 @@ impl SchemaCatalog {
         self.migration_anchor().is_none() || self.coverage == super::CatalogCoverage::Complete
     }
 
+    /// Whether column types and relation shape can prove that a column allowance is unused.
+    pub fn can_audit_column_allowances(&self) -> bool {
+        self.can_audit_shape_allowances() || self.column_allowances_proven
+    }
+
     pub fn migration_anchor(&self) -> Option<&SchemaProvenance> {
         self.locations.shape.first.as_ref()
     }

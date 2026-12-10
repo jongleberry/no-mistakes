@@ -37,9 +37,9 @@ impl OpaqueRoutineScope {
                 .is_none_or(|(schema, owners)| owners.contains(schema)),
             Self::InventoryDrop { order, schemas } => {
                 schema_start.is_none_or(|start| *order > start)
-                    && schema
-                        .zip(schemas.as_ref())
-                        .is_none_or(|(name, scopes)| scopes.contains(name))
+                    && schema.zip(schemas.as_ref()).is_none_or(|(name, scopes)| {
+                        scopes.contains(crate::idents::stored_identifier(name))
+                    })
             }
         }
     }

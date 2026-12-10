@@ -66,6 +66,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "caught-schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replay.sql",
+          "line": 11,
+          "message": "replay.sql: function:later_version(): function body duplicates 1 other function(s) after normalizing names and literals: surviving(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION app.later_version() RETURNS integer LANGUAGE sql RETURN 2;",
+          "target": "function:later_version()"
+        },
+        {
+          "file": "replay.sql",
+          "line": 2,
+          "message": "replay.sql: function:surviving(): function body duplicates 1 other function(s) after normalizing names and literals: later_version(). Copied functions drift, so a fix has to be repeated in each copy; replace them with one function that takes the varying values as arguments",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION app.surviving() RETURNS integer LANGUAGE sql RETURN 1;",
+          "target": "function:surviving()"
+        }
+      ],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+      ]
+    }
+  },
   "committed-execute": {
     "exitCode": 1,
     "report": {
@@ -231,6 +268,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "invalid-length": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`"
+      ]
+    }
+  },
   "later-schema": {
     "exitCode": 0,
     "report": {
@@ -241,6 +298,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": []
+    }
+  },
+  "long-schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaéafter\".legacy(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaéafter\".legacy(`"
+      ]
     }
   },
   "moved-schema": {
@@ -496,6 +573,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
       ]
+    }
+  },
+  "stale-allowances": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^legacy_id$",
+          "rule": "postgres-column-naming",
+          "target": "^legacy_id$"
+        },
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:items.legacy_id",
+          "rule": "postgres-relational-storage",
+          "target": "column:items.legacy_id"
+        },
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload",
+          "rule": "postgres-relational-storage",
+          "target": "column:items.legacy_payload"
+        }
+      ],
+      "warnings": []
     }
   },
   "unknown-path": {

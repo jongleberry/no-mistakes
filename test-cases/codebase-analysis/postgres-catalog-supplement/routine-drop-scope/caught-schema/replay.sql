@@ -1,0 +1,11 @@
+CREATE SCHEMA app;
+CREATE FUNCTION app.surviving() RETURNS integer LANGUAGE sql RETURN 1;
+DROP ROUTINE IF EXISTS app.legacy() CASCADE;
+DO $$
+BEGIN
+  CREATE SCHEMA app;
+EXCEPTION WHEN duplicate_schema THEN
+  NULL;
+END
+$$;
+CREATE FUNCTION app.later_version() RETURNS integer LANGUAGE sql RETURN 2;

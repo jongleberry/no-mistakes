@@ -76,6 +76,7 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
         } else {
             CatalogCoverage::Partial
         }),
+        column_allowances_proven: relations_proven && enums_proven,
         schema: schema.map(str::to_owned),
         tables,
         views,

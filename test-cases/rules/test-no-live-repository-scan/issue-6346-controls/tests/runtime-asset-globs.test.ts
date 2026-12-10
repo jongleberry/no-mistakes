@@ -77,3 +77,11 @@ test("a spread containing just the pattern uses the default cwd", () => {
 test("explicit undefined also uses the default cwd", () => {
   globSync("assets/migrations/*.sql", undefined);
 });
+
+test("a brace arm can leave a fixture cwd supplied by a spread", () => {
+  globSync(...["{../../src,local}/*.txt", { cwd: "tests/fixtures" }] as const);
+});
+
+test("a bounded pattern uses the fixture cwd supplied by a spread", () => {
+  globSync(...["local/*.txt", { cwd: "tests/fixtures" }] as const);
+});

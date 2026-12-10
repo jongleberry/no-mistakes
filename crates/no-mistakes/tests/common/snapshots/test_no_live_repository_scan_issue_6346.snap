@@ -505,6 +505,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 82,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(...[\"{../../src,local}/*.txt\", { cwd: \"tests/fixtures\" }] as const);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
           "import": "readdirSync",
           "line": 21,
           "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",

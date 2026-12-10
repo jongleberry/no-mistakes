@@ -20,7 +20,7 @@ use anyhow::Result;
 use config::Options;
 use enumerators::{scan_of, Scan};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use provenance::{classify, Verdict};
+use provenance::Verdict;
 use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
@@ -110,7 +110,7 @@ pub(crate) fn check_with_graph(
                     Scan::Unresolved => {
                         Verdict::Unresolved("the receiver of this call is not resolved")
                     }
-                    Scan::Resolved => classify(origin, &fixture_dirs),
+                    Scan::Resolved => provenance::classify_scan(origin, site, &fixture_dirs),
                 };
                 let ownership = ((matches!(verdict, Verdict::Unresolved(_))
                     || origin.is_some_and(|origin| {

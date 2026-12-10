@@ -278,7 +278,10 @@ ignore that directory. In `patterns.flatMap(pattern => globSync(pattern,
 { cwd: directory }))`, the callback parameter has no proven array-element
 provenance through the caller. The saved `glob-options-flow` case therefore
 remains advisory even when the visible caller supplies a relative pattern array.
-Use direct literal patterns so the analysis can prove their root.
+Use simple literal patterns such as `**/*.txt` so the analysis can prove their
+root. Braces, character classes, and parent traversal prevent a glob from
+proving fixture containment, including when a spread supplies the fixture
+`cwd`.
 Parent traversal is resolved, so `fixtures/../src` is a live path, not a fixture
 path. A generic helper such as
 `listFiles(dir: string)` is an unresolved root at its enumeration unless every

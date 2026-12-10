@@ -1,4 +1,5 @@
 //! Decide whether an enumeration root is bounded test input.
+use crate::codebase::dependencies::graph::ResolvedCallSite;
 use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin};
 
 pub(super) fn scan_origin<'a>(
@@ -37,6 +38,21 @@ pub(super) enum Verdict {
     Live(&'static str),
     /// The root's provenance could not be established.
     Unresolved(&'static str),
+}
+
+pub(super) fn classify_scan(
+    origin: Option<&PathOrigin>,
+    site: &ResolvedCallSite,
+    fixture_dirs: &[&str],
+) -> Verdict {
+    let verdict = classify(origin, fixture_dirs);
+    if verdict == Verdict::Allowed
+        && super::enumerators::is_glob(site)
+        && origin.is_some_and(|origin| origin.atoms().iter().any(|atom| atom.unsafe_glob_segments))
+    {
+        return Verdict::Live("a glob pattern whose traversal cannot be proven to stay within its base");
+    }
+    verdict
 }
 
 pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Verdict {

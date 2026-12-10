@@ -411,6 +411,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: controlConditionalAlias → read"
         },
         {
+          "file": "followup-review.mts",
+          "import": "read",
+          "line": 85,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via controlConditionalNestedSpread → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk);",
+          "target": "postgres: controlConditionalNestedSpread → read"
+        },
+        {
           "file": "math-patched-later.mts",
           "import": "read",
           "line": 10,

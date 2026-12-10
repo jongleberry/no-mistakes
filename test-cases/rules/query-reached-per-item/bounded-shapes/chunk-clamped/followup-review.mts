@@ -65,3 +65,23 @@ export async function mapperReadsOuterParameter(ids: string[]) {
 }
 
 import sql from 'sql-template-strings';
+
+declare function stage(value: unknown[]): Promise<void>;
+
+export async function conditionalAliasSpread(ids: string[], other: string[], useChunk: boolean) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    const alias = useChunk ? chunk : other;
+    await stage([...alias]);
+    await read(chunk);
+  }
+}
+
+export async function controlConditionalNestedSpread(ids: string[], other: string[], useChunk: boolean) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    const alias = useChunk ? [chunk] : [other];
+    await stage([...alias]);
+    await read(chunk);
+  }
+}

@@ -1,4 +1,14 @@
 impl<'a> ChunkCalls<'_, 'a> {
+    fn conditional_alias_origins(&self, expression: &Expression<'_>, origins: &mut FxHashSet<&'a str>) {
+        let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
+        if let Expression::ConditionalExpression(conditional) = expression {
+            self.conditional_alias_origins(&conditional.consequent, origins);
+            self.conditional_alias_origins(&conditional.alternate, origins);
+        } else if let Some(binding) = self.alias_binding(expression) {
+            origins.extend(binding.direct_origins());
+        }
+    }
+
     fn retained_origins(
         &self,
         expression: &Expression<'_>,
@@ -42,11 +52,7 @@ impl<'a> ChunkCalls<'_, 'a> {
                 self.retained_origins(argument, false, origins);
             }
         } else if let Some(binding) = self.alias_binding(expression) {
-            // A spread copies elements and preserves references to any nested batches.
-            if !spread || binding.value == ChunkValue::PerItem {
-                origins.insert(binding.origin);
-            }
-            origins.extend(binding.contained.iter().copied());
+            origins.extend(binding.retained_origins(spread));
         } else if !matches!(expression, Expression::CallExpression(call)
             if self.read_only_map_result(call).is_some() || self.is_batch_slice_copy(call))
         {
@@ -55,8 +61,7 @@ impl<'a> ChunkCalls<'_, 'a> {
                 .unwrap_or_else(|| cursor_plain_references(expression, false));
             for name in references {
                 if let Some(binding) = self.values.get(name.as_str()) {
-                    origins.insert(binding.origin);
-                    origins.extend(binding.contained.iter().copied());
+                    origins.extend(binding.retained_origins(false));
                 }
             }
         }

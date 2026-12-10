@@ -11,6 +11,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         }
         self.values.insert(name, ChunkBinding {
             origin: name,
+            aliases: FxHashSet::default(),
             contained: FxHashSet::default(),
             value: ChunkValue::PerItem,
             counter_snapshot: false,
@@ -40,6 +41,7 @@ impl<'a> ChunkCalls<'_, 'a> {
                     name,
                     ChunkBinding {
                         origin: name,
+                        aliases: FxHashSet::default(),
                         contained: contained.clone(),
                         value: ChunkValue::PerItem,
                         counter_snapshot: false,

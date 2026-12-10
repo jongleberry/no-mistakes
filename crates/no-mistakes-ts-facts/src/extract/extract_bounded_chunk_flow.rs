@@ -12,21 +12,27 @@ impl<'a> ChunkCalls<'_, 'a> {
         }
         let mut tracked = self.alias_binding(init).cloned().unwrap_or(ChunkBinding {
             origin: name,
+            aliases: FxHashSet::default(),
             contained: FxHashSet::default(),
             value,
             counter_snapshot: matches!(crate::syntax_helpers::unwrap_ts_wrappers(init),
                 Expression::Identifier(id) if id.name == self.counter),
         });
         tracked.value = value;
-        if matches!(crate::syntax_helpers::unwrap_ts_wrappers(init),
+        match crate::syntax_helpers::unwrap_ts_wrappers(init) {
+            Expression::ConditionalExpression(_) => {
+                self.conditional_alias_origins(init, &mut tracked.aliases);
+                self.retained_origins(init, true, &mut tracked.contained);
+            }
             Expression::ArrayExpression(_) | Expression::ObjectExpression(_)
-                | Expression::TaggedTemplateExpression(_) | Expression::ConditionalExpression(_))
-        {
-            self.retained_origins(init, false, &mut tracked.contained);
+                | Expression::TaggedTemplateExpression(_) =>
+            {
+                self.retained_origins(init, false, &mut tracked.contained);
+            }
+            _ => {}
         }
         if self.written_roots.contains(name) {
-            self.invalidated.insert(tracked.origin);
-            self.invalidated.extend(tracked.contained.iter().copied());
+            self.invalidated.extend(tracked.retained_origins(false));
         }
         self.values.insert(name, tracked);
         Some(name)
@@ -42,8 +48,7 @@ impl<'a> ChunkCalls<'_, 'a> {
     fn invalidate_references(&mut self, expression: &Expression<'_>, include_members: bool) {
         for name in cursor_plain_references(expression, include_members) {
             if let Some(binding) = self.values.get(name.as_str()) {
-                self.invalidated.insert(binding.origin);
-                self.invalidated.extend(binding.contained.iter().copied());
+                self.invalidated.extend(binding.retained_origins(false));
             }
         }
     }

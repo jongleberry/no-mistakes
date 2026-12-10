@@ -22,9 +22,24 @@ enum ChunkValue {
 #[derive(Clone)]
 struct ChunkBinding<'a> {
     origin: &'a str,
+    aliases: FxHashSet<&'a str>,
     contained: FxHashSet<&'a str>,
     value: ChunkValue,
     counter_snapshot: bool,
+}
+
+impl<'a> ChunkBinding<'a> {
+    fn direct_origins(&self) -> impl Iterator<Item = &'a str> + '_ {
+        std::iter::once(self.origin).chain(self.aliases.iter().copied())
+    }
+
+    fn retained_origins(&self, spread: bool) -> impl Iterator<Item = &'a str> + '_ {
+        // A shallow copy carries nested references, but cannot escape its source array.
+        let retain_origin = !spread || self.value == ChunkValue::PerItem;
+        std::iter::once(self.origin).filter(move |_| retain_origin)
+            .chain(self.aliases.iter().copied().filter(move |_| !spread))
+            .chain(self.contained.iter().copied())
+    }
 }
 
 impl ChunkCalls<'_, '_> {
@@ -46,8 +61,7 @@ impl ChunkCalls<'_, '_> {
         match expression {
             Expression::Identifier(id) => {
                 if let Some(binding) = self.values.get(id.name.as_str()) {
-                    return if self.invalidated.contains(binding.origin)
-                        || binding.contained.iter().any(|origin| self.invalidated.contains(origin))
+                    return if binding.retained_origins(false).any(|origin| self.invalidated.contains(origin))
                     {
                         ChunkValue::PerItem
                     } else {

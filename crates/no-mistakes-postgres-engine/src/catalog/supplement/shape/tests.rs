@@ -166,11 +166,20 @@ fn migration_shape_requires_observed_sources_to_match_unbound_migration_reads() 
         observed.view_definition_gaps().collect::<Vec<_>>(),
         [
             crate::catalog::CatalogObjectRef::View("ambiguous_event_ids".into()),
+            crate::catalog::CatalogObjectRef::View("dynamic_owner_event_ids".into()),
             crate::catalog::CatalogObjectRef::View("qualified_stale_event_ids".into()),
+            crate::catalog::CatalogObjectRef::View("stale_cross_schema_join".into()),
             crate::catalog::CatalogObjectRef::View("stale_event_ids".into()),
+            crate::catalog::CatalogObjectRef::View("swapped_whole_row_read".into()),
         ]
     );
-    assert!(observed.try_view_query("joined_event_ids").is_ok());
+    for view in [
+        "joined_event_ids",
+        "cross_schema_event_ids",
+        "cross_schema_event_rows",
+    ] {
+        assert!(observed.try_view_query(view).is_ok(), "{view}");
+    }
     for view in ["event_ids", "qualified_event_ids"] {
         assert_eq!(
             observed.try_view_query(view).unwrap().to_string(),

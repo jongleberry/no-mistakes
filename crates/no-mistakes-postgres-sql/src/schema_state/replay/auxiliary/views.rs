@@ -38,6 +38,8 @@ pub(in crate::schema_state::replay) fn create(
     known_path: bool,
 ) {
     let (bindings, unresolved_relations) = binding::resolve_sources(state, &create.relations);
+    let unresolved_source_schemas =
+        binding::unresolved_source_schemas(state, &unresolved_relations, known_path);
     let temporary = create.temporary
         || create.name.schema.as_deref() == Some("pg_temp")
         || (!create.materialized
@@ -151,6 +153,7 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidate_search_path,
                 definition_stale,
                 dependencies,
+                unresolved_source_schemas,
                 unresolved_relations,
                 regclass_dependencies: regclass.bound,
                 row_type_dependencies: types.row_types,

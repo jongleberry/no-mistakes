@@ -29,6 +29,8 @@ pub struct SchemaView {
     pub dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) unresolved_relations: BTreeSet<super::SqlQualifiedName>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) unresolved_source_schemas: Option<BTreeSet<String>>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) regclass_dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -64,6 +66,11 @@ impl SchemaView {
     /// Authored source names replay could not bind to a relation.
     pub fn unresolved_relations(&self) -> &BTreeSet<super::SqlQualifiedName> {
         &self.unresolved_relations
+    }
+
+    /// Schemas visible to unresolved unqualified sources at view creation.
+    pub fn unresolved_source_schemas(&self) -> Option<&BTreeSet<String>> {
+        self.unresolved_source_schemas.as_ref()
     }
 
     /// Direct source column names, including renames bound by replay.

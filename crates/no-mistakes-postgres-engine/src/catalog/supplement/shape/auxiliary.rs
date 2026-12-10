@@ -116,37 +116,59 @@ fn matching_reads(view: &SchemaView, relation: &SchemaRelation, definition: &str
     let authored_columns = view
         .direct_column_reads()
         .unwrap_or(&authored.usage.columns);
-    matching_relations(view, &observed_relations)
-        && authored_columns == &observed.usage.columns
-        && wildcard_reads(&authored.usage, &relation.schema)
-            == wildcard_reads(&observed.usage, &relation.schema)
+    let Some(bindings) = matching_relations(view, &observed_relations) else {
+        return false;
+    };
+    authored_columns == &observed.usage.columns
+        && wildcard_reads(&authored.usage, &relation.schema, &bindings)
+            == wildcard_reads(&observed.usage, &relation.schema, &BTreeMap::new())
 }
 
-fn matching_relations(view: &SchemaView, observed: &BTreeSet<(String, String)>) -> bool {
-    let mut matched = view.dependencies.clone();
+fn matching_relations<'a>(
+    view: &SchemaView,
+    observed: &'a BTreeSet<(String, String)>,
+) -> Option<BTreeMap<&'a str, &'a str>> {
+    let mut matched: BTreeSet<_> = view.dependencies.iter().collect();
+    let mut bindings = BTreeMap::new();
     for source in view.unresolved_relations() {
-        let mut candidates = observed.iter().filter(|(schema, name)| {
-            name == &source.name && source.schema.as_ref().is_none_or(|owner| owner == schema)
-        });
-        let Some(relation) = candidates.next() else {
-            return false;
+        let relation = if let Some(schema) = &source.schema {
+            observed.get(&(schema.clone(), source.name.clone()))?
+        } else {
+            let visible = view.unresolved_source_schemas()?;
+            let mut candidates = observed
+                .iter()
+                .filter(|(schema, name)| name == &source.name && visible.contains(schema));
+            let relation = candidates.next()?;
+            if candidates.next().is_some() {
+                return None;
+            }
+            bindings.insert(relation.1.as_str(), relation.0.as_str());
+            relation
         };
-        if candidates.next().is_some() {
-            return false;
-        }
         // Qualified and unqualified references can identify the same relation.
-        matched.insert(relation.clone());
+        matched.insert(relation);
     }
-    &matched == observed
+    matched.into_iter().eq(observed.iter()).then_some(bindings)
 }
 
-fn wildcard_reads(usage: &SqlCatalogUsage, schema: &str) -> BTreeSet<(String, String)> {
+fn wildcard_reads(
+    usage: &SqlCatalogUsage,
+    schema: &str,
+    bindings: &BTreeMap<&str, &str>,
+) -> BTreeSet<(String, String)> {
     usage
         .wildcard_relations
         .iter()
         .map(|source| {
             let (owner, name) = split_name(source);
-            (owner.unwrap_or_else(|| schema.to_string()), name)
+            let owner = owner.unwrap_or_else(|| {
+                bindings
+                    .get(name.as_str())
+                    .copied()
+                    .unwrap_or(schema)
+                    .to_owned()
+            });
+            (owner, name)
         })
         .collect()
 }

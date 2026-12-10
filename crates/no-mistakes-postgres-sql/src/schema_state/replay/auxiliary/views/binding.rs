@@ -23,6 +23,23 @@ pub(super) fn resolve_sources<'a>(
     (bound, unresolved)
 }
 
+pub(super) fn unresolved_source_schemas(
+    state: &SchemaState,
+    unresolved: &BTreeSet<SqlQualifiedName>,
+    known_path: bool,
+) -> Option<BTreeSet<String>> {
+    if !known_path
+        || !unresolved.iter().any(|source| source.schema.is_none())
+        || state.search_path.iter().any(|schema| schema == "$user")
+    {
+        return None;
+    }
+    // PostgreSQL searches its catalog even when the path omits it.
+    let mut schemas: BTreeSet<_> = resolve::effective_search_path(state).into_iter().collect();
+    schemas.insert("pg_catalog".into());
+    Some(schemas)
+}
+
 pub(super) fn qualify<'a>(
     query: &'a Query,
     bindings: &[(&SqlQualifiedName, RelationKey)],

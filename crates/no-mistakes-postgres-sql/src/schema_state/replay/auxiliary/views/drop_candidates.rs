@@ -53,7 +53,7 @@ pub(super) fn retire_possible_qualified_view(
         return;
     };
     let key = (schema.clone(), name.name.clone());
-    if state.possible_creation_kinds.get(&key) == Some(&Some(kind))
+    if state.possible_creation_kinds.get(&key).map(Vec::as_slice) == Some(&[kind])
         && state.possible_tables.contains_key(&key)
         && state
             .relations

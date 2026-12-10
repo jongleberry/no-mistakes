@@ -165,9 +165,10 @@ pub(in crate::schema_state::replay) fn drop(
     if_exists: bool,
     cascade: bool,
     at: &SchemaProvenance,
+    top_level: bool,
 ) {
     let kind = view_kind(materialized);
-    if !cascade {
+    if top_level && !cascade {
         drop_candidates::retire_possible_qualified_view(state, name, kind);
     }
     if name.schema.is_none() && drop_candidates::mark_ambiguous_drop(state, name, kind, cascade, at)

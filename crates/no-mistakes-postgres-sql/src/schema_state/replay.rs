@@ -140,6 +140,7 @@ fn apply_event<'a>(
     {
         return;
     }
+    let top_level = event.source_order.len() == 1;
     match &event.kind {
         Kind::CreateSchema {
             name,
@@ -152,7 +153,7 @@ fn apply_event<'a>(
                 state.routine_inventory_imports.remove(name);
             }
         }
-        Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),
+        Kind::Auxiliary(aux) => auxiliary::apply(state, aux, &provenance, top_level),
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => possible_tables::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(state, ctx),

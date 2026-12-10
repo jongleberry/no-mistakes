@@ -1,17 +1,20 @@
 use super::{SchemaRelationKind, SchemaState};
 
 impl SchemaState {
-    /// Kind of an omitted relation when the retained and possible bindings agree.
+    /// A representative kind when every feasible binding is a table or every one is a view.
     pub fn omitted_relation_kind(&self, key: &(String, String)) -> Option<SchemaRelationKind> {
         let retained = self.relations.get(key).map(|relation| relation.kind);
         if !self.possible_tables.contains_key(key) {
             return retained;
         }
-        match self.possible_creation_kinds.get(key) {
-            Some(possible) => possible
-                .filter(|kind| retained.is_none_or(|known| is_table(known) == is_table(*kind))),
-            None => retained,
-        }
+        let Some(possible) = self.possible_creation_kinds.get(key) else {
+            return retained;
+        };
+        let kind = retained.or_else(|| possible.first().copied())?;
+        possible
+            .iter()
+            .all(|candidate| is_table(*candidate) == is_table(kind))
+            .then_some(kind)
     }
 
     pub(super) fn record_possible_creation_kind(
@@ -19,14 +22,10 @@ impl SchemaState {
         key: (String, String),
         kind: SchemaRelationKind,
     ) {
-        self.possible_creation_kinds
-            .entry(key)
-            .and_modify(|existing| {
-                if *existing != Some(kind) {
-                    *existing = None;
-                }
-            })
-            .or_insert(Some(kind));
+        let kinds = self.possible_creation_kinds.entry(key).or_default();
+        if !kinds.contains(&kind) {
+            kinds.push(kind);
+        }
     }
 }
 

@@ -103,7 +103,7 @@ pub struct SchemaState {
     #[serde(skip)]
     pub(crate) possible_tables: BTreeMap<(String, String), BTreeSet<(String, String)>>,
     #[serde(skip)]
-    possible_creation_kinds: BTreeMap<(String, String), Option<SchemaRelationKind>>,
+    possible_creation_kinds: BTreeMap<(String, String), Vec<SchemaRelationKind>>,
     #[serde(skip)]
     possible_moved_indexes: BTreeMap<(String, String), PossibleMovedIndexes>,
 }

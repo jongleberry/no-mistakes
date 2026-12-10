@@ -44,7 +44,12 @@ pub(super) fn drop_column_dependents(
     }
 }
 
-pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
+pub(super) fn apply(
+    state: &mut SchemaState,
+    event: &Event,
+    at: &SchemaProvenance,
+    top_level: bool,
+) {
     match event {
         Event::CreateView(view) if view.conditional => {
             conditional_view(state, event, &view.name, at)
@@ -69,7 +74,15 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
             cascade,
             ..
         } => {
-            views::drop(state, name, *materialized, *if_exists, *cascade, at);
+            views::drop(
+                state,
+                name,
+                *materialized,
+                *if_exists,
+                *cascade,
+                at,
+                top_level,
+            );
         }
         Event::ConditionalEnumMutation { .. } | Event::ConditionalRoutineMutation { .. } => {
             let routine_scope = routine_gaps::opaque_routine_scope(state, event, true);

@@ -175,6 +175,7 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         "review-replay-gaps",
         "review-scoped-lifecycle",
         "review-noop-view-create",
+        "review-possible-view-bounds",
         "review-retired-view-bound",
         "review-retired-materialized-bound",
         "review-conditional-omission",
@@ -186,14 +187,16 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         &[],
         &[],
     );
-    assert!(
-        result["review-noop-view-create"]["report"]["rules"]
-            .as_array()
-            .is_some_and(|findings| findings
-                .iter()
-                .any(|finding| finding["target"] == "table:readers")),
-        "{result}"
-    );
+    for case in ["review-noop-view-create", "review-possible-view-bounds"] {
+        assert!(
+            result[case]["report"]["rules"]
+                .as_array()
+                .is_some_and(|findings| findings
+                    .iter()
+                    .any(|finding| finding["target"] == "table:readers")),
+            "{case}: {result}"
+        );
+    }
     assert_eq!(result["review-scoped-lifecycle"]["exitCode"], 1, "{result}");
     for case in [
         "review-retired-view-bound",

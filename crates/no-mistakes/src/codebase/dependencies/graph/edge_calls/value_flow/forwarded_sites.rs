@@ -40,12 +40,17 @@ pub(super) fn value_call<'a>(
 pub(super) fn record_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     incoming: &ResolvedCallSite,
-    callback: &ResolvedCallSite,
+    (callback, members): (&ResolvedCallSite, Option<&[Vec<ForwardedAssertionSite>]>),
     edges: &mut Vec<Edge>,
 ) {
     // Attribute the relationship to the caller that supplied the callback.
     // The shared helper does not independently prove that target.
-    edges.extend(callback.target_nodes().map(|target| {
+    let member_targets = members
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|member| member.site.target_nodes());
+    edges.extend(callback.target_nodes().chain(member_targets).map(|target| {
         (
             incoming.source_node(&inputs.interner),
             target.clone(),

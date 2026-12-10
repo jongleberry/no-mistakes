@@ -11,6 +11,7 @@ rules:
         - { file: final-review.mts, symbol: unknownDefault }
         - { file: final-review.mts, symbol: dependentDefault }
         - { file: final-review.mts, symbol: defaultTable }
+        - { file: final-review.mts, symbol: tableMemberWithArgument }
         - { file: final-review.mts, symbol: projectedWithoutProof }
         - { file: factory-entry.mts, symbol: projectedFactoryWithoutProof }
         - { file: final-review.mts, symbol: withContract }

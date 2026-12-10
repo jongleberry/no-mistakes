@@ -10,6 +10,8 @@ fn assertion_owner_queries_do_not_follow_another_callers_callback() {
     for (producer, reaches_scenario) in [
         ("runner.mts#forwarded", true),
         ("boundaries.mts#unownedArgument", false),
+        ("boundaries.mts#boundAndUnsupplied", true),
+        ("boundaries.mts#partialBoundCallback", false),
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .args([

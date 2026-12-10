@@ -54,3 +54,9 @@ export function assertedMixedTable(key: keyof typeof mixed) {
   for (const runner of mixed[key]) invoke(runner)
   equal(1, 1)
 }
+
+function runWithProof(runner: (proof: () => void) => void) { runner(verify) }
+const suppliedMembers = { ordinary: [supplied] } as const
+export function tableMemberWithArgument(key: keyof typeof suppliedMembers) {
+  for (const runner of suppliedMembers[key]) runWithProof(runner)
+}

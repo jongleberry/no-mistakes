@@ -146,7 +146,12 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             } else {
                 (tracking::exact_callback(&flow, inner, value), None)
             };
-            record_edges(inputs, outer, &site, &mut pass.assertion_edges);
+            record_edges(
+                inputs,
+                outer,
+                (&site, table_members.as_deref()),
+                &mut pass.assertion_edges,
+            );
             pass.assertion_sites
                 .forwarded
                 .entry(outer.file.clone())

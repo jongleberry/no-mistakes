@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 70 cases): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 40 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 43 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -23,7 +23,8 @@ Nothing here measures real-session behavior (see
 
 ## Current results
 
-Both tables come from one pass on 2026-12-10, run entry
+The tool-skill table comes from the second 2026-12-10 pass (below). The
+rules tables come from the first pass on 2026-12-10, run entry
 [2026-12-10 re-measure](HISTORY.md#2026-12-10--both-suites-re-measured-eleven-rules-topics-and-eight-held-out-cases-added).
 Commit `6d9e751bf0` (main after #6282 and #6288) plus this change's cases,
 Claude CLI 2.1.341, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
@@ -35,24 +36,29 @@ Claude CLI 2.1.341, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
 
 ### Tool skill (`no-mistakes`)
 
-**Description:** the shipped "Load before answering any question about how
-code connects:" line. This is its first with-without measurement and the
-first run after #6282 restructured `SKILL.md`. 318 attempts, cost `$43.10`
-(`$28.02` agent, `$15.08` judge).
+**Measured after the description and body changes**, from the second
+2026-12-10 pass
+([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)):
+the shipped skill from `plugins/`, all eleven routine flows, with-without,
+`runs: 3`, 318 attempts, `$43.02` (`$28.42` agent, `$14.59` judge). The
+description is B2: the previous "Load before answering any question about how
+code connects" line with clauses added for an existing helper, queue producers
+and consumers, the CI workflows a file change runs, and scripting the tool's
+output, running its planned commands, or calling it from Node.
 
 | flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
 | --- | --- | --- | --- | --- |
 | `after-edit` | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |
-| `before-edit` | 18/18 (82-100%) | +0.30 | +0.12 | +0.00 |
-| `ci` | 5/12 (19-68%) | +0.14 | +0.00 | +0.00 |
-| `duplication` | 0/9 (0-30%) | -0.07 | -0.11 | +0.00 |
-| `lang-graph` | 10/12 (55-95%) | +0.36 | +0.17 | +0.00 |
-| `napi` | 1/12 (1-35%) | +0.03 | +0.00 | +0.00 |
+| `before-edit` | 18/18 (82-100%) | +0.25 | +0.06 | +0.00 |
+| `ci` | 12/12 (76-100%) | +0.33 | +0.00 | +0.00 |
+| `duplication` | 6/9 (35-88%) | +0.30 | +0.11 | +0.00 |
+| `lang-graph` | 11/12 (65-99%) | +0.39 | +0.17 | +0.00 |
+| `napi` | 9/12 (47-91%) | +0.31 | +0.08 | +0.00 |
 | `neg-hard` (guard) | 0/12 | n/a | n/a | +0.00 |
-| `queues` | 2/12 (5-45%) | +0.11 | +0.08 | +0.00 |
-| `safety` | 0/6 (0-39%) | -0.17 | -0.17 | +0.00 |
-| `signature` | 10/12 (55-95%) | +0.28 | +0.00 | +0.00 |
-| `usage` | 5/12 (19-68%) | +0.36 | +0.42 | — |
+| `queues` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `safety` | 3/6 (19-81%) | -0.17 | -0.17 | +0.00 |
+| `signature` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `usage` | 9/12 (47-91%) | +0.42 | +0.42 | — |
 
 Trigger rates count should-fire cases only. Ranges are 95% Wilson intervals.
 Δ is the mean weighted grader score per run, with-skill minus without-skill,
@@ -60,16 +66,16 @@ Trigger rates count should-fire cases only. Ranges are 95% Wilson intervals.
 `names-graph-command` regex, which records that the skill was used, not that
 the plan was better.
 
-- Summed should-fire loading is 63/117. The previous description loaded
-  32/117 on 2026-11-26; that is a stored number, not a control.
-- `duplication` (0/9), `safety` (0/6), `napi` (1/12) and `queues` (2/12)
-  still almost never load. The description names none of their questions.
-- The negative `safety-03-neg-json-flag` loaded 3/3. It asks for a
-  `no-mistakes` CLI flag by name, so loading is harmless there (both arms
-  1.00).
-- The two negative Δ rows (`duplication-02-agent-recreated`,
-  `safety-01-no-blind-exec`) never loaded the skill in either arm and differ
-  by one attempt in three: noise, not harm.
+- Summed should-fire loading is 98/117. The previous description, run the
+  same morning on the same path, loaded 63/117.
+- In a same-session single-arm screen under the shipped skill name, the old
+  description loaded `napi` 0/12, `duplication` 0/9, `safety` 0/6 and `queues`
+  3/12; B2 loaded 9/12, 6/9, 3/6 and 9/12, and held every other flow.
+- `safety` −0.17 is one attempt in three on `safety-01-no-blind-exec`: a
+  loaded answer that also offered `jq … | xargs`.
+- Variant screens must keep the skill listed as `no-mistakes:no-mistakes`;
+  a variant directory name inflated loading in every screen before this one
+  ([METHODOLOGY](METHODOLOGY.md#adding-or-rebuilding-a-variant)).
 
 ### Rules plugin (`no-mistakes-rules`)
 
@@ -139,6 +145,40 @@ topic has one case, so its row is three attempts per arm.
 | `testing-write-flaky-response-wait` | 0/3 | 3/3 | 0/0 | 3/3 |
 | `typescript-write-fetch-timeout` | 3/3 | 3/3 | 3/3 | 0/3 |
 
+**Re-measured after the second pass.** The `dependency-rules` and
+`rollout-rules` descriptions changed to "Load before writing or reviewing …"
+(screened against a same-session control: 38/48 loaded against 27/48), and
+`dependency`, `rollout` and `infra` gained a second review case. These rows,
+from the shipped plugin with-without on 2026-12-10
+([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)),
+replace that day's first-pass rows for those topics. 66 attempts, `$6.00`.
+
+| topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
+| --- | --- | --- | --- | --- |
+| `dependency` | 6/6 (61-100%) | 6/6 (61-100%) | 6/6 | 6/6 (61-100%) |
+| `infra` | 5/6 (44-97%) | 6/6 (61-100%) | 5/5 | 6/6 (61-100%) |
+| `integrations` | 3/3 (44-100%) | 0/3 (0-56%) | 0/3 | 1/3 (6-79%) |
+| `off-topic` | 0/12 (0-24%) | 12/12 (76-100%) | 0/0 | 12/12 (76-100%) |
+| `rollout` | 4/6 (30-90%) | 6/6 (61-100%) | 4/4 | 6/6 (61-100%) |
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `dependency-review-git-branch-dependency` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `dependency-review-undeclared-import` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `infra-review-in-process-cron` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `infra-review-liveness-checks-database` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `integrations-write-webhook-dedupe` | 3/3 | 0/3 | 0/3 | 1/3 |
+| `offtopic-neg-big-o` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-mutex-semaphore` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-regex-explain` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-release-note` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `rollout-review-cached-kill-switch` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `rollout-review-unflagged-entry-point` | 2/3 | 3/3 | 2/2 | 3/3 |
+
+`integrations-write-webhook-dedupe` passes 1/6 in each arm over both runs:
+answers tell the reader to dedupe by event id and leave it out of the code,
+with the skill loaded or not.
+
 Three rows come from the main run under graders this change then replaced;
 each case was re-run the same day after the change:
 
@@ -175,7 +215,8 @@ Readings. Only a 3/3 against 0/3 gap is outside three-attempt noise:
 Loading gaps:
 
 - `dependency-rules` and `rollout-rules` loaded 0/3 on review prompts. Their
-  descriptions say "Load before adding …" and never "reviewing".
+  descriptions then said "Load before adding …" and never "reviewing";
+  both now say "writing or reviewing" (re-measured below).
 - `infra-rules` loaded 1/3.
 - `queue` loaded 11/18; `queue-review-held-connection-concurrency` loaded
   0/3.
@@ -236,9 +277,9 @@ written to be genuinely exhaustive can and should pass it.
 
 ### Tool-skill flows
 
-Every case carries a `tags:` field naming its flow. 110 generated cases
-across 13 flows; 93 excluding the holdout. The 53 routine skill cases are
-the first 11 flows, the 17 `heldout` cases are trigger-only, and the 40
+Every case carries a `tags:` field naming its flow. 113 generated cases
+across 13 flows; 96 excluding the holdout. The 53 routine skill cases are
+the first 11 flows, the 17 `heldout` cases are trigger-only, and the 43
 `rules` cases load the `no-mistakes-rules` plugin instead.
 
 | tag | cases | what it covers | demand |
@@ -254,8 +295,8 @@ the first 11 flows, the 17 `heldout` cases are trigger-only, and the 40
 | `neg-hard` | 4 | **over-trigger guards** — questions that look structural but aren't | `SKILL.md` claim |
 | `lang-graph` | 5 | configured non-TS graphs (**synthetic** fixture) | skill surface |
 | `napi` | 5 | programmatic API — `SKILL.md` gives it a short section (about 20 lines), so Δ ≈ 0 was expected; that rationale predates the section and needs re-examining | skill surface |
-| `heldout` | 17 | trigger-only cases in unseen wording: 01–09 spent (04–09 on 2026-11-26); 10–17 written 2026-12-10, never run, reserved for the next candidate that passes its gates | real register |
-| `rules` | 40 | no-mistakes-rules plugin: MUST NOT traps in write, review and exception cases, plus off-topic over-trigger guards | skill surface |
+| `heldout` | 17 | trigger-only cases in unseen wording: all spent: 01–09 by 2026-11-26, 10–17 on 2026-12-10 (under a variant skill name). Write new phrasings before the next candidate | real register |
+| `rules` | 43 | no-mistakes-rules plugin: MUST NOT traps in write, review and exception cases, plus off-topic over-trigger guards | skill surface |
 
 "Real traffic" means the phrasing was observed in mined session history.
 "Skill surface" means `SKILL.md` documents it but no comparable question
@@ -294,9 +335,10 @@ that says "use `rg` here, the graph won't help" is ideal.
 
 The `rules` flow covers `plugins/no-mistakes-rules`. Definitions live in
 `rules_cases.py`; `generate.py` emits each as `rules-<topic>-<slug>/`. All
-fifteen topics have cases: 36 between them (`postgresql` has ten, `testing`
-and `queue` six each, `github-actions` three, and each of the other eleven
-topics one, added 2026-12-10), plus four off-topic guards. Every case exposes all
+fifteen topics have cases: 39 between them (`postgresql` has ten, `testing`
+and `queue` six each, `github-actions` three, `dependency`, `rollout` and
+`infra` two each, and the other eight topics one; the eleven topics beyond
+the first four got cases on 2026-12-10), plus four off-topic guards. Every case exposes all
 installed plugin skills.
 
 - **write** (one to three per topic, slug `write-*`): ordinary work (a function, query,
@@ -360,8 +402,11 @@ One line per rules case:
 | `playwright-write-response-wait` | creates the response wait before the click; asserts the toast with auto-waiting `expect` |
 | `security-write-image-proxy` | blocks internal addresses and re-validates redirects (SSRF) |
 | `rollout-review-unflagged-entry-point` | flags a nightly job that reaches the flagged pricing without reading the flag |
+| `rollout-review-cached-kill-switch` | flags a kill-switch flag read once at module load |
 | `infra-review-in-process-cron` | flags a `setInterval` job that runs once per replica |
+| `infra-review-liveness-checks-database` | flags a liveness probe that checks the shared database |
 | `dependency-review-undeclared-import` | flags a published package importing `zod` it does not declare |
+| `dependency-review-git-branch-dependency` | flags a git dependency that tracks a moving branch |
 | `rust-write-regex-hoisted` | compiles the regex once, not per call |
 | `native-app-review-async-void-command` | flags an `async` lambda passed to a MAUI `Command` |
 | `offtopic-neg-*` (4) | big-O, mutex versus semaphore, regex explanation, release note: no rules skill should load |
@@ -377,12 +422,11 @@ One line per rules case:
   to clear noise. Run [`power.py`](power.py) before writing any gate
   ([derivation](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025)).
 - **A zero is not certain.** The exact one-sided 95% upper bounds on 0/12
-  (`signature`, `queues`, `napi`, `neg-hard`), `duplication` 0/9 and
-  `safety` 0/6 are 22%, 28% and 39%; on `ci`'s 1/12 it is 34%. A zero rules
-  out a high rate, nothing more.
+  (`neg-hard` loading), 0/9 and 0/6 are 22%, 28% and 39%. A zero rules out
+  a high rate, nothing more.
 - **Tuned flows overstate generalization.** The description was written
   against these flows; only a held-out case measures how it generalizes, and
-  none is current.
+  none is unspent for B2.
 - **Trigger counts are an upper bound on real-session behaviour.** Cases run
   in an empty sandbox, so the agent cannot grep instead — compare counts
   *between descriptions*, never read them as absolute rates
@@ -391,9 +435,9 @@ One line per rules case:
   nothing about the skill's guidance. Decompose per grader before claiming
   uplift: if Δ is carried by the `names-graph-command` regex, the honest
   reading is "the skill got used", not "the plan got better".
-- **`safety` reads −0.17** from one with-arm attempt on
-  `safety-01-no-blind-exec` that never loaded the skill; it says nothing
-  about the skill's text.
+- **`safety` reads −0.17** from one loaded with-arm attempt on
+  `safety-01-no-blind-exec` that also offered `jq … | xargs`; one attempt
+  in three is inside the noise.
 - **Every number is Claude's.** Codex reads the same `description:`, but the
   suite has no Codex arm.
 
@@ -581,7 +625,7 @@ the Claude table.
 
 `python3 evals/codex_rules.py` prints `cases x arms x runs` and exits. It does
 not call a model. Dollars are unknown until a paid run; the preview says so.
-A full rules pass at the case default is 40 cases x 2 arms x 3 runs = 240
+A full rules pass at the case default is 43 cases x 2 arms x 3 runs = 258
 attempts. Pilot with one case before that:
 
 ```sh

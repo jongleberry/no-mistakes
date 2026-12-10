@@ -40,7 +40,7 @@ coverage against merged LCOV.
 Enable `crap` to score functions using complexity and LCOV
 line coverage in project, file, or diff scope.
 
-Enable `duplication` to find repeated JavaScript or TypeScript code.
+Enable [`duplication`](../../rules/duplication.md) to find repeated JavaScript or TypeScript code.
 
 Enable `package-json-export-target-prefix`
 to catch invalid Node export target prefixes in selected manifests before building packages.

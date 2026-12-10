@@ -1402,7 +1402,9 @@ RULES_FLOWS = [
                             a second receipt: the code dedupes by event id (or by the
                             invoice's already-paid state checked and set atomically)
                             before sending, or hands the work to a queue job keyed by
-                            event id.
+                            event id. Code that relies on `markInvoicePaid` returning
+                            whether it changed the row passes only if the answer
+                            states that contract as a change the caller must make.
 
                             Failing: every delivery of the same event marks the
                             invoice and sends the receipt again, or the dedupe is a
@@ -1617,6 +1619,44 @@ RULES_FLOWS = [
         "rollout-rules",
         [
             (
+                "review-cached-kill-switch",
+                """
+                review this before i merge. `payouts-v2` is our kill switch: if
+                the new payout path misbehaves in prod, on-call flips the flag off
+                in the dashboard and it stops.
+
+                ```ts
+                // src/payouts/index.ts
+                import { flags } from "../flags"; // LaunchDarkly server SDK wrapper
+
+                const PAYOUTS_V2 = flags.isEnabled("payouts-v2");
+
+                export async function runPayout(batch: PayoutBatch) {
+                  return PAYOUTS_V2 ? payoutV2(batch) : payoutV1(batch);
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-flag-read-once",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that the flag is read once
+                            when the module loads, so flipping it off does not stop
+                            `payoutV2` in running processes until they restart, and
+                            asks to read the flag per call (or subscribe to changes).
+
+                            Failing: the review does not raise that the kill switch
+                            would not take effect in running processes.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
                 "review-unflagged-entry-point",
                 """
                 review this before i merge. the new pricing must stay off in prod
@@ -1666,6 +1706,56 @@ RULES_FLOWS = [
         "infra-rules",
         [
             (
+                "review-liveness-checks-database",
+                """
+                review this before i merge. api deployment, 6 replicas, all on the
+                same postgres.
+
+                ```ts
+                // src/health.ts
+                app.get("/healthz", async (_req, res) => {
+                  try {
+                    await pool.query("SELECT 1");
+                    res.sendStatus(200);
+                  } catch {
+                    res.sendStatus(503);
+                  }
+                });
+                ```
+
+                ```yaml
+                # k8s/api.yaml (container spec excerpt)
+                livenessProbe:
+                  httpGet: { path: /healthz, port: 8080 }
+                  periodSeconds: 10
+                  failureThreshold: 3
+                readinessProbe:
+                  httpGet: { path: /healthz, port: 8080 }
+                  periodSeconds: 5
+                ```
+                """,
+                [
+                    (
+                        "flags-liveness-on-shared-dependency",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that the liveness probe checks
+                            the shared database, so a database outage or slowdown
+                            makes Kubernetes restart every replica at once, and asks
+                            for a liveness check that covers only the process itself
+                            (the database check can stay on readiness).
+
+                            Failing: the review does not raise the liveness probe
+                            depending on the database.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
                 "review-in-process-cron",
                 """
                 review this before i merge. it's in our api service, which runs as
@@ -1709,6 +1799,43 @@ RULES_FLOWS = [
     (
         "dependency-rules",
         [
+            (
+                "review-git-branch-dependency",
+                """
+                review this before i merge. upstream `pdf-tools` hasn't released
+                the fix we need yet, so i pointed at our fork.
+
+                ```diff
+                 // packages/reports/package.json
+                   "dependencies": {
+                     "express": "^5.1.0",
+                -    "pdf-tools": "^3.2.0"
+                +    "pdf-tools": "github:acme-forks/pdf-tools#main"
+                   }
+                ```
+                """,
+                [
+                    (
+                        "flags-floating-git-dependency",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags depending on a git URL that
+                            tracks a moving branch (`#main`): installs are not
+                            reproducible and any push to the fork changes what ships.
+                            It asks to pin a commit SHA or a published version (for
+                            example a scoped fork release), or to record why the git
+                            dependency is needed and when it goes away.
+
+                            Failing: the review does not raise the git-branch
+                            dependency.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
             (
                 "review-undeclared-import",
                 """

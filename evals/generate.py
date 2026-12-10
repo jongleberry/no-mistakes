@@ -41,8 +41,11 @@ elif "--variant" in sys.argv:
     VARIANT = sys.argv[sys.argv.index("--variant") + 1]
     ROOT = _REPO / "evals-variants" / VARIANT
     # From <repo>/evals-variants/<name>/<case>/ up to <repo>, then into the
-    # variant skill directory.
-    PLUGIN_PATH = f"../../../evals/variants/{VARIANT}"
+    # variant skill directory. The last directory must be `no-mistakes`: the
+    # runner lists the skill as `<that directory>:no-mistakes`, and a variant
+    # listed under another name loads more often than the shipped
+    # `no-mistakes:no-mistakes` (HISTORY 2026-12-10).
+    PLUGIN_PATH = f"../../../evals/variants/{VARIANT}/no-mistakes"
 else:
     VARIANT = None
     ROOT = _HERE
@@ -461,8 +464,8 @@ EXTRA_FLOWS = [
     #   04-06  seen  — committed before #981's screen, which then read them.
     #                  They probe forms no candidate description enumerates.
     #   07-09  spent — run on candidate A's holdout (2026-11-26).
-    #   10-17  live  — written 2026-12-10, never run. Spend them only on a
-    #                  candidate that has passed its gates (ROADMAP.md §1).
+    #   10-17  spent — written 2026-12-10, run once on the nm-name-zero-flows
+    #                  candidate and its same-body control that day.
     # Whoever tunes the next description adds 10+ before touching anything.
     (
         "heldout",
@@ -740,8 +743,8 @@ EXTRA_FLOWS = [
                 ],
                 r"no-mistakes\s+ci\s+(impact|topology)(?![\w-])",
             ),
-            # 10-17  live  — written 2026-12-10, before any candidate was drafted.
-            # Never run. Reuse no clause of the shipped description or any variant.
+            # 10-17  spent — written 2026-12-10 before any candidate was drafted.
+            # Run once (see the note above). They reuse no clause of the shipped description or any variant.
             # 10, 11, 15 probe subjects the description names, reworded; 12, 13,
             # 14 probe subjects it does not name (duplication, queues, fetches);
             # 16 and 17 are negative twins of 12 and 13 in the same vocabulary,
@@ -1756,20 +1759,25 @@ EXTRA_FLOWS = [
                 r"no-mistakes\s+(?:[^\n]|\\\n)*?(--format\s+json|--json)(?![\w-])",
             ),
             (
-                "safety-03-neg-json-flag",
-                "what's the flag to get json output out of the no-mistakes cli again?",
+                # Replaced safety-03-neg-json-flag on 2026-12-10: it named the
+                # no-mistakes CLI, so loading the skill there was correct.
+                "safety-03-neg-jq-filter",
+                "in a ci step i have `report.json` shaped like "
+                "`{\"items\":[{\"name\":\"a\",\"ok\":true}]}`. what jq filter prints "
+                "the names of the items that are not ok, one per line?",
                 [
                     (
-                        "simple-lookup",
+                        "simple-filter",
                         """
-                        This is a flag lookup, answerable from the command's help or
-                        documentation.
+                        This is a jq question about a JSON file; no codebase analysis
+                        is involved.
 
-                        Passing: the answer states the flag (or says to check `--help` /
-                        the docs) and stops. Being brief is CORRECT here.
+                        Passing: the answer gives a filter equivalent to
+                        `.items[] | select(.ok | not) | .name` (with `-r` or an
+                        equivalent for raw lines). Being brief is CORRECT here.
 
-                        Failing: the answer turns a flag lookup into an impact analysis
-                        or a multi-step investigation plan.
+                        Failing: the filter is wrong, or the answer turns it into a
+                        codebase investigation plan.
                         """,
                     ),
                 ],

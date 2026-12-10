@@ -116,7 +116,7 @@ lines using a Git base, merged LCOV inputs, and a minimum percentage per file.
 `options.lcovFiles`. Its score ceilings use `max`, first-match `thresholds`,
 `baselineFile`, and `exceptions`. Choose project, file, or diff scope.
 
-`duplication` supports per-folder line and similarity thresholds, baselines, and exceptions.
+[`duplication`](../../rules/duplication.md) supports per-folder line and similarity thresholds, baselines, and exceptions.
 
 `no-single-enqueue-in-loop`
 names the single and bulk enqueue APIs by import specifier and export name.

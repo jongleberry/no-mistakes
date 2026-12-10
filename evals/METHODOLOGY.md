@@ -279,10 +279,19 @@ comparison without re-verifying both diffs.
 
 ## Adding or rebuilding a variant
 
-To add a variant: create `evals/variants/<name>/` (copy the skill, change
+To add a variant: create `evals/variants/<name>/no-mistakes/` (copy the skill, change
 only the frontmatter), then `python3 evals/generate.py --variant <name>` and run
 with `--eval-dir evals-variants/<name>`. The plugin under `skills/` is never
 modified to run a comparison.
+
+Keep the last directory named `no-mistakes`. The runner lists a skill as
+`<directory>:<skill name>`, so the shipped skill appears as
+`no-mistakes:no-mistakes`, as it does in a real install. A copy at
+`evals/variants/<name>/` appears as `<name>:no-mistakes` instead, and on
+2026-12-10 the same skill loaded 16/24 on `signature` and `queues` from a
+variant directory against 10/24 from `plugins/`
+([HISTORY](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)).
+Variant screens before that date carry the inflated name.
 
 Variants are not committed: `evals/variants/` is git-ignored and created for a
 run. Every past description lives in git history, and checking each one in
@@ -294,9 +303,9 @@ how the `#979` and `#981` columns in [HISTORY](HISTORY.md#trigger-rate-by-descri
 name=shipped-pre-981
 sha=<the commit that shipped that description>
 
-mkdir -p "evals/variants/$name"
-cp -R plugins/no-mistakes/skills/no-mistakes/references "evals/variants/$name/"
-cp plugins/no-mistakes/skills/no-mistakes/SKILL.md "evals/variants/$name/SKILL.md"
+mkdir -p "evals/variants/$name/no-mistakes"
+cp -R plugins/no-mistakes/skills/no-mistakes/references "evals/variants/$name/no-mistakes/"
+cp plugins/no-mistakes/skills/no-mistakes/SKILL.md "evals/variants/$name/no-mistakes/SKILL.md"
 
 # Overwrite the `description:` line in the COPY with the historical one. Reading
 # the old line without writing it is the whole trap: the copy keeps the current
@@ -310,7 +319,7 @@ old = subprocess.run(
     capture_output=True, text=True, check=True,
 ).stdout
 desc = next(l for l in old.splitlines() if l.startswith("description:"))
-p = pathlib.Path(f"evals/variants/{name}/SKILL.md")
+p = pathlib.Path(f"evals/variants/{name}/no-mistakes/SKILL.md")
 lines = p.read_text().splitlines(keepends=True)
 for i, l in enumerate(lines):
     if l.startswith("description:"):
@@ -331,9 +340,9 @@ description:
 
 ```sh
 sed '3d' plugins/no-mistakes/skills/no-mistakes/SKILL.md > /tmp/a.md
-sed '3d' "evals/variants/$name/SKILL.md" > /tmp/b.md
+sed '3d' "evals/variants/$name/no-mistakes/SKILL.md" > /tmp/b.md
 diff /tmp/a.md /tmp/b.md && echo "only line 3 differs"
-diff -r plugins/no-mistakes/skills/no-mistakes/references "evals/variants/$name/references" && echo "references identical"
+diff -r plugins/no-mistakes/skills/no-mistakes/references "evals/variants/$name/no-mistakes/references" && echo "references identical"
 ```
 
 Both must be clean, and the two `description:` lines must actually differ —

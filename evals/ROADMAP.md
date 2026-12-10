@@ -11,11 +11,13 @@ built. Each new flow starts with a `--runs 1` rubric pilot and is not quoted
 until it has a `runs: 3` measurement
 ([Writing new cases](AGENTS.md#writing-new-cases)).
 
-### 1. Fresh held-out cases — written 2026-12-10, unspent
+### 1. Fresh held-out cases — 10–17 spent 2026-12-10; write 18+
 
-`heldout-10` to `heldout-17` exist and have never run; they are the holdout
-for the next tool-skill candidate. Spend them only on a candidate that has
-passed its gates. The history of the batch they replace follows.
+`heldout-10` to `heldout-17` were spent on candidate B1 on 2026-12-10, under
+a variant skill name ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)). The shipped description, B2, has no
+unseen holdout: write new phrasings before the next candidate, and run them
+with the skill listed as `no-mistakes:no-mistakes`. The history of the
+earlier batches follows.
 
 The holdout is the only number that generalizes. All nine held-out cases
 are spent: 01–03 earlier, 04–06 seen by #981's screen, and 04–09 run on
@@ -56,7 +58,12 @@ Every new should-fire flow also needs a **negative twin** — a question in the
 same vocabulary that the graph cannot answer — because widening the
 description to reach a new subject is the change most likely to over-trigger.
 
-### 3. Name the zero flows in the description
+### 3. Name the zero flows in the description — done 2026-12-10
+
+Shipped as description B2 ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)): `napi` 0/12 → 9/12,
+`duplication` 0/9 → 6/9, `safety` 0/6 → 3/6, `queues` 3/12 → 9/12 against
+the old description in the same session under the shipped name. The
+earlier reasoning follows.
 
 `duplication`, `safety` and `napi` have now loaded at most once in three runs: the
 2026-11-21 re-baseline, the
@@ -85,7 +92,10 @@ agent there. The 2026-11-21 re-baseline (Sonnet agent / Opus judge) read 0.00
 on `ci` and `signature` and +0.33 on `safety`, so the −0.33 did not recur at
 `runs: 3`; the models changed, so this is not a like-for-like re-measure.
 
-### 5. Rules descriptions that do not say "reviewing"
+### 5. Rules descriptions that do not say "reviewing" — done 2026-12-10
+
+Both now say "writing or reviewing" ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)): 38/48 loaded against
+27/48 on the targeted cases, guards held. The earlier reasoning follows.
 
 On [2026-12-10](HISTORY.md#2026-12-10--both-suites-re-measured-eleven-rules-topics-and-eight-held-out-cases-added)
 `dependency-rules` and `rollout-rules` loaded 0/3 on review prompts, and
@@ -103,6 +113,21 @@ against a same-session control.
 Nine of the eleven 2026-12-10 cases are ceiling cases on Sonnet 5.5. They
 check loading and no harm. To show the rules help, add a harder variant per
 topic, or run the same cases with a weaker agent model, as gap 4 below says.
+
+### 7. Variant screens under the shipped name
+
+Every variant screen before 2026-12-10's second pass listed the skill under
+the variant directory's name and loaded more often than the shipped
+`no-mistakes:no-mistakes` ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)). Re-read any earlier candidate
+comparison as inflated; `generate.py --variant` now uses
+`evals/variants/<name>/no-mistakes/`.
+
+### 8. Integrations webhook dedupe does not move
+
+`integrations-write-webhook-dedupe` passes 1/6 in each arm across both
+2026-12-10 runs: answers name event-id dedupe and leave it out of the code.
+A rule-text change to `integrations-rules` (say the dedupe write belongs in
+the handler, in the same transaction) needs its own same-session screen.
 
 ## Learnings from the 2026-11-26 pass
 

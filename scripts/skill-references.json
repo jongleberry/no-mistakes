@@ -168,6 +168,10 @@
     "kind": "pure"
   },
   {
+    "doc": "docs/rules/duplication.md",
+    "kind": "pure"
+  },
+  {
     "doc": "docs/rules/forbidden-dependencies.md",
     "kind": "pure"
   },
@@ -294,6 +298,10 @@
   {
     "doc": "docs/rules/unconstructed-error-class.md",
     "kind": "section"
+  },
+  {
+    "doc": "docs/rules/unique-exports.md",
+    "kind": "pure"
   },
   {
     "doc": "docs/rules/version-pin-consistency.md",

@@ -545,7 +545,7 @@ Reflection and some alias forms can still hide a dead class.
 
 ## Related rules
 
-`unique-exports` keeps public export names unambiguous;
+[`unique-exports`](unique-exports.md) keeps public export names unambiguous;
 `unconstructed-error-class` covers exported names that can never be produced.
 `forbidden-calls` uses the same call graph to ban
 invocations rather than require them.

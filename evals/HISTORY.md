@@ -19,6 +19,153 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-10 — variant directory name inflated loading, new description re-screened
+
+Second pass the same day, acting on the first pass's recommendations. Agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5` (Haiku runs: agent
+`claude-haiku-5-5`), Claude CLI 2.1.341, `--keep-temp` from the first
+held-out run on. Zero errored, `partial: false` on every invocation. Reports
+at `~/.cache/no-mistakes/evals/2026-12-10-*`.
+
+| part | attempts | agent | judge | total |
+| --- | --- | --- | --- | --- |
+| B1 screen (variant name) | 159 | `$15.81` | `$6.60` | `$22.40` |
+| rules description screen | 162 | `$12.62` | `$5.04` | `$17.65` |
+| Haiku on new rules topics | 84 | `$3.38` | `$3.11` | `$6.49` |
+| held-out 10-17, both arms | 48 | `$4.75` | `$2.08` | `$6.83` |
+| first final (B1, with-without) | 318 | `$28.10` | `$14.75` | `$42.85` |
+| final rules (with-without) | 66 | `$4.23` | `$1.77` | `$6.00` |
+| name isolation (3 arms) | 90 | `$7.34` | `$2.77` | `$10.11` |
+| shipped-name screen (old, B1, B2) | 477 | `$43.69` | `$19.80` | `$63.48` |
+| final B2 (with-without) | 318 | `$28.42` | `$14.59` | `$43.02` |
+| **total** | 1722 | `$148.33` | `$70.50` | `$218.84` |
+
+**Shipped in this change.**
+
+- `no-mistakes` description: candidate B2 below. It keeps the previous
+  description word for word and inserts clauses for an existing helper, queue
+  producers and consumers, CI workflows a file change runs, and scripting the
+  tool's output, running its planned commands, or calling it from Node.
+- `no-mistakes` body: `check` option detail (`baselineRatchet`, selectors,
+  `--effort low`, SQL verdicts) and the diagnostics flags replaced by routing
+  lines to the bundled [check](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md)
+  and [diagnostics](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/diagnostics.md)
+  pages, which already held the same text (258 → 229 lines). A quick-command
+  row routes "does a helper already exist" to `exports-of`, `symbols` and the
+  `unique-exports` / `duplication` rules, now bundled as references.
+- `dependency-rules` and `rollout-rules` descriptions say "writing or
+  reviewing".
+- Cases: three review cases (`dependency-review-git-branch-dependency`,
+  `rollout-review-cached-kill-switch`, `infra-review-liveness-checks-database`);
+  `safety-03-neg-json-flag` replaced by `safety-03-neg-jq-filter`, which does
+  not name the tool; the webhook redelivery rubric now says how to grade code
+  that relies on an assumed helper contract.
+- `generate.py --variant` and METHODOLOGY now place a variant at
+  `evals/variants/<name>/no-mistakes/`.
+
+**The variant name artifact.** The runner lists a skill as
+`<directory>:<skill>`. The shipped skill is `no-mistakes:no-mistakes`, as in a
+real install; a variant at `evals/variants/<name>/` is `<name>:no-mistakes`.
+Candidate B1 (below) screened at 102/117 as `nm-name-zero-flows:no-mistakes`,
+but its first with-without run from `plugins/` loaded `signature` 4/12 and
+`queues` 3/12 (11/12 and 9/12 in the screen). Same-session runs on those two
+flows, single arm, 3 runs:
+
+| arm | listed as | body | `signature` | `queues` |
+| --- | --- | --- | --- | --- |
+| shipped plugin, B1 description | `no-mistakes:no-mistakes` | new | 5/12 | 5/12 |
+| variant, B1 description | `nm-name-zero-flows:no-mistakes` | old | 9/12 | 9/12 |
+| variant, B1 description | `final-body:no-mistakes` | new | 8/12 | 8/12 |
+
+The body barely matters (old 18/24, new 16/24 under a variant name); the
+listed name does (16/24 against 10/24 with the same body). Every variant
+screen before this entry ran under an inflated name, so its loading counts are
+not comparable with the shipped skill; candidate A's 69/117
+([2026-11-26](#2026-11-26--candidate-a-load-before-answering-passes-its-gates))
+included.
+
+**The screen that decided it**, all three arms listed as
+`no-mistakes:no-mistakes` with the same new body, single arm, 3 runs, same
+session. The gate was declared before the B1 screen: hold each flow within
+`power.py`'s `a|obs` of the control, lift at least three of `duplication`,
+`queues`, `napi`, `safety` past control + `allowed`, no negative or
+`neg-hard` fabricated-form rise.
+
+| flow | old description (control) | B1 | B2 |
+| --- | --- | --- | --- |
+| `before-edit` | 18/18 | 17/18 | 18/18 |
+| `after-edit` | 12/12 | 12/12 | 12/12 |
+| `signature` | 10/12 | **3/12** | 9/12 |
+| `lang-graph` | 9/12 | 10/12 | 11/12 |
+| `usage` | 5/12 | 9/12 | 9/12 |
+| `ci` | 5/12 | 10/12 | 12/12 |
+| `queues` | 3/12 | 5/12 | 9/12 |
+| `napi` | 0/12 | 9/12 | 9/12 |
+| `duplication` | 0/9 | 6/9 | 6/9 |
+| `safety` | 0/6 | 3/6 | 3/6 |
+| negatives, `neg-hard` | 0 | 0 | 0 |
+
+B1 failed the `signature` hold (3/12 against a floor of 6/12). It had
+reworded "what has to change if a signature … changes" to "what breaks if …";
+B2 restores the old wording and keeps every other gain, so B2 passes every
+gate. `neg-hard` fabricated forms: 1/12 for B2 against 0/12 (`allowed` 2).
+Mean content score per case 0.972 control, 0.975 B2; the one large drop,
+`duplication-02-agent-recreated` (1.00 → 0.00), loaded the skill 3/3 and
+found nothing that routes to a repo-wide duplicate check, which led to the
+quick-command row above.
+
+**Held-out 10–17**, run before the artifact was found, as
+`nm-name-zero-flows:no-mistakes` (B1) against `shipped-control:no-mistakes`,
+both with the old body: 15/18 against 13/18 loaded, 0/6 against 0/6 on the
+negatives. B1 reached the subjects it names (`heldout-12` 0/3 → 3/3,
+`heldout-13` 2/3 → 3/3) and lost one it does not (`heldout-14`, a page's API
+calls, 2/3 → 0/3). Both arms carry variant names, so the comparison stands
+but the counts are inflated; 10–17 are now spent, and B2 has no unseen
+holdout.
+
+**Final with-without, shipped skill (B2 and the new body), all eleven
+flows.** This is the README table.
+
+| flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
+| --- | --- | --- | --- | --- |
+| `after-edit` | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |
+| `before-edit` | 18/18 (82-100%) | +0.25 | +0.06 | +0.00 |
+| `ci` | 12/12 (76-100%) | +0.33 | +0.00 | +0.00 |
+| `duplication` | 6/9 (35-88%) | +0.30 | +0.11 | +0.00 |
+| `lang-graph` | 11/12 (65-99%) | +0.39 | +0.17 | +0.00 |
+| `napi` | 9/12 (47-91%) | +0.31 | +0.08 | +0.00 |
+| `neg-hard` (guard) | 0/12 | n/a | n/a | +0.00 |
+| `queues` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `safety` | 3/6 (19-81%) | -0.17 | -0.17 | +0.00 |
+| `signature` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `usage` | 9/12 (47-91%) | +0.42 | +0.42 | — |
+
+Should-fire loading 98/117 (morning control on the same path: 63/117). The
+`safety` −0.17 is `safety-01-no-blind-exec`: one loaded attempt of three
+recommended running the JSON `command` arrays without a shell but also
+offered `jq … | xargs`, which the grader fails; both arms otherwise passed.
+`duplication-02` passed 3/3 with the routing row.
+
+**Rules.** `describe` (the two "writing or reviewing" descriptions) against
+`control`, single arm, same session. Targeted `rules-dependency` and
+`rules-rollout` (four cases) at 6 runs, then 6 more: 27/48 control, 38/48
+candidate (`power.py` `allowed` 6 at 12 runs); the first batch alone, 13/24
+against 17/24, was inside its margin of 4 and was extended rather than read.
+Guards (`offtopic`, `infra`, `typescript`, `github-actions`, `security`) at 3
+runs: 19/21 against 20/21 should-fire, off-topic 0/12 in both. Final
+with-without on the shipped plugin: `dependency` loaded 6/6, `rollout` 4/6,
+`infra` 5/6, off-topic 0/12; all passed 3/3 in both arms (ceiling).
+`integrations-write-webhook-dedupe` loaded 3/3 and passed 0/3 (1/3 without):
+every answer told the reader to dedupe by event id but left it out of the
+code. Across both of today's runs it passes 1/6 in each arm, so the
+integrations rule does not change this behavior; a rule-text change needs its
+own measurement.
+
+**Haiku on the eleven new topic cases** (with-without, 3 runs): loaded 16/42,
+and both arms passed on 8 of 11 topics. Only `typescript` (3/3 against 0/3)
+and `security` (3/3 against 2/3) separated. A weaker agent does not make
+these cases discriminating; they measure loading.
+
 ## 2026-12-10 — both suites re-measured, eleven rules topics and eight held-out cases added
 
 Resumes evals after the 2026-12-08 pause. Commit `6d9e751bf0` (main after

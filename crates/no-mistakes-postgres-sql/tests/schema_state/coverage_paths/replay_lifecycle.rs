@@ -147,3 +147,11 @@ fn postgres_replay_preserves_definite_drop_results_and_uncertain_dependents() {
     let recreated = state.relation("app", "view_name").unwrap();
     assert!(recreated.primary_key.is_some());
 }
+
+#[test]
+fn postgres_replay_keeps_shadowing_destinations_of_conditional_view_renames() {
+    let state = replay_review_fixture("review-dependent-fallbacks.sql");
+    let binding = state.relation("app", "renamed_view").unwrap();
+    assert!(binding.primary_key.is_none());
+    assert!(!binding.view.as_ref().unwrap().has_proven_presence());
+}

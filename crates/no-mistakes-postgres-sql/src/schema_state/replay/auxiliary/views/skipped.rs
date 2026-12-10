@@ -31,6 +31,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     };
     if *conditional {
+        super::binding::record_possible_destination(state, &key, (key.0.clone(), new.clone()));
         super::super::super::dependencies::invalidate_renamed_relation_expressions(
             state,
             key.clone(),
@@ -79,6 +80,7 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
     };
     let new_key = (schema.clone(), key.1.clone());
     if *conditional {
+        super::binding::record_possible_destination(state, &key, new_key);
         invalidate_targets(state, vec![key], at);
         resolve::apply_opaque(
             state,

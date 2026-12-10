@@ -44,3 +44,17 @@ DO $$ BEGIN
 END $$;
 DROP TABLE app.resolved_parent CASCADE;
 CREATE TABLE IF NOT EXISTS app.view_name (id integer PRIMARY KEY);
+
+CREATE VIEW front.rename_source AS SELECT 1 AS id;
+CREATE VIEW app.renamed_view AS SELECT 2 AS id;
+CREATE VIEW archive.renamed_view AS SELECT 3 AS id;
+DO $$ BEGIN
+  IF current_setting('application_name') = 'rename_view' THEN
+    EXECUTE 'ALTER VIEW front.rename_source RENAME TO renamed_view';
+  END IF;
+  IF current_setting('application_name') = 'drop_view' THEN
+    DROP VIEW app.renamed_view;
+  END IF;
+END $$;
+DROP VIEW IF EXISTS renamed_view;
+CREATE TABLE IF NOT EXISTS app.renamed_view (id integer PRIMARY KEY);

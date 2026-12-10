@@ -1,5 +1,7 @@
 use super::resolve::schema_name_taken;
-use crate::schema_state::{events::SqlSchemaCreateIndex, SchemaState};
+use crate::schema_state::{
+    events::SqlSchemaCreateIndex, SchemaCoverageCategory as Cat, SchemaState,
+};
 use std::collections::BTreeSet;
 
 pub(super) fn default_index_columns(index: &SqlSchemaCreateIndex) -> String {
@@ -60,6 +62,35 @@ pub(super) fn allocate_schema_name(
     allocate_generated_name(first, second, label, |candidate| {
         schema_name_taken(state, schema, candidate)
     })
+}
+
+// A guessed name cannot prove occupancy if replay missed names that may compete for it.
+pub(in crate::schema_state::replay) fn namespace_is_uncertain(
+    state: &SchemaState,
+    schema: &str,
+) -> bool {
+    state
+        .possible_tables
+        .keys()
+        .any(|(owner, _)| owner == schema)
+        || state.opaque_statements.iter().any(|gap| {
+            gap.target.as_ref().is_none_or(|(owner, _)| owner == schema)
+                && gap.categories.iter().any(|category| {
+                    matches!(
+                        category,
+                        Cat::Columns | Cat::Constraints | Cat::Indexes | Cat::Partitions
+                    )
+                })
+        })
+        || state.relations.iter().any(|((owner, _), relation)| {
+            owner == schema
+                && (!relation.coverage.indexes.is_proven()
+                    || relation.indexes.values().any(|index| index.name_uncertain))
+        })
+        || state
+            .sequences
+            .iter()
+            .any(|((owner, _), sequence)| owner == schema && sequence.name_uncertain)
 }
 
 pub(super) fn allocate_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {

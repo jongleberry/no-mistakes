@@ -172,6 +172,8 @@ pub use index::{SchemaIndex, SchemaIndexKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaSequence {
+    #[serde(skip)]
+    pub(crate) name_uncertain: bool,
     pub schema: String,
     pub name: String,
     pub owned_by: Option<(String, String, String)>,

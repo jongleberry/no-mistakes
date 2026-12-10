@@ -150,6 +150,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         "idx".into(),
         SchemaIndex {
             needs_explicit_validation: false,
+            name_uncertain: false,
             creation_order: 1,
             name: "idx".into(),
             access_method: "btree".into(),

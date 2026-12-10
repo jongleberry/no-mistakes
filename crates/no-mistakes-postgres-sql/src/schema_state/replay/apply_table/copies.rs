@@ -160,6 +160,7 @@ fn copy_identity_sequences(
         state.sequences.insert(
             (schema.clone(), name.clone()),
             SchemaSequence {
+                name_uncertain: names::namespace_is_uncertain(state, &schema),
                 comment: None,
                 comment_provenance: None,
                 schema: schema.clone(),

@@ -51,20 +51,26 @@ pub(super) fn proven_occupied_name(state: &SchemaState, schema: &str, name: &str
     }
     if schema != "pg_temp"
         && state.sequences.get(&key).is_some_and(|sequence| {
-            sequence.owned_by.as_ref().is_none_or(|(owner, table, _)| {
-                state
-                    .relation(owner, table)
-                    .is_some_and(|relation| relation.coverage.columns.is_proven())
-            }) && !state
-                .opaque_statements
-                .iter()
-                .any(|gap| gap.target.is_none() && gap.categories.contains(&Cat::Columns))
+            !sequence.name_uncertain
+                && sequence.owned_by.as_ref().is_none_or(|(owner, table, _)| {
+                    state
+                        .relation(owner, table)
+                        .is_some_and(|relation| relation.coverage.columns.is_proven())
+                })
+                && !state
+                    .opaque_statements
+                    .iter()
+                    .any(|gap| gap.target.is_none() && gap.categories.contains(&Cat::Columns))
         })
     {
         return true;
     }
     state.relations.iter().any(|((owner, _), relation)| {
-        owner == schema && relation.indexes.get(name).is_some_and(|index| index.proven)
+        owner == schema
+            && relation
+                .indexes
+                .get(name)
+                .is_some_and(|index| index.proven && !index.name_uncertain)
     })
 }
 

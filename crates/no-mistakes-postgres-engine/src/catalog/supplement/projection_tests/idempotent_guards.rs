@@ -173,3 +173,36 @@ fn postgres_conditional_inheritance_tracks_candidate_parents_until_they_are_drop
         );
     }
 }
+
+#[test]
+fn postgres_generated_names_only_suppress_guards_with_proven_allocation() {
+    use crate::catalog::supplement::static_query_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+
+    let sql =
+        std::fs::read_to_string(idempotent_guard_fixture().join("review-generated-occupancy.sql"))
+            .unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    assert!(state
+        .sequences
+        .contains_key(&("public".into(), "events_id_seq1".into())));
+    assert!(state.relation("public", "items").unwrap().indexes["items_id_key1"].proven);
+
+    let catalog = static_query_projection(&state, None, Default::default()).unwrap();
+    assert_eq!(
+        catalog.unique_keys_for_scan("public.stable_parent", false),
+        [vec![String::from("id")]]
+    );
+    for parent in ["public.sequence_parent", "public.index_parent"] {
+        assert!(
+            catalog.unique_keys_for_scan(parent, false).is_empty(),
+            "{parent}"
+        );
+        assert_eq!(
+            catalog.unique_keys_for_scan(parent, true),
+            [vec![String::from("id")]],
+            "{parent}"
+        );
+    }
+}

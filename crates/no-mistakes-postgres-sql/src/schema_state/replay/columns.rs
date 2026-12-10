@@ -36,6 +36,7 @@ pub(super) fn build_column(
         }
         .replace('\'', "''");
         let sequence = SchemaSequence {
+            name_uncertain: super::names::namespace_is_uncertain(state, schema),
             comment: None,
             comment_provenance: None,
             schema: schema.to_string(),

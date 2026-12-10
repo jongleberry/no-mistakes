@@ -103,6 +103,7 @@ fn copy_index(
         .filter(|pk| pk.name == *name)
         .cloned();
     let unique = relation.unique_constraints.get(name).cloned();
+    index.name_uncertain = super::super::super::names::namespace_is_uncertain(state, &child.0);
     index.creation_order = state.allocate_index_order();
     let target = state
         .relations

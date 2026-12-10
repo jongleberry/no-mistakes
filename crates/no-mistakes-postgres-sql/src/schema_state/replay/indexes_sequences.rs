@@ -59,6 +59,8 @@ pub(super) fn create_index(
         }
         return;
     }
+    let name_uncertain =
+        index.name.is_none() && super::names::namespace_is_uncertain(state, &key.0);
     let creation_order = state.allocate_index_order();
     let partitioned = state.relations[&key].kind == SchemaRelationKind::PartitionedTable;
     let (schema_indexes_proven, needs_explicit_validation) =
@@ -86,6 +88,7 @@ pub(super) fn create_index(
         name.clone(),
         SchemaIndex {
             needs_explicit_validation,
+            name_uncertain,
             creation_order,
             comment: None,
             comment_provenance: None,
@@ -200,6 +203,7 @@ pub(super) fn create_sequence(
     state.sequences.insert(
         key,
         SchemaSequence {
+            name_uncertain: false,
             comment: None,
             comment_provenance: None,
             schema,

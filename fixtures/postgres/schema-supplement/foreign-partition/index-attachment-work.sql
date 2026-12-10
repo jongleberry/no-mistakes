@@ -22,6 +22,8 @@ CREATE INDEX events_first_idx ON events_first (id);
 ALTER INDEX events_idx ATTACH PARTITION events_first_idx;
 ALTER INDEX audit_idx ATTACH PARTITION audit_branch_idx;
 ALTER INDEX archive_other_idx ATTACH PARTITION archive_branch_idx;
+COMMENT ON TABLE events IS 'Event partitions';
+COMMENT ON COLUMN events_second.id IS 'Event identifier';
 CREATE INDEX events_second_idx ON events_second (id);
 ALTER INDEX events_idx ATTACH PARTITION events_second_idx;
 CREATE INDEX events_third_idx ON events_third (id);

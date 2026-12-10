@@ -47,6 +47,9 @@ pub enum CategoryCoverage {
         reason: String,
         file: String,
         line: usize,
+        /// The recorded edges may disappear, and no new edge is possible.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        removal_only: bool,
     },
 }
 
@@ -110,11 +113,35 @@ impl RelationCoverage {
             SchemaCoverageCategory::Partitions => &mut self.partitions,
             SchemaCoverageCategory::Rls => &mut self.rls,
         };
-        if slot.is_proven() {
+        if slot.is_proven()
+            || matches!(
+                slot,
+                CategoryCoverage::Unknown {
+                    removal_only: true,
+                    ..
+                }
+            )
+        {
             *slot = CategoryCoverage::Unknown {
                 reason: reason.to_string(),
                 file: provenance.file.clone(),
                 line: provenance.line,
+                removal_only: false,
+            };
+        }
+    }
+
+    pub(crate) fn mark_possible_partition_removal(
+        &mut self,
+        reason: &str,
+        provenance: &SchemaProvenance,
+    ) {
+        if self.partitions.is_proven() {
+            self.partitions = CategoryCoverage::Unknown {
+                reason: reason.to_string(),
+                file: provenance.file.clone(),
+                line: provenance.line,
+                removal_only: true,
             };
         }
     }

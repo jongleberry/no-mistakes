@@ -97,6 +97,11 @@ pub(super) fn scope_nested(
             conditional::record_uncertainty(&mut facts.schema_events);
         }
     }
+    if source.rollbackable {
+        for event in &mut facts.schema_events {
+            conditional::record_possible_foreign_rollback(event);
+        }
+    }
     if let Some(ddl) = &mut facts.ddl_projection {
         scope_nested(ddl, source, body);
     }

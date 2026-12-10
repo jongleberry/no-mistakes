@@ -310,22 +310,45 @@ fn foreign_partition_replay_tracks_do_renames_cascades_and_uncertainty() {
 
 #[test]
 fn foreign_partition_covered_by_a_do_exception_handler_cannot_grant_the_exemption() {
-    let root = fixture_root().join("foreign-partition");
-    let name = "do-server-rollback.sql";
-    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    assert_foreign_partition_control(
+        "do-server-rollback.sql",
+        &[("events", None), ("retired", Some(true))],
+    );
+}
+
+#[test]
+fn foreign_partition_replay_honors_direct_drops_decoded_bodies_loops_and_wrapper_renames() {
+    assert_foreign_partition_control(
+        "do-foreign-control.sql",
+        &[
+            ("direct", None),
+            ("escaped", None),
+            ("looped", None),
+            ("renamed", Some(true)),
+            ("wrapper_case", None),
+        ],
+    );
+}
+
+fn assert_foreign_partition_control(name: &str, expectations: &[(&str, Option<bool>)]) {
+    let sql = std::fs::read_to_string(fixture_root().join("foreign-partition").join(name)).unwrap();
+    let facts = extract_migration_facts(&sql);
     let state = SchemaState::from_named_files(&[(name, &facts)]);
-    assert!(state.relation("public", "events_archive").is_some());
-    assert!(state
-        .dropped_tables
-        .contains_key(&("public".into(), "retired_archive".into())));
     let catalog = static_projection(&state, Some("public")).unwrap();
-    let key = catalog
-        .table("events")
-        .unwrap()
-        .partition_key
-        .as_ref()
-        .unwrap();
-    assert_ne!(key.default_leaf_only, Some(true));
+    for &(table, expected) in expectations {
+        let key = catalog
+            .table(table)
+            .and_then(|table| table.partition_key.as_ref())
+            .unwrap_or_else(|| panic!("missing key for {table}: {:?}", state.opaque_statements));
+        assert_eq!(key.default_leaf_only, expected, "{table}");
+        assert_eq!(
+            state
+                .relation("public", &format!("{table}_archive"))
+                .is_some(),
+            expected.is_none(),
+            "{table}"
+        );
+    }
 }
 
 #[test]

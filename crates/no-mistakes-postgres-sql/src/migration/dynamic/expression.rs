@@ -55,6 +55,9 @@ fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
             }
         }
     }
+    if body.executed {
+        execution::mark_rollbackable(&mut result, scope);
+    }
     result
 }
 

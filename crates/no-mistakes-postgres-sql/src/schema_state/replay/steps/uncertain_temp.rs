@@ -68,9 +68,11 @@ fn cleared_temp_name(kind: &Kind) -> Option<&str> {
         {
             Some(c.table.name.as_str())
         }
-        Kind::DropTable { table, .. } if table.schema.as_deref() == Some("pg_temp") => {
-            Some(table.name.as_str())
-        }
+        Kind::DropTable {
+            table,
+            conditional: false,
+            ..
+        } if table.schema.as_deref() == Some("pg_temp") => Some(table.name.as_str()),
         Kind::Auxiliary(aux) => match aux.as_ref() {
             Aux::CreateView(v)
                 if (v.temporary || v.name.schema.as_deref() == Some("pg_temp"))

@@ -1,5 +1,5 @@
 use super::coordinates::{body_position, OrderIndex};
-use crate::migration::dynamic::execution::ExecutionState;
+use crate::migration::dynamic::execution::{ExecutionState, RollbackableBlocks};
 use crate::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 pub(super) struct ForeignEvents {
     events: Vec<ForeignEvent>,
-    rollbackable: BTreeMap<usize, Vec<(usize, usize)>>,
+    rollbackable: BTreeMap<usize, RollbackableBlocks>,
 }
 
 struct ForeignEvent {
@@ -49,36 +49,19 @@ impl ForeignEvents {
         }
     }
 
-    pub(super) fn mark_rollbackable(&mut self, body: usize, mut blocks: Vec<(usize, usize)>) {
-        if blocks.is_empty() {
-            return;
+    pub(super) fn mark_rollbackable(&mut self, body: usize, blocks: RollbackableBlocks) {
+        if !blocks.is_empty() {
+            self.rollbackable.insert(body, blocks);
         }
-        blocks.sort_unstable();
-        let mut merged: Vec<(usize, usize)> = Vec::new();
-        // A handler can roll back earlier statements in its BEGIN block. Nested
-        // blocks are covered by the furthest handler that can still undo them.
-        for (start, end) in blocks {
-            if let Some((_, merged_end)) = merged.last_mut() {
-                if start <= *merged_end {
-                    *merged_end = (*merged_end).max(end);
-                    continue;
-                }
-            }
-            merged.push((start, end));
-        }
-        self.rollbackable.insert(body, merged);
     }
 
     fn can_roll_back(&self, order: &[usize]) -> bool {
         let [body, statement, ..] = order else {
             return false;
         };
-        self.rollbackable.get(body).is_some_and(|blocks| {
-            let at = blocks.partition_point(|&(_, end)| end <= *statement);
-            blocks
-                .get(at)
-                .is_some_and(|&(start, _)| start <= *statement)
-        })
+        self.rollbackable
+            .get(body)
+            .is_some_and(|blocks| blocks.contains(*statement))
     }
 
     pub(super) fn retain_top_level(&mut self, tokens: &[TokenWithSpan], positions: &OrderIndex) {
@@ -136,9 +119,12 @@ impl ForeignEvents {
         }
         if !self.rollbackable.is_empty() {
             for event in &mut facts.schema_events {
-                if let SqlSchemaEventKind::ForeignServer { conditional, .. } = &mut event.kind {
-                    *conditional |= self.can_roll_back(&event.source_order);
+                if !self.can_roll_back(&event.source_order) {
+                    continue;
                 }
+                crate::migration::dynamic_merge::conditional::record_possible_foreign_rollback(
+                    event,
+                );
             }
         }
     }

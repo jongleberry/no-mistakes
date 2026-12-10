@@ -16,6 +16,10 @@ pub(in crate::schema_state) struct AttachmentCoverage {
 }
 
 impl AttachmentCoverage {
+    pub(in crate::schema_state::replay) fn has_partitions(&self, owner: &RelationKey) -> bool {
+        self.partitions.contains_key(owner)
+    }
+
     fn collect(state: &SchemaState, mut on_incomplete: impl FnMut(&IndexKey)) -> Self {
         #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
         tests::SCANS.set(tests::SCANS.get() + 1);

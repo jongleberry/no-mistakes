@@ -41,6 +41,18 @@ pub(in crate::migration) fn record_schema_events(
     }
 }
 
+pub(in crate::migration) fn record_possible_foreign_rollback(event: &mut SqlSchemaEvent) {
+    match &mut event.kind {
+        Kind::ForeignServer { conditional, .. }
+        | Kind::DropTable {
+            foreign: true,
+            conditional,
+            ..
+        } => *conditional = true,
+        _ => {}
+    }
+}
+
 pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
     let cats = || vec![Cat::Columns, Cat::Constraints, Cat::Indexes];
     for event in events {
@@ -50,7 +62,13 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             | Kind::OpaqueIndex { .. }
             | Kind::UnknownSearchPath { .. } => {}
             Kind::CreateSchema { conditional, .. } => *conditional = true,
-            Kind::DiscardTemp { conditional } | Kind::ForeignServer { conditional, .. } => {
+            Kind::DiscardTemp { conditional }
+            | Kind::ForeignServer { conditional, .. }
+            | Kind::DropTable {
+                foreign: true,
+                conditional,
+                ..
+            } => {
                 *conditional = true;
             }
             Kind::SearchPath { local, .. } => {

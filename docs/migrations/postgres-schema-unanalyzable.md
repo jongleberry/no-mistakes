@@ -78,8 +78,11 @@ rules, statistics, subscriptions, tablespace objects, and text-search objects fo
 the same policy. This covers the saved
 [command-family survey](../../fixtures/postgres-facts/source/ddl-docs-survey/families.sql)
 and its regression fixtures, rather than every variant of each command's
-grammar. Complete metadata recognition produces an advisory without fabricating
-schema facts. Missing required clauses and unexpected trailing tokens still
+grammar. Complete metadata recognition produces an advisory. Recognized
+top-level server and foreign-data-wrapper renames and drops also contribute
+their modeled effects to schema replay, including removal of known dependent
+foreign tables on `CASCADE`. The advisory policy applies independently of
+those effects. Missing required clauses and unexpected trailing tokens still
 report by default. The grammar reference is the
 [PostgreSQL 17 statement list](https://www.postgresql.org/docs/17/sql-commands.html).
 

@@ -58,6 +58,8 @@ pub struct SchemaState {
     #[serde(skip)]
     uncertain_foreign_servers: BTreeMap<String, ForeignServerUncertainty>,
     #[serde(skip)]
+    possible_foreign_wrappers: BTreeMap<String, BTreeSet<String>>,
+    #[serde(skip)]
     attachment_coverage: Option<replay::AttachmentCoverage>,
     /// Persistent tables proven removed, with their last drop location.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

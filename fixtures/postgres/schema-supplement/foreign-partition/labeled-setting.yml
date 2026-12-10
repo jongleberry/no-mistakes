@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      sqlInclude: [labeled-setting.sql]
+      bannedStatements: []
+      bannedSettings: [work_mem]
+      unanalyzableSql: ignore

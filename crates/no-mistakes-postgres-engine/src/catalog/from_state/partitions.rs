@@ -1,8 +1,9 @@
-use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
+use no_mistakes_postgres_sql::{CategoryCoverage, SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) struct PartitionFacts<'a> {
     parents: BTreeSet<(&'a str, &'a str)>,
+    possible_removals: BTreeSet<(&'a str, &'a str)>,
     all_edges_proven: bool,
     partition_counts: BTreeMap<(&'a str, &'a str), (usize, Option<bool>)>,
 }
@@ -10,9 +11,15 @@ pub(super) struct PartitionFacts<'a> {
 impl<'a> PartitionFacts<'a> {
     pub(super) fn from_state(state: &'a SchemaState) -> Self {
         let mut parents = BTreeSet::new();
+        let mut possible_removals = BTreeSet::new();
         let mut all_edges_proven = true;
         let mut partition_counts = BTreeMap::<_, (usize, Option<bool>)>::new();
         for relation in state.relations.values() {
+            let edges = relation
+                .partition_of
+                .iter()
+                .chain(&relation.inherited_from)
+                .map(|(schema, name)| (schema.as_str(), name.as_str()));
             if relation.coverage.partitions.is_proven() {
                 if let Some((schema, name)) = &relation.partition_of {
                     let (count, default_is_leaf) = partition_counts
@@ -24,19 +31,22 @@ impl<'a> PartitionFacts<'a> {
                             Some(relation.kind != SchemaRelationKind::PartitionedTable);
                     }
                 }
-                parents.extend(
-                    relation
-                        .partition_of
-                        .iter()
-                        .chain(&relation.inherited_from)
-                        .map(|(schema, name)| (schema.as_str(), name.as_str())),
-                );
+                parents.extend(edges);
+            } else if matches!(
+                relation.coverage.partitions,
+                CategoryCoverage::Unknown {
+                    removal_only: true,
+                    ..
+                }
+            ) {
+                possible_removals.extend(edges);
             } else {
                 all_edges_proven = false;
             }
         }
         Self {
             parents,
+            possible_removals,
             all_edges_proven,
             partition_counts,
         }
@@ -52,7 +62,7 @@ impl<'a> PartitionFacts<'a> {
         let direct_only = if count > usize::from(has_default) {
             Some(false)
         } else {
-            self.all_edges_proven.then_some(has_default)
+            self.edges_proven(relation).then_some(has_default)
         };
         let leaf_only = if default_is_leaf == Some(false) {
             Some(false)
@@ -60,6 +70,13 @@ impl<'a> PartitionFacts<'a> {
             direct_only
         };
         (leaf_only, direct_only)
+    }
+
+    fn edges_proven(&self, relation: &SchemaRelation) -> bool {
+        self.all_edges_proven
+            && !self
+                .possible_removals
+                .contains(&(relation.schema.as_str(), relation.name.as_str()))
     }
 
     pub(super) fn has_descendants(&self, relation: &SchemaRelation) -> Option<bool> {
@@ -72,7 +89,7 @@ impl<'a> PartitionFacts<'a> {
         {
             Some(true)
         } else {
-            self.all_edges_proven.then_some(false)
+            self.edges_proven(relation).then_some(false)
         }
     }
 }

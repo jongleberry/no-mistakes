@@ -3,7 +3,10 @@ use std::collections::BTreeSet;
 
 mod blocks;
 use blocks::{has_closing_label, Block};
+mod rollback;
 mod transfers;
+pub(super) use rollback::mark_rollbackable;
+pub(in crate::migration) use rollback::RollbackableBlocks;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "execution/tests.rs"]
@@ -39,8 +42,8 @@ pub(in crate::migration) enum ExecutionState {
 }
 
 impl Scope {
-    pub(in crate::migration) fn rollbackable_blocks(self) -> Vec<(usize, usize)> {
-        self.rollbackable_blocks
+    pub(in crate::migration) fn rollbackable_blocks(self) -> RollbackableBlocks {
+        RollbackableBlocks::new(self.rollbackable_blocks)
     }
 
     pub(in crate::migration) fn advance(&mut self, code: &[&TokenWithSpan]) -> bool {
@@ -105,7 +108,10 @@ impl Scope {
                 {
                     break;
                 }
-            } else if unquoted_word(token, "FOR") || unquoted_word(token, "WHILE") {
+            } else if ["FOR", "FOREACH", "WHILE"]
+                .iter()
+                .any(|head| unquoted_word(token, head))
+            {
                 self.push_block("LOOP", statement);
                 pending_loop = true;
             } else if unquoted_word(token, "LOOP") && pending_loop {

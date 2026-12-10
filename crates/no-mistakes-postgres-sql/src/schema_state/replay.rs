@@ -91,7 +91,13 @@ fn apply_event<'a>(
     use super::events::SqlSchemaEventKind as Kind;
     // Explicit attachments update coverage in place. CREATE INDEX separately
     // invalidates it if the new index can change partition attachments.
-    if !matches!(event.kind, Kind::AttachIndex(_) | Kind::CreateIndex(_)) {
+    if !matches!(
+        event.kind,
+        Kind::AttachIndex(_)
+            | Kind::CreateIndex(_)
+            | Kind::CommentTable { .. }
+            | Kind::CommentColumn { .. }
+    ) {
         state.attachment_coverage = None;
     }
     let provenance = SchemaProvenance::new(file, event.line);
@@ -99,11 +105,12 @@ fn apply_event<'a>(
         steps::invalidate_uncertain_temp_shadow(state, ctx, &event.kind, &provenance);
     }
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
+        state.attachment_coverage = None;
         if steps::drop_unqualified_temp(state, tx, &event.kind, &provenance) {
             return;
         }
         ctx.record_ambiguous_create(&event.kind);
-        invalidate_unknown_path_presence(state, &event.kind);
+        steps::invalidate_unknown_path_presence(state, &event.kind);
         if let Kind::Auxiliary(event) = &event.kind {
             auxiliary::invalidate_skipped_mutation(state, event, &provenance);
         }
@@ -162,46 +169,5 @@ fn apply_event<'a>(
             pending.defer_validation(table, name, *only)
         }
         _ => dispatch::apply_object_event(state, &event.kind, &provenance),
-    }
-}
-
-fn invalidate_unknown_path_presence(
-    state: &mut SchemaState,
-    kind: &super::events::SqlSchemaEventKind,
-) {
-    use super::events::{SqlSchemaEventKind as Kind, SqlSchemaTableMutation};
-    match kind {
-        Kind::CreateTable(create) if !create.temporary => {
-            if create.table.schema.is_none() {
-                state.unmodeled_temp_names.insert(create.table.name.clone());
-            }
-            apply_table::invalidate_dropped_name(
-                state,
-                create.table.schema.as_deref(),
-                &create.table.name,
-            );
-        }
-        Kind::AlterTable {
-            table,
-            if_exists,
-            mutation: SqlSchemaTableMutation::RenameTable { new },
-            ..
-        }
-        | Kind::OpaqueAlter {
-            table,
-            if_exists,
-            rename_target: Some(new),
-            ..
-        } if !(*if_exists
-            && table.schema.is_some()
-            && apply_table::is_proven_absent(state, table)) =>
-        {
-            apply_table::mark_unmodeled_temp_rename(state, table, None);
-            apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
-        }
-        Kind::Opaque { table_presence, .. } => {
-            apply_table::invalidate_opaque_presence(state, table_presence, true);
-        }
-        _ => {}
     }
 }

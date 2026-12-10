@@ -133,6 +133,8 @@ fn record_inner(
                 table: name,
                 if_exists: *if_exists,
                 cascade: *cascade,
+                foreign: matches!(object_type, ObjectType::ForeignTable),
+                conditional: false,
             },
             ObjectType::Index => SqlSchemaEventKind::DropIndex {
                 name,

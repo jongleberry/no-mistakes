@@ -2,6 +2,9 @@
 use super::super::{keyword_of, next_non_ws};
 use crate::parse::procedural_boundary;
 use sqlparser::{keywords::Keyword, tokenizer::Token};
+
+mod statement;
+pub(super) use statement::recover;
 pub(super) fn start_in(tokens: &[Token], procedural_body: bool, after_loop: bool) -> Option<usize> {
     (0..tokens.len()).find_map(|index| ddl_start_at(tokens, index, procedural_body, after_loop))
 }
@@ -75,6 +78,7 @@ fn drop_ddl_start(tokens: &[Token], index: usize) -> Option<usize> {
         Some(Keyword::MATERIALIZED) => {
             follows_keyword(tokens, next, Keyword::VIEW).then_some(index)
         }
+        Some(Keyword::FOREIGN) => utility_start(tokens, index).then_some(index),
         _ => None,
     }
 }
@@ -90,6 +94,9 @@ fn utility_start(tokens: &[Token], index: usize) -> bool {
         .filter(|token| !matches!(token, Token::Whitespace(_)))
         .collect();
     let word = |at: usize, value: &str| matches!(code.get(at), Some(Token::Word(word)) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(value));
+    if word(0, "DROP") && word(1, "FOREIGN") && word(2, "TABLE") {
+        return guarded_prefix(&tokens[..index], true);
+    }
     let recognized = word(0, "COMMENT") && word(1, "ON")
         || word(0, "ALTER") && (word(1, "INDEX") || word(1, "TEXT") && word(2, "SEARCH"))
         || word(0, "CREATE")
@@ -134,67 +141,4 @@ fn guarded_prefix(prefix: &[Token], allow_case_when: bool) -> bool {
         .map(sqlparser::tokenizer::TokenWithSpan::wrap)
         .collect();
     super::procedural::BodyState::default().control_chunk(&located)
-}
-pub(super) fn recover(
-    tokens: &[Token],
-    original: Option<&[sqlparser::tokenizer::TokenWithSpan]>,
-    allow_concurrent_detach: bool,
-    procedural_body: bool,
-) -> Option<super::super::LocatedStatement> {
-    use sqlparser::{parser::Parser, tokenizer::TokenWithSpan};
-    // A row-lock UPDATE belongs to the validated loop header, never its action.
-    let action = procedural_body
-        .then(|| {
-            super::queries::loop_action_start(tokens)
-                .unwrap_or_else(|()| super::queries::loop_header::fallback_action_start(tokens))
-        })
-        .flatten();
-    let start = action.map_or_else(
-        || start_in(tokens, procedural_body, false),
-        |at| start_in(&tokens[at..], procedural_body, true).map(|start| at + start),
-    )?;
-    let is_txn_action = procedural_body
-        && matches!(
-            keyword_of(&tokens[start]),
-            Some(Keyword::COMMIT | Keyword::ROLLBACK | Keyword::SET)
-        );
-    if action.is_some_and(|at| !guarded_prefix(&tokens[at..start], is_txn_action)) {
-        return None;
-    }
-    if let Some((change, _)) = super::partition::recover_partition_change(
-        &tokens[start..],
-        original.map(|tokens| &tokens[start..]),
-        allow_concurrent_detach,
-    ) {
-        return Some(super::super::LocatedStatement::plain(change));
-    }
-    let mut located = match original {
-        Some(tokens) => tokens[start..].to_vec(),
-        None => tokens[start..]
-            .iter()
-            .cloned()
-            .map(TokenWithSpan::wrap)
-            .collect(),
-    };
-    super::super::super::ddl_compat::normalize(&mut located);
-    crate::source::conceal_body_keyword(&mut located);
-    let mut parser =
-        Parser::new(crate::source::dialect_for(&located)).with_tokens_with_locations(located);
-    let policy_start = parser.peek_token().span.start;
-    let statement = parser.parse_statement().ok()?;
-    if super::partition_sound::has_pg_partition(&statement)
-        && (parser.peek_token().token != Token::EOF
-            || !super::partition_sound::acceptable(&statement, allow_concurrent_detach))
-    {
-        return None;
-    }
-    let utility = utility_start(tokens, start) || is_txn_action;
-    if (utility || action.is_some()) && parser.peek_token().token != Token::EOF {
-        return None;
-    }
-    let mut located = super::super::LocatedStatement::plain(statement);
-    // A validated procedural prefix can belong to the recovered utility action.
-    located.complete = utility && (procedural_body || next_non_ws(tokens, 0) == Some(start));
-    located.policy_start = Some(policy_start);
-    Some(located)
 }

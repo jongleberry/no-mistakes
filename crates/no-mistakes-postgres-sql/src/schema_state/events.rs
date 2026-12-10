@@ -113,6 +113,8 @@ pub enum SqlSchemaEventKind {
         table: SqlQualifiedName,
         if_exists: bool,
         cascade: bool,
+        foreign: bool,
+        conditional: bool,
     },
     CreateIndex(SqlSchemaCreateIndex),
     RenameIndex(SqlSchemaRenameIndex),

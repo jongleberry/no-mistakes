@@ -55,6 +55,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "implicit-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP OWNED BY legacy_owner`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP OWNED BY legacy_owner`"
+      ]
+    }
+  },
   "later-schema": {
     "exitCode": 0,
     "report": {
@@ -101,6 +121,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": []
+    }
+  },
+  "role-source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
+      ]
     }
   },
   "savepoint": {
@@ -177,6 +217,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": [
         "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
+      ]
+    }
+  },
+  "unknown-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: statement target depends on an unknown search_path"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: statement target depends on an unknown search_path"
       ]
     }
   },

@@ -1,0 +1,4 @@
+DROP ROUTINE IF EXISTS legacy.f() RESTRICT;
+CREATE SCHEMA app;
+SET search_path TO "$user", app;
+ALTER FUNCTION f() SET SCHEMA app;

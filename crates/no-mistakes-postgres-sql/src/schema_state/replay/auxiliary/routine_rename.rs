@@ -69,31 +69,29 @@ fn inherit_inventory_gaps(
     if state.last_routine_inventory_drop.is_none() {
         return;
     }
-    let sources = match (qualified, known_path) {
-        (Some(schema), _) => Some(std::slice::from_ref(schema)),
-        (None, true) => {
-            let end = resolved
-                .and_then(|source| state.search_path.iter().position(|schema| schema == source))
-                .map_or(state.search_path.len(), |index| index + 1);
-            Some(&state.search_path[..end])
-        }
-        (None, false) => None,
-    };
+    let sources = possible_sources(state, qualified, resolved, known_path);
     let inherited = state
         .opaque_routine_statements
         .iter()
-        .filter(|(index, scope)| {
-            matches!(scope, OpaqueRoutineScope::InventoryDrop { .. })
-                && sources.is_none_or(|schemas| {
-                    schemas
-                        .iter()
-                        .filter(|schema| qualified.is_some() || schema.as_str() != "pg_temp")
-                        .any(|schema| {
-                            state.opaque_routine_applies(**index, Some(schema)) == Some(true)
-                        })
-                })
+        .filter_map(|(&index, scope)| {
+            let OpaqueRoutineScope::InventoryDrop { schemas, .. } = scope else {
+                return None;
+            };
+            let affects_source = match &sources {
+                Some(sources) => sources
+                    .iter()
+                    .any(|schema| state.opaque_routine_applies(index, Some(schema)) == Some(true)),
+                None => schemas.as_ref().is_none_or(|schemas| {
+                    schemas.iter().any(|schema| {
+                        state.opaque_routine_applies(index, Some(schema)) == Some(true)
+                    }) || state
+                        .routine_inventory_imports
+                        .values()
+                        .any(|gaps| gaps.contains(&index))
+                }),
+            };
+            affects_source.then_some(index)
         })
-        .map(|(index, _)| *index)
         .collect::<Vec<_>>();
     if !inherited.is_empty() {
         state
@@ -102,4 +100,31 @@ fn inherit_inventory_gaps(
             .or_default()
             .extend(inherited);
     }
+}
+
+fn possible_sources<'a>(
+    state: &'a SchemaState,
+    qualified: Option<&'a String>,
+    resolved: Option<&str>,
+    known_path: bool,
+) -> Option<Vec<&'a str>> {
+    if let Some(schema) = qualified {
+        return Some(vec![schema]);
+    }
+    if !known_path {
+        return None;
+    }
+    let mut sources: Vec<_> = state
+        .search_path
+        .iter()
+        .map(String::as_str)
+        .filter(|schema| *schema != "pg_temp")
+        .collect();
+    if !sources.contains(&"pg_catalog") {
+        sources.insert(0, "pg_catalog");
+    }
+    if let Some(index) = sources.iter().position(|schema| Some(*schema) == resolved) {
+        sources.truncate(index + 1);
+    }
+    (!sources.contains(&"$user")).then_some(sources)
 }

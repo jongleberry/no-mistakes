@@ -113,7 +113,8 @@ export async function nestedMapperReturns(ids: string[]) {
     const chunk = ids.slice(i, i + CAP);
     await read(chunk.map(id => {
       const nested = [id].map(function (value) {
-        return value.trim();
+        if (value) return value.trim();
+        return value;
       });
       let suffix = '';
       suffix = nested[0];
@@ -124,6 +125,58 @@ export async function nestedMapperReturns(ids: string[]) {
         return value.trim();
       });
       return id + nested[0];
+    }));
+  }
+}
+
+export async function mapperProjections(ids: { id?: string }[], unrelated: { id: string }) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(chunk.map(row => {
+      const { id, ...rest } = row;
+      return { id, rest };
+    }));
+    await read(chunk.map(row => {
+      const { id } = unrelated;
+      audit(row.id ?? '');
+      return id;
+    }));
+    await read(chunk.map(row => {
+      const { id = ids[i].id } = row;
+      return id;
+    }));
+    await read(chunk.map(row => {
+      const { id } = { id: unrelated.id, marker: row.id };
+      return id;
+    }));
+  }
+}
+
+export async function mapperTupleProjection(ids: [string, ...string[]][]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(chunk.map(row => {
+      const [id, ...rest] = row;
+      return id + rest.length;
+    }));
+  }
+}
+
+export async function mapperFallback(ids: (string | null)[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(chunk.map(id => {
+      if (id === null) return 'unknown';
+      return id.trim();
+    }));
+    await read(chunk.map(id => id === null ? 'unknown' : id.trim()));
+    await read(chunk.map(id => {
+      if (id === null) return ids[i];
+      return id.trim();
+    }));
+    await read(chunk.map(id => {
+      if (id === null) return 'unknown';
+      else return null;
     }));
   }
 }

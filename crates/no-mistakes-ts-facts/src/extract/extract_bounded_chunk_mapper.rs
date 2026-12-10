@@ -8,7 +8,7 @@ fn mapper_value(
         Expression::FunctionExpression(function) => &function.params,
         _ => return None,
     };
-    let bindings = params
+    let parameters = params
         .items
         .iter()
         .flat_map(|param| param.pattern.get_binding_identifiers())
@@ -16,11 +16,14 @@ fn mapper_value(
         .collect();
     let mut reads = MapperReads {
         spans,
-        bindings,
+        parameters,
+        derived: FxHashSet::default(),
         tracked,
         parameter: false,
         captures: false,
-        return_dependency: None,
+        supported_returns: true,
+        parameter_return: false,
+        literal_fallback: false,
         nested: false,
     };
     reads.visit_formal_parameters(params);
@@ -41,7 +44,7 @@ fn mapper_value(
     }
     if reads.captures {
         None
-    } else if reads.return_dependency == Some(true) {
+    } else if reads.supported_returns && reads.parameter_return {
         Some(ChunkValue::Batch)
     } else {
         Some(ChunkValue::PerItem)
@@ -54,11 +57,14 @@ fn binding_offset(spans: &FxHashMap<u32, u32>, identifier: u32) -> u32 {
 
 struct MapperReads<'a, 'c> {
     spans: &'c FxHashMap<u32, u32>,
-    bindings: FxHashSet<u32>,
+    parameters: FxHashSet<u32>,
+    derived: FxHashSet<u32>,
     tracked: &'c FxHashMap<&'a str, ChunkBinding>,
     parameter: bool,
     captures: bool,
-    return_dependency: Option<bool>,
+    supported_returns: bool,
+    parameter_return: bool,
+    literal_fallback: bool,
     nested: bool,
 }
 
@@ -68,14 +74,44 @@ impl MapperReads<'_, '_> {
         if let Some(value) = value {
             self.visit_expression(value);
         }
-        self.return_dependency = Some(self.return_dependency.unwrap_or(true) && self.parameter);
+        self.parameter_return |= self.parameter;
+        self.supported_returns &=
+            self.parameter || (self.literal_fallback && value.is_some_and(scalar_overwrite));
+    }
+
+    fn record_projected_bindings(&mut self, pattern: &BindingPattern<'_>) {
+        match pattern {
+            BindingPattern::BindingIdentifier(id) => {
+                self.derived.insert(binding_offset(self.spans, id.span.start));
+            }
+            BindingPattern::ObjectPattern(object) => {
+                for property in &object.properties {
+                    self.record_projected_bindings(&property.value);
+                }
+                if let Some(rest) = &object.rest {
+                    self.record_projected_bindings(&rest.argument);
+                }
+            }
+            BindingPattern::ArrayPattern(array) => {
+                for element in array.elements.iter().flatten() {
+                    self.record_projected_bindings(element);
+                }
+                if let Some(rest) = &array.rest {
+                    self.record_projected_bindings(&rest.argument);
+                }
+            }
+            // A default can emit a value independent of the element.
+            BindingPattern::AssignmentPattern(_) => {}
+        }
     }
 }
 
 impl<'a> Visit<'a> for MapperReads<'_, '_> {
     fn visit_identifier_reference(&mut self, reference: &IdentifierReference<'a>) {
         let offset = self.spans.get(&reference.span.start);
-        self.parameter |= !self.nested && offset.is_some_and(|binding| self.bindings.contains(binding));
+        self.parameter |= !self.nested && offset.is_some_and(|binding| {
+            self.parameters.contains(binding) || self.derived.contains(binding)
+        });
         self.captures |= self
             .tracked
             .get(reference.name.as_str())
@@ -95,6 +131,22 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
         }
     }
 
+    fn visit_if_statement(&mut self, statement: &oxc_ast::ast::IfStatement<'a>) {
+        if self.nested {
+            walk::walk_if_statement(self, statement);
+            return;
+        }
+        self.parameter = false;
+        self.visit_expression(&statement.test);
+        let fallback = self.literal_fallback;
+        self.literal_fallback |= self.parameter;
+        self.visit_statement(&statement.consequent);
+        if let Some(alternate) = &statement.alternate {
+            self.visit_statement(alternate);
+        }
+        self.literal_fallback = fallback;
+    }
+
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
         if self.nested || declaration.kind != VariableDeclarationKind::Const {
             walk::walk_variable_declaration(self, declaration);
@@ -103,8 +155,13 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
         for declarator in &declaration.declarations {
             self.parameter = false;
             self.visit_variable_declarator(declarator);
-            if let (true, Some(identifier)) = (self.parameter, declarator.id.get_binding_identifier()) {
-                self.bindings.insert(binding_offset(self.spans, identifier.span.start));
+            let direct_parameter = matches!(
+                declarator.init.as_ref().map(Expression::get_inner_expression),
+                Some(Expression::Identifier(id)) if self.spans.get(&id.span.start)
+                    .is_some_and(|binding| self.parameters.contains(binding))
+            );
+            if direct_parameter || (self.parameter && declarator.id.get_binding_identifier().is_some()) {
+                self.record_projected_bindings(&declarator.id);
             }
         }
     }
@@ -133,51 +190,4 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
     }
 
     fn visit_ts_type(&mut self, _: &oxc_ast::ast::TSType<'a>) {}
-}
-
-/// Mapper scope is needed only for a candidate chunk loop with an inline mapper.
-pub fn needs_chunk_mapper_bindings(program: &Program<'_>) -> bool {
-    // The parser normalizes Unicode escapes in identifier names.
-    if !program.source_text.contains("map") && !program.source_text.contains('\\') {
-        return false;
-    }
-    let mut demand = ChunkMapperDemand::default();
-    demand.visit_program(program);
-    demand.found
-}
-
-#[derive(Default)]
-struct ChunkMapperDemand {
-    inside_candidate: bool,
-    found: bool,
-}
-
-impl<'a> Visit<'a> for ChunkMapperDemand {
-    fn visit_for_statement(&mut self, statement: &oxc_ast::ast::ForStatement<'a>) {
-        if self.found {
-            return;
-        }
-        let previous = self.inside_candidate;
-        self.inside_candidate |= matches!(&statement.update, Some(Expression::AssignmentExpression(update))
-            if update.operator == oxc_ast::ast::AssignmentOperator::Addition);
-        walk::walk_for_statement(self, statement);
-        self.inside_candidate = previous;
-    }
-
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if self.found {
-            return;
-        }
-        if self.inside_candidate
-            && matches!(&call.callee, Expression::StaticMemberExpression(member) if member.property.name == "map")
-            && matches!(
-                call.arguments.as_slice(),
-                [Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_)]
-            )
-        {
-            self.found = true;
-            return;
-        }
-        walk::walk_call_expression(self, call);
-    }
 }

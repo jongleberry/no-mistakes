@@ -124,3 +124,50 @@ pub fn extract_import_facts_with_prepared_mapper_bindings(
         None,
     )
 }
+
+/// Mapper scope is needed only for a candidate chunk loop with an inline mapper.
+pub fn needs_chunk_mapper_bindings(program: &Program<'_>) -> bool {
+    // The parser normalizes Unicode escapes in identifier names.
+    if !program.source_text.contains("map") && !program.source_text.contains('\\') {
+        return false;
+    }
+    let mut demand = ChunkMapperDemand::default();
+    demand.visit_program(program);
+    demand.found
+}
+
+#[derive(Default)]
+struct ChunkMapperDemand {
+    inside_candidate: bool,
+    found: bool,
+}
+
+impl<'a> Visit<'a> for ChunkMapperDemand {
+    fn visit_for_statement(&mut self, statement: &oxc_ast::ast::ForStatement<'a>) {
+        if self.found {
+            return;
+        }
+        let previous = self.inside_candidate;
+        self.inside_candidate |= matches!(&statement.update, Some(Expression::AssignmentExpression(update))
+            if update.operator == oxc_ast::ast::AssignmentOperator::Addition);
+        walk::walk_for_statement(self, statement);
+        self.inside_candidate = previous;
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if self.found {
+            return;
+        }
+        if self.inside_candidate
+            && matches!(&call.callee, Expression::StaticMemberExpression(member) if member.property.name == "map")
+            && matches!(
+                call.arguments.as_slice(),
+                [Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_)]
+            )
+        {
+            self.found = true;
+            return;
+        }
+        walk::walk_call_expression(self, call);
+    }
+}

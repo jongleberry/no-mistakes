@@ -34,7 +34,7 @@ changes schema or server state can make later tests depend on execution order.
 Run migrations before the suite; keep individual tests inside the declared
 schema and use a throwing injected executor to test failure handling.
 
-## Configuration and options
+## Configuration, options, and defaults
 
 ```yaml
 rules:

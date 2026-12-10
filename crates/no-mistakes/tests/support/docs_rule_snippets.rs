@@ -463,13 +463,7 @@ mod report;
 pub use report::{check_report, execute_rule_snippets, run_rule};
 
 pub fn page_path(repo_root: &Path, rule_id: &str) -> PathBuf {
-    if rule_id.starts_with("postgres-") {
-        repo_root.join(format!(
-            "plugins/no-mistakes/skills/no-mistakes/references/rules/{rule_id}.md"
-        ))
-    } else {
-        repo_root.join("docs/rules").join(format!("{rule_id}.md"))
-    }
+    super::docs_rule_pages::rule_page_path(repo_root, rule_id)
 }
 
 pub fn load_page(repo_root: &Path, rule_id: &str) -> RulePage {

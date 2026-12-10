@@ -17,7 +17,7 @@ it does not connect to a database or infer column conventions. Stored function
 bodies are not inputs to this catalog-only rule and cannot produce schema SQL
 parse advisories.
 
-## Options
+## Options and defaults
 
 ```yaml
 rules:

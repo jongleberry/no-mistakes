@@ -97,7 +97,7 @@ test("skill markdown only references documents inside its own skill directory", 
   );
 });
 
-test("PostgreSQL rule references do not navigate to the web", () => {
+test("split rule references do not navigate to the web", () => {
   const rulesDir = join(
     repoRoot,
     "plugins",
@@ -107,9 +107,18 @@ test("PostgreSQL rule references do not navigate to the web", () => {
     "references",
     "rules",
   );
+  const manifest = JSON.parse(
+    readFileSync(join(repoRoot, "scripts", "skill-references.json"), "utf8"),
+  );
+  const copiedRuleDocs = new Set(
+    manifest
+      .map((entry) => entry.doc)
+      .filter((doc) => doc.startsWith("docs/rules/"))
+      .map((doc) => doc.slice("docs/rules/".length)),
+  );
   const violations = [];
   for (const name of readdirSync(rulesDir)) {
-    if (!name.startsWith("postgres-") || !name.endsWith(".md")) continue;
+    if (!name.endsWith(".md") || copiedRuleDocs.has(name)) continue;
     const file = join(rulesDir, name);
     const content = readFileSync(file, "utf8");
     for (const match of content.matchAll(/\]\((https?:\/\/[^)\s]+)/g)) {
@@ -119,7 +128,7 @@ test("PostgreSQL rule references do not navigate to the web", () => {
   assert.deepEqual(
     violations,
     [],
-    `PostgreSQL rule references must be self-contained; keep the cited fact in the reference instead of linking out:\n${violations.join("\n")}`,
+    `Split rule references must be self-contained; keep the cited fact in the reference instead of linking out:\n${violations.join("\n")}`,
   );
 });
 

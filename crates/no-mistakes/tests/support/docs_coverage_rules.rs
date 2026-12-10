@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use super::{read, repo_root, rule_ids_from_source, rule_inventory};
+use super::{docs_rule_pages, read, repo_root, rule_ids_from_source, rule_inventory};
 
 fn documented_rule_ids(root: &Path) -> BTreeSet<String> {
     let mut ids = rule_ids_from_source(root);
@@ -10,14 +10,60 @@ fn documented_rule_ids(root: &Path) -> BTreeSet<String> {
 }
 
 fn skill_reference(root: &Path, rule_id: &str) -> String {
-    let path = root.join(format!(
-        "plugins/no-mistakes/skills/no-mistakes/references/rules/{rule_id}.md"
-    ));
+    let path = docs_rule_pages::reference_path(root, rule_id);
     assert!(path.exists(), "missing skill reference {}", path.display());
     read(&path)
 }
 
-fn assert_postgres_doc_split(root: &Path, rule_id: &str, body: &str, file: &str) {
+fn has_heading(body: &str, topic: &str) -> bool {
+    let mut in_fence = false;
+    body.lines().any(|line| {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") {
+            in_fence = !in_fence;
+            return false;
+        }
+        if in_fence || !trimmed.starts_with('#') {
+            return false;
+        }
+        trimmed
+            .to_ascii_lowercase()
+            .split(|ch: char| !ch.is_ascii_alphanumeric())
+            .any(|word| word.trim_end_matches('s') == topic)
+    })
+}
+
+fn has_rule_configuration(body: &str, rule_id: &str) -> bool {
+    let mut in_yaml = false;
+    let mut has_rules_key = false;
+    let mut has_rule_id = false;
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") {
+            if !in_yaml && matches!(trimmed, "```yaml" | "```yml") {
+                in_yaml = true;
+                has_rules_key = false;
+                has_rule_id = false;
+                continue;
+            }
+            if in_yaml {
+                if has_rules_key && has_rule_id {
+                    return true;
+                }
+                in_yaml = false;
+            }
+            continue;
+        }
+        if in_yaml {
+            has_rules_key |= trimmed == "rules:";
+            has_rule_id |=
+                trimmed == format!("rule: {rule_id}") || trimmed == format!("- rule: {rule_id}");
+        }
+    }
+    in_yaml && has_rules_key && has_rule_id
+}
+
+fn assert_split_doc_split(root: &Path, rule_id: &str, body: &str, file: &str) {
     let lowercase_body = body.to_ascii_lowercase();
     for (section, markers) in [
         ("why and when", &["## why and when"][..]),
@@ -36,7 +82,7 @@ fn assert_postgres_doc_split(root: &Path, rule_id: &str, body: &str, file: &str)
             "{file} needs {section} guidance"
         );
     }
-    for forbidden in ["rules:\n", "```yaml", "no-mistakes-disable"] {
+    for forbidden in ["rules:\n", "no-mistakes-disable"] {
         assert!(
             !lowercase_body.contains(forbidden),
             "{file} keeps how-to content marked by {forbidden}"
@@ -50,17 +96,20 @@ fn assert_postgres_doc_split(root: &Path, rule_id: &str, body: &str, file: &str)
     }
 
     let reference = skill_reference(root, rule_id).to_ascii_lowercase();
-    for (contract, needle) in [
-        ("configuration", "rules:"),
+    assert!(
+        has_rule_configuration(&reference, rule_id),
+        "{rule_id} skill reference needs a YAML rules: configuration example"
+    );
+    for (contract, topic) in [
         ("fix", "fix"),
         ("suppression", "suppression"),
-        ("options", "options"),
+        ("options", "option"),
         ("defaults", "default"),
         ("effort", "effort"),
     ] {
         assert!(
-            reference.contains(needle),
-            "{rule_id} skill reference needs {contract} guidance"
+            has_heading(&reference, topic),
+            "{rule_id} skill reference needs a named {contract} section"
         );
     }
 }
@@ -79,8 +128,8 @@ fn no_mistakes_rules_have_docs() {
             body.contains(&format!("# `{rule_id}`")),
             "{file} needs a rule title"
         );
-        if rule_id.starts_with("postgres-") {
-            assert_postgres_doc_split(&root, &rule_id, &body, &file);
+        if docs_rule_pages::is_split_rule(&root, &rule_id) {
+            assert_split_doc_split(&root, &rule_id, &body, &file);
             continue;
         }
         assert!(
@@ -228,13 +277,8 @@ fn rule_docs_use_supported_option_examples() {
     ];
 
     for (file, required, forbidden) in cases {
-        let path = if file.starts_with("postgres-") {
-            root.join(format!(
-                "plugins/no-mistakes/skills/no-mistakes/references/rules/{file}"
-            ))
-        } else {
-            root.join("docs/rules").join(file)
-        };
+        let rule_id = file.strip_suffix(".md").expect("rule file extension");
+        let path = docs_rule_pages::rule_page_path(&root, rule_id);
         let body = read(&path);
         for needle in required {
             assert!(body.contains(needle), "{file} missing `{needle}`");

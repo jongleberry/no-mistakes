@@ -12,6 +12,8 @@ mod ci_coverage_patch_gate;
 mod docs_coverage;
 #[path = "docs_queue_declines.rs"]
 mod docs_queue_declines;
+#[path = "support/docs_rule_pages.rs"]
+mod docs_rule_pages;
 #[path = "docs_rule_snippet_execution.rs"]
 mod docs_rule_snippet_execution;
 #[path = "support/integration_suites.rs"]

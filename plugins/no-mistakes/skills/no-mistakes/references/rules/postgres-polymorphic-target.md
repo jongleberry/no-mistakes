@@ -23,7 +23,7 @@ not inputs to this check. See the
 [schema supplement guide](../docs/postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for input selection and skip behavior.
 
-## Options
+## Options and defaults
 
 ```yaml
 rules:

@@ -637,7 +637,7 @@ When SQL recovery is incomplete for a selected trigger file, the rule reports
 recovered locks and skips the unused-allow audit for entries scoped to that file
 or with no file selector.
 
-### Analysis and unresolved SQL
+### Effort and unresolved SQL
 
 Runs at `max` only. Configuring `effort: low` is accepted: `check` warns `requested effort low; effective effort max because this rule has no low implementation` and still runs at `max`. The rule checks configured TS/JS executor calls and
 transaction-local write sets. Standalone SQL files are outside this rule’s scope except for `row-lock-in-trigger-function`, which checks SQL files matched by `sqlInclude`.

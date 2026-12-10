@@ -1,14 +1,5 @@
 # `ast-grep-ignore-freshness`
 
-```yaml
-rules:
-  - rule: ast-grep-ignore-freshness
-    scope: repository
-    options:
-      files:
-        - sgconfig.yml
-```
-
 ## Why and when
 
 Ast-grep `ignores` entries are path globs. A literal that names no tracked file,
@@ -41,8 +32,7 @@ checked. A flow list
 such as `ignores: ['src/missing.ts', 'src/items.ts']` reports the line that
 contains the entry, including when the list continues on later lines. A
 comment after `ignores:` does not move the entry, and a `-` item at the same
-indent as `ignores:` is that entry. A `no-mistakes-disable-next-line`
-directive on the previous line applies to that entry. The same text on a
+indent as `ignores:` is that entry. The same text on a
 `pattern:` line is not an ignore entry and does not move that line.
 
 An entry that matches only an untracked file or only a gitignored file is
@@ -59,29 +49,6 @@ Selected YAML source and structured documents are loaded once per request
 and shared across rule applications. This retains the existing parser,
 including merge keys and partial-document errors; selection, strict UTF-8
 read errors, and freshness findings keep the same semantics.
-
-## Inline `ast-grep-ignore:` source comments
-
-When `sourceInclude` is configured, the rule also scans matching tracked source
-files (excluding `sourceExclude`) for host-language comment directives of the
-form `ast-grep-ignore: <rule-id[, ...]>` whose rule ID does not exist among the
-loaded ast-grep YAML rules.
-
-- Bare `ast-grep-ignore` (without `:`) suppresses the next node for all rules and is valid.
-- An empty list (`ast-grep-ignore:` with no rule ID) is reported.
-- Comma-separated lists check each rule ID individually (`ast-grep-ignore: list-widgets, retired-rule` reports `retired-rule`).
-- Trailing `-- reason` explanations after rule IDs are allowed and ignored during parsing.
-- Directives inside string literals or Markdown fenced code blocks are ignored; HTML `<!-- ast-grep-ignore: ... -->`, `//`, `/* ... */`, and Rust comments are extracted.
-- If any ast-grep rule YAML file in the project fails to parse, unknown-ID source-comment findings for that project are suppressed so broken YAML does not trigger false stale-ID noise alongside the YAML parse finding.
-
-## Options
-
-`files` defaults to empty, which selects root `sgconfig.yml` / `sgconfig.yaml`.
-
-`sourceInclude` defaults to empty (`[]`, inline source-comment scan disabled).
-Set glob patterns such as `['src/**', 'docs/**/*.md']` to opt in.
-
-`sourceExclude` defaults to empty (`[]`) and filters paths out of `sourceInclude`.
 
 ## Valid example
 
@@ -139,49 +106,4 @@ ignores:
 listWidgets();
 ```
 
-## Fix
-
-Delete the stale ignore entry or stale inline `ast-grep-ignore:` directive, or
-restore the matching tracked file or rule ID. Creating an untracked or
-gitignored file does not satisfy an `ignores` entry. A dotfile path such as
-`.widgets/items.ts` is a normal tracked path when Git tracks it. Remove a
-leading `./` from an ignore when the tracked path does not include it. Write
-paths relative to the `sgconfig` directory, not the repository root, when that
-config is nested.
-
-## Suppression
-
-Use `no-mistakes-disable-next-line ast-grep-ignore-freshness` above the
-ignore entry or source-file directive, or `no-mistakes-disable-file ast-grep-ignore-freshness`
-at the top of a rule or source file.
-
-```yaml
-# rules/widgets.yml
-ignores:
-  # no-mistakes-disable-next-line ast-grep-ignore-freshness
-  - src/missing.ts
-```
-
-```ts
-// no-mistakes-disable-next-line ast-grep-ignore-freshness
-// ast-grep-ignore: legacy-rule
-listWidgets();
-```
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)). Malformed YAML, an unreadable config, an ignore that is not a string or `{glob, caseInsensitive}` mapping, and an invalid glob are findings. `options.unanalyzable` has no effect.
-
-## Related rules
-
-[`config-path-references`](config-path-references.md) checks configured path
-strings, including the `sgconfig` preset's `ruleDirs`. It does not check
-per-rule `ignores`. [`finite-set-consistency`](finite-set-consistency.md)
-compares equal string sets and does not test a wildcard against the inventory.
-See [discovery](../configuration/discovery.md) for the tracked inventory.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/ast-grep-ignore-freshness.md).

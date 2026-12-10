@@ -440,6 +440,8 @@ uncertainty. Independently parsed sibling statements remain analyzable.
 
 Low also supports [bounded helper and builder recovery](../docs/postgres-facts/low-helper-recovery.md).
 
+### Effort
+
 At `effort: low`, the rule analyzes supported literal SQL directly in SQL files
 and executor calls. Direct strings, interpolation-free templates, and one local
 constant are supported at named executors and proven typed parameters. Exact

@@ -81,7 +81,7 @@ the key order. A `FOR UPDATE OF` list that names both a catalog relation and
 an unknown relation still fails closed. A placeholder whose source position
 was recovered still reports the interpolated-relation finding.
 
-Counterexample: `query(\`SELECT * FROM t WHERE id = ANY($1) FOR UPDATE\`)`without`ORDER BY`or`SKIP LOCKED`. Unparseable `FOR UPDATE` SQL is a
+Counterexample: ``query(`SELECT * FROM t WHERE id = ANY($1) FOR UPDATE`)`` without `ORDER BY` or `SKIP LOCKED`. Unparseable `FOR UPDATE` SQL is a
 separate diagnostic so lock statements stay parseable.
 
 ```ts

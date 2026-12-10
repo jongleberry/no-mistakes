@@ -2,6 +2,7 @@
 
 #[path = "support/docs_rule_snippets.rs"]
 pub(super) mod docs_rule_snippets;
+use crate::docs_rule_pages;
 
 #[path = "support/docs_materialized_view_snippets.rs"]
 mod materialized_view_snippets;

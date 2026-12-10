@@ -267,7 +267,7 @@ consumer incomplete in the [aggregate check report](../docs/cli/check.md).
 `unanalyzableSql` and disable comments do not suppress that input failure.
 
 Configuration, SQL helper behavior, and callback forwarding are described in
-options and helpers.
+[options and helpers](../docs/postgres-query-annotation/options-and-helpers.md).
 Use `check --include-sql-verdicts` for per-call proof and residual evidence;
 see [SQL verdicts](../docs/postgres-sql-verdicts.md).
 
@@ -625,7 +625,7 @@ administrative script.
 SQL recovered from an imported helper is reported in the helper's module at the helper's line. A directive in the helper's file suppresses it, and so does a directive in the calling file (file-level, on the executor call, or on the imported-helper call).
 
 Detailed mutation and invocation behavior is described in
-advanced helper semantics.
+[advanced helper semantics](../docs/postgres-query-annotation/advanced-helper-semantics.md).
 
 At max effort, only executor sites selected by evaluated annotation applications'
 `include` and `exclude` seed annotation demand. Other rules sharing executor

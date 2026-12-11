@@ -6,6 +6,9 @@ use no_mistakes_postgres_sql::{SchemaRelation, SchemaView};
 use sqlparser::ast::Query;
 use std::collections::{BTreeMap, BTreeSet};
 
+#[cfg(test)]
+mod conditional_source_tests;
+
 pub(super) fn recovered_definition(
     view: &SchemaView,
     relation: &SchemaRelation,
@@ -70,7 +73,7 @@ fn matching_relations<'a>(
         } else {
             let relation = match_unqualified_source(
                 &source.name,
-                view.unresolved_source_path()?,
+                view.unresolved_source_path_for(&source.name)?,
                 observed,
                 snapshot,
             )?;

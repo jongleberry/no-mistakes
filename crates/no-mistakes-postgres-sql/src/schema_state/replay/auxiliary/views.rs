@@ -41,6 +41,11 @@ pub(in crate::schema_state::replay) fn create(
     let (bindings, unresolved_relations) = binding::resolve_sources(state, &create.relations);
     let unresolved_source_path =
         binding::unresolved_source_path(state, &unresolved_relations, known_path);
+    let unresolved_source_path_limits = unresolved_source_path
+        .as_deref()
+        .map_or_else(BTreeMap::new, |path| {
+            binding::unresolved_source_path_limits(state, &unresolved_relations, path)
+        });
     let temporary = create.temporary
         || create.name.schema.as_deref() == Some("pg_temp")
         || (!create.materialized
@@ -155,6 +160,7 @@ pub(in crate::schema_state::replay) fn create(
                 definition_stale,
                 dependencies,
                 unresolved_source_path,
+                unresolved_source_path_limits,
                 unresolved_relations,
                 regclass_dependencies: regclass.bound,
                 row_type_dependencies: types.row_types,

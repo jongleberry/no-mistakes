@@ -1,4 +1,4 @@
-use super::{resolve, BTreeSet, RelationKey, SchemaState, SqlQualifiedName};
+use super::{resolve, BTreeMap, BTreeSet, RelationKey, SchemaState, SchemaView, SqlQualifiedName};
 
 type SourceBindings<'a> = Vec<(&'a SqlQualifiedName, RelationKey)>;
 
@@ -31,6 +31,32 @@ pub(super) fn unresolved_source_path(
         return None;
     }
     Some(view_search_path(state))
+}
+
+pub(super) fn unresolved_source_path_limits(
+    state: &SchemaState,
+    unresolved: &BTreeSet<SqlQualifiedName>,
+    path: &[String],
+) -> BTreeMap<String, usize> {
+    unresolved
+        .iter()
+        .filter(|source| source.schema.is_none())
+        .filter_map(|source| {
+            let index = path.iter().position(|schema| {
+                state
+                    .relations
+                    .get(&(schema.clone(), source.name.clone()))
+                    .is_some_and(|relation| {
+                        !relation.may_be_absent()
+                            && relation
+                                .view
+                                .as_ref()
+                                .is_none_or(SchemaView::has_proven_presence)
+                    })
+            })?;
+            (index + 1 < path.len()).then(|| (source.name.clone(), index + 1))
+        })
+        .collect()
 }
 
 fn view_search_path(state: &SchemaState) -> Vec<String> {

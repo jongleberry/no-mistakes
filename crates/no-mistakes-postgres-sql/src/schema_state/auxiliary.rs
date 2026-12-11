@@ -1,6 +1,6 @@
 use super::model::SchemaProvenance;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) mod view_calls;
 
@@ -31,6 +31,8 @@ pub struct SchemaView {
     pub(crate) unresolved_relations: BTreeSet<super::SqlQualifiedName>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) unresolved_source_path: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) unresolved_source_path_limits: BTreeMap<String, usize>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) regclass_dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -71,6 +73,17 @@ impl SchemaView {
     /// Effective creation-time path for unresolved unqualified sources.
     pub fn unresolved_source_path(&self) -> Option<&[String]> {
         self.unresolved_source_path.as_deref()
+    }
+
+    /// Creation-time path through the first definite binding for this source.
+    pub fn unresolved_source_path_for(&self, name: &str) -> Option<&[String]> {
+        let path = self.unresolved_source_path()?;
+        let end = self
+            .unresolved_source_path_limits
+            .get(name)
+            .copied()
+            .unwrap_or(path.len());
+        path.get(..end)
     }
 
     /// Direct source column names, including renames bound by replay.

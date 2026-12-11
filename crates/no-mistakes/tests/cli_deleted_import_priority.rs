@@ -30,6 +30,20 @@ fn impacted_checks_deleted_imports_skip_an_unused_loader() {
     );
 }
 
+#[test]
+fn impacted_checks_deleted_imports_include_reachable_vitest_loads() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/deleted-vitest-import");
+    assert_deletion_selection(
+        &root,
+        "deleted-forecast.diff",
+        &[
+            ("verify-actual", "src/forecast.ts"),
+            ("verify-mock", "src/forecast.ts"),
+        ],
+    );
+}
+
 fn assert_deletion_selection(root: &Path, diff: &str, expected: &[(&str, &str)]) {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["impacted-checks", "--root"])

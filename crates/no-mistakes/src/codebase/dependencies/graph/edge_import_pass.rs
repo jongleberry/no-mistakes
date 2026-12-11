@@ -65,7 +65,12 @@ fn import_file_pass(
             call.specifier.to_owned(),
             ImportTargetRecord {
                 target: recorded,
-                dependency_eligible: false,
+                dependency_eligible: import_scope_is_reachable(
+                    call.site.caller.as_deref(),
+                    call.site.caller_id,
+                    facts,
+                    reachable,
+                ),
             },
         ));
     }

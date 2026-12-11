@@ -469,15 +469,22 @@ def _regrade_slot(case: dict, path: Path, row: dict) -> dict:
     return updated
 
 
-def _saved_rows(output: Path, selected: set) -> list:
+def _saved_rows(output: Path, selected: set) -> tuple:
+    """Saved rows for cases still in the suite, and the saved case names that are not.
+
+    A renamed or retired case keeps its attempts under the old name. Those are
+    reported, never folded into another case: its rubric may have changed.
+    """
     attempts = output / "attempts"
     if not attempts.is_dir():
-        return []
+        return [], []
     known = {case["name"]: case for case in discover()}
     rows = []
+    unknown = []
     for case_dir in sorted(path for path in attempts.iterdir() if path.is_dir()):
         case = known.get(case_dir.name)
         if case is None:
+            unknown.append(case_dir.name)
             continue
         arms = {"with": [], "without": []}
         recompute = case_dir.name in selected
@@ -499,7 +506,7 @@ def _saved_rows(output: Path, selected: set) -> list:
                 arms[arm].append(row)
         if arms["with"] or arms["without"]:
             rows.append({"name": case["name"], "arms": arms})
-    return rows
+    return rows, unknown
 
 
 def _still_partial(output: Path) -> bool:
@@ -519,8 +526,13 @@ def _still_partial(output: Path) -> bool:
 def regrade_output(selected: list, output: Path) -> dict:
     """Recompute transcript checks from saved attempts. Does not exec or judge."""
     partial = store.in_progress(output) or _still_partial(output)
-    rows = _saved_rows(output, {case["name"] for case in selected})
-    return store.write_aggregate(output, rows, partial=partial)
+    rows, unknown = _saved_rows(output, {case["name"] for case in selected})
+    if unknown:
+        print(
+            f"regrade: {len(unknown)} saved case(s) not in the suite, left out: {', '.join(unknown)}",
+            file=sys.stderr,
+        )
+    return store.write_aggregate(output, rows, partial=partial, unknown_saved=unknown)
 
 
 def main(argv: list | None = None) -> int:

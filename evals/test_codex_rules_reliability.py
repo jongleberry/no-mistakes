@@ -69,6 +69,20 @@ class ResumeInputsTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "run inputs changed"):
             store.check_run_inputs(self.output, [self.case], 2, env.PLUGIN_SRC)
 
+    def test_regrade_reports_saved_attempts_of_a_retired_case(self):
+        retired = "rules-postgresql-exception-view-uses-joined-columns"
+        slot = store.slot(self.output, retired, "with", 1)
+        slot.mkdir(parents=True)
+        store.save_result(slot, {"passed": True})
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            report = codex_rules.regrade_output([self.case], self.output)
+        self.assertEqual(report["unknownSavedCases"], [retired])
+        self.assertTrue(report["partial"])
+        self.assertIn(retired, report["partialReason"])
+        self.assertIn(retired, stderr.getvalue())
+        self.assertEqual(report["cases"], [])
+
     def test_legacy_output_can_be_regraded_but_not_resumed(self):
         store.write_aggregate(self.output, [], partial=True)
         with self.assertRaisesRegex(SystemExit, "no input fingerprint"):

@@ -134,7 +134,7 @@ def in_progress(output: Path) -> bool:
     return report.get("inProgress", report.get("partial", False))
 
 
-def write_aggregate(output: Path, cases: list, *, partial: bool) -> dict:
+def write_aggregate(output: Path, cases: list, *, partial: bool, unknown_saved: list = ()) -> dict:
     report = aggregate_report(cases)
     rows = [row for case in cases for arm in case["arms"].values() for row in arm]
     judge_errors = sum(judge_error_count(row) for row in rows)
@@ -143,6 +143,7 @@ def write_aggregate(output: Path, cases: list, *, partial: bool) -> dict:
     report["inProgress"] = partial
     report["judgeErrorCount"] = judge_errors
     report["isolationFlaggedAttempts"] = flagged
+    report["unknownSavedCases"] = list(unknown_saved)
     reasons = []
     if partial:
         reasons.append("codex rules run still in progress")
@@ -152,6 +153,8 @@ def write_aggregate(output: Path, cases: list, *, partial: bool) -> dict:
         reasons.append(f"{flagged} attempt(s) flagged by the isolation audit")
     if withheld:
         reasons.append(f"{withheld} attempt(s) awaiting a judge verdict")
+    if unknown_saved:
+        reasons.append(f"{len(unknown_saved)} saved case(s) not in the suite: {', '.join(unknown_saved)}")
     report["partial"] = bool(reasons)
     report["partialReason"] = ", ".join(reasons) or None
     output.mkdir(parents=True, exist_ok=True)

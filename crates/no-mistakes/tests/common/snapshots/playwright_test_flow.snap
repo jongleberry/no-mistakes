@@ -16,6 +16,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 12: could not resolve a supported page-object class or constructor at the statement on line 13"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
           "message": "test on line 4: could not analyze navigation or actions through a main frame at the statement on line 5"
         },
         {
@@ -698,6 +703,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/awaited-factory.spec.mts",
           "message": "test on line 4: could not resolve registrar `buildRegistrar` from `../support/final-review.js`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 12: could not resolve a supported page-object class or constructor at the statement on line 13"
         },
         {
           "consumer": "playwright-test-flow",

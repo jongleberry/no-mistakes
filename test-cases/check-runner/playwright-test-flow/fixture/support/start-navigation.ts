@@ -7,3 +7,11 @@ export class StartNavigation {
     this.ready = page.goto("/orders");
   }
 }
+
+export class DynamicHeading {
+  readonly heading;
+
+  constructor(readonly page: Page) {
+    this.heading = page.getByRole("heading", { name: page.url() });
+  }
+}

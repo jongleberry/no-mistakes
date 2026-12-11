@@ -1,6 +1,6 @@
 use super::{syntax::Syntax, LOCATORS};
 use oxc_ast::{
-    ast::{CallExpression, Expression},
+    ast::{CallExpression, Expression, ObjectPropertyKind},
     AstKind,
 };
 use oxc_ast_visit::Visit;
@@ -21,6 +21,7 @@ pub(crate) struct ContainerFacts {
     pub(crate) operations: ContainerReferences,
     pub(crate) locator_receivers: Vec<SymbolId>,
     pub(crate) trial: Trial,
+    pub(crate) literal_options: bool,
 }
 
 #[derive(Default)]
@@ -41,6 +42,11 @@ pub(super) fn collect<'ast>(
         operation_depth: 0,
         facts: ContainerFacts {
             trial,
+            literal_options: matches!(expression, Expression::ObjectExpression(object)
+                if object.properties.iter().all(|property| matches!(property,
+                    ObjectPropertyKind::ObjectProperty(property)
+                        if !property.key.is_computed()
+                            && property.value.get_inner_expression().is_literal()))),
             ..ContainerFacts::default()
         },
     };

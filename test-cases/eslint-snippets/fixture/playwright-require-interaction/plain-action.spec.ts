@@ -19,3 +19,8 @@ test("accepts an action that is explicitly live", async ({ page }) => {
   await page.goto("/orders");
   await page.getByRole("button", { name: "Filter" }).click({ trial: false });
 });
+
+test("accepts a keyboard press as an interaction", async ({ page }) => {
+  await page.goto("/orders");
+  await page.keyboard.press("Tab");
+});

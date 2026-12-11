@@ -28,3 +28,8 @@ test("a title read leaves the destination unchecked", async ({ page }) => {
   await page.goto("/orders");
   await page.title();
 });
+
+test("a keyboard press leaves the destination unchecked", async ({ page }) => {
+  await page.goto("/orders");
+  await page.keyboard.press("Tab");
+});

@@ -123,7 +123,10 @@ fn is_inert_field(value: &Value) -> bool {
                 if (super::LOCATORS.contains(&method.as_str())
                     || matches!(method.as_str(), "frameLocator" | "contentFrame" | "owner" | "describe" | "and" | "or"))
                     && is_inert_field(owner))
-                && args.iter().all(is_inert_field)
+                && args.iter().all(|arg| {
+                    matches!(arg, Value::Container(options) if options.literal_options)
+                        || is_inert_field(arg)
+                })
         }
         Value::Member(owner, _) => is_inert_field(owner),
         Value::Binding(_)

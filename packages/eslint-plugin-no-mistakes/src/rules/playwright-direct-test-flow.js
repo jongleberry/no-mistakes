@@ -62,6 +62,7 @@ const SHARED_MATCHERS = new Set(["toHaveScreenshot", "toMatchAriaSnapshot"]);
 const PAGE_MATCHERS = new Set(["toHaveTitle", "toHaveURL"]);
 const PAGE_READS = new Set(["title", "screenshot"]);
 const NON_ACTIONS = new Set(["hover", "setChecked", "waitForLoadState", "waitForURL"]);
+const KEYBOARD_ACTIONS = new Set(["down", "up", "press", "type", "insertText"]);
 
 function imported(node, name, context) {
   if (node?.type !== "Identifier") return false;
@@ -164,7 +165,18 @@ function directTestFlow(node, context) {
     }
     const target = subject(callee.object, page, context);
     const method = callee.property.name;
-    if (!target) return null;
+    if (!target) {
+      const receiver = member(callee.object);
+      if (
+        !awaited ||
+        !KEYBOARD_ACTIONS.has(method) ||
+        receiver?.property.name !== "keyboard" ||
+        subject(receiver.object, page, context) !== "page"
+      )
+        return null;
+      acts = true;
+      continue;
+    }
     if (target === "page" && method === "goto" && awaited) {
       if (pending) unchecked.push(pending);
       pending = expression;

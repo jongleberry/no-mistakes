@@ -54,19 +54,19 @@ impl Positions {
                         }
                     }
                     ExecutionState::Conditional => {
-                        if let Some(marker) = scope.commit_at().and_then(|at| {
+                        let commit = scope.commit_at().and_then(|at| {
                             transactions::parse_do_command(&inner_code[at..], order.clone())
-                        }) {
+                        });
+                        let schema_change = commit.is_none()
+                            && transactions::parse_do_command(&inner_code, order.clone()).is_none();
+                        if let Some(marker) = commit {
                             possible_commit = true;
                             self.2.push(transactions::Marker {
                                 command: transactions::Command::PossibleCommit,
                                 ..marker
                             });
                         }
-                        self.1.insert(
-                            order.clone(),
-                            transactions::parse_do_command(&inner_code, order.clone()).is_none(),
-                        );
+                        self.1.insert(order.clone(), schema_change);
                     }
                     ExecutionState::Unreachable => {
                         self.1.insert(order.clone(), false);

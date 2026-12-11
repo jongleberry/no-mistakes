@@ -233,6 +233,12 @@ fn check_json_snapshot_partial_prerequisites() {
         (name, root.clone(), root.join(".no-mistakes.yml"))
     })
     .to_vec();
+    let root = fixture("partial-vitest-test-object");
+    cases.push((
+        "partial-vitest-inherited-compliant",
+        root.clone(),
+        root.join("compliant.yml"),
+    ));
     let root = fixture("partial-query-callers");
     cases.push((
         "forwarding-only-direct-sink",

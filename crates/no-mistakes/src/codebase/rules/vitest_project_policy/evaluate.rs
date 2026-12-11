@@ -110,9 +110,14 @@ fn record_inherited_policy_gaps(
     let Kind::Object(fields, _) = &root_test.kind else {
         return;
     };
-    let policy_properties = options
-        .required
-        .keys()
+    let required = options.required.iter().filter_map(|(name, expected)| {
+        let value = fields.get(name)?;
+        let matches = value
+            .literal()
+            .is_some_and(|actual| assertions::literals_equal(actual, expected));
+        (!matches).then_some(name)
+    });
+    let policy_properties = required
         .chain(&options.forbidden)
         .chain(options.parity.iter().flat_map(|pair| &pair.properties))
         .map(String::as_str)

@@ -51,6 +51,7 @@ pub(super) fn collect_with_scope(
         csp_allowed_origins_paths: Arc::clone(&plan.csp_allowed_origins_paths),
         complexity_paths: Arc::clone(&plan.complexity_paths),
         test_reliability_paths: Arc::clone(&plan.test_reliability_paths),
+        test_body_paths: Arc::clone(&plan.test_body_paths),
         ..Default::default()
     };
     supplemental_plan.require_call_site_paths(supplemental_call_sites);
@@ -132,6 +133,7 @@ fn collect_missing(
         .chain(plan.csp_allowed_origins_paths.iter())
         .chain(plan.complexity_paths.keys())
         .chain(plan.test_reliability_paths.keys())
+        .chain(plan.test_body_paths.iter())
         .filter(|path| !facts.ts.contains_key(path))
         .cloned()
         .collect();

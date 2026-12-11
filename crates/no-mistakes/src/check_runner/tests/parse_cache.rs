@@ -311,3 +311,25 @@ fn repeated_session_checks_do_not_reuse_another_roots_policy() {
         );
     }
 }
+
+#[test]
+fn duplicate_body_directives_obey_audit_parse_demand_and_accounting() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-duplicate-bodies/review/audit")
+        .canonicalize()
+        .unwrap();
+    for (config, parses, findings) in [("ignore.yml", 0, 0), (".no-mistakes.yml", 1, 1)] {
+        let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+        let result = {
+            let _guard = no_mistakes::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+            run_all(root.clone(), Some(root.join(config)), None).unwrap()
+        };
+        assert_eq!(result.rules.len(), findings, "{config}");
+        let work = observer.snapshot().work;
+        assert_eq!(
+            work.get("parse.files").copied().unwrap_or(0),
+            parses,
+            "{config}: {work:?}"
+        );
+    }
+}

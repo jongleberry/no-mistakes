@@ -52,6 +52,7 @@ pub(super) fn collect_partitions(
                 csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
                 complexity_paths: plan.complexity_paths.clone(),
                 test_reliability_paths: plan.test_reliability_paths.clone(),
+                test_body_paths: plan.test_body_paths.clone(),
                 playwright_fixture_support: plan.playwright_fixture_support,
                 playwright_test_flow: plan.playwright_test_flow,
                 ..CheckFactPlan::default()
@@ -76,6 +77,7 @@ pub(super) fn collect_partitions(
             csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
             complexity_paths: plan.complexity_paths.clone(),
             test_reliability_paths: plan.test_reliability_paths.clone(),
+            test_body_paths: plan.test_body_paths.clone(),
             playwright_fixture_support: plan.playwright_fixture_support,
             playwright_test_flow: plan.playwright_test_flow,
             ..CheckFactPlan::default()
@@ -133,6 +135,7 @@ pub(super) fn collect_partitions(
         || !plan.csp_allowed_origins_paths.is_empty()
         || !plan.complexity_paths.is_empty()
         || !plan.test_reliability_paths.is_empty()
+        || !plan.test_body_paths.is_empty()
     {
         collect_test_partition(
             session,

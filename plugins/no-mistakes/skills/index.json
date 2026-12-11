@@ -158,6 +158,7 @@
         "references/rules/shellcheck-runner.md",
         "references/rules/terraform-iam-no-undocumented-wildcards.md",
         "references/rules/test-fixture-size-cap.md",
+        "references/rules/test-no-duplicate-bodies.md",
         "references/rules/test-no-retries.md",
         "references/rules/test-no-skips.md",
         "references/rules/test-no-unmocked-dynamic-imports.md",
@@ -174,7 +175,7 @@
         "references/tests.md",
         "references/why.md"
       ],
-      "version": "e2012a280eb49e48"
+      "version": "c7288360948862d9"
     }
   ]
 }

@@ -194,6 +194,17 @@ still checks for unknown rule IDs and skips unused, disabled, and ineffective
 placement diagnostics; suppression filtering for enabled checks retains its
 existing behavior.
 
+Registering `test-no-duplicate-bodies` can make an existing unknown-rule entry
+stale even in `ignore` mode and with the rule disabled. The stale entry fails
+the check. After upgrading, review the stale entries and run
+`no-mistakes check --write-baseline` to prune them.
+
+The newer suppression audit recognizes JavaScript directives on lines separated
+by bare CR and Unicode line separators. Upgrade every job that reads a shared
+baseline before committing entries for these directives. If you roll back the
+CLI, restore the baseline from before the upgrade so the older CLI can still
+check it.
+
 CLI `check`, async `check()`, and `analyzeProject()` reports with
 `type: "check"` use the same repository setting and diagnostic channels.
 `includeSuppressed` remains an independent, opt-in ledger of findings actually

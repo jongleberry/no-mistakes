@@ -8,9 +8,13 @@ mod catalog;
 pub mod consumers;
 mod independent;
 mod parallel;
+mod test_bodies;
+#[doc(hidden)]
+pub use test_bodies::prepare_test_body_paths;
 
 pub struct PreparedCheckInputs {
     pub visible_paths: Arc<VisiblePathSnapshot>,
+    pub test_body_paths: Arc<std::collections::BTreeSet<std::path::PathBuf>>,
     pub inferred_roots: no_mistakes::codebase::config::InferredRoots,
     pub config: NoMistakesConfig,
     pub config_path: Option<std::path::PathBuf>,
@@ -33,11 +37,15 @@ pub fn prepare_from_shared(
     root: &Path,
     config_path: Option<&Path>,
     tsconfig_path: Option<&Path>,
-    visible_paths: Arc<VisiblePathSnapshot>,
+    source_scope: (
+        Arc<VisiblePathSnapshot>,
+        &no_mistakes::codebase::analysis_session::AnalysisSession,
+    ),
     mut config: NoMistakesConfig,
     tsconfig: no_mistakes::codebase::ts_resolver::TsConfig,
     workspace: SharedWorkspace,
 ) -> Result<PreparedCheckInputs> {
+    let (visible_paths, session) = source_scope;
     let root_paths = visible_paths.paths_for(root);
     let sources = visible_paths.source_store_for(root);
     no_mistakes::codebase::rules::analysis_policy::prepare_rule_analysis(
@@ -94,62 +102,75 @@ pub fn prepare_from_shared(
         },
     )
     .0;
-    let playwright = no_mistakes::playwright::rules::configured(&config)
-        .then(|| {
-            no_mistakes::playwright::rules::prepare_from_snapshot_with_catalog_partial(
-                root,
-                config_path,
-                &config,
-                Arc::clone(&visible_paths),
-                Arc::new(tsconfig.clone()),
-                Arc::clone(&tsconfig_catalog),
-                Arc::clone(
-                    workspace
-                        .map
-                        .as_ref()
-                        .expect("configured Playwright rules require a workspace projection"),
-                ),
-            )
-            .context("failed to prepare Playwright shared facts")
-        })
-        .transpose();
-    let (playwright, playwright_failure) = match playwright {
-        Ok(value) => (value.flatten(), None),
-        Err(error) => (None, Some(format!("{error:#}"))),
+    let test_body_paths = match workspace.test_body_paths {
+        Some(paths) => paths,
+        None => prepare_test_body_paths(root, &config, &visible_paths, session)?,
     };
-    if let Some(playwright) = &playwright {
-        config
-            .analysis_warnings
-            .extend(playwright.warnings().iter().cloned());
-    }
-    let (vitest_from_calls, playwright_projects) =
-        no_mistakes::codebase::rules::forbidden_calls::prepare_root_catalogs(
-            root,
-            &config,
-            visible_paths.as_ref(),
-            &tsconfig_catalog,
-        );
-    if let Some(projects) = &playwright_projects {
-        for warning in projects.matcher_warnings() {
-            if !config.analysis_warnings.contains(warning) {
-                config.analysis_warnings.push(warning.clone());
+    let (playwright, playwright_failure, vitest_projects, playwright_projects) =
+        no_mistakes::ast::with_token_paths(Arc::clone(&test_body_paths), || {
+            let playwright =
+                no_mistakes::playwright::rules::configured(&config)
+                    .then(|| {
+                        no_mistakes::playwright::rules::prepare_from_snapshot_with_catalog_partial(
+                            root,
+                            config_path,
+                            &config,
+                            Arc::clone(&visible_paths),
+                            Arc::new(tsconfig.clone()),
+                            Arc::clone(&tsconfig_catalog),
+                            Arc::clone(workspace.map.as_ref().expect(
+                                "configured Playwright rules require a workspace projection",
+                            )),
+                        )
+                        .context("failed to prepare Playwright shared facts")
+                    })
+                    .transpose();
+            let (playwright, playwright_failure) = match playwright {
+                Ok(value) => (value.flatten(), None),
+                Err(error) => (None, Some(format!("{error:#}"))),
+            };
+            if let Some(playwright) = &playwright {
+                config
+                    .analysis_warnings
+                    .extend(playwright.warnings().iter().cloned());
             }
-        }
-    }
-    let vitest_projects = vitest_from_calls.or_else(|| {
-        (config.rule_configured(no_mistakes::codebase::rules::VITEST_PROJECT_MAPPING)
-            || config.rule_configured(no_mistakes::codebase::rules::VITEST_CI_PATH_COVERAGE))
-        .then(|| {
-            no_mistakes::codebase::rules::prepare_vitest_project_catalog(
-                root,
-                &config,
-                visible_paths.as_ref(),
-                &tsconfig_catalog,
+            let (vitest_from_calls, playwright_projects) =
+                no_mistakes::codebase::rules::forbidden_calls::prepare_root_catalogs(
+                    root,
+                    &config,
+                    visible_paths.as_ref(),
+                    &tsconfig_catalog,
+                );
+            if let Some(projects) = &playwright_projects {
+                for warning in projects.matcher_warnings() {
+                    if !config.analysis_warnings.contains(warning) {
+                        config.analysis_warnings.push(warning.clone());
+                    }
+                }
+            }
+            let vitest_projects = vitest_from_calls.or_else(|| {
+                (config.rule_configured(no_mistakes::codebase::rules::VITEST_PROJECT_MAPPING)
+                    || config
+                        .rule_configured(no_mistakes::codebase::rules::VITEST_CI_PATH_COVERAGE))
+                .then(|| {
+                    no_mistakes::codebase::rules::prepare_vitest_project_catalog(
+                        root,
+                        &config,
+                        visible_paths.as_ref(),
+                        &tsconfig_catalog,
+                    )
+                })
+            });
+            (
+                playwright,
+                playwright_failure,
+                vitest_projects,
+                playwright_projects,
             )
-        })
-    });
+        });
     Ok(PreparedCheckInputs {
         visible_paths,
+        test_body_paths,
         inferred_roots,
         config,
         config_path: config_path.map(Path::to_path_buf),

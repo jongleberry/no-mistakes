@@ -1,4 +1,5 @@
 use super::{disable_directives, NamedDisableDirective};
+use crate::codebase::rules::test_no_duplicate_bodies;
 use std::path::Path;
 
 #[path = "rust_docs.rs"]
@@ -8,6 +9,7 @@ mod rust_docs;
 pub(crate) fn audit_directives_for_path(
     source: &str,
     path: &Path,
+    javascript: Option<&str>,
 ) -> Vec<(NamedDisableDirective, bool)> {
     if !source.contains("no-mistakes-disable-") {
         return Vec::new();
@@ -29,13 +31,20 @@ pub(crate) fn audit_directives_for_path(
         );
         return found;
     }
-    ordinary(disable_directives(source, true))
+    let mut directives = disable_directives(source, true);
+    if let Some(javascript) = javascript {
+        directives.retain(|item| item.rule != test_no_duplicate_bodies::RULE_ID);
+        directives.extend(
+            disable_directives(javascript, true)
+                .into_iter()
+                .filter(|item| item.rule == test_no_duplicate_bodies::RULE_ID),
+        );
+    }
+    ordinary(directives)
 }
-
 fn ordinary(items: Vec<NamedDisableDirective>) -> Vec<(NamedDisableDirective, bool)> {
     items.into_iter().map(|item| (item, false)).collect()
 }
-
 fn mask(bytes: &mut [u8]) {
     // The directive grammar treats a leading BOM as an invisible header prefix.
     let start = if bytes.starts_with(b"\xef\xbb\xbf") {

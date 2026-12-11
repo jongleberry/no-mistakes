@@ -119,7 +119,7 @@ impl SharedCheckContext {
             scoped_facts.as_ref().unwrap_or(facts).with_fresh_sql_verdicts()
         });
         let facts = isolated_facts.as_ref().or(scoped_facts.as_ref()).unwrap_or(facts);
-        let baseline_facts = baseline.as_ref().map(|_| facts.with_fresh_baseline_sql_gaps());
+        let baseline_facts = baseline.as_ref().map(|_| facts.with_fresh_baseline_evidence());
         let facts = baseline_facts.as_ref().unwrap_or(facts);
         let domain_checks = run_domain_checks_with_catalogs(DomainCheckInputs {
             session: session.clone(),

@@ -13,15 +13,17 @@ impl AnalysisSession {
         let path = normalize_path(path);
         self.increment("parse.requests", 1);
         let parse_started = Cell::new(false);
-        let result = crate::ast::with_program_observed(
-            &path,
-            Arc::clone(source),
-            || {
-                parse_started.set(true);
-                self.record_parse(&path);
-            },
-            analyze,
-        );
+        let result = self.with_package_mode(&path, source, || {
+            crate::ast::with_program_observed(
+                &path,
+                Arc::clone(source),
+                || {
+                    parse_started.set(true);
+                    self.record_parse(&path);
+                },
+                analyze,
+            )
+        });
         self.record_parse_error_if(parse_started.get(), result.is_err());
         result
     }
@@ -50,18 +52,20 @@ impl AnalysisSession {
         let path = normalize_path(path);
         self.increment("parse.requests", 1);
         let parse_started = Cell::new(false);
-        let result = crate::ast::with_recovered_program_status_observed(
-            &path,
-            Arc::clone(source),
-            || {
-                parse_started.set(true);
-                self.record_parse(&path);
-            },
-            |program, source, parse_error, panicked| {
-                self.record_parse_error_if(parse_started.get(), parse_error.is_some());
-                analyze(program, source, parse_error, panicked)
-            },
-        );
+        let result = self.with_package_mode(&path, source, || {
+            crate::ast::with_recovered_program_status_observed(
+                &path,
+                Arc::clone(source),
+                || {
+                    parse_started.set(true);
+                    self.record_parse(&path);
+                },
+                |program, source, parse_error, panicked| {
+                    self.record_parse_error_if(parse_started.get(), parse_error.is_some());
+                    analyze(program, source, parse_error, panicked)
+                },
+            )
+        });
         self.record_parse_error_if(parse_started.get(), result.is_err());
         result
     }

@@ -456,7 +456,11 @@ before removing its exception. `invalid-disable-directive` identifies unknown
 or disabled rule names separately. Unreadable files in the audit scope produce
 an `unused-disable-directive` read-failure diagnostic at line 1 with
 `target: "unanalyzable"`. Set repository
-`reportUnusedDisableDirectives: report` to fail on these diagnostics. With
+`reportUnusedDisableDirectives: report` to fail on these diagnostics. In
+`advise` mode, a new audit advisory also fails the check when an existing
+`baselineRatchet` has no matching entry. This includes duplicate-body
+suppressions recognized after JavaScript line terminators such as bare carriage
+returns. With
 `ignore`, unknown rule IDs still produce advice while other hygiene diagnostics
 are omitted. This works without `--include-suppressed`; see
 [suppression hygiene](../configuration/suppressions.md).
@@ -619,6 +623,10 @@ IPv6 literals) not allowed by the intersected CSP directives in
 `options.cspFiles` (with optional `options.selfOrigins` for `'self'`,
 `options.unanalyzable` for dynamic URLs, and module-level `const` string
 arrays joined or spread from the same file or one named import).
+
+Use [`test-no-duplicate-bodies`](../rules/test-no-duplicate-bodies.md) to find
+identical test bodies across selected files and strict statement prefixes
+within a suite.
 
 Enable [`vitest-default-excludes`](../rules/vitest-default-excludes.md) to catch
 literal `test.exclude` arrays that drop Vitest's discovery exclusions in the

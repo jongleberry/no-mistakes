@@ -1,0 +1,33 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-duplicate-bodies",
+          "file": "broken.test.js",
+          "message": "parsing broken.test.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unterminated string\", labels: [LabeledSpan { label: None, span: Span { start: 68, end: 82 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other.test.js",
+          "line": 1,
+          "message": "directive for `test-no-duplicate-bodies` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line test-no-duplicate-bodies: unrelated ticket case",
+          "target": "test-no-duplicate-bodies"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

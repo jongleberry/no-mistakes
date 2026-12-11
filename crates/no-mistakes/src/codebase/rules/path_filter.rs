@@ -87,7 +87,15 @@ impl RulePathFilter {
         rule: &RuleDef,
         inferred_roots: &mut crate::codebase::config::InferredRoots,
     ) -> Result<Self> {
-        Self::build(root, config, rule, inferred_roots, false, false)
+        let allow_external_projects = rule.rule == super::test_no_duplicate_bodies::RULE_ID;
+        Self::build(
+            root,
+            config,
+            rule,
+            inferred_roots,
+            allow_external_projects,
+            false,
+        )
     }
 
     fn build(
@@ -102,6 +110,11 @@ impl RulePathFilter {
         let projects = rule.projects.iter().filter_map(|name| {
             let project = config.projects.get(name)?;
             let project_root = super::target_project_root(&root, project, inferred_roots)?;
+            let project_root = if rule.rule == super::test_no_duplicate_bodies::RULE_ID {
+                normalize_path(&project_root)
+            } else {
+                project_root
+            };
             Some(ProjectScope {
                 name,
                 root: project_root,

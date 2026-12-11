@@ -1,0 +1,8 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [broken.test.js, suppressed.test.js]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [other.test.js]

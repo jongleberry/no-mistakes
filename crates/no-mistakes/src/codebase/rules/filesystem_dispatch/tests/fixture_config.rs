@@ -57,6 +57,9 @@ fn write_config(dir: &std::path::Path, rules: &[&str]) -> std::path::PathBuf {
     for id in rules {
         let options = options_block(id);
         yaml.push_str(&format!("  - rule: {id}\n    scope: repository\n"));
+        if *id == crate::codebase::rules::test_no_duplicate_bodies::RULE_ID {
+            yaml.push_str("    include: ['**/*.test.ts']\n");
+        }
         if !options.is_empty() {
             yaml.push_str(&format!("    options:\n{options}"));
         }

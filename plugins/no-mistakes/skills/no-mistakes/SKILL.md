@@ -245,6 +245,7 @@ Read it before configuring the rule.
 - [`github-actions-max-inline-script-lines`](references/rules/github-actions-max-inline-script-lines.md)
 - [`github-actions-cache-setup-policy`](references/rules/github-actions-cache-setup-policy.md)
 - [`github-actions-cache-key-policy`](references/rules/github-actions-cache-key-policy.md)
+- [`test-no-duplicate-bodies`](references/rules/test-no-duplicate-bodies.md)
 - [`test-no-retries`](references/rules/test-no-retries.md) (also `playwright-no-serial`)
 - [`test-fixture-size-cap`](references/rules/test-fixture-size-cap.md)
 - [`queue-no-enqueue-in-transaction`](references/rules/queue-no-enqueue-in-transaction.md)

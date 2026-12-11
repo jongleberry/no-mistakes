@@ -1,5 +1,6 @@
 use super::{fingerprint, BaselineSite};
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::rules::test_no_duplicate_bodies::project_paths::ProjectPaths;
 use crate::codebase::rules::{RuleFinding, SuppressedFinding};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::{resolve, v2::NoMistakesConfig};
@@ -8,11 +9,16 @@ use std::{
     collections::{BTreeMap, VecDeque},
     path::Path,
 };
+mod detail;
+mod duplicate;
 mod merged;
 mod native;
 pub(super) mod offsets;
 mod owners;
 pub(super) mod source;
+use detail::site;
+pub(super) use detail::{detail, without_helper_lines};
+use duplicate::{directive_line_rule, duplicate_identity, duplicate_site, external_directive};
 use source::{line_at, without_line_directive};
 type FindingKey = (String, String, usize, String);
 #[derive(Default)]
@@ -32,7 +38,6 @@ impl SqlFingerprints {
             parts.map(|parts| fingerprint([fingerprint(parts)])),
         );
     }
-
     fn remember_digest(&mut self, finding: &RuleFinding, digest: Option<String>) {
         self.0
             .entry((
@@ -76,11 +81,31 @@ pub fn sites(
     sql: &mut SqlFingerprints,
 ) -> Vec<BaselineSite> {
     let mut files = BTreeMap::new();
+    let projects = ProjectPaths::new(root, config);
     let mut sites: Vec<_> = advisories
         .iter()
         .map(|finding| {
             let file = relative_slash_path(root, Path::new(&finding.file));
-            let (source, span) = line_at(&mut files, sources, root, &finding.file, finding.line);
+            let location = (finding.file.as_str(), finding.line, finding.rule.as_str());
+            if let Some(identity) = duplicate_identity(
+                facts,
+                &finding.rule,
+                location.0,
+                location.1,
+                &finding.message,
+            ) {
+                return duplicate_site(identity, file, finding.line, &finding.message, None);
+            }
+            let external = external_directive(&projects, finding);
+            let source_root = external.as_ref().map_or(root, |path| path.root());
+            let relative = external.as_ref().map(|path| path.relative());
+            let source_file = relative.as_deref().unwrap_or(location.0);
+            let (source, span) = line_at(
+                &mut files,
+                sources,
+                source_root,
+                (source_file, location.1, directive_line_rule(finding)),
+            );
             let mut site = site(
                 &finding.rule,
                 file,
@@ -96,6 +121,9 @@ pub fn sites(
                     offsets::index(finding),
                 ),
             );
+            if let Some(external) = external {
+                site.diagnostic_file = Some(std::mem::replace(&mut site.file, external.key()));
+            }
             site.analysis_profiles = merged::allow_profiles(config, finding);
             site
         })
@@ -107,17 +135,40 @@ pub fn sites(
     }) {
         let line = finding.line.map(|line| line.max(1));
         let file = relative_slash_path(root, Path::new(&finding.file));
-        let source_path = resolve(root, Path::new(&finding.source_file));
+        let duplicate = line.and_then(|line| {
+            duplicate_identity(facts, &finding.rule, &finding.file, line, &finding.reason)
+        });
+        let source_root = duplicate
+            .as_ref()
+            .and_then(|identity| identity.project.as_ref())
+            .map_or(root, |project| project.root.as_path());
+        let source_path = projects
+            .external_displayed(&finding.source_file)
+            .map_or_else(
+                || resolve(root, Path::new(&finding.source_file)),
+                |path| path.native_path(),
+            );
         let track_quotes =
             !no_mistakes_rule_kernel::suppression::markdown_prose(&finding.source_file);
         let reason = sources
-            .guarded_regular_path(root, &source_path)
+            .guarded_regular_path(source_root, &source_path)
             .and_then(|path| sources.suppressions_for_path(&path))
             .and_then(|index| {
                 index.directive_reason(&finding.rule, &finding.directive, track_quotes)
             });
+        if let (Some(identity), Some(line)) = (duplicate, line) {
+            sites.push(duplicate_site(
+                identity,
+                file,
+                line,
+                &finding.reason,
+                reason,
+            ));
+            continue;
+        }
         let (source, sql_digest) = if let Some(line) = line {
-            let (mut source, span) = line_at(&mut files, sources, root, &finding.file, line);
+            let location = (finding.file.as_str(), line, finding.rule.as_str());
+            let (mut source, span) = line_at(&mut files, sources, root, location);
             if finding.directive.kind == SuppressionDirectiveKind::Line
                 && finding.directive.line == line
                 && finding.source_file == finding.file
@@ -146,54 +197,4 @@ pub fn sites(
         ));
     }
     native::expand_findings(facts, sql.expand_owners(merged::expand(root, facts, sites)))
-}
-fn site(
-    rule: &str,
-    file: String,
-    line: Option<usize>,
-    source: &str,
-    message: &str,
-    exemption: Option<String>,
-    sql: Option<String>,
-) -> BaselineSite {
-    let detail = without_helper_lines(detail(&file, line, message));
-    let source = if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
-        ""
-    } else {
-        source
-    };
-    let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
-    BaselineSite {
-        kind: format!("advisory:{rule}"),
-        analysis_profiles: Default::default(),
-        file,
-        line,
-        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail.as_ref()])),
-        exemption,
-        message: Some(message.to_owned()),
-    }
-}
-pub(super) fn detail<'a>(file: &str, line: Option<usize>, message: &'a str) -> &'a str {
-    let location = match line {
-        Some(line) => format!("{file}:{line}: "),
-        None => format!("{file}: "),
-    };
-    message.strip_prefix(&location).unwrap_or(message)
-}
-pub(super) fn without_helper_lines(detail: &str) -> std::borrow::Cow<'_, str> {
-    const PREFIX: &str = "; helper lines [";
-    let Some(start) = detail.find(PREFIX) else {
-        return std::borrow::Cow::Borrowed(detail);
-    };
-    let rest = &detail[start + PREFIX.len()..];
-    let Some(end) = rest.find(']') else {
-        return std::borrow::Cow::Borrowed(detail);
-    };
-    if !rest[..end]
-        .bytes()
-        .all(|b| b.is_ascii_digit() || matches!(b, b',' | b' '))
-    {
-        return std::borrow::Cow::Borrowed(detail);
-    }
-    std::borrow::Cow::Owned(format!("{}{}", &detail[..start], &rest[end + 1..]))
 }

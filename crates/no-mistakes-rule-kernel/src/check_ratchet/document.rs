@@ -64,15 +64,23 @@ pub fn validate(doc: &BaselineDocument) -> Result<()> {
 }
 
 pub fn fingerprint(parts: impl IntoIterator<Item = impl AsRef<str>>) -> String {
+    fingerprint_parts(parts, |part| part.as_ref().as_bytes())
+}
+
+pub fn fingerprint_bytes(parts: impl IntoIterator<Item = impl AsRef<[u8]>>) -> String {
+    fingerprint_parts(parts, AsRef::as_ref)
+}
+
+fn fingerprint_parts<T>(parts: impl IntoIterator<Item = T>, bytes: impl Fn(&T) -> &[u8]) -> String {
     const OFFSET: u128 = 0x6c62272e07bb014262b821756295c58d;
     const PRIME: u128 = 0x0000000001000000000000000000013b;
     let mut hash = OFFSET;
     for part in parts {
-        let part = part.as_ref();
+        let part = bytes(&part);
         for byte in (part.len() as u64)
             .to_le_bytes()
             .into_iter()
-            .chain(part.bytes())
+            .chain(part.iter().copied())
         {
             hash = (hash ^ u128::from(byte)).wrapping_mul(PRIME);
         }

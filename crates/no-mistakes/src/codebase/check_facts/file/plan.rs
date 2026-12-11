@@ -140,11 +140,22 @@ pub(super) fn requires_parse(
         || (!plan.raw_source && playwright.is_none())
 }
 
+pub(super) fn requires_tokens(plan: &CheckFactPlan, path: &Path) -> bool {
+    plan.test_body_paths.contains(path)
+        || (plan.baseline_ratchet
+            && (plan.embedded_sql || !plan.sql_identifier_profiles.is_empty()))
+        || plan
+            .complexity_paths
+            .get(path)
+            .is_some_and(|demand| demand.duplication)
+}
+
 fn scoped_rule_requires_parse(plan: &CheckFactPlan, path: &Path) -> bool {
     plan.lint_suppression_paths.contains(path)
         || plan.nested_control_paths.contains(path)
         || plan.vitest_default_exclude_paths.contains(path)
         || plan.csp_allowed_origins_paths.contains(path)
         || plan.complexity_paths.contains_key(path)
+        || plan.test_body_paths.contains(path)
         || plan.test_reliability_paths.contains_key(path)
 }

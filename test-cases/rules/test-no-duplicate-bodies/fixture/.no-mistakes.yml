@@ -1,0 +1,5 @@
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["*.test.ts"]
+    exclude: ["excluded.test.ts"]

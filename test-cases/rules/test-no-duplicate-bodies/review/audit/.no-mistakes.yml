@@ -1,0 +1,7 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: test-email-domain-policy
+    scope: repository
+    include: ["*.test.js"]
+    options:
+      bannedDomains: [example.com]

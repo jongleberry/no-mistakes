@@ -7,7 +7,7 @@ use crate::codebase::ts_source::{
 };
 
 fn disable_directives_for_path(source: &str, path: &Path) -> Vec<NamedDisableDirective> {
-    audit_directives_for_path(source, path)
+    audit_directives_for_path(source, path, None)
         .into_iter()
         .filter_map(|(item, ineffective)| (!ineffective).then_some(item))
         .collect()
@@ -379,8 +379,11 @@ fn rust_doc_directives_are_invalid_without_suppressing_findings_or_fenced_exampl
 fn rust_doc_fences_join_attributes_across_gaps_and_keep_trailing_doc_directives() {
     let source =
         include_str!("../../../../../../fixtures/rules/disable-directive-audit/rust-doc-gaps.rs");
-    let directives =
-        crate::codebase::ts_source::audit_directives_for_path(source, Path::new("example.rs"));
+    let directives = crate::codebase::ts_source::audit_directives_for_path(
+        source,
+        Path::new("example.rs"),
+        None,
+    );
     assert_eq!(
         directives
             .into_iter()

@@ -1,0 +1,15 @@
+reportUnusedDisableDirectives: ignore
+tests:
+  vitest:
+    configs: qa.runner.ts
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+  - rule: vitest-project-policy
+    scope: repository
+    options:
+      config: qa.runner.ts
+      helpers: [tests/suite-options.ts]
+      declared:
+        forbidLiteralKinds:
+          maxWorkers: [number]

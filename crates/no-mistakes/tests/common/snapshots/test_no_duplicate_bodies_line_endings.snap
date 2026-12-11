@@ -1,0 +1,62 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "mixed.test.js",
+          "import": "unexpected@example.com",
+          "line": 5,
+          "message": "mixed.test.js: test email fixtures must not use `example.com`",
+          "rule": "test-email-domain-policy",
+          "sourceLine": "const unexpectedEmail = \"unexpected@example.com\";",
+          "target": "example.com"
+        },
+        {
+          "file": "mixed.test.js",
+          "line": 2,
+          "message": "Identical test bodies: \"first catalog read\" at mixed.test.js:2, \"second catalog read\" at mixed.test.js:5. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"first catalog read\", () => { readCatalog(); });"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 3
+          },
+          "domain": "filesystem",
+          "file": "mixed.test.js",
+          "line": 4,
+          "reason": "Identical test bodies: \"deliberate repeated case\" at mixed.test.js:4, \"first catalog read\" at mixed.test.js:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "mixed.test.js",
+          "sourceLine": "test(\"deliberate repeated case\", () => { readCatalog(); });"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 3
+          },
+          "domain": "filesystem",
+          "file": "mixed.test.js",
+          "line": 4,
+          "reason": "mixed.test.js: test email fixtures must not use `example.com`",
+          "rule": "test-email-domain-policy",
+          "sourceFile": "mixed.test.js",
+          "sourceLine": "const legacyEmail = \"legacy@example.com\";"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

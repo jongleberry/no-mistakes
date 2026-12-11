@@ -4,7 +4,7 @@ mod document;
 mod entries;
 
 use document::VERSION;
-pub use document::{fingerprint, validate};
+pub use document::{fingerprint, fingerprint_bytes, validate};
 use entries::EntryIndex;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -39,6 +39,9 @@ pub struct BaselineDocument {
 pub struct BaselineSite {
     pub kind: String,
     pub file: String,
+    /// Source location when the persisted baseline key is synthetic.
+    #[serde(skip)]
+    pub diagnostic_file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<usize>,
     pub fingerprint: String,

@@ -66,13 +66,18 @@ pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport
             "unproven-query" => "Declare the executor or add a no-mistakes-unanalyzable reason",
             _ => site.message.as_deref().unwrap_or_default(),
         };
-        diagnostic_line!("New {} at {} — {detail}", site.kind, site_location(site));
+        diagnostic_line!(
+            "New {} at {} — {}",
+            site.kind,
+            super::BaselineField(&site.kind, &site_location(site)),
+            super::BaselineField(&site.kind, detail)
+        );
     }
     for entry in &report.stale {
         diagnostic_line!(
             "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
             entry.kind,
-            entry.file,
+            super::BaselineField(&entry.kind, &entry.file),
             entry.count
         );
     }

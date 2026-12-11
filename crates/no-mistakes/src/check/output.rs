@@ -1,16 +1,44 @@
-use crate::check_runner::{self, CheckResults};
-use no_mistakes::cli::{print_json, Format};
+use crate::check_runner::CheckResults;
+use no_mistakes::cli::Format;
 
 mod human;
 mod markdown;
+mod structured;
 
-use no_mistakes::codebase::rules::{RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY};
+use no_mistakes::codebase::rules::{
+    test_no_duplicate_bodies, RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY,
+};
+
+fn has_literal_finding_fields(finding: &RuleFinding) -> bool {
+    has_literal_rule_fields(&finding.rule)
+        || (is_disable_audit(&finding.rule)
+            && finding.target.as_deref() == Some(test_no_duplicate_bodies::RULE_ID))
+}
+
+fn is_disable_audit(rule: &str) -> bool {
+    matches!(
+        rule,
+        "invalid-disable-directive" | "unused-disable-directive"
+    )
+}
+
+fn has_literal_rule_fields(rule: &str) -> bool {
+    matches!(
+        rule,
+        GITHUB_ACTIONS_RUNNER_POLICY | test_no_duplicate_bodies::RULE_ID
+    )
+}
+
+fn has_literal_baseline_fields(kind: &str) -> bool {
+    kind.strip_prefix("advisory:")
+        .is_some_and(|rule| has_literal_rule_fields(rule) || is_disable_audit(rule))
+}
 
 struct RulePath<'a>(&'a RuleFinding);
 
 impl std::fmt::Display for RulePath<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.0.rule == GITHUB_ACTIONS_RUNNER_POLICY {
+        if has_literal_finding_fields(self.0) {
             write!(formatter, "{}:{}", SafeText(&self.0.file), self.0.line)
         } else {
             write!(formatter, "{}:{}", self.0.file, self.0.line)
@@ -19,6 +47,18 @@ impl std::fmt::Display for RulePath<'_> {
 }
 
 struct SafeText<'a>(&'a str);
+
+struct BaselineField<'a>(&'a str, &'a str);
+
+impl std::fmt::Display for BaselineField<'_> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if has_literal_baseline_fields(self.0) {
+            SafeText(self.1).fmt(formatter)
+        } else {
+            formatter.write_str(self.1)
+        }
+    }
+}
 
 impl std::fmt::Display for SafeText<'_> {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -43,23 +83,12 @@ use text::{diagnostic_line, site_location, skipped_rule_label};
 
 pub(super) fn print(results: &CheckResults, format: Format) {
     match format {
-        Format::Json => print_check_json(results),
-        Format::Yml => print_check_yml(results),
+        Format::Json => structured::print(results, false),
+        Format::Yml => structured::print(results, true),
         Format::Md => print_check_md(results),
         Format::Paths => print_check_paths(results),
         Format::Human => human::print_check_human(results),
     }
-}
-
-fn print_check_json(results: &CheckResults) {
-    print_json(&check_runner::json_value(results));
-}
-
-fn print_check_yml(results: &CheckResults) {
-    println!(
-        "{}",
-        no_mistakes::cli::yaml_string(&check_runner::json_value(results))
-    );
 }
 
 fn print_check_md(results: &CheckResults) {
@@ -130,34 +159,36 @@ fn print_check_paths(results: &CheckResults) {
     }
     if let Some(report) = &results.baseline_ratchet {
         for site in &report.new {
-            path_line!("{}", site_location(site));
+            path_line!("{}", BaselineField(&site.kind, &site_location(site)));
         }
         for entry in &report.stale {
-            path_line!("{}", entry.file);
+            path_line!("{}", BaselineField(&entry.kind, &entry.file));
         }
     }
 }
 
 pub(super) fn print_incomplete(results: &CheckResults) {
     for failure in &results.incomplete {
-        let file = failure
-            .file
-            .as_ref()
-            .map(|file| format!(" {}", file.display()))
-            .unwrap_or_default();
-        let property = failure
-            .property
-            .as_ref()
-            .map(|property| format!(" [{property}]"))
-            .unwrap_or_default();
-        no_mistakes::diagnostics::print_stderr(format_args!(
-            "incomplete {}{}{}: {}",
-            SafeText(&failure.consumer),
-            SafeText(&file),
-            SafeText(&property),
-            SafeText(&failure.message)
-        ));
+        no_mistakes::diagnostics::print_stderr(format_args!("{}", incomplete_diagnostic(failure)));
     }
+}
+
+fn incomplete_diagnostic(failure: &no_mistakes::codebase::check_outcome::CheckFailure) -> String {
+    let file = failure
+        .file
+        .as_ref()
+        .map(|file| format!(" {}", SafeText(&file.to_string_lossy())))
+        .unwrap_or_default();
+    let property = failure
+        .property
+        .as_ref()
+        .map(|property| format!(" [{}]", SafeText(property)))
+        .unwrap_or_default();
+    format!(
+        "incomplete {}{file}{property}: {}",
+        SafeText(&failure.consumer),
+        SafeText(&failure.message)
+    )
 }
 
 pub(super) fn print_warnings(warnings: &[String]) {

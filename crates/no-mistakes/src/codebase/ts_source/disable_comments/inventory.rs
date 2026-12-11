@@ -38,10 +38,7 @@ pub fn disable_directives(source: &str, track_quotes: bool) -> Vec<NamedDisableD
         }
         let directive = match suffix {
             "line" => DisableDirective::Line { line: line_number },
-            "next-line"
-                if line[..start].trim().is_empty()
-                    && super::leading_comment_text(line.trim()).is_some() =>
-            {
+            "next-line" if super::directives::leading_next_line_rule_part(line, start).is_some() => {
                 DisableDirective::NextLine { line: line_number }
             }
             "file"

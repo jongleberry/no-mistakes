@@ -229,6 +229,11 @@ are checked; the rule does not discover tests or infer repository-wide scope.
 This remains a plugin capability and adds no `no-mistakes` CLI or N-API
 command. See [test-no-skips](eslint-rules/test-no-skips.md).
 
+The opt-in CLI and Node check [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md)
+finds identical test bodies and same-suite statement prefixes in selected
+JavaScript and TypeScript test files. It recognizes direct registrations from
+Vitest, Jest, Playwright, and Node’s test runner.
+
 The opt-in ESLint rules [`playwright-assert-after-navigation`](eslint-rules/playwright-assert-after-navigation.md)
 and [`playwright-require-interaction`](eslint-rules/playwright-require-interaction.md)
 check direct JavaScript and TypeScript callbacks registered with the imported

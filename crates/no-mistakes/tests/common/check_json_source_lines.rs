@@ -46,6 +46,11 @@ fn finding_source(map: &Map<String, Value>, root: &Path, repo: &Path) -> Option<
         return None;
     }
     let text = std::fs::read_to_string(path).ok()?;
+    // The text-based email check uses LF-delimited source locations.
+    if map.get("rule").and_then(Value::as_str) == Some("test-email-domain-policy") {
+        let index = usize::try_from(line.checked_sub(1)?).ok()?;
+        return text.lines().nth(index).map(|row| row.trim().to_string());
+    }
     source_line(&text, line)
 }
 

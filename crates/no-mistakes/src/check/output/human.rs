@@ -1,7 +1,7 @@
 use super::text::{diagnostic_line, print_baseline, print_skipped_rules_human};
-use super::SafeText;
+use super::{has_literal_finding_fields, SafeText};
 use crate::check_runner::CheckResults;
-use no_mistakes::codebase::rules::{RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY};
+use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
 use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
@@ -43,7 +43,7 @@ fn print_rules_human(findings: &[RuleFinding]) {
 
 fn print_rule(f: &RuleFinding, advisory: bool) {
     let prefix = if advisory { "advisory " } else { "" };
-    if f.rule == GITHUB_ACTIONS_RUNNER_POLICY {
+    if has_literal_finding_fields(f) {
         diagnostic_line!(
             "{prefix}{} {}:{} {}",
             SafeText(&f.rule),

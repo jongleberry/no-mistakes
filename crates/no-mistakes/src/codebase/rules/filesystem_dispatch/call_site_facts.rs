@@ -1,13 +1,13 @@
 use super::finite_set_consistency;
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{
-    collect_check_facts_with_graph_files_playwright_and_sources, CheckFactMap, CheckFactPlan,
-};
+use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_source::SourceStore;
+use crate::codebase::{analysis_session::AnalysisSession, rules::test_no_duplicate_bodies};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+mod collect;
 
 pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     use super::*;
@@ -20,6 +20,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         COMPLEXITY,
         CRAP,
         DUPLICATION,
+        test_no_duplicate_bodies::RULE_ID,
         PRODUCTION_DEPENDENCY_DECLARATIONS,
         REQUIRED_COMPANION_IMPORTS,
     ]
@@ -53,7 +54,6 @@ pub(super) fn prepare_call_site_facts(
         config,
         crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS,
     )?;
-    let mut needs_call_sites = !call_site_files.is_empty();
     let mut plan = CheckFactPlan {
         production_import_paths:
             super::production_dependency_declarations::required_import_fact_files(
@@ -74,6 +74,7 @@ pub(super) fn prepare_call_site_facts(
     plan.csp_allowed_origins_paths =
         super::csp_allowed_origins::required_files(root, config, files)?;
     plan.complexity_paths = super::complexity::required_files(root, config, files, session)?;
+    plan.test_body_paths = test_no_duplicate_bodies::required_files(root, config, files, sources)?;
     plan.nested_control_paths =
         super::nested_controls::required_files(root, config, files, sources)?;
     plan.test_reliability_paths =
@@ -88,7 +89,6 @@ pub(super) fn prepare_call_site_facts(
         &sources.inventory().target_file_paths(),
     )?;
     plan.require_call_site_paths(&lock_inventory_helpers);
-    needs_call_sites |= !lock_inventory_helpers.is_empty();
     super::required_companion_imports::configure_fact_plan(
         root, config, files, sources, &mut plan,
     )?;
@@ -101,7 +101,7 @@ pub(super) fn prepare_call_site_facts(
     }
     crate::codebase::postgres::assign_prepared_embedded_sql_options(config, &mut plan)?;
     plan.embedded_sql = !plan.embedded_sql_options.is_empty();
-    if !has_fact_demand(&plan, needs_call_sites) {
+    if !has_fact_demand(&plan) {
         return Ok(None);
     }
     let files = collect_fact_files(
@@ -112,24 +112,17 @@ pub(super) fn prepare_call_site_facts(
         lock_inventory_helpers,
         sources,
     )?;
-    Ok(Some(
-        collect_check_facts_with_graph_files_playwright_and_sources(
-            root,
-            files,
-            Vec::new(),
-            plan,
-            None,
-            Arc::clone(sources),
-        ),
-    ))
+    let facts = collect::collect(root, files, plan, sources, session);
+    Ok(Some(facts))
 }
 
-fn has_fact_demand(plan: &CheckFactPlan, needs_call_sites: bool) -> bool {
-    needs_call_sites
+fn has_fact_demand(plan: &CheckFactPlan) -> bool {
+    !plan.call_site_paths.is_empty()
         || !plan.lint_suppression_paths.is_empty()
         || !plan.vitest_default_exclude_paths.is_empty()
         || !plan.csp_allowed_origins_paths.is_empty()
         || !plan.complexity_paths.is_empty()
+        || !plan.test_body_paths.is_empty()
         || !plan.nested_control_paths.is_empty()
         || !plan.test_reliability_paths.is_empty()
         || !plan.companion_import_plans.is_empty()
@@ -154,6 +147,7 @@ fn collect_fact_files(
     files.extend(plan.vitest_default_exclude_paths.iter().cloned());
     files.extend(plan.csp_allowed_origins_paths.iter().cloned());
     files.extend(plan.complexity_paths.keys().cloned());
+    files.extend(plan.test_body_paths.iter().cloned());
     files.extend(plan.nested_control_paths.iter().cloned());
     files.extend(plan.test_reliability_paths.keys().cloned());
     files.extend(plan.production_import_paths.iter().cloned());

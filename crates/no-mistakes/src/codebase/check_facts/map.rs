@@ -56,6 +56,8 @@ pub struct CheckFactMap {
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
     pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
+    pub(crate) duplicate_body_identities:
+        Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
     pub sql_advisories: Arc<
         OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
     >,
@@ -90,6 +92,12 @@ pub struct CheckFactMap {
 }
 
 impl CheckFactMap {
+    #[doc(hidden)]
+    pub fn enable_baseline_evidence(&mut self) {
+        self.enable_baseline_sql_gaps();
+        self.duplicate_body_identities = Some(Arc::default());
+    }
+
     pub fn register_fact_panics<'a>(
         &self,
         session: &crate::codebase::analysis_session::AnalysisSession,
@@ -145,6 +153,7 @@ pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
     pub(crate) nested_controls: Option<Box<dyn std::any::Any + Send + Sync>>,
     pub(crate) test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
+    pub(crate) test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
     pub(crate) fixture_initializers: Option<
         crate::codebase::testing_analysis::reliability::playwright_provenance::FixtureInitializers,
     >,

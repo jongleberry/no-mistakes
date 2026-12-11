@@ -15,6 +15,7 @@ fn diagnostic_text_retains_unicode_paths_and_escapes_record_separators() {
 #[test]
 fn diagnostic_site_without_a_line_displays_the_file_path() {
     let site = BaselineSite {
+        diagnostic_file: None,
         kind: "unanalyzable".into(),
         file: "queries.sql".into(),
         fingerprint: String::new(),

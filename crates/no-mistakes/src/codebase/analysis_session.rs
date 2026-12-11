@@ -16,6 +16,7 @@ mod fact_discovery;
 mod intern;
 mod io;
 mod lang_facts;
+mod package_mode;
 mod parsing;
 mod registry_extension;
 mod resolver;

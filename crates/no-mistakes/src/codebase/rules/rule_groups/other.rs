@@ -145,6 +145,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
             "test-email-domain-policy",
             "test-fixture-size-cap",
             "test-no-dependency-pins",
+            "test-no-duplicate-bodies",
             "test-no-live-repository-scan",
             "test-no-retries",
             "test-no-unmocked-dynamic-imports",

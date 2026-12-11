@@ -1,9 +1,9 @@
 use anyhow::Result;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody, Program, Statement};
+use oxc_parser::{config::TokensParserConfig, ParseOptions, Parser, ParserReturn};
 #[doc(hidden)]
-pub use oxc_parser::Kind as TokenKind;
-use oxc_parser::{config::TokensParserConfig, Parser, ParserReturn, Token};
+pub use oxc_parser::{Kind as TokenKind, Token};
 use oxc_span::SourceType;
 use std::{cell::RefCell, path::Path, sync::Arc};
 
@@ -107,7 +107,9 @@ pub fn with_owned_request_parse_cache<T>(collect: impl FnOnce() -> T) -> T {
 }
 
 mod token_demand;
-pub use token_demand::{with_cached_tokens, with_token_demand};
+pub use token_demand::{with_cached_tokens, with_token_demand, with_token_paths};
+mod package_mode;
+pub use package_mode::with_top_level_return;
 
 pub fn parse<'a>(
     path: &Path,
@@ -123,7 +125,11 @@ pub fn parse<'a>(
             path,
             source.len() as u64,
             || {
-                let parser = Parser::new(allocator, source, source_type);
+                let parser =
+                    Parser::new(allocator, source, source_type).with_options(ParseOptions {
+                        allow_return_outside_function: package_mode::allows_top_level_return(path),
+                        ..ParseOptions::default()
+                    });
                 if token_demand::requested(path) {
                     parser.with_config(TokensParserConfig).parse()
                 } else {

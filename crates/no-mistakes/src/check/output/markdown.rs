@@ -1,6 +1,7 @@
 use super::text::diagnostic_line;
 use super::SafeText;
-use no_mistakes::codebase::rules::{RuleFinding, GITHUB_ACTIONS_RUNNER_POLICY};
+use super::{has_literal_baseline_fields, has_literal_finding_fields};
+use no_mistakes::codebase::rules::RuleFinding;
 use std::fmt::{self, Write};
 
 pub(super) struct MarkdownText<'a>(pub(super) &'a str);
@@ -54,7 +55,7 @@ impl fmt::Display for MarkdownCode<'_> {
 }
 
 pub(super) fn print_rule(f: &RuleFinding) {
-    if f.rule == GITHUB_ACTIONS_RUNNER_POLICY {
+    if has_literal_finding_fields(f) {
         diagnostic_line!(
             "- {}:{} {} {}",
             MarkdownCode(&f.file),
@@ -82,7 +83,7 @@ fn format_baseline_location(site: &no_mistakes::check_ratchet::BaselineSite) -> 
 }
 
 fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> String {
-    if site.kind == "advisory:github-actions-runner-policy" {
+    if has_literal_baseline_fields(&site.kind) {
         let detail = MarkdownText(site.message.as_deref().unwrap_or_default());
         return format!(
             "New {} at {} — {detail}",
@@ -105,7 +106,7 @@ fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> 
 }
 
 fn format_stale_baseline_line(entry: &no_mistakes::check_ratchet::BaselineEntry) -> String {
-    if entry.kind == "advisory:github-actions-runner-policy" {
+    if has_literal_baseline_fields(&entry.kind) {
         format!(
             "Stale {} in {} ({}); prune with no-mistakes check --write-baseline",
             MarkdownText(&entry.kind),

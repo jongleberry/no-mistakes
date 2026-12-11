@@ -14,6 +14,11 @@ impl CheckFactPlan {
         self.merge_call_site_paths(&other);
         self.playwright_fixture_support |= other.playwright_fixture_support;
         self.playwright_test_flow |= other.playwright_test_flow;
+        if !other.test_body_paths.is_empty()
+            && !Arc::ptr_eq(&self.test_body_paths, &other.test_body_paths)
+        {
+            Arc::make_mut(&mut self.test_body_paths).extend(other.test_body_paths.iter().cloned());
+        }
         if !other.nested_control_paths.is_empty()
             && !Arc::ptr_eq(&self.nested_control_paths, &other.nested_control_paths)
         {

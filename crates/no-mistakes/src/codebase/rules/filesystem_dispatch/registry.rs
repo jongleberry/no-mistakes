@@ -38,6 +38,7 @@ macro_rules! filesystem_rules {
             GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS => github_actions_test_timeout_literals::check_with_files => "",
             VERSION_PIN_CONSISTENCY => version_pin_consistency::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/version-pin-options.yml")),
             DUPLICATION => duplication::check_with_files => "",
+            $crate::codebase::rules::test_no_duplicate_bodies::RULE_ID => $crate::codebase::rules::test_no_duplicate_bodies::check_with_files => "",
             COMPLEXITY => complexity::check_with_files => "",
             COVERAGE_PATCH => coverage_patch::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/coverage-patch-options.yml")),
             CRAP => crap::check_with_files => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/rules/filesystem-dispatch/all-rules/crap-options.yml")),

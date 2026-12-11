@@ -14,6 +14,13 @@ macro_rules! record_view_composition {
 mod composition_metrics_tests;
 
 impl CheckFactMap {
+    #[doc(hidden)]
+    pub fn with_fresh_baseline_evidence(&self) -> Self {
+        let mut view = self.view_with_supplemental(&Self::default(), self.graph_files.clone());
+        view.enable_baseline_evidence();
+        view
+    }
+
     pub fn view_with_supplemental(&self, supplemental: &Self, graph_files: Vec<PathBuf>) -> Self {
         self.compose_view(supplemental, graph_files, true)
     }
@@ -102,6 +109,7 @@ impl CheckFactMap {
             sql_application: self.sql_application.clone(),
             sql_verdicts: self.sql_verdicts.clone(),
             baseline_sql_gaps: self.baseline_sql_gaps.clone(),
+            duplicate_body_identities: self.duplicate_body_identities.clone(),
             sql_advisories: Arc::clone(&self.sql_advisories),
             accepted_statement_bounds: Arc::clone(&self.accepted_statement_bounds),
             companion_import_plans: super::super::merge_companion_import_plans(

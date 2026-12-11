@@ -25,6 +25,11 @@ pub(crate) fn target_roots_with_inferred(
             continue;
         };
         if let Some(project_root) = target_project_root(root, project, inferred_roots) {
+            let project_root = if rule.rule == super::test_no_duplicate_bodies::RULE_ID {
+                crate::codebase::ts_resolver::normalize_path(&project_root)
+            } else {
+                project_root
+            };
             roots.push(project_root);
         }
     }

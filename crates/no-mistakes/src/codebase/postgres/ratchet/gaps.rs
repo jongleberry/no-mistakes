@@ -11,13 +11,6 @@ impl CheckFactMap {
         self.baseline_sql_gaps = Some(Arc::default());
     }
 
-    #[doc(hidden)]
-    pub fn with_fresh_baseline_sql_gaps(&self) -> Self {
-        let mut view = self.view_with_supplemental(&Self::default(), self.graph_files.clone());
-        view.enable_baseline_sql_gaps();
-        view
-    }
-
     pub(crate) fn record_baseline_sql_gap<'a>(
         &self,
         path: &Path,

@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 #[test]
 fn runner_policy_baseline_sites_and_entries_escape_markdown_and_workflow_commands() {
     let site = BaselineSite {
+        diagnostic_file: None,
         kind: "advisory:github-actions-runner-policy".into(),
         file: ".github/workflows/`bad`.yml".into(),
         fingerprint: "0".repeat(32),

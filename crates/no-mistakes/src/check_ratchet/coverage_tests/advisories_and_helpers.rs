@@ -67,8 +67,7 @@ fn advisory_source_and_offset_helpers_handle_missing_and_invalid_inputs() {
             &mut cache,
             &sources,
             Path::new("/nonexistent"),
-            "missing.ts",
-            1,
+            ("missing.ts", 1, "queues-check"),
         ),
         ("", None)
     );

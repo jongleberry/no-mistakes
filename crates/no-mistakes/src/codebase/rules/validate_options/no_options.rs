@@ -25,6 +25,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS,
         decode::<NoOptions>,
     ),
+    (
+        rules::test_no_duplicate_bodies::RULE_ID,
+        decode::<NoOptions>,
+    ),
     (rules::TEST_NO_UNMOCKED_DYNAMIC_IMPORTS, decode::<NoOptions>),
     (playwright::PLAYWRIGHT_COVERAGE, decode::<NoOptions>),
     (playwright::PLAYWRIGHT_UNIQUE_TEST_IDS, decode::<NoOptions>),

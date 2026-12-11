@@ -120,6 +120,7 @@ pub(in super::super) const FILESYSTEM_RULE_IDS: &[&str] = &[
     rules::TEST_NO_RETRIES,
     rules::PLAYWRIGHT_NO_SERIAL,
     rules::TEST_NO_DEPENDENCY_PINS,
+    rules::test_no_duplicate_bodies::RULE_ID,
     rules::POSTGRES_LOCK_ORDERING,
     rules::POSTGRES_LOCK_INVENTORY,
     rules::POSTGRES_LOCK_REASON,

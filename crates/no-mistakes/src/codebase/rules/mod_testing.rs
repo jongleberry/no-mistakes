@@ -7,6 +7,8 @@ pub mod test_correspondence;
 pub mod test_email_domain_policy;
 pub mod test_fixture_size_cap;
 pub mod test_no_dependency_pins;
+#[doc(hidden)]
+pub mod test_no_duplicate_bodies;
 pub mod test_no_live_repository_scan;
 pub mod test_no_unmocked_dynamic_imports;
 #[doc(hidden)]

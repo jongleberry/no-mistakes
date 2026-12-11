@@ -7,7 +7,7 @@ use crate::{
             identifier_plan::SqlIdentifierScan, options::EmbeddedSqlOptions,
             scans::EmbeddedSqlRuleScan,
         },
-        rules::path_filter::RulePathFilter,
+        rules::{path_filter::RulePathFilter, test_no_duplicate_bodies},
     },
     config::v2::NoMistakesConfig,
 };
@@ -15,7 +15,6 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::check_ratchet::Coverage;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-
 #[doc(hidden)]
 pub enum BaselineCoverage {
     Incomplete,
@@ -34,11 +33,12 @@ pub struct SqlScopes {
     native_scopes_planned: bool,
     catalogs: BTreeMap<String, BTreeSet<PathBuf>>,
     observed_advisories: advisory_scope::ObservedAdvisories,
+    external_tests: ProjectPaths,
     no_empty: advisory_scope::NoEmptyScope,
     runner_policy: runner_scope::RunnerPolicyScope,
     allow_audits: BTreeSet<String>,
 }
-
+use test_no_duplicate_bodies::project_paths::ProjectPaths;
 mod advisory_scope;
 mod profile;
 mod runner_scope;
@@ -67,6 +67,7 @@ impl BaselineCoverage {
                 rules,
                 catalogs: advisory_scope::catalogs(root, config, plan)?,
                 observed_advisories: Default::default(),
+                external_tests: ProjectPaths::new(root, config),
                 no_empty: advisory_scope::NoEmptyScope::new(root, config)?,
                 runner_policy: runner_scope::RunnerPolicyScope::new(root, config)?,
                 allow_audits: crate::codebase::rules::allow_audit::baseline_profiles(root, config),
@@ -91,7 +92,12 @@ impl BaselineCoverage {
         let Self::Complete { native_sql, scopes } = self else {
             return false;
         };
-        let path = scopes.root.join(&entry.file);
+        let Some(path) = scopes
+            .external_tests
+            .resolve(&scopes.root, &entry.kind, &entry.file)
+        else {
+            return false;
+        };
         if !entry.analysis_profiles.is_empty() {
             return entry
                 .analysis_profiles

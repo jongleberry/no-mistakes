@@ -7,7 +7,7 @@ use crate::codebase::ts_source::{audit_directives_for_path, DisableDirective};
 fn rust_block_docs_share_fence_groups_and_preserve_physical_locations() {
     let source =
         include_str!("../../../../../../fixtures/rules/disable-directive-audit/rust-block-docs.rs");
-    let directives = audit_directives_for_path(source, Path::new("example.rs"));
+    let directives = audit_directives_for_path(source, Path::new("example.rs"), None);
     let docs: Vec<_> = directives
         .iter()
         .filter(|(_, doc)| *doc)
@@ -39,7 +39,7 @@ fn rust_block_docs_share_fence_groups_and_preserve_physical_locations() {
         .collect();
     assert_eq!(lines, vec![1, 2, 4, 8, 15, 24, 32, 37, 39, 49]);
     // These audit records must never become effective suppressions.
-    let ordinary: Vec<_> = audit_directives_for_path(source, Path::new("example.rs"))
+    let ordinary: Vec<_> = audit_directives_for_path(source, Path::new("example.rs"), None)
         .into_iter()
         .filter_map(|(item, ineffective)| (!ineffective).then_some(item))
         .collect();
@@ -75,7 +75,7 @@ fn rust_block_docs_preserve_bom_and_crlf_line_numbers() {
     let source = include_str!(
         "../../../../../../fixtures/rules/disable-directive-audit/rust-block-docs-crlf.rs"
     );
-    let docs = audit_directives_for_path(source, Path::new("example.rs"));
+    let docs = audit_directives_for_path(source, Path::new("example.rs"), None);
     assert_eq!(docs.len(), 2);
     assert_eq!(docs[0].0.directive, DisableDirective::File { line: 1 });
     assert_eq!(docs[1].0.directive, DisableDirective::NextLine { line: 3 });
@@ -87,7 +87,7 @@ fn rust_block_doc_fences_span_ordinary_multiline_comment_gaps() {
     let source = include_str!(
         "../../../../../../fixtures/rules/disable-directive-audit/rust-block-doc-comment-gap.rs"
     );
-    let docs = audit_directives_for_path(source, Path::new("example.rs"));
+    let docs = audit_directives_for_path(source, Path::new("example.rs"), None);
     assert_eq!(docs.len(), 1);
     assert_eq!(docs[0].0.rule, "after-ordinary-block-fence");
     assert_eq!(docs[0].0.directive, DisableDirective::Line { line: 8 });

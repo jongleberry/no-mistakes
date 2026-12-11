@@ -7,6 +7,7 @@ use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::{
     audit_directives_for_path, relative_slash_path, DisableDirective, SourceStore,
 };
+use crate::codebase::{analysis_session::AnalysisSession, rules::test_no_duplicate_bodies};
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -34,7 +35,22 @@ pub(super) fn scan_scopes(
     scopes: &BTreeMap<PathBuf, FileCommentScope<'_>>,
     sources: &SourceStore,
     audit_hygiene: bool,
+    session: Option<&AnalysisSession>,
 ) -> (Vec<PreparedComment>, Vec<RuleFinding>) {
+    let rule = test_no_duplicate_bodies::RULE_ID;
+    let audits_duplicate_body = |scope: &FileCommentScope<'_>| {
+        audit_hygiene
+            && !scope.unknown_only
+            && !exclusions.rules.contains(rule)
+            && (!scope.selector_skipped.contains(rule) || scope.enabled.contains(rule))
+    };
+    sources.prepare_duplicate_body_suppressions(
+        scopes
+            .iter()
+            .filter(|(_, scope)| audits_duplicate_body(scope))
+            .map(|(path, _)| path),
+        session,
+    );
     let per_file: Vec<_> = scopes
         .par_iter()
         .map(|(path, scope)| {
@@ -63,7 +79,10 @@ pub(super) fn scan_scopes(
                 }
             };
             let file = relative_slash_path(root, path);
-            let comments = audit_directives_for_path(&source, path)
+            let javascript = audits_duplicate_body(scope)
+                .then(|| sources.duplicate_body_directive_source(path))
+                .flatten();
+            let comments = audit_directives_for_path(&source, path, javascript.as_deref())
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
                     let omitted_integration = exclusions.omits_integration

@@ -27,22 +27,26 @@ pub(super) fn prepare_with_session(
         map: consumers::needs_workspace(&config, tsconfig_path, deadlines)
             .then(|| session.workspace(root)),
         deadlines,
+        test_body_paths: None,
     };
     let prepared = prepare_from_shared(
         root,
         effective_config_path.as_deref(),
         tsconfig_path,
-        visible_paths,
+        (visible_paths, session),
         config,
         tsconfig.as_ref().clone(),
         workspace,
     )?;
-    session.prepare_vitest_project_policy(
-        root,
-        &prepared.config,
-        &prepared.visible_paths.paths_for(root),
-        &prepared.visible_paths.source_store_for(root),
-    )?;
+    let token_paths = std::sync::Arc::clone(&prepared.test_body_paths);
+    no_mistakes::ast::with_token_paths(token_paths, || {
+        session.prepare_vitest_project_policy(
+            root,
+            &prepared.config,
+            &prepared.visible_paths.paths_for(root),
+            &prepared.visible_paths.source_store_for(root),
+        )
+    })?;
     failures::record(session, &prepared);
     Ok(prepared)
 }

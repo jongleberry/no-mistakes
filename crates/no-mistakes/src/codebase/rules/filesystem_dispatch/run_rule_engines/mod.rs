@@ -1,5 +1,6 @@
 use super::run_rule::RunRuleRequest;
 use super::*;
+use crate::codebase::rules::test_no_duplicate_bodies;
 
 mod deferred;
 mod postgres;
@@ -68,6 +69,17 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     }
     if rule_id == COMPLEXITY {
         return complexity::check_prepared(root, config, files, facts, sources, session);
+    }
+    if rule_id == test_no_duplicate_bodies::RULE_ID {
+        return test_no_duplicate_bodies::check_prepared(
+            root,
+            config,
+            files,
+            facts,
+            sources,
+            session,
+            defer_suppression,
+        );
     }
     if rule_id == VITEST_PROJECT_POLICY {
         return vitest_project_policy::check_with_files_and_sources(

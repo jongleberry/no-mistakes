@@ -1,6 +1,27 @@
 use super::*;
 use anyhow::Context;
 
+/// Whether the regular file-backed parser uses exactly the legacy
+/// `extract_symbols_at_path` source type for `path`.
+pub fn legacy_symbols_share_standard_parse(path: &Path) -> bool {
+    let Ok(source_type) = SourceType::from_path(path) else {
+        return false;
+    };
+    !source_type.is_javascript()
+        && !source_type.is_typescript_definition()
+        && source_type.is_unambiguous()
+}
+
+impl ParseMode {
+    pub(super) fn for_path(self, path: &Path) -> Self {
+        if self == Self::Standard && crate::ast::package_mode::allows_top_level_return(path) {
+            Self::WithTopLevelReturn
+        } else {
+            self
+        }
+    }
+}
+
 pub(super) fn parse_program(
     path: &Path,
     source: Arc<str>,
@@ -49,7 +70,9 @@ pub(super) fn parse_program(
 
 fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {
     match mode {
-        ParseMode::Standard => SourceType::from_path(path).map_err(Into::into),
+        ParseMode::Standard | ParseMode::WithTopLevelReturn => {
+            SourceType::from_path(path).map_err(Into::into)
+        }
         ParseMode::TypeScriptFallback => SourceType::from_path(path).or(Ok(SourceType::ts())),
         ParseMode::LegacySymbols => {
             let is_tsx = matches!(

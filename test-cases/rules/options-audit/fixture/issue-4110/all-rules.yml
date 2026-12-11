@@ -168,6 +168,7 @@ rules:
   - {rule: test-email-domain-policy, scope: repository, options: {bogusOption: true}}
   - {rule: test-fixture-size-cap, scope: repository, options: {bogusOption: true}}
   - {rule: test-no-dependency-pins, scope: repository, options: {bogusOption: true}}
+  - {rule: test-no-duplicate-bodies, scope: repository, options: {bogusOption: true}}
   - {rule: test-no-live-repository-scan, scope: repository, options: {bogusOption: true}}
   - {rule: test-no-retries, scope: repository, options: {bogusOption: true}}
   - {rule: test-no-unmocked-dynamic-imports, scope: repository, options: {bogusOption: true}}

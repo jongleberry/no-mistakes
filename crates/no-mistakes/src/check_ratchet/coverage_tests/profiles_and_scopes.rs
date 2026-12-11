@@ -107,6 +107,7 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
     assert!(coverage.checked(&native_fallback));
 
     let site = super::super::BaselineSite {
+        diagnostic_file: None,
         kind: "unproven-query".to_string(),
         file: "src/a.ts".to_string(),
         line: Some(1),

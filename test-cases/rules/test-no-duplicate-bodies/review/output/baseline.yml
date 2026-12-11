@@ -1,0 +1,7 @@
+baselineRatchet: empty-baseline.json
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    severity: advisory
+    include: ["*.test.js"]
+    exclude: ["audit*.test.js"]

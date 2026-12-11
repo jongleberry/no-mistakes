@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:invalid-disable-directive",
+      "file": "upgrade.test.js",
+      "fingerprint": "f1bcdbdf70bc7384f14859c52ce5ca9e",
+      "count": 1
+    }
+  ]
+}

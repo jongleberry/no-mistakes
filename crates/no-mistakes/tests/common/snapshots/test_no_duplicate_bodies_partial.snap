@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-duplicate-bodies",
+          "file": "broken.test.ts",
+          "message": "parsing broken.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 38, end: 38 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 36, end: 37 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "clean.test.ts",
+          "line": 1,
+          "message": "Identical test bodies: \"reads the ticket total\" at clean.test.ts:1, \"reads the initial total\" at clean.test.ts:2. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"reads the ticket total\", () => expect(totalTickets()).toBe(0));"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -64,3 +64,42 @@ fn ordinary_queue_reports_do_not_inherit_aggregate_check_tolerance() {
     .unwrap_err();
     assert!(error.to_string().contains("broken.ts"), "{error}");
 }
+
+#[test]
+fn duplicate_body_baselines_are_independent_in_batched_checks() {
+    let fixture = no_mistakes::test_support::rule_fixture_root("test-no-duplicate-bodies");
+    let saved = fixture.parent().unwrap().join("review/batched");
+    let materialized = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let root = materialized.path();
+    let roots = [root.join("disk"), root.join("memory")];
+    let standalone: Vec<Value> = roots
+        .iter()
+        .map(|root| {
+            let options = crate::options::test_json_arg(json!({ "root": root }));
+            serde_json::from_str(&crate::check_json_impl(options).unwrap()).unwrap()
+        })
+        .collect();
+    assert_eq!(standalone[0]["advisories"], standalone[1]["advisories"]);
+    let fingerprints = standalone
+        .iter()
+        .map(|report| {
+            report["baselineRatchet"]["new"][0]["fingerprint"]
+                .as_str()
+                .unwrap()
+        })
+        .collect::<Vec<_>>();
+    assert_ne!(fingerprints[0], fingerprints[1]);
+
+    let options = crate::options::test_json_arg(json!({
+        "root": root,
+        "reports": [
+            { "type": "check", "root": roots[0] },
+            { "type": "check", "root": roots[1] }
+        ]
+    }));
+    let aggregate: Value =
+        serde_json::from_str(&analyze_project_json_impl(options).unwrap()).unwrap();
+    for (index, expected) in standalone.iter().enumerate() {
+        assert_eq!(&aggregate["reports"][index]["result"], expected);
+    }
+}

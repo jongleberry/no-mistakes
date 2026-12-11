@@ -1,0 +1,4 @@
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [invalid-hash.js]

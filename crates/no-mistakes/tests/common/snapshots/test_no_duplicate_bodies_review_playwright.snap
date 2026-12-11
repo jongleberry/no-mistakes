@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "registrations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "registrations.test.js",
+          "line": 3,
+          "message": "Identical test bodies: \"ordinary case\" at registrations.test.js:3, \"expected failure\" at registrations.test.js:4, \"member with controlled filename\" at retained‮.test.js:1, \"ordinary case\" at vitest.test.js:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"ordinary case\", () => verifyTicket());"
+        },
+        {
+          "file": "registrations.test.js",
+          "line": 9,
+          "message": "Strict-prefix test bodies in one describe: \"short prefix\" at registrations.test.js:9, \"long prefix\" at registrations.test.js:12. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"short prefix\", () => {"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

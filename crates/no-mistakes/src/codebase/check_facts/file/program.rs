@@ -150,6 +150,16 @@ pub(crate) fn collect_with_postgres(
             .then(|| (react_analysis::hooks().extract_nested_controls)(source, program)),
         fact_extraction_panicked: false,
         test_reliability: prepared.test_reliability,
+        test_bodies: prepared.semantic.as_ref().and_then(|semantic| {
+            plan.test_body_paths.contains(path).then_some(())?;
+            crate::ast::with_cached_tokens(path, program, |tokens| {
+                crate::codebase::rules::test_no_duplicate_bodies::collect(
+                    &semantic.semantic,
+                    source,
+                    tokens,
+                )
+            })
+        }),
         fixture_initializers: prepared.fixture_initializers,
         lint_suppressions: plan.collect_lint_suppressions(path, program, source),
         vitest_default_excludes: prepared.vitest_default_excludes,

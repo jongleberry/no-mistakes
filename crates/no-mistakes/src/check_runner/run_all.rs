@@ -127,7 +127,7 @@ fn run(
             sources: Arc::clone(&sources),
         });
     if baseline.is_some() {
-        facts.enable_baseline_sql_gaps();
+        facts.enable_baseline_evidence();
     }
     if options.include_sql_verdicts || no_mistakes::codebase::postgres::has_sql_advice(config) {
         facts.enable_sql_verdicts();

@@ -13,13 +13,13 @@ fn missing_guarded_workflow_reports_a_read_failure_only_during_hygiene_audits() 
     let scopes = BTreeMap::from([(path, FileCommentScope::default())]);
     let exclusions = SelectorExclusions::default();
 
-    let (comments, failures) = scan_scopes(&root, &exclusions, &scopes, &sources, true);
+    let (comments, failures) = scan_scopes(&root, &exclusions, &scopes, &sources, true, None);
     assert!(comments.is_empty());
     assert_eq!(failures.len(), 1);
     assert_eq!(failures[0].rule, UNUSED_DISABLE_DIRECTIVE);
     assert_eq!(failures[0].file, ".github/workflows/missing.yml");
 
-    let (comments, failures) = scan_scopes(&root, &exclusions, &scopes, &sources, false);
+    let (comments, failures) = scan_scopes(&root, &exclusions, &scopes, &sources, false, None);
     assert!(comments.is_empty());
     assert!(failures.is_empty());
     assert_eq!(sources.physical_read_count(), 0);

@@ -142,7 +142,7 @@ exclusions and per-root file exceptions as the CLI. Configure them in the YAML
 file selected by `config`; the exported `ForbiddenDependenciesOptions` and
 `ForbiddenDependencyException` types describe these rule options. Dependency
 resolution and transitive paths use the shared canonical graph. See the
-[rule's glob and exception contract](rules/forbidden-dependencies.md#glob-semantics).
+[rule's glob and exception contract](../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-dependencies.md#glob-semantics).
 
 `check()` and check reports in `analyzeProject()` apply the shared
 `unanalyzable` policy to `github-actions-checkout-credentials`: unknown
@@ -209,7 +209,7 @@ The options support `reportDuplicateCountOwners` for advisory review of stored c
 `unanalyzable` routing, and suppression behavior as CLI `check`. Exported
 `QueueRateLimitErrorDelayOptions` and `QueueRateLimitErrorDelayTarget` describe
 its YAML rule options; the runtime entrypoints and report fields are unchanged.
-See the [rule contract](rules/queue-rate-limit-error-delay.md#options-and-defaults).
+See the [rule contract](../plugins/no-mistakes/skills/no-mistakes/references/rules/queue-rate-limit-error-delay.md#options-and-defaults).
 
 Configured [`queue-no-enqueue-in-transaction`](rules/queue-no-enqueue-in-transaction.md)
 runs through asynchronous `check({ root, config })` and `analyzeProject()` check
@@ -455,7 +455,7 @@ strings keep their existing head proof.
 The same prepared effect proof permits inert literal defaults on later helper
 parameters and closed object arguments for supported destructured defaults.
 For `nextjs-redirect-destinations`, `low` keeps
-[literal arrays and objects](rules/nextjs-redirect-destinations.md#effort) and
+[literal arrays and objects](../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-redirect-destinations.md#effort) and
 routes every other destination construction through the same unanalyzable
 policy.
 For `test-no-unmocked-dynamic-imports`, `low` accepts a top-level static
@@ -481,7 +481,7 @@ rule runs through async `check()` via `checkJson` and through the
 `analyzeProject()` check report.
 
 For `nextjs-no-caching`, `low` checks
-[literal cache settings](rules/nextjs-no-caching.md#effort) without preparing
+[literal cache settings](../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-no-caching.md#effort) without preparing
 constant propagation or configuration wrapper facts. Both APIs preserve shared
 unanalyzable policy and suppression behavior; mixed low/max applications reuse
 the same source inventory and parse.
@@ -582,7 +582,7 @@ manifests that cannot be read or parsed when a field check is enabled.
 `report` fails by default, `advise` returns a non-failing advisory, and `ignore`
 omits the uncertainty. Definite field violations remain failures, and empty
 options request no checks. Both diagnostic channels honor suppression. See
-[the rule contract](rules/package-json-required-fields.md#unanalyzable-manifests).
+[the rule contract](../plugins/no-mistakes/skills/no-mistakes/references/rules/package-json-required-fields.md#unanalyzable-manifests).
 
 For `github-actions-job-timeouts`, `check({ effort: "low" })` and a check report
 in `analyzeProject()` use the same covering `github-actions-step-timeouts`

@@ -12,24 +12,6 @@ When `backendPattern` and `registerObject` are both non-empty, HTTP route extrac
 
 Definitions are literal verb registrations on `registerObject` in files that match the glob, the same shape `route-consistency` reads. A non-literal path contributes no definition. Next `route.ts` handlers are still taken from `route-consistency`'s `frontendRoot` when that field is set. `route` edges ignore this rule and keep reading `route-consistency`.
 
-## Options
-
-Both fields default to empty strings. Unknown option keys fail configuration validation.
-
-```yaml
-rules:
-  - rule: http-route-static-paths
-    scope: repository
-    options:
-      backendPattern: http/**/*.mts
-      registerObject: httpApp
-```
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `backendPattern` | `""` | Glob of backend files for HTTP route definitions. Empty keeps `route-consistency`'s `backendPattern`. Invalid installs no extractor from this rule. |
-| `registerObject` | `""` | Binding that receives the literal verb calls. Empty keeps `route-consistency`'s `backendRegisterObject`. |
-
 ## Valid example
 
 ```ts
@@ -46,14 +28,8 @@ httpApp.get(path, handler);
 
 The call is not a static registration, so this file contributes no HTTP route definition. Calls that would have matched a literal path produce no `http` edge to it.
 
-## Fix
-
-Register the path as a string literal on `registerObject`, and set `backendPattern` to a glob that matches that file. Leave both fields empty to keep using the `route-consistency` backend settings for HTTP definitions.
-
-## Suppression
-
-This rule does not emit a line finding. A `no-mistakes-disable-next-line` or `no-mistakes-disable-file` comment does not invent a missing HTTP route definition or hide one that was extracted. Change the registration or the options.
-
 ## Related rules
 
 [`route-consistency`](route-consistency.md) still owns `route` edges and is the fallback for these two fields. [`http-call-static-paths`](http-call-static-paths.md) chooses which literal client calls become `http` edges. Edge kinds are listed in [graph edges](../graph-edges.md).
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/http-route-static-paths.md).

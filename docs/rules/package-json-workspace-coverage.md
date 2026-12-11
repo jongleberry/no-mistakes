@@ -30,14 +30,6 @@ guess which list wins. Coverage is still judged against the root file's own
 `packages` list, so a directory that list omits stays a finding. An omitted
 `packages` key with no local include still means `["*"]`.
 
-## Options
-
-`packageRoots` selects package directories, `allowlist` names intentional
-non-workspace package manifests, and `requireNamedPackage` defaults to `false`.
-The rule reads the repository workspace configuration; it has no
-`workspaceFile` or `workspaceField` rule options. Shared rule `include`/`exclude`
-filters still apply.
-
 ## Valid example
 
 A package beneath `packages/*` with a matching root workspace glob passes.
@@ -66,45 +58,6 @@ checks each package's internal layout.
 { "name": "web", "version": "1.0.0" }
 ```
 
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)); this rule has no unanalyzable inputs because it compares parsed package manifests with workspace globs, so `options.unanalyzable` has no effect on it.
-
-## Suppression
-
-Workspace manifest findings are file-level. Prefer narrowing `packageRoots` or
-the workspace selection for a deliberate exceptional package.
-
-Reports package directories under configured roots that are not covered by the
-repository workspace config.
-
-```yaml
-rules:
-  - rule: package-json-workspace-coverage
-    scope: repository
-    options:
-      packageRoots: [packages, apps]
-      requireNamedPackage: true
-```
-
-`requireNamedPackage: true` reports manifests that omit `name` or set an empty
-`"name": ""` instead of skipping them.
-
-Counterexample: `packages/api/package.json` exists, but the root `workspaces`
-or `pnpm-workspace.yaml` patterns do not include `packages/api`. An unnamed
-`package.json` (`{}` or `"name": ""`) is also a finding when
-`requireNamedPackage` is true.
-
-Fix: add the package directory to the workspace patterns, move the package
-outside the configured package roots, or add a deliberate `allowlist` entry.
-For unnamed manifests, set a non-empty `name`.
-
 ## Limitations
 
 Settings owned by a pnpm config dependency cannot be loaded without an install.
@@ -123,9 +76,4 @@ Unused explicit exception entries produce non-failing `unused-allow-entry` advis
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
 `ignore` omits them. See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
 
-With `reportUnusedAllowEntries: report` or `advise`, literal `allowlist` paths also
-produce `unused-allow-entry` when the literal path is absent from both the
-request inventory and disk, within the application's configured scope. Remove
-the entry or fix its path. Existing excluded or ignored files and empty glob
-matches stay silent; narrowed runs do not audit paths outside their scope.
-See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/package-json-workspace-coverage.md).

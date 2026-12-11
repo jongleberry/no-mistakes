@@ -128,17 +128,6 @@ a publisher follows the `unanalyzable` policy when it can be consumed while
 the handle is live. A discarded generator with simple parameters stays clean
 because its body runs on iteration.
 
-Bind the result of a direct call to a configured begin API to one local
-`const`, `let`, or `await using` variable. Await the begin call if it returns
-a promise. The rule reports direct configured publisher calls while the handle
-is live. An awaited `tx.commit()` or `tx.rollback()` on the same binding, in
-the same statement list as the declaration, ends the transaction after the
-close completes when written as a standalone expression statement, as the
-right-hand side of a plain `=` assignment expression statement, or as an
-operand of a comma sequence inside either form; conditional and logical forms
-remain unproven. An `await using` handle also ends at the end of its
-declaration scope.
-
 The rule checks synchronous built-in callbacks called inside the live scope,
 including callbacks on recognized handle result chains. Direct handle method
 calls in those callbacks are treated as operations on the owned handle.
@@ -175,40 +164,6 @@ by default, or `advise` / `ignore`):
 - Spread arguments at or before the configured callback argument slot.
 - Non-inline callbacks (identifier or expression references) and generator
   callbacks.
-
-## Options and defaults
-
-The rule is off by default. Opt in with a repository-scoped application and
-supply a non-empty `publishers` list and at least one configured transaction
-API in `transactions` or `beginTransactions`. You can configure both
-transaction styles in one rule application. Module and export names must
-contain text. Each module and export pair may appear once across both transaction
-lists. Use `include` and `exclude` to select repository-relative paths.
-
-| Option | Meaning |
-| --- | --- |
-| `transactions` | Transaction APIs, declared as `{ module, export, callbackArgument }`. The callback argument index is zero-based and has no default. Each listed API must call the callback before commit. |
-| `beginTransactions` | APIs that return a transaction handle, declared as `{ module, export }`. |
-| `publishers` | Independently durable queue APIs, declared as `{ module, export }`. Leave transaction-bound outbox writers outside this list. |
-| `unanalyzable` | `report` (default), `advise`, or `ignore` for shapes the rule cannot prove. |
-
-```yaml
-rules:
-  - rule: queue-no-enqueue-in-transaction
-    scope: repository
-    include: ["src/**/*.ts"]
-    options:
-      transactions:
-        - module: "@sample/database"
-          export: transaction
-          callbackArgument: 1
-      beginTransactions:
-        - module: "@sample/database"
-          export: beginTransaction
-      publishers:
-        - module: "@sample/jobs"
-          export: enqueue
-```
 
 ## Valid example
 
@@ -257,43 +212,9 @@ import { enqueue } from "@sample/jobs";
 }
 ```
 
-## Fix
-
-Move the enqueue after the transaction commits. With a callback API, return
-the job data and enqueue it after the transaction call resolves. With a
-scoped handle, await the commit before calling the publisher.
-
-```ts
-import { beginTransaction } from "@sample/database";
-import { enqueue } from "@sample/jobs";
-
-const tx = await beginTransaction();
-const receiptId = await tx.insertReceipt();
-await tx.commit();
-await enqueue({ receiptId });
-```
-
-## Suppression
-
-A documented exception is an enqueue that provides the only durable handoff.
-Keep it inside that transaction so a failed enqueue rolls the row back. The
-enqueue must tolerate collisions, and the worker must be idempotent and treat a
-missing row as a retry.
-
-Use `no-mistakes-disable-next-line queue-no-enqueue-in-transaction` directly
-above the publish or `no-mistakes-disable-line queue-no-enqueue-in-transaction`
-on the publish line. Use `no-mistakes-disable-file queue-no-enqueue-in-transaction`
-for a reviewed file-wide exception. Record why the queue is the sole durable
-handoff.
-
-## Analysis
-
-The rule uses the prepared call graph at `max` effort. A request for `low`
-reports an effort warning and uses `max`. Unprovable shapes follow
-`options.unanalyzable` (`report`, `advise`, or `ignore`). Selected files with
-parse errors produce incomplete analysis through the check report.
-
 ## Related rules
 
 [`no-single-enqueue-in-loop`](no-single-enqueue-in-loop.md) checks for
 per-item publishes that should use a bulk API.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/queue-no-enqueue-in-transaction.md).

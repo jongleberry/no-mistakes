@@ -136,7 +136,7 @@ rules:
       moduleGlobs: ["./queue/**"]
 ```
 
-[`queue-rate-limit-error-delay`](../rules/queue-rate-limit-error-delay.md#options-and-defaults)
+[`queue-rate-limit-error-delay`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/queue-rate-limit-error-delay.md#options-and-defaults)
 requires a positive delay duration when constructing or calling configured
 rate-limit error exports (`options.targets` with `module`, `export`, and either
 `instanceDelayProperty` for no-arg constructors such as `glide-mq`'s
@@ -174,7 +174,7 @@ and optional `options.extraModules` for additional modules whose `Pool` export
 counts like `"pg"`. Use repository scope and narrow it with `include` and
 `exclude`.
 
-[`forbidden-dependencies`](../rules/forbidden-dependencies.md#glob-semantics)
+[`forbidden-dependencies`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-dependencies.md#glob-semantics)
 accepts file/directory/glob `options.roots` and `options.excludeRoots`, plus
 glob `options.forbiddenFiles`. Its `options.exceptions` entries contain `roots`
 and `allowedFiles` for origin-specific file-target exceptions. Excluding a root
@@ -370,7 +370,7 @@ to this rule's low-effort analysis and does not affect `max` or other SQL rules.
 Other shapes use the selected unanalyzable policy. These syntax proofs do not
 require a companion rule.
 
-[`nextjs-redirect-destinations`](../rules/nextjs-redirect-destinations.md#effort)
+[`nextjs-redirect-destinations`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-redirect-destinations.md#effort)
 supports `low`: keep literal arrays and objects of string destinations, and
 route every other construction through the selected unanalyzable policy. It
 also has no companion rule.
@@ -403,7 +403,7 @@ non-test targets and Xcode/XcodeGen app projects without `Package.swift`. A
 still checked. Set `options.modules` to opt into wider Apple-only module
 lists (such as `[Darwin, Security, UIKit, AppKit]`).
 
-[`nextjs-no-caching`](../rules/nextjs-no-caching.md#effort) supports `low`:
+[`nextjs-no-caching`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-no-caching.md#effort) supports `low`:
 check literal fetch options, route segment exports, and directly exported
 configuration objects without resolving constants or configuration wrappers.
 Cache directives and cache API checks remain enabled. Indirect settings use
@@ -431,7 +431,7 @@ must stay in configured test/helper roots and the rule application's scope;
 finite inline Vitest rows may select
 unmodified local SQL maps without using erased type unions as runtime bounds.
 
-[`finite-set-consistency`](../rules/finite-set-consistency.md#effort) supports
+[`finite-set-consistency`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/finite-set-consistency.md#effort) supports
 `low` for `yaml-sequence`, `yaml-string-selector`, and `path-regex-capture`.
 Every TypeScript, SQL-enum, and Markdown extractor kind is reported through the
 shared `options.unanalyzable` policy. Comparisons involving an unsupported set

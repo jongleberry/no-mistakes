@@ -22,7 +22,7 @@ predicates as the CLI through rule configuration. Both remain asynchronous and
 share prepared request facts. `ForbiddenCallArgumentLiteral`,
 `ForbiddenCallArgumentPredicate`, `ForbiddenCallArgumentConditions`, and
 `ForbiddenCallUnknownArguments` are exported declaration types. See
-[bounded argument predicates](../rules/forbidden-calls.md#bounded-argument-predicates)
+[bounded argument predicates](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-calls.md#bounded-argument-predicates)
 for the explicit unknown policy and source-analysis limits.
 
 [Node/N-API guide](../node-api.md)

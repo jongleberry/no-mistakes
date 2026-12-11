@@ -161,7 +161,7 @@ When a non-test source file fails to parse or read, the rule stops with an error
 naming that file (and how many others failed too). A construction in a file the
 rule cannot see would go unnoticed, so reporting a class as unconstructed would
 risk a false finding. This differs on purpose from
-[`forbidden-calls`](forbidden-calls.md#unknown-calls-and-suppression), which
+[`forbidden-calls`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-calls.md#unknown-calls-and-suppression), which
 ignores unrelated files that fail to parse: a file it cannot read can only hide a
 finding there, never add one.
 

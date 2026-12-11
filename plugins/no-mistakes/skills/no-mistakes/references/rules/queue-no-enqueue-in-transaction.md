@@ -1,11 +1,3 @@
-Enable `queue-no-enqueue-in-transaction` in `check` to report independently
-durable publishes in inline transaction callbacks or while transaction
-handles are live. Declare module exports under `transactions` for callback APIs,
-with a zero-based `callbackArgument`, and under `beginTransactions` for
-scoped handles. Declare the independently durable APIs under `publishers`.
-
-## Full reference (copied from docs/rules/queue-no-enqueue-in-transaction.md)
-
 # `queue-no-enqueue-in-transaction`
 
 Reports a configured queue publish inside an inline transaction callback or
@@ -300,6 +292,10 @@ The rule uses the prepared call graph at `max` effort. A request for `low`
 reports an effort warning and uses `max`. Unprovable shapes follow
 `options.unanalyzable` (`report`, `advise`, or `ignore`). Selected files with
 parse errors produce incomplete analysis through the check report.
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Related rules
 

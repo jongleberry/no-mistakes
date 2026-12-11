@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/forbidden-dependencies.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `forbidden-dependencies`
 
 Prevents configured source roots from importing forbidden files or modules.
@@ -14,7 +12,7 @@ that must not reach server-only modules through an indirect graph path.
 It traces the configured relationship families from each selected root and
 reports a path that reaches a forbidden file or module.
 
-## Options
+## Options and defaults
 
 `roots` selects literal files, directories, or glob patterns as boundary origins.
 `excludeRoots` removes origins using the same selectors. `forbiddenModules` and
@@ -127,7 +125,6 @@ relationships cannot reach the server-only implementation.
 export const page = true;
 ```
 
-
 ## Counterexample
 
 ```ts
@@ -147,7 +144,7 @@ Following recall over precision, nothing is silently treated as clean (how analy
 
 ## Related rules
 
-`forbidden-workspace-closure` checks package
+[`forbidden-workspace-closure`](forbidden-workspace-closure.md) checks package
 manifest closure rather than source graph edges; `server-route-client-boundary`
 is a narrower server-route policy.
 
@@ -156,7 +153,9 @@ Counterexample: client code importing a server-only package.
 Compliant example: client code imports from `web/app/public-api.ts`, and that
 public boundary owns any server-only implementation detail.
 
-Fix: move the dependency behind an allowed boundary or remove the import.
+## Fix
+
+Move the dependency behind an allowed boundary or remove the import.
 
 `relationships` limits which graph edges participate in reachability. Use
 `import` plus `workspace` for import/module boundaries: `import` includes
@@ -165,6 +164,8 @@ dependencies, while `workspace` follows imports through local workspace package
 entry points. Omitting `relationships` uses every standard relationship family,
 including routes, tests, queues, resources, and Playwright edges; keep that
 broader behavior only when the boundary intentionally spans those domains.
+
+## Suppression
 
 Suppression caveat: suppress only with a `no-mistakes` directive and a concrete
 justification, and prefer narrowing `forbiddenModules` or configured roots when

@@ -14,23 +14,6 @@ When `backendPrefixes` is non-empty, those prefixes replace `route-consistency`'
 
 An eligible call still needs a matching route definition from [`http-route-static-paths`](http-route-static-paths.md), from `route-consistency` when those HTTP route fields are empty, or from a Next `route.*` file under `route-consistency`'s `frontendRoot`. No definition means no `http` edge.
 
-## Options
-
-`backendPrefixes` defaults to an empty list. Unknown option keys fail configuration validation.
-
-```yaml
-rules:
-  - rule: http-call-static-paths
-    scope: repository
-    options:
-      backendPrefixes:
-        - /http/
-```
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `backendPrefixes` | `[]` | Path prefixes. Non-empty replaces `route-consistency`'s `backendPrefixes` for HTTP calls. Empty keeps that list. |
-
 ## Valid example
 
 ```ts
@@ -51,14 +34,8 @@ Neither call has a static path, so neither produces an `http` edge. `check` does
 
 A literal path outside every resolved prefix is also skipped.
 
-## Fix
-
-Pass a string literal, or a template with no interpolations, whose path starts with a configured prefix and matches a static backend registration. Set `backendPrefixes` when HTTP calls should use a different prefix list than `route-consistency`.
-
-## Suppression
-
-This rule does not emit a line finding. A `no-mistakes-disable-next-line` or `no-mistakes-disable-file` comment does not add an `http` edge for a dynamic call or remove one recorded for a literal call. Change the call or the prefix list.
-
 ## Related rules
 
 [`http-route-static-paths`](http-route-static-paths.md) supplies the backend definitions these calls match. [`route-consistency`](route-consistency.md) is the fallback for prefixes, the backend pattern, and the register object, and it still owns `route` edges. Edge kinds are listed in [graph edges](../graph-edges.md).
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/http-call-static-paths.md).

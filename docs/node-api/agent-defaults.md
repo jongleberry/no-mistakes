@@ -46,6 +46,6 @@ and template destinations, and reports incomplete extraction for partially dynam
 The rule option `trackedRoutesOnly: true` restricts matching pages to the request's
 Git index inventory through the same async `check()` API. Untracked pages do not
 satisfy destinations; ignored-but-staged and sparse indexed pages remain eligible; the default filesystem mode is unchanged.
-See [tracked route configuration](../rules/nextjs-redirect-destinations.md#options).
+See [tracked route configuration](../../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-redirect-destinations.md#options-and-defaults).
 
 [Node/N-API guide](../node-api.md)

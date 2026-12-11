@@ -1,8 +1,3 @@
-`nextjs-no-caching` at `low` checks literal fetch options, route segment exports,
-and direct configuration objects; indirect settings follow `unanalyzable`.
-
-## Full reference (copied from docs/rules/nextjs-no-caching.md)
-
 # `nextjs-no-caching`
 
 ## Counterexample
@@ -36,7 +31,7 @@ request-time behavior instead of implicit cache semantics.
 It reports configured Next.js caching APIs, directives, and fetch/cache options
 that would make a selected route or component cacheable.
 
-## Options
+## Options and defaults
 
 There are no rule-local options. The shared `options.effort` and
 `options.unanalyzable` settings apply. The rule
@@ -179,8 +174,8 @@ still belongs to its nearest function or static block.
 
 ## Related rules
 
-`nextjs-no-api-routes` governs legacy API files;
-`nextjs-redirect-destinations` validates
+[`nextjs-no-api-routes`](nextjs-no-api-routes.md) governs legacy API files;
+[`nextjs-redirect-destinations`](nextjs-redirect-destinations.md) validates
 route configuration.
 
 Bans Next.js caching features such as cache directives, cache wrappers, and
@@ -202,4 +197,6 @@ other non-literal binding with the same name hides an outer `const`. `let`,
 `const` used after that block, and aliases imported from another file stay
 unreported.
 
-Fix: remove caching or isolate it behind an explicitly allowed architecture.
+## Fix
+
+Remove caching or isolate it behind an explicitly allowed architecture.

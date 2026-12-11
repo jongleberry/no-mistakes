@@ -14,14 +14,6 @@ immediate retries. This rule is opt-in and disabled by default: configure
 throw. (For per-process `worker.rateLimit(ms)` calls and multi-job shared queue
 rate limits, see [`queues check`](../cli/queues-check.md#per-process-worker-rate-limit).)
 
-In `glide-mq` (0.20.0), `Worker.RateLimitError` and
-`BroadcastWorker.RateLimitError` are no-argument constructors (`new Worker.RateLimitError()`)
-whose handler reads `error.delayMs || (limiter.duration ?? 1000)`, while
-`GroupRateLimitError(delayMs, opts?)` is a root export taking `delayMs` at
-argument `0`. Configure `instanceDelayProperty: delayMs` for
-`Worker.RateLimitError` and default positional `delayArgument: 0` for
-`GroupRateLimitError`.
-
 ## What it catches
 
 Using the prepared canonical call graph, the rule checks every `new`
@@ -55,135 +47,6 @@ expression (such as `retryAfterMs` or `parseRetryAfter(headers)`) satisfies the
 delay check. Unrelated local error classes and imports from non-configured
 modules are ignored.
 
-## Options and defaults
-
-The rule is disabled until added under `rules:`. There are no hardcoded package
-or error class names; every target must be declared in `options.targets`:
-
-```yaml
-rules:
-  - rule: queue-rate-limit-error-delay
-    scope: repository
-    options:
-      targets:
-        - module: glide-mq
-          export: Worker.RateLimitError
-          instanceDelayProperty: delayMs
-        - module: glide-mq
-          export: BroadcastWorker.RateLimitError
-          instanceDelayProperty: delayMs
-        - module: glide-mq
-          export: GroupRateLimitError
-          delayArgument: 0
-        - module: ./src/provider-errors
-          export: ProviderRateLimitError
-          delayArgument: 1
-          delayProperty: retryAfterMs
-```
-
-- `targets` (required, non-empty): list of rate-limit error targets to check.
-  - `module`: non-empty import specifier or workspace/relative module path.
-  - `export`: non-empty exported symbol or dotted static member path (for
-    example `Worker.RateLimitError` or `GroupRateLimitError`).
-  - `instanceDelayProperty`: optional non-empty property name expected on the
-    constructed error instance (for no-argument constructors such as
-    `glide-mq`'s `Worker.RateLimitError`, where the worker reads
-    `error.delayMs`). Mutually exclusive with `delayArgument` and
-    `delayProperty`.
-  - `delayArgument`: zero-based argument index (default `0` when
-    `instanceDelayProperty` is not set; must be `< 32`).
-  - `delayProperty`: optional non-empty property name when the delay is passed
-    inside an options object at `delayArgument`.
-- `unanalyzable`: shared analysis policy (`report` default, `advise`, or
-  `ignore`). See [Unanalyzable inputs](#unanalyzable-inputs).
-- Standard rule filters (`include`, `exclude`, `projects`, `message`) also
-  apply.
-
-Invalid options (missing or empty `targets`, blank `module`, `export`,
-`delayProperty`, or `instanceDelayProperty`, combining `instanceDelayProperty`
-with `delayArgument` or `delayProperty`, duplicate `(module, export)` pairs,
-`delayArgument >= 32`, or unknown fields) fail at configuration load with exit
-status `2`.
-
-## Unanalyzable inputs
-
-Following recall over precision ([how analysis works](../../README.md#how-analysis-works)),
-inputs the rule cannot prove are never silently treated as clean; they route
-through `options.unanalyzable` (default `report`, or `advise` / `ignore`) with
-target `unanalyzable`:
-
-- When `instanceDelayProperty` is set: `Object.assign(new Target(), opts)` or
-  `Object.assign(new Target(), { ...opts })` with a non-closed source object, a
-  conditional or nested assignment (`if (cond) err.delayMs = 5000`), or a
-  constructed instance that escapes to a helper or caller (`attachDelay(err)` or
-  `return new Worker.RateLimitError()`).
-  Reassigning the instance binding, creating an untracked alias, or mutating the
-  delay in a `finally` block also invalidates the delay proof. See
-  [instance uses across loops and functions](#instance-uses-across-loops-and-functions)
-  when the rule cannot establish the order of uses.
-  A `let` or `var` binding initialized with
-  `Object.assign(new Worker.RateLimitError(), { delayMs: 1000 })` is
-  `unanalyzable` even if it is never reassigned. Declare the binding with
-  `const` to make the delay proof analyzable.
-- Spread arguments at or before `delayArgument`
-  (`new GroupRateLimitError(...args)`).
-- When `delayProperty` is set: an argument at `delayArgument` that is not a
-  closed object literal or immutable `const` object (for example
-  `new ProviderRateLimitError("429", opts)` or
-  `new ProviderRateLimitError("429", { ...opts })`).
-- Unresolved callees whose target is unknown and whose terminal member name or
-  imported binding matches a configured target when the call is not already
-  proven valid (for example `new unknownClient.GroupRateLimitError()`), local
-  factory-built value exports (`export const ProviderRateLimitError = createError()`),
-  and `new Err()` constructions whose callee binding comes from a call
-  (`const Err = getErr()`), including constructor aliases.
-- Selected files whose arguments could not be analyzed (for example due to a
-  parse failure or dynamic `eval`/`with` scope).
-
-### Instance uses across loops and functions
-
-The rule reports `unanalyzable` when a loop can reuse an instance from a
-previous iteration or a nested function uses an instance from an enclosing
-function. In either case, source order cannot establish which delay writes
-reach a throw. This includes an instance declared outside the loop, a
-declaration in the loop header, and a `var` declaration in the loop body.
-
-The following example constructs a fresh error in the same iteration that
-sets its delay and throws it. The rule can verify that sequence.
-
-```ts
-import { Worker } from "glide-mq";
-
-export function handleReplies(replies: Iterable<{ retryAfterMs: number }>) {
-  for (const reply of replies) {
-    const error = new Worker.RateLimitError();
-    error.delayMs = reply.retryAfterMs;
-    throw error;
-  }
-}
-```
-
-This counterexample reuses the binding from outside the loop and reports
-`unanalyzable` under the configured policy.
-
-```ts
-import { Worker } from "glide-mq";
-
-export function handleReplies(replies: Iterable<{ retryAfterMs: number }>) {
-  const error = new Worker.RateLimitError();
-  for (const reply of replies) {
-    error.delayMs = reply.retryAfterMs;
-    throw error;
-  }
-}
-```
-
-Move the construction into the loop body as shown in the first example. If a
-callback or another nested function throws the error, construct it and attach
-the delay inside that function instead of capturing the instance. A direct
-`throw Object.assign(new Worker.RateLimitError(), { delayMs: retryAfterMs })`
-keeps both operations together at either throw site.
-
 ## Valid example
 
 ```ts
@@ -208,27 +71,6 @@ export async function fetchProvider(): Promise<never> {
 }
 ```
 
-## Fix
-
-For no-arg error constructors like `glide-mq`'s `Worker.RateLimitError`, attach
-the upstream provider's positive `delayMs` via
-`Object.assign(new Worker.RateLimitError(), { delayMs: retryAfterMs })` (or
-assign `delayMs` unconditionally on the local error variable before throwing).
-For constructors that accept a delay argument such as `GroupRateLimitError`,
-pass the positive delay directly (or inside the configured `delayProperty`
-options object).
-
-## Suppression
-
-Use `no-mistakes-disable-next-line queue-rate-limit-error-delay`,
-`no-mistakes-disable-line queue-rate-limit-error-delay`, or
-`no-mistakes-disable-file queue-rate-limit-error-delay` with a brief reason:
-
-```ts
-// no-mistakes-disable-next-line queue-rate-limit-error-delay: default queue backoff is intentional here
-throw new Worker.RateLimitError();
-```
-
 ## Related rules
 
 - [`queues check`](../cli/queues-check.md#per-process-worker-rate-limit)
@@ -242,3 +84,5 @@ throw new Worker.RateLimitError();
 
 CLI: `no-mistakes check --root . --format json`. Node API: `check()` and
 `analyzeProject()`.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/queue-rate-limit-error-delay.md).

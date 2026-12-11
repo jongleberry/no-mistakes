@@ -249,6 +249,6 @@ whole file.
 
 ## Related rules
 
-`production-dependency-declarations`
+[`production-dependency-declarations`](production-dependency-declarations.md)
 checks that a production-reachable import is declared for install. This rule
 checks the Vite nested include list, not the install closure.

@@ -3,7 +3,9 @@ use super::rule_docs_helpers::{read, repo_root};
 #[test]
 fn lint_suppression_docs_keep_the_explicit_configuration_contract() {
     let root = repo_root();
-    let body = read(&root.join("docs/rules/forbidden-lint-suppressions.md"));
+    let body = read(&root.join(
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-lint-suppressions.md",
+    ));
     for marker in [
         "files:",
         "ruleIds:",

@@ -69,7 +69,7 @@ fn review_found_doc_regressions_stay_fixed() {
     assert!(eslint_plugin.contains(r#"("named" | "default")[]"#));
 
     for rule_doc in [
-        "docs/rules/forbidden-dependencies.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-dependencies.md",
         "plugins/no-mistakes/skills/no-mistakes/references/rules/no-empty-or-comments-only-files.md",
     ] {
         let body = read_root(rule_doc);
@@ -446,7 +446,10 @@ fn lint_rule_enforcement_has_public_documentation() {
     ] {
         assert!(read(&root.join(path)).contains(rule), "{path}");
     }
-    let page = read(&root.join("docs/rules/lint-rule-enforcement.md"));
+    let page =
+        read(&root.join(
+            "plugins/no-mistakes/skills/no-mistakes/references/rules/lint-rule-enforcement.md",
+        ));
     for option in ["linter", "configFile", "requiredRules"] {
         assert!(page.contains(option), "{option}");
     }

@@ -267,12 +267,15 @@ fn reviewed_commands_and_rule_options_stay_accurate() {
 
 #[test]
 fn reviewed_caveats_stay_explicit() {
-    assert!(
-        read_root("docs/rules/nextjs-no-caching.md").contains("There are no rule-local options.")
-    );
+    assert!(read_root(
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-no-caching.md"
+    )
+    .contains("There are no rule-local options."));
     assert!(read_root("docs/rules/nextjs-no-api-routes.md").contains("`app/users/page.tsx`"));
-    assert!(read_root("docs/rules/package-json-required-fields.md")
-        .contains("not an additional option"));
+    assert!(read_root(
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/package-json-required-fields.md"
+    )
+    .contains("not an additional option"));
     assert!(read_root(
         "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-generated-column-writes.md"
     )

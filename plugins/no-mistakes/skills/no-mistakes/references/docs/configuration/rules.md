@@ -138,7 +138,7 @@ rules:
       moduleGlobs: ["./queue/**"]
 ```
 
-`queue-rate-limit-error-delay`
+[`queue-rate-limit-error-delay`](../../rules/queue-rate-limit-error-delay.md#options-and-defaults)
 requires a positive delay duration when constructing or calling configured
 rate-limit error exports (`options.targets` with `module`, `export`, and either
 `instanceDelayProperty` for no-arg constructors such as `glide-mq`'s
@@ -371,7 +371,7 @@ to this rule's low-effort analysis and does not affect `max` or other SQL rules.
 Other shapes use the selected unanalyzable policy. These syntax proofs do not
 require a companion rule.
 
-`nextjs-redirect-destinations`
+[`nextjs-redirect-destinations`](../../rules/nextjs-redirect-destinations.md#effort)
 supports `low`: keep literal arrays and objects of string destinations, and
 route every other construction through the selected unanalyzable policy. It
 also has no companion rule.
@@ -432,7 +432,7 @@ must stay in configured test/helper roots and the rule application's scope;
 finite inline Vitest rows may select
 unmodified local SQL maps without using erased type unions as runtime bounds.
 
-`finite-set-consistency` supports
+[`finite-set-consistency`](../../rules/finite-set-consistency.md#effort) supports
 `low` for `yaml-sequence`, `yaml-string-selector`, and `path-regex-capture`.
 Every TypeScript, SQL-enum, and Markdown extractor kind is reported through the
 shared `options.unanalyzable` policy. Comparisons involving an unsupported set
@@ -479,11 +479,11 @@ emits non-failing advice, and `ignore` omits that uncertainty. Invalid YAML,
 unmatched source locations, and unsupported expression shapes remain definite
 findings under every policy.
 
-`package-json-export-target-prefix`
+[`package-json-export-target-prefix`](../../rules/package-json-export-target-prefix.md)
 checks selected Node package manifests. The rule is opt-in and uses
 `options.unanalyzable` for manifests that cannot be read or parsed.
 
-`package-json-required-fields` uses
+[`package-json-required-fields`](../../rules/package-json-required-fields.md) uses
 `options.unanalyzable` for selected manifests that cannot be read or parsed
 when a field check is enabled. Definite field violations remain failures under
 every policy; empty options request no manifest checks.
@@ -872,14 +872,14 @@ See [transformed joins](../../rules/postgres-no-transformed-uuid-predicates.md).
 
 The opt-in [`coverage-producer-assertion-owner`](../../rules/coverage-producer-assertion-owner.md) rule requires non-empty `producers` (exact `{file, symbol}` callables) and `assertions` (`{module, export}` bindings). Optional `ownership` entries tie an actual `via` dispatch to an explicit assertion-bearing owner. `maxDepth` defaults to 64 and `maxNodes` to 10000; both are positive, and truncation follows shared `unanalyzable` policy. No locations, assertion libraries, or process contracts are inferred from repository conventions. For a configured `assert`, `assert/strict`, `node:assert`, or `node:assert/strict` module, a default-import member call selects that export and a bare call selects `ok`. Those module strings are not aliases. A reached owner passes even when another call is unmodeled, dynamic, or hits a bound. Recognized bounded runner tables require an owner for every member, even when another call reaches an owner.
 
-The opt-in `forbidden-lint-suppressions`
+The opt-in [`forbidden-lint-suppressions`](../../rules/forbidden-lint-suppressions.md)
 repository check requires explicit `options.files` globs and protects exact
 `ruleIds` or literal `rulePrefixes`. Its default directive selection covers all
 six ESLint/oxlint disable forms. TypeScript suppression directives and blanket
 lint disables are separate opt-ins through `directives` and
 `banBlanketDisable`; neither widens the configured file scope.
 
-For `production-exports-only-used-by-tests`, configure nonempty `options.productionRoots` and at least one of `options.testGlobs` or `options.testHelperRoots`. `options.ignoreExportsUsedInFile: true` counts same-file value/type references to exported bindings; the default is `false`. Optional `options.platformConsumedExports` entries name an exact root-relative `file` and a nonempty `exports` list; each exact name, including `default` when relevant, counts as a production consumer for its declaring binding, following named, renamed, star, and import-then-export chains from that file. Unresolved chains retain the entry name and conservative uncertainty handling. This can settle a namespace consumer for that export without inferring what the platform reads. Sibling exports retain ordinary consumer and uncertainty analysis; forwarded exports, including external star exports, remain outside this rule's candidates. These root-relative scopes are explicit: no production/test naming defaults are inferred. The rule follows the shared `options.unanalyzable` policy (default `report`); exports without known consumers are ignored.
+For [`production-exports-only-used-by-tests`](../../rules/production-exports-only-used-by-tests.md), configure nonempty `options.productionRoots` and at least one of `options.testGlobs` or `options.testHelperRoots`. `options.ignoreExportsUsedInFile: true` counts same-file value/type references to exported bindings; the default is `false`. Optional `options.platformConsumedExports` entries name an exact root-relative `file` and a nonempty `exports` list; each exact name, including `default` when relevant, counts as a production consumer for its declaring binding, following named, renamed, star, and import-then-export chains from that file. Unresolved chains retain the entry name and conservative uncertainty handling. This can settle a namespace consumer for that export without inferring what the platform reads. Sibling exports retain ordinary consumer and uncertainty analysis; forwarded exports, including external star exports, remain outside this rule's candidates. These root-relative scopes are explicit: no production/test naming defaults are inferred. The rule follows the shared `options.unanalyzable` policy (default `report`); exports without known consumers are ignored.
 
 For [`github-actions-max-inline-script-lines`](../../rules/github-actions-max-inline-script-lines.md),
 `maxLines` is a positive integer (default `10`). It counts non-blank body lines (joining backslash continuations),
@@ -1022,7 +1022,7 @@ globs, and `exemptEcosystems` to skip entries for exact ecosystem names.
 
 ### pnpm release-age exemptions
 
-For `pnpm-release-age-policy`,
+For [`pnpm-release-age-policy`](../../rules/pnpm-release-age-policy.md#package-name-patterns),
 list permanent exemptions in `options.permanentPackages` by exact `name`
 or package-name `pattern`. For example, `{ pattern: 'acme-cli-*' }` covers all
 active package names that start with `acme-cli-`. Both pnpm
@@ -1341,7 +1341,7 @@ routine bodies, and unresolved executor receivers.
 ### Lint rule enforcement
 
 Opt in once per lint scope with
-`lint-rule-enforcement`. Set `linter` to
+[`lint-rule-enforcement`](../../rules/lint-rule-enforcement.md). Set `linter` to
 `oxlint` or `eslint`, `configFile` to the repository-relative config path, and
 `requiredRules` to the rule IDs to verify. The application include and exclude
 filters select the files over which the guarantee is checked.

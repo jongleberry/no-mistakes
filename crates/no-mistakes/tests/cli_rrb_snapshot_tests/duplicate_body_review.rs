@@ -164,8 +164,15 @@ fn test_no_duplicate_bodies_allows_top_level_return_only_in_commonjs_package() {
     );
     let report = check(&root, &config, &[], 1);
     let incomplete = report["incomplete"].as_array().unwrap();
-    assert_eq!(incomplete.len(), 1, "{report}");
-    assert_eq!(incomplete[0]["file"], "nested/wrapper.test.js");
+    let incomplete_files = incomplete
+        .iter()
+        .map(|failure| failure["file"].as_str().unwrap())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        incomplete_files,
+        ["malformed/wrapper.test.js", "nested/wrapper.test.js"].into(),
+        "{report}"
+    );
     let findings = report["rules"].as_array().unwrap();
     assert_eq!(findings.len(), 1, "{report}");
     assert_eq!(findings[0]["file"], "transpiled.test.js");

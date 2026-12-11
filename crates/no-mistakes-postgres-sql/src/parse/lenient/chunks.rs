@@ -73,61 +73,71 @@ impl StatementBoundary {
         if matches!(token, Token::Whitespace(_)) {
             return false;
         }
-        let word = |expected: &str| {
-            matches!(token, Token::Word(word)
-            if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
-        };
         if self.atomic {
-            if !self.after_as_or_dot {
-                if word("CASE") {
-                    self.atomic_cases += 1;
-                } else if word("END") {
-                    if self.atomic_cases > 0 {
-                        self.atomic_cases -= 1;
-                    } else {
-                        self.atomic = false;
-                    }
+            self.observe_atomic_body(token);
+        } else {
+            self.observe_prefix(token);
+            if self.routine {
+                self.observe_routine_header(token);
+            } else if self.rule {
+                self.depth = parenthesis_depth(self.depth, token);
+            }
+        }
+        false
+    }
+
+    fn observe_atomic_body(&mut self, token: &Token) {
+        if !self.after_as_or_dot {
+            if word(token, "CASE") {
+                self.atomic_cases += 1;
+            } else if word(token, "END") {
+                if self.atomic_cases > 0 {
+                    self.atomic_cases -= 1;
+                } else {
+                    self.atomic = false;
                 }
             }
-            self.after_as_or_dot = word("AS") || matches!(token, Token::Period);
-            return false;
         }
+        self.after_as_or_dot = word(token, "AS") || matches!(token, Token::Period);
+    }
+
+    fn observe_prefix(&mut self, token: &Token) {
         self.prefix = match self.prefix {
-            0 if word("CREATE") => 1,
-            1 if word("OR") => 2,
-            2 if word("REPLACE") => 3,
-            1 | 3 if word("RULE") => {
+            0 if word(token, "CREATE") => 1,
+            1 if word(token, "OR") => 2,
+            2 if word(token, "REPLACE") => 3,
+            1 | 3 if word(token, "RULE") => {
                 self.rule = true;
                 4
             }
-            1 | 3 if word("FUNCTION") || word("PROCEDURE") => {
+            1 | 3 if word(token, "FUNCTION") || word(token, "PROCEDURE") => {
                 self.routine = true;
                 4
             }
             _ => 4,
         };
-        if self.routine {
-            match token {
-                Token::LParen => self.routine_depth += 1,
-                Token::RParen => self.routine_depth = self.routine_depth.saturating_sub(1),
-                _ => {}
-            }
-            if self.saw_begin && self.routine_depth == 0 && word("ATOMIC") {
-                self.atomic = true;
-                self.saw_begin = false;
-                return false;
-            }
-            self.saw_begin = word("BEGIN");
-        }
-        if self.rule {
-            match token {
-                Token::LParen => self.depth += 1,
-                Token::RParen => self.depth = self.depth.saturating_sub(1),
-                _ => {}
-            }
-        }
-        false
     }
+
+    fn observe_routine_header(&mut self, token: &Token) {
+        self.routine_depth = parenthesis_depth(self.routine_depth, token);
+        if self.saw_begin && self.routine_depth == 0 && word(token, "ATOMIC") {
+            self.atomic = true;
+        }
+        self.saw_begin = word(token, "BEGIN");
+    }
+}
+
+fn parenthesis_depth(depth: usize, token: &Token) -> usize {
+    match token {
+        Token::LParen => depth + 1,
+        Token::RParen => depth.saturating_sub(1),
+        _ => depth,
+    }
+}
+
+fn word(token: &Token, expected: &str) -> bool {
+    matches!(token, Token::Word(word)
+        if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(expected))
 }
 
 pub(super) fn has_non_ws(tokens: &[Token]) -> bool {

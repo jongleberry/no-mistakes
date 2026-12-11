@@ -14,18 +14,6 @@
       "maxComplexity": 37
     },
     {
-      "file": "crates/no-mistakes-postgres-sql/src/parse/lenient/chunks.rs",
-      "symbol": "StatementBoundary::terminator",
-      "max": 32,
-      "maxComplexity": 32
-    },
-    {
-      "file": "crates/no-mistakes-postgres-sql/src/parse/lenient/query_compat.rs",
-      "symbol": "rewrite",
-      "max": 32,
-      "maxComplexity": 31
-    },
-    {
       "file": "crates/no-mistakes-postgres-sql/src/source/wrappers/options.rs",
       "symbol": "execution",
       "max": 31,

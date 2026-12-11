@@ -25,10 +25,13 @@ impl SchemaCatalog {
             if schema == "$user" {
                 return SearchPathResolution::Unknown;
             }
-            let Some(Some(relations)) = self.search_path_evidence.get(schema) else {
+            let Some(relations) = self.search_path_evidence.get(schema) else {
                 return SearchPathResolution::Unknown;
             };
-            if relations.contains(&bare) {
+            if relations
+                .as_ref()
+                .is_some_and(|relations| relations.contains(&bare))
+            {
                 return SearchPathResolution::Physical(schema.clone());
             }
         }

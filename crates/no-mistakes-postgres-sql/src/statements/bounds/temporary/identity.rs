@@ -39,8 +39,12 @@ impl State {
     pub fn possible_temporary(&self, name: &str) -> Option<SqlPossibleTemporary> {
         let parts = decoded_parts(name);
         let stored = self.databases.get(&key(name));
+        let unknown_path = self.retain_uncertain_shadows
+            && parts.len() == 1
+            && !self.temp_first
+            && self.earlier_schemas.is_none();
         let (database_qualifier, mut earlier_schemas) = match parts.as_slice() {
-            [_] if self.temp_first => (stored.cloned(), Vec::new()),
+            [_] if self.temp_first || unknown_path => (stored.cloned(), Vec::new()),
             [_] => (stored.cloned(), self.earlier_schemas.clone()?),
             [schema, _] if schema == "pg_temp" => (stored.cloned(), Vec::new()),
             [database, schema, _] if schema == "pg_temp" => {
@@ -62,7 +66,7 @@ impl State {
             .then_some(SqlPossibleTemporary {
                 database_qualifier,
                 earlier_schemas,
-                uncertain_lifetime: self.uncertain_relations.contains(&relation),
+                uncertain_lifetime: unknown_path || self.uncertain_relations.contains(&relation),
             })
     }
     pub fn contains(&self, name: &str) -> bool {

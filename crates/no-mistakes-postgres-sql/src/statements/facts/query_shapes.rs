@@ -37,7 +37,7 @@ pub(super) fn collect(
         return Vec::new();
     }
     let mut out = Vec::new();
-    let mut temporary = TemporaryRelations::default();
+    let mut temporary = TemporaryRelations::for_catalog_reads();
     let mut prepared = PreparedStatements::default();
     for (index, statement) in statements.iter().enumerate() {
         let recovered = sources

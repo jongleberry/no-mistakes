@@ -72,7 +72,10 @@ impl TemporaryRelations {
             Statement::Discard {
                 object_type: sqlparser::ast::DiscardObject::ALL,
             } => {
-                self.state = super::state::State::default();
+                self.state = super::state::State {
+                    retain_uncertain_shadows: self.state.retain_uncertain_shadows,
+                    ..super::state::State::default()
+                };
                 self.transaction = None;
                 self.savepoints.clear();
             }

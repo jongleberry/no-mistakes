@@ -58,6 +58,9 @@ fn count_input<'a>(
     let Some(temporary) = temporary else {
         return catalog.bounded_relation(table);
     };
+    if temporary.uncertain_lifetime {
+        return None;
+    }
     let SearchPathResolution::Physical(schema) =
         catalog.resolve_before_temp(&temporary.earlier_schemas, table)
     else {

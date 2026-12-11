@@ -1,8 +1,18 @@
-use super::{view_relations, SqlBoundQuery, SqlViewReads, TemporaryRelations};
+use super::{view_relations, SqlBoundQuery, SqlViewReads, State, TemporaryRelations};
 use crate::statement_facts::SqlPossibleTemporary;
 use sqlparser::ast::Statement;
 
 impl TemporaryRelations {
+    pub(in crate::statements) fn for_catalog_reads() -> Self {
+        Self {
+            state: State {
+                retain_uncertain_shadows: true,
+                ..State::default()
+            },
+            ..Self::default()
+        }
+    }
+
     pub(in crate::statements) fn possible_temporary(
         &self,
         name: &str,

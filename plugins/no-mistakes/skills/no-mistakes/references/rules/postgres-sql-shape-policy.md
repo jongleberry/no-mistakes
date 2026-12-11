@@ -296,7 +296,8 @@ the SELECT has one direct base table and the catalog resolves the argument to
 a boolean column. The same check recognizes a table-qualified column or a
 column qualified by the table alias, including in that SELECT's `ORDER BY`.
 When a temporary relation can shadow the table, the catalog must prove that
-an earlier search-path entry resolves to a permanent table.
+an earlier search-path entry resolves to a permanent table. Ambiguous DDL
+keeps a possible temporary name in scope until its identity is known.
 Joins, CTE references, derived tables, column-renaming
 aliases, and `COUNT(DISTINCT ...)` are outside this check.
 Without catalog evidence, the rule uses syntactic type evidence such as a

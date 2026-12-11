@@ -21,6 +21,8 @@ pub(super) enum Dependency {
 
 #[derive(Clone)]
 pub(super) struct State {
+    /// Catalog type proof must retain possible temporary names after ambiguous DDL.
+    pub retain_uncertain_shadows: bool,
     pub relations: BTreeMap<String, BTreeSet<Dependency>>,
     // Permanent-only views are dependency nodes, never temporary identities.
     pub physical_views: BTreeMap<Vec<String>, BTreeSet<Dependency>>,
@@ -41,6 +43,7 @@ pub(super) struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
+            retain_uncertain_shadows: false,
             relations: BTreeMap::new(),
             physical_views: BTreeMap::new(),
             partitions: BTreeMap::new(),
@@ -123,8 +126,14 @@ impl State {
         // An unqualified name behind unknown earlier schemas may denote this temporary
         // relation. Retire it conservatively: retaining it after a real DROP can hide a
         // catalog read, while retiring it after a different DROP can only over-report.
-        if definite_temporary || self.possible_temporary(name).is_some() {
+        if definite_temporary {
             removed.insert(key(name));
+        } else if self.possible_temporary(name).is_some() {
+            if self.retain_uncertain_shadows {
+                self.mark_uncertain(BTreeSet::from([key(name)]));
+            } else {
+                removed.insert(key(name));
+            }
         }
         if !definite_temporary {
             self.drop_physical(self.ddl_names(name), cascade);
@@ -135,27 +144,38 @@ impl State {
         let removed = std::mem::take(&mut self.on_commit_drop);
         self.remove(removed, true);
     }
-    fn remove(&mut self, mut removed: BTreeSet<String>, cascade: bool) {
+    fn dependent_temporaries(
+        &self,
+        mut affected: BTreeSet<String>,
+        cascade: bool,
+    ) -> BTreeSet<String> {
         loop {
-            let before = removed.len();
+            let before = affected.len();
             for (child, parent) in &self.partitions {
-                if removed.contains(parent) {
-                    removed.insert(child.clone());
+                if affected.contains(parent) {
+                    affected.insert(child.clone());
                 }
             }
             if cascade {
                 for (name, dependencies) in &self.relations {
                     if dependencies.iter().any(|dependency| {
-                        matches!(dependency, Dependency::Temporary(parent) | Dependency::ConditionalTemporary(parent, _) | Dependency::PossibleTemporary(parent) if removed.contains(parent))
+                        matches!(dependency, Dependency::Temporary(parent) | Dependency::ConditionalTemporary(parent, _) | Dependency::PossibleTemporary(parent) if affected.contains(parent))
                     }) {
-                        removed.insert(name.clone());
+                        affected.insert(name.clone());
                     }
                 }
             }
-            if before == removed.len() {
-                break;
+            if before == affected.len() {
+                return affected;
             }
         }
+    }
+    fn mark_uncertain(&mut self, names: BTreeSet<String>) {
+        let affected = self.dependent_temporaries(names, true);
+        self.uncertain_relations.extend(affected);
+    }
+    fn remove(&mut self, removed: BTreeSet<String>, cascade: bool) {
+        let removed = self.dependent_temporaries(removed, cascade);
         self.relations.retain(|name, _| !removed.contains(name));
         self.partitions.retain(|child, _| !removed.contains(child));
         self.partitioned.retain(|name| !removed.contains(name));

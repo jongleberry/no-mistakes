@@ -2,8 +2,10 @@
 use super::{names::names_match, Dependency, State};
 use std::collections::{BTreeMap, BTreeSet};
 
+type NameMatch = fn(&[String], &[String]) -> bool;
+
 impl State {
-    pub fn drop_physical(&mut self, mut dropped: BTreeSet<Vec<String>>, cascade: bool) -> bool {
+    pub fn drop_physical(&mut self, dropped: BTreeSet<Vec<String>>, cascade: bool) -> bool {
         if !cascade
             && self
                 .relations
@@ -18,37 +20,61 @@ impl State {
             // PostgreSQL rejects RESTRICT while a known view still depends on the target.
             return false;
         }
-        if cascade {
-            loop {
-                let before = dropped.len();
-                for (view, dependencies) in &self.physical_views {
-                    if dependencies.iter().any(|dependency| {
-                        matches!(dependency, Dependency::Physical(source)
-                            if dropped.iter().any(|name| names_match(source, name)))
-                    }) {
-                        dropped.insert(view.clone());
-                    }
-                }
-                if dropped.len() == before {
-                    break;
+        let (definite, matches): (_, NameMatch) = if self.retain_uncertain_shadows {
+            if cascade {
+                let possible = self.cascaded_names(dropped.clone(), names_match);
+                self.mark_uncertain(self.temporary_dependents(&possible, names_match));
+            }
+            // More than one candidate means the DDL target itself was unqualified.
+            let definite = if dropped.len() == 1 {
+                dropped
+            } else {
+                BTreeSet::new()
+            };
+            (definite, qualified_name_match)
+        } else {
+            (dropped, names_match)
+        };
+        let definite = if cascade {
+            let names = self.cascaded_names(definite, matches);
+            self.remove(self.temporary_dependents(&names, matches), true);
+            names
+        } else {
+            definite
+        };
+        self.physical_views
+            .retain(|view, _| !definite.iter().any(|name| matches(view, name)));
+        true
+    }
+
+    fn cascaded_names(
+        &self,
+        mut dropped: BTreeSet<Vec<String>>,
+        matches: NameMatch,
+    ) -> BTreeSet<Vec<String>> {
+        loop {
+            let before = dropped.len();
+            for (view, dependencies) in &self.physical_views {
+                if depends_on(dependencies, &dropped, matches) {
+                    dropped.insert(view.clone());
                 }
             }
-            let temporary = self
-                .relations
-                .iter()
-                .filter(|(_, dependencies)| {
-                    dependencies.iter().any(|dependency| {
-                        matches!(dependency, Dependency::Physical(source)
-                            if dropped.iter().any(|name| names_match(source, name)))
-                    })
-                })
-                .map(|(name, _)| name.clone())
-                .collect();
-            self.remove(temporary, true);
+            if dropped.len() == before {
+                return dropped;
+            }
         }
-        self.physical_views
-            .retain(|view, _| !dropped.iter().any(|name| names_match(view, name)));
-        true
+    }
+
+    fn temporary_dependents(
+        &self,
+        dropped: &BTreeSet<Vec<String>>,
+        matches: NameMatch,
+    ) -> BTreeSet<String> {
+        self.relations
+            .iter()
+            .filter(|(_, dependencies)| depends_on(dependencies, dropped, matches))
+            .map(|(name, _)| name.clone())
+            .collect()
     }
 
     pub fn rename_physical(
@@ -100,6 +126,21 @@ impl State {
             .cloned()
             .collect()
     }
+}
+
+fn qualified_name_match(left: &[String], right: &[String]) -> bool {
+    left.len() > 1 && left == right
+}
+
+fn depends_on(
+    dependencies: &BTreeSet<Dependency>,
+    relations: &BTreeSet<Vec<String>>,
+    matches: NameMatch,
+) -> bool {
+    dependencies.iter().any(|dependency| {
+        matches!(dependency, Dependency::Physical(source)
+            if relations.iter().any(|name| matches(source, name)))
+    })
 }
 
 pub(super) fn rename_dependencies(

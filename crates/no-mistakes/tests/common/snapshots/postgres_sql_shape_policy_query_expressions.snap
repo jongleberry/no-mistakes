@@ -106,6 +106,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         },
         {
+          "file": "review/search-path.sql",
+          "line": 9,
+          "message": "review/search-path.sql:9: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(is_calibrated) FROM sensor_readings;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "review/stale-search-path.sql",
+          "line": 5,
+          "message": "review/stale-search-path.sql:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(is_calibrated) FROM public.sensor_readings;",
+          "target": "count-boolean-expression"
+        },
+        {
           "file": "review/temp.sql",
           "line": 3,
           "message": "review/temp.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
@@ -119,6 +135,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "review/temp.sql:8: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "SELECT COUNT(is_calibrated) FROM sensor_readings;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "review/uncertain-drop.sql",
+          "line": 8,
+          "message": "review/uncertain-drop.sql:8: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(is_calibrated) FROM public.sensor_readings;",
           "target": "count-boolean-expression"
         },
         {

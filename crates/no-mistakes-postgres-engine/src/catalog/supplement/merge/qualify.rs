@@ -35,11 +35,10 @@ pub(super) fn normalize_enum_type_spellings(source: &mut Snapshot, observed: &st
 
 fn canonical_enum_key(key: &str, observed: &str) -> String {
     let (qualifier, bare) = names::split_name(key);
-    format_scoped_reference(
-        qualifier.as_deref().unwrap_or(observed),
-        &bare,
-        Some(observed),
-    )
+    match qualifier {
+        Some(owner) => format_scoped_reference(&owner, &bare, None),
+        None => format_scoped_reference(observed, &bare, Some(observed)),
+    }
 }
 
 fn normalize_enum_data_type(data_type: &mut String, spellings: &BTreeMap<String, String>) {

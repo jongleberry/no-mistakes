@@ -182,6 +182,8 @@ mod reconciliation_object_support;
 #[cfg(test)]
 mod reconciliation_object_tests;
 #[cfg(test)]
+mod reconciliation_partition_rename_tests;
+#[cfg(test)]
 mod reconciliation_tests;
 #[cfg(test)]
 mod reconciliation_view_order_tests;

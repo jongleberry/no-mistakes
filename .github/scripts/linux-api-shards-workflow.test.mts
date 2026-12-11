@@ -19,12 +19,13 @@ test("Linux real N-API tests cover two isolated matrix shards", () => {
   assert.match(run.run, /native-api-shards\.mts\s+"\$NATIVE_API_SHARD"\s+2\s+linux/);
 });
 
-test("each Linux N-API shard enforces the slow-test gate and uploads a unique report", () => {
+test("each Linux N-API shard enforces the native CPU gate and uploads a unique report", () => {
   const reporter = linuxApi.steps.find((step) => step.name === "Report real N-API test durations");
   assert.ok(reporter);
   assert.equal(typeof reporter.run, "string");
   assert.ok(reporter.run.length > 0);
   assert.match(reporter.run, /report-native-api-tests\.mts/);
+  assert.match(reporter.run, /--native-cpu/);
   assert.doesNotMatch(reporter.run, /--report-only/);
   assert.match(reporter.if, /steps\.real-napi\.outcome != 'skipped'/);
 
@@ -32,6 +33,7 @@ test("each Linux N-API shard enforces the slow-test gate and uploads a unique re
   assert.ok(upload);
   assert.match(upload.if, /hashFiles\('target\/native-api-tests\.json'\) != ''/);
   assert.equal(upload.with.name, "native-api-tests-linux-${{ matrix.shard }}");
+  assert.ok(upload.with.path.split("\n").includes("target/native-api-lock-events.jsonl"));
 });
 
 test("Tests with coverage gate fails when the Linux N-API matrix fails or skips", () => {

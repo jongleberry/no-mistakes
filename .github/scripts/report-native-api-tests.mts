@@ -67,7 +67,11 @@ function summarize(report, { lockEvents = [] } = {}) {
       b.durationMs - a.durationMs || a.file.localeCompare(b.file) || a.name.localeCompare(b.name),
   );
   const lockAttributions = attributeSlowTests(slowPassed, analyzeLockEvents(lockEvents));
-  return { rows, completed, slowPassed, ranked, lockAttributions };
+  const measuredCalls = lockEvents.filter(
+    (call) => typeof call?.request === "string" && Number.isFinite(call.cpuMs) && call.cpuMs >= 0,
+  );
+  const overBudgetCalls = measuredCalls.filter((call) => call.cpuMs >= LIMIT_MS);
+  return { rows, completed, slowPassed, ranked, lockAttributions, measuredCalls, overBudgetCalls };
 }
 
 function csvCell(value) {
@@ -84,7 +88,7 @@ function csv(rows) {
   );
 }
 
-function markdown(summary, { reportOnly = false } = {}) {
+function markdown(summary, { reportOnly = false, nativeCpu = false } = {}) {
   const counts = {};
   for (const row of summary.rows) counts[row.status] = (counts[row.status] ?? 0) + 1;
   const lines = [
@@ -92,7 +96,9 @@ function markdown(summary, { reportOnly = false } = {}) {
     "",
     `Completed: ${summary.completed.length}; passed: ${counts.passed ?? 0}; failed: ${counts.failed ?? 0}; skipped: ${counts.skipped ?? 0}; pending: ${counts.pending ?? 0}; todo: ${counts.todo ?? 0}.`,
     `Passed tests at or above ${LIMIT_MS} ms: ${summary.slowPassed.length}.`,
-    `Timing gate: ${reportOnly ? "report-only (threshold breaches warn)" : "enforced"}.`,
+    nativeCpu
+      ? `Timing gate: ${LIMIT_MS} ms process CPU per isolated native call (${reportOnly ? "report-only" : "enforced"}). Test wall times are informational.`
+      : `Timing gate: ${reportOnly ? "report-only (threshold breaches warn)" : "enforced"}.`,
     "",
     "| Duration (ms) | Status | Test | File |",
     "| ---: | --- | --- | --- |",
@@ -102,6 +108,17 @@ function markdown(summary, { reportOnly = false } = {}) {
     lines.push(
       `| ${row.durationMs.toFixed(1)} | ${row.status} | ${safe(row.name)} | ${safe(row.file)} |`,
     );
+  }
+  if (nativeCpu) {
+    lines.push(
+      "",
+      `Native calls measured: ${summary.measuredCalls.length}. At or above ${LIMIT_MS} ms CPU: ${summary.overBudgetCalls.length}.`,
+    );
+    for (const call of summary.overBudgetCalls) {
+      lines.push(
+        `- ${call.cpuMs.toFixed(1)} ms CPU: ${call.request} (${call.test ?? "no test name"}).`,
+      );
+    }
   }
   if (summary.lockAttributions?.length > 0) {
     lines.push(
@@ -132,16 +149,20 @@ function markdown(summary, { reportOnly = false } = {}) {
 
 function parseArgs(args) {
   const usage =
-    "usage: report-native-api-tests.mts <vitest-json> <output-dir> [--report-only] [--lock-events <jsonl>]";
+    "usage: report-native-api-tests.mts <vitest-json> <output-dir> [--report-only] [--native-cpu] [--lock-events <jsonl>]";
   let input;
   let outputDir;
   let reportOnly = false;
+  let nativeCpu = false;
   let lockEventsPath = null;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (arg === "--report-only") {
       if (reportOnly) throw new Error(usage);
       reportOnly = true;
+    } else if (arg === "--native-cpu") {
+      if (nativeCpu) throw new Error(usage);
+      nativeCpu = true;
     } else if (arg === "--lock-events") {
       lockEventsPath = args[i + 1];
       if (!lockEventsPath) throw new Error(usage);
@@ -157,7 +178,7 @@ function parseArgs(args) {
     }
   }
   if (!input || !outputDir) throw new Error(usage);
-  return { input, outputDir, reportOnly, lockEventsPath };
+  return { input, outputDir, reportOnly, nativeCpu, lockEventsPath };
 }
 
 function slowFailureMessage(summary) {
@@ -173,19 +194,22 @@ function slowFailureMessage(summary) {
 }
 
 function main(args = process.argv.slice(2)) {
-  const { input, outputDir, reportOnly, lockEventsPath } = parseArgs(args);
+  const { input, outputDir, reportOnly, nativeCpu, lockEventsPath } = parseArgs(args);
   const report = JSON.parse(fs.readFileSync(input, "utf8"));
   const resolvedLockPath = lockEventsPath ?? defaultLockEventsPath(input);
   const lockEvents = readLockEvents(resolvedLockPath);
   const summary = summarize(report, { lockEvents });
-  const md = markdown(summary, { reportOnly });
+  const md = markdown(summary, { reportOnly, nativeCpu });
   fs.mkdirSync(outputDir, { recursive: true });
   fs.writeFileSync(path.join(outputDir, "native-api-tests-durations.csv"), csv(summary.rows));
   fs.writeFileSync(path.join(outputDir, "native-api-tests-summary.md"), md);
   process.stdout.write(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
-  if (summary.slowPassed.length > 0) {
-    const message = slowFailureMessage(summary);
+  const overBudget = nativeCpu ? summary.overBudgetCalls.length : summary.slowPassed.length;
+  if (overBudget > 0) {
+    const message = nativeCpu
+      ? `${overBudget} real N-API call(s) reached ${LIMIT_MS} ms CPU`
+      : slowFailureMessage(summary);
     if (reportOnly) process.stdout.write(`::warning::${message} (report-only)\n`);
     else throw new Error(message);
   }

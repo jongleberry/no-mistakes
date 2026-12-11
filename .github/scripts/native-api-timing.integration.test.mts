@@ -5,10 +5,47 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { summarize } from "./report-native-api-tests.mts";
+import { main, summarize } from "./report-native-api-tests.mts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const fixture = path.join(root, "fixtures/ci/native-api-tests/runner");
+
+test("Linux reports the historical wall-time breach and fails on injected native CPU work", (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-cpu-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const args = [path.join(fixture, "../issue-6458.json"), directory];
+  const logPath = path.join(directory, "native-api-lock-events.jsonl");
+  const nativeArgs = [...args, "--native-cpu", "--lock-events", logPath];
+  const write = t.mock.method(process.stdout, "write", () => true);
+  // Leave GitHub's step summary to the workflow steps being tested.
+  const previousSummary = process.env.GITHUB_STEP_SUMMARY;
+  process.env.GITHUB_STEP_SUMMARY = "";
+  t.after(() => {
+    if (previousSummary === undefined) delete process.env.GITHUB_STEP_SUMMARY;
+    else process.env.GITHUB_STEP_SUMMARY = previousSummary;
+  });
+
+  assert.throws(() => main(args), /1 passed real N-API test\(s\) reached 5000 ms/);
+  main(nativeArgs);
+  const historical = fs.readFileSync(path.join(directory, "native-api-tests-summary.md"), "utf8");
+  assert.match(historical, /Passed tests at or above 5000 ms: 1/);
+  assert.match(historical, /Native calls measured: 0\. At or above 5000 ms CPU: 0/);
+  assert.match(historical, /\| 17211\.1 \| passed \| compiled reusable workflow/);
+
+  const injected = spawnSync(process.execPath, [path.join(fixture, "inject-cpu.cjs"), logPath], {
+    encoding: "utf8",
+    timeout: 25_000,
+  });
+  assert.equal(injected.status, 0, `${injected.error ?? ""}\n${injected.stderr}`);
+  assert.throws(() => main(nativeArgs), /1 real N-API call\(s\) reached 5000 ms CPU/);
+  const regression = fs.readFileSync(path.join(directory, "native-api-tests-summary.md"), "utf8");
+  assert.match(regression, /Native calls measured: 1\. At or above 5000 ms CPU: 1/);
+  assert.match(regression, /ms CPU: checkJson/);
+
+  main([...nativeArgs, "--report-only"]);
+  assert.match(String(write.mock.calls.at(-1)?.arguments[0]), /::warning::1 real N-API call/);
+  assert.throws(() => main([...args, "--native-cpu", "--native-cpu"]), /usage:/);
+});
 
 test("real native runs serialize files while mock runs retain parallelism", () => {
   for (const [addon, expected] of [
@@ -27,7 +64,7 @@ test("real native runs serialize files while mock runs retain parallelism", () =
 });
 
 test(
-  "a passing slow Vitest body fails the enforced native timing gate",
+  "a passing native call over the wall-time budget clears the CPU gate while the timing report retains its duration",
   { timeout: 30_000 },
   () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-timing-"));
@@ -36,6 +73,7 @@ test(
     const env = {
       ...process.env,
       NO_MISTAKES_TEST_NAPI_ADDON_PATH: "/synthetic/addon.node",
+      NO_MISTAKES_NATIVE_API_LOCK_LOG: path.join(directory, "native-api-lock-events.jsonl"),
       GITHUB_STEP_SUMMARY: "",
     };
     try {
@@ -78,6 +116,20 @@ test(
       const csv = fs.readFileSync(path.join(artifacts, "native-api-tests-durations.csv"), "utf8");
       assert.equal(csv.trim().split("\n").length, 2);
       assert.ok(csv.includes('"injected slow body exceeds the native timing gate","passed"'));
+
+      const cpuGate = spawnSync(
+        process.execPath,
+        [
+          path.join(import.meta.dirname, "report-native-api-tests.mts"),
+          reportPath,
+          artifacts,
+          "--native-cpu",
+        ],
+        { cwd: root, env, encoding: "utf8", timeout: 20_000 },
+      );
+      assert.equal(cpuGate.status, 0, cpuGate.stderr);
+      assert.match(cpuGate.stdout, /Native calls measured: 1\. At or above 5000 ms CPU: 0/);
+      assert.match(cpuGate.stdout, /Passed tests at or above 5000 ms: 1/);
     } finally {
       fs.rmSync(directory, { recursive: true, force: true });
     }
@@ -116,6 +168,15 @@ test(
       );
       assert.equal(run.status, 0, `${run.error ?? ""}\n${run.stdout}\n${run.stderr}`);
       assert.ok(fs.existsSync(lockLogPath), "lock trace log should be written during the run");
+      const calls = fs
+        .readFileSync(lockLogPath, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      assert.deepEqual(
+        calls.map((call) => call.cpuMs),
+        [null, null],
+      );
 
       const gate = spawnSync(
         process.execPath,

@@ -1065,7 +1065,7 @@ jobs:
       - name: Report real N-API test durations
         if: ${{ !cancelled() && steps.real-napi.outcome != 'skipped' }}
         timeout-minutes: 2
-        run: node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target
+        run: node .github/scripts/report-native-api-tests.mts target/native-api-tests.json target --native-cpu
       - name: Upload real N-API test durations
         if: ${{ !cancelled() && hashFiles('target/native-api-tests.json') != '' }}
         continue-on-error: true
@@ -1079,6 +1079,7 @@ jobs:
             target/native-api-tests.json
             target/native-api-inventory.json
             target/native-api-shard.json
+            target/native-api-lock-events.jsonl
             target/native-api-tests-durations.csv
             target/native-api-tests-summary.md
 

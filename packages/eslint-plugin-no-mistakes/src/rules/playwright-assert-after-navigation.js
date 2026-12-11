@@ -2,31 +2,9 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { isFunction, unwrapExpression } = require("./async-ast");
-const { localFunction } = require("./async-consumer-local-proof");
-const { createBrowserBindings } = require("./playwright-browser-bindings");
-const {
-  fixtureBindings,
-  identityCallback,
-  opaqueArgumentPages,
-} = require("./playwright-navigation-bindings");
-const { helperArguments } = require("./playwright-navigation-helper-arguments");
-const { completePromiseAll, promiseAllMembers } = require("./playwright-navigation-concurrency");
-const { deferredUrlWait, navigationEvent } = require("./playwright-navigation-events");
-const { shortCircuitOperator } = require("./playwright-navigation-operand-shapes");
-const {
-  applyEvents,
-  awaitedCallOperands,
-  awaitedOperand,
-  conditionalFlows,
-  emptyFlow,
-  joinFlows,
-  shortCircuitFlows,
-} = require("./playwright-navigation-flow");
+const { directTestFlow } = require("./playwright-direct-test-flow");
 
 const RULE_ID = "playwright-assert-after-navigation";
-const MAX_TEST_HELPER_INSPECTIONS = 512;
-const MAX_FILE_HELPER_INSPECTIONS = 8192;
 
 module.exports = rule(
   {
@@ -40,160 +18,12 @@ module.exports = rule(
   },
   (context) => {
     const suppressed = ruleSuppression(context, RULE_ID);
-    const { extractCallTarget, extractStepTarget } = createBrowserBindings(
-      context,
-      new Set(["@playwright/test"]),
-      { navigation: true },
-    );
-    const reported = new Set();
-    const calls = [];
-
-    function report(node) {
-      if (reported.has(node) || suppressed(node)) return;
-      reported.add(node);
-      context.report({ node, messageId: "missingAssertion" });
-    }
-
-    const active = new Set();
-    const fileBudget = { remaining: MAX_FILE_HELPER_INSPECTIONS };
-
-    function inspect(fn, bindings, flows, settled, concurrent, budget) {
-      if (active.has(fn) || fn.generator || active.size >= 32) return flows;
-      if (active.size > 0) {
-        if (budget.remaining <= 0 || fileBudget.remaining <= 0) return flows;
-        budget.remaining -= 1;
-        fileBudget.remaining -= 1;
-      }
-      active.add(fn);
-      let returned = [];
-
-      function expression(node, current, waits = false, member = concurrent, skipOperands = false) {
-        if (!node) return current;
-        if (node.type !== "ChainExpression") node = unwrapExpression(node);
-        if (node.type === "AwaitExpression") {
-          return skipOperands ? current : expression(node.argument, current, true, member);
-        }
-        const operator = shortCircuitOperator(node);
-        if (operator) {
-          const afterLeft = skipOperands ? current : expression(node.left, current, false, member);
-          return shortCircuitFlows(operator, node.left, afterLeft, (rightFlow) =>
-            expression(node.right, rightFlow, waits, member, skipOperands),
-          );
-        }
-        if (node.type === "AssignmentExpression") {
-          if (!skipOperands) current = awaitedOperand(node.left, current, member, expression);
-          return expression(node.right, current, waits, member, skipOperands);
-        }
-        if (node.type === "SequenceExpression") {
-          const last = node.expressions.length - 1;
-          if (skipOperands) {
-            return expression(node.expressions[last], current, waits, member, true);
-          }
-          for (const [i, item] of node.expressions.entries()) {
-            current = expression(item, current, i === last && waits, member);
-          }
-          return current;
-        }
-        if (node.type === "ConditionalExpression") {
-          const afterTest = skipOperands ? current : expression(node.test, current, false, member);
-          return conditionalFlows(
-            node.test,
-            afterTest,
-            (flows) => expression(node.consequent, flows, waits, member, skipOperands),
-            (flows) => expression(node.alternate, flows, waits, member, skipOperands),
-          );
-        }
-        const emit = member
-          ? (pending) => member.expired.add(pending)
-          : (pending) => report(pending.site);
-        if (waits && node.type === "Identifier") {
-          const event = deferredUrlWait(node, context, bindings);
-          if (event) {
-            applyEvents(current, event, node, emit, member);
-          }
-          return current;
-        }
-        if (node.type !== "CallExpression" || node.optional) {
-          return skipOperands ? current : awaitedOperand(node, current, member, expression);
-        }
-        const members = waits && promiseAllMembers(node, context);
-        if (members) return completePromiseAll(members, current, expression, emit, member, context);
-        if (!skipOperands) current = awaitedCallOperands(node, current, member, expression);
-        if (current.length === 0) return current;
-        const event = waits && navigationEvent(node, context, bindings);
-        if (event) return applyEvents(current, event, node, emit, member);
-        const step = waits && extractStepTarget(node);
-        if (step) return inspect(step, bindings, current, true, member, budget);
-        const callee = unwrapExpression(node.callee);
-        const target = isFunction(callee) ? callee : localFunction(callee, context);
-        if (!target) {
-          for (const page of waits ? opaqueArgumentPages(node, context, bindings) : []) {
-            applyEvents(current, { kind: "opaque", page }, node, emit, member);
-          }
-          return current;
-        }
-        if (target.async && !waits) return current;
-        const args = helperArguments(target, node, context, bindings);
-        // A failing helper can end a path before the caller's next statement.
-        return inspect(target, args, current, waits, member, budget);
-      }
-
-      function statement(node, current) {
-        if (current.length === 0) return current;
-        switch (node.type) {
-          case "BlockStatement":
-            for (const child of node.body) current = statement(child, current);
-            return current;
-          case "ExpressionStatement":
-            return expression(node.expression, current);
-          case "VariableDeclaration":
-            for (const declaration of node.declarations) {
-              current = expression(declaration.init, current);
-              if (current.length === 0) return current;
-            }
-            return current;
-          case "IfStatement": {
-            const afterTest = expression(node.test, current);
-            return conditionalFlows(
-              node.test,
-              afterTest,
-              (flows) => statement(node.consequent, flows),
-              (flows) => (node.alternate ? statement(node.alternate, flows) : flows),
-            );
-          }
-          case "ReturnStatement":
-            returned = joinFlows(returned, expression(node.argument, current, settled));
-            return [];
-          case "ThrowStatement":
-            return [];
-          default:
-            return current;
-        }
-      }
-
-      const end =
-        fn.body.type === "BlockStatement"
-          ? statement(fn.body, flows)
-          : expression(fn.body, flows, settled);
-      active.delete(fn);
-      return joinFlows(returned, end);
-    }
-
     return {
       CallExpression(node) {
-        calls.push(node);
-      },
-      "Program:exit"() {
-        for (const call of calls) {
-          const target = extractCallTarget(call, { includeHooks: false });
-          const fn = target?.kind === "fn" ? target.fn : identityCallback(target?.node, context);
-          if (!fn) continue;
-          const flows = inspect(fn, fixtureBindings(fn, context), [emptyFlow()], true, undefined, {
-            remaining: MAX_TEST_HELPER_INSPECTIONS,
-          });
-          for (const flow of flows) {
-            for (const pending of flow.pending) report(pending.site);
-          }
+        const flow = directTestFlow(node, context);
+        for (const navigation of flow?.unchecked ?? []) {
+          if (!suppressed(navigation))
+            context.report({ node: navigation, messageId: "missingAssertion" });
         }
       },
     };

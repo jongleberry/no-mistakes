@@ -451,6 +451,8 @@ For `playwright-unique-html-ids`, `low` checks literal HTML IDs and routes
 other ID expressions through the shared unanalyzable policy. The rule remains
 independent of `tests.playwright.selectors.htmlIds`; see
 [its Effort section](rules/playwright-unique-html-ids.md#effort).
+Configured [playwright-test-flow](rules/playwright-test-flow.md) findings are
+returned in `rules` from `check()` and `analyzeProject()`.
 The async `check()` and `analyzeProject()` check reports include the configured cross-module type and JSX rules. They return proven findings in `rules` and use the shared `unanalyzable` policy for uncertain cases. [`no-placeholder-never-type-reexports`](rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](rules/playwright-consistent-component-attribute.md)
 
 The opt-in [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report. It uses common YAML rule options, returns definite nested controls in `rules`, and routes unanalyzable shapes through `options.unanalyzable` (defaulting to `advise` in `advisories`).

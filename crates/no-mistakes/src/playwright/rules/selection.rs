@@ -20,6 +20,7 @@ pub(super) struct RuleSelection {
     /// app instead of re-deriving it and risking disagreement.
     pub(super) app: Option<String>,
     pub(super) coverage: bool,
+    pub(super) test_flow: bool,
     pub(super) unique_test_ids: bool,
     pub(super) unique_html_ids: bool,
     pub(super) prefer_test_id_locators: bool,
@@ -30,6 +31,7 @@ pub(super) struct RuleSelection {
 impl RuleSelection {
     pub(super) fn consumers(&self) -> impl Iterator<Item = &'static str> {
         [
+            (self.test_flow, super::PLAYWRIGHT_TEST_FLOW),
             (self.coverage, PLAYWRIGHT_COVERAGE),
             (self.unique_test_ids, PLAYWRIGHT_UNIQUE_TEST_IDS),
             (self.unique_html_ids, PLAYWRIGHT_UNIQUE_HTML_IDS),
@@ -49,6 +51,7 @@ impl Default for RuleSelection {
             playwright_project: None,
             app: None,
             coverage: false,
+            test_flow: false,
             unique_test_ids: false,
             unique_html_ids: false,
             prefer_test_id_locators: false,
@@ -102,11 +105,22 @@ pub(super) fn rule_selections(
         &mut app_bindings,
     );
 
+    add_rule_selections(
+        config,
+        super::PLAYWRIGHT_TEST_FLOW,
+        |selection| selection.test_flow = true,
+        &mut by_project,
+        &mut app_bindings,
+    );
+
     let app_names: BTreeSet<&str> = apps
         .iter()
         .filter_map(|app| app.project.as_deref())
         .collect();
     for (playwright_project, selection) in by_project.iter_mut() {
+        if !selection.selects_existing_rules() {
+            continue;
+        }
         let rule_bound_names = app_bindings.remove(playwright_project).unwrap_or_default();
         let app = resolve_selection_app(
             config,
@@ -127,25 +141,7 @@ fn add_rule_selections(
     app_bindings: &mut BTreeMap<Option<String>, BTreeSet<String>>,
 ) {
     for rule in config.rule_applications(rule_id) {
-        let projects: BTreeSet<Option<String>> = if !rule.tests.playwright.is_empty() {
-            rule.tests
-                .playwright
-                .iter()
-                .map(|project| Some(project.clone()))
-                .collect()
-        } else if !config.tests.playwright.apps.is_empty() {
-            config
-                .tests
-                .playwright
-                .apps
-                .keys()
-                .cloned()
-                .map(Some)
-                .collect()
-        } else {
-            [None].into_iter().collect()
-        };
-        for project in projects {
+        for project in projects_for_rule(config, rule) {
             let selection = by_project
                 .entry(project.clone())
                 .or_insert_with(|| RuleSelection {
@@ -155,13 +151,33 @@ fn add_rule_selections(
                     ..RuleSelection::default()
                 });
             apply(selection);
-            if !rule.projects.is_empty() {
+            if rule_id != super::PLAYWRIGHT_TEST_FLOW && !rule.projects.is_empty() {
                 app_bindings
                     .entry(project)
                     .or_default()
                     .extend(rule.projects.iter().cloned());
             }
         }
+    }
+}
+
+pub(super) fn projects_for_rule(
+    config: &NoMistakesConfig,
+    rule: &crate::config::v2::schema::RuleDef,
+) -> BTreeSet<Option<String>> {
+    if !rule.tests.playwright.is_empty() {
+        rule.tests.playwright.iter().cloned().map(Some).collect()
+    } else if !config.tests.playwright.apps.is_empty() {
+        config
+            .tests
+            .playwright
+            .apps
+            .keys()
+            .cloned()
+            .map(Some)
+            .collect()
+    } else {
+        [None].into_iter().collect()
     }
 }
 

@@ -23,6 +23,7 @@ impl DepGraph {
                 files,
                 config_path,
                 facts,
+                playwright: None,
                 prepared,
             },
             crate::codebase::analysis_session::AnalysisSession::new(

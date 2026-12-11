@@ -1,6 +1,6 @@
 use super::RuleGroup;
 
-pub(super) const GROUPS: &[(RuleGroup, &[&str])] = &[
+const GROUPS: &[(RuleGroup, &[&str])] = &[
     (
         RuleGroup::Csharp,
         &["csharp-max-lines-per-file", "csharp-no-async-void-delegate"],
@@ -65,6 +65,7 @@ pub(super) const GROUPS: &[(RuleGroup, &[&str])] = &[
             "playwright-coverage",
             "playwright-no-serial",
             "playwright-prefer-test-id-locators",
+            "playwright-test-flow",
             "playwright-unique-html-ids",
             "playwright-unique-test-ids",
         ],
@@ -178,3 +179,7 @@ pub(super) const GROUPS: &[(RuleGroup, &[&str])] = &[
         ],
     ),
 ];
+
+pub(super) fn groups() -> &'static [(RuleGroup, &'static [&'static str])] {
+    GROUPS
+}

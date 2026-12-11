@@ -98,7 +98,8 @@ pub(crate) fn extend_fact_plan_with_config(
     snapshot: &VisiblePathSnapshot,
     playwright: &crate::playwright::playwright_config::PlaywrightConfig,
 ) -> Result<()> {
-    fact_plan.add_matcher_warnings(settings.project.clone(), playwright.matcher_warnings(root));
+    let warnings = playwright.matcher_warnings(root);
+    fact_plan.add_matcher_warnings(settings.project.clone(), warnings.clone());
     let test_files = crate::playwright::analysis::discover::discover_test_files_from_visible(
         root, settings, playwright, snapshot,
     );
@@ -120,7 +121,13 @@ pub(crate) fn extend_fact_plan_with_config(
             demands_text_imports: true,
         });
     }
-    fact_plan.add_test_files_for_project(settings.project.clone(), std::sync::Arc::new(test_files));
+    let test_files = std::sync::Arc::new(test_files);
+    fact_plan.add_test_selection(
+        settings,
+        std::sync::Arc::clone(&test_files),
+        warnings.clone(),
+    );
+    fact_plan.add_test_files_for_project(settings.project.clone(), test_files);
     let added = fact_plan.add_source_settings(
         root,
         settings.clone(),

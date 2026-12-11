@@ -3,6 +3,9 @@ use super::helpers::{storybook_findings, StorybookFindingsRequest};
 use super::independent::{IndependentRuleRequest, RuleChunk};
 use super::*;
 
+mod playwright;
+pub(super) use playwright::playwright;
+
 pub(super) fn dynamic_imports(req: &IndependentRuleRequest<'_>) -> Result<RuleChunk> {
     if !rule_enabled(req.config, TEST_NO_UNMOCKED_DYNAMIC_IMPORTS) {
         return Ok(RuleChunk::from_findings(Vec::new()));
@@ -107,57 +110,6 @@ pub(super) fn storybook(req: &IndependentRuleRequest<'_>) -> Result<RuleChunk> {
         let mut chunk = RuleChunk::from_findings(diagnostics.findings);
         chunk.advisories = diagnostics.advisories;
         Ok(chunk)
-    })
-}
-
-pub(super) fn playwright(req: &IndependentRuleRequest<'_>) -> Result<RuleChunk> {
-    if !crate::playwright::rules::configured(req.config) {
-        return Ok(RuleChunk::from_findings(Vec::new()));
-    }
-    if req.prepared_playwright.is_none() && req.session.partial_checks_enabled() {
-        for consumer in [
-            crate::playwright::rules::PLAYWRIGHT_COVERAGE,
-            crate::playwright::rules::PLAYWRIGHT_UNIQUE_TEST_IDS,
-            crate::playwright::rules::PLAYWRIGHT_UNIQUE_HTML_IDS,
-            crate::playwright::rules::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS,
-        ] {
-            if req.config.rule_configured(consumer) && req.session.check_consumer_ready(consumer) {
-                req.session.record_check_failure(
-                    crate::codebase::check_outcome::CheckFailure::new(
-                        consumer,
-                        "prepared Playwright prerequisites are unavailable",
-                    ),
-                );
-            }
-        }
-        return Ok(RuleChunk::from_findings(Vec::new()));
-    }
-    let output = crate::perf_trace::rule("analysis.rules.playwright-combined", || {
-        match req.prepared_playwright {
-            Some(prepared) => crate::playwright::rules::check_with_prepared_facts_outcome(
-                req.root,
-                req.config_path,
-                req.config,
-                req.shared,
-                prepared,
-            ),
-            None => crate::playwright::rules::check_with_facts_outcome(
-                req.root,
-                req.config_path,
-                req.config,
-                req.shared,
-            ),
-        }
-    })
-    .inspect_err(|_| {
-        if let Some(prepared) = req.prepared_playwright {
-            prepared.record_execution_analysis_gaps(req.root, req.session);
-        }
-    })?;
-    Ok(RuleChunk {
-        suppression_sources: std::iter::repeat_n(None, output.findings.len()).collect(),
-        findings: output.findings,
-        advisories: output.advisories,
     })
 }
 

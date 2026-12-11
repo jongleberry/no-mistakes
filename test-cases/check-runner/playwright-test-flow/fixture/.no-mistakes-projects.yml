@@ -1,0 +1,12 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+rules:
+  - rule: playwright-test-flow
+    tests:
+      playwright: [browser]
+    include: ["other/**"]
+  - rule: playwright-test-flow
+    tests:
+      playwright: [other]
+    include: ["e2e/**"]

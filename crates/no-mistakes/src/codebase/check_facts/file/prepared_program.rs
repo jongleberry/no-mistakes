@@ -13,6 +13,7 @@ use std::{path::Path, sync::Arc};
 // single semantic/fact pass; no competing collector is created.
 pub(super) struct Demand<'a> {
     pub request: &'a CheckFactPlan,
+    pub flow_test: bool,
     pub ts: TsFactPlan,
 }
 
@@ -34,7 +35,8 @@ pub(super) fn collect<'a>(
     stored_source: Option<Arc<str>>,
 ) -> PreparedProgramFacts<'a> {
     let reliability_demand = plan.request.test_reliability_paths.get(path);
-    let fixture_support = plan.request.playwright_fixture_support
+    let fixture_support = (plan.request.playwright_fixture_support
+        || plan.request.playwright_test_flow)
         && program.body.iter().any(|statement| {
             statement
                 .as_module_declaration()
@@ -49,6 +51,7 @@ pub(super) fn collect<'a>(
     let semantic = (collect_vitest
         || reliability_demand.is_some()
         || (plan.ts.component_spreads && program.source_type.is_jsx())
+        || plan.flow_test
         || fixture_has_initializers
         || playwright.and_then(|plan| plan.file(path)).is_some())
     .then(|| {
@@ -57,8 +60,13 @@ pub(super) fn collect<'a>(
             .with_check_syntax_error(true)
             .build(program)
     });
+    if plan.request.playwright_test_flow && semantic.is_some() {
+        if let Some(observer) = crate::diagnostics::current() {
+            observer.increment("playwright.flow_semantic_files", 1);
+        }
+    }
     let mut ts_plan = plan.ts;
-    ts_plan.imports |= fixture_support;
+    ts_plan.imports |= fixture_support || plan.flow_test;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,

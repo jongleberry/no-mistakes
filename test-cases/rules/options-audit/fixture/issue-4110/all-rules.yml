@@ -86,6 +86,7 @@ rules:
   - {rule: playwright-coverage, scope: repository, options: {bogusOption: true}}
   - {rule: playwright-no-serial, scope: repository, options: {bogusOption: true}}
   - {rule: playwright-prefer-test-id-locators, scope: repository, options: {bogusOption: true}}
+  - {rule: playwright-test-flow, scope: repository, options: {bogusOption: true}}
   - {rule: playwright-unique-html-ids, scope: repository, options: {bogusOption: true}}
   - {rule: playwright-unique-test-ids, scope: repository, options: {bogusOption: true}}
   - {rule: pnpm-overrides-ban, scope: repository, options: {bogusOption: true}}

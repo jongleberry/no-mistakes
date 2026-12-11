@@ -17,6 +17,8 @@ pub fn configure_family_path_scopes(
     sources: &SourceStore,
     plan: &mut CheckFactPlan,
 ) -> Result<()> {
+    plan.playwright_test_flow =
+        config.rule_configured(crate::playwright::rules::PLAYWRIGHT_TEST_FLOW);
     plan.lint_suppression_paths =
         crate::codebase::rule_analysis_hooks::lint_suppression_required_files(root, config, files)?;
     if plan.symbols {

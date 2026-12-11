@@ -1,0 +1,99 @@
+Check shared fixture registrars and imported page objects with the configured Playwright project.
+
+## Full reference (copied from docs/rules/playwright-test-flow.md)
+
+# `playwright-test-flow`
+
+## Why and when
+
+Check cross-file Playwright test flows. A navigation needs an awaited web-first
+assertion or an awaited `page.waitForURL()` on the same page before the next
+navigation on that page or the end of the test. A test that navigates also
+needs a user action, such as a click or fill. Mark deliberate navigation-only
+tests with the `@smoke` tag on the test or an enclosing Playwright describe
+suite.
+
+## Configuration
+
+Enable the rule for a [configured Playwright project](../docs/configuration/tests.md#playwright-file-matchers):
+
+```yaml
+rules:
+  - rule: playwright-test-flow
+    tests:
+      playwright: [browser]
+```
+
+## What it requires
+
+The check follows named imports and re-exports of a shared registrar derived
+from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
+For imported page-object classes, it follows explicitly supplied constructor
+arguments, statically initialized locator fields, and awaited zero-argument methods whose
+bodies use or return those fields. The check follows returned navigation
+promises and locators, and treats awaited reloads as navigation. A popup
+obtained through `await page.waitForEvent("popup")` has its own page identity.
+Assertions on another page and generic boolean assertions leave the
+navigation unchecked.
+
+The `incomplete` report gives the test's file, line, and reason when the
+registrar for a callback with a `page` or `context` fixture cannot be resolved,
+or when the evaluator cannot follow a statement in a Playwright test. This includes ambiguous re-exports, unsupported fixture wrappers or page-object
+constructors, and calls that pass a page to an unknown helper. Analysis is
+also incomplete if a test needs more than 256 page-object method or field
+evaluations.
+
+## Counterexample
+
+```ts
+// fixtures.ts
+import { test as base } from "@playwright/test";
+export const test = base.extend({});
+```
+
+```ts
+// orders.spec.ts
+import { test } from "./fixtures";
+
+test("opens orders", async ({ page }) => {
+  await page.goto("/orders"); // Missing destination assertion and interaction
+});
+```
+
+## Valid example
+
+The callback asserts on the destination and performs a user action.
+
+```ts
+import { expect } from "@playwright/test";
+import { test } from "./fixtures";
+
+test("filters orders", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+  await page.getByRole("button", { name: "Filter" }).click();
+});
+```
+
+## Fix
+
+Add the missing web-first assertion or user action. Use direct, ordered
+statements with static property names and stable bindings.
+
+## Options
+
+The rule is disabled by default and has no rule-local options.
+
+## Related rules
+
+Use the
+navigation assertion lint
+and interaction lint for
+plain tests with direct imports from `@playwright/test`.
+
+## Suppression
+
+Add `// no-mistakes-disable-next-line playwright-test-flow -- <reason>` above
+the reported test registration or navigation. For a navigation in a page
+object, place the comment above the call in the test. The rule also supports
+`no-mistakes-disable-line` and `no-mistakes-disable-file`.

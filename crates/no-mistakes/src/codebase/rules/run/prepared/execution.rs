@@ -106,6 +106,7 @@ pub(super) fn run(
                         files: shared.graph_file_universe().to_vec(),
                         config_path,
                         facts: shared,
+                        playwright: prepared_playwright,
                         prepared,
                     },
                     session.clone(),

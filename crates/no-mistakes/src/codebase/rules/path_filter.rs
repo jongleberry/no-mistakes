@@ -50,6 +50,19 @@ impl RulePathFilter {
         Self::new_with_inferred(root, config, rule, &mut inferred_roots)
     }
 
+    pub(crate) fn with_directory_scope(
+        root: &Path,
+        config: &NoMistakesConfig,
+        rule: &RuleDef,
+    ) -> Result<Self> {
+        let mut inferred_roots = crate::codebase::config::InferredRoots::default();
+        Self::build(root, config, rule, &mut inferred_roots, false, true)
+    }
+
+    pub(crate) fn may_match_below(&self, directory: &Path) -> bool {
+        self.0.may_match_below(directory)
+    }
+
     pub(crate) fn matches_path(
         root: &Path,
         config: &NoMistakesConfig,
@@ -65,7 +78,7 @@ impl RulePathFilter {
         rule: &RuleDef,
     ) -> Result<Self> {
         let mut inferred_roots = crate::codebase::config::InferredRoots::default();
-        Self::new_with_inferred_and_external(root, config, rule, &mut inferred_roots, true)
+        Self::build(root, config, rule, &mut inferred_roots, true, false)
     }
 
     pub(crate) fn new_with_inferred(
@@ -74,15 +87,16 @@ impl RulePathFilter {
         rule: &RuleDef,
         inferred_roots: &mut crate::codebase::config::InferredRoots,
     ) -> Result<Self> {
-        Self::new_with_inferred_and_external(root, config, rule, inferred_roots, false)
+        Self::build(root, config, rule, inferred_roots, false, false)
     }
 
-    fn new_with_inferred_and_external(
+    fn build(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
         inferred_roots: &mut crate::codebase::config::InferredRoots,
         allow_external_projects: bool,
+        track_directories: bool,
     ) -> Result<Self> {
         let root = normalize_path(root);
         let projects = rule.projects.iter().filter_map(|name| {
@@ -105,7 +119,11 @@ impl RulePathFilter {
                 || (has_test_target(rule) && rule.projects.is_empty()),
             allow_external_projects,
         };
-        kernel::RulePathFilter::new(&root, scope, projects).map(Self)
+        if track_directories {
+            kernel::RulePathFilter::with_directory_scope(&root, scope, projects).map(Self)
+        } else {
+            kernel::RulePathFilter::new(&root, scope, projects).map(Self)
+        }
     }
 
     pub(crate) fn is_match(&self, path: &Path) -> bool {

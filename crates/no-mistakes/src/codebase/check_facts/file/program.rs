@@ -40,6 +40,8 @@ pub(crate) fn collect_with_postgres(
         plan,
     } = input;
     let playwright = variant.playwright;
+    let flow_test = plan.playwright_test_flow
+        && playwright.is_some_and(|plan| plan.flow_tests().contains(path));
     let mut ts_plan = ts_extract_plan(root, plan, path, playwright);
     ts_plan.module_bindings |= sql_bindings;
     let stored_source = owned_source.or_else(|| {
@@ -52,6 +54,7 @@ pub(crate) fn collect_with_postgres(
         path,
         super::prepared_program::Demand {
             request: plan,
+            flow_test,
             ts: ts_plan,
         },
         playwright,
@@ -124,6 +127,20 @@ pub(crate) fn collect_with_postgres(
             (source_facts, static_exports, test_facts)
         })
         .unwrap_or_default();
+    let playwright_test_flow = prepared
+        .semantic
+        .as_ref()
+        .filter(|_| plan.playwright_test_flow)
+        .map(|semantic| {
+            crate::playwright::test_flow::collect(
+                program,
+                source,
+                &semantic.semantic,
+                &ts.imported_bindings,
+                flow_test,
+            )
+        })
+        .filter(|facts| !facts.is_empty());
     let postgres_file = finish_sql(&ts);
     let symbols = ts.symbols.clone();
     CheckFileFacts {
@@ -159,6 +176,7 @@ pub(crate) fn collect_with_postgres(
         sql_source_prerequisites: Default::default(),
         server_route_client_boundary,
         playwright,
+        playwright_test_flow,
         playwright_fetch,
         playwright_app_selectors: playwright_source.selectors,
         playwright_app_text_targets: playwright_source.text_targets,

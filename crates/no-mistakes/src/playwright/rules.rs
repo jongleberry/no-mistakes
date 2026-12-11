@@ -1,10 +1,6 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
-use crate::playwright::analysis::pipeline::{
-    analyze_selectors_with_policy_and_facts_from_snapshot,
-    analyze_with_policy_and_facts_from_snapshot,
-};
 use crate::playwright::config;
 use crate::playwright::playwright_tests;
 use anyhow::Result;
@@ -21,7 +17,11 @@ mod policy;
 mod prepared;
 mod prepared_entrypoints;
 mod selection;
+mod selection_check;
+use selection_check::check_selection_with_facts;
 mod standalone;
+pub(crate) mod test_flow;
+pub use test_flow::RULE_ID as PLAYWRIGHT_TEST_FLOW;
 
 pub use fact_plan::{fact_plan_for_consumers, PlaywrightFactConsumers};
 pub use prepared::PreparedPlaywrightRules;
@@ -134,67 +134,5 @@ fn check_with_facts_from_snapshot(
     Ok(output)
 }
 
-fn check_selection_with_facts(
-    root: &Path,
-    config: &NoMistakesConfig,
-    facts: &CheckFactMap,
-    snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
-    selection: &selection::RuleSelection,
-    settings: &config::Settings,
-) -> Result<PlaywrightCheckOutput> {
-    let test_policy = playwright_tests::TestPolicy {
-        assert_conditional_tests: false,
-        allow_skipped_tests: false,
-    };
-    let unique_ids = effort::unique_test_ids_policy(config)?;
-    let html_ids = effort::unique_html_ids_policy(config)?;
-    let coverage_effort = effort::coverage_policy(config)?;
-    let unique_policy = unique_policy(
-        selection.unique_test_ids,
-        selection.unique_html_ids,
-        unique_ids.low,
-        html_ids.low,
-    );
-    let analysis = if selection.coverage {
-        analyze_with_policy_and_facts_from_snapshot(
-            root,
-            settings,
-            test_policy,
-            unique_policy,
-            facts,
-            snapshot,
-        )
-    } else {
-        analyze_selectors_with_policy_and_facts_from_snapshot(
-            root,
-            settings,
-            test_policy,
-            unique_policy,
-            facts,
-            snapshot,
-        )
-    }?;
-    let report = crate::playwright::rule_findings::findings_from_report_with_effort(
-        &analysis,
-        selection.unique_test_ids,
-        selection.unique_html_ids,
-        selection.prefer_test_id_locators,
-        crate::playwright::rule_findings::CoverageFindingOptions {
-            enabled: selection.coverage,
-            routes: selection.cover_routes,
-            selectors: selection.cover_selectors,
-        },
-        crate::playwright::rule_findings::LowEffortFindings {
-            configured_html_id_selector: config::has_configured_html_id_selector(settings),
-            unique_test_ids: unique_ids.low.then_some(unique_ids.unanalyzable),
-            unique_html_ids: html_ids.low.then_some(html_ids.unanalyzable),
-            coverage: coverage_effort.low.then_some(coverage_effort.unanalyzable),
-        },
-    );
-    Ok(PlaywrightCheckOutput {
-        findings: filter_rule_findings(root, config, report.findings)?,
-        advisories: filter_rule_findings(root, config, report.advisories)?,
-    })
-}
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

@@ -83,6 +83,7 @@
         "references/rules/nextjs-no-caching.md",
         "references/rules/no-cross-package-relative-imports.md",
         "references/rules/playwright-no-serial.md",
+        "references/rules/playwright-test-flow.md",
         "references/rules/playwright-unique-html-ids.md",
         "references/rules/playwright-unique-test-ids.md",
         "references/rules/postgres-array-columns.md",
@@ -173,7 +174,7 @@
         "references/tests.md",
         "references/why.md"
       ],
-      "version": "a50a6cf8ed91d040"
+      "version": "e2012a280eb49e48"
     }
   ]
 }

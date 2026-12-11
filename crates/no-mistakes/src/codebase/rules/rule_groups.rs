@@ -86,7 +86,7 @@ pub fn rules_in_group(group: RuleGroup) -> &'static [&'static str] {
 }
 
 fn all_group_entries() -> impl Iterator<Item = &'static (RuleGroup, &'static [&'static str])> {
-    postgres_and_ci::GROUPS.iter().chain(other::GROUPS.iter())
+    postgres_and_ci::GROUPS.iter().chain(other::groups().iter())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

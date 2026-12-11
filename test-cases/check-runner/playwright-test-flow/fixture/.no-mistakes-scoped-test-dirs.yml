@@ -1,0 +1,8 @@
+tests:
+  playwright:
+    configs: scoped-test-dirs.config.ts
+rules:
+  - rule: playwright-test-flow
+    scope: repository
+    include: ["scoped/**"]
+    exclude: ["scoped/excluded/**"]

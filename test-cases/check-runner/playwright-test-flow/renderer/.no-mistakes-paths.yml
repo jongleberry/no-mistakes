@@ -1,0 +1,7 @@
+rules:
+  - rule: banned-paths
+    scope: repository
+    options:
+      bannedPaths:
+        - glob: "e2e/*.spec.ts"
+          message: "Remove the synthetic banned path."

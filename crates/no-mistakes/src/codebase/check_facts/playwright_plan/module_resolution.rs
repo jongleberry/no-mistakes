@@ -81,6 +81,35 @@ impl PlaywrightModuleResolution {
         )
     }
 
+    pub(crate) fn support_path(
+        &self,
+        specifier: &str,
+        importer: &Path,
+    ) -> Option<std::path::PathBuf> {
+        match self.identity(specifier, importer)? {
+            ModuleIdentity::Path(path) => Some(path),
+            ModuleIdentity::External(_) => None,
+        }
+    }
+
+    pub(crate) fn graph_classifications(
+        &self,
+        catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
+        workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+        graph_files: &crate::codebase::dependencies::graph::GraphFiles,
+    ) -> Option<&crate::codebase::ts_resolver::ImportResolutionCache> {
+        let resolver = self.catalog_resolver.as_ref()?;
+        // Workspace and TS resolution must see the same paths in both projections.
+        let visible = self.remapper.shared_normalized_visible();
+        (std::ptr::eq(catalog, resolver.catalog.as_ref())
+            && std::ptr::eq(workspace, self.workspace.as_ref())
+            && visible.len() == graph_files.visible_len()
+            && graph_files
+                .iter_visible()
+                .all(|path| visible.contains(path)))
+        .then_some(&resolver.classifications)
+    }
+
     fn identity(&self, specifier: &str, importing_file: &Path) -> Option<ModuleIdentity> {
         match &self.tsconfig {
             PlaywrightTsConfig::Single(tsconfig) => {

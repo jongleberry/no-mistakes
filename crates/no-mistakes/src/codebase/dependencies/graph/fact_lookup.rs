@@ -77,6 +77,13 @@ pub trait TsFactLookup: Sync {
         None
     }
 
+    fn get_playwright_test_selection(
+        &self,
+        _settings: &crate::codebase::playwright_facts::Settings,
+    ) -> Option<&crate::codebase::check_facts::PreparedPlaywrightTests> {
+        None
+    }
+
     fn get_playwright_fetch_facts(
         &self,
         _path: &Path,

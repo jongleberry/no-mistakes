@@ -1,0 +1,13 @@
+projects:
+  scoped-app:
+    type: nextjs
+    root: scoped
+    include: ["**/*.spec.ts"]
+    exclude: ["excluded/**"]
+tests:
+  playwright:
+    configs: scoped-test-dirs.config.ts
+rules:
+  - rule: playwright-test-flow
+    projects: [scoped-app]
+    include: ["missing/**", "present/**", "excluded/**"]

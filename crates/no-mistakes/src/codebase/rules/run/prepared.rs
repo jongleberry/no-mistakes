@@ -67,6 +67,10 @@ fn graph_plan_with_forbidden(
 ) -> Option<GraphBuildPlan> {
     let mut plan = GraphBuildPlan::default();
     let mut needed = false;
+    if config.rule_configured(crate::playwright::rules::PLAYWRIGHT_TEST_FLOW) {
+        plan.include(GraphBuildPlan::imports_and_workspace());
+        needed = true;
+    }
     if let Some(cross_module) = super::super::cross_module::graph_plan(config) {
         plan.include(cross_module);
         needed = true;
@@ -108,40 +112,21 @@ fn graph_plan_with_forbidden(
         plan.include(GraphBuildPlan::imports_and_workspace());
         needed = true;
     }
-    if let Some(reachability_plan) = required_entrypoint_reachability::graph_plan(config) {
-        plan.include(reachability_plan);
-        needed = true;
-    }
-    if let Some(forbidden_plan) = forbidden_dependencies_plan {
-        plan.include(forbidden_plan);
-        needed = true;
-    }
-    if let Some(forbidden_plan) = forbidden_calls::graph_plan(config) {
-        plan.include(forbidden_plan);
-        needed = true;
-    }
-    if let Some(scan_plan) = super::super::test_no_live_repository_scan::graph_plan(config) {
-        plan.include(scan_plan);
-        needed = true;
-    }
-    if let Some(unconstructed_plan) = unconstructed_error_class::graph_plan(config) {
-        plan.include(unconstructed_plan);
-        needed = true;
-    }
-    if let Some(query_plan) = query_reached_per_item::graph_plan(config) {
-        plan.include(query_plan);
-        needed = true;
-    }
-    if let Some(enqueue_plan) = no_single_enqueue_in_loop::graph_plan(config) {
-        plan.include(enqueue_plan);
-        needed = true;
-    }
-    if let Some(delay_plan) = queue_rate_limit_error_delay::graph_plan(config) {
-        plan.include(delay_plan);
-        needed = true;
-    }
-    if let Some(sql_plan) = postgres_sql_cross_file::graph_plan(config) {
-        plan.include(sql_plan);
+    for demand in [
+        required_entrypoint_reachability::graph_plan(config),
+        forbidden_dependencies_plan,
+        forbidden_calls::graph_plan(config),
+        super::super::test_no_live_repository_scan::graph_plan(config),
+        unconstructed_error_class::graph_plan(config),
+        query_reached_per_item::graph_plan(config),
+        no_single_enqueue_in_loop::graph_plan(config),
+        queue_rate_limit_error_delay::graph_plan(config),
+        postgres_sql_cross_file::graph_plan(config),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        plan.include(demand);
         needed = true;
     }
     needed.then_some(plan)
@@ -152,7 +137,8 @@ fn graph_plan_with_forbidden(
 pub fn canonical_graph_requires_full_file_universe(
     config: &crate::config::v2::NoMistakesConfig,
 ) -> bool {
-    super::super::cross_module::configured(config)
+    config.rule_configured(crate::playwright::rules::PLAYWRIGHT_TEST_FLOW)
+        || super::super::cross_module::configured(config)
         || config.rule_configured(super::super::coverage_producer_assertion_owner::RULE_ID)
         || config.rule_configured(query_reached_per_item::RULE_ID)
         || config.rule_configured(queue_no_enqueue_in_transaction::RULE_ID)

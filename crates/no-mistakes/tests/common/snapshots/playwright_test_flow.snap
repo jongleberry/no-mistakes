@@ -1,0 +1,1447 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "app_fanout_graph_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/awaited-factory.spec.mts",
+          "message": "test on line 4: could not resolve registrar `buildRegistrar` from `../support/final-review.js`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 12: could not resolve a supported page-object class or constructor at the statement on line 13"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 4: could not analyze navigation or actions through a main frame at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 8: could not resolve a supported page-object class or constructor at the statement on line 9"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/expansion-budget.spec.ts",
+          "message": "test on line 4: exceeded the page-object expansion limit at the statement on line 6"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/expansion-budget.spec.ts",
+          "message": "test on line 9: exceeded the page-object nesting limit at the statement on line 11"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 102: could not establish when the new page promise completes at the statement on line 103"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 111: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 17: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 19: could not resolve the Playwright trial option at the statement on line 22"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 25: could not establish when the navigation promise completes at the statement on line 27"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 62: could not resolve registrar `wrapped` from `../support/unresolved-registrars`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 66: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 71: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 74: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 75: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 78: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 96: could not establish a shared page for composed locators at the statement on line 99"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 9: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 109: could not analyze Playwright operations inside a template substitution at the statement on line 110"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 114: could not resolve the Playwright trial option at the statement on line 117"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 120: could not resolve the Playwright trial option at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 126: could not resolve registrar `makeRegistrar` from `../support/unresolved-registrars`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 13: could not resolve registrar `missingExport` from `../support/registrars`: the registrar export could not be found"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 17: could not resolve registrar `test` from `../support/ambiguous`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 21: could not resolve registrar `selected` from `../support/unresolved-registrars`: the local registrar export has no resolvable fixture initializer"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 25: could not resolve registrar `wrapped` from `../support/unresolved-registrars`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 29: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 31"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 34: the page-object method must be awaited and called without arguments at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 47: could not bind the page fixture to a page-object constructor property at the statement on line 48"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 52: could not bind the page fixture to a page-object constructor property at the statement on line 56"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 60: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 62"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 65: could not resolve a member of a container holding a Playwright fixture at the statement on line 67"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 70: could not resolve a call on a container holding a Playwright fixture at the statement on line 72"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 76: could not analyze Playwright operations inside an object or array at the statement on line 78"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 82: could not analyze Playwright operations inside an object or array at the statement on line 83"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 90: could not analyze Playwright operations inside an object or array at the statement on line 91"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 95: could not analyze Playwright operations inside an object or array at the statement on line 98"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/navigation-events.spec.ts",
+          "message": "test on line 28: could not establish when the popup promise completes at the statement on line 29"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/parse-error.spec.ts",
+          "message": "parsing e2e/parse-error.spec.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 15: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 20: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 25: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 31: could not resolve a supported page-object class or constructor at the statement on line 32"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 79: could not resolve registrar `test` from `../support/ambiguous`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 83: could not resolve a supported page-object class or constructor at the statement on line 84"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 88: could not resolve a supported page-object class or constructor at the statement on line 89"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 93: could not resolve a supported page-object class or constructor at the statement on line 94"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/awaited-default-export.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"registers a test in an awaited default export\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/awaited-default-export.spec.mts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/default-export.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"registers a test while evaluating a default export\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/default-export.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/final-review.spec.ts",
+          "line": 35,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/final-review.spec.ts",
+          "line": 84,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await other.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 24,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 31,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 5,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"missing assertion and action\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 6,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 9,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"missing checks after the helper navigates\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/incomplete.spec.ts",
+          "line": 39,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"reports a resolvable test after an incomplete test\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/incomplete.spec.ts",
+          "line": 40,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/named-suites.spec.ts",
+          "line": 19,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"confirms navigation in a callback reused outside smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/named-suites.spec.ts",
+          "line": 31,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"confirms navigation in a callback also called outside the suite\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 100,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when an accessor can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 108,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when the tag is an expression\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 17,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/availability\");"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 21,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"a URL wait does not satisfy the interaction requirement\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 27,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 34,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 40,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"inherits tags only from Playwright suites\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 61,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"uses the final tag from inline details\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 67,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"follows navigation through an anonymous default page object\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 69,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 85,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when a computed property can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 93,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when an unresolved spread can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 14,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"a parent assertion does not confirm a popup navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 33,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"checks a popup event in a template literal\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 35,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"reload needs confirmation and interaction\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.reload();"
+        },
+        {
+          "file": "e2e/ordinary-setup.spec.ts",
+          "line": 38,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"uses an effective trial option from an inline spread\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/ordinary-setup.spec.ts",
+          "line": 44,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"uses a constant trial option\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 62,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 67,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"checks navigation when the callback saves the response\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 68,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "const response = await page.goto(\"/status\");"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 75,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/finish\");"
+        },
+        {
+          "file": "other/outside.spec.ts",
+          "line": 3,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"a different project\", async ({ page }) => {"
+        },
+        {
+          "file": "other/outside.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 4,
+          "reason": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "test(\"a suppressed file\", async ({ page }) => {"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 5,
+          "reason": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 8,
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "test(\"a disabled incomplete flow\", async ({ page }) => {"
+        },
+        {
+          "directive": {
+            "kind": "line",
+            "line": 34
+          },
+          "domain": "rules",
+          "file": "e2e/final-review.spec.ts",
+          "line": 34,
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/final-review.spec.ts",
+          "sourceLine": "test(\"retains a proved navigation after a later analysis failure\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- keep the navigation diagnostic independent of test-level suppression"
+        },
+        {
+          "directive": {
+            "kind": "line",
+            "line": 45
+          },
+          "domain": "rules",
+          "file": "e2e/flow.spec.ts",
+          "line": 45,
+          "reason": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/flow.spec.ts",
+          "sourceLine": "scenario(\"suppressed\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- allows a navigation-only example"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 46
+          },
+          "domain": "rules",
+          "file": "e2e/flow.spec.ts",
+          "line": 47,
+          "reason": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/flow.spec.ts",
+          "sourceLine": "await page.goto(\"/orders\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "batch_input": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/scoped.spec.ts",
+          "line": 2,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"check project\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/scoped.spec.ts",
+          "line": 3,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/\");"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "brace_scoped_missing_test_dirs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `in-scope` has a missing test directory `scoped/missing`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "cross_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/awaited-factory.spec.mts",
+          "message": "test on line 4: could not resolve registrar `buildRegistrar` from `../support/final-review.js`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 12: could not resolve a supported page-object class or constructor at the statement on line 13"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 4: could not analyze navigation or actions through a main frame at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/derived-receivers.spec.ts",
+          "message": "test on line 8: could not resolve a supported page-object class or constructor at the statement on line 9"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/expansion-budget.spec.ts",
+          "message": "test on line 4: exceeded the page-object expansion limit at the statement on line 6"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/expansion-budget.spec.ts",
+          "message": "test on line 9: exceeded the page-object nesting limit at the statement on line 11"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 102: could not establish when the new page promise completes at the statement on line 103"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 111: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 17: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 19: could not resolve the Playwright trial option at the statement on line 22"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 25: could not establish when the navigation promise completes at the statement on line 27"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 62: could not resolve registrar `wrapped` from `../support/unresolved-registrars`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 66: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 71: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 74: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 75: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 78: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 96: could not establish a shared page for composed locators at the statement on line 99"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/final-review.spec.ts",
+          "message": "test on line 9: could not resolve registrar `buildRegistrar` from `../support/final-review`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 103: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 109: could not analyze Playwright operations inside a template substitution at the statement on line 110"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 114: could not resolve the Playwright trial option at the statement on line 117"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 120: could not resolve the Playwright trial option at the statement on line 123"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 126: could not resolve registrar `makeRegistrar` from `../support/unresolved-registrars`: the registrar returned by an imported factory is unsupported"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 13: could not resolve registrar `missingExport` from `../support/registrars`: the registrar export could not be found"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 17: could not resolve registrar `test` from `../support/ambiguous`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 21: could not resolve registrar `selected` from `../support/unresolved-registrars`: the local registrar export has no resolvable fixture initializer"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 25: could not resolve registrar `wrapped` from `../support/unresolved-registrars`: the registrar fixture initializer uses an unsupported wrapper"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 29: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 31"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 34: the page-object method must be awaited and called without arguments at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 47: could not bind the page fixture to a page-object constructor property at the statement on line 48"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 52: could not bind the page fixture to a page-object constructor property at the statement on line 56"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 60: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 62"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 65: could not resolve a member of a container holding a Playwright fixture at the statement on line 67"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 70: could not resolve a call on a container holding a Playwright fixture at the statement on line 72"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 76: could not analyze Playwright operations inside an object or array at the statement on line 78"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 82: could not analyze Playwright operations inside an object or array at the statement on line 83"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 90: could not analyze Playwright operations inside an object or array at the statement on line 91"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 95: could not analyze Playwright operations inside an object or array at the statement on line 98"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/incomplete.spec.ts",
+          "message": "test on line 9: could not resolve registrar `test` from `../support/not-present`: the imported module could not be resolved"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/navigation-events.spec.ts",
+          "message": "test on line 28: could not establish when the popup promise completes at the statement on line 29"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/parse-error.spec.ts",
+          "message": "parsing e2e/parse-error.spec.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 110, end: 110 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 108, end: 109 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 15: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 20: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 25: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 31: could not resolve a supported page-object class or constructor at the statement on line 32"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 36: could not lower the test callback to supported statements"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 79: could not resolve registrar `test` from `../support/ambiguous`: the export is ambiguous across star re-exports"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 83: could not resolve a supported page-object class or constructor at the statement on line 84"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 88: could not resolve a supported page-object class or constructor at the statement on line 89"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/static-scope.spec.ts",
+          "message": "test on line 93: could not resolve a supported page-object class or constructor at the statement on line 94"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/awaited-default-export.spec.mts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"registers a test in an awaited default export\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/awaited-default-export.spec.mts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/default-export.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"registers a test while evaluating a default export\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/default-export.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/final-review.spec.ts",
+          "line": 35,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/final-review.spec.ts",
+          "line": 84,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await other.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 24,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 31,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 5,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"missing assertion and action\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 6,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 9,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"missing checks after the helper navigates\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/incomplete.spec.ts",
+          "line": 39,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"reports a resolvable test after an incomplete test\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/incomplete.spec.ts",
+          "line": 40,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/named-suites.spec.ts",
+          "line": 19,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"confirms navigation in a callback reused outside smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/named-suites.spec.ts",
+          "line": 31,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"confirms navigation in a callback also called outside the suite\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 100,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when an accessor can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 108,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when the tag is an expression\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 17,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/availability\");"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 21,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"a URL wait does not satisfy the interaction requirement\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 27,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 34,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 40,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"inherits tags only from Playwright suites\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 61,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"uses the final tag from inline details\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 67,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"follows navigation through an anonymous default page object\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 69,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 85,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when a computed property can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-confirmation.spec.ts",
+          "line": 93,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "scenario(\"requires action when an unresolved spread can override smoke\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 14,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"a parent assertion does not confirm a popup navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 33,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"checks a popup event in a template literal\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 35,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await popup.goto(\"/orders\");"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"reload needs confirmation and interaction\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/navigation-events.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.reload();"
+        },
+        {
+          "file": "e2e/ordinary-setup.spec.ts",
+          "line": 38,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"uses an effective trial option from an inline spread\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/ordinary-setup.spec.ts",
+          "line": 44,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"uses a constant trial option\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 62,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.open();"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 67,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"checks navigation when the callback saves the response\", async ({ page }) => {"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 68,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "const response = await page.goto(\"/status\");"
+        },
+        {
+          "file": "e2e/static-scope.spec.ts",
+          "line": 75,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/finish\");"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 4,
+          "reason": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "test(\"a suppressed file\", async ({ page }) => {"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 5,
+          "reason": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "await page.goto(\"/orders\");"
+        },
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "e2e/suppressed.spec.ts",
+          "line": 8,
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/suppressed.spec.ts",
+          "sourceLine": "test(\"a disabled incomplete flow\", async ({ page }) => {"
+        },
+        {
+          "directive": {
+            "kind": "line",
+            "line": 34
+          },
+          "domain": "rules",
+          "file": "e2e/final-review.spec.ts",
+          "line": 34,
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/final-review.spec.ts",
+          "sourceLine": "test(\"retains a proved navigation after a later analysis failure\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- keep the navigation diagnostic independent of test-level suppression"
+        },
+        {
+          "directive": {
+            "kind": "line",
+            "line": 45
+          },
+          "domain": "rules",
+          "file": "e2e/flow.spec.ts",
+          "line": 45,
+          "reason": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/flow.spec.ts",
+          "sourceLine": "scenario(\"suppressed\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- allows a navigation-only example"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 46
+          },
+          "domain": "rules",
+          "file": "e2e/flow.spec.ts",
+          "line": 47,
+          "reason": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceFile": "e2e/flow.spec.ts",
+          "sourceLine": "await page.goto(\"/orders\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "explicit_empty_configs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unconfigured/availability.spec.ts",
+          "line": 3,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"checks a spec outside the discovered project directories\", async ({ page }) => {"
+        },
+        {
+          "file": "unconfigured/availability.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/status\");"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "missing_test_dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `missing` has a missing test directory `missing-directory`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "partial_prefix_missing_test_dirs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `partial-prefix` has a missing test directory `scoped/present-missing`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "per_project": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "project_scoped_missing_test_dirs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `in-scope` has a missing test directory `scoped/missing`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "scoped_missing_test_dirs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `in-scope` has a missing test directory `scoped/missing`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "message": "Playwright project `partial-prefix` has a missing test directory `scoped/present-missing`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  }
+}

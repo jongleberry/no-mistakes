@@ -53,6 +53,10 @@ const VALIDATORS: &[&[RuleValidator]] = &[
     workflow::VALIDATORS,
     standard::VALIDATORS,
     no_options::VALIDATORS,
+    &[(
+        crate::playwright::rules::PLAYWRIGHT_TEST_FLOW,
+        decode::<NoOptions>,
+    )],
 ];
 
 pub(crate) fn validate_rule_options(

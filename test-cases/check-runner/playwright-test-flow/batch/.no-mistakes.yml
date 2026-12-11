@@ -1,0 +1,10 @@
+filesystem:
+  skipDirectories: [support]
+tests:
+  playwright:
+    configs: playwright.config.ts
+rules:
+  - rule: playwright-test-flow
+    tests:
+      playwright: [browser]
+    include: ["e2e/scoped.spec.ts"]

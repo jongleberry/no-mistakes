@@ -45,15 +45,25 @@ pub fn fact_plan_for_consumers(
     let mut prepared = selections
         .into_iter()
         .map(|selection| {
-            let settings = config::settings_from_loaded_v2(
-                root,
-                config,
-                &[],
-                selection.playwright_project,
-                selection.app,
-                snapshot,
-            );
-            Ok((settings?, true, selection.unique_html_ids))
+            let app_analysis = selection.selects_existing_rules();
+            let settings = if app_analysis {
+                config::settings_from_loaded_v2(
+                    root,
+                    config,
+                    &[],
+                    selection.playwright_project,
+                    selection.app,
+                    snapshot,
+                )
+            } else {
+                config::settings_for_test_flow(root, config, selection.playwright_project, snapshot)
+            };
+            Ok((
+                settings?,
+                app_analysis,
+                selection.unique_html_ids,
+                selection.test_flow,
+            ))
         })
         .collect::<Result<Vec<_>>>()?;
     if consumers.graph_selectors || consumers.graph_routes {
@@ -65,12 +75,13 @@ pub fn fact_plan_for_consumers(
             },
             consumers.graph_selectors,
             false,
+            false,
         ));
     }
 
     let mut config_paths = prepared
         .iter()
-        .flat_map(|(settings, _, _)| settings.playwright_configs.iter().cloned())
+        .flat_map(|(settings, _, _, _)| settings.playwright_configs.iter().cloned())
         .collect::<Vec<_>>();
     config_paths.sort();
     config_paths.dedup();
@@ -84,8 +95,9 @@ pub fn fact_plan_for_consumers(
     let mut plan = PlaywrightFactPlan::default();
     plan.skip_dynamic_recovery =
         super::effort::skip_dynamic_recovery(config, consumers.graph_selectors)?;
+    let flow_scopes = super::test_flow::path_filters(root, config)?;
     let mut test_files_by_project = BTreeMap::new();
-    for (settings, demands_text_imports, scan_html_ids) in prepared {
+    for (settings, demands_text_imports, scan_html_ids, test_flow) in prepared {
         let playwright = playwright_config::select_loaded(
             root,
             &settings.playwright_configs,
@@ -94,26 +106,42 @@ pub fn fact_plan_for_consumers(
         );
         let playwright = playwright?;
         let test_files = discover_test_files_from_visible(root, &settings, &playwright, snapshot)?;
-        for test_file in &test_files {
-            let attributes = test_file.test_id_attributes();
-            plan.add_file(PlaywrightFactSelection {
-                path: test_file.path.clone(),
-                navigation_helpers: &settings.navigation_helpers,
-                selector_wrappers: &settings.selector_wrappers,
-                selector_attributes: &settings.selector_attributes,
-                component_selector_attributes: &settings.component_selector_attributes,
-                html_ids: settings.html_ids,
-                test_id_attributes: &attributes,
-                policy: playwright_tests::TestPolicy {
-                    assert_conditional_tests: false,
-                    allow_skipped_tests: false,
-                },
-                demands_text_imports,
-            });
+        if demands_text_imports || consumers.graph_routes && !test_flow {
+            for test_file in &test_files {
+                let attributes = test_file.test_id_attributes();
+                plan.add_file(PlaywrightFactSelection {
+                    path: test_file.path.clone(),
+                    navigation_helpers: &settings.navigation_helpers,
+                    selector_wrappers: &settings.selector_wrappers,
+                    selector_attributes: &settings.selector_attributes,
+                    component_selector_attributes: &settings.component_selector_attributes,
+                    html_ids: settings.html_ids,
+                    test_id_attributes: &attributes,
+                    policy: playwright_tests::TestPolicy {
+                        assert_conditional_tests: false,
+                        allow_skipped_tests: false,
+                    },
+                    demands_text_imports,
+                });
+            }
         }
-        plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;
-        test_files_by_project.insert(settings.project.clone(), Arc::new(test_files));
+        if demands_text_imports || consumers.graph_routes {
+            plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;
+        }
+        if test_flow {
+            super::test_flow::scope_tests(&flow_scopes, &settings, &test_files, &mut plan);
+        }
+        let test_files = Arc::new(test_files);
+        plan.add_test_selection(
+            &settings,
+            Arc::clone(&test_files),
+            playwright.matcher_warnings(root),
+        );
+        test_files_by_project.insert(settings.project.clone(), test_files);
     }
     plan.set_test_files_by_project(test_files_by_project.into_iter().collect());
     Ok(Some(plan))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

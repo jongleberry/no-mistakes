@@ -72,6 +72,53 @@ fn report_view_requires_an_exact_match_when_the_caller_names_an_app() {
 }
 
 #[test]
+fn flow_only_settings_do_not_override_a_frontend_report() {
+    let mut prepared = prepared(Some("main"), None);
+    prepared.selections[0].selection.test_flow = true;
+    assert!(prepared.report_view(Some("main"), None, false).is_none());
+
+    prepared.selections[0].selection.coverage = true;
+    assert!(prepared.report_view(Some("main"), None, false).is_some());
+}
+
+#[test]
+fn flow_only_settings_keep_partial_playwright_failures_on_the_rule() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/playwright/partial-config-failure");
+    let mut config: NoMistakesConfig = serde_yaml::from_str(include_str!(
+        "../../../../../../fixtures/playwright/partial-config-failure/.no-mistakes.yml"
+    ))
+    .unwrap();
+    config.rules[0].rule = super::super::PLAYWRIGHT_TEST_FLOW.to_string();
+    let snapshot = Arc::new(VisiblePathSnapshot::from_paths(
+        &root,
+        &[
+            root.join("playwright.good.config.ts"),
+            root.join("playwright.bad.config.ts"),
+        ],
+    ));
+    let prepared = prepare_with_settings(
+        &root,
+        &config,
+        snapshot,
+        Default::default(),
+        Default::default(),
+        PreparationOptions {
+            partial: true,
+            ..Default::default()
+        },
+        &mut |_, _, _| unreachable!("flow-only selections do not need frontend settings"),
+    )
+    .unwrap()
+    .unwrap();
+    let Prerequisite::Failed(failures) = &prepared.selections[0].settings else {
+        panic!("the broken config must leave the project incomplete");
+    };
+    assert_eq!(failures.len(), 1);
+    assert_eq!(failures[0].consumer, super::super::PLAYWRIGHT_TEST_FLOW);
+}
+
+#[test]
 fn partial_preparation_retains_valid_config_and_failure_location() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/playwright/partial-config-failure");
@@ -356,4 +403,33 @@ fn unknown_project_fact_selection_is_incomplete_only_in_partial_mode() {
             .report_view(Some("missing-project"), None, false)
             .is_none());
     }
+}
+
+#[test]
+fn interrupted_execution_marks_the_prepared_flow_scope() {
+    use crate::codebase::analysis_session::AnalysisSession;
+    use no_mistakes_invocation::RepoPath;
+
+    let root = crate::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../test-cases/check-runner/playwright-test-flow/fixture",
+    ));
+    let config: NoMistakesConfig = serde_yaml::from_str(include_str!(
+        "../../../../../../test-cases/check-runner/playwright-test-flow/fixture/.no-mistakes.yml"
+    ))
+    .unwrap();
+    let prepared = super::super::prepare(&root, None, &config)
+        .unwrap()
+        .unwrap();
+    let session = AnalysisSession::new(None);
+    prepared.record_execution_analysis_gaps(&root, &session);
+    let gaps = session.check_file_analysis_gaps();
+    assert!(gaps.contains(&(
+        super::super::PLAYWRIGHT_TEST_FLOW.into(),
+        RepoPath::resolve_os_path(&root, "e2e/named-suites.spec.ts"),
+    )));
+    assert!(!gaps.contains(&(
+        super::super::PLAYWRIGHT_TEST_FLOW.into(),
+        RepoPath::resolve_os_path(&root, "other/outside.spec.ts"),
+    )));
 }

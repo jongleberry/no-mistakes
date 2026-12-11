@@ -6,6 +6,18 @@ impl<'a> ImportResolver<'a> {
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn crate::ts_resolver::VisiblePathLookup,
     ) -> ImportClassification {
+        self.classify_with_cache(specifier, importing_file, workspace, visible_files, self.shared_cache)
+    }
+
+    /// Reuse a caller-provided classification table for identical resolver inputs.
+    pub fn classify_with_cache(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        visible_files: &dyn crate::ts_resolver::VisiblePathLookup,
+        cache: Option<&ImportResolutionCache>,
+    ) -> ImportClassification {
         let key = self.classification_key(specifier, importing_file);
         let classify = || {
             let resolver_target = self.resolve(specifier, importing_file);
@@ -23,7 +35,7 @@ impl<'a> ImportResolver<'a> {
             }
         };
 
-        let Some(cache) = self.shared_cache else {
+        let Some(cache) = cache else {
             return classify();
         };
         self.increment("resolver.classification_requests", 1);

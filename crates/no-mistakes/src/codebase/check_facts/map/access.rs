@@ -2,6 +2,15 @@ use super::CheckFactMap;
 use std::path::PathBuf;
 
 impl CheckFactMap {
+    pub(crate) fn playwright_test_selection(
+        &self,
+        settings: &crate::codebase::playwright_facts::Settings,
+    ) -> Option<&super::PreparedPlaywrightTests> {
+        self.playwright_test_files_by_settings.get(
+            &crate::codebase::check_facts::PlaywrightSettingsKey::new(settings),
+        )
+    }
+
     pub fn files(&self) -> &[PathBuf] {
         &self.files
     }

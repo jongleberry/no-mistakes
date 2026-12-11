@@ -25,7 +25,7 @@ pub(super) fn request_sources(
         paths.extend(configs.paths().cloned());
     }
     if let Some(playwright) = playwright {
-        paths.extend(playwright.paths().cloned());
+        paths.extend(playwright.paths().chain(playwright.flow_tests()).cloned());
         paths.extend(playwright.source_files().iter().cloned());
         paths.extend(playwright.config_files().iter().cloned());
     }

@@ -20,6 +20,7 @@ pub(super) struct FinishMapInput {
     pub(super) ts: crate::codebase::ts_source::FileIdMap<CheckFileFacts>,
     pub(super) playwright_source_files: Arc<Vec<PathBuf>>,
     pub(super) playwright_test_files_by_project: PlaywrightTestFilesByProject,
+    pub(super) playwright_test_files_by_settings: super::super::map::PlaywrightTestFilesBySettings,
     pub(super) playwright_matcher_warnings:
         Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,
     pub(super) integration_runner_configs: RunnerConfigFacts,
@@ -39,6 +40,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
         ts,
         playwright_source_files,
         playwright_test_files_by_project,
+        playwright_test_files_by_settings,
         playwright_matcher_warnings,
         mut integration_runner_configs,
     } = input;
@@ -79,6 +81,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
         integration_runner_configs,
         playwright_source_files,
         playwright_test_files_by_project,
+        playwright_test_files_by_settings,
         playwright_matcher_warnings,
         stats: CheckFactStats {
             files_discovered,

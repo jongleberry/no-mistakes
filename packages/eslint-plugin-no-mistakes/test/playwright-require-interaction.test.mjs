@@ -8,8 +8,8 @@ import { __dirname, fixture } from "./helpers.mjs";
 const rule = "playwright-require-interaction";
 const fixtureRoot = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture");
 
-function spec(name, options) {
-  const path = `${rule}/${name}.spec.ts`;
+function spec(name, options, directory = rule) {
+  const path = `${directory}/${name}.spec.ts`;
   return {
     code: fixture(path),
     filename: resolve(fixtureRoot, path),
@@ -28,40 +28,32 @@ it("snapshots navigation tests that must perform a user action", async () => {
         { ecmaVersion: 2024, sourceType: "module", parser: tsParser },
         {
           valid: [
-            spec("direct-action"),
-            spec("helper-action"),
+            spec("plain-action"),
+            spec("setup-registration"),
+            spec("frame-owner"),
+            spec("iframe", undefined, "playwright-assert-after-navigation"),
             spec("tag-on-test"),
             spec("tag-on-describe"),
-            spec("custom-tag", audit),
-            spec("keyboard-mouse"),
-            spec("tag-const"),
-            spec("step-action"),
-            spec("extended-step"),
-            spec("no-navigation"),
-            spec("imported"),
+            spec("named-suite-smoke"),
+            spec("unreachable-suite"),
+            spec("fixture-registrar"),
             spec("suppressed"),
-            spec("before-each-click"),
-            spec("before-all-click"),
           ],
           invalid: [
             spec("navigation-only"),
+            spec("screenshot", undefined, "playwright-assert-after-navigation"),
+            spec("wrapped-suite"),
+            spec("frame-owner-no-action"),
+            spec("setup-action"),
+            spec("unreachable-setup"),
+            spec("named-suite-smoke", none),
+            spec("concise-suite"),
+            spec("reused-suite-callback"),
+            spec("wait-for-url", undefined, "playwright-assert-after-navigation"),
             spec("hover"),
-            spec("set-checked"),
             spec("tag-near-miss"),
-            spec("tag-unresolved"),
-            spec("uninvoked-callback"),
-            spec("custom-tag"),
-            spec("before-each"),
-            spec("after-hooks"),
-            spec("before-all"),
             spec("tag-on-test", none),
             spec("tag-on-test", audit),
-            spec("imported-unrelated"),
-            spec("expect-alias"),
-            spec("extended-test"),
-            spec("touchscreen"),
-            spec("trial"),
-            spec("require-binding"),
           ],
         },
       ),

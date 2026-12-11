@@ -9,6 +9,7 @@ impl PlaywrightFactPlan {
             self.module_resolution = other.module_resolution.clone();
         }
         self.regex_cache.extend(other.regex_cache);
+        self.include_flow_tests(other.flow_tests.iter().cloned());
         for (path, other_file) in other.files {
             let file = self
                 .files
@@ -48,6 +49,12 @@ impl PlaywrightFactPlan {
             }
         }
         self.set_test_files_by_project(test_files);
+        Arc::make_mut(&mut self.test_files_by_settings).extend(
+            other
+                .test_files_by_settings
+                .iter()
+                .map(|(key, selection)| (key.clone(), selection.clone())),
+        );
         for (project, warnings) in other.matcher_warnings.iter() {
             self.add_matcher_warnings(project.clone(), warnings.clone());
         }

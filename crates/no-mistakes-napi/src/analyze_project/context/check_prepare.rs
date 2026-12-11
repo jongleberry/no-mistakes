@@ -110,6 +110,7 @@ impl SharedCheckContext {
                 session: &session,
                 codebase_config: &prepared.codebase_config,
                 tsconfig: &prepared.tsconfig,
+                workspace: prepared.workspace.as_ref(),
                 visible_paths: prepared.visible_paths.as_ref(),
                 workflow_documents: prepared.workflow_documents.as_ref(),
             },

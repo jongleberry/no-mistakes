@@ -117,6 +117,24 @@ pub(super) fn settings_from_loaded_v2(
     )
 }
 
+pub(in crate::playwright) fn settings_for_test_flow(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    project: Option<String>,
+    snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
+) -> Result<Settings> {
+    let view = crate::config::v2::ConfigView::new(config);
+    let configs = helpers::playwright_configs_from_v2(root, &view, &[], snapshot)?;
+    let mut settings = default_settings(configs, project);
+    settings
+        .test_include
+        .clone_from(&config.tests.playwright.test_include);
+    settings
+        .test_exclude
+        .clone_from(&config.tests.playwright.test_exclude);
+    Ok(settings)
+}
+
 fn settings_from_defaults(
     root: &Path,
     cli_playwright_configs: &[PathBuf],
@@ -131,8 +149,12 @@ fn settings_from_defaults(
             .map(|path| resolve(root, path))
             .collect()
     };
+    Ok(default_settings(playwright_configs, cli_project))
+}
+
+fn default_settings(playwright_configs: Vec<PathBuf>, cli_project: Option<String>) -> Settings {
     let frontend_root = "app".to_string();
-    Ok(Settings {
+    Settings {
         frontend_root: frontend_root.clone(),
         playwright_configs,
         project: cli_project,
@@ -154,5 +176,5 @@ fn settings_from_defaults(
             .iter()
             .map(|pattern| (*pattern).to_string())
             .collect(),
-    })
+    }
 }

@@ -14,9 +14,9 @@ pub(super) fn print(args: std::fmt::Arguments<'_>) {
 
 pub(super) fn usable_path(path: &str) -> Cow<'_, str> {
     if path.trim_start().starts_with("::") {
-        Cow::Owned(format!("./{path}"))
+        Cow::Owned(escaped(&format!("./{path}")).into_owned())
     } else {
-        Cow::Borrowed(path)
+        escaped(path)
     }
 }
 

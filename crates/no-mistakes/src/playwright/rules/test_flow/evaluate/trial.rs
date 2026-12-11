@@ -1,0 +1,36 @@
+use super::Runtime;
+use crate::playwright::test_flow::Trial;
+
+pub(super) fn resolve_trial(
+    bindings: &crate::fx::FxHashMap<oxc_semantic::SymbolId, Runtime<'_>>,
+    trial: Trial,
+) -> Option<bool> {
+    match trial {
+        Trial::Absent => Some(false),
+        Trial::Literal(value) => Some(value),
+        Trial::Binding(id) => match bindings.get(&id) {
+            Some(Runtime::Boolean(value)) => Some(*value),
+            _ => None,
+        },
+        Trial::Unknown => None,
+    }
+}
+
+pub(super) fn trial_action(
+    receiver: &Runtime<'_>,
+    method: &str,
+    args: &[Runtime<'_>],
+) -> Option<bool> {
+    let options = match (receiver, method) {
+        (Runtime::Page(_), "dragAndDrop") => 2,
+        (Runtime::Locator(_), "dragTo") => 1,
+        (Runtime::Page(_), "check" | "click" | "dblclick" | "tap" | "uncheck") => 1,
+        (Runtime::Locator(_), "check" | "click" | "dblclick" | "tap" | "uncheck") => 0,
+        _ => return Some(false),
+    };
+    match args.get(options) {
+        Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }) => *trial,
+        Some(_) => None,
+        None => Some(false),
+    }
+}

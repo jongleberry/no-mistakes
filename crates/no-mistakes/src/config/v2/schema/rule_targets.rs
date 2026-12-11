@@ -21,6 +21,7 @@ fn rule_supports_playwright_test_targets(rule_id: &str) -> bool {
             | "playwright-unique-test-ids"
             | "playwright-unique-html-ids"
             | "playwright-prefer-test-id-locators"
+            | "playwright-test-flow"
     )
 }
 
@@ -31,6 +32,7 @@ fn rule_supports_playwright_apps_fanout(rule_id: &str) -> bool {
             | "playwright-unique-test-ids"
             | "playwright-unique-html-ids"
             | "playwright-prefer-test-id-locators"
+            | "playwright-test-flow"
     )
 }
 

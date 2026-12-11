@@ -5,6 +5,7 @@ use crate::codebase::rules::postgres_sql_fragment_escape;
 
 pub(super) const GRAPH_CONSUMERS: &[&str] = &[
     TEST_NO_UNMOCKED_DYNAMIC_IMPORTS,
+    crate::playwright::rules::PLAYWRIGHT_TEST_FLOW,
     FORBIDDEN_CALLS,
     FORBIDDEN_DEPENDENCIES,
     REQUIRED_ENTRYPOINT_REACHABILITY,

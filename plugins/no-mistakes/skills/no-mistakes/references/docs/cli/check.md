@@ -225,8 +225,16 @@ for how skipped applications affect directive reporting.
 
 For `github-actions-runner-policy`, human and Markdown findings and advisories,
 and paths findings, display control characters and GitHub Actions command markers
-as visible escapes. Markdown also renders diagnostic text literally. JSON and
-YAML preserve the original diagnostic values.
+as visible escapes. Markdown also renders diagnostic text literally. In paths
+output, control characters and line separators display as visible escapes to
+keep each finding on one line. This changes the paths format for existing rules
+as well. For example, a `banned-paths` finding in a file named
+`e2e/sample<LINE SEPARATOR>record-##[sample].spec.ts` previously printed a literal
+U+2028 between `sample` and `record`. It now prints
+`e2e/sample\u{2028}record-##[sample].spec.ts:1`. Read `rules[].file` from JSON when
+opening files by their literal names. Warnings on stderr display control
+characters, line separators, and GitHub Actions command markers as visible
+escapes. JSON and YAML preserve the original diagnostic values.
 
 Invocation effort overrides rule and repository defaults. A rule that requires
 a partner check warns and falls back to `max` when that partner is absent or
@@ -248,6 +256,9 @@ name that rewrite. `playwright-unique-html-ids` also supports `low`: literal HTM
 checked, and other ID expressions use the selected unanalyzable policy. This
 rule remains enabled when `tests.playwright.selectors.htmlIds` is `false`. See
 [the rule](../../rules/playwright-unique-html-ids.md#effort).
+Enable [playwright-test-flow](../../rules/playwright-test-flow.md) to check navigation
+and interaction through shared fixtures and imported page objects in a configured
+Playwright project.
 `check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph.
 
 Enable `react-no-nested-buttons-and-links` to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.

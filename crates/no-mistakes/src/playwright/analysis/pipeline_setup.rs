@@ -1,6 +1,6 @@
+use crate::codebase::check_facts::PreparedPlaywrightTests;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::analysis::app_collect::collect_app_selector_occurrences_from_visible;
-use crate::playwright::analysis::context::DiscoveredTestFile;
 use crate::playwright::analysis::discover::discover_test_files_from_visible;
 use crate::playwright::analysis::types::UniqueSelectorPolicy;
 use crate::playwright::config::Settings;
@@ -27,7 +27,12 @@ pub(crate) fn discover_playwright_test_files(
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,
     snapshot: &VisiblePathSnapshot,
-) -> Result<(Vec<DiscoveredTestFile>, Vec<String>)> {
+) -> Result<PreparedPlaywrightTests> {
+    if let Some((files, warnings)) =
+        facts.and_then(|facts| facts.get_playwright_test_selection(settings))
+    {
+        return Ok((Arc::clone(files), Arc::clone(warnings)));
+    }
     if let Some(test_files) =
         facts.and_then(|facts| facts.get_playwright_test_files(settings.project.as_deref()))
     {
@@ -38,7 +43,7 @@ pub(crate) fn discover_playwright_test_files(
                     .to_vec()
             })
             .unwrap_or_default();
-        return Ok((test_files.as_ref().clone(), warnings));
+        return Ok((test_files, Arc::new(warnings)));
     }
     let playwright = playwright_config::load_many_with_sources(
         root,
@@ -51,7 +56,7 @@ pub(crate) fn discover_playwright_test_files(
     let files = crate::perf_trace::trace("playwright.discover_test_files", || {
         discover_test_files_from_visible(root, settings, &playwright, snapshot)
     })?;
-    Ok((files, warnings))
+    Ok((Arc::new(files), Arc::new(warnings)))
 }
 
 pub(crate) fn collect_playwright_routes(

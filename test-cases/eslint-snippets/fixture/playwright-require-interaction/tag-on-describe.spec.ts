@@ -1,7 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-const { describe } = test;
-
 test.describe("home @smoke", () => {
   test("loads", async ({ page }) => {
     await page.goto("/");
@@ -9,7 +7,7 @@ test.describe("home @smoke", () => {
   });
 });
 
-describe("tagged option", { tag: "@smoke" }, () => {
+test.describe.serial.only("tagged option", { tag: "@smoke" }, () => {
   test("loads", async ({ page }) => {
     await page.goto("/tagged");
     await expect(page).toHaveTitle("Tagged");
@@ -17,10 +15,27 @@ describe("tagged option", { tag: "@smoke" }, () => {
 });
 
 test.describe("outer", { tag: ["@slow", "@smoke"] }, () => {
-  test.describe("inner", () => {
+  test.describe.parallel("inner", () => {
     test("loads", async ({ page }) => {
       await page.goto("/nested");
       await expect(page).toHaveTitle("Nested");
     });
+  });
+});
+
+test(`checks availability @smoke`, async ({ page }) => {
+  await page.goto("/status");
+});
+
+test.describe("retains the static tag", { tag: "@smoke", ...{ annotation: [] } }, () => {
+  test("loads", async ({ page }) => {
+    await page.goto("/static");
+  });
+});
+
+const details = { tag: "@regression" };
+test.describe("computes the suite tag", { tag: "@smoke", ...details }, () => {
+  test("loads", async ({ page }) => {
+    await page.goto("/dynamic");
   });
 });

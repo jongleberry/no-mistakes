@@ -184,6 +184,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         ts,
         playwright_source_files: playwright.source_files(),
         playwright_test_files_by_project: playwright.test_files_by_project(),
+        playwright_test_files_by_settings: playwright.test_selections(),
         playwright_matcher_warnings: playwright.matcher_warnings(),
         integration_runner_configs,
     });

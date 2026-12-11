@@ -42,17 +42,37 @@ impl RulePathFilter {
         scope: RuleScope<'_>,
         projects: impl IntoIterator<Item = ProjectScope<'a>>,
     ) -> Result<Self> {
+        Self::build(root, scope, projects, false)
+    }
+
+    pub fn with_directory_scope<'a>(
+        root: &Path,
+        scope: RuleScope<'_>,
+        projects: impl IntoIterator<Item = ProjectScope<'a>>,
+    ) -> Result<Self> {
+        Self::build(root, scope, projects, true)
+    }
+
+    fn build<'a>(
+        root: &Path,
+        scope: RuleScope<'_>,
+        projects: impl IntoIterator<Item = ProjectScope<'a>>,
+        track_directories: bool,
+    ) -> Result<Self> {
         let root = normalize_path(root);
         let rule = scope.id;
-        let include = GlobMatcher::new(scope.include, &format!("rule `{rule}` include"))?;
-        let exclude = GlobMatcher::new(scope.exclude, &format!("rule `{rule}` exclude"))?;
+        let glob = |patterns, context: &str| {
+            GlobMatcher::new_with_directories(patterns, context, track_directories)
+        };
+        let include = glob(scope.include, &format!("rule `{rule}` include"))?;
+        let exclude = glob(scope.exclude, &format!("rule `{rule}` exclude"))?;
         let mut project_filters = Vec::new();
         for project in projects {
             let name = project.name;
             project_filters.push(ProjectPathFilter {
                 root: normalize_path(&project.root),
-                include: GlobMatcher::new(project.include, &format!("project `{name}` include"))?,
-                exclude: GlobMatcher::new(project.exclude, &format!("project `{name}` exclude"))?,
+                include: glob(project.include, &format!("project `{name}` include"))?,
+                exclude: glob(project.exclude, &format!("project `{name}` exclude"))?,
             });
         }
         Ok(Self {
@@ -94,6 +114,37 @@ impl RulePathFilter {
         })
     }
 
+    pub fn may_match_below(&self, directory: &Path) -> bool {
+        let directory = normalize_path(directory);
+        if self.repository {
+            if let Some(dir) = overlapping_directory(&directory, &self.root) {
+                let relative = relative_slash_path(&self.root, dir);
+                if may_match_below(&self.include, &self.exclude, &relative, None) {
+                    return true;
+                }
+            }
+        }
+        self.projects.iter().any(|project| {
+            let Some(mut dir) = overlapping_directory(&directory, &project.root) else {
+                return false;
+            };
+            if !self.allow_external_projects {
+                let Some(repo_dir) = overlapping_directory(dir, &self.root) else {
+                    return false;
+                };
+                dir = repo_dir;
+            }
+            let repo_rel = relative_slash_path(&self.root, dir);
+            let project_rel = relative_slash_path(&project.root, dir);
+            may_match_below(
+                &project.include,
+                &project.exclude,
+                &repo_rel,
+                Some(&project_rel),
+            ) && may_match_below(&self.include, &self.exclude, &repo_rel, Some(&project_rel))
+        })
+    }
+
     fn matches_rule(&self, repo_rel: &str, project_rel: Option<&str>) -> bool {
         let include_project_rel = match project_rel {
             Some(rel) => self.include.is_match(rel),
@@ -117,4 +168,24 @@ impl ProjectPathFilter {
             && !self.exclude.is_match(repo_rel)
             && !self.exclude.is_match(project_rel)
     }
+}
+
+fn overlapping_directory<'a>(left: &'a Path, right: &'a Path) -> Option<&'a Path> {
+    if left.starts_with(right) {
+        Some(left)
+    } else {
+        right.starts_with(left).then_some(right)
+    }
+}
+
+fn may_match_below(
+    include: &GlobMatcher,
+    exclude: &GlobMatcher,
+    repo_rel: &str,
+    project_rel: Option<&str>,
+) -> bool {
+    (include.may_match_below(repo_rel)
+        || project_rel.is_some_and(|rel| include.may_match_below(rel)))
+        && !exclude.excludes_subtree(repo_rel)
+        && !project_rel.is_some_and(|rel| exclude.excludes_subtree(rel))
 }

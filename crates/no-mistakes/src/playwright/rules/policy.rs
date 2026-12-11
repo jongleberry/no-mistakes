@@ -6,7 +6,8 @@ use crate::config::v2::NoMistakesConfig;
 use crate::playwright::analysis::types::UniqueSelectorPolicy;
 
 pub fn configured(config: &NoMistakesConfig) -> bool {
-    config.rule_configured(PLAYWRIGHT_COVERAGE)
+    config.rule_configured(super::PLAYWRIGHT_TEST_FLOW)
+        || config.rule_configured(PLAYWRIGHT_COVERAGE)
         || config.rule_configured(PLAYWRIGHT_UNIQUE_TEST_IDS)
         || config.rule_configured(PLAYWRIGHT_UNIQUE_HTML_IDS)
         || config.rule_configured(PLAYWRIGHT_PREFER_TEST_ID_LOCATORS)

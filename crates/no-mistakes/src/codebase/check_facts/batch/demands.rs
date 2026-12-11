@@ -22,6 +22,7 @@ pub(super) fn demands_by_path(
             complexity_paths: request.plan.complexity_paths.clone(),
             test_reliability_paths: request.plan.test_reliability_paths.clone(),
             playwright_fixture_support: request.plan.playwright_fixture_support,
+            playwright_test_flow: request.plan.playwright_test_flow,
             graph_context: request.plan.graph_context.clone(),
             integration_runner_configs: request.plan.integration_runner_configs.clone(),
             ..CheckFactPlan::default()
@@ -47,7 +48,7 @@ pub(super) fn demands_by_path(
             plans.entry(path).or_insert(plan);
         }
         if let Some(playwright) = &request.playwright {
-            for path in playwright.paths() {
+            for path in playwright.paths().chain(playwright.flow_tests()) {
                 plans.entry(normalize(path)).or_insert(graph_plan.clone());
             }
             for path in playwright.source_files().iter() {

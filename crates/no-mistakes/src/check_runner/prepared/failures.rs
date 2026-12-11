@@ -7,6 +7,7 @@ pub fn record(session: &AnalysisSession, prepared: &PreparedCheckInputs) {
     if let Some(message) = &prepared.playwright_failure {
         for consumer in [
             "playwright-coverage",
+            no_mistakes::playwright::rules::PLAYWRIGHT_TEST_FLOW,
             "playwright-unique-test-ids",
             "playwright-unique-html-ids",
             "playwright-prefer-test-id-locators",

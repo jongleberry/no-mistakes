@@ -73,6 +73,30 @@ fn unsupported_config_retains_filesystem_findings_and_names_property() {
 }
 
 #[test]
+fn failed_playwright_flow_config_does_not_report_an_unchecked_suppression_as_unused() {
+    let (status, report) = check("partial-playwright-flow", ".no-mistakes.yml", "2");
+    assert_ne!(status, 0);
+    assert!(
+        report["incomplete"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|failure| {
+                failure["consumer"] == "playwright-test-flow" && failure["property"] == "testDir"
+            }),
+        "{report}"
+    );
+    assert!(
+        report["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|finding| { finding["rule"] != "unused-disable-directive" }),
+        "{report}"
+    );
+}
+
+#[test]
 fn unsupported_vitest_include_names_its_config_property_and_line() {
     for jobs in ["1", "2"] {
         let (exit, report) = check("partial-vitest", ".no-mistakes.yml", jobs);

@@ -114,3 +114,21 @@ fn parse_dts_check_rule_group(dts: &str) -> Vec<String> {
 fn rule_groups_reject_a_widened_declaration() {
     parse_dts_check_rule_group(r#"export type CheckRuleGroup = "rust" | string;"#);
 }
+
+#[test]
+fn playwright_test_flow_is_linked_from_both_lints_and_check_entrypoints() {
+    let root = repo_root();
+    let rule = no_mistakes::playwright::rules::PLAYWRIGHT_TEST_FLOW;
+    assert!(rules_in_group(RuleGroup::Playwright).contains(&rule));
+    for doc in [
+        "docs/cli/check.md",
+        "docs/node-api.md",
+        "docs/eslint-rules/playwright-assert-after-navigation.md",
+        "docs/eslint-rules/playwright-require-interaction.md",
+    ] {
+        assert!(
+            read(&root.join(doc)).contains("rules/playwright-test-flow.md"),
+            "{doc}"
+        );
+    }
+}

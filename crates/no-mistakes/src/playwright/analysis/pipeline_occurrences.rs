@@ -36,7 +36,7 @@ pub(crate) struct PrepareTestFilesOptions<'a> {
 }
 
 pub(crate) fn prepare_test_files(
-    test_files: Vec<DiscoveredTestFile>,
+    test_files: &[DiscoveredTestFile],
     settings: &crate::playwright::config::Settings,
     selector_regexes: &SelectorRegexes,
     options: PrepareTestFilesOptions<'_>,
@@ -50,7 +50,7 @@ pub(crate) fn prepare_test_files(
         sources,
     } = options;
     let prepared: Vec<_> = test_files
-        .into_par_iter()
+        .par_iter()
         .map(|test_file| {
             crate::ast::with_request_parse_cache(|| {
                 let occurrences =
@@ -87,7 +87,7 @@ pub(crate) fn prepare_test_files(
                                 ));
                             }
                             match extract_test_file_occurrences(
-                                &test_file,
+                                test_file,
                                 &settings.navigation_helpers,
                                 selector_regexes,
                                 &settings.selector_wrappers,

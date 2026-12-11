@@ -35,7 +35,7 @@ fn collect_playwright_selector_edges_for_settings(
         selector_wrapper_resolution(root, settings, inputs.snapshot, inputs.route_import())?;
     let sources = inputs.snapshot.source_store_for(root);
     let prepared_files = crate::playwright::analysis::pipeline_occurrences::prepare_test_files(
-        test_files,
+        &test_files,
         settings,
         &selector_regexes,
         crate::playwright::analysis::pipeline_occurrences::PrepareTestFilesOptions {

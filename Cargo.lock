@@ -1686,6 +1686,7 @@ dependencies = [
  "no-mistakes-ts-facts",
  "rayon",
  "regex",
+ "regex-syntax",
  "rustc-hash",
  "serde",
  "serde_json",

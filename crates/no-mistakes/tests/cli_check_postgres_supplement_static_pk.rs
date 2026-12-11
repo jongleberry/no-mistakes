@@ -154,6 +154,33 @@ fn idempotent_guard_fixture() -> PathBuf {
 }
 
 #[test]
+fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = ["dependent-index-drops", "dependent-index-drops-unresolved"]
+        .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_dependent_index_drops",
+        &cases,
+        &[],
+        &[],
+    );
+    let scoped = &report["dependent-index-drops"];
+    assert_eq!(scoped["exitCode"], 1, "{scoped}");
+    assert_eq!(scoped["report"]["rules"][0]["target"], "table:volunteers");
+    let warning = scoped["report"]["warnings"][0].as_str().unwrap();
+    for table in ["bookings", "shipments", "shipments_north", "venues"] {
+        assert!(warning.contains(&format!("public.{table} (")), "{scoped}");
+    }
+    let fallback = &report["dependent-index-drops-unresolved"];
+    assert_eq!(fallback["exitCode"], 0, "{fallback}");
+    assert_eq!(fallback["report"]["rules"], serde_json::json!([]));
+    assert!(fallback["report"]["warnings"][0]
+        .as_str()
+        .unwrap()
+        .starts_with("Skipped postgres-bounded-statements"));
+}
+
+#[test]
 fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let cases = [
@@ -251,6 +278,10 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
         &[],
         &[],
     );
+    assert!(result["review-omitted-bounds"]["report"]["warnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("public.entries (review-omitted-bounds.sql:9)"));
     for case in ["review-noop-view-create", "review-possible-view-bounds"] {
         assert!(
             result[case]["report"]["rules"]

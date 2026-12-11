@@ -8,6 +8,10 @@ See [rationale](../../plugins/no-mistakes/skills/no-mistakes/references/rules/po
 
 See [proof cases](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md).
 
+With migration-only evidence, the rule still checks unrelated relations when
+replay proves the dependencies of a conditional index drop. The scoped warning
+identifies each omitted relation and its available migration locations.
+
 ## Valid example
 
 For these examples, a SQL-only configuration reads `db/queries.sql`. Both examples use

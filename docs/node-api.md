@@ -1090,6 +1090,11 @@ Pool-building IN/array/derived bodies and explicit MATERIALIZED CTEs remain
 independent obligations. A consumer of an existing materialized pool retains
 that source obligation without repeating it; new unbounded scans still report.
 
+When a PostgreSQL query check uses scoped migration evidence, `CheckReport.warnings`
+lists the qualified names of omitted relations and their available migration file
+and line locations. This applies to both `check()` and `analyzeProject()` check
+reports.
+
 `collectDiagnostics(operation, ...args)` is the asynchronous equivalent of CLI
 `--verbose-timings`. Pass a public operation name and its normal arguments:
 

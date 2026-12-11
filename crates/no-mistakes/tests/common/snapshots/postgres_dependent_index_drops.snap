@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "dependent-index-drops": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dependent-index-drops-queries.sql",
+          "line": 1,
+          "message": "dependent-index-drops-queries.sql:1: SELECT can return every row of volunteers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT name FROM public.volunteers;",
+          "target": "table:volunteers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.bookings (dependent-index-drops.sql:14), public.shipments (dependent-index-drops.sql:13), public.shipments_north (dependent-index-drops.sql:13), public.venues (dependent-index-drops.sql:14) because migrations were uncertain"
+      ]
+    }
+  },
+  "dependent-index-drops-unresolved": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  }
+}

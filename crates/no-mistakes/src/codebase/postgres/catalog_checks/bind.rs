@@ -26,15 +26,9 @@ pub(super) fn apply_projection(
     } else if let Some(key) = fallback_key.as_deref() {
         bind_catalog(effective_rule, key);
         projections.report_partial_evidence(key, rule, reports);
-        report_unobserved_index_checks(&projections.primary[key], rule, reports);
-        let statement = if projections.primary[key].is_migration_only() {
-            "checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
-        } else {
-            "checked catalogued PostgreSQL objects and skipped uncatalogued migration objects; regenerate the schema catalog or supply --connection-env"
-        };
-        reports
-            .warnings
-            .insert(format!("{} {statement}", rule.rule));
+        let catalog = &projections.primary[key];
+        report_unobserved_index_checks(catalog, rule, reports);
+        reports.scoped_query_projection(&rule.rule, catalog);
     } else {
         match (spec.prepare_offline)(effective_rule, rule) {
             OfflineOutcome::Continue { warning } => {

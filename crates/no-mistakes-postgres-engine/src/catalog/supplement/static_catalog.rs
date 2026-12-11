@@ -1,5 +1,7 @@
 use super::{build, skip, static_snapshot, Result, SchemaCatalog, SchemaState};
 
+mod omissions;
+
 pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
     build_static(
         state,
@@ -45,7 +47,8 @@ pub fn static_query_projection(
     skipped.tables.retain(|key| !unresolved.contains(key));
     skipped.views = omitted_views;
     skipped.unresolved_relations = unresolved;
-    let catalog = build_static(state, schema, snapshot, skipped)?;
+    let mut catalog = build_static(state, schema, snapshot, skipped)?;
+    catalog.locations.scoped_query_omissions = omissions::collect(state, &catalog, schema);
     if schema.is_none() {
         preserve_bare_name_ambiguity(&catalog);
     }

@@ -74,31 +74,6 @@ pub(in crate::schema_state::replay) fn opaque_index(
     );
 }
 
-pub(in crate::schema_state::replay) fn conditional_drop_index(
-    state: &mut SchemaState,
-    name: &SqlQualifiedName,
-    provenance: &SchemaProvenance,
-) {
-    let reason = "conditional DROP INDEX may execute";
-    let (owners, unambiguous) = feasible_index_owners(state, name);
-    if let Some(owner) = owners.into_iter().next().filter(|key| {
-        let relation = &state.relations[key];
-        unambiguous
-            && relation.kind == crate::schema_state::SchemaRelationKind::Table
-            && relation.indexes[&name.name].partition_of.is_none()
-    }) {
-        resolve::mark_resolved_gap(
-            state,
-            owner,
-            &[SchemaCoverageCategory::Indexes],
-            reason,
-            provenance,
-        );
-    } else {
-        resolve::poison_all_defined(state, &SchemaCoverageCategory::ALL, reason, provenance);
-    }
-}
-
 pub(super) fn mark_uncertain_drop(
     state: &mut SchemaState,
     owners: Vec<(String, String)>,

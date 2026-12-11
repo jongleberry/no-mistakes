@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.books (uncertain.sql:9, uncertain.sql:12), public.pending (uncertain.sql:16) because migrations were uncertain"
       ]
     }
   },

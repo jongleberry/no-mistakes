@@ -8,7 +8,8 @@ testPlan:
   jsonAssets:
     labels/en.json:
       accessors: [label]
-    labels/details.json: {}
+    labels/details.json:
+      accessors: [color]
     labels/computed.json:
       recordKey: key
       accessors: [describeAnimal]

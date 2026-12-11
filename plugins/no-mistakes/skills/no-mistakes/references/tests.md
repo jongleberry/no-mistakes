@@ -475,13 +475,17 @@ as `translate("login.title")`, or a descriptor such as
 `formatMessage({ id: "login.title" })`. The planner searches configured
 accessor calls in the planner's TypeScript and JavaScript files so it can
 recognize uses behind a locale-dependent import. Use names dedicated to the
-catalog. It also recognizes matching string literals in files that directly
-import the asset or one of its consumer modules. Object keys match a dotted
-path, the leaf name, and prefixes for callers that read the enclosing object.
+catalog. Put direct imports of the catalog behind named functions listed in
+`accessors`. Matching literals near those functions can contribute key
+evidence. Object keys match a dotted path, the leaf name, and prefixes for
+callers that read the enclosing object.
 
-For a changed or removed key with no recognized consumer, a computed
-accessor argument, or a diff or source the planner cannot analyze, inspect
-the `json-asset-key-fallback` warning. Ambiguous checkout endpoints and
+Inspect the `json-asset-key-fallback` warning when the planner cannot trace a
+key. Direct catalog access outside its configured functions, computed accessor
+arguments, accessors used as values (such as callbacks), and renamed
+accessor re-exports all trigger the warning. So do changed or removed keys
+with no recognized consumer and diffs or sources the planner cannot analyze.
+Ambiguous checkout endpoints and
 additional local edits to a manually listed Git asset also cause fallback.
 An asset listed manually alongside an explicit diff may have edits outside
 the diff, so the planner uses fallback for that asset.

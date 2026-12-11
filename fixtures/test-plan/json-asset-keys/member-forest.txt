@@ -1,0 +1,4 @@
+import * as labels from './labels';
+
+const lookup = labels.label;
+export const forest = lookup('harbor.title');

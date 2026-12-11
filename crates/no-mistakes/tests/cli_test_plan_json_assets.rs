@@ -128,6 +128,48 @@ fn json_asset_keys_fall_back_for_dynamic_keys_and_unparseable_consumers() {
 }
 
 #[test]
+fn json_asset_keys_keep_direct_reads_when_a_stray_literal_matches() {
+    for source in ["computed-color.txt", "property-color.txt"] {
+        let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+        let root = fixture.path();
+        std::fs::copy(root.join("stray-amber.txt"), root.join("src/amber.ts")).unwrap();
+        std::fs::copy(root.join(source), root.join("src/cyan.ts")).unwrap();
+
+        let plan = plan(root, Some("vitest"), &["--diff", "nested.diff"]);
+        assert_eq!(selected(&plan), json!(["amber.test.ts", "cyan.test.ts"]), "{plan:#}");
+        assert_fallback(&plan, "labels/details.json", "untraceable catalog access in src/cyan.ts");
+    }
+}
+
+#[test]
+fn json_asset_keys_keep_untraced_accessor_references() {
+    for (source, barrel, untraced) in [
+        ("callback-forest.txt", None, "src/forest.ts"),
+        ("aliased-forest.txt", None, "src/forest.ts"),
+        ("member-forest.txt", None, "src/forest.ts"),
+        ("computed-member-forest.txt", None, "src/forest.ts"),
+        ("translated-forest.txt", Some("renamed-label.txt"), "src/barrel.ts"),
+        ("translated-forest.txt", Some("renamed-local-label.txt"), "src/barrel.ts"),
+    ] {
+        let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+        let root = fixture.path();
+        // A computed catalog import gives the planner no asset edge to fall back on.
+        std::fs::copy(root.join("computed-labels.txt"), root.join("src/labels.ts")).unwrap();
+        std::fs::copy(root.join(source), root.join("src/forest.ts")).unwrap();
+        if let Some(barrel) = barrel {
+            std::fs::copy(root.join(barrel), root.join("src/barrel.ts")).unwrap();
+        }
+        let plan = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
+        assert_eq!(selected(&plan), json!(["forest.test.ts", "harbor.test.ts"]), "{plan:#}");
+        assert_fallback(
+            &plan,
+            "labels/en.json",
+            &format!("untraceable reference to accessor \"label\" in {untraced}"),
+        );
+    }
+}
+
+#[test]
 fn json_asset_keys_require_an_opt_in_and_a_diff() {
     let fixture = gitignore_fixture::materialize_saved(FIXTURE);
     let root = fixture.path();

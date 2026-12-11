@@ -1,0 +1,3 @@
+import { label as lookup } from './labels';
+
+export { lookup as translate };

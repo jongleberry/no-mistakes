@@ -6,25 +6,6 @@ use std::{path::Path, sync::Arc};
 
 mod mapper;
 mod module_initialization;
-pub(crate) fn collect_file_facts_from_program(
-    path: &Path,
-    plan: TsFactPlan,
-    context: &TsFactContext,
-    source: &str,
-    program: &oxc_ast::ast::Program<'_>,
-    parse_error: Option<String>,
-    stored_source: Option<Arc<str>>,
-) -> TsFileFacts {
-    collect_file_facts_from_program_with_semantic(
-        path,
-        plan,
-        context,
-        source,
-        program,
-        (parse_error, stored_source),
-        None,
-    )
-}
 
 pub(crate) fn collect_file_facts_from_program_with_semantic(
     path: &Path,

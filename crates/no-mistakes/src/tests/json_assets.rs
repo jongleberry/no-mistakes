@@ -82,7 +82,13 @@ impl JsonAssetChanges {
             .flat_map(|asset| asset.accessors.iter().cloned())
             .collect();
         if !keys.is_empty() || !accessors.is_empty() {
-            changes.uses = Some(Arc::new(JsonKeyUseIndex::new(keys, accessors)));
+            let assets = changes
+                .assets
+                .iter()
+                .filter(|asset| asset.keys.as_ref().is_some_and(|keys| !keys.is_empty()))
+                .map(|asset| asset.file.clone())
+                .collect();
+            changes.uses = Some(Arc::new(JsonKeyUseIndex::new(keys, accessors, assets)));
         }
         changes
     }

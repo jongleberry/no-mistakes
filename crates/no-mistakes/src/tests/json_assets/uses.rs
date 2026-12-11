@@ -25,6 +25,7 @@ pub(super) fn fallback_users(
                     uses.calls
                         .keys()
                         .chain(&uses.dynamic)
+                        .chain(&uses.escaped)
                         .any(|name| asset.accessors.contains(name))
                 })
                 .unwrap_or(true)
@@ -41,7 +42,45 @@ pub(super) fn key_users(
     graph: &DepGraph,
     files: &GraphFiles,
 ) -> Result<KeyUsers, String> {
-    let literal_scope = asset_literal_scope(graph, &asset.file);
+    let asset_edges = graph.dependents_of_node(&NodeId::file(&asset.file));
+    let direct_users = asset_edges
+        .into_iter()
+        .flatten()
+        .filter(|(_, kind)| matches!(kind, EdgeKind::AssetImport | EdgeKind::Resource));
+    let mut literal_scope = BTreeSet::new();
+    for (consumer, kind) in direct_users {
+        let Some(file) = consumer.as_file() else {
+            continue;
+        };
+        if *kind == EdgeKind::Resource
+            || consumer.as_symbol().is_some()
+            || !index
+                .with_uses(file, |uses| {
+                    uses.assets.traced_by(&asset.file, &asset.accessors)
+                })
+                .unwrap_or(false)
+        {
+            return Err(format!(
+                "untraceable catalog access in {}",
+                relative_slash_path(root, file)
+            ));
+        }
+        literal_scope.insert(file);
+        literal_scope.extend(
+            graph
+                .dependents_of_node(consumer)
+                .into_iter()
+                .flatten()
+                .filter_map(|(importer, kind)| match kind {
+                    EdgeKind::Import
+                    | EdgeKind::DynamicImport
+                    | EdgeKind::ConditionalDynamicImport
+                    | EdgeKind::Require
+                    | EdgeKind::WorkspaceImport => importer.as_file(),
+                    _ => None,
+                }),
+        );
+    }
     let mut keys_by_spelling: HashMap<&str, Vec<&str>> = HashMap::new();
     for key in keys {
         for spelling in &key.spellings {
@@ -61,6 +100,16 @@ pub(super) fn key_users(
             continue;
         }
         let Some(matched) = index.with_uses(file, |uses| {
+            if let Some(accessor) = uses
+                .escaped
+                .iter()
+                .find(|name| asset.accessors.contains(*name))
+            {
+                return Err(format!(
+                    "untraceable reference to accessor {accessor:?} in {}",
+                    relative_slash_path(root, file)
+                ));
+            }
             if let Some(accessor) = uses
                 .dynamic
                 .iter()
@@ -108,33 +157,4 @@ pub(super) fn key_users(
         return Err(format!("no static use of changed key {:?}", key.name));
     }
     Ok(users)
-}
-
-fn asset_literal_scope(graph: &DepGraph, asset: &Path) -> BTreeSet<PathBuf> {
-    let mut scope = BTreeSet::new();
-    for (consumer, kind) in graph
-        .dependents_of_node(&NodeId::file(asset))
-        .into_iter()
-        .flatten()
-    {
-        if !matches!(kind, EdgeKind::AssetImport | EdgeKind::Resource) {
-            continue;
-        }
-        scope.extend(consumer.as_file().map(Path::to_path_buf));
-        scope.extend(
-            graph
-                .dependents_of_node(consumer)
-                .into_iter()
-                .flatten()
-                .filter_map(|(importer, kind)| match kind {
-                    EdgeKind::Import
-                    | EdgeKind::DynamicImport
-                    | EdgeKind::ConditionalDynamicImport
-                    | EdgeKind::Require
-                    | EdgeKind::WorkspaceImport => importer.as_file().map(Path::to_path_buf),
-                    _ => None,
-                }),
-        );
-    }
-    scope
 }

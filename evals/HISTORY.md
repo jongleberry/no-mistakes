@@ -135,13 +135,14 @@ A ceiling case under the stricter grader: every answer, with or without the
 plugin, told the agent to use the held client. It checks that the rule loads
 and does no harm, not that it helps.
 
-**HISTORY fix.** The 2026-12-01 pool entry said twice that the README marks
-the `postgresql` and `queue` rows not re-measured; the repeat is removed. It
-never recorded that the same change gave the hold-across-external-call rule
-an exception for the enqueue-inside-transaction case in `queue-rules` (the
-enqueue is the only durable handoff, tolerates collisions, and the worker is
-idempotent and treats a missing row as a retry). That exception is recorded
-here, and the old entry links to this one.
+**Correction to the 2026-12-01 pool entry.** That entry says twice that the
+README marks the `postgresql` and `queue` rows not re-measured; the repeat is
+a slip, left in place. It never recorded that the same change gave the
+hold-across-external-call rule an exception for the enqueue-inside-transaction
+case in `queue-rules` (the enqueue is the only durable handoff, tolerates
+collisions, and the worker is idempotent and treats a missing row as a retry).
+That exception is recorded here, and the old entry has a one-line pointer to
+this one.
 
 **Held-out batch 20–27 written, not run.** Eight cases, committed before any
 candidate that uses them was drafted. `heldout-20-swap-in-the-shared-one` and
@@ -722,12 +723,10 @@ models, attempts or cost to report. The `queue-rules` pool rule and its case wer
 the README, and the `postgresql` and `queue` rows of the 2026-12-01 #5063
 run below no longer describe the edited skill bodies. The rules come from a
 production incident in which jobs holding pooled connections exhausted a pool
-of 8; the second-checkout rule also gained an exception for work that must
-commit independently of the open transaction. The mistake each rule prevents
-is the one in that incident, not a measured model failure, so a ceiling score
-would not argue against them. (The hold-across-external-call rule's
-enqueue exception, added in the same change, is recorded in the
-[2026-12-11 entry](HISTORY.md#2026-12-11--pool-rule-wording-and-grader-5257).)
+of 8; the second-checkout rule also gained an exception for work that must commit independently of the open transaction, and the README marks the `postgresql` and `queue` rows "not re-measured"; the mistake each prevents is the one in that incident, not a measured
+model failure, so a ceiling score would not argue against them.
+
+Correction: see the [2026-12-11 entry](HISTORY.md#2026-12-11--pool-rule-wording-and-grader-5257).
 
 ## 2026-12-01 — #5063 rerun: rules skills re-measured after #5094
 

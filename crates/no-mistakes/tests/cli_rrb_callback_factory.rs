@@ -36,3 +36,12 @@ fn query_reached_per_item_callback_nullish_uncertain_check_json_snapshot() {
         &[rule("callbacks", fixture, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_nullish_branches_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-nullish-branches";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_nullish_branches",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}

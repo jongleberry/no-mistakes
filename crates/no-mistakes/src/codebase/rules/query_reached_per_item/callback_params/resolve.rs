@@ -22,7 +22,6 @@ pub(super) struct ResolveContext<'a> {
     pub excluded: &'a [NodeId],
     pub mutated_exported_objects: &'a BTreeSet<(PathBuf, String)>,
     pub depth: u8,
-    pub runtime_value: bool,
 }
 
 // The result proves the value is non-nullish independently of any effect match.
@@ -73,8 +72,7 @@ pub(super) fn resolve_arg(
             left_non_nullish && right_non_nullish
         }
         ValueExpression::Nullish(left, right) => {
-            let left_non_nullish = resolve_arg(ctx, left, out);
-            (ctx.runtime_value && left_non_nullish) || resolve_arg(ctx, right, out)
+            resolve_arg(ctx, left, out) || resolve_arg(ctx, right, out)
         }
         ValueExpression::Awaited(inner) => resolve_arg(ctx, inner, out),
         ValueExpression::Object(..)
@@ -97,9 +95,8 @@ fn stable_named(ctx: &ResolveContext<'_>, name: &str, scope: Option<usize>) -> b
             return true;
         }
     }
-    named_import(ctx.ts, name, scope).is_some_and(|(specifier, export)| {
-        stable_imported_callable(ctx, specifier, export)
-    })
+    named_import(ctx.ts, name, scope)
+        .is_some_and(|(specifier, export)| stable_imported_callable(ctx, specifier, export))
 }
 
 fn resolve_named(

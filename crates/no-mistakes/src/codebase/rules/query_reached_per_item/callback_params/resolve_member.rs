@@ -38,6 +38,17 @@ pub(super) fn resolve_exported_value(
         return None;
     }
     let ts = usable_ts(facts, file)?;
+    if let Some((namespace, member)) = export_name.split_once('.') {
+        let binding = ts
+            .exported_bindings
+            .iter()
+            .find(|binding| binding.exported == namespace && binding.local == "*")?;
+        let ImportTarget::File(next) = graph.import_target(file, binding.specifier.as_deref()?)?
+        else {
+            return None;
+        };
+        return resolve_exported_value(graph, facts, next, member, depth + 1);
+    }
     if let Some(binding) = ts
         .exported_bindings
         .iter()

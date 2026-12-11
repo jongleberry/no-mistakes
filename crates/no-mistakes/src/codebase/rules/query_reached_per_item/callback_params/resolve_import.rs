@@ -91,7 +91,10 @@ pub(super) fn stable_imported_callable(
         return false;
     };
     usable_ts(ctx.facts, &file).is_some_and(|ts| {
-        exact_local_callable(ts, &local, 0).is_some() && !is_reassigned_local(ts, &local, 0)
+        // Anonymous default functions have an exported scope and no lexical binding.
+        (local == "default" && ts.exported_functions.iter().any(|scope| scope == "default")
+            || exact_local_callable(ts, &local, 0).is_some())
+            && !is_reassigned_local(ts, &local, 0)
     })
 }
 

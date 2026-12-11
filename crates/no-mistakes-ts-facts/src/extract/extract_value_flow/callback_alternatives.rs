@@ -43,7 +43,15 @@ impl ImportCollector {
     }
 
     pub(super) fn callback_escape_value(&self, expression: &Expression<'_>) -> ValueExpression {
-        if let Some(value) = self.callback_alternative(expression) {
+        self.callback_value(expression, false)
+    }
+
+    fn callback_value(
+        &self,
+        expression: &Expression<'_>,
+        preserve_nullishness: bool,
+    ) -> ValueExpression {
+        if let Some(value) = self.callback_alternative_inner(expression, preserve_nullishness) {
             return value;
         }
         let ordinary = self.value_expression(expression);
@@ -55,44 +63,70 @@ impl ImportCollector {
         &self,
         expression: &Expression<'_>,
     ) -> Option<ValueExpression> {
+        self.callback_alternative_inner(expression, false)
+    }
+
+    fn callback_alternative_inner(
+        &self,
+        expression: &Expression<'_>,
+        preserve_nullishness: bool,
+    ) -> Option<ValueExpression> {
         let value = match expressions::unwrap_value_wrappers(expression) {
             Expression::ConditionalExpression(value) => ValueExpression::Either(
-                self.callback_arm(&value.consequent),
-                self.callback_arm(&value.alternate),
+                self.callback_arm(&value.consequent, preserve_nullishness),
+                self.callback_arm(&value.alternate, preserve_nullishness),
             ),
             Expression::LogicalExpression(value)
                 if value.operator == oxc_syntax::operator::LogicalOperator::Coalesce =>
             {
                 ValueExpression::Nullish(
-                    self.callback_arm(&value.left),
-                    self.callback_arm(&value.right),
+                    self.callback_arm(&value.left, true),
+                    self.callback_arm(&value.right, preserve_nullishness),
                 )
             }
             Expression::LogicalExpression(value) => ValueExpression::Either(
-                self.callback_arm(&value.left),
-                self.callback_arm(&value.right),
+                self.callback_arm(&value.left, preserve_nullishness),
+                self.callback_arm(&value.right, preserve_nullishness),
             ),
             Expression::ComputedMemberExpression(member)
                 if write_targets::static_key(&member.expression).is_none() =>
             {
-                return Some(self.callback_escape_value(&member.object));
+                let receiver = self.callback_escape_value(&member.object);
+                if preserve_nullishness {
+                    // The receiver is a potential callback source. A missing key
+                    // can still produce undefined even when the receiver exists.
+                    return Some(ValueExpression::Either(
+                        std::sync::Arc::new(receiver),
+                        std::sync::Arc::new(ValueExpression::Unknown),
+                    ));
+                }
+                return Some(receiver);
             }
             Expression::AwaitExpression(awaited) => {
-                let inner = self.callback_alternative(&awaited.argument).or_else(|| {
-                    let ordinary = self.value_expression(&awaited.argument);
-                    self.callback_aggregate_alternative(&awaited.argument, &ordinary)
-                })?;
+                let inner = self
+                    .callback_alternative_inner(&awaited.argument, preserve_nullishness)
+                    .or_else(|| {
+                        let ordinary = self.value_expression(&awaited.argument);
+                        self.callback_aggregate_alternative(&awaited.argument, &ordinary)
+                    })?;
                 ValueExpression::Awaited(std::sync::Arc::new(inner))
             }
             Expression::SequenceExpression(sequence) => {
-                return self.callback_alternative(sequence.expressions.last()?);
+                return self.callback_alternative_inner(
+                    sequence.expressions.last()?,
+                    preserve_nullishness,
+                );
             }
             _ => return None,
         };
         Some(value)
     }
 
-    fn callback_arm(&self, expression: &Expression<'_>) -> std::sync::Arc<ValueExpression> {
-        std::sync::Arc::new(self.callback_escape_value(expression))
+    fn callback_arm(
+        &self,
+        expression: &Expression<'_>,
+        preserve_nullishness: bool,
+    ) -> std::sync::Arc<ValueExpression> {
+        std::sync::Arc::new(self.callback_value(expression, preserve_nullishness))
     }
 }

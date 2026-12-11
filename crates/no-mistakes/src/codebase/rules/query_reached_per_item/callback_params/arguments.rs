@@ -65,27 +65,16 @@ impl EffectParamIndex<'_> {
             if call.spread_at.is_some_and(|spread| idx >= spread) {
                 continue;
             }
-            let ordinary = call.arguments.get(idx);
-            let projected = ctx
+            let arg = ctx
                 .ts
                 .value_flow
                 .callbacks
                 .arguments
-                .get(&(call.offset, call.end, idx));
-            // Callback projections can replace a computed member read with its
-            // receiver. Use the runtime expression to reason about nullishness.
-            let arg = if matches!(ordinary, Some(ValueExpression::Nullish(..))) {
-                ordinary
-            } else {
-                projected.or(ordinary)
-            };
+                .get(&(call.offset, call.end, idx))
+                .or_else(|| call.arguments.get(idx));
             match arg {
                 Some(arg) if !matches!(arg, ValueExpression::Undefined) => {
-                    let arg_ctx = resolve::ResolveContext {
-                        runtime_value: ordinary == Some(arg),
-                        ..*ctx
-                    };
-                    resolve::resolve_arg(&arg_ctx, arg, &mut out);
+                    resolve::resolve_arg(ctx, arg, &mut out);
                 }
                 _ => {
                     for (target_file, owner) in owners {

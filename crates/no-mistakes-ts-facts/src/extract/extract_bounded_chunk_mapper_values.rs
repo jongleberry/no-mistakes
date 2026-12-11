@@ -1,5 +1,16 @@
 impl MapperReads<'_, '_> {
     fn record_return(&mut self, value: Option<&Expression<'_>>) {
+        if let Some(Expression::ConditionalExpression(branch)) =
+            value.map(Expression::get_inner_expression)
+        {
+            self.visit_guarded_branches(
+                &branch.test,
+                &branch.consequent,
+                Some(&branch.alternate),
+                |reads, arm| reads.record_return(Some(arm)),
+            );
+            return;
+        }
         self.parameter = false;
         if let Some(value) = value {
             self.visit_expression(value);
@@ -10,6 +21,31 @@ impl MapperReads<'_, '_> {
         self.parameter_return |= self.parameter;
         self.supported_returns &=
             self.parameter || (self.literal_fallback && (known_literal || value.is_some_and(scalar_overwrite)));
+    }
+
+    fn visit_guarded_branches<T>(
+        &mut self,
+        test: &Expression<'_>,
+        consequent: &T,
+        alternate: Option<&T>,
+        mut visit: impl FnMut(&mut Self, &T),
+    ) {
+        self.parameter = false;
+        self.visit_expression(test);
+        let fallback = self.literal_fallback;
+        self.literal_fallback |= self.parameter;
+        let equality = self.literal_equality(test);
+        let depth = self.literal_bindings.len();
+        for (arm, truth) in [(Some(consequent), true), (alternate, false)] {
+            if let Some(arm) = arm {
+                self.literal_bindings.extend(
+                    equality.filter(|(_, equal)| *equal == truth).map(|(binding, _)| binding),
+                );
+                visit(self, arm);
+                self.literal_bindings.truncate(depth);
+            }
+        }
+        self.literal_fallback = fallback;
     }
 
     fn proven_binding(&self, binding: &u32) -> bool {

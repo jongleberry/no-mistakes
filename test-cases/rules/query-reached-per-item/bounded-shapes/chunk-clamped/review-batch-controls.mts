@@ -231,3 +231,28 @@ export async function mapperEquality(ids: string[]) {
     }));
   }
 }
+
+export async function mapperConditionalFallback(ids: (string | null)[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, i + CAP);
+    await read(chunk.map(id => id === null ? ids[i] : id.trim()));
+    await read(chunk.map(id => id !== null ? id.trim() : id));
+    await read(chunk.map(id => id === null ? id : null));
+  }
+}
+
+export async function mapperPropertyOverwrite(rows: { id: string }[]) {
+  for (let i = 0; i < rows.length; i += CAP) {
+    const start = i;
+    const chunk = rows.slice(i, i + CAP);
+    await read(chunk.map(row => {
+      row.id = rows[start].id;
+      return row.id;
+    }));
+    await read(chunk.map(row => {
+      const { id } = row;
+      row.id = rows[start].id;
+      return id;
+    }));
+  }
+}

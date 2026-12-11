@@ -38,7 +38,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         assignment: &AssignmentExpression<'a>,
         statement_block: Option<oxc_span::Span>,
     ) {
-        let Some((name, member_write)) = chunk_assignment_root(&assignment.left) else {
+        let Some((root, member_write)) = chunk_assignment_root(&assignment.left) else {
             if matches!(
                 assignment.left,
                 AssignmentTarget::ArrayAssignmentTarget(_) | AssignmentTarget::ObjectAssignmentTarget(_)
@@ -50,6 +50,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             }
             return;
         };
+        let name = root.name.as_str();
         let local = self.mutable_items.get(name).copied();
         if member_write
             && local.is_some_and(|local| local.aliases_enclosing)
@@ -104,10 +105,12 @@ impl<'a> ChunkCalls<'_, 'a> {
     }
 }
 
-fn chunk_assignment_root<'a>(target: &AssignmentTarget<'a>) -> Option<(&'a str, bool)> {
+fn chunk_assignment_root<'a, 'b>(
+    target: &'b AssignmentTarget<'a>,
+) -> Option<(&'b IdentifierReference<'a>, bool)> {
     let mut object = match target {
         AssignmentTarget::AssignmentTargetIdentifier(identifier) => {
-            return Some((identifier.name.as_str(), false));
+            return Some((identifier, false));
         }
         AssignmentTarget::StaticMemberExpression(member) => &member.object,
         AssignmentTarget::ComputedMemberExpression(member) => &member.object,
@@ -116,7 +119,7 @@ fn chunk_assignment_root<'a>(target: &AssignmentTarget<'a>) -> Option<(&'a str, 
     loop {
         let expression = object.get_inner_expression();
         if let Expression::Identifier(identifier) = expression {
-            return Some((identifier.name.as_str(), true));
+            return Some((identifier, true));
         }
         object = expression.as_member_expression()?.object();
     }

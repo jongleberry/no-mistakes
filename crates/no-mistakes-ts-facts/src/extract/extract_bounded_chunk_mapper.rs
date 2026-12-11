@@ -98,29 +98,21 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
             walk::walk_if_statement(self, statement);
             return;
         }
-        self.parameter = false;
-        self.visit_expression(&statement.test);
-        let fallback = self.literal_fallback;
-        self.literal_fallback |= self.parameter;
-        let equality = self.literal_equality(&statement.test);
-        let depth = self.literal_bindings.len();
-        self.literal_bindings
-            .extend(equality.filter(|(_, equal)| *equal).map(|(binding, _)| binding));
-        self.visit_statement(&statement.consequent);
-        self.literal_bindings.truncate(depth);
-        if let Some(alternate) = &statement.alternate {
-            self.literal_bindings
-                .extend(equality.filter(|(_, equal)| !*equal).map(|(binding, _)| binding));
-            self.visit_statement(alternate);
-            self.literal_bindings.truncate(depth);
-        }
-        self.literal_fallback = fallback;
+        self.visit_guarded_branches(
+            &statement.test,
+            &statement.consequent,
+            statement.alternate.as_ref(),
+            Self::visit_statement,
+        );
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         extract_value_flow::root_targets::for_each_root(&assignment.left, |_, offset| {
             self.invalidate_parameter(offset);
         });
+        if let Some((root, true)) = chunk_assignment_root(&assignment.left) {
+            self.invalidate_parameter(root.span.start);
+        }
         walk::walk_assignment_expression(self, assignment);
     }
 

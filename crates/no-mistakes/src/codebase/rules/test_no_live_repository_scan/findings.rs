@@ -1,10 +1,10 @@
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use no_mistakes_rule_kernel::finding::RuleFinding;
-use super::config::{RuntimeAsset, UnresolvedRoot};
+use super::config::UnresolvedRoot;
 use super::RULE_ID;
 use crate::codebase::dependencies::graph::ResolvedCallSite;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::RuleDef;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
 const FIX: &str = "enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI";
@@ -77,24 +77,6 @@ pub(super) fn unresolved(
             site.source_callee
         ),
         "unresolved root",
-    )
-}
-
-pub(super) fn runtime_asset(
-    root: &Path,
-    application: &RuleDef,
-    site: &ResolvedCallSite,
-    asset: &RuntimeAsset,
-) -> RuleFinding {
-    build(
-        root,
-        application,
-        site,
-        format!(
-            "runtime asset: `{}` enumerates `{}`, which `runtimeAssets` declares as shipped input ({}). Listed for review, not a repository scan. If this tree is policy or source, remove the declaration so the read is reported.",
-            site.source_callee, asset.root, asset.reason
-        ),
-        "runtime asset",
     )
 }
 

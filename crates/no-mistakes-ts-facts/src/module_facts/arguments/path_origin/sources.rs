@@ -54,6 +54,34 @@ pub(in super::super) fn env_name(
 }
 
 impl<'a> Projector<'a, '_> {
+    pub(super) fn global_require_source(&self, expression: &Expression<'a>) -> Option<String> {
+        let Expression::CallExpression(call) = expression.get_inner_expression() else {
+            return None;
+        };
+        self.global_require_call_source(call)
+    }
+
+    pub(super) fn global_require_call_source(&self, call: &CallExpression<'a>) -> Option<String> {
+        let Expression::Identifier(loader) = call.callee.get_inner_expression() else {
+            return None;
+        };
+        let [argument] = call.arguments.as_slice() else {
+            return None;
+        };
+        let reference = loader.reference_id.get()?;
+        if loader.name != "require"
+            || self
+                .semantic
+                .scoping()
+                .get_reference(reference)
+                .symbol_id()
+                .is_some()
+        {
+            return None;
+        }
+        crate::extract::static_import_specifier(argument.as_expression()?.get_inner_expression())
+    }
+
     pub(super) fn env_origin(&mut self, expression: &Expression<'a>) -> PathOrigin {
         match env_name(self.semantic, expression) {
             Some(name) => PathOrigin {

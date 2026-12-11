@@ -410,7 +410,7 @@ fn owned_env_and_arguments_resolve_but_unproven_provenance_is_kept() {
 }
 
 #[test]
-fn runtime_assets_are_listed_separately_and_near_misses_stay_reported() {
+fn declared_runtime_assets_are_allowed_and_near_misses_stay_reported() {
     let (_, report) = check_in("provenance", ".no-mistakes.yml");
     let findings = located(&report["rules"]);
     for live in [
@@ -425,16 +425,12 @@ fn runtime_assets_are_listed_separately_and_near_misses_stay_reported() {
         findings.iter().all(|f| !f.contains("migration-status")),
         "{findings:?}"
     );
-    let assets: Vec<&Value> = report["advisories"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|item| item["target"] == "runtime asset")
-        .collect();
-    // The suppressed read adds no second entry.
-    assert_eq!(assets.len(), 1, "{report}");
-    let message = assets[0]["message"].as_str().unwrap();
-    assert!(message.contains("shipped migration files"), "{message}");
+    assert!(
+        located(&report["advisories"])
+            .iter()
+            .all(|finding| !finding.contains("migration-status")),
+        "{report}"
+    );
     // Without the declaration the same read is a live scan.
     let (_, report) = check_in("provenance", "no-assets.yml");
     assert!(located(&report["rules"]).contains(&"src/migration-status.ts:5".to_string()));

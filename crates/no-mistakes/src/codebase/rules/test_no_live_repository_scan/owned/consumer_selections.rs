@@ -17,28 +17,35 @@ pub(super) fn collect(
 ) -> FxHashSet<u32> {
     let mut selected = FxHashSet::default();
     let (graph, facts) = context;
+    let default_export = ["default".to_owned()];
     for site in provenance
         .route_sites
         .iter()
-        .filter(|site| site.kind == RouteKind::Dynamic && site.detail == specifier)
+        .filter(|site| site.detail == specifier)
     {
-        if module.discarded_dynamic_imports.contains(&site.start) {
-            selected.insert(site.start);
-            continue;
-        }
-        let Some((_, names, calls)) = module
-            .dynamic_import_selectors
-            .iter()
-            .find(|(offset, _, _)| *offset == site.start)
-        else {
-            continue;
+        let names = match site.kind {
+            RouteKind::Default if !provenance.dynamic_scope => &default_export[..],
+            RouteKind::Namespace if !provenance.dynamic_scope => {
+                let Some(names) = provenance.namespace_selectors.get(&site.start) else {
+                    continue;
+                };
+                if !names
+                    .iter()
+                    .all(|name| graph.file_export_receiver_safe(target, name, facts))
+                {
+                    continue;
+                }
+                names
+            }
+            RouteKind::Dynamic if module.discarded_dynamic_imports.contains(&site.start) => &[],
+            RouteKind::Dynamic => {
+                let Some(names) = dynamic_names(graph, facts, module, site.start, target) else {
+                    continue;
+                };
+                names
+            }
+            _ => continue,
         };
-        if !calls
-            .iter()
-            .all(|name| graph.file_export_receiver_safe(target, name, facts))
-        {
-            continue;
-        }
         let targets = names
             .iter()
             .map(|name| graph.file_export_binding(target, name))
@@ -54,4 +61,21 @@ pub(super) fn collect(
         selected.insert(site.start);
     }
     selected
+}
+
+fn dynamic_names<'a>(
+    graph: &DepGraph,
+    facts: &dyn TsFactLookup,
+    module: &'a TypeScriptModuleFacts,
+    start: u32,
+    target: &Path,
+) -> Option<&'a [String]> {
+    let (_, names, calls) = module
+        .dynamic_import_selectors
+        .iter()
+        .find(|(offset, _, _)| *offset == start)?;
+    calls
+        .iter()
+        .all(|name| graph.file_export_receiver_safe(target, name, facts))
+        .then_some(names)
 }

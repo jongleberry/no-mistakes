@@ -55,8 +55,12 @@ pub(super) fn collect(
         .collect();
     let temp_factories = path_origin::temp_factories(semantic, facts);
     let imported = path_origin::imported_locals(facts);
-    let mut provenance = provenance::collect(semantic, facts, &exported, &temp_factories);
     let mut immutable = AliasSafety::default();
+    if path_origin::path_loaded_without_bindings(facts) {
+        immutable.default_path_members = Some(false);
+    }
+    let mut provenance =
+        provenance::collect(semantic, facts, &exported, &temp_factories, &mut immutable);
     let mut result = FxHashMap::default();
     let mut dynamic_scope = false;
     for node in semantic.nodes().iter() {
@@ -94,7 +98,7 @@ pub(super) fn collect(
         let spread_from = arguments
             .iter()
             .position(|argument| argument.as_expression().is_none());
-        let values = arguments
+        let values: Vec<_> = arguments
             .iter()
             .take(32)
             .map(|argument| {
@@ -119,15 +123,13 @@ pub(super) fn collect(
         if new_callee.is_some_and(|c| instance_properties::is_call_derived_construct(semantic, c)) {
             provenance.call_derived_constructs.insert(offset);
         }
-        let path = callee.and_then(|call| projector.call_path(call, &imported));
-        result.insert(
-            offset,
-            ArgumentValues {
-                values,
-                spread_from,
-                path,
-            },
-        );
+        let mut arguments = ArgumentValues {
+            values,
+            spread_from,
+            path: None,
+        };
+        arguments.path = callee.and_then(|call| projector.call_path(call, &imported, &arguments));
+        result.insert(offset, arguments);
     }
     if dynamic_scope {
         provenance.dynamic_scope = true;

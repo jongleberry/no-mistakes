@@ -13,6 +13,12 @@ fn origin(anchor: PathAnchor, segments: &[&str]) -> PathOrigin {
         captured_getter: None,
         getter: None,
         root_tails: Vec::new(),
+        ambiguous_segments: false,
+        unsafe_glob_segments: false,
+        unsafe_node_glob_segments: false,
+        inexact_components: false,
+        known_join_suffix: 0,
+        parameter_parent: false,
         captured_env: None,
         param: None,
         param_member: None,
@@ -88,6 +94,62 @@ fn enumerates_matches_builtins_and_configured_imports() {
 }
 
 #[test]
+fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
+    use crate::codebase::dependencies::extract::InvocationKind;
+    use crate::codebase::dependencies::graph::{
+        KnownCallTarget, ResolvedCallAlternatives, ResolvedCallCandidate, ResolvedCallSite,
+        ResolvedCallTarget,
+    };
+
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        path: String,
+        targets: Vec<(String, String)>,
+    }
+    let fixture: Fixture = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/test-no-live-repository-scan/unit-fixture/mixed-glob-targets.json"
+    )))
+    .unwrap();
+    let targets = fixture.targets.into_iter().map(|(specifier, export_path)| {
+        ResolvedCallCandidate {
+            target: KnownCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: None,
+                callable_id: None,
+            },
+            node: None,
+        }
+    }).collect();
+    let site = ResolvedCallSite {
+        file: "scan.test.mjs".into(),
+        caller: None,
+        caller_id: None,
+        line: 1,
+        offset: 0,
+        invocation: InvocationKind::Call,
+        source_callee: "inspect".into(),
+        target: ResolvedCallTarget::Alternatives(ResolvedCallAlternatives::new(targets, false).into()),
+        alternatives: Vec::new(),
+        returned_from: Vec::new(),
+        typed_from: Vec::new(),
+        returned_member_from: Vec::new(),
+        target_node: None,
+    };
+    let segments = fixture.path.split('/').collect::<Vec<_>>();
+    let mut path = origin(PathAnchor::Relative, &segments);
+    path.unsafe_glob_segments = !PathOrigin::is_simple_glob(&fixture.path);
+    path.unsafe_node_glob_segments = !PathOrigin::is_simple_node_glob(&fixture.path);
+
+    assert!(super::enumerators::scan_of(&site, &[]).is_some());
+    assert_eq!(
+        super::provenance::classify_scan(Some(&path), &site, DEFAULT_FIXTURE_DIRS),
+        Verdict::Allowed
+    );
+}
+
+#[test]
 fn options_validate_and_default_fixture_dirs() {
     let valid: Options = serde_yaml::from_str("fixtureDirs: [golden]").unwrap();
     valid.validate().unwrap();
@@ -114,57 +176,57 @@ fn options_validate_and_default_fixture_dirs() {
     assert!(serde_yaml::from_str::<Options>("unknown: true").is_err());
 }
 
-fn assets() -> Vec<super::config::RuntimeAsset> {
-    let options: Options =
-        serde_yaml::from_str("runtimeAssets: [{root: ./db/migrations/, reason: shipped}]").unwrap();
-    options.validate().unwrap();
-    options.runtime_assets
-}
-
 #[test]
 fn runtime_assets_match_whole_segments_of_literal_paths_only() {
-    use super::assets::declared;
+    use super::assets::{contains, scan_base};
     use std::path::Path;
-    let assets = assets();
     let root = Path::new("/repo");
     let file = Path::new("/repo/src/status.ts");
-    let at = |anchor, segments: &[&str]| declared(&origin(anchor, segments), root, file, &assets);
-    assert!(at(PathAnchor::Module, &["..", "db", "migrations"]).is_some());
-    assert!(at(PathAnchor::Module, &["..", "db", "migrations", "sub"]).is_some());
-    assert!(at(PathAnchor::Cwd, &["db", "migrations"]).is_some());
-    assert!(at(PathAnchor::Relative, &["db", "migrations"]).is_some());
+    let declared = |origin: &PathOrigin, root: &Path, file: &Path| {
+        scan_base(origin, root, file, false, false)
+            .is_some_and(|base| contains("./db/migrations/", &base))
+    };
+    let at = |anchor, segments: &[&str]| declared(&origin(anchor, segments), root, file);
+    assert!(at(PathAnchor::Module, &["..", "db", "migrations"]));
+    assert!(at(PathAnchor::Module, &["..", "db", "migrations", "sub"]));
+    assert!(!at(PathAnchor::Cwd, &["db", "migrations"]));
+    assert!(!at(PathAnchor::Relative, &["db", "migrations"]));
     // Near misses, the parent, and a climb out of the repository are not assets.
-    assert!(at(PathAnchor::Module, &["..", "db", "migrations-src"]).is_none());
-    assert!(at(PathAnchor::Module, &["..", "db"]).is_none());
-    assert!(at(PathAnchor::Module, &["..", "..", "..", "db", "migrations"]).is_none());
-    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations"]).is_some());
-    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations", "sub"]).is_some());
-    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations-src"]).is_none());
-    assert!(at(PathAnchor::Absolute, &["elsewhere", "db", "migrations"]).is_none());
-    assert!(at(PathAnchor::Absolute, &["db", "migrations"]).is_none());
-    assert!(at(PathAnchor::Temp, &["db", "migrations"]).is_none());
+    assert!(!at(PathAnchor::Module, &["..", "db", "migrations-src"]));
+    assert!(!at(PathAnchor::Module, &["..", "db"]));
+    assert!(!at(PathAnchor::Module, &["..", "..", "..", "db", "migrations"]));
+    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations"]));
+    assert!(at(PathAnchor::Absolute, &["repo", "db", "migrations", "sub"]));
+    assert!(!at(PathAnchor::Absolute, &["repo", "db", "migrations-src"]));
+    assert!(!at(PathAnchor::Absolute, &["elsewhere", "db", "migrations"]));
+    assert!(!at(PathAnchor::Absolute, &["db", "migrations"]));
+    assert!(!at(PathAnchor::Temp, &["db", "migrations"]));
     assert!(declared(
         &origin(PathAnchor::Absolute, &["C:", "repo", "db", "migrations"]),
         Path::new(r"C:\repo"),
         file,
-        &assets,
     )
-    .is_some());
-    let mut dynamic = origin(PathAnchor::Cwd, &["db", "migrations"]);
+    );
+    let mut dynamic = origin(PathAnchor::Absolute, &["repo", "db", "migrations"]);
     dynamic.dynamic = true;
-    assert!(declared(&dynamic, root, file, &assets).is_none());
-    let mut env = origin(PathAnchor::Cwd, &["db", "migrations"]);
+    assert!(!declared(&dynamic, root, file));
+    let mut env = origin(PathAnchor::Absolute, &["repo", "db", "migrations"]);
     env.env = Some("X".into());
-    assert!(declared(&env, root, file, &assets).is_none());
+    assert!(!declared(&env, root, file));
+    let mut native_separator = origin(PathAnchor::Absolute, &["repo", "db", "migrations"]);
+    native_separator.ambiguous_segments = true;
+    assert_eq!(
+        declared(&native_separator, root, file),
+        no_mistakes_invocation::platform::path::is_windows_host()
+    );
     // A file outside the invocation root cannot anchor a module-relative path.
     let outside = Path::new("/elsewhere/status.ts");
-    assert!(declared(
+    assert!(!declared(
         &origin(PathAnchor::Module, &["db", "migrations"]),
         root,
         outside,
-        &assets
     )
-    .is_none());
+    );
 }
 
 #[test]

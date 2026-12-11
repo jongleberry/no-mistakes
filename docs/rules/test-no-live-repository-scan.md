@@ -152,8 +152,7 @@ An enumeration passes when its root is provably bounded:
   owned root (see [Owned parameters and env vars](#owned-parameters-and-env-vars)).
 - The call forwards a mock's own arguments unchanged
   (see [Pass-through mocks](#pass-through-mocks)).
-- The read is under a declared [runtime asset](#runtime-assets); it is listed
-  separately instead of failing.
+- The read is under a declared [runtime asset](#runtime-assets).
 
 `readdirSync(tmpdir())` and a predictable child such as
 `readdirSync(join(tmpdir(), "policy"))` are reported: the shared temporary
@@ -187,7 +186,9 @@ are accepted when every selected test caller proves an owned root as described
 below. A mixed or unresolved caller, an unowned reassignment, an unmodeled call
 or spread, or an unresolved enumeration receiver retains the finding. These go to the non-failing `advisories` list by default. Set
 `unresolvedRoot: report` to fail on them; the rule's `severity: advisory` still
-demotes them.
+demotes them. A literal with more than 32 path components can report an
+unresolved root when the retained prefix alone appears bounded. Use a shorter
+path whose full containment can be checked.
 
 When the path argument itself could not be recorded, such as a spread argument
 whose elements are unavailable or an unparsed module, the finding says `path
@@ -275,7 +276,11 @@ ignore that directory. In `patterns.flatMap(pattern => globSync(pattern,
 { cwd: directory }))`, the callback parameter has no proven array-element
 provenance through the caller. The saved `glob-options-flow` case therefore
 remains advisory even when the visible caller supplies a relative pattern array.
-Use direct literal patterns so the analysis can prove their root.
+Use simple literal patterns such as `**/*.txt` so the analysis can prove their
+root. Braces, character classes, and parent traversal prevent a glob from
+proving fixture containment, including when a spread supplies the fixture
+`cwd`. A verified Node `normalize` call can still establish containment
+when its known output is a simple relative pattern.
 Parent traversal is resolved, so `fixtures/../src` is a live path, not a fixture
 path. A generic helper such as
 `listFiles(dir: string)` is an unresolved root at its enumeration unless every
@@ -518,9 +523,13 @@ the call graph cannot see may pass anything:
   and discarded values such as `void (scan as unknown)` do not escape the
   function. Runtime arguments such as `consume(scan as unknown)` still do.
 - Every test-reachable file that consumes its module does so through named static imports
-  (`import { sync } from "./sync"`) whose uses are all direct calls. A namespace
-  import, a default import, `require`, a namespace re-export (`export * as ns`),
-  and `vi.mock`/`vi.importActual` of the module make its consumers unknowable.
+  (`import { sync } from "./sync"`) whose uses are all direct calls. A resolved
+  default import affects the default export and the functions it reaches.
+  A static namespace member selects its export when the analysis can prove
+  that the export is independent of its receiver. An unused namespace import
+  leaves the caller proof intact. A broad namespace use, `require`, a
+  namespace re-export (`export * as ns`), and `vi.mock`/`vi.importActual` of the
+  module can make its consumers unknowable.
   A literal dynamic import whose result is discarded, or whose awaited
   namespace binding is unused, does not expose every export. An unexported
   promise binding whose only reads discard its value with `void` is also inert. Proven named
@@ -909,8 +918,8 @@ binding (an index write, `splice`, `push`, `length = ...`, or a nested closure),
 
 Ordinary root provenance can independently prove a rewritten argument. For example,
 an unconditional `args[0] = ownedRoot` before forwarding passes when `ownedRoot`
-is a fixture path or owned temporary root. This does not use the identity-only
-mock exemption.
+is a fixture path or owned temporary root. You can also call
+`originalReaddir(ownedRoot, options)` with explicit arguments in the mock.
 
 A conditional rewrite such as `if (args[0] === migrations) args[0] = root`
 before `original(...args)` remains unresolved. This is no longer identity
@@ -920,6 +929,13 @@ argument tuple, and other argument values pass through unchanged. A
 but does not prove that the forwarding call receives only bounded roots. Use
 an explicit bounded path in the replacement implementation, or suppress that
 forwarding call with the reason its callers are safe.
+
+When a cleanup hook scans a session directory, pass the owned session path
+directly to cleanup. Derive it from the `mkdtemp` result while creating the
+session, save that path, and have `afterEach` enumerate it directly. Use
+`mkdtemp` for the session directory when the suffix would otherwise be
+dynamic. This keeps the scan independent of which test set or restored
+`TMPDIR` and avoids rebuilding the path from a mutable session ID.
 
 ## Runtime assets
 
@@ -937,12 +953,29 @@ rules:
           reason: shipped migration files read to report status
 ```
 
-A literal path (no non-literal components) at or under a declared root is
-reported as an advisory with target `runtime asset` and the reason in its
-message. Matching is by whole path segment, so `assets/migrations-src` and the
-parent `assets` are still reported, as is a path with a dynamic component. `root`
-is relative to the invocation root and may not contain `..`; `reason` is
-required. Delete the entry to make the read a finding again.
+A declared runtime asset passes when its scan base is known independently of
+the process working directory and resolves within the declared tree. Matching
+uses whole path segments. An asset declaration for `assets/migrations` leaves
+diagnostics for its parent, `assets/migrations-src`, unproven path components,
+and symlinks that lead outside the tree. A glob with a wildcard in its final
+component can qualify when the fixed directory resolves inside the declared
+root. Recursive patterns, wildcard directory components, and uncertain glob
+syntax such as braces or character classes keep the diagnostic. The scan API
+must also prove flat traversal. Recursive directory reads, directory expansion,
+recursive basename matching, and unresolved traversal options keep the diagnostic.
+
+For a module beside `assets`, a Node directory read can use
+`new URL("./assets/migrations", import.meta.url)`. A Node glob can use
+`globSync("assets/migrations/*.sql", { cwd: import.meta.dirname })`.
+Bare relative paths, `process.cwd()`, and `resolve("assets/migrations")`
+depend on where the runner starts and whether the process changes directory.
+Vite globs use the importer directory or a proven importer-relative `base`.
+Project-root Vite globs retain the live-scan diagnostic because the configured
+Vite root can differ from the analysis root.
+
+Set `root` relative to the invocation root using segments other than `..`,
+and give a `reason` that identifies the shipped input. Delete the entry to
+report the read again.
 
 ## Analyzer subprocesses
 
@@ -1179,6 +1212,12 @@ The default string-returning temporary-directory overload retains the string
 proof. Literal property keys containing dots are not interpreted as nested
 selectors. Absolute, unknown, and climbing suffixes keep the finding. Rewrite
 them to literal relative paths or pass an owned root explicitly.
+A parent lookup can use a file path supplied by the test, such as
+`listParent(join(root, "notes.txt"))` followed by `readdir(dirname(file))`.
+Import `dirname` by name from Node's native path module and pass a known child of
+an owned temporary root from each direct caller. For `glob(pattern, { cwd })`
+with caller-supplied arguments, pass an owned `cwd` and a simple relative
+pattern such as `**/*.txt` from every reachable caller.
 A relative suffix that climbs above the owned directory, or `dirname` of the
 owned directory itself, does not remain owned. Accessor-bearing objects and
 object literals that set `__proto__` remain opaque to property/default proofs.
@@ -1220,10 +1259,8 @@ root through a typed function the test calls directly, such as `scan(root)` or
 `main({ outputRoot: root })`, and keep the argv or JSON parser off the
 selected tests' call paths.
 
-An absolute literal below the invocation root matches `runtimeAssets` using the
-same root-relative containment test as a relative literal; paths outside that
-root do not inherit the declaration. An unresolved relative consumer in the
-selected test scope invalidates owned-parameter proofs and retains the finding.
+An unresolved relative consumer in the selected test scope invalidates
+owned-parameter proofs and retains the finding.
 
 ## Suppression
 
@@ -1232,6 +1269,9 @@ Use `no-mistakes-disable-next-line test-no-live-repository-scan` or
 `no-mistakes-disable-file test-no-live-repository-scan` for a whole file, with a
 reason. Suppressions are reported by
 [suppression hygiene](../configuration/suppressions.md) when they match nothing.
+Remove directives that only suppressed a runtime-asset advisory. Proven asset
+reads now pass, and `reportUnusedDisableDirectives: report` makes a stale
+directive fail the check.
 
 ## Analysis
 

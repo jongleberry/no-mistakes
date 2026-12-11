@@ -1,7 +1,7 @@
 use super::super::provenance::ArgBlock;
 use super::parameter_cause::step::caller_cause;
 use super::parameter_cause::Step;
-use super::parameters::{argument_text, Parameter};
+use super::parameters::{argument_text, plain_parameter, Parameter};
 use super::path_provenance;
 use super::Owners;
 use crate::codebase::dependencies::graph::{NodeId, ResolvedCallSite, TsFactLookup};
@@ -55,16 +55,22 @@ impl Owners<'_> {
                 argument_text(paths, caller.offset, parameter.index, parameter.member)
             });
         default.value.atoms().iter().flat_map(|atom| {
+            if parameter.require_exact && atom.inexact_components {
+                return vec![Step::Block(caller_cause(caller, ArgBlock::Variable, text))];
+            }
             let mut atom = atom.clone();
             atom.relative |= parameter.relative;
             atom.require_scalar |= parameter.require_scalar;
             if let Some(index) = atom.param {
                 let same_owner = matches!(&caller.target_node,
                     Some(NodeId::Symbol { callable_id: Some(id), .. }) if Some(id.0) == atom.param_owner);
-                if !same_owner || atom.segments.iter().any(|part| part == "..") {
+                if !same_owner
+                    || atom.segments.iter().any(|part| part == "..")
+                    || (parameter.require_exact && !plain_parameter(&atom))
+                {
                     return vec![Step::Block(caller_cause(caller, ArgBlock::Forwarded, text))];
                 }
-                self.caller_steps(caller, Parameter { index, member: atom.param_member.as_deref(), default: atom.param_default.as_ref(), relative: atom.relative, require_scalar: atom.require_scalar }, facts, fixture_dirs)
+                self.caller_steps(caller, Parameter { index, member: atom.param_member.as_deref(), default: atom.param_default.as_ref(), relative: atom.relative, parents: 0, require_exact: parameter.require_exact, require_scalar: atom.require_scalar }, facts, fixture_dirs)
             } else {
                 vec![self.argument_step(&atom, caller, facts, fixture_dirs, text)]
             }

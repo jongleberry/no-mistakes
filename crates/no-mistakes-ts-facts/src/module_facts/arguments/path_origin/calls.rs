@@ -1,4 +1,5 @@
 //! Path arguments for imported calls and the exact import.meta glob API.
+use super::super::{ArgumentValue, ArgumentValues};
 use super::composite::callee_root;
 use super::{PathAnchor, PathOrigin, Projector};
 use crate::fx::FxHashSet;
@@ -31,6 +32,7 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         call: &CallExpression<'a>,
         imported: &FxHashSet<&str>,
+        arguments: &ArgumentValues,
     ) -> Option<PathOrigin> {
         let meta_glob = is_import_meta_glob(&call.callee);
         if !meta_glob && !self.imported_callee(&call.callee, imported, 0) {
@@ -38,20 +40,26 @@ impl<'a> Projector<'a, '_> {
         }
         let mut origin = self.argument_origin(call, 0)?;
         if meta_glob {
-            // Vite patterns are relative to the module, not the process cwd.
-            if origin.anchor == PathAnchor::Relative {
-                origin.anchor = PathAnchor::Module;
-            }
-            return Some(origin);
+            return Some(vite_glob_path(origin, arguments));
         }
         // `glob(pattern, { cwd })` resolves the pattern against `cwd`; options this
         // pass cannot read leave a relative pattern with an unknown base.
         if origin.anchor != PathAnchor::Relative {
             return Some(origin);
         }
-        let Some(options) = call.arguments.get(1).and_then(Argument::as_expression) else {
-            return Some(origin);
+        let options = match self.expanded_argument(call, 1) {
+            Some(Some(options)) => options,
+            Some(None) => return Some(origin),
+            None => {
+                origin.mark_inexact();
+                return Some(origin);
+            }
         };
+        if matches!(options.get_inner_expression(), Expression::Identifier(id)
+            if id.name == "undefined" && self.binding_symbol(id).is_none())
+        {
+            return Some(origin);
+        }
         let kind = match options.get_inner_expression() {
             Expression::Identifier(id) => self
                 .const_init(id)
@@ -63,15 +71,70 @@ impl<'a> Projector<'a, '_> {
             kind,
             Expression::ObjectExpression(_) | Expression::Identifier(_)
         ) {
+            origin.mark_inexact();
             return Some(origin);
         }
         let (mut paths, unknown) = self.object_shape(options, 0);
         Some(match paths.remove("cwd") {
-            Some(cwd) => cwd.append(origin),
+            Some(mut cwd) => {
+                cwd.clear_glob_syntax();
+                cwd.append(origin)
+            }
             None if unknown => PathOrigin::unknown(),
             None => origin,
         })
     }
+}
+
+fn vite_glob_path(mut pattern: PathOrigin, arguments: &ArgumentValues) -> PathOrigin {
+    if arguments.spread_from.is_some_and(|index| index <= 1) {
+        return PathOrigin::unknown();
+    }
+    let Some(ArgumentValue::Scalar(serde_json::Value::String(text))) = arguments.values.first()
+    else {
+        pattern.mark_inexact();
+        return pattern;
+    };
+    let mut directory = PathOrigin::anchored(PathAnchor::Module);
+    if text.starts_with("**") {
+        directory.mark_inexact();
+        return directory;
+    }
+    if text.starts_with('/') {
+        // The Vite project root may differ from the analysis root.
+        pattern.mark_inexact();
+        return pattern;
+    }
+    // Bare aliases resolve through Vite's project configuration.
+    if !text.starts_with("./") && !text.starts_with("../") {
+        return PathOrigin::unknown();
+    }
+    let options = match arguments.values.get(1) {
+        None => return directory.append(pattern),
+        Some(ArgumentValue::Object(options)) => options,
+        _ => return PathOrigin::unknown(),
+    };
+    let base = match options.get("base") {
+        None => directory,
+        Some(ArgumentValue::Scalar(serde_json::Value::String(base)))
+            if vite_relative_base(base) =>
+        {
+            directory.append(PathOrigin::literal(base))
+        }
+        _ => return PathOrigin::unknown(),
+    };
+    let mut base = base;
+    base.clear_glob_syntax();
+    base.normalized_parent_steps();
+    base.append(pattern)
+}
+
+fn vite_relative_base(base: &str) -> bool {
+    (matches!(base, "." | "..") || base.starts_with("./") || base.starts_with("../"))
+        && !base.contains(['*', '?', ':'])
+        && base
+            .split('/')
+            .all(|part| part == ".." || PathOrigin::is_simple_glob(part))
 }
 
 fn is_import_meta_glob(expression: &Expression<'_>) -> bool {

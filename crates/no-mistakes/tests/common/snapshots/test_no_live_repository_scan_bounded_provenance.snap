@@ -728,15 +728,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "root.mts",
-          "import": "fs.readdir",
-          "line": 13,
-          "message": "runtime asset: `fs.readdir` enumerates `migrations`, which `runtimeAssets` declares as shipped input (shipped migration input). Listed for review, not a repository scan. If this tree is policy or source, remove the declaration so the read is reported.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "await fs.readdir(migrations)",
-          "target": "runtime asset"
-        },
-        {
-          "file": "root.mts",
           "import": "original",
           "line": 11,
           "message": "unresolved root: `original` enumerates a directory whose root is a parameter, but callers are unknowable because root.mts:9 is not a named function. Fix: declare the helper as a named function and pass an owned root from each caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",

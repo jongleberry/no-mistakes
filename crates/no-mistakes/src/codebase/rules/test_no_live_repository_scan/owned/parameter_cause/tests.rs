@@ -22,6 +22,12 @@ fn parameter_origin(owner: u32) -> PathOrigin {
         captured_getter: None,
         getter: None,
         root_tails: Vec::new(),
+        ambiguous_segments: false,
+        unsafe_glob_segments: false,
+        unsafe_node_glob_segments: false,
+        inexact_components: false,
+        known_join_suffix: 0,
+        parameter_parent: false,
         captured_env: None,
         param: Some(0),
         param_member: None,
@@ -52,7 +58,7 @@ fn an_escaped_caller_blocks_a_proven_parameter() {
     fixture.callers = callers;
     fixture.nodes = nodes;
     let cause = assemble(fixture)
-        .param_cause(0, &parameter_origin(11), &site, &NoFacts, &[])
+        .param_cause(0, &parameter_origin(11), &site, &NoFacts, &[], false)
         .expect_err("caller");
     assert_eq!(cause.kind, CauseKind::NonDirectReference);
     let text = cause.detail(std::path::Path::new("/repo"));
@@ -112,7 +118,7 @@ fn a_file_wide_consume_names_the_forwarded_argument() {
         ..TsFileFacts::default()
     };
     let cause = assemble(fixture)
-        .param_cause(0, &parameter_origin(11), &scan, &ArgFacts(facts), &[])
+        .param_cause(0, &parameter_origin(11), &scan, &ArgFacts(facts), &[], false)
         .expect_err("forwarded");
     assert_eq!(cause.kind, CauseKind::ForwardedParameter);
     let text = cause.detail(std::path::Path::new("/repo"));
@@ -154,6 +160,8 @@ fn an_argument_without_a_parameter_source_is_forwarded() {
             member: None,
             default: None,
             relative: false,
+            parents: 0,
+            require_exact: false,
             require_scalar: false,
         },
         &ArgFacts(facts),

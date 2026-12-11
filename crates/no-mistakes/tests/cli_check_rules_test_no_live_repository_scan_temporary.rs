@@ -35,6 +35,7 @@ fn owned_temporary_roots_check_json_snapshot() {
             "tests/default-sync-alias-mutation.test.mts",
             "tests/escape-absolute.test.mts",
             "tests/escape-parent.test.mts",
+            "tests/escape-truncated.test.mts",
             "tests/factory-callee-call.test.mts",
             "tests/factory-global.test.mjs",
             "tests/factory-receiver-call.test.mts",

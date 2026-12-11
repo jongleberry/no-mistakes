@@ -107,3 +107,8 @@ test("unresolved working directory", () => {
   const options: object = JSON.parse("{}");
   execFileSync("widget-audit", ["check"], options);
 });
+
+const fixtureRoot = join(import.meta.dirname, "fixtures");
+execSync("cd . && widget-audit check", { cwd: fixtureRoot });
+execFileSync("pnpm", ["-C", "/repo", "exec", "widget-audit", "check"], { cwd: fixtureRoot });
+execSync("cd widgets; widget-audit check", { cwd: fixtureRoot });

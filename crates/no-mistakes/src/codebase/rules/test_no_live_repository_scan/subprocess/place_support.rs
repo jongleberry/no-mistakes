@@ -5,7 +5,7 @@ use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget,
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::{
-    ArgumentValue, ArgumentValues, PathOrigin, PathProvenance,
+    ArgumentValue, ArgumentValues, PathAnchor, PathOrigin, PathProvenance, PathValueKind,
 };
 use crate::codebase::ts_source::module_facts::TypeScriptModuleFacts;
 use crate::config::v2::schema::RuleDef;
@@ -94,9 +94,13 @@ fn string(text: &str) -> ArgumentValue {
 }
 
 pub(super) fn owned() -> PathOrigin {
-    let mut origin = PathOrigin::unknown();
-    origin.segments = vec!["fixtures".to_string()];
-    origin
+    PathOrigin {
+        anchor: PathAnchor::Relative,
+        value_kind: PathValueKind::Scalar,
+        segments: vec!["fixtures".to_string()],
+        dynamic: false,
+        ..PathOrigin::unknown()
+    }
 }
 
 pub(super) fn shell(command: &str, cwd: Option<PathOrigin>) -> AnalysisDiagnostics {

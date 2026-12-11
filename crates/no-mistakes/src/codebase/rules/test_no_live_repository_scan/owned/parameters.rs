@@ -1,7 +1,7 @@
 use super::{env, path_provenance, Owners};
 use crate::codebase::dependencies::graph::{NodeId, ResolvedCallSite, TsFactLookup};
 use crate::codebase::ts_source::module_facts::arguments::{
-    ArgumentText, PathDefault, PathOrigin, PathProvenance,
+    ArgumentText, PathDefault, PathOrigin, PathProvenance, PathValueKind,
 };
 
 pub(super) struct Parameter<'a> {
@@ -9,7 +9,16 @@ pub(super) struct Parameter<'a> {
     pub(super) member: Option<&'a str>,
     pub(super) default: Option<&'a PathDefault>,
     pub(super) relative: bool,
+    pub(super) parents: usize,
+    pub(super) require_exact: bool,
     pub(super) require_scalar: bool,
+}
+
+pub(super) fn plain_parameter(origin: &PathOrigin) -> bool {
+    !origin.inexact_components
+        && origin.value_kind == PathValueKind::Unknown
+        && origin.segments.is_empty()
+        && origin.root_tails.is_empty()
 }
 
 impl Owners<'_> {

@@ -1,5 +1,4 @@
-use super::super::PathValueKind;
-use super::{PathAnchor, PathOrigin};
+use super::{super::PathValueKind, PathAnchor, PathOrigin};
 
 impl PathOrigin {
     pub fn unknown() -> Self {
@@ -11,6 +10,13 @@ impl PathOrigin {
             anchor: PathAnchor::Unknown,
             segments: Vec::new(),
             dynamic: true,
+            known_join_suffix: 0,
+            ambiguous_segments: false,
+            raw_parent_steps: false,
+            unsafe_glob_segments: false,
+            unsafe_node_glob_segments: false,
+            inexact_components: false,
+            parameter_parent: false,
             env: None,
             env_diagnostic: None,
             captured_getter: None,
@@ -36,6 +42,13 @@ impl PathOrigin {
             anchor,
             segments: Vec::new(),
             dynamic: false,
+            known_join_suffix: 0,
+            ambiguous_segments: false,
+            raw_parent_steps: false,
+            unsafe_glob_segments: false,
+            unsafe_node_glob_segments: false,
+            inexact_components: false,
+            parameter_parent: false,
             env: None,
             env_diagnostic: None,
             captured_getter: None,
@@ -66,6 +79,13 @@ impl PathOrigin {
             },
             segments: Vec::new(),
             dynamic: false,
+            known_join_suffix: 0,
+            ambiguous_segments: false,
+            raw_parent_steps: text.split(['/', '\\']).any(|part| part == ".."),
+            unsafe_glob_segments: false,
+            unsafe_node_glob_segments: false,
+            inexact_components: false,
+            parameter_parent: false,
             env: None,
             env_diagnostic: None,
             captured_getter: None,
@@ -80,12 +100,24 @@ impl PathOrigin {
             alternatives: Vec::new(),
             param_default: None,
         };
-        origin.extend(
-            text.split(['/', '\\'])
-                .filter(|part| !part.is_empty() && *part != ".")
-                .take(32),
-        );
+        let mut parts = text
+            .split(['/', '\\'])
+            .filter(|part| !part.is_empty() && *part != ".");
+        origin.extend(parts.by_ref().take(32));
+        origin.dynamic = parts.next().is_some();
+        origin.inexact_components = origin.dynamic;
+        origin.ambiguous_segments = text.contains('\\');
+        origin.unsafe_node_glob_segments = !Self::is_simple_node_glob(text);
+        origin.unsafe_glob_segments = origin.unsafe_node_glob_segments || text.contains(['(', ')']);
         origin
+    }
+
+    pub(super) fn mark_inexact(&mut self) {
+        self.inexact_components = true;
+        self.known_join_suffix = 0;
+        for atom in &mut self.alternatives {
+            atom.mark_inexact();
+        }
     }
 
     pub(super) fn with_value_kind(mut self, kind: PathValueKind) -> Self {
@@ -96,15 +128,20 @@ impl PathOrigin {
         self
     }
 
-    pub(super) fn parent(mut self) -> Self {
+    pub(super) fn parent(mut self, native_dirname: bool) -> Self {
         if !self.alternatives.is_empty() {
             return Self::alternatives(
                 self.atoms()
                     .iter()
-                    .map(|atom| atom.clone().parent())
+                    .map(|atom| atom.clone().parent(native_dirname))
                     .collect(),
             );
         }
+        self.parameter_parent = native_dirname
+            && self.value_kind == PathValueKind::Unknown
+            && self.param.is_some()
+            && self.segments.is_empty();
+        self.known_join_suffix = 0;
         if self.segments.last().is_some_and(|last| last != "..") {
             self.segments.pop();
         } else if self.anchor == PathAnchor::Temp
@@ -112,6 +149,9 @@ impl PathOrigin {
             || self.environment().is_some()
         {
             self.segments.push("..".to_owned());
+        } else if matches!(self.anchor, PathAnchor::Module | PathAnchor::Cwd) {
+            // The module anchor can describe a directory or a file reference.
+            self.mark_inexact();
         }
         self
     }
@@ -127,28 +167,14 @@ impl PathOrigin {
         }
     }
 
-    /// Append `tail` as trailing components of `self`.
-    pub(super) fn append(self, tail: Self) -> Self {
-        if self.alternatives.is_empty() && tail.alternatives.is_empty() {
-            return self.append_single(tail);
-        }
-        Self::alternatives(
-            self.atoms()
-                .iter()
-                .flat_map(|base| {
-                    tail.atoms().iter().map(|tail| {
-                        if tail.anchor == PathAnchor::Unknown {
-                            tail.clone()
-                        } else {
-                            base.clone().append_single(tail.clone())
-                        }
-                    })
-                })
-                .collect(),
-        )
-    }
-
-    fn append_single(mut self, tail: Self) -> Self {
+    pub(super) fn append_single(mut self, tail: Self) -> Self {
+        self.parameter_parent = false;
+        self.known_join_suffix = 0;
+        self.ambiguous_segments |= tail.ambiguous_segments;
+        self.raw_parent_steps |= tail.raw_parent_steps;
+        self.unsafe_glob_segments |= tail.unsafe_glob_segments;
+        self.unsafe_node_glob_segments |= tail.unsafe_node_glob_segments;
+        self.inexact_components |= tail.inexact_components;
         if (self.getter.is_some()
             || self.environment().is_some()
             || self.anchor == PathAnchor::Temp)

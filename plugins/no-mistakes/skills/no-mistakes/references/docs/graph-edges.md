@@ -12,7 +12,8 @@ Statically named top-level `const` CommonJS namespace, destructured, and member
 bindings project calls through the existing imported module/export targets.
 Their lexical owner keeps shadowed locals separate. This adds no edge kind;
 unsupported or unresolved loads remain uncertain rather than gaining guessed
-targets. CommonJS binding facts remain separate from ES-import facts until call indexing,
+targets. See [live repository scans](../rules/test-no-live-repository-scan.md).
+CommonJS binding facts remain separate from ES-import facts until call indexing,
 so other checks retain their distinct `require` and static-import projections.
 
 Class-base and constructor analysis can demand package declaration facts through
@@ -369,7 +370,7 @@ not assumed to equal a concrete literal route such as `/user/settings`.
   `forbidden-calls` may apply root-local full mock boundaries during transitive
   selection. The prepared resolver identifies the replacement file; ordinary
   call edges remain intact for other roots and consumers. See the
-  rule for conservative factory proof and fallback.
+  [rule](../rules/forbidden-calls.md) for conservative factory proof and fallback.
   Automock selection also retains adjacent manual mock callables and real
   module initializers through the same prepared import and call edges.
   Positive module-level `import.meta.main` guards (including `=== true` and

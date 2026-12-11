@@ -1,0 +1,10 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: migration.test.ts
+      runtimeAssets:
+        - root: assets/migrations
+          reason: shipped migration inputs

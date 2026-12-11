@@ -1,10 +1,15 @@
-//! Composite path expressions: templates, `new URL`, and path-helper calls.
-use super::super::PathValueKind;
+//! Composite path expressions: templates and path-helper calls.
+use super::super::{ArgumentValue, PathValueKind};
 use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::ast::*;
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn template(&mut self, template: &TemplateLiteral<'a>, depth: usize) -> PathOrigin {
+        if !template.expressions.is_empty() {
+            if let Some(text) = self.folded_template_path(template, depth) {
+                return PathOrigin::literal(&text);
+            }
+        }
         let mut acc: Option<PathOrigin> = None;
         for (index, quasi) in template.quasis.iter().enumerate() {
             let text = crate::ast::template_quasi_text(quasi);
@@ -22,21 +27,35 @@ impl<'a> Projector<'a, '_> {
                 });
             }
         }
-        acc.unwrap_or_else(|| PathOrigin::literal(""))
-            .with_value_kind(PathValueKind::Scalar)
+        let mut path = acc.unwrap_or_else(|| PathOrigin::literal(""));
+        if !template.expressions.is_empty() {
+            path.mark_inexact();
+        }
+        path.with_value_kind(PathValueKind::Scalar)
     }
 
-    /// `new URL(relative, base)`.
-    pub(super) fn url(&mut self, url: &NewExpression<'a>, depth: usize) -> PathOrigin {
-        let is_url = matches!(&url.callee, Expression::Identifier(id) if id.name == "URL");
-        let mut args = url.arguments.iter().filter_map(Argument::as_expression);
-        let (Some(relative), Some(base), true) = (args.next(), args.next(), is_url) else {
-            return PathOrigin::unknown();
-        };
-        let relative = self.origin(relative, depth + 1);
-        self.origin(base, depth + 1)
-            .append(relative)
-            .with_value_kind(PathValueKind::Mutable)
+    fn folded_template_path(
+        &mut self,
+        template: &TemplateLiteral<'a>,
+        depth: usize,
+    ) -> Option<String> {
+        let mut combined = String::new();
+        for (index, quasi) in template.quasis.iter().enumerate() {
+            quasi.value.cooked?;
+            combined.push_str(&crate::ast::template_quasi_text(quasi));
+            if let Some(expression) = template.expressions.get(index) {
+                let ArgumentValue::Scalar(serde_json::Value::String(value)) =
+                    self.value(expression, depth + 1)
+                else {
+                    return None;
+                };
+                combined.push_str(&value);
+            }
+            if combined.len() > 4096 {
+                return None;
+            }
+        }
+        Some(combined)
     }
 
     pub(super) fn call(&mut self, call: &CallExpression<'a>, depth: usize) -> PathOrigin {
@@ -47,7 +66,11 @@ impl<'a> Projector<'a, '_> {
         let (name, receiver) = match callee {
             Expression::Identifier(id) => (id.name.as_str(), None),
             Expression::StaticMemberExpression(member) => {
-                (member.property.name.as_str(), callee_root(&member.object))
+                let name = member.property.name.as_str();
+                if name == "cwd" && self.node_process_cwd(&member.object) {
+                    return PathOrigin::anchored(PathAnchor::Cwd);
+                }
+                (name, callee_root(&member.object))
             }
             _ => return PathOrigin::unknown(),
         };
@@ -61,29 +84,12 @@ impl<'a> Projector<'a, '_> {
         let mut args = call.arguments.iter().map(Argument::as_expression);
         match name {
             "tmpdir" => PathOrigin::anchored(PathAnchor::SharedTemp),
-            "cwd" if receiver == Some("process") => PathOrigin::anchored(PathAnchor::Cwd),
-            "join" | "resolve" | "normalize"
-                if receiver.is_none_or(|r| matches!(r, "path" | "posix" | "win32")) =>
-            {
-                let mut acc: Option<PathOrigin> = None;
-                for arg in args {
-                    let part = arg.map_or_else(PathOrigin::unknown, |e| self.origin(e, depth + 1));
-                    acc = Some(acc.take().map_or(part.clone(), |prefix| {
-                        if name == "resolve" {
-                            prefix.resolve_append(part)
-                        } else {
-                            prefix.append(part)
-                        }
-                    }));
-                }
-                acc.unwrap_or_else(PathOrigin::unknown)
-                    .with_value_kind(PathValueKind::Scalar)
-            }
+            "join" | "resolve" | "normalize" => self.join_call(call, name, receiver, depth),
             "dirname" | "fileURLToPath" | "pathToFileURL" | "realpath" | "realpathSync" => {
                 let Some(Some(inner)) = args.next() else {
                     return PathOrigin::unknown();
                 };
-                let origin = self.origin(inner, depth + 1);
+                let mut origin = self.origin(inner, depth + 1);
                 let kind = if name == "pathToFileURL"
                     || (matches!(name, "realpath" | "realpathSync") && call.arguments.len() != 1)
                 {
@@ -92,8 +98,22 @@ impl<'a> Projector<'a, '_> {
                     PathValueKind::Scalar
                 };
                 if name == "dirname" {
-                    origin.parent().with_value_kind(kind)
+                    let native = self.node_path_helper(callee, name, &call.arguments);
+                    if native && self.module_file_reference(inner, depth + 1) {
+                        return PathOrigin::anchored(PathAnchor::Module);
+                    }
+                    if !native || self.dirname_has_lexical_dot(inner, depth) {
+                        origin.mark_inexact();
+                    }
+                    origin
+                        .parent(native && matches!(callee, Expression::Identifier(_)))
+                        .with_value_kind(kind)
                 } else {
+                    if self.exact_url_conversion(call, name, inner) {
+                        origin.resolve_relative_base();
+                    } else {
+                        origin.mark_inexact();
+                    }
                     origin.with_value_kind(kind)
                 }
             }
@@ -101,6 +121,38 @@ impl<'a> Projector<'a, '_> {
                 .getter_origin(call, depth)
                 .or_else(|| self.imported_getter(call))
                 .unwrap_or_else(PathOrigin::unknown),
+        }
+    }
+
+    fn dirname_has_lexical_dot(&mut self, inner: &Expression<'a>, depth: usize) -> bool {
+        // Node removes the final lexical component before normalizing the path.
+        self.path_text(inner, depth + 1).is_some_and(|path| {
+            matches!(
+                path.trim_end_matches(['/', '\\'])
+                    .rsplit(['/', '\\'])
+                    .next(),
+                Some("." | "..")
+            )
+        })
+    }
+
+    pub(super) fn path_text(
+        &mut self,
+        expression: &Expression<'a>,
+        depth: usize,
+    ) -> Option<String> {
+        if depth >= 16 {
+            return None;
+        }
+        match expression.get_inner_expression() {
+            Expression::TemplateLiteral(template) => self.folded_template_path(template, depth),
+            Expression::Identifier(id) => self
+                .const_init(id)
+                .and_then(|init| self.path_text(init, depth + 1)),
+            _ => match self.value(expression, depth) {
+                ArgumentValue::Scalar(serde_json::Value::String(path)) => Some(path),
+                _ => None,
+            },
         }
     }
 }

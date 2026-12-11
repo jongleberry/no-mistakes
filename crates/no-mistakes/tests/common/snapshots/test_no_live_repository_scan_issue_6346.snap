@@ -1,0 +1,1364 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "issue-6346": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/05-remap.test.ts",
+          "import": "originalReaddir",
+          "line": 11,
+          "message": "unresolved root: `originalReaddir` enumerates a directory whose root is a parameter, but callers are unknowable because tests/05-remap.test.ts:9 is not a named function. Fix: declare the helper as a named function and pass an owned root from each caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return originalReaddir(...args);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/09-cleanup.test.ts",
+          "import": "readdir",
+          "line": 12,
+          "message": "live repository scan: `readdir` enumerates the shared temporary directory, which the test does not own, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "await readdir(join(tmpdir(), \"sessions\", sessionId));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/live.test.ts",
+          "import": "readdir",
+          "line": 5,
+          "message": "live repository scan: `readdir` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(resolve(\"assets/migrations-source\"));",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-6346-asset-anchors": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "scan.test.mjs",
+          "import": "readdirSync",
+          "line": 5,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(process.cwd(), \"assets/migrations\"));",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scan.test.mjs",
+          "import": "readdirSync",
+          "line": 10,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(\"assets/migrations\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "scan.test.mjs",
+          "import": "readdirSync",
+          "line": 9,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(process.cwd(), \"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/scan.test.cts",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(__filename, \"..\", \"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/scan.test.mjs",
+          "import": "readdirSync",
+          "line": 5,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(import.meta.filename, \"..\", \"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/scan.test.mjs",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(fileURLToPath(import.meta.url), \"..\", \"assets/migrations\"));",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-6346-controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/archive.ts",
+          "import": "readdir",
+          "line": 3,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but callers are unknowable because tests/archive.test.ts:6 imports `../src/archive.js` through a namespace import. Fix: import the helper with a named static import and pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(sourceDir);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/forwarded-glob-cwd.ts",
+          "import": "globSync",
+          "line": 9,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but src/forwarded-glob-cwd.ts:13 passes `\"*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { cwd }).length;",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/parent.ts",
+          "import": "readdir",
+          "line": 4,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but src/parent.ts:4 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/posix-parent.ts",
+          "import": "readdir",
+          "line": 5,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but src/posix-parent.ts:5 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 11,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:21 passes `\"/source/**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(root, \"fixtures\") });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 15,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:26 passes `\"source/**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(resolve(pattern), { cwd });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 19,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:31 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(root, subdir) });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 27,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:42 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 33,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:47 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: path.join(root) });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 37,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:51 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "src/worktree.ts",
+          "import": "glob",
+          "line": 6,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/worktree.test.ts:17 passes `\"**/../../*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return (await glob(pattern, { cwd: root })).length;",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 14,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new URL(\"source\", base));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 49,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new URL(\"../assets/migrations\", import.meta.url));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/class-pattern.test.ts",
+          "import": "globSync",
+          "line": 8,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but tests/class-pattern.test.ts:13 passes `\"[.][.]/sibling/**\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { cwd });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/dirname-alternatives.test.ts",
+          "import": "readdir",
+          "line": 8,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/dirname-alternatives.test.ts:8 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file || join(file, \"child\")));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/parameter-parent.test.ts",
+          "import": "readdir",
+          "line": 12,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/parameter-parent.test.ts:12 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/parameter-parent.test.ts",
+          "import": "readdir",
+          "line": 26,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/parameter-parent.test.ts:26 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/parameter-parent.test.ts",
+          "import": "readdir",
+          "line": 8,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/parameter-parent.test.ts:8 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(join(root, suffix, \"..\"));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/parent.test.ts",
+          "import": "readdir",
+          "line": 14,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but tests/parent.test.ts:14 climbs above the caller-supplied root. Fix: do not traverse above the caller-supplied root; pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdir(dirname(file));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 110,
+          "message": "unresolved root: `globSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(normalize(\"scratch/../../*.txt\"), { cwd });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 90,
+          "message": "unresolved root: `globSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(...[\"{../../src,local}/*.txt\", { cwd }] as const);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "assets/migrations/local/mutable-commonjs-file.cts",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdirSync(dirname(__filename));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "assets/migrations/local/parent.ts",
+          "import": "readdirSync",
+          "line": 5,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdirSync(path.dirname(path.join(import.meta.dirname, \"..\")));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "globSync",
+          "line": 175,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(nativePath.join(\"crates\", area, \"fixtures\", \"*.json\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 116,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(realpathSync(\"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 124,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(fileURLToPath(pathToFileURL(\"assets/migrations\")));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 128,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(nativePath.dirname(`${\"src\"}/.`), \"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 133,
+          "message": "live repository scan: `readdirSync` enumerates an absolute path outside any fixtures directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(prefix, \"/assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 138,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(prefix, \"/assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 142,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.normalize(\"fixtures/a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../../src\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 150,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nodeUrl.fileURLToPath(nodeUrl.pathToFileURL(\"assets/migrations\")));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 155,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(localUrl.fileURLToPath(new URL(\"../assets/migrations\", import.meta.url)));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 165,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(import.meta.dirname, \"fixtures\", area));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 170,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(import.meta.dirname, area, \"fixtures\", \"..\", \"src\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 18,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new URL(\"../assets/migrations/%2e%2e/source\", import.meta.url));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 27,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(dirname(\"assets/migrations/readme.txt\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 32,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.dirname(\"assets/migrations/readme.txt\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 36,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(\"assets\", \"migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 40,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new NodeURL(\"../src\", import.meta.url));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 53,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(dirname(\"assets/migrations/001.sql\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 57,
+          "message": "live repository scan: `readdirSync` enumerates an absolute path outside any fixtures directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(\"\", \"/assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 61,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(\".\", \"/assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 65,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new NodeURL(\"../src//../assets/migrations\", import.meta.url));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 70,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(nativePath.dirname(dotted), \"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 71,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(dirname(\"src/tmp/..\"), \"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 72,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(dirname(\"src/.\"), \"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 84,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(nativePath.dirname(process.cwd()), \"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/asset-path-exactness.test.ts",
+          "import": "readdirSync",
+          "line": 97,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nativePath.join(nativePath.dirname(import.meta.dirname), \"../assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/default-path-mutation.test.ts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(\"assets\", \"migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/dynamic-default-path-mutation.test.ts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(\"assets\", \"migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/module-meta-computed.test.mjs",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(path.dirname(import.meta.filename), \"../assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/module-meta-escape.test.mjs",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(path.dirname(import.meta.filename), \"../assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/module-meta-mutation.test.mjs",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(path.dirname(import.meta.filename), \"../assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/module-url-mutation.test.mjs",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(path.dirname(fileURLToPath(import.meta.url)), \"../assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/module-url-mutation.test.mjs",
+          "import": "readdirSync",
+          "line": 9,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new URL(\"../assets/migrations\", import.meta.url));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/named-default-path-mutation.test.ts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(\"assets\", \"migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/namespace-default-path-mutation.test.ts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.join(\"assets\", \"migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/normalize-asset.test.mjs",
+          "import": "readdirSync",
+          "line": 11,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(normalize(\"fixtures\", \"../src\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/normalize-asset.test.mjs",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(path.normalize(\"src\", \"../assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/promise-glob-exports.test.mjs",
+          "import": "fsp.glob",
+          "line": 9,
+          "message": "live repository scan: `fsp.glob` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return fsp.glob(\"src/*.txt\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/redirected-url.test.ts",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(fileURLToPath(new URL(\"../assets/migrations\", import.meta.url)));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 13,
+          "message": "live repository scan: `fastGlob.sync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(\"assets/migrations/{../../src,local}/**\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 17,
+          "message": "live repository scan: `fastGlob.sync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(\"assets/migrations/[.][.]/src/**\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 25,
+          "message": "live repository scan: `fastGlob.sync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(join(\"assets\", \"migrations\", \"*.sql\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 30,
+          "message": "live repository scan: `fastGlob.sync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(join(\"assets\", \"migrations\", \"*.sql\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 39,
+          "message": "live repository scan: `fastGlob.sync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(\"*.sql\", { cwd: path.join(\"assets\", \"migrations\") });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 44,
+          "message": "live repository scan: `fastGlob.sync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(`${root}-source/**`);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 62,
+          "message": "live repository scan: `fastGlob.sync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(\"assets/migrations/*.sql\", scanOptions());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 66,
+          "message": "live repository scan: `fastGlob.sync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(\"assets/migrations/*.sql\", ...[scanOptions()] as const);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "fastGlob.sync",
+          "line": 9,
+          "message": "live repository scan: `fastGlob.sync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(\"assets/migrations/local/**\", { cwd: join(import.meta.dirname, \"..\") });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 122,
+          "message": "live repository scan: `globSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(resolve(\"docs/*.md\"), { cwd: \"assets/migrations\" });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 126,
+          "message": "live repository scan: `globSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(resolve(\"assets/migrations/*.sql\"), { cwd: \"src\" });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 70,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(...[\"assets/migrations/*.sql\", { cwd: \"src\" }] as const);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 74,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(...[\"assets/migrations/*.sql\"] as const);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 78,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"assets/migrations/*.sql\", undefined);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "globSync",
+          "line": 82,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(...[\"{../../src,local}/*.txt\", { cwd: \"tests/fixtures\" }] as const);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "readdirSync",
+          "line": 21,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(\"assets/migrations/a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../a/../../../src\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/runtime-asset-globs.test.ts",
+          "import": "readdirSync",
+          "line": 45,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(`${root}-source`);",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-6346-final-review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "chdir.test.mjs",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(proc.cwd(), \"assets/migrations\"));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "named-chdir.test.mjs",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(process.cwd(), \"assets/migrations\"));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "replaced-url.test.mjs",
+          "import": "readdirSync",
+          "line": 11,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new NodeURL(`./${process.env.SCAN_PATH}`, import.meta.url));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "replaced-url.test.mjs",
+          "import": "readdirSync",
+          "line": 5,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new NodeURL(\"/src\", fixtureBase));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "replaced-url.test.mjs",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new NodeURL(process.env.SCAN_PATH, fixtureBase));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "replaced-url.test.mjs",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new NodeURL(\"/src\", import.meta.url));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "template.test.cts",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(process.cwd(), \"assets/migrations\"));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "vite-alias.test.mjs",
+          "import": "import.meta.glob",
+          "line": 1,
+          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export const matches = import.meta.glob(\"assets/migrations/*.sql\", {",
+          "target": "unresolved root"
+        },
+        {
+          "file": "vite-base.test.mjs",
+          "import": "import.meta.glob",
+          "line": 5,
+          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import.meta.glob(\"./assets/migrations/*.sql\", { base: \"/src\" });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "vite-base.test.mjs",
+          "import": "import.meta.glob",
+          "line": 6,
+          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import.meta.glob(\"./assets/migrations/*.sql\", getOptions());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "vite-base.test.mjs",
+          "import": "import.meta.glob",
+          "line": 8,
+          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import.meta.glob(\"./assets/migrations/*.sql\", ...getOptions());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "vite-base.test.mjs",
+          "import": "import.meta.glob",
+          "line": 9,
+          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import.meta.glob(...[\"./assets/migrations/*.sql\", { base: \"./src\" }]);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "expandSync",
+          "line": 19,
+          "message": "live repository scan: `expandSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "expandSync(\"assets/migrations\", { cwd: import.meta.dirname });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "fastMatchSync",
+          "line": 23,
+          "message": "live repository scan: `fastMatchSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastMatchSync(\"*.sql\", { cwd: join(import.meta.dirname, \"assets/migrations\"), baseNameMatch: true });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "globSync",
+          "line": 12,
+          "message": "live repository scan: `globSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"assets/migrations/**/*.sql\", { cwd: import.meta.dirname, followSymlinks: true });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "globSync",
+          "line": 13,
+          "message": "live repository scan: `globSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"assets/migrations/*/*.sql\", { cwd: import.meta.dirname });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "globSync",
+          "line": 14,
+          "message": "live repository scan: `globSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"assets/migrations/**\", { cwd: import.meta.dirname, followSymlinks: true });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "globSync",
+          "line": 9,
+          "message": "live repository scan: `globSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"assets/migrations/current/*.sql\", { cwd: import.meta.dirname });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "globbySync",
+          "line": 24,
+          "message": "live repository scan: `globbySync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globbySync(\"assets/migrations\", { cwd: import.meta.dirname });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "matchSync",
+          "line": 21,
+          "message": "live repository scan: `matchSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "matchSync(\"*.sql\", { cwd: new URL(\"./assets/migrations\", import.meta.url), matchBase: true, follow: true });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "readdirSync",
+          "line": 16,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new URL(\"./assets/migrations\", import.meta.url), { recursive: true });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "readdirSync",
+          "line": 17,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new URL(\"./assets/migrations\", import.meta.url), scanOptions());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "asset-symlink.test.mjs",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new URL(\"./assets/migrations/current\", import.meta.url));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "chdir.test.mjs",
+          "import": "globSync",
+          "line": 9,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"assets/migrations/*.sql\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "chdir.test.mjs",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(\"assets/migrations\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "chdir.test.mjs",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(resolve(\"assets/migrations\"));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "inherit-root.test.mjs",
+          "import": "globSync",
+          "line": 7,
+          "message": "live repository scan: `globSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(pattern, { root: resolve(import.meta.dirname, \"src\") });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "inherit-root.test.mjs",
+          "import": "globSync",
+          "line": 8,
+          "message": "live repository scan: `globSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(pattern, { ...JSON.parse(\"{}\") });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "raw-parent.test.mjs",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(raw);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "replaced-url.test.mjs",
+          "import": "readdirSync",
+          "line": 10,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new NodeURL(`./${directory}`, import.meta.url));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "replaced-url.test.mjs",
+          "import": "readdirSync",
+          "line": 13,
+          "message": "live repository scan: `readdirSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(new NodeURL(\"./fixtures/%2e%2e/src\", import.meta.url));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "runner-cwd.test.mjs",
+          "import": "globSync",
+          "line": 4,
+          "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"assets/migrations/*.sql\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "vite-base.test.mjs",
+          "import": "import.meta.glob",
+          "line": 3,
+          "message": "live repository scan: `import.meta.glob` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import.meta.glob(\"./assets/migrations/*.sql\", { base: \"./src\" });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "vite-base.test.mjs",
+          "import": "import.meta.glob",
+          "line": 7,
+          "message": "live repository scan: `import.meta.glob` enumerates a path under the Vite project root, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import.meta.glob(\"/assets/migrations/*.sql\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "vite-project-root.test.mjs",
+          "import": "import.meta.glob",
+          "line": 1,
+          "message": "live repository scan: `import.meta.glob` enumerates a path under the Vite project root, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export const source = import.meta.glob(\"/src/*.ts\");",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-6346-fixture-globs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scan.test.mjs",
+          "import": "fastGlob.sync",
+          "line": 10,
+          "message": "live repository scan: `fastGlob.sync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlob.sync(\"fixtures/file(draft).txt\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "scan.test.mjs",
+          "import": "globSync",
+          "line": 4,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures/[ab].txt\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "scan.test.mjs",
+          "import": "globSync",
+          "line": 6,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures/{a,b}.txt\");",
+          "target": "live repository scan"
+        },
+        {
+          "file": "scan.test.mjs",
+          "import": "globSync",
+          "line": 8,
+          "message": "live repository scan: `globSync` enumerates a glob pattern whose traversal cannot be proven to stay within its base, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync(\"fixtures/@(a|b).txt\");",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-6346-process-imports": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "commonjs.test.cjs",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "commonjs.test.cjs",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "esm.test.mjs",
+          "import": "readdirSync",
+          "line": 5,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "esm.test.mjs",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(nodeProcess.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "esm.test.mjs",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(processNamespace.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "types.test.mts",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(proc.cwd());",
+          "target": "live repository scan"
+        },
+        {
+          "file": "types.test.mts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue-6346-replaced-cwd": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "commonjs.test.cjs",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "commonjs.test.cjs",
+          "import": "require(\"node:fs\")",
+          "line": 1,
+          "message": "unresolved root: `require(\"node:fs\")` binds a directory enumerator under a name this analysis cannot follow, so its roots cannot be shown to be bounded. Fix: use a statically named import and enumerate a path under a fixtures or owned temporary directory, or add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "const { mkdtempSync, readdirSync } = require(\"node:fs\");",
+          "target": "unresolved root"
+        },
+        {
+          "file": "direct.test.cjs",
+          "import": "readdirSync",
+          "line": 4,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(process.cwd());",
+          "target": "unresolved root"
+        },
+        {
+          "file": "escaped.test.mjs",
+          "import": "readdirSync",
+          "line": 7,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(process.cwd(), \"assets/migrations\"));",
+          "target": "unresolved root"
+        },
+        {
+          "file": "esm.test.mjs",
+          "import": "readdirSync",
+          "line": 6,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(proc.cwd(), \"assets/migrations\"));",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "issue-6346-strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migration.test.ts",
+          "line": 3,
+          "message": "directive for `test-no-live-repository-scan` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line test-no-live-repository-scan -- shipped migration inputs",
+          "target": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,19 @@
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: chdir.test.mjs
+        - file: named-chdir.test.mjs
+        - file: template.test.cts
+        - file: inherit-root.test.mjs
+        - file: raw-parent.test.mjs
+        - file: runner-cwd.test.mjs
+        - file: asset-symlink.test.mjs
+        - file: vite-base.test.mjs
+        - file: vite-alias.test.mjs
+        - file: vite-project-root.test.mjs
+        - file: replaced-url.test.mjs
+      runtimeAssets:
+        - root: assets/migrations
+          reason: shipped migration inputs

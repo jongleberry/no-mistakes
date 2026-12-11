@@ -11,7 +11,6 @@ mod reachable;
 mod registry;
 mod requires;
 mod subprocess;
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use super::call_policy::{expand_roots, site_source_node, SharedRoots};
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::ts_source::module_facts::arguments::PathAnchor;
@@ -20,7 +19,8 @@ use crate::perf_trace::trace;
 use anyhow::Result;
 use config::Options;
 use enumerators::{scan_of, Scan};
-use provenance::{classify, Verdict};
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use provenance::Verdict;
 use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = super::call_policy::TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
@@ -39,6 +39,7 @@ pub(crate) fn check_with_graph(
 ) -> Result<AnalysisDiagnostics> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
+    let mut asset_paths = assets::AssetPaths::new(&root);
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
@@ -110,13 +111,14 @@ pub(crate) fn check_with_graph(
                     Scan::Unresolved => {
                         Verdict::Unresolved("the receiver of this call is not resolved")
                     }
-                    Scan::Resolved => classify(origin, &fixture_dirs),
+                    Scan::Resolved => provenance::classify_scan(origin, site, &fixture_dirs),
                 };
                 let ownership = ((matches!(verdict, Verdict::Unresolved(_))
                     || origin.is_some_and(|origin| {
                         origin.anchor == PathAnchor::SharedTemp && origin.env.is_some()
                     }))
-                    && scan == Scan::Resolved)
+                    && scan == Scan::Resolved
+                    && !provenance::unsafe_glob_pattern(origin, site))
                     .then_some(origin)
                     .flatten()
                     .map(|origin| {
@@ -148,22 +150,15 @@ pub(crate) fn check_with_graph(
                     Verdict::Allowed => {}
                     _ if owned => {}
                     Verdict::Live(why) => {
-                        let asset = origin.and_then(|origin| {
-                            assets::declared(origin, &root, &site.file, &options.runtime_assets)
-                        });
-                        match asset {
-                            Some(asset) => diagnostics.advisories.push(findings::runtime_asset(
-                                &root,
-                                application,
-                                site,
-                                asset,
-                            )),
-                            None => diagnostics.findings.push(findings::live(
+                        if !origin.is_some_and(|origin| {
+                            asset_paths.covers(origin, site, ts, &options.runtime_assets)
+                        }) {
+                            diagnostics.findings.push(findings::live(
                                 &root,
                                 application,
                                 site,
                                 why,
-                            )),
+                            ));
                         }
                     }
                     Verdict::Unresolved(why) => {

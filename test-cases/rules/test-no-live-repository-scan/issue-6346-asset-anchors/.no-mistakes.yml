@@ -1,0 +1,11 @@
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: tests/scan.test.mjs
+        - file: tests/scan.test.cts
+        - file: scan.test.mjs
+      runtimeAssets:
+        - root: assets/migrations
+          reason: shipped migration inputs

@@ -57,7 +57,15 @@ impl Owners<'_> {
                 || origin.environment().is_some()
                 || origin.anchor == PathAnchor::Temp);
         if climbs {
-            if origin.param.is_some() && origin.environment().is_none() {
+            if let Some(index) = origin.param.filter(|_| origin.environment().is_none()) {
+                if origin.parameter_parent
+                    && origin.root_tails.is_empty()
+                    && self
+                        .param_cause(index, origin, site, facts, fixture_dirs, false)
+                        .is_ok()
+                {
+                    return Ownership::Yes;
+                }
                 return Ownership::Parameter(Cause::new(
                     CauseKind::ClimbsOut,
                     site.file.clone(),
@@ -91,7 +99,10 @@ impl Owners<'_> {
                     Ownership::No
                 }
             }
-            (None, Some(index)) => match self.param_cause(index, origin, site, facts, fixture_dirs)
+            (None, Some(index)) if self.glob_owned(index, origin, site, facts, fixture_dirs) => {
+                Ownership::Yes
+            }
+            (None, Some(index)) => match self.param_cause(index, origin, site, facts, fixture_dirs, false)
             {
                 Ok(()) => Ownership::Yes,
                 Err(cause) => Ownership::Parameter(cause),
@@ -107,3 +118,6 @@ impl Owners<'_> {
         }
     }
 }
+
+#[path = "glob_pattern.rs"]
+mod glob_pattern;

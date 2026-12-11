@@ -185,7 +185,7 @@ for (const name of [
               "assignment-target-options": Array(10).fill("unresolved root"),
               "glob-options-flow": ["unresolved root"],
               "hook-env-restore": ["unresolved root"],
-              "rewritten-spread": ["runtime asset", "unresolved root"],
+              "rewritten-spread": ["unresolved root"],
             }[name] ?? [];
           assert.deepEqual(targets, advisories, `${name}: unexpected provenance result`);
         }

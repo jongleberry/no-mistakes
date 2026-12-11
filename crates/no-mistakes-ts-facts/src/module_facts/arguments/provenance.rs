@@ -29,13 +29,20 @@ use crate::fx::FxHashSet;
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 
+impl PathProvenance {
+    fn poison_env(&mut self) {
+        self.env_unknown_write = true;
+        self.env_opaque_write = true;
+    }
+}
+
 pub(super) fn collect(
     semantic: &Semantic<'_>,
     facts: &super::super::TypeScriptModuleFacts,
     exported: &FxHashSet<usize>,
     temp_factories: &super::path_origin::TempFactories,
+    immutable: &mut super::AliasSafety,
 ) -> PathProvenance {
-    let mut immutable = super::AliasSafety::default();
     let mut result = PathProvenance::default();
     process_refs::poison_process_imports(facts, &mut result);
     let vi_names = vi_refs::local_names(facts, &mut result);
@@ -46,7 +53,7 @@ pub(super) fn collect(
             call_offset: 0,
             remaining: 256,
             exported,
-            immutable: &mut immutable,
+            immutable,
             temp_factories,
         };
         match node.kind() {
@@ -150,6 +157,6 @@ pub(super) fn collect(
         }
     }
     value_refs::add_imported_names(facts, &mut result);
-    consumers::from_facts(facts, semantic.source_text(), &mut result);
+    consumers::from_facts(facts, semantic, &mut result);
     result
 }

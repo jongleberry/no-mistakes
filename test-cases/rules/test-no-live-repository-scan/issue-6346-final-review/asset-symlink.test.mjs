@@ -1,0 +1,25 @@
+import { globSync, readdirSync } from "node:fs";
+import { globSync as expandSync } from "tinyglobby";
+import { globSync as matchSync } from "glob";
+import { globSync as fastMatchSync } from "fast-glob";
+import { join } from "node:path";
+import { globbySync } from "globby";
+
+readdirSync(new URL("./assets/migrations/current", import.meta.url));
+globSync("assets/migrations/current/*.sql", { cwd: import.meta.dirname });
+readdirSync(new URL("./assets/migrations", import.meta.url));
+globSync("assets/migrations/*.sql", { cwd: import.meta.dirname });
+globSync("assets/migrations/**/*.sql", { cwd: import.meta.dirname, followSymlinks: true });
+globSync("assets/migrations/*/*.sql", { cwd: import.meta.dirname });
+globSync("assets/migrations/**", { cwd: import.meta.dirname, followSymlinks: true });
+globSync("assets/migrations/**.sql", { cwd: import.meta.dirname, followSymlinks: true });
+readdirSync(new URL("./assets/migrations", import.meta.url), { recursive: true });
+readdirSync(new URL("./assets/migrations", import.meta.url), scanOptions());
+readdirSync(new URL("./assets/migrations", import.meta.url), { recursive: false });
+expandSync("assets/migrations", { cwd: import.meta.dirname });
+expandSync("assets/migrations", { cwd: import.meta.dirname, expandDirectories: false });
+matchSync("*.sql", { cwd: new URL("./assets/migrations", import.meta.url), matchBase: true, follow: true });
+matchSync("*.sql", { cwd: new URL("./assets/migrations", import.meta.url), matchBase: false });
+fastMatchSync("*.sql", { cwd: join(import.meta.dirname, "assets/migrations"), baseNameMatch: true });
+globbySync("assets/migrations", { cwd: import.meta.dirname });
+globbySync("assets/migrations/*.sql", { cwd: import.meta.dirname, expandDirectories: false });

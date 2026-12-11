@@ -1,0 +1,12 @@
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: esm.test.mjs
+        - file: commonjs.test.cjs
+        - file: direct.test.cjs
+        - file: escaped.test.mjs
+      runtimeAssets:
+        - root: assets/migrations
+          reason: shipped migration inputs

@@ -73,3 +73,25 @@ fn remaining_enumeration_shapes_do_not_silently_pass() {
         );
     }
 }
+
+#[test]
+fn issue_6346_owned_roots_check_json_snapshot() {
+    let cases = [
+        "issue-6346",
+        "issue-6346-controls",
+        "issue-6346-strict",
+        "issue-6346-asset-anchors",
+        "issue-6346-fixture-globs",
+        "issue-6346-final-review",
+        "issue-6346-process-imports",
+        "issue-6346-replaced-cwd",
+    ]
+    .map(|name| {
+        let root = crate::check_json_snapshot::rules_path("test-no-live-repository-scan", name, "");
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6346",
+        &cases,
+    );
+}

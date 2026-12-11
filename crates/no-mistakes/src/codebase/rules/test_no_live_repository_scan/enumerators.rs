@@ -1,6 +1,8 @@
 //! Which call sites enumerate a directory tree.
 use super::config::Enumerator;
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
+mod traversal;
+pub(super) use traversal::has_flat_traversal;
 
 pub(super) const FS_MODULES: &[&str] = &["fs", "fs/promises", "fs-extra"];
 const FS_ENUMERATORS: &[&str] = &[
@@ -69,20 +71,57 @@ pub(super) fn is_import_meta_glob(site: &ResolvedCallSite) -> bool {
 pub(super) fn uses_glob_cwd(site: &ResolvedCallSite) -> bool {
     !site.has_unknown_target()
         && !site.targets().is_empty()
-        && site.targets().all(|candidate| match candidate.target {
-            KnownCallTargetRef::ModuleExport {
-                specifier,
-                export_path,
-                ..
-            } => {
-                let module = specifier.strip_prefix("node:").unwrap_or(specifier);
-                let path = export_path.strip_prefix("default.").unwrap_or(export_path);
-                let path = path.strip_prefix("promises.").unwrap_or(path);
-                GLOB_MODULES.contains(&module)
-                    || FS_MODULES.contains(&module) && matches!(path, "glob" | "globSync")
-            }
-            _ => false,
+        && site
+            .targets()
+            .all(|candidate| glob_target(candidate.target))
+}
+
+pub(super) fn is_glob(site: &ResolvedCallSite) -> bool {
+    is_import_meta_glob(site)
+        || site
+            .targets()
+            .any(|candidate| glob_target(candidate.target))
+}
+
+pub(super) fn uses_node_glob_syntax(site: &ResolvedCallSite) -> bool {
+    !site.has_unknown_target()
+        && !site.targets().is_empty()
+        && site.targets().all(|candidate| {
+            matches!(candidate.target, KnownCallTargetRef::ModuleExport { specifier, .. }
+                if matches!(specifier, "fs" | "node:fs" | "fs/promises" | "node:fs/promises"))
+                && glob_target(candidate.target)
         })
+}
+
+fn glob_target(target: KnownCallTargetRef<'_>) -> bool {
+    let KnownCallTargetRef::ModuleExport {
+        specifier,
+        export_path,
+        ..
+    } = target
+    else {
+        return false;
+    };
+    let module = specifier.strip_prefix("node:").unwrap_or(specifier);
+    let path = export_path.strip_prefix("default.").unwrap_or(export_path);
+    (GLOB_MODULES.contains(&module) && enumerates(specifier, export_path, &[]))
+        || fs_enumerator_name(module, path).is_some_and(|name| matches!(name, "glob" | "globSync"))
+}
+
+pub(super) fn uses_glob_root(site: &ResolvedCallSite) -> bool {
+    site.targets().any(|candidate| {
+        matches!(candidate.target, KnownCallTargetRef::ModuleExport { specifier: "glob", .. })
+            && glob_target(candidate.target)
+    })
+}
+
+fn fs_enumerator_name<'a>(module: &str, path: &'a str) -> Option<&'a str> {
+    if !FS_MODULES.contains(&module) {
+        return None;
+    }
+    let promises = module == "fs/promises" || path.starts_with("promises.");
+    let name = path.strip_prefix("promises.").unwrap_or(path);
+    (FS_ENUMERATORS.contains(&name) && (!promises || !name.ends_with("Sync"))).then_some(name)
 }
 
 /// A mocked method name that enumerates, so forwarding it is a pass-through.
@@ -99,8 +138,7 @@ pub(super) fn enumerates(specifier: &str, export_path: &str, extra: &[Enumerator
     let path = export_path.strip_prefix("default.").unwrap_or(export_path);
     let terminal = path.rsplit('.').next().unwrap_or(path);
     let builtin = if FS_MODULES.contains(&module) {
-        let name = path.strip_prefix("promises.").unwrap_or(path);
-        FS_ENUMERATORS.contains(&name)
+        fs_enumerator_name(module, path).is_some()
     } else {
         GLOB_MODULES.contains(&module) && !GLOB_PURE.contains(&terminal)
     };

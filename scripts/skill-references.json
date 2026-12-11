@@ -152,6 +152,10 @@
     "kind": "pure"
   },
   {
+    "doc": "docs/rules/forbidden-calls.md",
+    "kind": "pure"
+  },
+  {
     "doc": "docs/rules/forbidden-dependencies.md",
     "kind": "pure"
   },
@@ -206,6 +210,10 @@
   {
     "doc": "docs/rules/test-fixture-size-cap.md",
     "kind": "section"
+  },
+  {
+    "doc": "docs/rules/test-no-live-repository-scan.md",
+    "kind": "pure"
   },
   {
     "doc": "docs/rules/test-no-retries.md",

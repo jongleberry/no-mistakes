@@ -6,7 +6,6 @@ use crate::fx::FxHashMap;
 pub use array_guard::ArrayGuard;
 pub use path_default::PathDefault;
 use serde_json::Value;
-
 #[derive(Debug, Clone, PartialEq)]
 pub enum ArgumentValue {
     Scalar(Value),
@@ -14,7 +13,6 @@ pub enum ArgumentValue {
     Object(FxHashMap<String, ArgumentValue>),
     Unknown,
 }
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArgumentValues {
     pub values: Vec<ArgumentValue>,
@@ -23,7 +21,6 @@ pub struct ArgumentValues {
     /// imported binding. `None` for every other call.
     pub path: Option<PathOrigin>,
 }
-
 /// The base a path expression is resolved against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PathAnchor {
@@ -41,7 +38,6 @@ pub enum PathAnchor {
     /// A parameter, mutable binding, or any expression this pass cannot follow.
     Unknown,
 }
-
 /// Static provenance of a path-valued expression; it never evaluates code.
 #[derive(Debug, Clone)]
 pub struct PathOrigin {
@@ -54,6 +50,17 @@ pub struct PathOrigin {
     pub segments: Vec<String>,
     /// True when a component after the anchor is not a literal.
     pub dynamic: bool,
+    /// Number of final components a native join proves after an unknown prefix.
+    pub known_join_suffix: usize,
+    /// Component boundaries depend on the path separator.
+    pub ambiguous_segments: bool,
+    /// A parent step still present when the filesystem receives the path.
+    pub raw_parent_steps: bool,
+    pub unsafe_glob_segments: bool,
+    pub unsafe_node_glob_segments: bool,
+    pub inexact_components: bool,
+    /// Native dirname of a caller-supplied parameter whose parent is still unknown.
+    pub parameter_parent: bool,
     /// The `process.env` variable the leading component reads, if any.
     pub env: Option<String>,
     pub env_diagnostic: Option<Box<super::EnvDiagnostic>>,
@@ -101,7 +108,6 @@ pub struct EnvWrite {
     pub origin: PathOrigin,
     pub scope: WriteScope,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArgumentText {
     pub index: usize,
@@ -109,7 +115,6 @@ pub struct ArgumentText {
     pub line: u32,
     pub text: String,
 }
-
 /// Facts that let a rule trace a path through callers, env vars, and mocks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PathProvenance {
@@ -155,6 +160,7 @@ pub struct PathProvenance {
     pub arg_unproven: FxHashMap<u32, Vec<(usize, PathOrigin)>>,
     /// Imports and references that can make a callee's callers unknowable.
     pub route_sites: Vec<RouteSite>,
+    pub namespace_selectors: FxHashMap<u32, Vec<String>>,
     pub registry_dispatches: Vec<(u32, String, Option<String>, String)>,
     pub absent_or_non_finite_args: FxHashMap<u32, Vec<(usize, Option<String>)>>,
     pub instance_properties: FxHashMap<u32, super::instance_properties::InstancePropertyEvidence>,
@@ -190,10 +196,4 @@ pub enum RouteKind {
     Require,
     ViMock,
     NonDirect,
-}
-impl PathProvenance {
-    pub(super) fn poison_env(&mut self) {
-        self.env_unknown_write = true;
-        self.env_opaque_write = true;
-    }
 }

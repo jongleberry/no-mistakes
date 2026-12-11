@@ -37,33 +37,14 @@ impl<'a> Projector<'a, '_> {
                     && binding
                         .init
                         .as_ref()
-                        .is_some_and(|init| self.os_require(init));
+                        .and_then(|init| self.global_require_source(init))
+                        .is_some_and(|source| matches!(source.as_str(), "os" | "node:os"));
             }
             _ => false,
         };
         imported
             && matches!(semantic.nodes().parent_kind(declaration), AstKind::ImportDeclaration(import)
             if !import.import_kind.is_type() && matches!(crate::ast::js_literal(&import.source).as_ref(), "os" | "node:os"))
-    }
-
-    fn os_require(&self, expression: &Expression<'_>) -> bool {
-        let Expression::CallExpression(call) = expression.get_inner_expression() else {
-            return false;
-        };
-        let Expression::Identifier(loader) = call.callee.get_inner_expression() else {
-            return false;
-        };
-        loader.name == "require"
-            && loader.reference_id.get().is_some_and(|reference| {
-                self.semantic
-                    .scoping()
-                    .get_reference(reference)
-                    .symbol_id()
-                    .is_none()
-            })
-            && call.arguments.len() == 1
-            && matches!(call.arguments.first().and_then(Argument::as_expression).map(Expression::get_inner_expression),
-                Some(Expression::StringLiteral(source)) if matches!(crate::ast::js_literal(source).as_ref(), "os" | "node:os"))
     }
 }
 

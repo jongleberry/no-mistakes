@@ -14,12 +14,18 @@ impl Owners<'_> {
         site: &ResolvedCallSite,
         facts: &dyn TsFactLookup,
         fixture_dirs: &[&str],
+        require_exact: bool,
     ) -> Result<(), Cause> {
         let source = self
             .parameter_source(origin, site)
             .ok_or_else(|| step::not_named(site, origin))?;
         let start = source.clone();
         let declared = origin.owner_line.unwrap_or(1);
+        let parents = origin
+            .segments
+            .iter()
+            .take_while(|part| *part == "..")
+            .count();
         let mut pending = vec![(
             source,
             index,
@@ -27,13 +33,14 @@ impl Owners<'_> {
             declared,
             origin.param_default.clone(),
             origin.relative,
+            parents,
             origin.require_scalar,
         )];
         let mut seen = FxHashSet::default();
         let mut seeded = false;
         let mut forwarded = None;
         let mut blocker = None;
-        while let Some((source, index, member, line, default, relative, require_scalar)) =
+        while let Some((source, index, member, line, default, relative, parents, require_scalar)) =
             pending.pop()
         {
             if !seen.insert((
@@ -42,6 +49,7 @@ impl Owners<'_> {
                 member.clone(),
                 default.clone(),
                 relative,
+                parents,
                 require_scalar,
             )) {
                 continue;
@@ -81,7 +89,9 @@ impl Owners<'_> {
                         member: member.as_deref(),
                         default: default.as_ref(),
                         relative,
+                        parents,
                         require_scalar,
+                        require_exact,
                     },
                     facts,
                     fixture_dirs,
@@ -108,6 +118,7 @@ impl Owners<'_> {
                                 next_line,
                                 next_default,
                                 next_relative,
+                                0,
                                 next_scalar,
                             ));
                         }

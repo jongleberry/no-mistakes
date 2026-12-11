@@ -302,17 +302,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "live-scan/absolute-control": {
     "exitCode": 0,
     "report": {
-      "advisories": [
-        {
-          "file": "entry.mts",
-          "import": "readdirSync",
-          "line": 2,
-          "message": "runtime asset: `readdirSync` enumerates `assets`, which `runtimeAssets` declares as shipped input (shipped). Listed for review, not a repository scan. If this tree is policy or source, remove the declaration so the read is reported.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "readdirSync(\"assets\");",
-          "target": "runtime asset"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],

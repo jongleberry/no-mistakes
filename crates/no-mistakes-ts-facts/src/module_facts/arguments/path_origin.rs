@@ -8,25 +8,32 @@ mod calls;
 mod composite;
 mod defaults;
 mod destructure;
+mod file_urls;
 mod forwarded;
 mod getters;
+mod glob_evidence;
 mod identifier;
+mod join_suffix;
 mod loop_bindings;
 mod member_effects;
 pub(super) mod member_mutations;
 mod members;
+mod module_meta;
 mod nested_reads;
 mod nullish;
 mod object_paths;
 mod object_rest;
 mod origins;
+mod path_helpers;
 mod patterns;
 mod positions;
+mod process_cwd;
 mod sources;
 mod temp_factories;
 mod tmpdir;
 
 pub(super) use self::composite::{callee_root, imported_locals};
+pub(super) use self::path_helpers::path_loaded_without_bindings;
 pub(super) use self::sources::{env_name, is_process_env, process_global};
 pub(super) use self::temp_factories::{temp_factories, TempFactories};
 use super::{PathAnchor, PathOrigin, PathValueKind, Projector};
@@ -56,7 +63,12 @@ impl<'a> Projector<'a, '_> {
                         "dirname" | "filename" | "url"
                     );
                 if module {
-                    PathOrigin::anchored(PathAnchor::Module)
+                    let mut origin = PathOrigin::anchored(PathAnchor::Module);
+                    // The module anchor omits the filename component.
+                    if member.property.name == "filename" || !self.module_meta_paths_stable() {
+                        origin.mark_inexact();
+                    }
+                    origin
                 } else {
                     self.member_origin(&member.object, member.property.name.as_str(), depth)
                         .unwrap_or_else(|| self.env_origin(expression))

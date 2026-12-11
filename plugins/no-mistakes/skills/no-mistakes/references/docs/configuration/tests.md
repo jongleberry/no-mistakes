@@ -557,9 +557,12 @@ use the client calling that route.
 
 The same holds for an ordinary client module. When a helper call sits inside
 an exported top-level `function` or `const` that nothing else in the module
-references, the `http-call` edge starts at that export (`client.ts#getUser`)
-rather than at the whole module. A backend change then selects only importers
-of that export. Importers that cannot be narrowed keep the whole module:
+references, the `http-call` edge starts at that export (`client.ts#getUser`).
+For a named function expression such as
+`export const getUser = function loadUser() { ... }`, the export is `getUser`.
+A backend change then selects importers of that export, including clients
+that make their own HTTP calls. Importers that cannot be narrowed keep the
+whole module:
 namespace imports, dynamic imports, and side-effect imports. A module with
 local code that re-exports the export passes the selection on to its own
 importers. Calls at module top level, inside a class or object member, or

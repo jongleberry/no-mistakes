@@ -37,7 +37,8 @@ pub struct AccessorUses {
 pub struct JsonKeyUses {
     pub accessors: BTreeMap<Accessor, AccessorUses>,
     pub exports: BTreeMap<String, Binding>,
-    pub escaped_namespaces: BTreeSet<String>,
+    pub opaque_modules: BTreeSet<String>,
+    pub star_exports: BTreeSet<String>,
     pub assets: AssetUses,
 }
 

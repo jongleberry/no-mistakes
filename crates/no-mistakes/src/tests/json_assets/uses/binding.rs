@@ -13,12 +13,43 @@ pub(super) enum ReadBinding {
 }
 
 impl ReadBinding {
-    pub(super) fn is_reader(&self) -> bool {
+    fn is_reader(&self) -> bool {
         matches!(self, Self::Ordinary | Self::Derived)
     }
 }
 
-pub(super) fn export_binding(index: &JsonKeyUseIndex, file: &Path, name: &str) -> Option<Binding> {
+/// An escaped module namespace makes every value export relevant, including
+/// renamed readers and readers exposed via a star re-export.
+pub(super) fn module_exposes_reader(
+    graph: &DepGraph,
+    index: &JsonKeyUseIndex,
+    asset: &Path,
+    target: &Path,
+) -> bool {
+    let mut pending = vec![target];
+    let mut seen = HashSet::new();
+    while let Some(file) = pending.pop() {
+        if !seen.insert(file) {
+            continue;
+        }
+        let has_reader = index.with_uses(file, |uses| {
+            pending.extend(
+                uses.star_exports
+                    .iter()
+                    .filter_map(|source| graph.resolved_import_file(file, source)),
+            );
+            uses.exports
+                .values()
+                .any(|binding| reads_asset(graph, index, asset, file, binding.clone()).is_reader())
+        });
+        if has_reader == Some(true) {
+            return true;
+        }
+    }
+    false
+}
+
+fn export_binding(index: &JsonKeyUseIndex, file: &Path, name: &str) -> Option<Binding> {
     index.with_uses(file, |uses| uses.exports.get(name).cloned())?
 }
 

@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 mod binding;
-use binding::{export_binding, reads_asset, ReadBinding};
+use binding::{module_exposes_reader, reads_asset, ReadBinding};
 
 pub(super) type KeyUsers = BTreeMap<PathBuf, Vec<String>>;
 
@@ -95,20 +95,11 @@ fn file_keys<'a>(
     uses: &JsonKeyUses,
     keys_by_spelling: &HashMap<&str, Vec<&'a str>>,
 ) -> Result<BTreeSet<&'a str>, String> {
-    for source in &uses.escaped_namespaces {
+    for source in &uses.opaque_modules {
         let Some(target) = graph.resolved_import_file(file, source) else {
             continue;
         };
-        let mut readers = asset
-            .accessors
-            .iter()
-            .map(String::as_str)
-            .chain(["default"]);
-        if readers.any(|name| {
-            export_binding(index, target, name).is_some_and(|binding| {
-                reads_asset(graph, index, &asset.file, target, binding).is_reader()
-            })
-        }) {
+        if module_exposes_reader(graph, index, &asset.file, target) {
             return Err(format!(
                 "untraceable catalog namespace in {}",
                 relative_slash_path(root, file)

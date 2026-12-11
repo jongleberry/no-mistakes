@@ -1,0 +1,6 @@
+import { expect, test } from 'vitest';
+
+test('loads the caption from a lazy module', async () => {
+  const { default: read } = await import('./captions');
+  expect(read('kiln.banner')).toBe('Old banner');
+});

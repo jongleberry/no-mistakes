@@ -1,0 +1,6 @@
+import { expect, test } from 'vitest';
+import * as catalog from './barrel';
+
+const reader = catalog;
+
+test('loads a renamed catalog reader', () => expect(reader.lookup('kiln.banner')).toBe('Old banner'));

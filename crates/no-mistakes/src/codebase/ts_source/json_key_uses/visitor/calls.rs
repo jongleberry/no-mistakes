@@ -17,7 +17,14 @@ impl<'a> KeyVisitor<'a, '_> {
 
     pub(super) fn escape_namespace(&mut self, identifier: &IdentifierReference<'a>) {
         if let Some(source) = self.bindings.namespace_source(identifier) {
-            self.uses.escaped_namespaces.insert(source.to_owned());
+            self.uses.opaque_modules.insert(source.to_owned());
+        }
+    }
+
+    pub(super) fn escape_module(&mut self, source: Option<&str>) {
+        self.assets.opaque_source(source);
+        if let Some(source) = source {
+            self.uses.opaque_modules.insert(source.to_owned());
         }
     }
 

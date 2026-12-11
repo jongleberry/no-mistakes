@@ -155,18 +155,22 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
     }
 
     fn visit_export_all_declaration(&mut self, export: &ExportAllDeclaration<'a>) {
-        self.assets.opaque_source(export.source.value.as_str());
+        let source = export.source.value.as_str();
+        self.assets.opaque_source(source);
+        if !export.export_kind.is_type() {
+            self.uses.star_exports.extend(source.map(str::to_owned));
+        }
     }
 
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
-        self.assets.opaque_source(string_literal(&import.source));
+        self.escape_module(string_literal(&import.source));
         walk::walk_import_expression(self, import);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         let callee = call.callee.get_inner_expression();
         if matches!(callee, Expression::Identifier(id) if id.name == "require") {
-            self.assets.opaque_source(
+            self.escape_module(
                 call.arguments
                     .first()
                     .and_then(Argument::as_expression)

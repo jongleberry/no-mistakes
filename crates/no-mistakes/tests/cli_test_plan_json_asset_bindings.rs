@@ -101,6 +101,30 @@ fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators()
             Some("untraceable catalog namespace in reader.test.ts"),
         ),
         (
+            "raw-catalog.txt",
+            "raw-reader.txt",
+            &[][..],
+            Some("untraceable catalog access in captions.ts"),
+        ),
+        (
+            "default-clause-catalog.txt",
+            "lazy-reader.txt",
+            &[][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "default-clause-catalog.txt",
+            "renamed-reader.txt",
+            &[("renamed-barrel.txt", "barrel.ts")][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "default-clause-catalog.txt",
+            "renamed-reader.txt",
+            &[("star-barrel.txt", "barrel.ts"), ("renamed-barrel.txt", "renamed.ts")][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
             "factory-catalog.txt",
             "factory-reader.txt",
             &[("factory-display.txt", "display.test.ts"), ("factory-export.txt", "scoped.ts")][..],

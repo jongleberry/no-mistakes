@@ -319,6 +319,21 @@ fn assertion_owner_final_review_check_json_snapshot() {
                 root.clone(),
                 root.join("factory-bound.yml"),
             ),
+            (
+                "distinct-callback-budget",
+                root.clone(),
+                root.join("distinct-callback-budget.yml"),
+            ),
+            (
+                "distinct-callback-pass",
+                root.clone(),
+                root.join("distinct-callback-pass.yml"),
+            ),
+            (
+                "unowned-argument",
+                root.clone(),
+                root.join("unowned-argument.yml"),
+            ),
         ],
         &[],
         false,

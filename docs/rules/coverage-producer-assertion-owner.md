@@ -76,4 +76,9 @@ the matching case (or default) and its fallthrough can supply evidence; direct
 or plain-block abrupt exits stop that fallthrough. Unknown switch identities retain the
 canonical graph's syntactic treatment.
 
+For a bounded runner table, an empty selected group has no member obligations and
+does not discard its sibling groups. When one member is definitively missing an
+assertion owner, that definite missing-member finding takes precedence over
+`unanalyzable` even if another member is unresolved or cut off by a traversal bound.
+
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/coverage-producer-assertion-owner.md).

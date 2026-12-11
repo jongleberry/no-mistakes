@@ -71,8 +71,8 @@ function register(callback: () => void) { return callback; }
 export function registeredCallback() { register(localAssertionOwner); }
 export function memberOnly() { class Unused { method() { strictEqual(1, 1); } } }
 export function constructOnly() { new Date(); }
-// Different incoming identities deliberately exceed the existing graph's
-// parameter agreement; neither producer may silently count the known owners.
+// Each caller supplies its own known assertion callback,
+// so each may count it.
 function ambiguousOwner(callback: () => void) { callback(); }
 export function ambiguousCallbackA() { ambiguousOwner(assertResult); }
 export function ambiguousCallbackB() { ambiguousOwner(localAssertionOwner); }

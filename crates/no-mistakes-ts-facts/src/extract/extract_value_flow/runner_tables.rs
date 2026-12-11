@@ -100,7 +100,7 @@ impl ImportCollector {
                 return None;
             }
         }
-        (!members.is_empty()).then_some((
+        (!keys.is_empty()).then_some((
             Table {
                 members: members.into(),
                 keys,

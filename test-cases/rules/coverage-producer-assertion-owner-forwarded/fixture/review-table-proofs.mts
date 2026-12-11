@@ -127,10 +127,51 @@ export function quotedLookup() {
   equal(1, 1);
 }
 
+const emptySiblingRows = { disabled: [], active: [noop] } as const;
+export function fixedEmptyRow() {
+  for (const runner of emptySiblingRows["disabled"]) invoke(runner);
+  equal(1, 1);
+}
+export function dynamicMixedRows(key: keyof typeof emptySiblingRows) {
+  for (const runner of emptySiblingRows[key]) invoke(runner);
+  equal(1, 1);
+}
+
+function dispatchEmptyRow() {
+  for (const runner of emptySiblingRows["disabled"]) invoke(runner);
+}
+export function boundedEmptyRow() {
+  equal(1, 1);
+  dispatchEmptyRow();
+}
+function dispatchActiveRow() {
+  for (const runner of emptySiblingRows["active"]) invoke(runner);
+}
+export function boundedActiveRow() {
+  equal(1, 1);
+  dispatchActiveRow();
+}
+
 export function unknownFactoryBinding() {
   makeDefaultBoundRunner()(verify);
 }
 
 export function knownFactoryBinding() {
   makeRunner()(verify);
+}
+
+function scopedDispatch() {
+  for (const runner of mixed["other"]) invoke(runner);
+}
+function scopedMiddle() {
+  scopedDispatch();
+}
+export function scopedProducer() {
+  scopedMiddle();
+}
+function disconnectedMiddle() {
+  scopedDispatch();
+}
+export function disconnectedEntry() {
+  disconnectedMiddle();
 }

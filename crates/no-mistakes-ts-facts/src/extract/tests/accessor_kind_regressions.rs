@@ -6,6 +6,22 @@ fn facts(source: &str) -> ImportFacts {
     extract_import_facts_from_program_with_source(&parsed.program, source)
 }
 
+fn facts_with_call_eligibility(source: &str) -> ImportFacts {
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    extract_import_facts_with_demands_and_forwarders(
+        &parsed.program,
+        source,
+        ExtractDemands {
+            value_flow: true,
+            identifier_provenance: true,
+            call_eligibility: true,
+            ..ExtractDemands::default()
+        },
+        Default::default(),
+    )
+}
+
 #[test]
 fn paired_static_accessors_keep_distinct_callable_ids() {
     let facts = facts(
@@ -239,4 +255,56 @@ fn ordinary_object_methods_bind_destructured_callbacks() {
                 .get("cb")
                 .is_some_and(|value| matches!(value, ValueExpression::Callable(_)))
         }));
+}
+
+#[test]
+fn wrapped_compound_assignment_invokes_inline_getter_and_setter() {
+    let facts = facts_with_call_eligibility(
+        "function run() { (({ get value() { return 0 }, set value(next) {} })['value'] as number) += 1; }",
+    );
+    let accessor_calls: Vec<_> = facts
+        .value_flow
+        .inline_accessor_calls
+        .iter()
+        .filter(|call| call.caller.as_deref() == Some("run"))
+        .collect();
+
+    assert!(accessor_calls
+        .iter()
+        .any(|call| call.invocation == InvocationKind::Get));
+    assert!(accessor_calls
+        .iter()
+        .any(|call| call.invocation == InvocationKind::Set));
+}
+
+#[test]
+fn wrapped_write_only_assignment_suppresses_only_the_inline_getter() {
+    let facts = facts_with_call_eligibility(
+        "function run() { (({ get value() { return 0 }, set value(next) {} })['value'] as number) = 1; }",
+    );
+    let accessor_calls: Vec<_> = facts
+        .value_flow
+        .inline_accessor_calls
+        .iter()
+        .filter(|call| call.caller.as_deref() == Some("run"))
+        .collect();
+
+    assert!(!accessor_calls
+        .iter()
+        .any(|call| call.invocation == InvocationKind::Get));
+    assert!(accessor_calls
+        .iter()
+        .any(|call| call.invocation == InvocationKind::Set));
+}
+
+#[test]
+fn wrapped_assignment_visits_type_import_annotations() {
+    let facts = facts(
+        "const state = { value: 0 }; function run(next: number) { (state.value as import('./types.js').Value) = next; }",
+    );
+
+    assert!(facts
+        .imports
+        .iter()
+        .any(|import| { import.specifier == "./types.js" && import.kind == ImportKind::Type }));
 }

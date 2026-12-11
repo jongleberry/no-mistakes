@@ -124,3 +124,28 @@ fn placeholder_lists_decline_non_integer_interpolations() {
         .iter()
         .any(|binding| binding.name == "invalidJoined"));
 }
+
+#[test]
+fn wrapped_member_writes_invalidate_closed_collections() {
+    let flow = parse_flow(
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/codebase-analysis/closed-sql-identifier-domains/wrapped-member-writes.ts"
+        )),
+        true,
+    );
+    for name in ["allowed", "named"] {
+        assert!(
+            flow.registry_mutations
+                .iter()
+                .any(|mutation| mutation.name == name && !mutation.export_only),
+            "{name}"
+        );
+        assert!(!unique_closed_collection(&flow, name, RegistryKind::Array));
+    }
+    assert!(unique_closed_collection(
+        &flow,
+        "unchanged",
+        RegistryKind::Array
+    ));
+}

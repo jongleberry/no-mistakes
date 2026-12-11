@@ -2,19 +2,19 @@ use super::*;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use std::path::PathBuf;
 
-type Producer<'a> = (&'a config::Function, Result<NodeId>);
+type Producer = (config::Function, Result<NodeId>);
 
-pub(super) fn resolve<'a>(
-    options: &'a Options,
+pub(super) fn resolve(
+    options: &Options,
     root: &Path,
     graph: &DepGraph,
     facts: &dyn TsFactLookup,
     filter: &RulePathFilter,
-) -> Vec<Producer<'a>> {
+) -> Vec<Producer> {
     options
         .producers
         .iter()
-        .map(|producer| (producer, producer.resolve(root, graph, facts)))
+        .map(|producer| (producer.clone(), producer.resolve(root, graph, facts)))
         .filter(|(_, node)| match node {
             Ok(node) => filter.is_match(node.as_file().expect("callable file")),
             Err(_) => true,
@@ -22,7 +22,7 @@ pub(super) fn resolve<'a>(
         .collect()
 }
 
-pub(super) fn declaration_files(producers: &[Producer<'_>]) -> Vec<PathBuf> {
+pub(super) fn declaration_files(producers: &[Producer]) -> Vec<PathBuf> {
     producers
         .iter()
         .filter_map(|(_, node)| node.as_ref().ok())

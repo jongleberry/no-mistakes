@@ -73,3 +73,11 @@ export function computedShadowedSetter(key: string) {
 export function computedInheritedSetter(key: string) {
   for (({ __proto__: { __proto__: null, set slot(next: number) { equal(next, 1) } }, other: 0 })[key] of [1]) {}
 }
+
+export function wrappedPlainAssignment(key: "slot") {
+  (({ get value() { equal(1, 1); return 0 }, slot: 0 })[key] as number) = 42;
+}
+
+export function spreadOverwritesSetter() {
+  for (({ set slot(value: number) { equal(value, 1) }, ...{ slot: 0 } }).slot of [1]) {}
+}

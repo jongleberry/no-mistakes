@@ -36,6 +36,9 @@ impl<'a> Targets<'a> {
         members: &'a [Vec<ForwardedAssertionSite>],
         out: &mut Outcome,
     ) {
+        if members.is_empty() {
+            return;
+        }
         let mut unknown = table.site.has_unknown_target();
         for (alternative, projections) in table.site.alternatives.iter().zip(members) {
             if alternative.has_unknown_target() {
@@ -140,7 +143,7 @@ impl<'a> Frontier<'a> {
                 }
                 if !budget.admit(&key, depth + 1, (max_depth, max_nodes), node, out) {
                     out.unresolved_members |= cx.table_paths.contains(target)
-                        || entry.reaches_runner_table(cx.table_paths);
+                        || entry.reaches_runner_table(cx.table_paths, target, cx.contracts);
                     continue;
                 }
                 self.seen.insert(key);

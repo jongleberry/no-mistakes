@@ -19,6 +19,8 @@ rules:
         - { file: review-table-proofs.mts, symbol: partiallyResolvedWithUnownedMember }
         - { file: review-table-proofs.mts, symbol: templateLookup }
         - { file: review-table-proofs.mts, symbol: quotedLookup }
+        - { file: review-table-proofs.mts, symbol: fixedEmptyRow }
+        - { file: review-table-proofs.mts, symbol: dynamicMixedRows }
         - { file: review-table-proofs.mts, symbol: unknownFactoryBinding }
         - { file: review-table-proofs.mts, symbol: knownFactoryBinding }
       assertions: [{ module: 'node:assert/strict', export: equal }]
@@ -29,6 +31,8 @@ rules:
       producers:
         - { file: review-table-proofs.mts, symbol: boundedTimerTable }
         - { file: review-table-proofs.mts, symbol: boundedDeadFanout }
+        - { file: review-table-proofs.mts, symbol: boundedEmptyRow }
+        - { file: review-table-proofs.mts, symbol: boundedActiveRow }
       assertions: [{ module: 'node:assert/strict', export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository

@@ -129,6 +129,104 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 76,
+              "sourceLine": "({ get value() { verify() }, [+1]: 0 })[+1]"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 75,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:76 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#unaryPlusKeyDataRead",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function unaryPlusKeyDataRead() {",
+          "target": "unaryPlusKeyDataRead"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 79,
+              "sourceLine": "({ get value() { verify() }, [-NaN]: 0 })[-NaN]"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 78,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:79 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#nonLiteralNegativeKeyRead",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function nonLiteralNegativeKeyRead() {",
+          "target": "nonLiteralNegativeKeyRead"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 82,
+              "sourceLine": "(({ get value() { verify(); return 0 }, set value(_next: number) {} })['value'] as number) += 1"
+            },
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 82,
+              "sourceLine": "(({ get value() { verify(); return 0 }, set value(_next: number) {} })['value'] as number) += 1"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 81,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:82 callee `<inline getter>` (callee target is unknown); unresolved dispatch at review-regressions.mts:82 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#wrappedCompoundGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedCompoundGetter() {",
+          "target": "wrappedCompoundGetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 94,
+              "sourceLine": "({ get value() { verify(); return 0 }, ...{ other: 0 } })['value']"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 93,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:94 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#spreadMissingGetterKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadMissingGetterKey() {",
+          "target": "spreadMissingGetterKey"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "review-regressions.mts",
+              "kind": "unresolved-dispatch",
+              "line": 98,
+              "sourceLine": "({ get value() { verify(); return 0 }, ...spreadSource })['value']"
+            }
+          ],
+          "file": "review-regressions.mts",
+          "line": 97,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review-regressions.mts:98 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-regressions.mts#spreadOpaqueSource",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadOpaqueSource() {",
+          "target": "spreadOpaqueSource"
+        },
+        {
+          "causes": [
+            {
               "detail": "maxNodes=1; last module review-regressions.mts#boundedNestedTable",
               "file": "review-regressions.mts",
               "kind": "traversal-limit"
@@ -147,6 +245,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "review-regressions.mts",
+          "line": 103,
+          "message": "runner table members have no reachable assertion owner (runner-factory.mts#runWithDefault); call an assertion-bearing helper from each member: review-regressions.mts#factoryTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function factoryTable(key: keyof typeof factories) {",
+          "target": "factoryTable"
+        },
         {
           "file": "review-regressions.mts",
           "line": 19,
@@ -181,11 +287,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review-regressions.mts",
-          "line": 74,
-          "message": "runner table members have no reachable assertion owner (runner-factory.mts#runWithDefault); call an assertion-bearing helper from each member: review-regressions.mts#factoryTable",
+          "line": 72,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#negativeKeyDataRead",
           "rule": "coverage-producer-assertion-owner",
-          "sourceLine": "export function factoryTable(key: keyof typeof factories) {",
-          "target": "factoryTable"
+          "sourceLine": "export function negativeKeyDataRead() {",
+          "target": "negativeKeyDataRead"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 84,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#spreadDataOverridesGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadDataOverridesGetter() {",
+          "target": "spreadDataOverridesGetter"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 87,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#spreadMethodOverridesGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadMethodOverridesGetter() {",
+          "target": "spreadMethodOverridesGetter"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 90,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#nestedSpreadDataOverridesGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function nestedSpreadDataOverridesGetter() {",
+          "target": "nestedSpreadDataOverridesGetter"
         }
       ],
       "warnings": []
@@ -207,7 +337,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "review-table-proofs.mts",
-          "line": 130,
+          "line": 155,
           "message": "unanalyzable coverage producer: unresolved dispatch at runner-factory.mts:3 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-table-proofs.mts#unknownFactoryBinding",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function unknownFactoryBinding() {",
@@ -245,6 +375,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function tooDeepMemberProof() {",
           "target": "tooDeepMemberProof"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module review-table-proofs.mts#boundedActiveRow",
+              "file": "review-table-proofs.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "review-table-proofs.mts",
+          "line": 150,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module review-table-proofs.mts#boundedActiveRow; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-table-proofs.mts#boundedActiveRow",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundedActiveRow() {",
+          "target": "boundedActiveRow"
         },
         {
           "causes": [
@@ -290,6 +435,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function quotedLookup() {",
           "target": "quotedLookup"
+        },
+        {
+          "file": "review-table-proofs.mts",
+          "line": 135,
+          "message": "runner table members have no reachable assertion owner (review-table-proofs.mts#noop); call an assertion-bearing helper from each member: review-table-proofs.mts#dynamicMixedRows",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function dynamicMixedRows(key: keyof typeof emptySiblingRows) {",
+          "target": "dynamicMixedRows"
         },
         {
           "file": "review-table-proofs.mts",

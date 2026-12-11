@@ -354,7 +354,9 @@ single unconditional call or awaited call. Other arguments can be literals
 or `runner.name`. A bound helper's preset arguments determine which parameter
 receives the runner. Proof requires every member to match a configured assertion
 or reach one through its own calls. Findings name members with no reachable
-owner. Unknown targets,
+owner. Empty selected groups have no member obligations and do not discard
+sibling groups. A definite missing-member finding takes precedence over
+`unanalyzable` when another member is unresolved or cut off. Unknown targets,
 escaped or exported tables or arrays, and tables with more than 32 entries
 across their arrays remain unproven.
 

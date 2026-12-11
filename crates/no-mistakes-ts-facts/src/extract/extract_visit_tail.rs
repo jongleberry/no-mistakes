@@ -23,21 +23,27 @@ macro_rules! visit_import_collector_tail {
         }
 
         fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-            let writes_value = self.assignment_member == Some(member.span);
-            if writes_value {
+            let assignment = self
+                .assignment_member
+                .filter(|assignment| assignment.span == member.span);
+            if assignment.is_some() {
                 record_inline_accessor(self, &member.object, member.span.start, InvocationKind::Set, || {
                     Some(member.property.name.as_str().into())
                 });
             }
-            visit_static_member_expression_with_getters(self, member, !writes_value);
+            let reads_value = assignment.map_or(true, |assignment| assignment.reads_value);
+            visit_static_member_expression_with_getters(self, member, reads_value);
         }
 
         fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
-            let writes_value = self.assignment_member == Some(member.span);
-            if writes_value {
+            let assignment = self
+                .assignment_member
+                .filter(|assignment| assignment.span == member.span);
+            if assignment.is_some() {
                 record_inline_computed_accessor(self, member, InvocationKind::Set);
             }
-            visit_computed_member_expression_with_getters(self, member, !writes_value);
+            let reads_value = assignment.map_or(true, |assignment| assignment.reads_value);
+            visit_computed_member_expression_with_getters(self, member, reads_value);
         }
 
         fn visit_ts_type_reference(&mut self, reference: &TSTypeReference<'a>) {

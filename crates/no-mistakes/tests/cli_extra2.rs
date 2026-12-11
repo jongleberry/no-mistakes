@@ -77,6 +77,28 @@ fn dependencies_cli_covers_relative_roots_cwd_root_and_absolute_entrypoint() {
 }
 
 #[test]
+fn dependencies_include_type_imports_on_wrapped_assignment_targets() {
+    let root = fixture("codebase-analysis", "wrapped-assignment-type-import");
+    let output = run(&[
+        "dependencies",
+        "entry.mts",
+        "--root",
+        root.to_str().unwrap(),
+        "--relationship",
+        "import-type",
+        "--format",
+        "paths",
+    ]);
+
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(stdout(&output), "types.mts\n");
+}
+
+#[test]
 fn invalid_global_filter_surfaces_main_error_exit() {
     let root = fixture("server-ast-routes", "express");
     let output = run(&[

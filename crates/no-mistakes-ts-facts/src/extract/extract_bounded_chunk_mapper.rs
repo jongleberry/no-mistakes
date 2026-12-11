@@ -18,6 +18,8 @@ fn mapper_value(
         spans,
         parameters,
         derived: FxHashSet::default(),
+        element_aliases: FxHashMap::default(),
+        mutated_elements: FxHashSet::default(),
         tracked,
         parameter: false,
         captures: false,
@@ -60,6 +62,8 @@ struct MapperReads<'a, 'c> {
     spans: &'c FxHashMap<u32, u32>,
     parameters: FxHashSet<u32>,
     derived: FxHashSet<u32>,
+    element_aliases: FxHashMap<u32, u32>,
+    mutated_elements: FxHashSet<u32>,
     tracked: &'c FxHashMap<&'a str, ChunkBinding>,
     parameter: bool,
     captures: bool,
@@ -111,7 +115,10 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
             self.invalidate_parameter(offset);
         });
         if let Some((root, true)) = chunk_assignment_root(&assignment.left) {
-            self.invalidate_parameter(root.span.start);
+            let binding = binding_offset(self.spans, root.span.start);
+            if self.parameters.contains(&binding) || self.element_aliases.contains_key(&binding) {
+                self.mutated_elements.insert(self.element_origin(binding));
+            }
         }
         walk::walk_assignment_expression(self, assignment);
     }
@@ -124,12 +131,20 @@ impl<'a> Visit<'a> for MapperReads<'_, '_> {
         for declarator in &declaration.declarations {
             self.parameter = false;
             self.visit_variable_declarator(declarator);
-            let direct_parameter = matches!(
-                declarator.init.as_ref().map(Expression::get_inner_expression),
-                Some(Expression::Identifier(id)) if self.spans.get(&id.span.start)
-                    .is_some_and(|binding| self.parameters.contains(binding))
-            );
-            if direct_parameter || (self.parameter && declarator.id.get_binding_identifier().is_some()) {
+            let source = declarator.init.as_ref().and_then(|init| self.identifier_binding(init));
+            if let Some((id, origin)) = declarator.id.get_binding_identifier().zip(
+                source
+                    .filter(|binding| self.parameters.contains(binding) || self.element_aliases.contains_key(binding))
+                    .map(|binding| self.element_origin(binding)),
+            ) {
+                self.element_aliases.insert(binding_offset(self.spans, id.span.start), origin);
+            }
+            let direct_parameter = source.is_some_and(|binding| {
+                self.parameters.contains(&binding) && self.proven_binding(&binding)
+            });
+            if (direct_parameter && declarator.id.get_binding_identifier().is_none())
+                || (self.parameter && declarator.id.get_binding_identifier().is_some())
+            {
                 self.record_projected_bindings(&declarator.id);
             }
         }

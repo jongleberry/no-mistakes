@@ -9,6 +9,7 @@ struct ChunkCalls<'c, 'a> {
     mutable_items: FxHashMap<&'a str, MutableChunkBinding>,
     carried_items: FxHashMap<&'a str, u32>,
     shared_item_write: bool,
+    item_objects: FxHashSet<u32>,
     invalidated: FxHashSet<u32>,
     offsets: Vec<u32>,
 }
@@ -18,6 +19,7 @@ struct MutableChunkBinding {
     declaration: u32,
     function_scoped: bool,
     aliases_enclosing: bool,
+    object_origin: Option<u32>,
 }
 
 // Higher values take precedence when a call receives multiple arguments.
@@ -82,6 +84,9 @@ impl ChunkCalls<'_, '_> {
         let expression = crate::syntax_helpers::unwrap_ts_wrappers(expression);
         match expression {
             Expression::Identifier(id) => {
+                if self.is_item_object(id.name.as_str()) {
+                    return ChunkValue::PerItem;
+                }
                 if let Some(binding) = self.values.get(id.name.as_str()) {
                     return if binding.retained_origins(false).any(|origin| self.invalidated.contains(&origin))
                     {
@@ -120,7 +125,9 @@ impl ChunkCalls<'_, '_> {
         }
         let references = cursor_plain_references(expression, true);
         if references.contains(self.counter)
-            || references.iter().any(|name| self.values.contains_key(name.as_str()))
+            || references.iter().any(|name| {
+                self.values.contains_key(name.as_str()) || self.is_item_object(name)
+            })
         {
             ChunkValue::PerItem
         } else {

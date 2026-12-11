@@ -14,6 +14,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             // loop entry. Replay with those bindings until they stop growing.
             self.offsets.clear();
             self.invalidated.clear();
+            self.item_objects.clear();
             self.mutable_items.clear();
             self.values.clear();
             self.values.extend(
@@ -29,10 +30,18 @@ impl<'a> ChunkCalls<'_, 'a> {
             return;
         };
         let name = identifier.name.as_str();
+        let object_origin = match init.get_inner_expression() {
+            Expression::ObjectExpression(_) => Some(identifier.span.start),
+            Expression::Identifier(id) => {
+                self.mutable_items.get(id.name.as_str()).and_then(|local| local.object_origin)
+            }
+            _ => None,
+        };
         self.mutable_items.insert(name, MutableChunkBinding {
             declaration: identifier.span.start,
             function_scoped: false,
             aliases_enclosing: self.aliases_enclosing(init),
+            object_origin,
         });
         let value = self.argument(init);
         if value == ChunkValue::Independent {

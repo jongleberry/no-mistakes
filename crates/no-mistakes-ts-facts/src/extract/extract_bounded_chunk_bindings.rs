@@ -1,4 +1,9 @@
 impl<'a> ChunkCalls<'_, 'a> {
+    fn is_item_object(&self, name: &str) -> bool {
+        self.mutable_items.get(name).and_then(|local| local.object_origin)
+            .is_some_and(|origin| self.item_objects.contains(&origin))
+    }
+
     fn aliases_enclosing(&self, expression: &Expression<'_>) -> bool {
         matches!(expression.get_inner_expression(), Expression::Identifier(id)
             if id.name != self.counter
@@ -20,6 +25,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             declaration: identifier.span.start,
             function_scoped,
             aliases_enclosing,
+            object_origin: None,
         });
         let Some(init) = &binding.init else {
             return;
@@ -52,15 +58,13 @@ impl<'a> ChunkCalls<'_, 'a> {
         };
         let name = root.name.as_str();
         let local = self.mutable_items.get(name).copied();
-        if member_write
-            && local.is_some_and(|local| local.aliases_enclosing)
-            && self.argument(&assignment.right) == ChunkValue::PerItem
-        {
-            self.shared_item_write = true;
+        if member_write {
+            if self.argument(&assignment.right) == ChunkValue::PerItem {
+                self.record_item_property_write(name, assignment.span.start, local);
+            }
             return;
         }
-        let definite_replacement = !member_write
-            && assignment.operator == oxc_ast::ast::AssignmentOperator::Assign
+        let definite_replacement = assignment.operator == oxc_ast::ast::AssignmentOperator::Assign
             && local.zip(statement_block).is_some_and(|(local, block)| {
                 if local.function_scoped {
                     block.start == self.body_start
@@ -74,6 +78,15 @@ impl<'a> ChunkCalls<'_, 'a> {
             &assignment.right,
             definite_replacement,
         );
+    }
+
+    fn record_item_property_write(&mut self, name: &'a str, offset: u32, local: Option<MutableChunkBinding>) {
+        if local.is_some_and(|local| local.aliases_enclosing) {
+            self.shared_item_write = true;
+            return;
+        }
+        self.item_objects.extend(local.and_then(|local| local.object_origin));
+        self.mark_assigned_item(name, offset);
     }
 
     fn record_mutable_item_value(
@@ -143,6 +156,7 @@ impl<'a> ChunkCalls<'_, 'a> {
                 declaration: identifier.span.start,
                 function_scoped,
                 aliases_enclosing: false,
+                object_origin: None,
             });
         }
         let Some(init) = &declaration.init else {

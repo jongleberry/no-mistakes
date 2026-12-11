@@ -49,7 +49,12 @@ impl MapperReads<'_, '_> {
     }
 
     fn proven_binding(&self, binding: &u32) -> bool {
-        self.parameters.contains(binding) || self.derived.contains(binding)
+        !self.mutated_elements.contains(&self.element_origin(*binding))
+            && (self.parameters.contains(binding) || self.derived.contains(binding))
+    }
+
+    fn element_origin(&self, binding: u32) -> u32 {
+        self.element_aliases.get(&binding).copied().unwrap_or(binding)
     }
 
     fn identifier_binding(&self, expression: &Expression<'_>) -> Option<u32> {
@@ -81,6 +86,9 @@ impl MapperReads<'_, '_> {
     fn invalidate_parameter(&mut self, offset: u32) {
         if let Some(binding) = self.spans.get(&offset) {
             self.parameters.remove(binding);
+            if self.element_aliases.remove(binding).is_some() {
+                self.derived.remove(binding);
+            }
         }
     }
 

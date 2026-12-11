@@ -4,7 +4,7 @@ impl ImportCollector {
             .is_none_or(|origin| !self.bounded_domains.invalidated_arrays.contains(&origin))
             && matches!(
                 self.bounded_value(name),
-                Some(BoundedValue::Array | BoundedValue::Tuple | BoundedValue::Sequence)
+                Some(BoundedValue::Array | BoundedValue::FreshArray | BoundedValue::Tuple | BoundedValue::Sequence)
             )
     }
 
@@ -23,7 +23,8 @@ impl ImportCollector {
         };
         let source_name = source.name.as_str();
         // Aliasing a fixed tuple still escapes its closed iteration domain.
-        let Some((source_scope, BoundedValue::Array)) = self.bounded_value_binding(source_name)
+        let Some((source_scope, BoundedValue::Array | BoundedValue::FreshArray)) =
+            self.bounded_value_binding(source_name)
         else {
             return false;
         };

@@ -6,6 +6,7 @@ enum BoundedValue {
     Number(f64),
     Clamped(f64),
     Array,
+    FreshArray,
     Tuple,
     Sequence,
     Keys,
@@ -99,7 +100,7 @@ impl ImportCollector {
                             } else if literal_fixed_tuple(init) {
                                 Some(BoundedValue::Sequence)
                             } else if array_alias || bounded_array_literal(init) {
-                                Some(BoundedValue::Array)
+                                Some(if array_alias { BoundedValue::Array } else { BoundedValue::FreshArray })
                             } else {
                                 None
                             }

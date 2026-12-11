@@ -135,6 +135,18 @@ fn chunk_mapper_controls_cover_function_expressions_and_initialized_items() {
     let source = include_str!(
         "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mapper-controls.mts"
     );
+    assert_eq!(unbounded_read_lines(source), [10, 19, 21]);
+}
+
+#[test]
+fn chunk_proofs_respect_alias_writes_and_read_only_lookups() {
+    let source = include_str!(
+        "../../../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-alias-and-lookup.mts"
+    );
+    assert_eq!(unbounded_read_lines(source), [8, 30, 57, 67]);
+}
+
+fn unbounded_read_lines(source: &str) -> Vec<u32> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
     assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
@@ -147,11 +159,10 @@ fn chunk_mapper_controls_cover_function_expressions_and_initialized_items() {
         },
         Default::default(),
     );
-    let lines = facts
+    facts
         .per_item_calls
         .iter()
         .filter(|call| call.callee == "read" && !call.bounded_batch)
         .map(|call| call.line)
-        .collect::<Vec<_>>();
-    assert_eq!(lines, [10, 19, 21]);
+        .collect()
 }

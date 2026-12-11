@@ -644,6 +644,7 @@ checks:
         - "test-cases/rules/postgres-sql-fragment-escape/fixtures/created-require/**"
         - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/lexical-batch.mts
         - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mapper-controls.mts
+        - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-alias-and-lookup.mts
         - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/mutable-overwrites.mts
         - test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped/review-batch-controls.mts
         - "test-cases/rules/query-reached-per-item/provenance-fixture/**"

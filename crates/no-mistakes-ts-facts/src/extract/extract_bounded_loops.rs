@@ -44,6 +44,7 @@ impl ImportCollector {
             mutable_items: FxHashMap::default(),
             carried_items: FxHashMap::default(),
             shared_item_write: false,
+            item_objects: FxHashSet::default(),
             invalidated: FxHashSet::default(),
             offsets: Vec::new(),
         };

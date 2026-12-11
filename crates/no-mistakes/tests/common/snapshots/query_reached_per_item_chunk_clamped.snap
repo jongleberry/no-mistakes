@@ -708,6 +708,42 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "postgres: filterReplacement → read"
         },
         {
+          "file": "review-alias-and-lookup.mts",
+          "import": "read",
+          "line": 30,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via localFilterAliasWrite → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk, filter);",
+          "target": "postgres: localFilterAliasWrite → read"
+        },
+        {
+          "file": "review-alias-and-lookup.mts",
+          "import": "read",
+          "line": 57,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via replacedSliceBeforeLoop → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: replacedSliceBeforeLoop → read"
+        },
+        {
+          "file": "review-alias-and-lookup.mts",
+          "import": "read",
+          "line": 67,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via lookupArgumentEscapesArray → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(ids.slice(i, i + CAP));",
+          "target": "postgres: lookupArgumentEscapesArray → read"
+        },
+        {
+          "file": "review-alias-and-lookup.mts",
+          "import": "read",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `read` reaches `postgres` via mapperAliasWrite → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read(chunk.map(row => {",
+          "target": "postgres: mapperAliasWrite → read"
+        },
+        {
           "file": "review-batch-controls.mts",
           "import": "read",
           "line": 12,

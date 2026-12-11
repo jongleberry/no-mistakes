@@ -177,7 +177,7 @@ and `analyzeProject()` check reports. CLI and Node share the prepared call graph
 and pattern selection. The exported `NoSingleEnqueueInLoopOptions` and
 `NoSingleEnqueueInLoopTarget` describe the pattern and explicit-target options;
 the runtime entrypoints and report fields are unchanged. See the
-[target selection contract](rules/no-single-enqueue-in-loop.md#options-and-defaults).
+[target selection contract](../plugins/no-mistakes/skills/no-mistakes/references/rules/no-single-enqueue-in-loop.md#options-and-defaults).
 
 The `postgres-bounded-statements` application accepts named catalog evidence
 through `PostgresColumnBoundEvidence` and can report reason-only declarations
@@ -441,16 +441,16 @@ policy.
 For `test-no-unmocked-dynamic-imports`, `low` accepts a top-level static
 import, a `vi.mock` or `jest.mock` call, or a literal `require()` in setup
 files; other setup-reachability shapes use the same unanalyzable policy. See
-[its Effort section](rules/test-no-unmocked-dynamic-imports.md#effort).
+[its Effort section](../plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-unmocked-dynamic-imports.md#effort).
 For `playwright-unique-test-ids` and `playwright-coverage`, `low` accepts a
 string literal test id, including JSX `data-testid={"save"}`, or a prop with a
 literal default; other selector shapes use the same unanalyzable policy. See
-[playwright-unique-test-ids](rules/playwright-unique-test-ids.md#effort) and
-[playwright-coverage](rules/playwright-coverage.md#effort).
+[playwright-unique-test-ids](../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-unique-test-ids.md#effort) and
+[playwright-coverage](../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-coverage.md#effort).
 For `playwright-unique-html-ids`, `low` checks literal HTML IDs and routes
 other ID expressions through the shared unanalyzable policy. The rule remains
 independent of `tests.playwright.selectors.htmlIds`; see
-[its Effort section](rules/playwright-unique-html-ids.md#effort).
+[its Effort section](../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-unique-html-ids.md#effort).
 Configured [playwright-test-flow](rules/playwright-test-flow.md) findings are
 returned in `rules` from `check()` and `analyzeProject()`.
 The async `check()` and `analyzeProject()` check reports include the configured cross-module type and JSX rules. They return proven findings in `rules` and use the shared `unanalyzable` policy for uncertain cases. [`no-placeholder-never-type-reexports`](rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](rules/playwright-consistent-component-attribute.md)

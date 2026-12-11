@@ -116,7 +116,7 @@ lines using a Git base, merged LCOV inputs, and a minimum percentage per file.
 
 [`duplication`](../rules/duplication.md) supports per-folder line and similarity thresholds, baselines, and exceptions.
 
-[`no-single-enqueue-in-loop`](../rules/no-single-enqueue-in-loop.md#options-and-defaults)
+[`no-single-enqueue-in-loop`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/no-single-enqueue-in-loop.md#options-and-defaults)
 names the single and bulk enqueue APIs by import specifier and export name.
 A relative specifier, a package name, and a tsconfig `paths` alias match when
 the shared resolver produces the same file. `options.single` and `options.bulk`
@@ -371,20 +371,20 @@ supports `low`: keep literal arrays and objects of string destinations, and
 route every other construction through the selected unanalyzable policy. It
 also has no companion rule.
 
-[`test-no-unmocked-dynamic-imports`](../rules/test-no-unmocked-dynamic-imports.md#effort)
+[`test-no-unmocked-dynamic-imports`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-unmocked-dynamic-imports.md#effort)
 supports `low`: accept a top-level static import, a `vi.mock` or `jest.mock`
 call, or a literal `require()` in setup files. Every other setup-reachability
 shape uses the selected unanalyzable policy and names that static rewrite.
 These syntax proofs do not require a companion rule.
 
-[`playwright-unique-test-ids`](../rules/playwright-unique-test-ids.md#effort)
-and [`playwright-coverage`](../rules/playwright-coverage.md#effort) support
+[`playwright-unique-test-ids`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-unique-test-ids.md#effort)
+and [`playwright-coverage`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-coverage.md#effort) support
 `low`: accept a string literal test id, including JSX `data-testid={"save"}`,
 or a prop with a literal default. Every other selector shape uses the selected
 unanalyzable policy and names that static rewrite. These syntax proofs do not
 require a companion rule.
 
-[`playwright-unique-html-ids`](../rules/playwright-unique-html-ids.md#effort)
+[`playwright-unique-html-ids`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-unique-html-ids.md#effort)
 also supports `low`: it checks literal HTML IDs and routes other ID expressions
 through the selected unanalyzable policy. This remains independent of
 `tests.playwright.selectors.htmlIds`, which controls coverage analysis.

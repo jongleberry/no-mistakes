@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/test-no-live-repository-scan.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `test-no-live-repository-scan`
 
 <!-- cspell:ignore fdir subshells -->
@@ -1109,7 +1107,7 @@ The simple-command analysis covers `&&`, `||`, and `;`. Pipelines (`|`),
 background commands (`&`), subshells (`(...)`), and command substitutions
 (`$(...)`) are outside that model.
 
-## Options
+## Options and defaults
 
 ```yaml
 rules:

@@ -70,7 +70,7 @@ fn review_found_doc_regressions_stay_fixed() {
 
     for rule_doc in [
         "docs/rules/forbidden-dependencies.md",
-        "docs/rules/no-empty-or-comments-only-files.md",
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/no-empty-or-comments-only-files.md",
     ] {
         let body = read_root(rule_doc);
         assert!(body.contains("Compliant example:"), "{rule_doc}");
@@ -457,7 +457,7 @@ fn test_correspondence_documents_configuration_and_check_surfaces() {
     let root = repo_root();
     let rule = no_mistakes::codebase::rules::TEST_CORRESPONDENCE;
     assert!(rule_ids_from_source(&root).contains(rule));
-    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    let page = read(&docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
     for section in [
         "## Valid example",
         "## Counterexample",

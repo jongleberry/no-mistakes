@@ -255,14 +255,17 @@ name that rewrite. See
 For `playwright-unique-test-ids` and `playwright-coverage`, `low` accepts a
 string literal test id, including JSX `data-testid={"save"}`, or a prop with a
 literal default. Other selector shapes use the shared unanalyzable policy and
-name that rewrite. `playwright-unique-html-ids` also supports `low`: literal HTML IDs remain
+name that rewrite. See
+[playwright-unique-test-ids](../../rules/playwright-unique-test-ids.md#effort)
+and [playwright-coverage](../../rules/playwright-coverage.md#effort).
+`playwright-unique-html-ids` also supports `low`: literal HTML IDs remain
 checked, and other ID expressions use the selected unanalyzable policy. This
 rule remains enabled when `tests.playwright.selectors.htmlIds` is `false`. See
 [the rule](../../rules/playwright-unique-html-ids.md#effort).
 Enable [playwright-test-flow](../../rules/playwright-test-flow.md) to check navigation
 and interaction through shared fixtures and imported page objects in a configured
 Playwright project.
-`check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph.
+`check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph. [`no-placeholder-never-type-reexports`](../../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../../rules/playwright-consistent-component-attribute.md)
 
 Enable `react-no-nested-buttons-and-links` to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
 Configure `swift-no-unguarded-darwin-import`
@@ -627,14 +630,14 @@ Use [`test-no-duplicate-bodies`](../../rules/test-no-duplicate-bodies.md) to fin
 identical test bodies across selected files and strict statement prefixes
 within a suite.
 
-Enable `vitest-default-excludes` to catch
+Enable [`vitest-default-excludes`](../../rules/vitest-default-excludes.md) to catch
 literal `test.exclude` arrays that drop Vitest's discovery exclusions in the
 selected config (and its inline projects) or in `test`-shaped object literals
 inside config factory modules matched by `options.files`. Set `options.config`,
 `options.files`, or both, and optionally set `options.requiredGlobs` to replace
 the default required list.
 
-Enable `vitest-project-policy` to check
+Enable [`vitest-project-policy`](../../rules/vitest-project-policy.md) to check
 literal properties across declared Vitest projects. Its explicit `config` and
 `helpers` path/glob inputs bound source reads using the prepared visible-file
 inventory. Optional `requiredExcludeGlobs` requires those strings in each
@@ -666,4 +669,4 @@ error-level lint prerequisites for the selected JavaScript and TypeScript
 files. The JSON finding includes the lint rule in `target` and configuration
 path in `import`.
 
-Configure `test-correspondence` to check test location and the test's resolved subject within a package or crate.
+Configure [`test-correspondence`](../../rules/test-correspondence.md) to check test location and the test's resolved subject within a package or crate.

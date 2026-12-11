@@ -1,14 +1,3 @@
-For `test-fixture-size-cap`, set `threshold` to cap literal `Array.from` lengths
-and single-argument `Array` and `new Array` lengths in `scopes.tests` and
-`scopes.helpers`. `eachCalls` defaults to `[]`. When it lists a callee, numeric
-elements are cardinalities for scale or size tables. `eachTableMode` defaults
-to `per-element`. Use `all-elements` to report once for a flat numeric array or
-an array of all-numeric row tuples when it contains at least one numeric cell
-and every cell is a non-exempt integer greater than the threshold. Holes are
-skipped. Omitting `threshold` reports nothing.
-
-## Full reference (copied from docs/rules/test-fixture-size-cap.md)
-
 # `test-fixture-size-cap`
 
 Caps literal fixture cardinalities in configured test and helper files. A
@@ -77,7 +66,7 @@ negative or fractional number, a non-finite number, optional chaining,
 a parenthesized callee, a parse error, and a non-JavaScript file. Production
 files that match neither scope are not scanned.
 
-## Options
+## Options and defaults
 
 `threshold` has no default. Omit it and the rule reports nothing. Comparison
 is `value > threshold`.
@@ -153,8 +142,14 @@ const wide = new Array(8_000); // no-mistakes-disable-line test-fixture-size-cap
 const rows = Array.from({ length: 1_001 }, () => ({ name: "widget" }));
 ```
 
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
 ## Related rules
 
-`test-no-dependency-pins` rejects exact version
+[`test-no-dependency-pins`](test-no-dependency-pins.md) rejects exact version
 assertions in tests. `rust-max-lines-per-file`
 caps Rust source length. This rule does not cap file bytes.

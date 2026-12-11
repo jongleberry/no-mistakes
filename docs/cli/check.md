@@ -249,17 +249,17 @@ For `test-no-unmocked-dynamic-imports`, `low` accepts a top-level static
 import, a `vi.mock` or `jest.mock` call, or a literal `require()` in setup
 files. Other setup-reachability shapes use the shared unanalyzable policy and
 name that rewrite. See
-[the rule](../rules/test-no-unmocked-dynamic-imports.md#effort).
+[the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-unmocked-dynamic-imports.md#effort).
 For `playwright-unique-test-ids` and `playwright-coverage`, `low` accepts a
 string literal test id, including JSX `data-testid={"save"}`, or a prop with a
 literal default. Other selector shapes use the shared unanalyzable policy and
 name that rewrite. See
-[playwright-unique-test-ids](../rules/playwright-unique-test-ids.md#effort)
-and [playwright-coverage](../rules/playwright-coverage.md#effort).
+[playwright-unique-test-ids](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-unique-test-ids.md#effort)
+and [playwright-coverage](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-coverage.md#effort).
 `playwright-unique-html-ids` also supports `low`: literal HTML IDs remain
 checked, and other ID expressions use the selected unanalyzable policy. This
 rule remains enabled when `tests.playwright.selectors.htmlIds` is `false`. See
-[the rule](../rules/playwright-unique-html-ids.md#effort).
+[the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-unique-html-ids.md#effort).
 Enable [playwright-test-flow](../rules/playwright-test-flow.md) to check navigation
 and interaction through shared fixtures and imported page objects in a configured
 Playwright project.

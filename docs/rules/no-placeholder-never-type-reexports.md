@@ -6,13 +6,6 @@ An exported `never` alias can advertise a contract with no usable value.
 Enable this check on public entry points so a barrel export identifies the
 module that owns the placeholder.
 
-```yaml
-rules:
-  - rule: no-placeholder-never-type-reexports
-    scope: repository
-    include: ["src/index.ts"]
-```
-
 ## What it catches
 
 The check follows named re-exports, imported bindings that are re-exported,
@@ -39,32 +32,9 @@ export type Result = { id: string };
 export type { Result } from "./types";
 ```
 
-## Fix
-
-Define the contract in the declaring module or remove the temporary export.
-Point unresolved exports at a visible module with an explicit type declaration.
-
-## Options and limits
-
-The rule is opt-in. Common scope and path options select the exporting files.
-The shared import graph supplies their dependencies, including declarations
-outside the finding scope. Unresolved explicitly typed re-exports and selected
-files with missing analysis facts use `options.unanalyzable`. It defaults to
-`advise` and accepts `report` or `ignore`. Repository-level `unanalyzable`
-supplies a shared setting.
-
-The check detects aliases declared directly as `never`, including
-parenthesized forms. It inspects declarations from the project graph and
-leaves external package declarations outside its scope. Computed types,
-including conditional types, require the TypeScript compiler.
-
-## Suppression
-
-Use `no-mistakes-disable-line no-placeholder-never-type-reexports` on the
-export statement, `no-mistakes-disable-next-line` on the preceding line, or
-`no-mistakes-disable-file` for the exporting file.
-
 ## Related rules
 
 The ESLint companion checks placeholders declared in the current file.
 [`no-placeholder-never-type-exports`](../eslint-rules/no-placeholder-never-type-exports.md)
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/no-placeholder-never-type-reexports.md).

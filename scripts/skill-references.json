@@ -168,26 +168,6 @@
     "kind": "section"
   },
   {
-    "doc": "docs/rules/no-cross-package-relative-imports.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/playwright-no-serial.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/playwright-unique-html-ids.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/playwright-test-flow.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/playwright-unique-test-ids.md",
-    "kind": "section"
-  },
-  {
     "doc": "docs/rules/query-reached-per-item.md",
     "kind": "pure"
   },
@@ -208,19 +188,7 @@
     "kind": "pure"
   },
   {
-    "doc": "docs/rules/test-fixture-size-cap.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/test-no-live-repository-scan.md",
-    "kind": "pure"
-  },
-  {
     "doc": "docs/rules/test-no-retries.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/test-no-unmocked-dynamic-imports.md",
     "kind": "section"
   },
   {

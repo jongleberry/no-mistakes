@@ -8,50 +8,6 @@ neighbor's public exports and the importing package's declared dependencies.
 Import through the workspace package's public API so it can move its source
 files without breaking callers.
 
-## Options and defaults
-
-The rule is off until configured. Select importing files with the standard
-`projects` or `scope`, `include`, and `exclude` settings.
-
-For a gradual rollout, add deliberate crossings to `options.allow`. Each
-entry is a directional pair of `importer` and `target` package name globs.
-A crossing is allowed when both names match the same entry. Use
-`importer: "*"` to allow all workspace packages to import from a specific
-target. Both globs must be nonempty and each must match at least one
-declared workspace package name. Invalid entries fail configuration
-validation before source analysis (`check` exits 2). Omit `allow` to
-report every crossing.
-
-Computed imports and cross-package relative imports without a unique file target
-follow the shared `unanalyzable` policy (`advise` by default for this rule,
-overridable by the repository-level `unanalyzable` setting or
-`options.unanalyzable`). The default `advise` emits them as non-failing
-advisories so adopting the rule does not fail on dynamic script loaders. Set
-`report` to make them fail `check`, or `ignore` to omit them while keeping
-definite cross-package findings failing.
-
-A relative specifier whose normalized path stays inside the importing file's own
-workspace package directory (and outside any nested workspace package) cannot
-cross a package boundary and is never reported as unanalyzable, even if its
-target cannot be resolved.
-
-```yaml
-rules:
-  - rule: no-cross-package-relative-imports
-    scope: repository
-    include: ["packages/app/**"]
-    options:
-      allow:
-        - importer: "@sample/app"
-          target: "@sample/shared"
-```
-
-With this configuration, a relative import from `@sample/app` into
-`@sample/shared` is allowed. An import from `@sample/app` into a nested
-`@sample/widgets` package still produces a finding. The reverse crossing
-from `@sample/shared` into `@sample/app` would also be reported if the
-rule selected that importer.
-
 ## What it catches
 
 The nearest declared workspace package owns a file. The rule reports a
@@ -133,23 +89,10 @@ export const receiptStatus = status;
 export const status = "ready";
 ```
 
-## Fix
-
-Export the symbol from the target package, declare that package in the
-importer's manifest, and replace the relative specifier with the package name
-or an exported subpath. If the target has no workspace owner, move the shared
-source into a package or keep it within the importing package.
-
-## Suppression
-
-For an intentional migration exception, use
-`no-mistakes-disable-next-line no-cross-package-relative-imports` just above the
-import or the matching `no-mistakes-disable-line` on the reported line. Use the
-file directive for a deliberate whole-file exception. Include a reason that
-explains why the package entry point cannot be used.
-
 ## Related rules
 
 [`forbidden-dependencies`](forbidden-dependencies.md) checks configured graph
 boundaries and [`production-dependency-declarations`](production-dependency-declarations.md)
 checks manifest declarations for production-reachable package imports.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/no-cross-package-relative-imports.md).

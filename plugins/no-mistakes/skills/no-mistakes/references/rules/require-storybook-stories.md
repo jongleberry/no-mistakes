@@ -304,7 +304,7 @@ one-off, with the reason in the comment.
 ## Related rules
 
 `required-companion-imports` enforces a direct
-companion import contract; `playwright-coverage`
+companion import contract; [`playwright-coverage`](playwright-coverage.md)
 covers runtime routes and selectors instead of stories.
 
 Stale allow reporting retains this rule's established diagnostic messages and

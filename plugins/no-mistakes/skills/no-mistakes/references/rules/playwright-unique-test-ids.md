@@ -1,9 +1,3 @@
-`playwright-unique-test-ids` and `playwright-coverage` at `low` accept a
-string literal test id, including JSX `data-testid={"save"}`, or a prop with a
-literal default; other selector shapes follow `unanalyzable`.
-
-## Full reference (copied from docs/rules/playwright-unique-test-ids.md)
-
 # `playwright-unique-test-ids`
 
 Requires unique configured test ID values in Playwright selector analysis.
@@ -186,6 +180,6 @@ even when the file is tracked. Duplicate test IDs that live only under
 
 ## Related rules
 
-`playwright-prefer-test-id-locators`
-encourages using these hooks; `playwright-coverage`
+[`playwright-prefer-test-id-locators`](playwright-prefer-test-id-locators.md)
+encourages using these hooks; [`playwright-coverage`](playwright-coverage.md)
 checks that tested hooks are actually exercised.

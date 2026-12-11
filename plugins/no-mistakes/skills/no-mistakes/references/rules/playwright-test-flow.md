@@ -1,7 +1,3 @@
-Check shared fixture registrars and imported page objects with the configured Playwright project.
-
-## Full reference (copied from docs/rules/playwright-test-flow.md)
-
 # `playwright-test-flow`
 
 ## Why and when
@@ -13,7 +9,7 @@ needs a user action, such as a click or fill. Mark deliberate navigation-only
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
-## Configuration
+## Configuration: options and defaults
 
 Enable the rule for a [configured Playwright project](../docs/configuration/tests.md#playwright-file-matchers):
 
@@ -83,6 +79,12 @@ statements with static property names and stable bindings.
 ## Options
 
 The rule is disabled by default and has no rule-local options.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Related rules
 

@@ -9,17 +9,6 @@ needs a user action, such as a click or fill. Mark deliberate navigation-only
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
-## Configuration
-
-Enable the rule for a [configured Playwright project](../configuration/tests.md#playwright-file-matchers):
-
-```yaml
-rules:
-  - rule: playwright-test-flow
-    tests:
-      playwright: [browser]
-```
-
 ## What it requires
 
 The check follows named imports and re-exports of a shared registrar derived
@@ -71,15 +60,6 @@ test("filters orders", async ({ page }) => {
 });
 ```
 
-## Fix
-
-Add the missing web-first assertion or user action. Use direct, ordered
-statements with static property names and stable bindings.
-
-## Options
-
-The rule is disabled by default and has no rule-local options.
-
 ## Related rules
 
 Use the
@@ -87,9 +67,4 @@ Use the
 and [interaction lint](../eslint-rules/playwright-require-interaction.md) for
 plain tests with direct imports from `@playwright/test`.
 
-## Suppression
-
-Add `// no-mistakes-disable-next-line playwright-test-flow -- <reason>` above
-the reported test registration or navigation. For a navigation in a page
-object, place the comment above the call in the test. The rule also supports
-`no-mistakes-disable-line` and `no-mistakes-disable-file`.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-test-flow.md).

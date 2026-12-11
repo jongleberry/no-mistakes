@@ -303,5 +303,5 @@ parse errors produce incomplete analysis through the check report.
 
 ## Related rules
 
-`no-single-enqueue-in-loop` checks for
+[`no-single-enqueue-in-loop`](no-single-enqueue-in-loop.md) checks for
 per-item publishes that should use a bulk API.

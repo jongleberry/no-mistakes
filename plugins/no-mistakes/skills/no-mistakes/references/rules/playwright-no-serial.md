@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/playwright-no-serial.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `playwright-no-serial`
 
 Reports explicit Playwright settings that force serial execution. Independent
@@ -30,7 +28,7 @@ order.
   with one worker. Use a reasoned project or path allowlist entry when a
   shared CI resource requires serial execution.
 
-## Options
+## Options and defaults
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -100,6 +98,12 @@ and entries in `options.fixtures`. Computed
 configuration, omitted options, and CLI worker flags
 need separate review. An unreadable or malformed selected test or config also
 appears in the JSON `incomplete` list.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Related rules
 

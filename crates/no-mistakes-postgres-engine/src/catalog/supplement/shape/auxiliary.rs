@@ -91,7 +91,7 @@ pub(super) fn fill_referenced_enums(
             }
             let Some(column) = columns
                 .and_then(|columns| columns.get(&authored.name))
-                .filter(|column| !column.uncertain_type_owner)
+                .filter(|column| !column.uncertain_type_owner())
             else {
                 continue;
             };

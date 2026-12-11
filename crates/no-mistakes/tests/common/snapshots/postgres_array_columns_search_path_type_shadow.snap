@@ -104,6 +104,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.accounts (",
           "target": "table:public.accounts"
+        },
+        {
+          "file": "key.sql",
+          "line": 2,
+          "message": "key.sql: table:public.account_keys: (shape impossible_owner) primary key column state must be archive.account_state, found account_state",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.account_keys (state account_state PRIMARY KEY);",
+          "target": "table:public.account_keys"
+        },
+        {
+          "file": "key.sql",
+          "line": 3,
+          "message": "key.sql: table:public.array_keys: (shape enum_only) primary key column states must be an enum, found account_state[]",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.array_keys (states account_state[] PRIMARY KEY);",
+          "target": "table:public.array_keys"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "table_shape_allowances": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "key.sql",
+          "line": 4,
+          "message": "key.sql: stale postgres-table-shape allow entry: table:public.unrelated",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.unrelated (id uuid);",
+          "target": "table:public.unrelated"
         }
       ],
       "warnings": [

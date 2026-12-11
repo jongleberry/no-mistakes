@@ -13,3 +13,9 @@ rules:
         - name: key
           tablePattern: '^public\.account_keys$'
           primaryKeyTypes: [public.account_state]
+        - name: impossible_owner
+          tablePattern: '^public\.account_keys$'
+          primaryKeyTypes: [archive.account_state]
+        - name: enum_only
+          tablePattern: '^public\.array_keys$'
+          primaryKeyTypes: [enum]

@@ -17,7 +17,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
             let Some(element) = element_type(&column.data_type) else {
                 continue;
             };
-            let uncertain_exemption = compiled.allow_enums && column.uncertain_type_owner;
+            let uncertain_exemption = compiled.allow_enums && column.uncertain_type_owner();
             if !uncertain_exemption && skipped(element, compiled, &enums) {
                 continue;
             }

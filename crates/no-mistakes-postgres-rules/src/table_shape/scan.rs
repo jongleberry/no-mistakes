@@ -30,6 +30,7 @@ fn scan(
     catalog: &SchemaCatalog,
     mut findings: Vec<RuleFinding>,
 ) -> Vec<RuleFinding> {
+    let mut deferred_allowances = Vec::new();
     if compiled.report_duplicate_count_owners {
         let analysis = catalog.count_owners();
         findings.extend(analysis.findings.iter().map(|count| {
@@ -55,6 +56,7 @@ fn scan(
     }
     for table in catalog.logical_tables() {
         let object = CatalogObjectRef::Table(table.name.clone());
+        let mut deferred_type = false;
         if compiled.report_discriminant_triggers {
             findings.extend(catalog.discriminant_triggers(table).map(|trigger| {
                 report(
@@ -80,7 +82,7 @@ fn scan(
                     &object,
                 )
             {
-                super::check::check_shape(
+                deferred_type |= super::check::check_shape(
                     &mut findings,
                     &compiled.schema_catalog_path,
                     table,
@@ -88,6 +90,15 @@ fn scan(
                     catalog,
                 );
             }
+        }
+        if deferred_type {
+            deferred_allowances.extend(
+                compiled
+                    .allow
+                    .entry_objects()
+                    .zip(compiled.allow.matching_objects([&object]))
+                    .filter_map(|((index, _), matched)| matched.then_some(index)),
+            );
         }
         for banned in &compiled.banned {
             if banned.pattern.is_match(&table.name) {
@@ -114,10 +125,13 @@ fn scan(
             finding.message = format!("{}: {object}: {message}", finding.file);
         }
     }
-    compiled
-        .allow
-        .bind_catalog_columns(catalog)
-        .apply(&compiled.schema_catalog_path, findings)
+    compiled.allow.bind_catalog_columns(catalog).apply_with(
+        &compiled.schema_catalog_path,
+        findings,
+        |finding| finding,
+        |finding| finding,
+        &deferred_allowances,
+    )
 }
 
 fn matches_shape(shape: &Shape, table: &CatalogTable) -> bool {

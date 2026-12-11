@@ -99,6 +99,7 @@ fn postgres_array_columns_search_path_type_shadow_check_json_snapshot() {
         ("scoped_catalog", "scoped.yml"),
         ("cascade", "drop.yml"),
         ("table_shape", "shape.yml"),
+        ("table_shape_allowances", "shape-allow.yml"),
     ]
     .map(|(label, config)| (label, root.clone(), root.join(config)));
     assert_saved_fixture("postgres_array_columns_search_path_type_shadow", &cases);

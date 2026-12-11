@@ -45,10 +45,10 @@ pub fn migration_shape_projection(
                 for (name, column) in columns {
                     let resolved = supplied
                         .get(name)
-                        .filter(|col| column.uncertain_type_owner && !col.uncertain_type_owner);
+                        .filter(|col| column.uncertain_type_owner() && !col.uncertain_type_owner());
                     if let Some(resolved) = resolved {
                         column.data_type.clone_from(&resolved.data_type);
-                        column.uncertain_type_owner = false;
+                        column.possible_type_schemas.clear();
                     }
                 }
             }

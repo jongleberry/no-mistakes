@@ -13,22 +13,23 @@ pub(super) fn check_primary_key(
     shape: &Shape,
     catalog: &SchemaCatalog,
     object: &CatalogObjectRef,
-) {
+) -> bool {
     let Some(columns) = table
         .primary_key
         .as_ref()
         .filter(|columns| !columns.is_empty())
     else {
         if catalog.skipped().dropped_primary_key(&table.name) {
-            return;
+            return false;
         }
         findings.push(report(
             path,
             object,
             &shape_text(shape, "table has no primary key"),
         ));
-        return;
+        return false;
     };
+    let mut deferred = false;
     for name in columns {
         let column = table.columns.iter().find(|column| column.name == *name);
         if column.is_none_or(|column| !type_allowed(column, &shape.primary_key_types, catalog)) {
@@ -44,8 +45,11 @@ pub(super) fn check_primary_key(
                     ),
                 ),
             ));
+        } else {
+            deferred |= column.is_some_and(|column| column.uncertain_type_owner());
         }
     }
+    deferred
 }
 
 fn type_allowed(
@@ -55,7 +59,8 @@ fn type_allowed(
 ) -> bool {
     allowed.iter().any(|kind| {
         if kind.eq_ignore_ascii_case("enum") {
-            column.uncertain_type_owner || is_enum(catalog, &column.data_type)
+            (column.uncertain_type_owner() && !column.data_type.ends_with("[]"))
+                || is_enum(catalog, &column.data_type)
         } else {
             column.could_have_type(kind)
         }

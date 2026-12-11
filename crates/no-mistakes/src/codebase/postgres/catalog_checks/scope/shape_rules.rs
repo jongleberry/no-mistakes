@@ -79,7 +79,7 @@ fn uncertain_type_checks(
     };
     catalog.logical_tables().any(|table| {
         table.columns.iter().any(|column| {
-            column.uncertain_type_owner && (!arrays_only || column.data_type.ends_with("[]"))
+            column.uncertain_type_owner() && (!arrays_only || column.data_type.ends_with("[]"))
         })
     })
 }

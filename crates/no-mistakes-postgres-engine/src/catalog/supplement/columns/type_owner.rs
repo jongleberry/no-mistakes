@@ -1,3 +1,4 @@
+use crate::catalog::column::possible_owner;
 use crate::catalog::from_state::format_scoped_reference;
 use crate::catalog::names::decoded_parts;
 use crate::catalog::snapshot::SnapshotColumn;
@@ -12,7 +13,7 @@ pub(super) fn reconcile(
     observed: &SnapshotColumn,
     (observed_schema, output_schema): (Option<&str>, Option<&str>),
 ) -> bool {
-    if !replayed.uncertain_type_owner {
+    if !replayed.uncertain_type_owner() {
         return false;
     }
     let authored = column.data_type.trim_end_matches("[]");
@@ -35,11 +36,7 @@ pub(super) fn reconcile(
     let Some(owner) = owner else {
         return true;
     };
-    if !column
-        .possible_type_schemas
-        .iter()
-        .any(|candidate| candidate == owner || candidate == "$user")
-    {
+    if !possible_owner(&column.possible_type_schemas, owner) {
         return false;
     }
     let suffix = &observed.data_type[actual.len()..];
@@ -47,6 +44,6 @@ pub(super) fn reconcile(
         "{}{suffix}",
         format_scoped_reference(owner, name, output_schema)
     );
-    replayed.uncertain_type_owner = false;
+    replayed.possible_type_schemas.clear();
     true
 }

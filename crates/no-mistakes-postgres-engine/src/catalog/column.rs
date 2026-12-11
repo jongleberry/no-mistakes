@@ -1,11 +1,12 @@
 use super::model::GeneratedKind;
+use super::names::decoded_parts;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogColumn {
     pub name: String,
     pub data_type: String,
-    pub uncertain_type_owner: bool,
+    pub possible_type_schemas: Vec<String>,
     pub nullable: bool,
     pub default_expression: Option<String>,
     pub generated: Option<GeneratedKind>,
@@ -16,22 +17,40 @@ pub struct CatalogColumn {
 }
 
 impl CatalogColumn {
+    pub fn uncertain_type_owner(&self) -> bool {
+        !self.possible_type_schemas.is_empty()
+    }
+
     /// Whether the authored type can match the requested spelling given the known owner.
     pub fn could_have_type(&self, expected: &str) -> bool {
         if self.data_type.eq_ignore_ascii_case(expected) {
             return true;
         }
-        if !self.uncertain_type_owner {
+        if !self.uncertain_type_owner() {
             return false;
         }
         let actual_base = self.data_type.trim_end_matches("[]");
         let expected_base = expected.trim_end_matches("[]");
-        self.data_type[actual_base.len()..] == expected[expected_base.len()..]
-            && super::names::decoded_parts(actual_base)
-                .last()
-                .zip(super::names::decoded_parts(expected_base).last())
-                .is_some_and(|(actual, expected)| actual.eq_ignore_ascii_case(expected))
+        if self.data_type[actual_base.len()..] != expected[expected_base.len()..] {
+            return false;
+        }
+        let actual = decoded_parts(actual_base);
+        let required = decoded_parts(expected_base);
+        match (actual.as_slice(), required.as_slice()) {
+            ([actual], [name]) => actual.eq_ignore_ascii_case(name),
+            ([actual], [owner, name]) => {
+                actual.eq_ignore_ascii_case(name)
+                    && possible_owner(&self.possible_type_schemas, owner)
+            }
+            _ => false,
+        }
     }
+}
+
+pub(super) fn possible_owner(schemas: &[String], owner: &str) -> bool {
+    schemas
+        .iter()
+        .any(|schema| schema == owner || schema == "$user")
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -40,7 +59,7 @@ pub(super) struct SnapshotColumn {
     /// Required: a missing type must fail the load rather than become `""`.
     pub(super) data_type: String,
     #[serde(skip)]
-    pub(super) uncertain_type_owner: bool,
+    pub(super) possible_type_schemas: Vec<String>,
     #[serde(default)]
     pub(super) nullable: bool,
     #[serde(default)]
@@ -55,4 +74,10 @@ pub(super) struct SnapshotColumn {
     pub(super) comment: Option<String>,
     #[serde(default)]
     pub(super) ordinal_position: u32,
+}
+
+impl SnapshotColumn {
+    pub(super) fn uncertain_type_owner(&self) -> bool {
+        !self.possible_type_schemas.is_empty()
+    }
 }

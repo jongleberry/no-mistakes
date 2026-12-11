@@ -1,3 +1,4 @@
+use super::super::snapshot::SnapshotPartition;
 use no_mistakes_postgres_sql::{SchemaRelation, SchemaRelationKind, SchemaState};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -57,7 +58,23 @@ impl<'a> PartitionFacts<'a> {
         }
     }
 
-    pub(super) fn default_only(&self, relation: &SchemaRelation) -> (Option<bool>, Option<bool>) {
+    pub(super) fn physical_partition(
+        &self,
+        relation: &SchemaRelation,
+    ) -> Option<SnapshotPartition> {
+        let key = relation
+            .partition_key
+            .as_ref()
+            .filter(|_| relation.coverage.partitions.is_proven())?;
+        let (default_leaf_only, default_only) = self.default_only(relation);
+        Some(SnapshotPartition {
+            key: key.clone(),
+            default_only,
+            default_leaf_only,
+        })
+    }
+
+    fn default_only(&self, relation: &SchemaRelation) -> (Option<bool>, Option<bool>) {
         let (count, default_is_leaf) = self
             .partition_counts
             .get(&(relation.schema.as_str(), relation.name.as_str()))

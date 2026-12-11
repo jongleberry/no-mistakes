@@ -2,8 +2,8 @@
 use super::build;
 use super::model::CatalogCoverage;
 use super::snapshot::{
-    Snapshot, SnapshotCheck, SnapshotForeignKey, SnapshotKeyConstraint, SnapshotPartition,
-    SnapshotPrimaryKey, SnapshotTable,
+    Snapshot, SnapshotCheck, SnapshotForeignKey, SnapshotKeyConstraint, SnapshotPrimaryKey,
+    SnapshotTable,
 };
 use super::SchemaCatalog;
 use anyhow::Result;
@@ -193,17 +193,6 @@ fn convert_table(
         unique_constraints,
         indexes,
         triggers: auxiliary::triggers(rel),
-        physical_partition: rel
-            .partition_key
-            .as_ref()
-            .filter(|_| rel.coverage.partitions.is_proven())
-            .map(|key| {
-                let (default_leaf_only, default_only) = partitions.default_only(rel);
-                SnapshotPartition {
-                    key: key.clone(),
-                    default_only,
-                    default_leaf_only,
-                }
-            }),
+        physical_partition: partitions.physical_partition(rel),
     }
 }

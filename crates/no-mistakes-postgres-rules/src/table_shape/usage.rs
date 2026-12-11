@@ -161,7 +161,10 @@ pub(super) fn write_only_gaps(compiled: &Compiled, catalog: &SchemaCatalog) -> V
     }
     let mut findings = Vec::new();
     for object in catalog.view_definition_gaps() {
-        let origin = catalog.migration_object_location(&object.to_string());
+        let origin = object.to_string().split_once(':').and_then(|(kind, name)| {
+            catalog.view_relation(name)?;
+            catalog.migration_object_location(&format!("{kind}:{name}"))
+        });
         let mut finding = report(
             origin.map_or(&compiled.schema_catalog_path, |origin| &origin.file),
             &object,

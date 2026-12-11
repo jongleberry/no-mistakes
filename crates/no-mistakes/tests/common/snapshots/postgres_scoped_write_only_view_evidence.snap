@@ -47,11 +47,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "migration.sql",
-          "line": 2,
-          "message": "migration.sql: view:\"retained##[literal]::name\": write-only columns cannot be checked because replay could not prove this view definition",
-          "rule": "postgres-table-shape",
-          "sourceLine": "CREATE VIEW public.\"retained##[literal]::name\" AS"
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: view:\"retained##[literal]::name\": write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape"
         }
       ],
       "warnings": [

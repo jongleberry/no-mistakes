@@ -45,7 +45,11 @@ pub(super) fn collect(
     if write_only {
         for view in catalog.views() {
             let query = catalog.try_view_query(&view.name).map_err(|error| {
-                let object = CatalogObjectRef::View(view.name.clone());
+                let object = if view.materialized {
+                    CatalogObjectRef::MaterializedView(view.name.clone())
+                } else {
+                    CatalogObjectRef::View(view.name.clone())
+                };
                 let Some(origin) = catalog.migration_object_location(&object.to_string()) else {
                     return anyhow::Error::new(error);
                 };
@@ -157,11 +161,13 @@ pub(super) fn write_only_gaps(compiled: &Compiled, catalog: &SchemaCatalog) -> V
     }
     let mut findings = Vec::new();
     for object in catalog.view_definition_gaps() {
+        let origin = catalog.migration_object_location(&object.to_string());
         let mut finding = report(
-            &compiled.schema_catalog_path,
+            origin.map_or(&compiled.schema_catalog_path, |origin| &origin.file),
             &object,
             "write-only columns cannot be checked because replay could not prove this view definition",
         );
+        finding.line = origin.map_or(finding.line, |origin| origin.line);
         if catalog.view_gap_needs_system_inventory(&object) {
             finding.message.push_str(
                 "; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",

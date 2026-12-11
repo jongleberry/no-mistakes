@@ -33,10 +33,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
-          "rule": "postgres-table-shape"
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;"
         }
       ],
       "warnings": []
@@ -52,10 +53,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "<postgres-schema>",
-          "line": 1,
-          "message": "<postgres-schema>: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition",
-          "rule": "postgres-table-shape"
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;"
         }
       ],
       "warnings": []

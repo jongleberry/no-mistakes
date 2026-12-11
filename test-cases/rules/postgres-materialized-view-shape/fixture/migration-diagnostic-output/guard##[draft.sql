@@ -5,7 +5,7 @@ DO $$ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conname = 'books_shelf_fkey' AND conrelid = 'books'::regclass
-  ) THEN
+  ) AND TRUE THEN
     ALTER TABLE books ADD CONSTRAINT books_shelf_fkey
       FOREIGN KEY (shelf_id) REFERENCES shelves(id) NOT VALID;
   END IF;

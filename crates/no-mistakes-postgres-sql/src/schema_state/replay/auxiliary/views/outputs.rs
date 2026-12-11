@@ -52,6 +52,7 @@ impl Output {
             enum_type: self.kind.enum_type,
             nullable: true,
             local_not_null: false,
+            not_null_name: None,
             not_null_no_inherit: false,
             default_expression: None,
             default_ast: None,

@@ -1,6 +1,6 @@
-use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
-use super::Columns;
+use super::{ColumnOwner, Columns};
 use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
+use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
 use sqlparser::ast::{Expr, InTarget, VisitorMut};
 use std::ops::ControlFlow;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
@@ -16,15 +16,22 @@ mod expression_index_nesting;
 mod expression_index_tokens;
 use expression_index_tokens::{catalog_tokens, tokens};
 
-pub(super) type IndexCache =
-    dashmap::DashMap<(usize, String), (std::sync::Arc<Expr>, ExpressionIndex), rustc_hash::FxBuildHasher>;
+pub(super) type IndexCache = dashmap::DashMap<
+    (usize, String),
+    (std::sync::Arc<Expr>, ExpressionIndex),
+    rustc_hash::FxBuildHasher,
+>;
 
 impl<'a> Columns<'a> {
     pub(super) fn expression_index(
         &self,
         use_: &SqlTransformedColumnUseFact,
-        table: &str,
+        owner: ColumnOwner<'_>,
     ) -> ExpressionIndex {
+        if owner.runtime {
+            return ExpressionIndex::Unobserved;
+        }
+        let table = owner.table;
         if !use_.index_operand || !use_.expression_single_relation {
             return ExpressionIndex::Absent;
         }
@@ -76,10 +83,12 @@ impl<'a> Columns<'a> {
                     return None;
                 }
                 let matches = crate::codebase::postgres::expression_matches(
-                    &key.expression, &expression, false,
-                ) || expression_tokens.as_ref().is_some_and(|tokens| {
-                    catalog_tokens(&key.expression).as_ref() == Some(tokens)
-                });
+                    &key.expression,
+                    &expression,
+                    false,
+                ) || expression_tokens
+                    .as_ref()
+                    .is_some_and(|tokens| catalog_tokens(&key.expression).as_ref() == Some(tokens));
                 matches.then_some(if index.state_unobserved {
                     ExpressionIndex::Unobserved
                 } else {
@@ -90,28 +99,28 @@ impl<'a> Columns<'a> {
             .unwrap_or(ExpressionIndex::Absent)
     }
 
-    pub(super) fn resolve_comparison(
-        &self,
-        use_: &SqlTransformedColumnUseFact,
-        peer: &SqlTransformedColumnUseFact,
-    ) -> Result<(&'a str, bool), &'static str> {
+    pub(super) fn resolve_comparison<'source>(
+        &'source self,
+        use_: &'source SqlTransformedColumnUseFact,
+        peer: &'source SqlTransformedColumnUseFact,
+    ) -> Result<(&'source str, bool), &'static str> {
         if !self.check_transformed_joins {
             return Ok(("", false));
         }
-        let table = self.resolve_expression_owner(use_)?;
-        let other_table = self.resolve_expression_owner(peer)?;
+        let owner = self.resolve_expression_owner(use_)?;
+        let other_owner = self.resolve_expression_owner(peer)?;
         if (use_.index_operand && self.anchored(use_))
             || (peer.index_operand && self.anchored(peer))
         {
-            return Ok((table, false));
+            return Ok((owner.table, false));
         }
-        let access = self.expression_index(use_, table);
+        let access = self.expression_index(use_, owner);
         if access == ExpressionIndex::Usable {
-            return Ok((table, false));
+            return Ok((owner.table, false));
         }
         access
-            .max(self.expression_index(peer, other_table))
-            .rewrite_needed(table)
+            .max(self.expression_index(peer, other_owner))
+            .rewrite_needed(owner.table)
     }
 }
 

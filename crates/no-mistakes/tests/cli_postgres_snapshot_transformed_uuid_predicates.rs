@@ -17,6 +17,22 @@ fn postgres_uuid_predicate_on_replayed_cte_view_check_json_snapshot() {
     );
 }
 
+#[test]
+fn postgres_uuid_predicate_on_runtime_table_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-transformed-uuid-predicates",
+        "fixture",
+        "runtime-tables",
+    );
+    assert_saved_fixture(
+        "postgres_uuid_predicate_on_runtime_table",
+        &[
+            ("max", root.clone(), root.join(".no-mistakes.yml")),
+            ("low", root.clone(), root.join("low.yml")),
+        ],
+    );
+}
+
 include!("cli_postgres_snapshot_transformed_uuid_predicates/access_paths.rs");
 
 #[test]
@@ -32,7 +48,8 @@ fn postgres_no_transformed_uuid_predicates_check_json_snapshot() {
     // in the unit test. Advise keeps `rules` empty. Ignore is empty rules and
     // empty advisories.
     let rows = [
-        include!("cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs").as_slice(),
+        include!("cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs")
+            .as_slice(),
         include!("cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs").as_slice(),
     ];
     let root = rules_path(rule, "fixture", ".");

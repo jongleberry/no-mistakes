@@ -114,6 +114,14 @@ necessary timestamp check as a residual filter.
 Enable this rule on application SQL when key lookups and range scans should use
 their UUID indexes.
 
+### Runtime-generated tables
+
+[Declare a runtime table](../postgres-source.md#runtime-generated-tables)
+to use its template's column types. When a transformed UUID predicate
+needs index evidence for a declared table, the rule abstains with
+`unobserved-expression-index-state`. Supply the generated table's catalog
+evidence to check the predicate.
+
 ### Matching expression indexes
 
 A transform can use an expression index when the complete comparison operand

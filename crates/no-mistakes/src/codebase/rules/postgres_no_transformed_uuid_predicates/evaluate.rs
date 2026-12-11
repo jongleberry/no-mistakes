@@ -1,12 +1,14 @@
 use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
 mod anchored;
 mod expression_indexes;
+mod ownership;
 #[path = "view_columns.rs"]
 pub(super) mod view_columns;
 use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment};
+pub(super) use expression_indexes::UNOBSERVED_EXPRESSION_INDEX;
+use ownership::ColumnOwner;
 use std::collections::BTreeMap;
 use view_columns::ColumnUuid;
-pub(super) use expression_indexes::UNOBSERVED_EXPRESSION_INDEX;
 
 pub(super) struct Columns<'a> {
     catalog: &'a SchemaCatalog,
@@ -44,14 +46,14 @@ impl<'a> Columns<'a> {
         self
     }
 
-    pub(super) fn resolve(
-        &self,
-        use_: &SqlTransformedColumnUseFact,
-    ) -> Result<(&'a str, bool), &'static str> {
+    pub(super) fn resolve<'source>(
+        &'source self,
+        use_: &'source SqlTransformedColumnUseFact,
+    ) -> Result<(&'source str, bool), &'static str> {
         if let Some(peer) = &use_.comparison_peer {
             return self.resolve_comparison(use_, peer);
         }
-        let (table, col) =
+        let owner =
             self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
         let drives_uuid_probe = use_.driving_probe.as_ref().is_some_and(|probe| {
             self.resolve_owner(
@@ -59,32 +61,33 @@ impl<'a> Columns<'a> {
                 &probe.column,
                 probe.candidate_tables.as_deref(),
             )
-            .is_ok_and(|(table, probe_col)| {
-                probe_col.probe_key
+            .is_ok_and(|owner| {
+                owner.column.probe_key
                     && (probe.table.is_empty()
-                        || self.catalog.same_relation(&probe.table, table)
+                        || self.catalog.same_relation(&probe.table, owner.table)
                         || self
                             .catalog
                             .view_relation(&probe.table)
-                            .is_some_and(|view| view.name == table))
+                            .is_some_and(|view| view.name == owner.table))
             })
         });
-        if !col.uuid || drives_uuid_probe || self.anchored(use_) {
-            return Ok((table, false));
+        if !owner.column.uuid || drives_uuid_probe || self.anchored(use_) {
+            return Ok((owner.table, false));
         }
         if use_.outer_join_residual {
             return Err("outer-join-residual-filter");
         }
-        self.expression_index(use_, table).rewrite_needed(table)
+        self.expression_index(use_, owner)
+            .rewrite_needed(owner.table)
     }
-    fn resolve_expression_owner(
-        &self,
-        use_: &SqlTransformedColumnUseFact,
-    ) -> Result<&'a str, &'static str> {
-        let (table, _) =
+    fn resolve_expression_owner<'source>(
+        &'source self,
+        use_: &'source SqlTransformedColumnUseFact,
+    ) -> Result<ColumnOwner<'source>, &'static str> {
+        let owner =
             self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
-        if self.references_match(use_, table) {
-            Ok(table)
+        if self.references_match(use_, owner.table) {
+            Ok(owner)
         } else {
             Err("unresolved-column-owner")
         }
@@ -98,80 +101,10 @@ impl<'a> Columns<'a> {
                     &reference.column,
                     reference.candidate_tables.as_deref(),
                 )
-                .is_ok_and(|(owner, _)| owner == table)
+                .is_ok_and(|owner| owner.table == table)
             })
     }
 
-    fn resolve_owner(
-        &self,
-        table: &str,
-        column: &str,
-        candidates: Option<&[String]>,
-    ) -> Result<(&'a str, ColumnUuid), &'static str> {
-        if !table.is_empty() {
-            let name = self.name(table).ok_or("unresolved-column-owner")?;
-            let col = self
-                .column_type(table, name, column)?
-                .ok_or("unresolved-column-owner")?;
-            return Ok((name, col));
-        }
-        let candidates = candidates.ok_or("unresolved-column-owner")?;
-        let mut owner = None;
-        for candidate in candidates {
-            let table = self.name(candidate).ok_or("unresolved-column-owner")?;
-            if let Some(col) = self.column_type(candidate, table, column)? {
-                if owner.is_some() {
-                    return Err("ambiguous-column-owner");
-                }
-                owner = Some((table, col));
-            }
-        }
-        owner.ok_or("unresolved-column-owner")
-    }
-    fn name(&self, table: &str) -> Option<&'a str> {
-        self.catalog
-            .bounded_relation(table)
-            .map(|relation| relation.name.as_str())
-            .or_else(|| {
-                self.catalog
-                    .view_relation(table)
-                    .map(|view| view.name.as_str())
-            })
-            .or_else(|| {
-                self.catalog
-                    .builtin_relation(table)
-                    .map(|relation| relation.name)
-            })
-    }
-    fn column_type(
-        &self,
-        table: &str,
-        name: &str,
-        column: &str,
-    ) -> Result<Option<ColumnUuid>, &'static str> {
-        if let Some(col) = self
-            .tables
-            .get(name)
-            .and_then(|columns| columns.get(column))
-        {
-            return Ok(Some(*col));
-        }
-        if let Some(builtin) = self.catalog.builtin_relation(table) {
-            return builtin
-                .column_presence(column)
-                .map(|present| present.then_some(ColumnUuid::direct(false)))
-                .ok_or("unresolved-column-owner");
-        }
-        if self.catalog.view_relation(table).is_some()
-            && self
-                .catalog
-                .view_column_names(table)
-                .is_none_or(|columns| columns.contains(column))
-        {
-            return Err("unresolved-column-owner");
-        }
-        Ok(None)
-    }
     pub(super) fn judge(&self, uses: &[SqlTransformedColumnUseFact]) -> SqlBranchJudgment {
         let mut unknown = None;
         for use_ in uses {

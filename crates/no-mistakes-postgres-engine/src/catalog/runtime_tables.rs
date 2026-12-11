@@ -87,6 +87,18 @@ impl SchemaCatalog {
         if let Some(table) = self.relation(name) {
             return Some(&table.columns);
         }
+        self.runtime_table_shape(name)
+    }
+
+    /// A declaration supplies only columns, and only for a name absent from the catalog.
+    pub fn runtime_table_columns(&self, name: &str) -> Option<&[CatalogColumn]> {
+        if self.runtime_tables.0.is_empty() || self.relation(name).is_some() {
+            return None;
+        }
+        self.runtime_table_shape(name)
+    }
+
+    fn runtime_table_shape(&self, name: &str) -> Option<&[CatalogColumn]> {
         if self.runtime_tables.0.is_empty()
             || self.has_skipped_relation(name)
             || self.view_relation(name).is_some()

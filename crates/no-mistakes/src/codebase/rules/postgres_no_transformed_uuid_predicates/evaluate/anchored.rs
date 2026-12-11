@@ -4,14 +4,14 @@ use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
 impl Columns<'_> {
     pub(super) fn anchored(&self, use_: &SqlTransformedColumnUseFact) -> bool {
         use_.bare_anchors.iter().any(|anchor| {
-            let Ok((table, _)) = self.resolve_owner(
+            let Ok(owner) = self.resolve_owner(
                 &anchor.table,
                 &anchor.column,
                 anchor.candidate_tables.as_deref(),
             ) else {
                 return false;
             };
-            let Some(table) = self.catalog.bounded_relation(table) else {
+            let Some(table) = self.catalog.bounded_relation(owner.table) else {
                 return false;
             };
             let leading = |columns: &[String]| columns.first() == Some(&anchor.column);

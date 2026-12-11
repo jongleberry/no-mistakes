@@ -384,9 +384,10 @@ file and cannot know a name never matched anywhere. See the
 
 ### `postgres-no-external-call-while-holding-client`
 
-Opt-in. An awaited call to `fetch` or to a client from `bullmq`, `ioredis`,
-`redis`, `@valkey/valkey-glide`, `@aws-sdk/client-s3`, or `openai` reports
-while a pooled client is still held. `externalModules?: string[]` adds exact
+Opt-in. In one straight-line statement list, an awaited call to `fetch` or to
+a client from `bullmq`, `ioredis`, `redis`, `@valkey/valkey-glide`,
+`@aws-sdk/client-s3`, or `openai` reports while a pooled client is still held.
+A branch, loop, `try`/`finally`, or helper is skipped. `externalModules?: string[]` adds exact
 module names to that list. `allowModules?: string[]` removes names from it.
 `allowReceivers?: string[]` names callee or receiver identifiers that stay
 quiet, such as a cheap local logger. `extraModules?: string[]` adds exact
@@ -398,7 +399,8 @@ quiet unless its module is external. See
 
 ### `postgres-no-pool-query-while-holding-client`
 
-Opt-in. `checkoutHelpers?: string[]` names helpers this file does not define
+Opt-in, and only for one straight-line statement list. A branch, loop,
+`try`/`finally`, or helper is skipped. `checkoutHelpers?: string[]` names helpers this file does not define
 that may check out a connection. `extraModules?: string[]` adds exact `Pool`
 module names to `pg`. `poolFactories?: string[]` names calls that return a
 pool, including an imported factory. `transactionHelpers?: string[]` names

@@ -3,7 +3,7 @@ use crate::codebase::dependencies::extract::{InvocationKind, ValueFlowFacts};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, ResolvedCallTarget};
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
-    ArgExpr, BindingConstruct, ConstructSite, FileId, HeldCheckout, ReturnExpr,
+    ArgExpr, BindingConstruct, ClosureGuard, ConstructSite, FileId, HeldCheckout, ReturnExpr,
 };
 
 pub(super) fn construct_sites_by_offset(
@@ -68,9 +68,23 @@ pub(super) fn project_held_checkouts(flow: &ValueFlowFacts) -> Vec<HeldCheckout>
         .iter()
         .map(|c| HeldCheckout {
             owner: c.owner.map(|id| id.0),
+            client_name: c.client_name.clone(),
             connect_offset: c.connect_call_start,
             hold_start: c.hold_start,
             hold_end: c.hold_end,
+        })
+        .collect()
+}
+
+pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard> {
+    flow.held_client
+        .closure_guards
+        .iter()
+        .map(|guard| ClosureGuard {
+            owner: guard.owner.0,
+            name: guard.name.clone(),
+            releases_before_pool: guard.releases_before_pool,
+            releases_before_external: guard.releases_before_external,
         })
         .collect()
 }

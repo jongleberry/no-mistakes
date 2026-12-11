@@ -2,10 +2,8 @@
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
-const { parentMap } = require("./postgres-held-client-await");
 const { heldClientEnv } = require("./postgres-held-client-env");
-const { judgeExternalAwait, judgeExternalCall } = require("./postgres-held-client-external-judge");
-const { analyzeHeldClients } = require("./postgres-held-client-flow");
+const { straightHits } = require("./postgres-held-client-straight");
 
 const RULE_ID = "postgres-no-external-call-while-holding-client";
 const stringArray = { type: "array", items: { type: "string" } };
@@ -40,22 +38,11 @@ module.exports = rule(
     const suppressed = ruleSuppression(context, RULE_ID);
     const env = heldClientEnv(context.options?.[0] ?? {}, { external: true });
     return {
-      Program(node) {
-        const parents = parentMap(node, context.sourceCode);
-        const hits = new Map();
-        const collect = (site, hit) => {
-          if (suppressed(site) || hits.has(site)) return;
-          hits.set(site, hit);
-        };
-        env.onAwait = (awaitNode, held) => {
-          judgeExternalAwait(awaitNode, held, context, env, parents, collect);
-        };
-        analyzeHeldClients(node, context, env, (call, held) => {
-          judgeExternalCall(call, held, context, env, parents, collect);
-        });
-        for (const [site, hit] of hits) {
+      "Program:exit"(node) {
+        for (const hit of straightHits(node, env, true, context)) {
+          if (suppressed(hit.node)) continue;
           context.report({
-            node: site,
+            node: hit.node,
             messageId: "externalCall",
             data: { client: hit.client || "client", name: hit.name || "call" },
           });

@@ -7,6 +7,7 @@ mod analyze;
 mod external;
 mod helpers;
 mod holds;
+mod local_sites;
 mod pool_ctor;
 mod pool_exports;
 mod pool_factory;

@@ -1,0 +1,117 @@
+use crate::fx::FxHashMap;
+use crate::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{
+    AssignmentTarget, CallExpression, Expression, SimpleAssignmentTarget, Statement,
+};
+use oxc_ast_visit::Visit;
+use oxc_syntax::operator::AssignmentOperator;
+
+pub(super) fn release_statement_name<'a>(stmt: &'a Statement<'a>) -> Option<&'a str> {
+    let Statement::ExpressionStatement(expr_stmt) = stmt else {
+        return None;
+    };
+    let expr = match unwrap_ts_wrappers(&expr_stmt.expression) {
+        Expression::AwaitExpression(await_expr) => unwrap_ts_wrappers(&await_expr.argument),
+        other => other,
+    };
+    let Expression::CallExpression(call) = expr else {
+        return None;
+    };
+    call_release_name(call)
+}
+
+pub(super) fn assignment_parts<'a>(
+    stmt: &'a Statement<'a>,
+) -> Option<(&'a str, Option<&'a Expression<'a>>)> {
+    let Statement::ExpressionStatement(expr_stmt) = stmt else {
+        return None;
+    };
+    let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(&expr_stmt.expression) else {
+        return None;
+    };
+    let name = assignment_name(&assign.left)?;
+    Some((
+        name,
+        (assign.operator == AssignmentOperator::Assign).then_some(&assign.right),
+    ))
+}
+
+fn call_release_name<'a>(call: &'a CallExpression<'a>) -> Option<&'a str> {
+    if call.optional {
+        return None;
+    }
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    if member.optional || member.property.name != "release" {
+        return None;
+    }
+    let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {
+        return None;
+    };
+    Some(id.name.as_str())
+}
+
+fn assignment_name<'a>(target: &'a AssignmentTarget<'a>) -> Option<&'a str> {
+    let AssignmentTarget::AssignmentTargetIdentifier(id) = target else {
+        return None;
+    };
+    Some(id.name.as_str())
+}
+
+pub(super) struct ReleaseHelpers<'a>(FxHashMap<&'a str, &'a str>);
+
+impl<'a> ReleaseHelpers<'a> {
+    pub(super) fn new(statements: &'a [Statement<'a>]) -> Self {
+        let mut helpers = Self(statements.iter().filter_map(release_helper).collect());
+        if !helpers.0.is_empty() {
+            for stmt in statements {
+                helpers.visit_statement(stmt);
+            }
+        }
+        helpers
+    }
+
+    pub(super) fn released_client(&self, stmt: &Statement<'_>) -> Option<&'a str> {
+        let Statement::ExpressionStatement(stmt) = stmt else {
+            return None;
+        };
+        let Expression::AwaitExpression(awaited) = unwrap_ts_wrappers(&stmt.expression) else {
+            return None;
+        };
+        let Expression::CallExpression(call) = unwrap_ts_wrappers(&awaited.argument) else {
+            return None;
+        };
+        let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
+            return None;
+        };
+        if call.optional || !call.arguments.is_empty() {
+            return None;
+        }
+        self.0.get(id.name.as_str()).copied()
+    }
+}
+
+impl<'a> Visit<'a> for ReleaseHelpers<'a> {
+    fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+        if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            self.0.remove(id.name.as_str());
+        }
+        oxc_ast_visit::walk::walk_simple_assignment_target(self, target);
+    }
+}
+
+fn release_helper<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, &'a str)> {
+    let Statement::FunctionDeclaration(function) = stmt else {
+        return None;
+    };
+    if function.generator || !function.params.items.is_empty() || function.params.rest.is_some() {
+        return None;
+    }
+    let [stmt] = function.body.as_ref()?.statements.as_slice() else {
+        return None;
+    };
+    let name = function.id.as_ref()?.name.as_str();
+    let client = release_statement_name(stmt)?;
+    Some((name, client))
+}

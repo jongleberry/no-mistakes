@@ -1,7 +1,7 @@
 use super::project_calls::{project_arg_expr, project_call_sites};
 use super::project_facts::{
     construct_sites_by_offset, project_binding_constructs, project_callable_returns,
-    project_held_checkouts,
+    project_closure_guards, project_held_checkouts,
 };
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::ImportedBindingKind;
@@ -27,11 +27,7 @@ impl ProjectedGraph {
     }
 }
 
-pub(super) fn project_graph(
-    root: &Path,
-    graph: &DepGraph,
-    facts: &CheckFactMap,
-) -> ProjectedGraph {
+pub(super) fn project_graph(root: &Path, graph: &DepGraph, facts: &CheckFactMap) -> ProjectedGraph {
     let mut paths: Vec<PathBuf> = facts
         .graph_file_universe()
         .iter()
@@ -133,6 +129,7 @@ fn project_file(
     let binding_constructs = project_binding_constructs(flow, &construct_sites, &resolve_spec);
     let callable_returns = project_callable_returns(flow, &construct_sites, &resolve_spec);
     let held_checkouts = project_held_checkouts(flow);
+    let closure_guards = project_closure_guards(flow);
 
     let parameters = flow
         .parameters
@@ -171,6 +168,7 @@ fn project_file(
         binding_constructs,
         callable_returns,
         held_checkouts,
+        closure_guards,
         parameters,
         local_aliases,
         generator_callables: flow.generator_callables.iter().map(|id| id.0).collect(),

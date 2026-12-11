@@ -377,6 +377,7 @@ fn reports_connect_checkout_with_factory_and_external_fetch() {
         }],
         held_checkouts: vec![HeldCheckout {
             owner: Some(1),
+            client_name: "client".to_owned(),
             connect_offset: 130,
             hold_start: 145,
             hold_end: 250,

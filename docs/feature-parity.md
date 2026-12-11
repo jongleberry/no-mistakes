@@ -161,8 +161,9 @@ async Node `check()`, and `analyzeProject()` check reports share the same
 call identity, transaction scope, and suppression.
 
 TS/JS [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
-reports calls to imported repository helpers that query or connect on a held
-node-postgres pool inside a configured transaction callback. Rust, CLI `check`,
+reports a direct pool query or checkout, an awaited external call, and a
+same-file or imported helper that does one of those, while a node-postgres
+client is held across branches, loops, and `try`/`finally`. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 pool identity, callable summaries, and suppression.
 

@@ -61,10 +61,11 @@ callback or while a scoped transaction handle is live.
 `check --format json` reports the publish location under `rules`.
 
 Configure [`postgres-held-client-imported-calls`](../../rules/postgres-held-client-imported-calls.md)
-to report imported repository helpers that query or connect on a held
-node-postgres pool inside a configured transaction callback.
+to report a pool query, a pool checkout, an awaited external call, or a
+same-file or imported helper that does one of those, while a node-postgres
+client is still held. The hold follows branches, loops, and `try`/`finally`.
 `check --format json` reports each call site under `rules` with target
-`held-pool-query`.
+`held-pool-query` or `external-call`.
 
 Configure [`postgres-explain-write-rollback`](../../rules/postgres-explain-write-rollback.md)
 to flag write plans that can persist in explicitly selected standalone SQL scripts.

@@ -315,7 +315,7 @@ describe("oxlint support", () => {
       copyFileSync(
         resolve(
           __dirname,
-          "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client/fetch-held.js",
+          "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client/straight-fetch.js",
         ),
         join(root, "held.js"),
       );

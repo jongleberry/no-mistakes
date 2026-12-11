@@ -1,0 +1,152 @@
+use super::extract_held_client::HeldClientCheckout;
+use super::extract_held_client_flow_exits::{Exit, Exits};
+use super::extract_held_client_helpers::awaited_connect_span;
+use super::extract_held_client_hold::{close_name, extend, flush, Hold};
+use super::extract_held_client_release::ReleaseHelpers;
+use super::extract_held_client_release::{assignment_parts, release_statement_name};
+use crate::extract::CallableId;
+use crate::fx::FxHashSet;
+use oxc_ast::ast::{BindingPattern, Expression, Statement, VariableDeclarationKind};
+use oxc_span::GetSpan;
+
+pub(super) struct Flow<'a> {
+    pub(super) owner: Option<CallableId>,
+    pub(super) out: &'a mut Vec<HeldClientCheckout>,
+    pub(super) seen: &'a mut FxHashSet<usize>,
+    pub(super) track_throws: bool,
+    pub(super) replaying_loop: bool,
+}
+
+impl Flow<'_> {
+    pub(super) fn list(
+        &mut self,
+        statements: &[Statement<'_>],
+        active: &mut Vec<Hold>,
+        exits: &mut Exits,
+    ) -> bool {
+        self.seen.insert(statements.as_ptr() as usize);
+        let helpers = ReleaseHelpers::new(statements);
+        for stmt in statements {
+            if let Some(name) = helpers.released_client(stmt) {
+                extend(active, stmt.span().end);
+                close_name(active, name, stmt.span().end, self.owner, self.out);
+                continue;
+            }
+            if !self.statement(stmt, active, exits) {
+                active.clear();
+                return false;
+            }
+        }
+        flush(active, self.owner, self.out);
+        true
+    }
+
+    pub(super) fn one(
+        &mut self,
+        stmt: &Statement<'_>,
+        active: &mut Vec<Hold>,
+        exits: &mut Exits,
+    ) -> bool {
+        let normal = self.statement(stmt, active, exits);
+        flush(active, self.owner, self.out);
+        normal
+    }
+
+    pub(super) fn statement(
+        &mut self,
+        stmt: &Statement<'_>,
+        active: &mut Vec<Hold>,
+        exits: &mut Exits,
+    ) -> bool {
+        if let Some(name) = release_statement_name(stmt) {
+            close_name(active, name, stmt.span().start, self.owner, self.out);
+            return true;
+        }
+        if self.track_throws && may_throw(stmt) {
+            exits.add(Exit::Throw, active, stmt.span().start);
+        }
+        match stmt {
+            Statement::VariableDeclaration(decl) => {
+                if matches!(
+                    decl.kind,
+                    VariableDeclarationKind::Const
+                        | VariableDeclarationKind::Let
+                        | VariableDeclarationKind::Using
+                        | VariableDeclarationKind::AwaitUsing
+                ) {
+                    for declarator in &decl.declarations {
+                        let end = declarator.span.end;
+                        extend(active, end);
+                        if let (BindingPattern::BindingIdentifier(ident), Some(init)) =
+                            (&declarator.id, &declarator.init)
+                        {
+                            take_checkout(active, ident.name.as_str(), init, end);
+                        }
+                    }
+                } else {
+                    extend(active, stmt.span().end);
+                }
+            }
+            Statement::ExpressionStatement(_) => {
+                extend(active, stmt.span().end);
+                if let Some((name, init)) = assignment_parts(stmt) {
+                    flush(active, self.owner, self.out);
+                    active.retain(|hold| hold.name != name);
+                    if let Some(init) = init {
+                        take_checkout(active, name, init, stmt.span().end);
+                    }
+                }
+            }
+            Statement::ReturnStatement(_)
+            | Statement::ThrowStatement(_)
+            | Statement::BreakStatement(_)
+            | Statement::ContinueStatement(_) => {
+                extend(active, stmt.span().end);
+                flush(active, self.owner, self.out);
+                exits.add(Exit::from_statement(stmt), active, stmt.span().end);
+                active.clear();
+                return false;
+            }
+            Statement::BlockStatement(block) => return self.list(&block.body, active, exits),
+            Statement::IfStatement(_)
+            | Statement::TryStatement(_)
+            | Statement::SwitchStatement(_)
+            | Statement::LabeledStatement(_)
+            | Statement::WhileStatement(_)
+            | Statement::DoWhileStatement(_)
+            | Statement::ForStatement(_)
+            | Statement::ForInStatement(_)
+            | Statement::ForOfStatement(_) => return self.control(stmt, active, exits, None),
+            _ => {}
+        }
+        true
+    }
+}
+
+fn take_checkout(active: &mut Vec<Hold>, name: &str, init: &Expression<'_>, start: u32) {
+    if let Some((connect_call_start, connect_call_end)) = awaited_connect_span(init) {
+        active.push(Hold {
+            name: name.to_owned(),
+            connect_call_start,
+            connect_call_end,
+            start,
+            end: start,
+        });
+    }
+}
+
+fn may_throw(stmt: &Statement<'_>) -> bool {
+    match stmt {
+        Statement::VariableDeclaration(decl) => decl.declarations.iter().any(|d| d.init.is_some()),
+        Statement::ReturnStatement(ret) => ret.argument.is_some(),
+        Statement::ExpressionStatement(_)
+        | Statement::IfStatement(_)
+        | Statement::SwitchStatement(_)
+        | Statement::ForStatement(_)
+        | Statement::ForInStatement(_)
+        | Statement::ForOfStatement(_)
+        | Statement::WhileStatement(_)
+        | Statement::DoWhileStatement(_) => true,
+        _ => false,
+    }
+}

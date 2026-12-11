@@ -7,6 +7,13 @@ A checked-out node-postgres client keeps one pooled connection until
 holds that connection for the whole round trip. Under load the pool runs out
 of connections and later checkouts wait.
 
+The rule is best effort on a single file. It reports only an awaited external
+call that sits in the same statement list as `const client = await pool.connect()`,
+before `client.release()`, with no branch, loop, `try`, or nested block between
+them. A call it cannot place on that straight line is skipped. Branches, loops,
+`try`/`finally`, and helpers belong to the Rust rule
+[`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md).
+
 ## Disallowed
 
 `fetch` while `client` is still held:
@@ -18,29 +25,8 @@ const pool = new Pool({ host: "example.invalid" });
 
 export async function publishOrder(id: string) {
   const client = await pool.connect();
-  try {
-    await client.query("select id from orders where id = $1", [id]);
-    await fetch("https://example.invalid/orders/" + id);
-  } finally {
-    client.release();
-  }
-}
-```
-
-`return await fetch(...)` waits for the response before `finally` runs:
-
-```ts
-import { Pool } from "pg";
-
-const pool = new Pool({ host: "example.invalid" });
-
-export async function publishOrder(id: string) {
-  const client = await pool.connect();
-  try {
-    return await fetch("https://example.invalid/orders/" + id);
-  } finally {
-    client.release();
-  }
+  await fetch("https://example.invalid/orders/" + id);
+  client.release();
 }
 ```
 
@@ -55,11 +41,8 @@ const queue = new Queue("orders");
 
 export async function publishOrder(id: string) {
   const client = await pool.connect();
-  try {
-    await queue.add("publish", { id });
-  } finally {
-    client.release();
-  }
+  await queue.add("publish", { id });
+  client.release();
 }
 ```
 
@@ -72,28 +55,8 @@ const redis = new Redis("redis://example.invalid");
 
 export async function publishOrder(id: string) {
   const client = await pool.connect();
-  try {
-    await redis.set("order:" + id, "1");
-  } finally {
-    client.release();
-  }
-}
-```
-
-A configured transaction callback holds the client too:
-
-```ts
-import Redis from "ioredis";
-import { Pool } from "pg";
-
-const pool = new Pool({ host: "example.invalid" });
-const redis = new Redis("redis://example.invalid");
-
-export async function publishOrder(id: string, withTransaction: Function) {
-  return withTransaction(pool, async (tx: { query: Function }) => {
-    await tx.query("select id from orders where id = $1", [id]);
-    await redis.set("order:" + id, "1");
-  });
+  await redis.set("order:" + id, "1");
+  client.release();
 }
 ```
 
@@ -108,11 +71,8 @@ const metrics = new Metrics();
 
 export async function publishOrder(id: string) {
   const client = await pool.connect();
-  try {
-    await metrics.flush(id);
-  } finally {
-    client.release();
-  }
+  await metrics.flush(id);
+  client.release();
 }
 ```
 
@@ -253,46 +213,12 @@ helper return and release its client before starting the awaited external call.
 
 ## Limits
 
-The rule is best effort on the single file it is linting and silently skips
-constructs it cannot definitively judge. An import from a module that is not
-external stays quiet, even when that helper would call Redis (for cross-module
-analysis, enable the Rust `check` rule
-[`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)). A missing annotation on a parameter in
-this file, a computed member of an unknown receiver, and a destructured method
-are skipped silently without noise.
-
-Only an awaited call counts, including a promise saved to a local binding and
-awaited later (`const pending = fetch(url); await pending;`), and including
-CommonJS `require` imports for external modules when `require` is not locally
-shadowed. `return fetch(...)` without `await` does not.
-`await (response = fetch(url))` and `await globalThis.fetch(url)` count.
-`await (fetch(url), query)` does not count `fetch`, because only the last
-expression of a sequence is awaited. `await (fetch(url) ? query : query)` does
-not count `fetch` either, because a conditional's test is not awaited.
-`await (flag ? fetch(url) : query)` does.
-`globalThis.fetch` does not count when `globalThis` is a local binding.
-`await Promise.all`, `await Promise.allSettled`, `await Promise.any`, and
-`await Promise.race` count for array elements only when `Promise` is the
-global binding. A type assertion on that array, such as `as const`, still
-counts. `batch.all([fetch(url)])` does not await `fetch`. A `.then`,
-`.catch`, or `.finally` attached to a call is not a second external call.
-A same-file helper (including a method on a local object literal or a callback
-invoked with `.call(...)`) is judged by the awaited calls in that function,
-including arguments passed with that function and a wrapper that forwards both.
-Two locals with the same name stay distinct. Passing a function to itself stops
-expanding that cycle and still reports the other awaited calls in the function.
-Repeated calls share one completed summary. A summary cut short by a recursive
-cycle is not reused. A callback passed to `.map`, `.then`, or `setTimeout` is
-not the held region, except a configured transaction callback and the callback
-form of `pool.connect`.
-A helper's `connection.connect()` is external when the argument is a known
-external client, and stays quiet when that argument is a pool.
-
-`release()` on only one branch of an `if`, or inside a loop, does not clear
-the hold after that statement. A same-file helper that releases the client in
-its straight-line prefix clears that hold before subsequent awaited calls in
-its body and after returning. An immediately invoked function in this file is
-walked with the caller's holds.
+The rule follows directly awaited calls in a single statement list, including
+calls to a configured external import, methods on its directly constructed
+clients, and global `fetch`. It skips stored promises, helper bodies called
+from the checkout, and callbacks passed to transaction helpers. Use
+[`postgres-held-client-imported-calls`](../rules/postgres-held-client-imported-calls.md)
+for control flow and helper analysis.
 
 ## Suppression
 
@@ -303,12 +229,9 @@ const pool = new Pool({ host: "example.invalid" });
 
 export async function publishOrder(id: string) {
   const client = await pool.connect();
-  try {
-    // no-mistakes-disable-next-line postgres-no-external-call-while-holding-client
-    await fetch("https://example.invalid/orders/" + id);
-  } finally {
-    client.release();
-  }
+  // no-mistakes-disable-next-line postgres-no-external-call-while-holding-client
+  await fetch("https://example.invalid/orders/" + id);
+  client.release();
 }
 ```
 
@@ -320,11 +243,8 @@ const pool = new Pool({ host: "example.invalid" });
 
 export async function publishOrder(id: string) {
   const client = await pool.connect();
-  try {
-    await fetch("https://example.invalid/orders/" + id);
-  } finally {
-    client.release();
-  }
+  await fetch("https://example.invalid/orders/" + id);
+  client.release();
 }
 ```
 

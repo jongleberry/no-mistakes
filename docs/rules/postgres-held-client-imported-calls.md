@@ -16,22 +16,32 @@ The single-file ESLint rules
 [`postgres-no-pool-query-while-holding-client`](../eslint-rules/postgres-no-pool-query-while-holding-client.md)
 and
 [`postgres-no-external-call-while-holding-client`](../eslint-rules/postgres-no-external-call-while-holding-client.md)
-catch same-file queries and external calls without parsing across imports.
-Enable `postgres-held-client-imported-calls` in `no-mistakes check` to catch
-cross-module chains where an imported helper queries the held pool (through a
-parameter or a closed-over module pool binding) or performs an external call.
+report only a straight-line checkout in one statement list. Enable
+`postgres-held-client-imported-calls` in `no-mistakes check` for branches, loops,
+`try`/`finally`, same-file helpers, and cross-module helpers.
 
 ## What it catches
 
-While inside either:
+While a client from a pool may still be checked out — inside a configured
+`transactionHelpers` callback, or after `const client = await pool.connect()`
+until every path has released that client — the rule reports:
 
-- the inline callback of a configured `transactionHelpers` entry, or
-- a straight-line `const client = await pool.connect()` checkout released by
-  `try { ... } finally { client.release(); }` or a top-level `client.release()`
-  statement in the same statement list,
+- a direct `pool.query` or `pool.connect` on that pool
+- an awaited direct external call (`fetch`, `globalThis.fetch`, or a configured
+  external module)
+- a same-file or imported helper that queries the held pool or performs an
+  external call
 
-the rule reports a call whose resolved callee lives in another repository module
-when:
+A same-file helper that releases the closed-over client on every path before
+its pool or `fetch` call is not reported. Passing the held pool into a parameter
+the helper queries is still reported.
+
+The hold follows `if`/`else` (a client stays held when any path skips
+`release()`), loops (a `while` that might not run keeps the hold), and
+`try`/`finally` (`finally` release ends the hold after the `try` body). A
+`switch` that can fall through is skipped.
+
+It reports a call whose resolved callee is a repository function when:
 
 - **Held pool query (`target: "held-pool-query"`)**:
   - The call passes the held pool to a parameter on which the helper (directly

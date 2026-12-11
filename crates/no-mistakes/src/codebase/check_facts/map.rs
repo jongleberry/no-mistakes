@@ -56,6 +56,8 @@ pub struct CheckFactMap {
     pub sql_verdicts:
         Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
     pub(crate) baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
+    pub(crate) test_body_selection:
+        Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     pub(crate) duplicate_body_identities:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
     pub sql_advisories: Arc<

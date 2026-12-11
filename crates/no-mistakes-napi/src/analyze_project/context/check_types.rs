@@ -1,5 +1,5 @@
 struct SharedCheckPreparationOptions<'a> {
-    test_body_paths: Option<std::sync::Arc<std::collections::BTreeSet<PathBuf>>>,
+    test_body_selection: Option<std::sync::Arc<no_mistakes::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     config_path: Option<&'a Path>,
     tsconfig_path: Option<&'a Path>,
     deadlines: bool,
@@ -26,7 +26,7 @@ fn requested_check_preparation<'a>(
         .transpose()?
         .unwrap_or_default();
     Ok(SharedCheckPreparationOptions {
-        test_body_paths: None,
+        test_body_selection: None,
         config_path,
         tsconfig_path: options.tsconfig.as_deref().map(Path::new),
         deadlines: requested_deadline_evidence(options)?,
@@ -90,15 +90,15 @@ fn prepare_selected_config(
     Ok(config)
 }
 
-fn prepare_test_body_paths(
+fn prepare_test_body_selection(
     include_check: bool,
     root: &Path,
     config: &no_mistakes::config::v2::NoMistakesConfig,
     visible: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
-) -> Result<std::sync::Arc<std::collections::BTreeSet<PathBuf>>> {
+) -> Result<std::sync::Arc<no_mistakes::codebase::rules::test_no_duplicate_bodies::TestBodySelection>> {
     if !include_check {
         return Ok(Default::default());
     }
-    no_mistakes::check_runner::prepared::prepare_test_body_paths(root, config, visible, session)
+    no_mistakes::check_runner::prepared::prepare_test_body_selection(root, config, visible, session)
 }

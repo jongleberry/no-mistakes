@@ -74,7 +74,8 @@ pub(super) fn prepare_call_site_facts(
     plan.csp_allowed_origins_paths =
         super::csp_allowed_origins::required_files(root, config, files)?;
     plan.complexity_paths = super::complexity::required_files(root, config, files, session)?;
-    plan.test_body_paths = test_no_duplicate_bodies::required_files(root, config, files, sources)?;
+    test_no_duplicate_bodies::TestBodySelection::prepare(root, config, files, sources)?
+        .configure_plan(&mut plan);
     plan.nested_control_paths =
         super::nested_controls::required_files(root, config, files, sources)?;
     plan.test_reliability_paths =
@@ -122,7 +123,7 @@ fn has_fact_demand(plan: &CheckFactPlan) -> bool {
         || !plan.vitest_default_exclude_paths.is_empty()
         || !plan.csp_allowed_origins_paths.is_empty()
         || !plan.complexity_paths.is_empty()
-        || !plan.test_body_paths.is_empty()
+        || plan.test_body_selection.is_some()
         || !plan.nested_control_paths.is_empty()
         || !plan.test_reliability_paths.is_empty()
         || !plan.companion_import_plans.is_empty()

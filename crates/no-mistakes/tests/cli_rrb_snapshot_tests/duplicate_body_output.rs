@@ -1,6 +1,46 @@
 use super::{c, duplicate_bodies_cli};
 
 #[test]
+fn test_no_duplicate_bodies_keeps_paths_with_shared_directory_prefixes() {
+    super::assert_saved_fixture(
+        "test_no_duplicate_bodies_path_order",
+        &[c(
+            "shared directory prefix",
+            "test-no-duplicate-bodies/path-order",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_selects_each_application_once() {
+    let (_, root, config) = c(
+        "separate applications",
+        "test-no-duplicate-bodies/selection",
+        ".no-mistakes.yml",
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--format", "human", "--verbose-timings", "--root"])
+        .arg(root)
+        .arg("--config")
+        .arg(config)
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(stdout.lines().count(), 1, "{stdout}");
+    assert!(stdout.contains("second catalog case"), "{stdout}");
+    assert!(!stdout.contains("independent catalog case"), "{stdout}");
+    assert!(
+        stderr
+            .lines()
+            .any(|line| line == "[work] test_no_duplicate_bodies.selections: 2"),
+        "{stderr}"
+    );
+}
+
+#[test]
 fn test_no_duplicate_bodies_audit_advisory_breaks_an_empty_baseline() {
     let (_, root, config) = c(
         "audit advisory",

@@ -128,6 +128,7 @@ fn collect_check_facts_inner(
         sql_application: None,
         sql_verdicts: None,
         baseline_sql_gaps: None,
+        test_body_selection: plan.test_body_selection.clone(),
         duplicate_body_identities: None,
         sql_advisories: Arc::default(),
         accepted_statement_bounds: super::accepted_bounds::empty_sink(),

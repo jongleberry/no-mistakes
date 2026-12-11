@@ -39,9 +39,9 @@ impl PreparedScopePlan {
             visible_paths.paths_for(&root).as_ref(),
             has_non_check_report,
         );
-        let test_body_paths =
-            prepare_test_body_paths(include_check_plan, &root, &config, &visible_paths, &session)?;
-        let mut traversal = no_mistakes::ast::with_token_paths(test_body_paths.clone(), || {
+        let test_body_selection =
+            prepare_test_body_selection(include_check_plan, &root, &config, &visible_paths, &session)?;
+        let mut traversal = no_mistakes::ast::with_token_paths(test_body_selection.paths.clone(), || {
             SharedTraversalContext::prepare_with_snapshot_session_check_and_framework_plan(
                 root.clone(),
                 options.tsconfig.as_deref().map(Path::new),
@@ -63,7 +63,7 @@ impl PreparedScopePlan {
         traversal.add_explicit_roots(&authoritative_report_files);
         let check = check_options
             .map(|mut check_options| {
-                check_options.test_body_paths = Some(test_body_paths);
+                check_options.test_body_selection = Some(test_body_selection);
                 SharedCheckContext::prepare(
                     &session,
                     &root,

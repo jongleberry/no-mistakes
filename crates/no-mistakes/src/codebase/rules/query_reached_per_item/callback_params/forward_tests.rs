@@ -1,0 +1,99 @@
+use super::super::PerItemParamIndex;
+use super::{incomplete_params, PropagateCtx};
+use crate::codebase::check_facts::{collect_check_facts, CheckFactPlan};
+use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+use crate::codebase::ts_source::facts::TsFactPlan;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+fn call_graph(root: &Path) -> DepGraph {
+    let tsconfig = TsConfig {
+        dir: root.to_path_buf(),
+        paths_dir: root.to_path_buf(),
+        ..Default::default()
+    };
+    DepGraph::build_with_plan(
+        root,
+        &tsconfig,
+        GraphBuildPlan {
+            calls: true,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn unrelated_parse_error_does_not_seed_incomplete_callbacks() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/query-reached-per-item/unrelated-parse-error"),
+    );
+    let graph = call_graph(&root);
+    assert!(graph.parse_error(&root.join("unrelated.mts")).is_some());
+    assert_eq!(
+        graph
+            .call_sites_in_file(&root.join("src/workload.mts"))
+            .len(),
+        128
+    );
+    assert_eq!(graph.failed_call_sites().count(), 0);
+
+    let findings = crate::codebase::rules::run_check(&root, None, None).unwrap();
+    assert_eq!(
+        findings
+            .iter()
+            .map(|finding| (finding.file.as_str(), finding.line))
+            .collect::<Vec<_>>(),
+        [("src/entry.mts", 8), ("src/entry.mts", 12)]
+    );
+}
+
+#[test]
+fn reachable_parse_error_seeds_incomplete_callbacks() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/check/partial-query-callers"),
+    );
+    let graph = call_graph(&root);
+    let forwarded: Vec<_> = graph
+        .failed_call_sites()
+        .filter(|site| site.file == root.join("forward-only.ts"))
+        .collect();
+    assert_eq!(forwarded.len(), 1);
+    assert_eq!(forwarded[0].source_callee, "persistEach");
+    assert_eq!(
+        graph
+            .failed_call_sources(forwarded[0])
+            .map(PathBuf::as_path)
+            .collect::<Vec<_>>(),
+        [root.join("broken.ts").as_path()]
+    );
+    let site = forwarded[0];
+    let facts = collect_check_facts(
+        &root,
+        vec![site.file.clone()],
+        CheckFactPlan {
+            graph: TsFactPlan {
+                value_flow: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    let index = PerItemParamIndex::build(&graph, &facts);
+    let params = incomplete_params(&PropagateCtx {
+        graph: &graph,
+        facts: &facts,
+        file_params: &index.file_params,
+        file_calls: &index.file_call_indices,
+        file_eager: &index.file_eager,
+        excluded_sites: &BTreeSet::new(),
+        excluded: &[],
+    });
+    assert_eq!(
+        params.get(&(site.file.clone(), site.caller_id.unwrap())),
+        Some(&BTreeSet::from([0, 1]))
+    );
+}

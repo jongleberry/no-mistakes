@@ -1,0 +1,13 @@
+effects:
+  postgres:
+    targets:
+      - { module: '@sample/storage', export: read }
+  cache:
+    targets:
+      - { module: '@sample/storage', export: load }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    include: ['src/**/*.mts']
+    options:
+      effects: [postgres, cache]

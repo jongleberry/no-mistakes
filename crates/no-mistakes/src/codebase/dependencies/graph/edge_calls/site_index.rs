@@ -61,6 +61,16 @@ impl DepGraph {
     pub(crate) fn failed_call_sources(&self, site: &ResolvedCallSite) -> impl Iterator<Item = &std::path::PathBuf> {
         self.call_prerequisites.get(&site.file).and_then(|sites| sites.get(&site.offset)).into_iter().flatten()
     }
+
+    pub(crate) fn failed_call_sites(&self) -> impl Iterator<Item = &ResolvedCallSite> {
+        self.call_prerequisites.iter().flat_map(|(file, failures)| {
+            self.call_sites_in_file(file).iter().filter(move |site| {
+                failures
+                    .get(&site.offset)
+                    .is_some_and(|sources| !sources.is_empty())
+            })
+        })
+    }
 }
 
 include!("module_matches.rs");

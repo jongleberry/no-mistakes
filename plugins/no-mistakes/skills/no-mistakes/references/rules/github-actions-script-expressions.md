@@ -1,13 +1,3 @@
-For `github-actions-script-expressions`, a selected workflow or composite
-action that cannot be read (including invalid UTF-8) follows `unanalyzable`:
-`report` by default, `advise`, or `ignore`. Invalid YAML and inputs whose
-source locations or expression shape cannot be analyzed remain definite
-findings under every policy. Invalid UTF-8 diagnostics point to the first
-invalid byte's line, and cached bytes preserve suppression directives. Other
-read failures use line 1; configure exclusions when the file is unavailable.
-
-## Full reference (copied from docs/rules/github-actions-script-expressions.md)
-
 # `github-actions-script-expressions`
 
 ## Why and when
@@ -55,7 +45,7 @@ Expressions split across lines also remain definite findings for the same
 reason. Rewrite these shapes as ordinary block-style `run` or `with.script`
 bodies; changing `options.unanalyzable` does not suppress them.
 
-## Options
+## Options and defaults
 
 `options.unanalyzable` inherits the repository policy (`report` by default) for
 source read failures. It does not change definite expression, YAML, or alignment
@@ -202,7 +192,7 @@ set `unanalyzable: ignore` until the input is restored.
 
 [`github-actions-pinned-hash`](github-actions-pinned-hash.md) pins action code.
 [`github-actions-job-timeouts`](github-actions-job-timeouts.md) and
-`github-actions-step-timeouts` bound runtime.
+[`github-actions-step-timeouts`](github-actions-step-timeouts.md) bound runtime.
 [`github-actions-download-integrity`](github-actions-download-integrity.md)
 flags unverified `curl` and `wget` downloads. This rule only judges expressions
 inside script bodies.

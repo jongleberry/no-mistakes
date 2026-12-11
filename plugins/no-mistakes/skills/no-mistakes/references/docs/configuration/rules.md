@@ -639,14 +639,14 @@ fall inside every checked `on.<event>.paths` / `on.<event>.paths-ignore` filter
 Unprovable triggers, dynamic commands or script paths, and unreadable composite
 actions route through `options.unanalyzable` (default `advise`).
 
-For `github-actions-step-timeouts`,
+For [`github-actions-step-timeouts`](../../rules/github-actions-step-timeouts.md),
 optional `options.actionCaps` sets per-action-family `maxMinutes` caps (for
 example setup actions) and optional `options.onlyConfiguredActions` (default
 `false`) limits enforcement to matching action families. Dynamic `uses:` steps
 that cannot be proved within the strictest action cap route through
 `options.unanalyzable` (default `advise`).
 
-For `github-actions-action-input-policy`,
+For [`github-actions-action-input-policy`](../../rules/github-actions-action-input-policy.md),
 `options.actions` defaults to `[]`, which reports nothing until a repository
 lists action families. Each `uses` value is the family; a ref after `@` is
 ignored on the policy entry and on the called step or job, so a tag and a
@@ -659,25 +659,27 @@ family requires no inputs. The checker reads workflow steps, job-level `uses:`
 calls, and composite `runs.steps`. It reads `<<` as a literal key. Write merged
 inputs inline under `with:` to let the checker evaluate them. `include`
 defaults to workflow `.yml` and `.yaml` files and to
-`.github/actions/**/action.yml` and `.github/actions/**/action.yaml`.
+`.github/actions/**/action.yml` and `.github/actions/**/action.yaml`. See the
+[action input policy](../../rules/github-actions-action-input-policy.md#options-and-defaults).
 
 Enable [`github-actions-cache-setup-policy`](../../rules/github-actions-cache-setup-policy.md)
 with `caches` to require an ordered authored key template or `setup` to
 cap deadlines by action family.
 
-For `github-actions-action-timeout-pair`,
+For [`github-actions-action-timeout-pair`](../../rules/github-actions-action-timeout-pair.md),
 enable `options.nestedBelowStepTimeout` and name the action input with
 `options.nestedInput` to require the action's own deadline in seconds to be
 strictly below the workflow step's timeout. The option defaults to `false`.
 The comparison uses the values in the workflow. Unknown operands follow
 `options.unanalyzable`.
 
-For `github-actions-env-policy`,
+For [`github-actions-env-policy`](../../rules/github-actions-env-policy.md),
 `options.required` maps an `env:` name to its only allowed value and
 `options.forbidden` lists names that must not appear. Both default to empty,
 which reports nothing. Workflow, job, step and composite `runs.steps` scopes are
 read. A required value written as `${{ }}` cannot be judged statically and
-follows `options.unanalyzable` (default `advise`).
+follows `options.unanalyzable` (default `advise`). See the
+[env policy options](../../rules/github-actions-env-policy.md#options-and-defaults).
 
 Use [`container-image-policy`](../../rules/container-image-policy.md) to enforce
 `options.allowedRegistries` and optional `options.requireDigest` across GitHub
@@ -724,14 +726,14 @@ permissions, custom tokens (including `secrets.GITHUB_TOKEN`), and invalid YAML;
 `report` is the default. Definite violations remain failing under every policy.
 The rule stays off until a configuration lists it.
 
-For `github-actions-no-poll-wait-job`,
+For [`github-actions-no-poll-wait-job`](../../rules/github-actions-no-poll-wait-job.md),
 `options.pollCommands` is a list of command prefixes (for example `gh run view`)
 and defaults to none, so the rule reports nothing until a configuration lists
 the commands that poll another run. `options.ignoreForLoops` (default `false`)
 skips `for` loops as bounded retries. The rule stays off until a configuration
 lists it.
 
-For `github-actions-pr-diff-range`,
+For [`github-actions-pr-diff-range`](../../rules/github-actions-pr-diff-range.md),
 listing the rule turns on the default pull-request diff-range and `merge_group`
 checks. Set `options.requireConsistentRevisionPairs: true` to enforce
 consistent base/merge and base/head revision pairs across `git diff` ranges

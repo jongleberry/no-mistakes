@@ -1,13 +1,3 @@
-For `github-actions-download-integrity`, use `shellSourceInclude` root-relative
-globs to opt into Git-tracked shell-source scanning and `strictSequencing: true` to require
-a checksum after each payload and before the next unrelated download. Literal
-step `env` URL bindings resolve at max effort, as do independent uppercase
-assignments and partly literal URL values with a fixed host. Use
-`skipAnnotationScope: line` for one-line exceptions; the default remains
-whole-step / whole-selected-file.
-
-## Full reference (copied from docs/rules/github-actions-download-integrity.md)
-
 # `github-actions-download-integrity`
 
 ## Why and when
@@ -130,7 +120,7 @@ Compact `steps:` lists whose `-` item shares the `steps:` column are located
 with the same step scanner as `github-actions-script-expressions`, so
 `no-mistakes-disable-next-line` on the previous line matches the download.
 
-## Options
+## Options and defaults
 
 A `trustedHosts` entry can include a decimal port in the range 0–65535. Write
 IPv6 addresses in brackets, for example `[::1]:443`.

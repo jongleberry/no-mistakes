@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/github-actions-runner-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `github-actions-runner-policy`
 
 ## Why and when
@@ -10,7 +8,7 @@ label, so it cannot express an exact allowlist, per-job label pins, exact job
 sets for specialized runners, or restrictions on `services:` and `uses:`
 prefixes for sensitive or constrained runner fleets.
 
-## Configuration
+## Configuration: options and defaults
 
 The rule is opt-in (off by default) and configured under `rules:` in
 `.no-mistakes.yml`:
@@ -201,6 +199,12 @@ jobs:
 ```
 
 CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Related rules
 

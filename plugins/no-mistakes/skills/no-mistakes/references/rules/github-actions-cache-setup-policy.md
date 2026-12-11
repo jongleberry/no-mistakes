@@ -1,9 +1,3 @@
-For `github-actions-cache-setup-policy`, configure action families and literal
-paths with ordered `keyPattern` templates, or set per-family `setup` deadline
-caps.
-
-## Full reference (copied from docs/rules/github-actions-cache-setup-policy.md)
-
 # `github-actions-cache-setup-policy`
 
 Use this opt-in rule when a package-cache key follows an ordered template and
@@ -23,7 +17,7 @@ A cache step that selects a configured path must use the prescribed key
 template. Each configured workflow setup action needs a literal deadline
 at or below its own cap.
 
-## Options
+## Options and defaults
 
 - `caches` lists policies with `uses`, `path`, and `keyPattern`. The
   action family omits its ref. A path must match one entry in `with.path`
@@ -111,12 +105,18 @@ reported field, or `no-mistakes-disable-next-line github-actions-cache-setup-pol
 above it. Use `no-mistakes-disable-file github-actions-cache-setup-policy`
 at the top of an intentionally exempt workflow.
 
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
 ## Related rules
 
-- Action input policy owns exact
+- [Action input policy](github-actions-action-input-policy.md) owns exact
   and allowed `with` values.
 - [Cache key policy](github-actions-cache-key-policy.md) owns digest
   provenance, expression fragments, forbidden paths, and restore-prefix policy.
-- Action timeout pairs own exact
+- [Action timeout pairs](github-actions-action-timeout-pair.md) own exact
   action timeouts and nested timeout inputs.
-- Step timeouts owns workflow-wide caps.
+- [Step timeouts](github-actions-step-timeouts.md) owns workflow-wide caps.

@@ -156,67 +156,7 @@
     "kind": "pure"
   },
   {
-    "doc": "docs/rules/github-actions-cache-key-policy.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/github-actions-cache-setup-policy.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/github-actions-checkout-credentials.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/github-actions-download-integrity.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/github-actions-job-permissions.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/github-actions-job-timeouts.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/github-actions-local-action-checkout.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/github-actions-max-inline-script-lines.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/github-actions-no-required-pr-path-filters.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/github-actions-pinned-hash.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/github-actions-reusable-workflow-permissions.md",
-    "kind": "pure"
-  },
-  {
     "doc": "docs/rules/github-actions-run-command-policy.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/github-actions-runner-policy.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/github-actions-script-expressions.md",
-    "kind": "section"
-  },
-  {
-    "doc": "docs/rules/github-actions-secret-allowlist.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/github-actions-workflow-script-paths.md",
     "kind": "pure"
   },
   {

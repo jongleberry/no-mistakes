@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/github-actions-workflow-script-paths.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `github-actions-workflow-script-paths`
 
 <!-- cspell:ignore lastpipe pushd subshell -->

@@ -584,7 +584,7 @@ inside that workflow's `paths` / `paths-ignore` filters. Unprovable triggers or
 dynamic script invocations abstain with an advisory diagnostic by default.
 
 Configure `options.actionCaps` (and optional `options.onlyConfiguredActions`) on
-`github-actions-step-timeouts` to
+[`github-actions-step-timeouts`](../../rules/github-actions-step-timeouts.md) to
 enforce tighter per-action step timeout caps on setup actions.
 
 Enable [`dependabot-cooldown-policy`](../../rules/dependabot-cooldown-policy.md)

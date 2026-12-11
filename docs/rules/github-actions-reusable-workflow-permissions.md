@@ -7,23 +7,6 @@ callees request. A reusable workflow can maintain or reduce its caller's
 token grant. GitHub rejects a request to elevate that grant when it starts the
 call. [GitHub's reusable workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-and-permissions-for-nested-workflows)
 
-## Configuration
-
-```yaml
-rules:
-  - rule: github-actions-reusable-workflow-permissions
-    scope: repository
-```
-
-The rule is opt-in and has no rule-specific options. The shared
-`scope`, `projects`, `include`, and `exclude` settings select callers.
-The rule resolves same-repository `./.github/workflows/` and
-`$/.github/workflows/` references to YAML files in the repository inventory,
-including targets outside the caller's include filter. Remote calls are
-outside its scope. For each caller or local callee selected by runner policy in
-the same request, permission checks require that workflow to resolve inside the
-checkout. Rejected paths follow `options.unanalyzable`.
-
 ## What it catches
 
 A job's explicit permissions replace the workflow grant. A job with no block
@@ -97,26 +80,8 @@ jobs:
       - run: echo publish
 ```
 
-## Fix
-
-Grant `packages: write` on the calling job if the callee needs it. Retain any
-other scopes the callee requests when replacing the inherited block. If the
-callee can do its work without that access, reduce its request instead.
-
-## Suppression
-
-Use `no-mistakes-disable-file github-actions-reusable-workflow-permissions` for
-a caller file, or put a line directive on the calling job key.
-
-```yaml
-jobs:
-  # no-mistakes-disable-next-line github-actions-reusable-workflow-permissions: approved exception
-  release:
-    uses: ./.github/workflows/publish.yml
-```
-
-CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
-
 ## Related rules
 
 - [`github-actions-job-permissions`](github-actions-job-permissions.md) checks the workflow and job declarations themselves.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-reusable-workflow-permissions.md).

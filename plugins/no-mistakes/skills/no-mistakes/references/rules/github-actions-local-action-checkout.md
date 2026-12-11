@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/github-actions-local-action-checkout.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `github-actions-local-action-checkout`
 
 ## Why and when
@@ -33,7 +31,7 @@ that do not cover an action path leave that path's previous state unchanged.
 A conditional self checkout therefore cannot prepare a previously unprepared
 local action.
 
-## Configuration
+## Configuration: options and defaults
 
 Use the shared `options.unanalyzable` setting to control uncertainty. The
 shared `scope`, `projects`, `include`,

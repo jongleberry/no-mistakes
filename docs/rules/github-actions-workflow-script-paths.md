@@ -82,30 +82,6 @@ For example, with `scriptDirs: [scripts]`, `node "other/${FILE}.sh"` can
 reach `scripts/` if the expansion contains `../scripts/`. The current
 fallback also reports expansions such as `${#name}` in that position.
 
-## Options and defaults
-
-`options.scriptDirs` defaults to `[]`, so the rule reports nothing until
-configured. Invalid entries (blank strings, absolute paths, backslashes, `..`,
-glob wildcards, or duplicates), invalid `include` globs, or unknown
-`events` fail at configuration load.
-
-| Option | Default | Behavior |
-| --- | --- | --- |
-| `scriptDirs` | `[]` | Repository-relative literal script directories (for example `["scripts", "tools/ci"]`). Empty list disables reporting. |
-| `include` | `[]` | Optional repo-relative globs narrowing direct workflow files under `.github/workflows/*.{yml,yaml}`. |
-| `events` | `[]` | Optional subset of `push`, `pull_request`, `pull_request_target` to check. Empty checks all three when path-filtered. |
-| `unanalyzable` | `advise` | Controls diagnostics for unprovable triggers or scripts (`advise`, `report`, or `ignore`). |
-
-```yaml
-rules:
-  - rule: github-actions-workflow-script-paths
-    scope: repository
-    options:
-      scriptDirs:
-        - scripts
-        - tools/ci
-```
-
 ## Valid example
 
 Every script invoked from `scripts/` and `tools/ci/` matches `on.pull_request.paths`.
@@ -153,76 +129,6 @@ jobs:
           pnpm exec tsx tools/ci/lint.ts
 ```
 
-## Fix
-
-Add the script path or its script directory to every path-filtered event on the
-workflow (or remove the exclusion from `paths-ignore`):
-
-```yaml
-# .github/workflows/ci.yml
-name: CI
-on:
-  pull_request:
-    paths:
-      - "apps/**"
-      - "scripts/**"
-      - "tools/ci/**"
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          ./scripts/check.sh
-          pnpm exec tsx tools/ci/lint.ts
-```
-
-## Suppression
-
-Use a YAML comment on or above the reported invocation or `uses:` line, or at
-the top of the workflow file:
-
-- `# no-mistakes-disable-next-line github-actions-workflow-script-paths`
-- `# no-mistakes-disable-line github-actions-workflow-script-paths`
-- `# no-mistakes-disable-file github-actions-workflow-script-paths`
-
-Directives apply to both uncovered-script findings and `unanalyzable`
-advisories.
-
-```yaml
-# .github/workflows/ci.yml
-steps:
-  - run: |
-      # no-mistakes-disable-next-line github-actions-workflow-script-paths
-      ./scripts/manual-helper.sh
-```
-
-## Analysis
-
-### Effort
-
-- Runs at `max` only. Configuring `effort: low` records a warning and runs at
-  `max`.
-
-### Unanalyzable inputs
-
-- Invalid YAML, non-UTF-8 bytes, YAML merge or non-string keys in root or `on:`,
-  unrecognized `on:` / `paths:` / `paths-ignore:` shapes, dynamic `paths`
-  expressions or unsupported extended globs, dynamic commands, `eval`, dynamic
-  `bash -c` (including clustered forms such as `bash -ce`), dynamic script paths
-  under `scriptDirs` (including an expansion in the middle of a path segment),
-  dynamic `working-directory`, `cd -` when the previous directory is unknown,
-  `cd` options this check cannot model, package-runner directory flags such as
-  `pnpm --dir`, unquoted shell filename patterns such as `scripts/*.sh`,
-  a `cd` inside `if` / `while` / `for` / `case`, a `run` step whose `shell`
-  this check cannot parse, embedded `**` such as `pre**post`, unterminated
-  shell syntax, composite or shell nesting past four
-  levels, unreadable or malformed local composite actions, jobs that call a
-  local reusable workflow (`jobs.<id>.uses: ./...`), and local `uses: ./...`
-  paths that leave the repository
-  never pass silently; they emit a diagnostic governed by `options.unanalyzable`
-  (default `advise`).
-
 ## Related rules
 
 - [`github-actions-run-command-policy`](github-actions-run-command-policy.md)
@@ -232,7 +138,4 @@ steps:
 - [`github-actions-local-action-checkout`](github-actions-local-action-checkout.md)
   verifies local composite actions are preceded by a covering checkout.
 
-## Invalid UTF-8
-
-Workflow bytes that are not valid UTF-8 cannot be parsed safely and produce an
-`unanalyzable` diagnostic on the line of the first invalid byte.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-workflow-script-paths.md).

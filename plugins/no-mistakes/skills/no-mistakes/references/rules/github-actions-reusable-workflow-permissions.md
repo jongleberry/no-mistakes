@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/github-actions-reusable-workflow-permissions.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `github-actions-reusable-workflow-permissions`
 
 ## Why and when
@@ -7,9 +5,9 @@
 Checks that jobs calling local reusable workflows grant the permissions their
 callees request. A reusable workflow can maintain or reduce its caller's
 token grant. GitHub rejects a request to elevate that grant when it starts the
-call. [GitHub's reusable workflow permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-and-permissions-for-nested-workflows)
+call. GitHub's reusable workflow permissions
 
-## Configuration
+## Configuration: options and defaults
 
 ```yaml
 rules:
@@ -118,6 +116,12 @@ jobs:
 ```
 
 CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Related rules
 

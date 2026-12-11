@@ -290,6 +290,7 @@ steps:
 
 - `gh-api-argument-safety` checks
   TypeScript and JavaScript `gh api` invocations in ESLint and Oxlint.
+- [`github-actions-action-input-policy`](github-actions-action-input-policy.md)
   enforces required and banned `with:` inputs on configured `uses:` actions.
 - [`github-actions-download-integrity`](github-actions-download-integrity.md)
   shares the same shell script parser for download verification.

@@ -1,9 +1,3 @@
-`github-actions-job-timeouts`
-is the example: `low` needs a covering `github-actions-step-timeouts` partner,
-and otherwise warns and falls back to `max`.
-
-## Full reference (copied from docs/rules/github-actions-job-timeouts.md)
-
 # `github-actions-job-timeouts`
 
 ## Why and when
@@ -38,7 +32,7 @@ unprovable, so the comparison skips that job. When both `rejectStepExceedingJob`
 longest step timeout and strictly less than the sum of all step timeouts.
 Neither `maxMinutes` nor `allow` entries bypass the sum check.
 
-## Options
+## Options and defaults
 
 Every configured `maxMinutes` must be positive. An `allow` entry accepts `job`
 and an optional `maxMinutes`. Use a non-blank workflow path and job ID joined by
@@ -134,7 +128,7 @@ including any syntax error.
 
 `effort: max` is the default and keeps every job and step comparison above.
 `effort: low` uses enabled, unsuppressed
-`github-actions-step-timeouts` applications
+[`github-actions-step-timeouts`](github-actions-step-timeouts.md) applications
 as partners. Together, they must cover this rule's workflow scope and have no
 `allow` entries. Each partner's `maxMinutes` (360 by default) certifies a
 literal upper bound for its executable steps. If a job has a supported literal
@@ -217,11 +211,11 @@ cannot establish a sum. This rule does not use `options.unanalyzable`.
 
 ## Related rules
 
-`github-actions-test-timeout-literals`
+[`github-actions-test-timeout-literals`](github-actions-test-timeout-literals.md)
 keeps tests from duplicating this policy, while
-`github-actions-action-timeout-pair`
+[`github-actions-action-timeout-pair`](github-actions-action-timeout-pair.md)
 covers nested action limits.
-`github-actions-action-input-policy`
+[`github-actions-action-input-policy`](github-actions-action-input-policy.md)
 requires or bans `with:` inputs for each configured action family.
 
 ## Suppression

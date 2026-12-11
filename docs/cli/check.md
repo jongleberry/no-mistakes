@@ -279,7 +279,7 @@ When a job's literal timeout meets that cap, the job rule skips its redundant
 per-step timeout comparison; the partner reports invalid or over-cap steps.
 Smaller job timeouts keep the full comparison, and all other job checks stay
 active. An unavailable partner warns and falls back to `max`. See
-[the rule](../rules/github-actions-job-timeouts.md#effort).
+[the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-job-timeouts.md#effort).
 For `github-actions-download-integrity`, max effort resolves independently
 assigned uppercase literals and partly literal URL values with a fixed host.
 `skipAnnotationScope: line` narrows integrity annotations to their own download
@@ -294,7 +294,7 @@ For `github-actions-download-integrity`, `low` skips assignment expansion for
 URL values. A known downloader command with a dynamic candidate URL is handled
 once through the shared unanalyzable policy; literal-only commands retain their
 checks. The rule may inspect one binding to identify a dynamic command prefix.
-See [the rule](../rules/github-actions-download-integrity.md#effort).
+See [the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-download-integrity.md#effort).
 For `declared-payload-compatibility`, `low` checks scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use the shared unanalyzable policy once per contract; malformed
@@ -528,7 +528,7 @@ custom tokens, and malformed workflow YAML through `options.unanalyzable`
 Definite persisted-write violations, including unsafe declared reusable bounds,
 remain failures under every policy. Job permissions override workflow defaults,
 and a valid workflow without a checkout step is not a finding. See
-[checkout credential analysis](../rules/github-actions-checkout-credentials.md#analysis).
+[checkout credential analysis](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-checkout-credentials.md#analysis).
 
 For `pull_request_target`, PR-head refs fail even with false persistence;
 unresolved refs/repositories use the shared policy. Configure `defaultBranch`

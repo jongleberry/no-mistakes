@@ -146,41 +146,6 @@ source text and yields that line-1 alignment finding rather than being judged on
 text. An aliased `path` (or anchored step) that resolves only to paths outside `caches` and
 `forbiddenPaths` stays silent.
 
-## Options
-
-At least one of `caches` or `forbiddenPaths` must be non-empty. Each `caches` entry has a non-empty
-`path`, a non-empty `lockfile`, and at least one dotted `keyParts` fragment such as `runner.os`.
-The same normalized path cannot be listed twice in `caches`, twice in `forbiddenPaths`, or in both
-`caches` and `forbiddenPaths`. `rejectRestoreKeys` defaults to true. `allowHashFiles`
-defaults to false, so a native `hashFiles` call is not provenance until you opt in. There is no
-repository-wide cache scan when neither `caches` nor `forbiddenPaths` is configured.
-`forbidBroadHashFiles` defaults to false.
-`allowedHashFilesPatterns` defaults to an empty list. Each entry is an exact, case-sensitive
-match to a decoded argument, such as `'generated/**'`, and exempts that argument from the
-broad-pattern check. `forbiddenPaths` defaults to an empty list; each entry must normalize to a
-non-empty path. Optional `forbiddenPathsMessage` sets a non-empty custom message for
-`forbiddenPaths` findings (falling back to the rule-level `message`, then the built-in message).
-
-```yaml
-rules:
-  - rule: github-actions-cache-key-policy
-    scope: repository
-    options:
-      rejectRestoreKeys: true
-      allowHashFiles: true
-      forbidBroadHashFiles: true
-      allowedHashFilesPatterns: ['generated/**']
-      forbiddenPaths:
-        - ~/.local/share/example-store
-      forbiddenPathsMessage: Do not cache the package store; delete this cache step.
-      caches:
-        - path: .cache/widgets
-          lockfile: widgets.lock
-          keyParts:
-            - runner.os
-            - runner.arch
-```
-
 ## Valid example
 
 With `allowHashFiles` true, the first key carries both platform fragments and `hashFiles`. The
@@ -257,66 +222,10 @@ runs:
         key: store-${{ runner.os }}
 ```
 
-## Fix
-
-Put each configured fragment in the key as its own expression, for example `${{ runner.os }}` and
-`${{ runner.arch }}`. Add a digest with `hashFiles('widgets.lock')` when `allowHashFiles` is true,
-or with a preceding same-job step that writes a hash of the lockfile to `GITHUB_OUTPUT`.
-For a command that opens an allocated descriptor, send the digest through standard output with
-`echo "digest=$digest" >> "$GITHUB_OUTPUT"`. Remove `restore-keys`, or set
-`rejectRestoreKeys` to false when a prefix fallback is intentional.
-Replace broad patterns with exact paths to the files that determine cache contents. Put an
-intentional broad argument in `allowedHashFilesPatterns` when its full file set matters. For a
-`forbiddenPaths` finding, delete the cache step (or remove the forbidden path from a multi-path
-`with.path` input). Rewrite
-anchors and aliases that affect a configured path as ordinary block-style steps. There is no
-automatic fix: the platform list, lockfile path, and forbidden store policy come from configuration.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning
-(requested effort low; effective effort max because this rule has no low implementation) and runs
-the rule at `max`.
-
-### Unanalyzable inputs
-
-With `forbidBroadHashFiles: true`, the rule cannot verify the pattern represented by
-`${{ hashFiles('widgets.lock', env.cachePattern) }}`. Replace the dynamic argument with a
-literal dependency path. The effective `unanalyzable` policy puts the diagnostic in failing
-findings with `report` (the default), in advisories with `advise`, or omits it with `ignore`.
-A broad literal such as `src/**` still produces a definite finding.
-
-## Suppression
-
-Each finding line is suppressed on its own. A directive on `key` does not suppress `restore-keys`,
-and a directive on `path` suppresses only the `forbiddenPaths` finding.
-
-```yaml
-# no-mistakes-disable-next-line github-actions-cache-key-policy
-path: ~/.local/share/example-store
-# no-mistakes-disable-next-line github-actions-cache-key-policy
-key: widgets-shared
-# no-mistakes-disable-next-line github-actions-cache-key-policy
-restore-keys: widgets-
-```
-
-Use `# no-mistakes-disable-line github-actions-cache-key-policy` on the finding line, or
-`# no-mistakes-disable-file github-actions-cache-key-policy` at the top of the file. For a flow
-step, the findings share the step line, so one directive on that line covers them.
-
 ## Related rules
 
 - [`github-actions-pinned-hash`](github-actions-pinned-hash.md) owns action reference SHAs.
 - [`github-actions-script-expressions`](github-actions-script-expressions.md) owns untrusted expressions inside scripts.
 - [`github-actions-download-integrity`](github-actions-download-integrity.md) owns `curl` and `wget` checksums.
 
-## Invalid options
-
-An invalid cache option is a configuration error: `check` validates options
-before any analysis runs, exits with status 2 and empty stdout, and prints
-semantic option diagnostics sorted to stderr (naming the config file, rule,
-option path, rejected value, and constraint). No partial report or `incomplete`
-entry is emitted, and the async Node API rejects with the same message. Keep each
-`forbiddenPaths` value unique and outside the configured `caches` paths.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-cache-key-policy.md).

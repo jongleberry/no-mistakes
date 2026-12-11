@@ -6,7 +6,7 @@ fn github_actions_secret_allowlist_is_documented() {
     assert_eq!(rule, "github-actions-secret-allowlist");
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let body = read(&root.join(format!("docs/rules/{rule}.md")));
+    let body = read(&crate::docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
     for phrase in [
         "options.allowed",
         "builtInExemptions",

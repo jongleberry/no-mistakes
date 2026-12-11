@@ -1,18 +1,3 @@
-For `github-actions-checkout-credentials`, uncertain persistence, permissions,
-custom tokens (including `secrets.GITHUB_TOKEN`), and invalid workflow YAML
-follow `unanalyzable: report | advise | ignore` (default `report`). Set
-`with.persist-credentials: false` or use the default token with literal
-read-only permissions. Reusable declarations are known upper bounds; unsafe
-write bounds stay failing under every policy. Job permissions override workflow
-defaults, and valid workflows without checkout have no finding. Inspect advisories before
-treating a run as clean. For `pull_request_target`, a PR-head ref is a definite
-risk even with false persistence; unresolved refs/repositories follow the policy.
-Use the base repository, a base-side ref, AND literal false. Declare YAML
-`options.defaultBranch` for a literal default-branch name; no name is guessed.
-Credential/ref risks can produce separate rows on the same checkout.
-
-## Full reference (copied from docs/rules/github-actions-checkout-credentials.md)
-
 # `github-actions-checkout-credentials`
 
 ## Why and when
@@ -124,7 +109,7 @@ See the [GitHub context semantics][contexts] and
 [contexts]: https://docs.github.com/en/actions/reference/workflows-and-actions/contexts
 [checkout-inputs]: https://github.com/actions/checkout/blob/v4/src/input-helper.ts
 
-## Options
+## Options and defaults
 
 `assumeWriteWhenUnspecified` defaults to `false`. Set it only for a repository
 or organization whose default `GITHUB_TOKEN` can write. When it is true, a
@@ -205,7 +190,6 @@ checkout `uses` line instead of changing the policy for the whole rule.
 Prefer a static rewrite such as `with.persist-credentials: false`. An unknown
 persistence input remains unanalyzable even with literal read-only permissions;
 this conservative choice is intentional.
-
 
 ## Valid example
 

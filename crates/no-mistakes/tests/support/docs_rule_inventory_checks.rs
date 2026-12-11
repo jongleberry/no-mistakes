@@ -5,7 +5,7 @@ fn ast_grep_ignore_freshness_documents_tracked_inventory_controls() {
     let rule = no_mistakes::codebase::rules::AST_GREP_IGNORE_FRESHNESS;
     assert_eq!(rule, "ast-grep-ignore-freshness");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
-    let body = read(&repo_root().join(format!("docs/rules/{rule}.md")));
+    let body = read(&crate::docs_rule_pages::RulePages::load(&repo_root()).rule_page_path(rule));
     for phrase in [
         "files",
         "sgconfig.yml",
@@ -26,7 +26,7 @@ fn github_actions_action_input_policy_is_in_the_public_rule_inventory() {
     let rule = no_mistakes::codebase::rules::GITHUB_ACTIONS_ACTION_INPUT_POLICY;
     assert_eq!(rule, "github-actions-action-input-policy");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
-    let body = read(&repo_root().join(format!("docs/rules/{rule}.md")));
+    let body = read(&crate::docs_rule_pages::RulePages::load(&repo_root()).rule_page_path(rule));
     for option in ["actions:", "uses:", "require:", "ban:", "include:"] {
         assert!(body.contains(option), "missing {option}");
     }
@@ -37,7 +37,7 @@ fn github_actions_env_policy_is_in_the_public_rule_inventory() {
     let rule = no_mistakes::codebase::rules::GITHUB_ACTIONS_ENV_POLICY;
     assert_eq!(rule, "github-actions-env-policy");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
-    let body = read(&repo_root().join(format!("docs/rules/{rule}.md")));
+    let body = read(&crate::docs_rule_pages::RulePages::load(&repo_root()).rule_page_path(rule));
     for option in ["required:", "forbidden:", "include"] {
         assert!(body.contains(option), "missing {option}");
     }
@@ -49,7 +49,7 @@ fn github_actions_job_permissions_is_in_the_public_rule_inventory() {
     assert_eq!(rule, "github-actions-job-permissions");
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
     let root = repo_root();
-    let doc = read(&root.join(format!("docs/rules/{rule}.md")));
+    let doc = read(&crate::docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
     let config_doc = read(&root.join("docs/configuration/rules.md"));
     for option in ["requireWorkflowPermissions", "defaultCeiling", "ceilings"] {
         assert!(doc.contains(option), "missing {option} in rule doc");
@@ -99,7 +99,7 @@ fn github_actions_no_insta_snapshot_updates_is_in_the_public_rule_inventory() {
     assert_eq!(rule, "github-actions-no-insta-snapshot-updates");
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let body = read(&root.join(format!("docs/rules/{rule}.md")));
+    let body = read(&crate::docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
     for phrase in ["off by default", "INSTA_UPDATE", "## Suppression"] {
         assert!(body.contains(phrase), "missing {phrase}");
     }
@@ -265,7 +265,7 @@ fn github_actions_reusable_workflow_permissions_is_documented() {
     let rule = no_mistakes::codebase::rules::GITHUB_ACTIONS_REUSABLE_WORKFLOW_PERMISSIONS;
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    let page = read(&crate::docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
     for heading in ["## Counterexample", "## Valid example", "## Suppression"] {
         assert!(page.contains(heading), "{heading}");
     }
@@ -316,7 +316,7 @@ fn github_actions_runner_policy_is_documented() {
     assert_eq!(rule, "github-actions-runner-policy");
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    let page = read(&crate::docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
     for phrase in [
         "allowedLabels",
         "requiredJobs",

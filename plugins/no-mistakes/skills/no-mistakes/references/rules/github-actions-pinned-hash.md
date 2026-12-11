@@ -1,9 +1,3 @@
-For `github-actions-pinned-hash`, enable `options.images: true` to require
-SHA-256 digests on service images, job containers, and `docker://` action
-steps. Expression-valued images follow `unanalyzable`.
-
-## Full reference (copied from docs/rules/github-actions-pinned-hash.md)
-
 # `github-actions-pinned-hash`
 
 ## Why and when
@@ -39,7 +33,7 @@ steps:
       - run: echo complete
 ```
 
-## Options
+## Options and defaults
 
 Each `excludePaths` entry must be a valid glob.
 
@@ -187,8 +181,8 @@ composite action files.
 
 ## Related rules
 
-`github-actions-action-timeout-pair`
+[`github-actions-action-timeout-pair`](github-actions-action-timeout-pair.md)
 and [`github-actions-job-timeouts`](github-actions-job-timeouts.md) enforce
 the other per-step and per-job workflow contracts.
-`github-actions-action-input-policy`
+[`github-actions-action-input-policy`](github-actions-action-input-policy.md)
 requires or bans `with:` inputs for each configured action family.

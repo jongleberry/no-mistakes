@@ -329,7 +329,7 @@ fn rule_docs_use_supported_option_examples() {
 
 pub(super) fn assert_run_command_policy_docs(root: &std::path::Path, rule: &str) {
     assert!(rule_ids_from_source(root).contains(rule));
-    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    let page = read(&crate::docs_rule_pages::RulePages::load(root).rule_page_path(rule));
     for needle in [
         "commands:",
         "requireArgs:",
@@ -360,7 +360,7 @@ fn github_actions_workflow_script_paths_is_in_the_public_rule_inventory() {
     assert_eq!(rule, "github-actions-workflow-script-paths");
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let page = read(&root.join(format!("docs/rules/{rule}.md")));
+    let page = read(&crate::docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
     for needle in [
         "scriptDirs:",
         "paths-ignore",

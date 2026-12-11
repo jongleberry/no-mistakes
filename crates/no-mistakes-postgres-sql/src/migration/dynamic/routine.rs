@@ -110,6 +110,7 @@ pub(in super::super) fn peeled_schema_bodies(sql: &str) -> Vec<DynamicSql> {
 
 fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
     let tokens = tokenize(&body.sql);
+    let handler_free = !execution::has_exception_handler(&tokens);
     let mut result = Vec::new();
     let mut start = 0usize;
     let mut start_token = 0usize;
@@ -127,7 +128,7 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
         let executed = execution == ExecutionState::Definite && body.executed;
         let declarations = procedural.declarations;
         let control = procedural.control_chunk(chunk);
-        let syntax = (control, declarations);
+        let syntax = (control, declarations, handler_free);
         push_schema_statement(
             body,
             start..end,
@@ -151,7 +152,7 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
         start..body.sql.len(),
         ordinal,
         scope.advance_state(&significant(&tokens[start_token..])),
-        (control, declarations),
+        (control, declarations, handler_free),
         &tokens[start_token..],
         &mut result,
     );

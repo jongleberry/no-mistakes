@@ -62,7 +62,7 @@ pub(in crate::schema_state::replay) fn invalidate_opaque_presence(
     unknown_path: bool,
 ) {
     match presence {
-        OpaqueTablePresence::None => {}
+        OpaqueTablePresence::None | OpaqueTablePresence::DroppedTable => {}
         OpaqueTablePresence::All => {
             state.has_unmodeled_temp_tables = true;
             state.dropped_tables.clear();
@@ -74,15 +74,23 @@ pub(in crate::schema_state::replay) fn invalidate_opaque_presence(
         OpaqueTablePresence::Schema(schema) => {
             state.dropped_tables.retain(|(s, _), _| s != schema);
         }
-        OpaqueTablePresence::CreatedTable(table) => {
-            if let Some(schema) = table.schema.as_deref() {
-                invalidate_dropped_name(state, Some(schema), &table.name);
-            } else if unknown_path {
-                invalidate_dropped_name(state, None, &table.name);
-            } else {
-                invalidate_candidate_name(state, &table.name);
-            }
+        OpaqueTablePresence::CreatedTable { table, .. } => {
+            invalidate_created_table(state, table, unknown_path);
         }
+    }
+}
+
+pub(in crate::schema_state::replay) fn invalidate_created_table(
+    state: &mut SchemaState,
+    table: &SqlQualifiedName,
+    unknown_path: bool,
+) {
+    if let Some(schema) = table.schema.as_deref() {
+        invalidate_dropped_name(state, Some(schema), &table.name);
+    } else if unknown_path {
+        invalidate_dropped_name(state, None, &table.name);
+    } else {
+        invalidate_candidate_name(state, &table.name);
     }
 }
 

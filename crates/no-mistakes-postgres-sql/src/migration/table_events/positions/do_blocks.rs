@@ -1,6 +1,9 @@
 use super::Positions;
 use crate::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
 
+mod guards;
+pub(in crate::migration) use guards::CatalogGuard;
+
 impl Positions {
     pub(super) fn mark_do_rollback(&self, events: &mut [SqlSchemaEvent]) {
         if self.5.is_empty() && self.6.is_empty() {

@@ -1,6 +1,7 @@
 use super::{index_constraints, RelationKey};
 use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState};
 mod descendants;
+mod not_null;
 pub(in crate::schema_state::replay) use descendants::drop_partition_indexes;
 use descendants::{drop_inherited_check, drop_partition_foreign_keys};
 
@@ -110,7 +111,14 @@ pub(in crate::schema_state::replay) fn drop_referencing_foreign_keys(
     }
 }
 
-pub(super) fn rename(state: &mut SchemaState, key: RelationKey, old: &str, new: &str, only: bool) {
+pub(super) fn rename(
+    state: &mut SchemaState,
+    key: RelationKey,
+    old: &str,
+    new: &str,
+    only: bool,
+    provenance: &SchemaProvenance,
+) {
     let local = state
         .relations
         .get_mut(&key)
@@ -131,6 +139,8 @@ pub(super) fn rename(state: &mut SchemaState, key: RelationKey, old: &str, new: 
         .is_some_and(|index| index.constraint_backed)
     {
         index_constraints::rename_on_relation(state, &key, old, new);
+    } else {
+        not_null::rename(state, key, old, new, only, provenance);
     }
 }
 

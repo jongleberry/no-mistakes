@@ -1,13 +1,15 @@
-use super::super::events::SqlSchemaEventKind as Kind;
+use super::super::events::{SqlSchemaEvent, SqlSchemaEventKind as Kind};
 use super::super::model::SchemaProvenance;
 use super::super::SchemaState;
 use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
 
 pub(super) fn apply_object_event(
     state: &mut SchemaState,
-    kind: &Kind,
+    event: &SqlSchemaEvent,
+    ctx: &super::columns::ReplayContext,
     provenance: &SchemaProvenance,
 ) {
+    let kind = &event.kind;
     match kind {
         Kind::AlterTable {
             table,
@@ -62,6 +64,10 @@ pub(super) fn apply_object_event(
             cascade,
             ..
         } => {
+            // An exception handler can roll back a drop inside a DO block.
+            if event.source_order.len() == 1 && table.schema.as_deref() == Some("pg_temp") {
+                state.unmodeled_temp_names.remove(&table.name);
+            }
             apply_table::drop_table(state, table, *if_exists, *cascade, provenance);
         }
         Kind::ForeignServer {
@@ -101,6 +107,13 @@ pub(super) fn apply_object_event(
             reason,
             table_presence,
         } => {
+            if super::guards::skip_opaque_table_creation(
+                state,
+                table_presence,
+                event.search_path.as_ref(),
+            ) {
+                return;
+            }
             use crate::schema_state::OpaqueTablePresence;
             match table_presence {
                 OpaqueTablePresence::All => state.routine_schema_start.clear(),
@@ -123,9 +136,55 @@ pub(super) fn apply_object_event(
                         resolve::apply_opaque(state, Some(&temp), categories, reason, provenance);
                     }
                 }
+            } else if let crate::schema_state::OpaqueTablePresence::CreatedTable {
+                table,
+                inherits,
+                partition_of,
+                ..
+            } = table_presence
+            {
+                let reconciled = table
+                    .schema
+                    .is_none()
+                    .then(|| {
+                        let schema = event.search_path.as_ref()?.schema(None)?;
+                        Some(crate::schema_state::SqlQualifiedName {
+                            schema: Some(schema.to_owned()),
+                            name: table.name.clone(),
+                        })
+                    })
+                    .flatten();
+                super::possible_tables::record_create(
+                    state,
+                    reconciled.as_ref().unwrap_or(table),
+                    inherits,
+                    partition_of.as_ref(),
+                    categories,
+                    reason,
+                    provenance,
+                );
+            } else if let Some(target) = target {
+                if matches!(
+                    table_presence,
+                    crate::schema_state::OpaqueTablePresence::DroppedTable
+                ) {
+                    apply_table::record_conditional_drop(
+                        state,
+                        target,
+                        ctx.uncertain_temp_names.contains(&target.name),
+                        categories,
+                        reason,
+                        provenance,
+                    );
+                    return;
+                }
+                resolve::apply_scoped_opaque(state, target, categories, reason, provenance);
             } else {
-                resolve::apply_opaque(state, target.as_ref(), categories, reason, provenance);
+                resolve::poison_all_defined(state, categories, reason, provenance);
             }
+        }
+        Kind::ConditionalDropIndex(name) => {
+            indexes_sequences::conditional_drop_index(state, name, provenance)
         }
         Kind::OpaqueIndex { name, reason } => {
             indexes_sequences::opaque_index(state, name, reason, provenance)

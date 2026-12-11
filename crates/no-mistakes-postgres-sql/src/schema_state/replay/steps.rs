@@ -1,9 +1,12 @@
+mod inheritance_pair;
 mod uncertain_temp;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SqlSchemaEvent, SqlSchemaEventKind as Kind,
 };
 use crate::types::SqlUnanalyzableStatement;
+pub(super) use inheritance_pair::{inheritance_pair, restore_inheritance};
 pub(in crate::schema_state::replay) use uncertain_temp::invalidate_uncertain_temp_shadow;
+pub(super) use uncertain_temp::unqualified_target_name;
 
 pub(super) enum Step<'a> {
     Event(&'a SqlSchemaEvent),
@@ -76,7 +79,13 @@ pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
     state
         .relations
         .retain(|(schema, _), relation| !relation.temporary && schema != "pg_temp");
-    state.sequences.retain(|(schema, _), _| schema != "pg_temp");
+    state.retain_replayed_sequences(|(schema, _), _| schema != "pg_temp");
+    state
+        .possible_tables
+        .retain(|(schema, _), _| schema != "pg_temp");
+    state
+        .possibly_removed_tables
+        .retain(|(schema, _)| schema != "pg_temp");
     state.has_unmodeled_temp_tables = false;
     state.unmodeled_temp_names.clear();
 }
@@ -97,7 +106,7 @@ pub(super) fn invalidate_temporary(
         ctx.uncertain_temp_names.insert(key.1.clone());
         if let Some(rel) = state.relations.get_mut(&key) {
             for category in Cat::ALL {
-                rel.coverage.mark_unknown(category, reason, provenance);
+                rel.mark_unknown(category, reason, provenance);
             }
             if let Some(view) = rel.view.as_mut() {
                 view.possibly_removed = true;
@@ -145,41 +154,16 @@ pub(super) fn drop_unqualified_temp(
     false
 }
 
-pub(super) fn invalidate_unknown_path_presence(state: &mut super::SchemaState, kind: &Kind) {
-    use super::apply_table;
-    use crate::schema_state::SqlSchemaTableMutation;
-    match kind {
-        Kind::CreateTable(create) if !create.temporary => {
-            if create.table.schema.is_none() {
-                state.unmodeled_temp_names.insert(create.table.name.clone());
-            }
-            apply_table::invalidate_dropped_name(
-                state,
-                create.table.schema.as_deref(),
-                &create.table.name,
-            );
-        }
-        Kind::AlterTable {
-            table,
-            if_exists,
-            mutation: SqlSchemaTableMutation::RenameTable { new },
-            ..
-        }
-        | Kind::OpaqueAlter {
-            table,
-            if_exists,
-            rename_target: Some(new),
-            ..
-        } if !(*if_exists
-            && table.schema.is_some()
-            && apply_table::is_proven_absent(state, table)) =>
-        {
-            apply_table::mark_unmodeled_temp_rename(state, table, None);
-            apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
-        }
-        Kind::Opaque { table_presence, .. } => {
-            apply_table::invalidate_opaque_presence(state, table_presence, true);
-        }
-        _ => {}
+pub(super) fn invalidate_attachment_coverage(state: &mut super::SchemaState, kind: &Kind) {
+    // Explicit attachments update coverage in place. CREATE INDEX separately
+    // invalidates it if the new index can change partition attachments.
+    if !matches!(
+        kind,
+        Kind::AttachIndex(_)
+            | Kind::CreateIndex(_)
+            | Kind::CommentTable { .. }
+            | Kind::CommentColumn { .. }
+    ) {
+        state.attachment_coverage = None;
     }
 }

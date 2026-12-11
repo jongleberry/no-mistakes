@@ -31,69 +31,63 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     };
     if *conditional {
+        let destination = crate::schema_state::SqlQualifiedName {
+            schema: Some(key.0.clone()),
+            name: new.clone(),
+        };
+        super::binding::record_possible_destination(
+            state,
+            &key,
+            (key.0.clone(), new.clone()),
+            view_kind(*materialized),
+        );
+        let categories = event.affected_categories();
+        let reason = "conditional ALTER VIEW statement may execute";
+        resolve::apply_scoped_opaque(state, &destination, &categories, reason, at);
         super::super::super::dependencies::invalidate_renamed_relation_expressions(
             state,
             key.clone(),
             at,
         );
         invalidate_targets(state, vec![key], at);
-        resolve::apply_opaque(
-            state,
-            Some(name),
-            &event.affected_categories(),
-            "conditional ALTER VIEW statement may execute",
-            at,
-        );
+        resolve::apply_opaque(state, Some(name), &categories, reason, at);
     } else if !state.relations.contains_key(&(key.0.clone(), new.clone())) {
         super::super::super::alter::rename_relation(state, key, new, name.schema.is_some(), at);
     }
 }
 
-pub(in crate::schema_state::replay::auxiliary) fn set_schema(
+pub(in crate::schema_state::replay::auxiliary) use super::schema_move::set_schema;
+
+pub(in crate::schema_state::replay::auxiliary) fn conditional_view(
     state: &mut SchemaState,
     event: &Event,
+    name: &super::SqlQualifiedName,
     at: &SchemaProvenance,
 ) {
-    let Event::SetViewSchema {
-        name,
-        schema,
-        materialized,
-        if_exists,
-        conditional,
-    } = event
-    else {
-        unreachable!("only view schema moves are routed here");
-    };
-    let key = resolve::relation_key(state, name)
-        .filter(|key| state.relations[key].kind == view_kind(*materialized));
-    let Some(key) = key else {
-        if !if_exists {
-            resolve::poison_all_defined(
+    invalidate_view_mutation(state, event, true, at);
+    let categories = event.affected_categories();
+    let reason = "conditional view statement may execute";
+    if let Some(schema) = &name.schema {
+        let key = (schema.clone(), name.name.clone());
+        if let Event::CreateView(view) = event {
+            super::super::super::apply_table::invalidate_dropped_name(
                 state,
-                &event.affected_categories(),
-                "ALTER VIEW target cannot be resolved statically",
-                at,
+                Some(schema),
+                &name.name,
             );
+            state.record_possible_creation_kind(key.clone(), view_kind(view.materialized));
+            state.possible_tables.entry(key).or_default();
+            resolve::apply_scoped_opaque(state, name, &categories, reason, at);
+            return;
         }
-        return;
-    };
-    let new_key = (schema.clone(), key.1.clone());
-    if *conditional {
-        invalidate_targets(state, vec![key], at);
-        resolve::apply_opaque(
-            state,
-            Some(name),
-            &event.affected_categories(),
-            "conditional ALTER VIEW statement may execute",
-            at,
-        );
-    } else if !state.relations.contains_key(&new_key) {
-        if let Some(mut relation) = state.relations.remove(&key) {
-            relation.schema.clone_from(schema);
-            state.relations.insert(new_key.clone(), relation);
-            super::columns::rename_relation_dependency(state, &key, &new_key, at);
+        if matches!(event, Event::DropView { cascade: false, materialized, .. }
+            if state.possible_creation_kinds.get(&key).is_some_and(|kinds| kinds.contains(&view_kind(*materialized))))
+        {
+            resolve::apply_scoped_opaque(state, name, &categories, reason, at);
+            return;
         }
     }
+    resolve::apply_opaque(state, Some(name), &categories, reason, at);
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(

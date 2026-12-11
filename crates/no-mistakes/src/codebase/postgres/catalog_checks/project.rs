@@ -80,13 +80,14 @@ pub(super) fn project(
         if scope.migrations.is_empty() || state.migration_order.is_empty() {
             return Ok(None);
         }
+        let evidence = static_evidence::for_queries(state, schema);
         return Ok(Some(Projection {
             source: Arc::new(
                 no_mistakes_postgres_engine::catalog::supplement::static_projection(state, schema)?,
             ),
-            fallback: None,
+            fallback: static_evidence::scoped_projection(state, schema, evidence)?,
             alternate: None,
-            evidence: static_evidence::for_queries(state, schema),
+            evidence,
         }));
     };
     reports.conflicts(&supplement.conflicts, severity);

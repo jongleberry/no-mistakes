@@ -1,5 +1,7 @@
 use super::resolve::schema_name_taken;
-use crate::schema_state::{events::SqlSchemaCreateIndex, SchemaState};
+use crate::schema_state::{
+    events::SqlSchemaCreateIndex, SchemaCoverageCategory as Cat, SchemaState,
+};
 use std::collections::BTreeSet;
 
 pub(super) fn default_index_columns(index: &SqlSchemaCreateIndex) -> String {
@@ -62,6 +64,38 @@ pub(super) fn allocate_schema_name(
     })
 }
 
+// A guessed name cannot prove occupancy if replay missed names that may compete for it.
+pub(in crate::schema_state::replay) fn namespace_is_uncertain(
+    state: &SchemaState,
+    schema: &str,
+) -> bool {
+    let first = (schema.to_owned(), String::new());
+    state
+        .possible_tables
+        .range(first.clone()..)
+        .next()
+        .is_some_and(|((owner, _), _)| owner == schema)
+        || state.opaque_statements.iter().any(|gap| {
+            !gap.preserves_namespace
+                && gap.target.as_ref().is_none_or(|(owner, _)| owner == schema)
+                && gap.categories.iter().any(|category| {
+                    matches!(
+                        category,
+                        Cat::Columns | Cat::Constraints | Cat::Indexes | Cat::Partitions
+                    )
+                })
+        })
+        || super::indexes_sequences::has_uncertain_sequence_names(state, schema)
+        || state
+            .relations
+            .range(first..)
+            .take_while(|((owner, _), _)| owner == schema)
+            .any(|(_, relation)| {
+                !relation.coverage.indexes.is_proven()
+                    || relation.indexes.values().any(|index| index.name_uncertain)
+            })
+}
+
 pub(super) fn allocate_name(base: &str, mut taken: impl FnMut(&str) -> bool) -> String {
     std::iter::once(base.to_string())
         .chain((1usize..).map(|suffix| format!("{base}{suffix}")))
@@ -104,4 +138,13 @@ fn generated_name(first: &str, second: Option<&str>, label: &str) -> String {
             )
         },
     )
+}
+pub(super) fn possibly_occupied(state: &SchemaState, schema: &str, name: &str) -> bool {
+    let key = (schema.to_owned(), name.to_owned());
+    state.possible_tables.contains_key(&key)
+        || state
+            .possible_moved_indexes
+            .range((key.0, String::new())..)
+            .take_while(|((owner, _), _)| owner == schema)
+            .any(|(_, indexes)| indexes.incomplete || indexes.names.contains(name))
 }

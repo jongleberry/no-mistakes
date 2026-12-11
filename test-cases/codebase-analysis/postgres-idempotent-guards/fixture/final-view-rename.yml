@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [final-view-rename.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-view-rename-queries.sql]
+      viewBounds:
+        public.renamed_readers: bounded

@@ -5,29 +5,29 @@ use crate::schema_state::{
     SchemaRelationKind, SchemaState, SchemaView, SqlQualifiedName, SqlSchemaCreateView,
 };
 use std::collections::{BTreeMap, BTreeSet};
-
 mod binding;
 mod columns;
 mod dependents;
+mod drop_candidates;
 pub(in crate::schema_state::replay) use dependents::{
     cascade_relation_dependents, invalidate_possible_removals,
 };
 pub(in crate::schema_state::replay::auxiliary) use dependents::{
     cascade_relation_dependents_in, invalidate_possible_removals_in,
 };
+pub(in crate::schema_state::replay) use drop_candidates::drop;
 mod definition;
 pub(super) mod regclass;
+mod schema_move;
 mod skipped;
 mod wildcard;
 pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
 pub(in crate::schema_state::replay::auxiliary) use skipped::{
-    invalidate_targets, invalidate_view_mutation, rename, set_schema,
+    conditional_view, invalidate_targets, invalidate_view_mutation, rename, set_schema,
 };
-
 type RelationKey = (String, String);
-
 pub(in crate::schema_state::replay) fn create(
     state: &mut SchemaState,
     create: &SqlSchemaCreateView,
@@ -99,6 +99,7 @@ pub(in crate::schema_state::replay) fn create(
         coverage.triggers.clone_from(&old.coverage.triggers);
     }
     coverage.mark_unknown(Cat::Columns, "view output types require query analysis", at);
+    drop_candidates::retire_replaced_view_definition(state, create, &key);
     state.relations.insert(
         key,
         SchemaRelation {
@@ -154,38 +155,6 @@ pub(in crate::schema_state::replay) fn create(
             row_security_forced: false,
         },
     );
-}
-
-pub(in crate::schema_state::replay) fn drop(
-    state: &mut SchemaState,
-    name: &SqlQualifiedName,
-    materialized: bool,
-    if_exists: bool,
-    cascade: bool,
-    at: &SchemaProvenance,
-) {
-    let kind = view_kind(materialized);
-    let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
-    if let Some(key) = key {
-        state.relations.remove(&key);
-        if cascade {
-            cascade_relation_dependents(state, &[key], at);
-        }
-    } else if cascade && (!if_exists || state.has_relation_opacity()) {
-        resolve::poison_all_defined(
-            state,
-            &[Cat::Columns, Cat::Indexes, Cat::Triggers],
-            "DROP VIEW CASCADE on an unknown target",
-            at,
-        );
-        for view in state
-            .relations
-            .values_mut()
-            .filter_map(|rel| rel.view.as_mut())
-        {
-            view.dependencies_complete = false;
-        }
-    }
 }
 
 fn view_kind(materialized: bool) -> SchemaRelationKind {

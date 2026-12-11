@@ -36,6 +36,7 @@ pub(super) fn build_column(
         }
         .replace('\'', "''");
         let sequence = SchemaSequence {
+            name_uncertain: super::names::namespace_is_uncertain(state, schema),
             comment: None,
             comment_provenance: None,
             schema: schema.to_string(),
@@ -64,6 +65,7 @@ pub(super) fn build_column(
             nullable: col.nullable,
             local_not_null: !col.nullable,
             not_null_no_inherit: col.not_null_no_inherit,
+            not_null_name: col.not_null_name.clone(),
             default_expression,
             default_ast: col.default_expression.clone(),
             default_provenance: col.default_expression.as_ref().map(|_| col_prov.clone()),

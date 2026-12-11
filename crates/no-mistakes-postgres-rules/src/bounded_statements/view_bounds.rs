@@ -28,6 +28,9 @@ impl ViewBounds {
         let mut resolved = BTreeMap::new();
         for (name, mode) in configured {
             let Some(view) = catalog.bounded_view_relation(name) else {
+                if catalog.is_migration_only() && catalog.resolves_to_skipped_view(name) {
+                    continue;
+                }
                 bail!("{RULE_ID} option viewBounds: {name} does not resolve to one catalog view");
             };
             if resolved.insert(view.name.clone(), *mode).is_some() {

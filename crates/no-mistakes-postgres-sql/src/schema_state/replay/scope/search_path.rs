@@ -32,8 +32,17 @@ pub(in crate::schema_state::replay) fn depends_on_search_path(kind: &Kind) -> bo
                     .any(unqualified)
         }
         Kind::AddConstraint {
-            table, constraint, ..
-        } => unqualified(table) || foreign_key_target(constraint).is_some_and(unqualified),
+            table,
+            constraint,
+            guard,
+            ..
+        } => {
+            unqualified(table)
+                || foreign_key_target(constraint).is_some_and(unqualified)
+                || guard.as_ref().is_some_and(|guard| {
+                    !guard.catalog_qualified || guard.relation.as_ref().is_some_and(unqualified)
+                })
+        }
         Kind::CreateSequence { .. } | Kind::AlterSequenceOwner { .. } => {
             ownership_depends_on_search_path(kind)
         }
@@ -119,8 +128,50 @@ fn event_target(kind: &Kind) -> Option<&SqlQualifiedName> {
         Kind::CreateIndex(index) => Some(&index.table),
         Kind::DropIndex { name, .. }
         | Kind::DropSequence { name, .. }
+        | Kind::ConditionalDropIndex(name)
         | Kind::OpaqueIndex { name, .. } => Some(name),
         Kind::Opaque { target, .. } => target.as_ref(),
         _ => None,
+    }
+}
+
+pub(in crate::schema_state::replay) fn invalidate_unknown_path_presence(
+    state: &mut crate::schema_state::SchemaState,
+    kind: &Kind,
+) {
+    use super::super::apply_table;
+    match kind {
+        Kind::CreateTable(create) if !create.temporary => {
+            if create.table.schema.is_none() {
+                state.unmodeled_temp_names.insert(create.table.name.clone());
+            }
+            apply_table::invalidate_dropped_name(
+                state,
+                create.table.schema.as_deref(),
+                &create.table.name,
+            );
+        }
+        Kind::AlterTable {
+            table,
+            if_exists,
+            mutation: SqlSchemaTableMutation::RenameTable { new },
+            ..
+        }
+        | Kind::OpaqueAlter {
+            table,
+            if_exists,
+            rename_target: Some(new),
+            ..
+        } if !(*if_exists
+            && table.schema.is_some()
+            && apply_table::is_proven_absent(state, table)) =>
+        {
+            apply_table::mark_unmodeled_temp_rename(state, table, None);
+            apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
+        }
+        Kind::Opaque { table_presence, .. } => {
+            apply_table::invalidate_opaque_presence(state, table_presence, true);
+        }
+        _ => {}
     }
 }

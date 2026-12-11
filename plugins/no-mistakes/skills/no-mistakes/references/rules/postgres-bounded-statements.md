@@ -240,6 +240,10 @@ remains unknown; use the qualified relation name.
 
 `allow` and line/file suppressions apply to view findings using `view:<name>`.
 
+In a migration-only check, replay may omit a view whose definition or presence
+is uncertain. The rule defers a declaration that identifies exactly one such
+view and keeps checking other relations.
+
 ### Complete child sets
 
 Use `completeSetWrites` when an `UPDATE` or `DELETE` has to cover all
@@ -255,6 +259,9 @@ completeSetWrites:
 declaration. A missing parent predicate, a range, or `= ANY($1)` still
 requires a separate bound. The rule keeps checking inputs outside the target
 write.
+
+In a migration-only check, the rule defers a declaration that identifies
+exactly one table omitted because of uncertain schema replay.
 
 ### Per-column bounds
 
@@ -300,6 +307,11 @@ Each key must resolve to one catalog table column. Missing or ambiguous tables,
 missing columns, and duplicate aliases for the same column are configuration
 errors. Use a qualified table name when a bare name is ambiguous. These are
 rule-local assertions, separate from schema uniqueness and `viewBounds`.
+
+In a migration-only check, the rule defers validation of a column declaration
+when its relation name identifies exactly one table omitted because of
+uncertain schema replay. Unknown or ambiguous names and views still fail
+validation.
 
 ### Finite unique-key domains
 

@@ -8,6 +8,8 @@ mod transfers;
 pub(super) use rollback::mark_rollbackable;
 pub(in crate::migration) use rollback::RollbackableBlocks;
 
+pub(in crate::migration) use blocks::has_exception_handler;
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "execution/tests.rs"]
 mod tests;
@@ -44,6 +46,15 @@ pub(in crate::migration) enum ExecutionState {
 impl Scope {
     pub(in crate::migration) fn rollbackable_blocks(self) -> RollbackableBlocks {
         RollbackableBlocks::new(self.rollbackable_blocks)
+    }
+
+    pub(in crate::migration) fn is_unconditional(&self) -> bool {
+        !self.execution_stopped
+            && !self.conditional_return
+            && self.returned_at.is_none()
+            && self.raised_at.is_none()
+            && self.skipped_until.is_none()
+            && self.unconditional()
     }
 
     pub(in crate::migration) fn advance(&mut self, code: &[&TokenWithSpan]) -> bool {
@@ -152,7 +163,6 @@ impl Scope {
             ExecutionState::Definite
         }
     }
-
     pub(in crate::migration) fn commit_at(&self) -> Option<usize> {
         self.commit_at
     }

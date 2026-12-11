@@ -83,3 +83,24 @@ fn has_unqualified_table_arm(body: &SetExpr) -> bool {
         _ => false,
     }
 }
+pub(super) fn record_possible_destination(
+    state: &mut crate::schema_state::SchemaState,
+    source: &(String, String),
+    destination: (String, String),
+    kind: crate::schema_state::SchemaRelationKind,
+) {
+    if let Some(view) = state
+        .relations
+        .get_mut(source)
+        .and_then(|relation| relation.view.as_mut())
+    {
+        view.possibly_removed = true;
+    }
+    super::super::super::apply_table::invalidate_dropped_name(
+        state,
+        Some(&destination.0),
+        &destination.1,
+    );
+    state.record_possible_creation_kind(destination.clone(), kind);
+    state.possible_tables.entry(destination).or_default();
+}

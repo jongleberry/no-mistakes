@@ -44,3 +44,29 @@ pub(super) fn retain_surviving_child(
         provenance,
     );
 }
+
+pub(super) fn remove_replacements_of_dropped_parents(
+    state: &mut SchemaState,
+    dropped: &BTreeSet<(String, String)>,
+    cascade: bool,
+    partial: &mut BTreeSet<(String, String)>,
+) -> Vec<(String, String)> {
+    let mut exhausted = Vec::new();
+    for (key, relation) in &mut state.relations {
+        let mut changed = false;
+        relation.possible_replacements.retain_mut(|replacement| {
+            replacement.retain_after_parent_drop(dropped, cascade, &mut changed)
+        });
+        if changed {
+            relation.refresh_replacement_parents();
+            if relation.replacement_only && relation.possible_replacements.is_empty() {
+                exhausted.push(key.clone());
+            } else if !dropped.contains(key) {
+                relation.possibly_absent = true;
+                state.possibly_removed_tables.insert(key.clone());
+                partial.insert(key.clone());
+            }
+        }
+    }
+    exhausted
+}

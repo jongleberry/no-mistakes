@@ -1,12 +1,12 @@
 use crate::migration::table_events::Positions;
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEvent,
-    SqlSchemaEventKind as Kind, SqlSchemaTableMutation as Mutation,
+    SqlSchemaEvent, SqlSchemaEventKind as Kind, SqlSchemaTableMutation as Mutation,
 };
 use crate::types::SqlCreationNamespace;
 
 mod scope;
-use scope::{conditional_scope, conditional_table_change, make_named_mutation_conditional};
+mod uncertainty;
+pub(in crate::migration) use uncertainty::record_uncertainty;
 
 pub(in crate::migration) fn record_schema_events(
     statement: &sqlparser::ast::Statement,
@@ -34,9 +34,24 @@ pub(in crate::migration) fn record_schema_events(
         schema_events,
     );
     if !executed {
-        record_uncertainty(&mut schema_events[start..]);
+        let events = &mut schema_events[start..];
+        let settled = if let [event] = events {
+            table_positions
+                .catalog_guard(&event.source_order)
+                .is_some_and(|guard| guard.apply(statement, &mut event.kind))
+        } else {
+            false
+        };
+        if !settled {
+            record_uncertainty(events);
+        }
     }
     for event in &mut schema_events[start..] {
+        if matches!(event.kind, Kind::DropTable { .. })
+            && table_positions.drop_may_roll_back(&event.source_order)
+        {
+            record_uncertainty(std::slice::from_mut(event));
+        }
         event.search_path = active_path.clone();
     }
 }
@@ -61,117 +76,5 @@ pub(in crate::migration) fn record_possible_partition_rollback(event: &mut SqlSc
             record_uncertainty(std::slice::from_mut(event));
         }
         _ => {}
-    }
-}
-
-pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
-    let cats = || vec![Cat::Columns, Cat::Constraints, Cat::Indexes];
-    for event in events {
-        match &mut event.kind {
-            Kind::Opaque { .. }
-            | Kind::OpaqueAlter { .. }
-            | Kind::OpaqueIndex { .. }
-            | Kind::UnknownSearchPath { .. } => {}
-            Kind::CreateSchema { conditional, .. } => *conditional = true,
-            Kind::DiscardTemp { conditional }
-            | Kind::ForeignServer { conditional, .. }
-            | Kind::DropTable {
-                foreign: true,
-                conditional,
-                ..
-            } => {
-                *conditional = true;
-            }
-            Kind::SearchPath { local, .. } => {
-                event.kind = Kind::UnknownSearchPath {
-                    local: Some(*local),
-                };
-            }
-            Kind::AlterTable {
-                mutation:
-                    Mutation::DetachPartition { conditional, .. }
-                    | Mutation::AttachPartition { conditional, .. }
-                    | Mutation::MoveForeignTable { conditional, .. },
-                ..
-            } => *conditional = true,
-            Kind::CreateTable(create) if create.partition_of.is_some() => create.conditional = true,
-            Kind::AlterTable {
-                table,
-                if_exists,
-                only,
-                mutation,
-            } => {
-                event.kind = Kind::OpaqueAlter {
-                    table: table.clone(),
-                    if_exists: *if_exists,
-                    only: *only,
-                    categories: mutation.affected_categories(),
-                    reason: "conditional ALTER TABLE statement may execute".to_string(),
-                    partition: mutation.other_relation().cloned(),
-                    invalidate_incoming_foreign_keys: mutation.may_change_incoming_foreign_keys(),
-                    rename_target: match mutation {
-                        crate::schema_state::SqlSchemaTableMutation::RenameTable { new } => {
-                            Some(new.clone())
-                        }
-                        _ => None,
-                    },
-                };
-            }
-            Kind::AddColumn {
-                table,
-                table_if_exists,
-                only,
-                ..
-            }
-            | Kind::AddConstraint {
-                table,
-                table_if_exists,
-                only,
-                ..
-            } => event.kind = conditional_table_change(table, *table_if_exists, *only, cats()),
-            Kind::SetColumnDefault { table, only, .. } => {
-                event.kind = conditional_table_change(table, false, *only, vec![Cat::Columns]);
-            }
-            Kind::SetColumnNotNull { table, only, .. }
-            | Kind::ValidateConstraint { table, only, .. } => {
-                event.kind = conditional_table_change(table, false, *only, cats());
-            }
-            Kind::RenameIndex(index) => {
-                let mut index = index.clone();
-                index.conditional = true;
-                event.kind = Kind::RenameIndex(index);
-            }
-            Kind::AttachIndex(index) => {
-                let mut index = index.clone();
-                index.conditional = true;
-                event.kind = Kind::AttachIndex(index);
-            }
-            kind => {
-                if let Kind::Auxiliary(auxiliary) = kind {
-                    if let Auxiliary::RenameView { conditional, .. }
-                    | Auxiliary::DropView { conditional, .. }
-                    | Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut()
-                    {
-                        *conditional = true;
-                        continue;
-                    }
-                    if let Auxiliary::CreateView(view) = auxiliary.as_mut() {
-                        view.conditional = true;
-                        continue;
-                    }
-                    if let Some(conditional) = make_named_mutation_conditional(auxiliary) {
-                        event.kind = Kind::Auxiliary(Box::new(conditional));
-                        continue;
-                    }
-                }
-                let (target, categories, table_presence) = conditional_scope(kind);
-                event.kind = Kind::Opaque {
-                    target: target.cloned(),
-                    categories,
-                    reason: "conditional schema statement may execute".to_string(),
-                    table_presence,
-                };
-            }
-        }
     }
 }

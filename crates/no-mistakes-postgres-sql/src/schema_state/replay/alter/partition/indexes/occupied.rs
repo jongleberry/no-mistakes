@@ -3,7 +3,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
 pub(in crate::schema_state::replay) struct OccupiedIndexNames {
-    by_schema: BTreeMap<String, BTreeSet<String>>,
+    by_schema: BTreeMap<String, IndexNamespace>,
+}
+
+struct IndexNamespace {
+    names: BTreeSet<String>,
+    uncertain: bool,
 }
 
 impl OccupiedIndexNames {
@@ -14,7 +19,7 @@ impl OccupiedIndexNames {
         columns: Option<&str>,
         label: &str,
         constraint_backed: bool,
-    ) -> String {
+    ) -> (String, bool) {
         let occupied = self
             .by_schema
             .entry(owner.0.clone())
@@ -25,19 +30,25 @@ impl OccupiedIndexNames {
             columns,
             label,
             |candidate| {
-                occupied.contains(candidate)
+                occupied.names.contains(candidate)
                     || (constraint_backed
                         && super::super::super::super::apply_constraints::constraint_name_taken(
                             relation, candidate,
                         ))
             },
         );
-        occupied.insert(name.clone());
-        name
+        occupied.names.insert(name.clone());
+        (name, occupied.uncertain)
+    }
+
+    pub(super) fn mark_uncertain(&mut self, schema: &str) {
+        if let Some(namespace) = self.by_schema.get_mut(schema) {
+            namespace.uncertain = true;
+        }
     }
 }
 
-fn schema_namespace(state: &SchemaState, schema: &str) -> BTreeSet<String> {
+fn schema_namespace(state: &SchemaState, schema: &str) -> IndexNamespace {
     let first = (schema.to_owned(), String::new());
     let mut occupied = BTreeSet::new();
     for ((_, name), relation) in state
@@ -55,5 +66,8 @@ fn schema_namespace(state: &SchemaState, schema: &str) -> BTreeSet<String> {
             .take_while(|((candidate, _), _)| candidate == schema)
             .map(|((_, name), _)| name.clone()),
     );
-    occupied
+    IndexNamespace {
+        names: occupied,
+        uncertain: super::super::super::super::names::namespace_is_uncertain(state, schema),
+    }
 }

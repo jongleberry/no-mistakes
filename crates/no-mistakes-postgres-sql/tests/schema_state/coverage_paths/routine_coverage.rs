@@ -99,8 +99,8 @@ fn serialized_routine_only_gap_preserves_relation_coverage() {
     let wire = serde_json::to_value(&state).unwrap();
     assert_eq!(wire["routine_only_gaps"], 1);
 
-    let restored: SchemaState = serde_json::from_value(wire).unwrap();
-    assert_eq!(restored, state);
+    let restored: SchemaState = serde_json::from_value(wire.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&restored).unwrap(), wire);
     assert_eq!(restored.opaque_routine_applies(0, Some("app")), Some(true));
     assert!(!restored.has_relation_opacity());
 

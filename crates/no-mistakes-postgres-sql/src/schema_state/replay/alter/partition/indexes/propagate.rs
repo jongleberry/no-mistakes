@@ -43,9 +43,14 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
             CopyIndex::Created(name) => {
                 propagate(state, child, name, &children, &mut occupied, provenance)
             }
-            CopyIndex::Unknown => {
-                mark_descendants_unknown(state, child, &children, constraint_backed, provenance)
-            }
+            CopyIndex::Unknown => mark_descendants_unknown(
+                state,
+                child,
+                &children,
+                constraint_backed,
+                &mut occupied,
+                provenance,
+            ),
             CopyIndex::Reused | CopyIndex::Skipped => {}
         }
     }
@@ -109,9 +114,14 @@ fn propagate(
                 provenance,
             ) {
                 CopyIndex::Created(name) => pending.push((child, name)),
-                CopyIndex::Unknown => {
-                    mark_descendants_unknown(state, child, children, constraint_backed, provenance)
-                }
+                CopyIndex::Unknown => mark_descendants_unknown(
+                    state,
+                    child,
+                    children,
+                    constraint_backed,
+                    occupied,
+                    provenance,
+                ),
                 CopyIndex::Reused | CopyIndex::Skipped => {}
             }
         }
@@ -123,6 +133,7 @@ fn mark_descendants_unknown(
     root: &RelationKey,
     children: &PartitionChildren,
     constraint_backed: bool,
+    occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) {
     let mut visited = BTreeSet::from([root]);
@@ -132,8 +143,12 @@ fn mark_descendants_unknown(
             if visited.insert(child) {
                 let relation = state.relations.get_mut(child).expect("existing partition");
                 mark_attachment_unknown(relation, constraint_backed, provenance);
+                occupied.mark_uncertain(&child.0);
                 pending.push(child);
             }
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -57,7 +57,12 @@ pub(super) fn conditional_scope(
                 (
                     Some(&create.table),
                     Cat::ALL.to_vec(),
-                    OpaqueTablePresence::CreatedTable(create.table.clone()),
+                    OpaqueTablePresence::CreatedTable {
+                        table: create.table.clone(),
+                        if_not_exists: create.if_not_exists,
+                        inherits: create.inherits.clone(),
+                        partition_of: create.partition_of.clone(),
+                    },
                 )
             }
         }
@@ -78,7 +83,11 @@ pub(super) fn conditional_scope(
             table,
             cascade: false,
             ..
-        } => (Some(table), Cat::ALL.to_vec(), OpaqueTablePresence::None),
+        } => (
+            Some(table),
+            Cat::ALL.to_vec(),
+            OpaqueTablePresence::DroppedTable,
+        ),
         Kind::DropTable { cascade: true, .. }
         | Kind::DropIndex { .. }
         | Kind::DropSequence { .. }
@@ -98,6 +107,7 @@ pub(super) fn conditional_table_change(
     if_exists: bool,
     only: bool,
     categories: Vec<Cat>,
+    preserves_namespace: bool,
 ) -> Kind {
     Kind::OpaqueAlter {
         table: table.clone(),
@@ -106,7 +116,30 @@ pub(super) fn conditional_table_change(
         categories,
         reason: "conditional ALTER TABLE statement may execute".to_string(),
         partition: None,
+        attaches_partition: false,
         invalidate_incoming_foreign_keys: false,
         rename_target: None,
+        preserves_namespace,
     }
+}
+
+pub(super) fn conditional_add_column(
+    table: &crate::schema_state::SqlQualifiedName,
+    if_exists: bool,
+    only: bool,
+    column: &crate::schema_state::SqlSchemaColumnDef,
+    constraints: &[crate::schema_state::SqlSchemaConstraintDef],
+) -> Kind {
+    let preserves_namespace = constraints.is_empty()
+        && !column.is_serial
+        && column.identity.is_none()
+        && column.default_expression.is_none()
+        && column.generated_expression.is_none();
+    // PostgreSQL records NOT NULL in pg_constraint without creating an index.
+    let categories = match (preserves_namespace, column.nullable) {
+        (true, true) => vec![Cat::Columns],
+        (true, false) => vec![Cat::Columns, Cat::Constraints],
+        (false, _) => vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+    };
+    conditional_table_change(table, if_exists, only, categories, preserves_namespace)
 }

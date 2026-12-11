@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-omitted-json.sql]
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      executorNames: []
+      idKeyPattern: 'Id$'
+      keyColumnMap: {accountId: account_id}
+      sqlInclude: [review-omitted-json-queries.sql]

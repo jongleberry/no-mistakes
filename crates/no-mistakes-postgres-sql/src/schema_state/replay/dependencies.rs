@@ -5,6 +5,8 @@ use crate::schema_state::{
 pub(super) mod expressions;
 mod possible_relations;
 pub(super) use possible_relations::invalidate as invalidate_possible_relation_dependencies;
+mod partitions;
+pub(super) use partitions::possible_partition_descendants;
 
 pub(super) fn invalidate_referencing_constraints(
     state: &mut SchemaState,
@@ -51,7 +53,7 @@ pub(super) fn remove_owned_sequences(
     dropped_relations: &std::collections::BTreeSet<(String, String)>,
 ) -> Vec<(String, String)> {
     let mut dropped = Vec::new();
-    state.sequences.retain(|key, sequence| {
+    state.retain_replayed_sequences(|key, sequence| {
         let owned = sequence
             .owned_by
             .as_ref()

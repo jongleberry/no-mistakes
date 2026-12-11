@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-omitted-bounds.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-omitted-bounds-queries.sql]
+      viewBounds:
+        reader_view: bounded

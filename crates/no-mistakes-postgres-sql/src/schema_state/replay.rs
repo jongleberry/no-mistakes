@@ -1,4 +1,4 @@
-use super::events::SqlSchemaEvent;
+use super::events::{SqlSchemaEvent, SqlSchemaEventKind as Kind};
 use super::model::SchemaProvenance;
 use super::SchemaState;
 use crate::migration_order::cmp_sql_rel;
@@ -12,8 +12,10 @@ mod columns;
 mod dependencies;
 mod dispatch;
 mod foreign_servers;
+mod guards;
 mod indexes_sequences;
 mod names;
+mod possible_tables;
 mod resolve;
 mod scope;
 mod steps;
@@ -25,9 +27,10 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     ordered.sort_by(|left, right| cmp_sql_rel(left.0, right.0));
     let mut state = steps::init_state(&ordered);
     let mut ctx = columns::ReplayContext::default();
+    let mut next_step = 0;
     for (file, facts) in ordered {
         state.search_path = steps::default_search_path();
-        replay_file(&mut state, &mut ctx, file, facts.ddl_facts());
+        next_step = replay_file(&mut state, &mut ctx, file, facts.ddl_facts(), next_step);
         steps::discard_temporary(&mut state);
         ctx.uncertain_temp_names.clear();
     }
@@ -41,7 +44,8 @@ fn replay_file(
     ctx: &mut columns::ReplayContext,
     file: &str,
     facts: &SqlSchemaFileFacts,
-) {
+    first_step: usize,
+) -> usize {
     let mut steps: Vec<Step<'_>> =
         Vec::with_capacity(facts.schema_events.len() + facts.unanalyzable_statements.len());
     steps.extend(facts.schema_events.iter().map(Step::Event));
@@ -57,27 +61,34 @@ fn replay_file(
     let mut pending = scope::PendingForeignKeys::default();
     let mut previous = None;
     let mut active_do = None;
-    for step in steps {
+    let next_step = first_step + steps.len();
+    let mut steps = steps.into_iter().enumerate().peekable();
+    while let Some((ordinal, step)) = steps.next() {
         let order = step.sort_key().0;
         if previous != Some(order) {
-            pending.flush(state, file);
+            pending.flush(state);
             previous = Some(order);
         }
         if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
-            pending.flush(state, file);
+            pending.flush(state);
         }
+        let reversed = steps::inheritance_pair(state, &step, steps.peek().map(|(_, next)| next));
+        let mut provenance = SchemaProvenance::new(file, step.sort_key().1);
+        provenance.replay_step = Some(first_step + ordinal);
         match step {
-            Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, file, event),
+            Step::Event(event) => apply_event(state, ctx, &mut tx, &mut pending, provenance, event),
             Step::Unanalyzable(stmt) => {
                 state.attachment_coverage = None;
-                resolve::apply_unanalyzable(state, file, stmt);
+                resolve::apply_unanalyzable(state, &provenance, stmt);
             }
         }
+        steps::restore_inheritance(state, reversed);
     }
-    pending.flush(state, file);
+    pending.flush(state);
     if active_do.is_some() {
         tx.end_implicit_do(state, ctx);
     }
+    next_step
 }
 
 fn apply_event<'a>(
@@ -85,24 +96,22 @@ fn apply_event<'a>(
     ctx: &mut columns::ReplayContext,
     tx: &mut columns::TxState,
     pending: &mut scope::PendingForeignKeys<'a>,
-    file: &str,
+    mut provenance: SchemaProvenance,
     event: &'a SqlSchemaEvent,
 ) {
-    use super::events::SqlSchemaEventKind as Kind;
-    // Explicit attachments update coverage in place. CREATE INDEX separately
-    // invalidates it if the new index can change partition attachments.
-    if !matches!(
+    steps::invalidate_attachment_coverage(state, &event.kind);
+    provenance.preserves_namespace = matches!(
         event.kind,
-        Kind::AttachIndex(_)
-            | Kind::CreateIndex(_)
-            | Kind::CommentTable { .. }
-            | Kind::CommentColumn { .. }
-    ) {
-        state.attachment_coverage = None;
-    }
-    let provenance = SchemaProvenance::new(file, event.line);
+        Kind::OpaqueAlter {
+            preserves_namespace: true,
+            ..
+        }
+    );
     if !ctx.uncertain_temp_names.is_empty() {
         steps::invalidate_uncertain_temp_shadow(state, ctx, &event.kind, &provenance);
+    }
+    if guards::skip_event(state, &event.kind, tx.unknown_path, &provenance) {
+        return;
     }
     if tx.unknown_path && scope::depends_on_search_path(&event.kind) {
         state.attachment_coverage = None;
@@ -110,14 +119,14 @@ fn apply_event<'a>(
             return;
         }
         ctx.record_ambiguous_create(&event.kind);
-        steps::invalidate_unknown_path_presence(state, &event.kind);
+        scope::invalidate_unknown_path_presence(state, &event.kind);
         if let Kind::Auxiliary(event) = &event.kind {
             auxiliary::invalidate_skipped_mutation(state, event, &provenance);
         }
         let reason = "statement target depends on an unknown search_path";
         let categories = steps::affected_categories(&event.kind);
-        if let Some(target) = scope::qualified_alter_target(&event.kind) {
-            resolve::apply_opaque(state, Some(target), &categories, reason, &provenance);
+        if let Some((target, only)) = scope::qualified_alter_target(&event.kind) {
+            scope::mark_table_change(state, target, only, &categories, reason, &provenance);
         } else {
             resolve::poison_all_defined(state, &categories, reason, &provenance);
         }
@@ -127,6 +136,15 @@ fn apply_event<'a>(
         }
         return;
     }
+    if scope::scope_conditional_attachment(state, &event.kind, &provenance) {
+        return;
+    }
+    if (!state.possible_tables.is_empty() || !state.possibly_removed_tables.is_empty())
+        && possible_tables::invalidate_shadowed_target(state, &event.kind, &provenance)
+    {
+        return;
+    }
+    let top_level = event.source_order.len() == 1;
     match &event.kind {
         Kind::CreateSchema {
             name,
@@ -139,9 +157,9 @@ fn apply_event<'a>(
                 state.routine_inventory_imports.remove(name);
             }
         }
-        Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),
+        Kind::Auxiliary(aux) => auxiliary::apply(state, aux, &provenance, top_level),
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
-        Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),
+        Kind::OpaqueAlter { .. } => possible_tables::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(state, ctx),
         Kind::DiscardSession => {
             tx.set_search_path(state, &[], true, false, steps::default_search_path);
@@ -163,12 +181,17 @@ fn apply_event<'a>(
             local,
         } => tx.set_search_path(state, schemas, *default, *local, steps::default_search_path),
         Kind::CreateTable(create) => apply_table::create_table(state, ctx, tx, create, &provenance),
+        Kind::AddConstraint { guard: Some(_), .. } => {
+            if guards::constraint_missing(state, &event.kind, &provenance) {
+                pending.apply_or_defer(state, &event.kind, &provenance);
+            }
+        }
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
             pending.apply_or_defer(state, &event.kind, &provenance)
         }
         Kind::ValidateConstraint { table, name, only } => {
             pending.defer_validation(table, name, *only)
         }
-        _ => dispatch::apply_object_event(state, &event.kind, &provenance),
+        _ => dispatch::apply_object_event(state, event, ctx, &provenance),
     }
 }

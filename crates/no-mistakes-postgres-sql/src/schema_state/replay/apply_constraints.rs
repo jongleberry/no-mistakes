@@ -2,7 +2,7 @@ pub(super) mod checks;
 mod index;
 mod names;
 mod validation;
-use super::resolve;
+use super::{names::namespace_is_uncertain, resolve};
 use crate::schema_state::objects::{
     SchemaCheckConstraint, SchemaForeignKey, SchemaPrimaryKey, SchemaRelation,
     SchemaUniqueConstraint,
@@ -14,7 +14,6 @@ use index::{insert_constraint_index, ConstraintIndex};
 pub(super) use names::constraint_name_taken;
 use names::index_backed_name;
 pub(super) use validation::validate;
-
 pub(super) fn apply_to_key(
     state: &mut SchemaState,
     key: &(String, String),
@@ -31,6 +30,7 @@ pub(super) fn apply_to_key(
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            let name_uncertain = name.is_none() && namespace_is_uncertain(state, &key.0);
             let cname = name
                 .clone()
                 .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
@@ -58,6 +58,7 @@ pub(super) fn apply_to_key(
                         immediate: !*deferrable,
                         nulls_not_distinct: false,
                         creation_order,
+                        name_uncertain,
                     },
                     &prov,
                 );
@@ -73,6 +74,7 @@ pub(super) fn apply_to_key(
             line,
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            let name_uncertain = name.is_none() && namespace_is_uncertain(state, &key.0);
             let cname = name.clone().unwrap_or_else(|| {
                 let parts = columns
                     .iter()
@@ -102,6 +104,7 @@ pub(super) fn apply_to_key(
                         immediate: !*deferrable,
                         nulls_not_distinct: *nulls_not_distinct,
                         creation_order,
+                        name_uncertain,
                     },
                     &prov,
                 );

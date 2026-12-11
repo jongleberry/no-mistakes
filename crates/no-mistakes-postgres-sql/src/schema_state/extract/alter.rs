@@ -55,6 +55,7 @@ pub(super) fn extract_alter_table(
                     table_if_exists: alter.if_exists,
                     only: alter.only,
                     if_not_exists: *if_not_exists,
+                    catalog_guard: false,
                     column,
                     constraints,
                 }
@@ -68,6 +69,7 @@ pub(super) fn extract_alter_table(
                     table_if_exists: alter.if_exists,
                     only: alter.only,
                     constraint,
+                    guard: None,
                 },
                 None => opaque_alter(
                     &table,
@@ -103,8 +105,10 @@ pub(super) fn extract_alter_table(
                 categories,
                 reason,
                 partition: None,
+                attaches_partition: false,
                 invalidate_incoming_foreign_keys: false,
                 rename_target: None,
+                preserves_namespace: false,
             };
         }
         out.push(SqlSchemaEvent::at(line, source_order.to_vec(), kind));

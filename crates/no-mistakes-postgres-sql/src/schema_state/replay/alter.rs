@@ -15,7 +15,6 @@ pub(in crate::schema_state) use partition::AttachmentCoverage;
 pub(super) use relocate::rename_relation;
 
 type RelationKey = (String, String);
-
 pub(super) fn apply(
     state: &mut SchemaState,
     table: &SqlQualifiedName,
@@ -115,7 +114,9 @@ pub(super) fn apply(
                 inherited_additions::propagate_not_null(state, &key, &columns);
             }
         }
-        Mutation::RenameConstraint { old, new } => constraints::rename(state, key, old, new, only),
+        Mutation::RenameConstraint { old, new } => {
+            constraints::rename(state, key, old, new, only, provenance);
+        }
         Mutation::AttachPartition {
             partition,
             default,

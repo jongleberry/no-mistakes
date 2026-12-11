@@ -38,7 +38,12 @@ pub(in crate::schema_state::replay) fn retain_candidates(
         }
         candidate.record_partition_rename(peer);
     }
-    state.relations.insert(new, renamed);
+    state.retain_possible_inheritance_parent_rename(old, &new);
+    state.relations.insert(new.clone(), renamed);
+    for key in [old.clone(), new] {
+        state.possibly_removed_tables.insert(key.clone());
+        super::super::resolve::record_query_catalog_gap(state, key, &Cat::ALL, reason, provenance);
+    }
     super::super::dependencies::invalidate_referencing_constraints(
         state,
         Some(old.clone()),

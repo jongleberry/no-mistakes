@@ -2,16 +2,26 @@ use crate::schema_state::events::{
     SqlQualifiedName, SqlSchemaConstraintDef, SqlSchemaEventKind as Kind,
 };
 
+mod coverage;
+mod incoming_keys;
+pub(super) use incoming_keys::invalidate_incoming_keys;
+mod partition;
 pub(super) mod partition_rename;
 mod search_path;
-pub(super) use search_path::{depends_on_search_path, unqualified};
+pub(super) use coverage::{mark_index_change, mark_table_change};
+pub(super) use partition::{
+    allow_detached_replacement, mark_opaque_partition, scope_conditional_attachment,
+};
+pub(super) use search_path::{
+    depends_on_search_path, invalidate_unknown_path_presence, unqualified,
+};
 
-pub(super) fn qualified_alter_target(kind: &Kind) -> Option<&SqlQualifiedName> {
+pub(super) fn qualified_alter_target(kind: &Kind) -> Option<(&SqlQualifiedName, bool)> {
     match kind {
-        Kind::AddColumn { table, .. } | Kind::AddConstraint { table, .. }
+        Kind::AddColumn { table, only, .. } | Kind::AddConstraint { table, only, .. }
             if table.schema.is_some() =>
         {
-            Some(table)
+            Some((table, *only))
         }
         _ => None,
     }
@@ -22,73 +32,44 @@ pub(super) fn opaque_alter(
     kind: &Kind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) {
-    use super::resolve::{apply_opaque, descendant_closure, relation_key};
-    use crate::schema_state::SchemaCoverageCategory as Cat;
+    use super::resolve::relation_key;
     let Kind::OpaqueAlter {
         table,
         if_exists,
         only,
         categories,
         reason,
-        partition,
         invalidate_incoming_foreign_keys,
         rename_target,
+        ..
     } = kind
     else {
         unreachable!("only opaque ALTER events");
     };
     let key = relation_key(state, table);
-    if let Some(new_name) = rename_target {
-        super::apply_table::handle_opaque_rename(state, table, key.as_ref(), *if_exists, new_name);
-        if key.as_ref().is_some_and(|old| {
-            partition_rename::retain_candidates(
-                state,
-                old,
-                (old.0.clone(), new_name.clone()),
-                provenance,
-            )
-        }) {
-            return;
-        }
-    }
-    if *if_exists && key.is_none() {
+    if *if_exists
+        && key.is_none()
+        && super::possible_tables::bindings(state, table)
+            .iter()
+            .all(|candidate| !state.possible_tables.contains_key(candidate))
+    {
         return;
     }
-    apply_opaque(state, Some(table), categories, reason, provenance);
-    if let Some(target) = key.clone().filter(|_| !only) {
-        for child in descendant_closure(state, target, true).into_iter().skip(1) {
-            let relation = state
-                .relations
-                .get_mut(&child)
-                .expect("existing descendant");
-            for category in categories {
-                relation.mark_unknown(*category, reason, provenance);
-            }
-        }
-    }
+    mark_table_change(state, table, *only, categories, reason, provenance);
     if *invalidate_incoming_foreign_keys {
-        super::dependencies::invalidate_referencing_constraints(
+        let targets = key.map_or_else(
+            || super::possible_tables::bindings(state, table),
+            |known| vec![known],
+        );
+        invalidate_incoming_keys(
             state,
-            key,
+            targets,
+            rename_target.is_none(),
             "ALTER TABLE may change dependent foreign keys",
             provenance,
         );
     }
-    if let Some(partition) = partition {
-        apply_opaque(
-            state,
-            Some(partition),
-            &[
-                Cat::Partitions,
-                Cat::Indexes,
-                Cat::Constraints,
-                Cat::Columns,
-                Cat::Triggers,
-            ],
-            reason,
-            provenance,
-        );
-    }
+    mark_opaque_partition(state, kind, provenance);
 }
 
 #[derive(Default)]
@@ -97,7 +78,7 @@ pub(super) struct PendingForeignKeys<'a> {
         &'a SqlQualifiedName,
         &'a SqlSchemaConstraintDef,
         bool,
-        usize,
+        crate::schema_state::SchemaProvenance,
     )>,
     validations: Vec<(&'a SqlQualifiedName, &'a str, bool)>,
 }
@@ -119,6 +100,9 @@ impl<'a> PendingForeignKeys<'a> {
                 constraints,
                 ..
             } => {
+                if super::guards::unresolved_column_target(state, event, provenance) {
+                    return;
+                }
                 if !add_column(
                     state,
                     table,
@@ -142,7 +126,8 @@ impl<'a> PendingForeignKeys<'a> {
         };
         for constraint in constraints {
             if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-                self.items.push((table, constraint, only, provenance.line));
+                self.items
+                    .push((table, constraint, only, provenance.clone()));
             } else {
                 add_constraint(state, table, only, constraint, provenance);
             }
@@ -158,9 +143,8 @@ impl<'a> PendingForeignKeys<'a> {
         self.validations.push((table, name, only));
     }
 
-    pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState, file: &str) {
-        for (table, constraint, only, line) in self.items.drain(..) {
-            let provenance = crate::schema_state::SchemaProvenance::new(file, line);
+    pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState) {
+        for (table, constraint, only, provenance) in self.items.drain(..) {
             super::apply_table::add_constraint(state, table, only, constraint, &provenance);
         }
         for (table, name, only) in self.validations.drain(..) {

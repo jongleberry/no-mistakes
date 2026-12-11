@@ -3,19 +3,20 @@ use super::columns::ReplayContext;
 use super::{apply_constraints, resolve};
 use crate::schema_state::events::{SqlSchemaConstraintDef, SqlSchemaCreateTable};
 use crate::schema_state::model::{RelationCoverage, SchemaCoverageCategory, SchemaProvenance};
-use crate::schema_state::{
-    objects::{PossibleTableReplacement, SchemaRelation},
-    SchemaState,
-};
+use crate::schema_state::{objects::SchemaRelation, SchemaState};
 mod additions;
 mod copies;
+mod create_guard;
 mod drop;
 mod empty;
+pub(super) use drop::mark_possible_drop;
+pub(super) use drop::record_conditional_drop;
+mod inherited_constraint_names;
 pub(super) use additions::{add_column, add_constraint};
 pub(super) use drop::{
     drop_resolved_key, drop_resolved_keys, drop_table, handle_opaque_rename,
     invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,
-    mark_unmodeled_temp_rename, record_rename, record_unresolved_rename,
+    mark_unmodeled_temp_rename, record_rename, record_unresolved_rename, retire_absent_table,
 };
 pub(super) use empty::empty_relation;
 
@@ -33,19 +34,15 @@ pub(super) fn create_table(
     };
     let key = (schema.clone(), create.table.name.clone());
     if !create.temporary {
-        invalidate_opaque_presence(
-            state,
-            &crate::schema_state::OpaqueTablePresence::CreatedTable(create.table.clone()),
-            false,
-        );
+        drop::invalidate_created_table(state, &create.table, false);
     }
-    if (create.if_not_exists || create.conditional)
-        && (resolve::schema_name_taken(state, &schema, &create.table.name)
-            || ctx.blocks_conditional_create(state, &schema, create, provenance))
+    if create_guard::skip_conditional_create(state, ctx, tx.unknown_path, create, &key, provenance)
     {
-        record_same_name_replacement(state, &key, create);
         return;
     }
+    state.possible_tables.remove(&key);
+    state.possible_creation_kinds.remove(&key);
+    state.possibly_removed_tables.remove(&key);
     let partition_of = create
         .partition_of
         .as_ref()
@@ -53,7 +50,7 @@ pub(super) fn create_table(
     let inherited_from = create
         .inherits
         .iter()
-        .filter_map(|parent| resolve::relation_key(state, parent))
+        .filter_map(|parent| super::possible_tables::inheritance_parent(state, &key, parent, true))
         .collect();
     let mut coverage = RelationCoverage::proven();
     if !create.opaque_categories.is_empty() {
@@ -103,13 +100,31 @@ pub(super) fn create_table(
                 provenance,
             );
     }
-    copies::indexes(state, &key, partition_of, like_indexes, provenance);
+    copies::indexes(state, &key, partition_of.clone(), like_indexes, provenance);
     for constraint in &create.constraints {
         if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
             apply_constraints::apply_to_key(state, &key, constraint, provenance);
         }
     }
     if create.conditional {
+        state.possibly_removed_tables.insert(key.clone());
+        if let Some(parent_key) = &partition_of {
+            let parent = state
+                .relations
+                .get_mut(parent_key)
+                .expect("resolved partition parent");
+            let reason = "conditional CREATE TABLE may add a partition link";
+            parent
+                .coverage
+                .mark_possible_new_partition(reason, provenance);
+            resolve::record_query_catalog_gap(
+                state,
+                parent_key.clone(),
+                &[SchemaCoverageCategory::Partitions],
+                reason,
+                provenance,
+            );
+        }
         let relation = state.relations.get_mut(&key).expect("new table");
         let reason = "conditional CREATE TABLE may leave the relation absent";
         relation.mark_possible_removal(reason, provenance);
@@ -119,7 +134,15 @@ pub(super) fn create_table(
         {
             relation.mark_unknown(category, reason, provenance);
         }
+        resolve::record_query_catalog_gap(
+            state,
+            key.clone(),
+            &SchemaCoverageCategory::ALL,
+            reason,
+            provenance,
+        );
     }
+    inherited_constraint_names::clear_collisions(state.relations.get_mut(&key).expect("new table"));
     if create.on_commit_drop {
         if tx.is_active() {
             tx.record_commit_drop(key, provenance.clone());
@@ -128,50 +151,6 @@ pub(super) fn create_table(
         }
     } else {
         tx.clear_commit_drop(&key);
-    }
-}
-
-fn record_same_name_replacement(
-    state: &mut SchemaState,
-    key: &(String, String),
-    create: &SqlSchemaCreateTable,
-) {
-    if !state
-        .relations
-        .get(key)
-        .is_some_and(|relation| relation.possibly_absent)
-    {
-        return;
-    }
-    let partition_of = create
-        .partition_of
-        .as_ref()
-        .and_then(|parent| resolve::relation_key(state, parent));
-    let replacement = PossibleTableReplacement {
-        kind: create.kind,
-        unresolved_partition_parent: partition_of
-            .is_none()
-            .then(|| create.partition_of.clone())
-            .flatten(),
-        partition_of,
-        inherited_from: create
-            .inherits
-            .iter()
-            .filter_map(|parent| resolve::relation_key(state, parent))
-            .collect(),
-        foreign_server: create.foreign_server.clone(),
-    };
-    let relation = state
-        .relations
-        .get_mut(key)
-        .expect("possibly removed relation");
-    // A definite CREATE IF NOT EXISTS establishes the name on every path.
-    if !create.conditional {
-        relation.possibly_absent = false;
-    }
-    if !relation.possible_replacements.contains(&replacement) {
-        relation.possible_replacements.push(replacement);
-        relation.refresh_replacement_parents();
     }
 }
 

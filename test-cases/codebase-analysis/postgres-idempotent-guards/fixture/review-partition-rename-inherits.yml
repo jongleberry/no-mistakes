@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-partition-rename-inherits.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-partition-rename-inherits-queries.sql]

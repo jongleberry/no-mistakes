@@ -154,7 +154,7 @@ fn remove_column_dependents(
     provenance: &SchemaProvenance,
 ) {
     let mut sequences = Vec::new();
-    state.sequences.retain(|name, sequence| {
+    state.retain_replayed_sequences(|name, sequence| {
         let owned_by_dropped_column =
             sequence
                 .owned_by

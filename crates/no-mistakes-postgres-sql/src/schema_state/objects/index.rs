@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaIndex {
+    #[serde(skip)]
+    pub(crate) name_uncertain: bool,
     #[doc(hidden)]
     #[serde(default)]
     pub creation_order: usize,

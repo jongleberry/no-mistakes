@@ -76,6 +76,7 @@ fn copy_index(
             }
             matching::Candidate::Unknown => {
                 mark_attachment_unknown(relation, index.constraint_backed, provenance);
+                occupied.mark_uncertain(&child.0);
                 return CopyIndex::Unknown;
             }
             matching::Candidate::Absent => {}
@@ -89,7 +90,7 @@ fn copy_index(
         "idx"
     };
     let columns = name_columns(&index);
-    let new_name = occupied.allocate(
+    let (new_name, name_uncertain) = occupied.allocate(
         state,
         child,
         (!index.primary).then_some(columns.as_str()),
@@ -103,6 +104,7 @@ fn copy_index(
         .filter(|pk| pk.name == *name)
         .cloned();
     let unique = relation.unique_constraints.get(name).cloned();
+    index.name_uncertain = name_uncertain;
     index.creation_order = state.allocate_index_order();
     let target = state
         .relations

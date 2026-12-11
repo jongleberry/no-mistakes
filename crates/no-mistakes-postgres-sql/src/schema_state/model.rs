@@ -1,20 +1,9 @@
 use serde::{Deserialize, Serialize};
 
-/// Source file and 1-based line where a schema object or poisoning statement originated.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-pub struct SchemaProvenance {
-    pub file: String,
-    pub line: usize,
-}
-
-impl SchemaProvenance {
-    pub fn new(file: impl Into<String>, line: usize) -> Self {
-        Self {
-            file: file.into(),
-            line: line.max(1),
-        }
-    }
-}
+mod coverage;
+mod provenance;
+pub use coverage::RelationCoverage;
+pub use provenance::SchemaProvenance;
 
 /// Independent coverage categories tracked per relation in `SchemaState`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -50,12 +39,28 @@ pub enum CategoryCoverage {
         /// The recorded edges may disappear, and no new edge is possible.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         removal_only: bool,
+        #[serde(skip)]
+        children_only: bool,
+        #[serde(skip)]
+        replay_step: Option<usize>,
     },
 }
 
 impl CategoryCoverage {
     pub fn is_proven(&self) -> bool {
         matches!(self, Self::Proven)
+    }
+
+    /// A conditional child creation keeps the relation's own partition key and parent links.
+    pub fn has_proven_partition_links(&self) -> bool {
+        self.is_proven()
+            || matches!(
+                self,
+                Self::Unknown {
+                    children_only: true,
+                    ..
+                }
+            )
     }
 
     pub fn allows_only_removal(&self) -> bool {
@@ -69,86 +74,6 @@ impl CategoryCoverage {
     }
 }
 
-/// Per-category coverage for a single relation.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RelationCoverage {
-    pub columns: CategoryCoverage,
-    pub constraints: CategoryCoverage,
-    pub indexes: CategoryCoverage,
-    pub triggers: CategoryCoverage,
-    pub partitions: CategoryCoverage,
-    pub rls: CategoryCoverage,
-}
-
-impl RelationCoverage {
-    pub fn proven() -> Self {
-        Self {
-            columns: CategoryCoverage::Proven,
-            constraints: CategoryCoverage::Proven,
-            indexes: CategoryCoverage::Proven,
-            triggers: CategoryCoverage::Proven,
-            partitions: CategoryCoverage::Proven,
-            rls: CategoryCoverage::Proven,
-        }
-    }
-
-    pub fn category(&self, category: SchemaCoverageCategory) -> &CategoryCoverage {
-        match category {
-            SchemaCoverageCategory::Columns => &self.columns,
-            SchemaCoverageCategory::Constraints => &self.constraints,
-            SchemaCoverageCategory::Indexes => &self.indexes,
-            SchemaCoverageCategory::Triggers => &self.triggers,
-            SchemaCoverageCategory::Partitions => &self.partitions,
-            SchemaCoverageCategory::Rls => &self.rls,
-        }
-    }
-
-    pub fn all_proven(&self) -> bool {
-        SchemaCoverageCategory::ALL
-            .iter()
-            .all(|category| self.category(*category).is_proven())
-    }
-
-    pub(crate) fn mark_unknown(
-        &mut self,
-        category: SchemaCoverageCategory,
-        reason: &str,
-        provenance: &SchemaProvenance,
-    ) {
-        let slot = match category {
-            SchemaCoverageCategory::Columns => &mut self.columns,
-            SchemaCoverageCategory::Constraints => &mut self.constraints,
-            SchemaCoverageCategory::Indexes => &mut self.indexes,
-            SchemaCoverageCategory::Triggers => &mut self.triggers,
-            SchemaCoverageCategory::Partitions => &mut self.partitions,
-            SchemaCoverageCategory::Rls => &mut self.rls,
-        };
-        if slot.is_proven() || slot.allows_only_removal() {
-            *slot = CategoryCoverage::Unknown {
-                reason: reason.to_string(),
-                file: provenance.file.clone(),
-                line: provenance.line,
-                removal_only: false,
-            };
-        }
-    }
-
-    pub(crate) fn mark_possible_partition_removal(
-        &mut self,
-        reason: &str,
-        provenance: &SchemaProvenance,
-    ) {
-        if self.partitions.is_proven() {
-            self.partitions = CategoryCoverage::Unknown {
-                reason: reason.to_string(),
-                file: provenance.file.clone(),
-                line: provenance.line,
-                removal_only: true,
-            };
-        }
-    }
-}
-
 /// One opaque statement recorded during replay so rules can emit one finding per statement.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OpaqueSchemaStatement {
@@ -157,6 +82,13 @@ pub struct OpaqueSchemaStatement {
     pub reason: String,
     pub target: Option<(String, String)>,
     pub categories: Vec<SchemaCoverageCategory>,
+    #[serde(skip)]
+    pub replay_step: Option<usize>,
+    /// The typed relation coverage already describes evidence for the other catalog checks.
+    #[serde(skip)]
+    pub query_catalog_only: bool,
+    #[serde(skip)]
+    pub(crate) preserves_namespace: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

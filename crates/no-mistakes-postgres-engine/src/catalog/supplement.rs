@@ -1,8 +1,10 @@
 use super::{build, load, CatalogCoverage, SchemaCatalog};
 use anyhow::Result;
 use coverage::{static_snapshot, withhold_index_state};
+mod static_catalog;
 use no_mistakes_postgres_sql::SchemaState;
 use no_mistakes_ts_analysis::source_access::SourceAccess;
+pub use static_catalog::{static_projection, static_query_projection};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -62,7 +64,7 @@ impl CatalogSupplement {
         locations.record_migration_indexes(&snapshot);
         let mut catalog = build::from_snapshot(&self.reference, snapshot)?;
         catalog.locations = locations;
-        catalog.skipped = skipped;
+        catalog.set_skipped_objects(skipped);
         let observed = match treatment {
             CatalogTreatment::Sql | CatalogTreatment::Skip => &self.database_index_tables,
             CatalogTreatment::Database => &self.observed_index_tables,
@@ -84,24 +86,12 @@ impl CatalogSupplement {
         Some(
             build::from_snapshot(&self.reference, snapshot).map(|mut catalog| {
                 catalog.locations = locations;
-                catalog.skipped = skipped;
+                catalog.set_skipped_objects(skipped);
                 self.record_unobserved_index_tables(&mut catalog, &self.database_index_tables);
                 catalog
             }),
         )
     }
-}
-
-pub fn static_projection(state: &SchemaState, schema: Option<&str>) -> Result<SchemaCatalog> {
-    let snapshot = static_snapshot(state, schema);
-    let mut locations = super::locations::CatalogLocations::default();
-    locations.record_migration_indexes(&snapshot);
-    let mut catalog = build::from_snapshot("<static-schema>", snapshot)?;
-    catalog.locations = locations;
-    catalog
-        .locations
-        .record_schema_locations(state, schema, true);
-    Ok(catalog)
 }
 
 pub fn supplement_from_file(

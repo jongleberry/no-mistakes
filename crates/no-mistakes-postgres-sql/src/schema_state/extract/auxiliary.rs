@@ -138,6 +138,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 .filter_map(qualified_name)
                 .filter_map(|name| match object_type {
                     ObjectType::View | ObjectType::MaterializedView => Some(Event::DropView {
+                        handler_free: false,
                         name,
                         materialized: *object_type == ObjectType::MaterializedView,
                         if_exists: *if_exists,

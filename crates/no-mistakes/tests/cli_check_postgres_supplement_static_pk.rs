@@ -110,3 +110,272 @@ fn postgres_migration_uuid_verdict_abstains_on_unobserved_expression_index() {
         );
     }
 }
+
+#[test]
+fn postgres_idempotent_guard_keeps_unrelated_query_findings() {
+    let root = idempotent_guard_fixture();
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_queries",
+        &[
+            ("matched", root.clone(), PathBuf::new()),
+            ("mismatched", root.clone(), root.join("conditional.yml")),
+            (
+                "multiple-actions",
+                root.clone(),
+                root.join("multi-action.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+}
+
+#[test]
+fn postgres_idempotent_guard_keeps_catalog_fallback_for_unscoped_gaps() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "untracked-layout",
+        "unknown-target",
+        "observed-fallback",
+        "uncertain",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_catalog_fallback",
+        &cases,
+        &[],
+        &[],
+    );
+}
+
+fn idempotent_guard_fixture() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture")
+}
+
+#[test]
+fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "review-guard-user",
+        "review-drop-exception",
+        "review-conditional-partition",
+        "review-partition-rename-inherits",
+        "review-replacement-rename",
+        "review-replacement-fallback",
+        "review-drop-uncaught",
+        "review-omitted-json",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_proof_and_json_omissions",
+        &cases,
+        &[],
+        &[],
+    );
+    for case in [
+        "review-guard-user",
+        "review-drop-exception",
+        "review-conditional-partition",
+        "review-replacement-rename",
+    ] {
+        let report = &result[case]["report"];
+        assert_eq!(
+            report["rules"].as_array().unwrap().len(),
+            1,
+            "{case}: {report}"
+        );
+        assert_eq!(report["rules"][0]["target"], "table:readers");
+        assert_eq!(
+            report["warnings"].as_array().unwrap().len(),
+            1,
+            "{case}: {report}"
+        );
+    }
+    let report = &result["review-partition-rename-inherits"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2, "{report}");
+    assert_eq!(rules[0]["line"], 1, "{report}");
+    assert_eq!(rules[1]["line"], 3, "{report}");
+    let report = &result["review-replacement-fallback"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2, "{report}");
+    assert_eq!(rules[0]["line"], 1, "{report}");
+    assert_eq!(rules[1]["line"], 4, "{report}");
+    assert_eq!(rules[1]["target"], "table:readers");
+    let report = &result["review-omitted-json"]["report"];
+    assert_eq!(
+        report["advisories"].as_array().unwrap().len(),
+        1,
+        "{report}"
+    );
+    assert_eq!(report["advisories"][0]["target"], "column:invoices.details");
+    let report = &result["review-drop-uncaught"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["rules"][0]["target"], "table:readers");
+    assert_eq!(report["warnings"], serde_json::json!([]));
+}
+
+#[test]
+fn postgres_idempotent_guard_scoped_catalog_review_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_scoped_catalog_review",
+        &[("migration-only", root.clone(), root.join("review.yml"))],
+        &[],
+        &[],
+    );
+    assert_eq!(result["migration-only"]["exitCode"], 1, "{result}");
+}
+
+#[test]
+fn postgres_idempotent_guard_final_review_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "review-omitted-bounds",
+        "review-omitted-view-bound",
+        "review-wrong-bound-kind",
+        "review-replay-gaps",
+        "review-scoped-lifecycle",
+        "review-noop-view-create",
+        "review-possible-view-bounds",
+        "review-savepoint-create",
+        "review-retired-view-bound",
+        "review-retired-materialized-bound",
+        "review-conditional-omission",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_final_review",
+        &cases,
+        &[],
+        &[],
+    );
+    for case in ["review-noop-view-create", "review-possible-view-bounds"] {
+        assert!(
+            result[case]["report"]["rules"]
+                .as_array()
+                .is_some_and(|findings| findings
+                    .iter()
+                    .any(|finding| finding["target"] == "table:readers")),
+            "{case}: {result}"
+        );
+    }
+    assert_eq!(result["review-scoped-lifecycle"]["exitCode"], 1, "{result}");
+    for case in [
+        "review-retired-view-bound",
+        "review-retired-materialized-bound",
+    ] {
+        assert!(
+            result[case]["report"]["incomplete"].is_array(),
+            "{case}: {result}"
+        );
+    }
+}
+
+#[test]
+fn postgres_idempotent_guard_final_review_replay_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "review-conditional-view-create",
+        "review-conditional-view-drop",
+        "review-table-rename-kind",
+        "review-temp-alter",
+        "review-unqualified-view-drop",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_final_review_replay",
+        &cases,
+        &[],
+        &[],
+    );
+    for (case, _, _) in cases {
+        let rules = report[case]["report"]["rules"].as_array().unwrap();
+        let targets: Vec<_> = rules
+            .iter()
+            .map(|rule| rule["target"].as_str().unwrap())
+            .collect();
+        let expected: &[_] = match case {
+            "review-unqualified-view-drop" => &[
+                "table:reader_view",
+                "table:active_readers",
+                "table:replacement_readers",
+            ],
+            "review-temp-alter" => &["table:readers", "table:cleaned_items"],
+            _ => &["table:readers"],
+        };
+        assert_eq!(targets, expected, "{case}");
+    }
+}
+
+#[test]
+fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "final-index-drop",
+        "final-index-fallback",
+        "final-ordered-create",
+        "final-partition-drop",
+        "final-search-path-drop",
+        "final-variable-guard",
+        "final-view-drop-do",
+        "final-view-rename",
+        "final-view-replacement",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_conditional_bindings",
+        &cases,
+        &[],
+        &[],
+    );
+    for (case, _, _) in cases {
+        let target = match case {
+            "final-index-fallback" => "table:entries",
+            "final-search-path-drop" => "table:items",
+            "final-view-drop-do" => "table:reader_view",
+            "final-view-replacement" => "view:renamed_readers",
+            _ => "table:readers",
+        };
+        let findings = result[case]["report"]["rules"]
+            .as_array()
+            .expect("rule findings");
+        assert!(
+            findings.iter().any(|finding| finding["target"] == target),
+            "{case}: {result}"
+        );
+    }
+}
+
+#[test]
+fn postgres_idempotent_guard_binding_regressions_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "final-review-index-plain-column",
+        "final-review-shared-line",
+        "final-review-separate-lines",
+        "final-review-view-drop",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_binding_regressions",
+        &cases,
+        &[],
+        &[],
+    );
+    let shared = &result["final-review-shared-line"];
+    let separate = &result["final-review-separate-lines"];
+    assert_eq!(shared["report"]["rules"], separate["report"]["rules"]);
+    assert_eq!(shared["report"]["warnings"], separate["report"]["warnings"]);
+    assert_eq!(shared["exitCode"], 0);
+    let view_drop = &result["final-review-view-drop"];
+    assert_eq!(view_drop["exitCode"], 1);
+    assert_eq!(
+        view_drop["report"]["rules"][0]["target"],
+        "table:reader_view"
+    );
+    let index_drop = &result["final-review-index-plain-column"];
+    assert_eq!(index_drop["exitCode"], 1);
+    assert_eq!(index_drop["report"]["rules"][0]["target"], "table:readers");
+}

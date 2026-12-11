@@ -479,3 +479,6 @@ fn enum_label_renames_preserve_order_and_track_path_uncertainty() {
 
 #[path = "coverage_paths/uncertain_auxiliary.rs"]
 mod uncertain_auxiliary;
+
+#[path = "coverage_paths/idempotent_guards.rs"]
+mod idempotent_guards;

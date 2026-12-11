@@ -9,6 +9,7 @@ pub(super) struct ConstraintIndex<'a> {
     pub immediate: bool,
     pub nulls_not_distinct: bool,
     pub creation_order: usize,
+    pub name_uncertain: bool,
 }
 
 pub(super) fn insert_constraint_index(
@@ -59,6 +60,7 @@ pub(super) fn insert_constraint_index(
         name.to_string(),
         SchemaIndex {
             needs_explicit_validation: false,
+            name_uncertain: constraint.name_uncertain,
             creation_order: constraint.creation_order,
             comment: None,
             comment_provenance: None,

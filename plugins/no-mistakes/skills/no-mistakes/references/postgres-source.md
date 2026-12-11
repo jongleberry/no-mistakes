@@ -266,6 +266,23 @@ the migration files. A saved catalog or `--connection-env` supplies observed
 index validity and readiness. Without observed state, canonical index
 ordering checks warn and skip while SQL-only lock checks continue.
 
+Replay recognizes a dollar-quoted `DO` block with a static
+`IF NOT EXISTS` catalog lookup and a single matching creation in the
+branch. Blocks with local declarations or exception handlers stay conditional.
+The lookup can use `SELECT 1` or `SELECT *`. For `pg_constraint`, match
+`conname` and use
+`conrelid = 'schema.table'::regclass` to scope the lookup to the relation in
+`ALTER TABLE`. Replay can prove absence only for a relation-scoped constraint
+lookup. Qualify system catalog names with `pg_catalog` when the search path
+could resolve a bare name elsewhere. Replay also supports schema-qualified
+table or column creation checked through `pg_class` with `relnamespace`,
+`information_schema.tables`, or `information_schema.columns`, and an index
+on a schema-qualified table checked through `pg_indexes` using
+`schemaname`, `tablename`, and `indexname`. If a query check reports that
+it skipped relations affected by uncertain migrations, check the guard names
+and whether the branch contains extra actions. A catalog or live database can
+supply missing evidence.
+
 Keep `allow` reasons and `writeSets` assertions
 narrow. Unknown SQL, helper execution, or transaction membership follows the
 unanalyzable policy and never proves a safe lock. See

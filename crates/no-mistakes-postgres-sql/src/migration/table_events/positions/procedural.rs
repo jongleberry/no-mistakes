@@ -1,6 +1,6 @@
 use super::coordinates::{body_position, body_span, do_body, word};
-use super::{transactions, Positions};
-use crate::migration::dynamic::execution::{ExecutionState, Scope};
+use super::{transactions, CatalogGuard, Positions};
+use crate::migration::dynamic::execution::{has_exception_handler, ExecutionState, Scope};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 impl Positions {
@@ -22,17 +22,32 @@ impl Positions {
             };
             found_body = true;
             let inner = crate::parse::unicode::tokenize_raw_unicode(value);
+            if has_exception_handler(&inner) {
+                self.8.insert(ordinal);
+            }
             let mut scope = Scope::default();
             let mut possible_commit = false;
-            for (inner_ordinal, stmt) in inner
+            let guards_allowed = matches!(code, [_, body] if matches!(body.token, Token::DollarQuotedString(_)))
+                // Bare catalog columns may resolve to PL/pgSQL variables in a declaration block.
+                && !inner.iter().any(|token| word(token, "EXCEPTION") || word(token, "DECLARE"));
+            let mut chunks = inner
                 .split(|t| matches!(t.token, Token::SemiColon))
+                .map(|stmt| {
+                    stmt.iter()
+                        .filter(|t| !matches!(t.token, Token::Whitespace(_)))
+                        .collect::<Vec<_>>()
+                })
                 .enumerate()
-            {
-                let inner_code: Vec<_> = stmt
-                    .iter()
-                    .filter(|t| !matches!(t.token, Token::Whitespace(_)))
-                    .collect();
+                .peekable();
+            while let Some((inner_ordinal, inner_code)) = chunks.next() {
                 let order = vec![ordinal, inner_ordinal];
+                if guards_allowed && scope.is_unconditional() && chunks.peek().is_some_and(|(_, next)| {
+                    matches!(next.as_slice(), [end, keyword] if word(end, "END") && word(keyword, "IF"))
+                }) {
+                    if let Some(guard) = CatalogGuard::parse(&inner_code) {
+                        self.7.insert(order.clone(), guard);
+                    }
+                }
                 let execution = scope.advance_state(&inner_code);
                 if project_foreign && matches!(token.token, Token::DollarQuotedString(_)) {
                     self.4

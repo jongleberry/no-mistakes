@@ -7,7 +7,7 @@ pub(super) fn push_schema_statement(
     range: Range<usize>,
     ordinal: usize,
     execution: ExecutionState,
-    (procedural_control, starts_in_declarations): (bool, bool),
+    (procedural_control, starts_in_declarations, handler_free): (bool, bool, bool),
     tokens: &[TokenWithSpan],
     result: &mut Vec<DynamicSql>,
 ) {
@@ -32,6 +32,7 @@ pub(super) fn push_schema_statement(
         stored_routine: !body.executed,
         trigger_function: body.trigger_function,
         procedural_control,
+        handler_free,
         starts_in_declarations,
         query_payload: false,
         body_start: Some(start),

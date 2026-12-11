@@ -88,7 +88,7 @@ impl SchemaCatalog {
             return Some(&table.columns);
         }
         if self.runtime_tables.0.is_empty()
-            || self.has_skipped_table(name)
+            || self.has_skipped_relation(name)
             || self.view_relation(name).is_some()
             || self.builtin_relation(name).is_some()
         {

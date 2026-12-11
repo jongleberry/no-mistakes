@@ -152,3 +152,45 @@ fn region_column_bound_names_must_be_table_column_idents() {
         assert!(error.contains("must name table.column"), "{name}: {error}");
     }
 }
+
+#[test]
+fn column_bounds_skip_only_a_single_omitted_table() {
+    use no_mistakes_postgres_engine::catalog::supplement::static_query_projection;
+    use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
+    let sql =
+        std::fs::read_to_string(fixture_root().join("column-policy/scoped-replay.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_migration_files(&[&facts]);
+    let catalog = static_query_projection(
+        &state,
+        None,
+        [
+            ("public".into(), "books".into()),
+            ("public".into(), "albums".into()),
+        ]
+        .into(),
+    )
+    .unwrap();
+    let compile = |name: &str| {
+        ColumnBounds::compile(
+            &[(
+                name.to_owned(),
+                ColumnBound {
+                    reason: "finite shelf inventory".into(),
+                    proof: None,
+                },
+            )]
+            .into(),
+            &catalog,
+        )
+    };
+    assert!(compile("books.shelf_id").is_err());
+    for omitted in ["public.books.shelf_id", "albums.owner_id"] {
+        assert!(compile(omitted).unwrap().0.is_empty(), "{omitted}");
+    }
+    let declared = compile("archive.books.shelf_id").unwrap();
+    assert_eq!(
+        declared.columns("archive.books").collect::<Vec<_>>(),
+        ["shelf_id"]
+    );
+}

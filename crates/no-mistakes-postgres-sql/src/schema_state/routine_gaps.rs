@@ -1,4 +1,4 @@
-use super::{SchemaFunction, SchemaFunctionKey, SchemaState};
+use super::{OpaqueSchemaStatement, SchemaFunction, SchemaFunctionKey, SchemaState};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -6,6 +6,21 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct InventoryGapIndex {
     pub(super) global: Vec<usize>,
     pub(super) by_schema: BTreeMap<String, Vec<usize>>,
+}
+
+impl InventoryGapIndex {
+    fn insert(&mut self, index: usize, schemas: Option<&BTreeSet<String>>) {
+        if let Some(schemas) = schemas {
+            for schema in schemas {
+                self.by_schema
+                    .entry(schema.clone())
+                    .or_default()
+                    .push(index);
+            }
+        } else {
+            self.global.push(index);
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,23 +71,91 @@ impl OpaqueRoutineScope {
 }
 
 impl SchemaState {
+    /// Whether a routine statement leaves unresolved evidence in the selected schema.
+    /// Returns `None` for statements without a dedicated routine scope.
+    pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {
+        self.opaque_routine_statements.get(&index).map(|scope| {
+            let schema_start = schema.and_then(|schema| self.routine_schema_start.get(schema));
+            let inherited = schema
+                .and_then(|schema| self.routine_inventory_imports.get(schema))
+                .is_some_and(|gaps| gaps.contains(&index));
+            inherited || scope.applies(&self.functions, schema, schema_start.copied())
+        })
+    }
+
+    /// Whether replay has an opaque statement other than a routine-only inventory drop.
+    pub fn has_relation_opacity(&self) -> bool {
+        self.opaque_statements.len() > self.routine_only_gaps
+    }
+
+    /// Whether a replay gap can affect relation allowance audits. Label-only changes leave
+    /// relation facts intact, even though later replay still treats them conservatively.
+    pub fn has_relation_audit_opacity(&self) -> bool {
+        self.opaque_statements.len() > self.routine_only_gaps + self.enum_label_only_gaps
+    }
+
+    pub(super) fn clear_routines_in_schema(&mut self, schema: &str) {
+        let start = SchemaFunctionKey {
+            schema: schema.to_owned(),
+            name: String::new(),
+            argument_types: Vec::new(),
+        };
+        let keys: Vec<_> = self
+            .functions
+            .range(start..)
+            .take_while(|(key, _)| key.schema == schema)
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in keys {
+            self.functions.remove(&key);
+        }
+    }
+
     pub(super) fn record_routine_inventory_drop(&mut self, schemas: Option<BTreeSet<String>>) {
         let order = self.last_routine_inventory_drop.unwrap_or_default() + 1;
         self.last_routine_inventory_drop = Some(order);
         let index = self.opaque_statements.len() - 1;
         self.routine_only_gaps += usize::from(self.opaque_statements[index].categories.is_empty());
-        if let Some(schemas) = &schemas {
-            for schema in schemas {
-                self.routine_gap_index
-                    .by_schema
-                    .entry(schema.clone())
-                    .or_default()
-                    .push(index);
-            }
-        } else {
-            self.routine_gap_index.global.push(index);
-        }
+        self.routine_gap_index.insert(index, schemas.as_ref());
         self.opaque_routine_statements
             .insert(index, OpaqueRoutineScope::InventoryDrop { order, schemas });
+    }
+
+    pub(super) fn retain_opaque_statements(
+        &mut self,
+        mut keep: impl FnMut(&OpaqueSchemaStatement) -> bool,
+    ) {
+        let mut scopes = std::mem::take(&mut self.opaque_routine_statements)
+            .into_iter()
+            .peekable();
+        self.routine_gap_index = InventoryGapIndex::default();
+        let mut moved_inventory_gaps = BTreeMap::new();
+        let mut old_index = 0;
+        let mut new_index = 0;
+        self.opaque_statements.retain(|statement| {
+            let routine = scopes.next_if(|(index, _)| *index == old_index);
+            old_index += 1;
+            if let Some((previous_index, scope)) = routine {
+                if let OpaqueRoutineScope::InventoryDrop { schemas, .. } = &scope {
+                    self.routine_gap_index.insert(new_index, schemas.as_ref());
+                    if new_index != previous_index {
+                        moved_inventory_gaps.insert(previous_index, new_index);
+                    }
+                }
+                self.opaque_routine_statements.insert(new_index, scope);
+            } else if !keep(statement) {
+                return false;
+            }
+            new_index += 1;
+            true
+        });
+        if !moved_inventory_gaps.is_empty() {
+            for gaps in self.routine_inventory_imports.values_mut() {
+                *gaps = gaps
+                    .iter()
+                    .map(|index| moved_inventory_gaps.get(index).copied().unwrap_or(*index))
+                    .collect();
+            }
+        }
     }
 }

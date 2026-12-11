@@ -35,6 +35,9 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
         {
             relation.mark_unknown(category, reason, provenance);
         }
+        if !foreign {
+            resolve::record_query_catalog_gap(state, key.clone(), &Cat::ALL, reason, provenance);
+        }
     }
     if cascade {
         let peers: Vec<_> = possible
@@ -81,6 +84,8 @@ pub(super) fn drop_server_tables(
             replacement.mark_unknown(category, reason, provenance);
         }
         state.dropped_tables.remove(&key);
+        state.possibly_removed_tables.insert(key.clone());
+        resolve::record_query_catalog_gap(state, key.clone(), &Cat::ALL, reason, provenance);
         state.relations.insert(key, replacement);
     }
 }

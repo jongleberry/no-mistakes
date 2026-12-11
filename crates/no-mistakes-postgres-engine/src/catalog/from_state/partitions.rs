@@ -28,7 +28,7 @@ impl<'a> PartitionFacts<'a> {
                 .chain(&relation.inherited_from)
                 .map(|(schema, name)| (schema.as_str(), name.as_str()));
             let rename_peer = matching_rename_peer(state, key, relation);
-            if relation.coverage.partitions.is_proven() || rename_peer.is_some() {
+            if relation.coverage.partitions.has_proven_partition_links() || rename_peer.is_some() {
                 let counted_parent = relation
                     .partition_of
                     .as_ref()
@@ -65,7 +65,7 @@ impl<'a> PartitionFacts<'a> {
         let key = relation
             .partition_key
             .as_ref()
-            .filter(|_| relation.coverage.partitions.is_proven())?;
+            .filter(|_| relation.coverage.partitions.has_proven_partition_links())?;
         let (default_leaf_only, default_only) = self.default_only(relation);
         Some(SnapshotPartition {
             key: key.clone(),
@@ -102,7 +102,7 @@ impl<'a> PartitionFacts<'a> {
     }
 
     pub(super) fn has_descendants(&self, relation: &SchemaRelation) -> Option<bool> {
-        if !relation.coverage.partitions.is_proven() {
+        if !relation.coverage.partitions.has_proven_partition_links() {
             return None;
         }
         if self

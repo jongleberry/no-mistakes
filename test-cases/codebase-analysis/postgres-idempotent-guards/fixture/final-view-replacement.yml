@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [final-view-replacement.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-view-replacement-queries.sql]
+      viewBounds:
+        public.renamed_readers: unbounded

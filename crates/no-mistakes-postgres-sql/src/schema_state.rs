@@ -2,16 +2,16 @@
 use crate::types::SqlSchemaFileFacts;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-
 mod auxiliary;
 pub(crate) mod call_arguments;
 mod events;
 pub(crate) mod extract;
 mod model;
 mod objects;
-mod oid_literals;
+pub(crate) mod oid_literals;
 mod pg_type;
-mod regclass;
+mod possible_kinds;
+pub(crate) mod regclass;
 mod replay;
 mod routine_gaps;
 mod type_identity;
@@ -20,10 +20,10 @@ use routine_gaps::OpaqueRoutineScope;
 pub use auxiliary::*;
 pub use events::auxiliary::*;
 pub use events::{
-    OpaqueTablePresence, SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef,
-    SqlSchemaConstraintDef, SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent,
-    SqlSchemaEventKind, SqlSchemaForeignServerChange, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
-    SqlSchemaTableMutation,
+    CatalogGuardBinding, ConstraintGuard, OpaqueTablePresence, SqlQualifiedName,
+    SqlSchemaAttachIndex, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex,
+    SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaForeignServerChange,
+    SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
@@ -96,53 +96,55 @@ pub struct SchemaState {
     pub(crate) has_unmodeled_temp_tables: bool,
     #[serde(skip)]
     pub(crate) unmodeled_temp_names: BTreeSet<String>,
+    #[serde(skip)]
+    pub(crate) possibly_removed_tables: BTreeSet<(String, String)>,
+    #[serde(skip)]
+    pub(crate) possible_tables: BTreeMap<(String, String), BTreeSet<(String, String)>>,
+    #[serde(skip)]
+    possible_creation_kinds: BTreeMap<(String, String), Vec<SchemaRelationKind>>,
+    #[serde(skip)]
+    possible_moved_indexes: BTreeMap<(String, String), PossibleMovedIndexes>,
+    #[serde(skip)]
+    uncertain_sequence_names: BTreeSet<(String, String)>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct PossibleMovedIndexes {
+    names: BTreeSet<String>,
+    incomplete: bool,
 }
 
 impl SchemaState {
-    /// Whether a routine statement leaves unresolved evidence in the selected schema.
-    /// Returns `None` for statements without a dedicated routine scope.
-    pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {
-        self.opaque_routine_statements.get(&index).map(|scope| {
-            let schema_start = schema.and_then(|schema| self.routine_schema_start.get(schema));
-            let inherited = schema
-                .and_then(|schema| self.routine_inventory_imports.get(schema))
-                .is_some_and(|gaps| gaps.contains(&index));
-            inherited || scope.applies(&self.functions, schema, schema_start.copied())
-        })
-    }
-
-    /// Whether replay has an opaque statement other than a routine-only inventory drop.
-    pub fn has_relation_opacity(&self) -> bool {
-        self.opaque_statements.len() > self.routine_only_gaps
-    }
-
-    /// Whether a replay gap can affect relation allowance audits. Label-only changes leave
-    /// relation facts intact, even though later replay still treats them conservatively.
-    pub fn has_relation_audit_opacity(&self) -> bool {
-        self.opaque_statements.len() > self.routine_only_gaps + self.enum_label_only_gaps
-    }
-
-    fn clear_routines_in_schema(&mut self, schema: &str) {
-        let start = SchemaFunctionKey {
-            schema: schema.to_owned(),
-            name: String::new(),
-            argument_types: Vec::new(),
-        };
-        let keys: Vec<_> = self
-            .functions
-            .range(start..)
-            .take_while(|(key, _)| key.schema == schema)
-            .map(|(key, _)| key.clone())
-            .collect();
-        for key in keys {
-            self.functions.remove(&key);
-        }
-    }
-
     fn allocate_index_order(&mut self) -> usize {
         let order = self.next_index_order;
         self.next_index_order += 1;
         order
+    }
+
+    /// Parents whose ordinary scans may include a child with uncertain presence or edges.
+    pub fn possible_inheritance_parents(&self) -> impl Iterator<Item = &(String, String)> {
+        self.possible_tables.values().flatten().chain(
+            self.relations
+                .values()
+                .flat_map(SchemaRelation::possible_inheritance_parents),
+        )
+    }
+
+    fn rename_possible_parent(&mut self, old: &(String, String), new: &(String, String)) {
+        if self.possibly_removed_tables.remove(old) {
+            self.possibly_removed_tables.insert(new.clone());
+        }
+        if let Some(parents) = self.possible_tables.remove(old) {
+            self.possible_tables
+                .entry(new.clone())
+                .or_default()
+                .extend(parents);
+        }
+        for parents in self.possible_tables.values_mut() {
+            if parents.remove(old) {
+                parents.insert(new.clone());
+            }
+        }
     }
 
     /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.

@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [final-ordered-create.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-ordered-create-queries.sql]

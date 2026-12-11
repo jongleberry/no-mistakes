@@ -106,6 +106,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         nullable: true,
         local_not_null: false,
         not_null_no_inherit: false,
+        not_null_name: None,
         enum_type: None,
         default_expression: None,
         default_ast: None,
@@ -149,6 +150,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         "idx".into(),
         SchemaIndex {
             needs_explicit_validation: false,
+            name_uncertain: false,
             creation_order: 1,
             name: "idx".into(),
             access_method: "btree".into(),

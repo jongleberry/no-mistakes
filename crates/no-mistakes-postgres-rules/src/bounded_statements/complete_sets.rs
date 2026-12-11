@@ -12,6 +12,9 @@ impl CompleteSets {
         let mut resolved = BTreeMap::new();
         for (relation, parent) in configured {
             let Some(table) = catalog.bounded_relation(relation) else {
+                if catalog.is_migration_only() && catalog.resolves_to_skipped_table(relation) {
+                    continue;
+                }
                 bail!("{RULE_ID} option completeSetWrites: {relation} does not resolve to a catalog table");
             };
             let indexed = table.indexes.iter().any(|index| {

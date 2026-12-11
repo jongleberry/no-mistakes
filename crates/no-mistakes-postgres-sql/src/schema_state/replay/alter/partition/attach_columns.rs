@@ -1,5 +1,5 @@
 use super::{resolve, Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName};
-use crate::schema_state::objects::PossibleTableReplacement;
+use crate::schema_state::objects::{InheritanceParentCandidates, PossibleTableReplacement};
 use std::collections::BTreeMap;
 
 pub(super) fn inherit(
@@ -47,7 +47,7 @@ pub(super) fn mark_possible_attachment(
     provenance: &SchemaProvenance,
 ) {
     let reason = "conditional ATTACH PARTITION may add a partition link";
-    let Some(child) = resolve::existing_mut(state, name) else {
+    let Some(key) = resolve::relation_key(state, name) else {
         state
             .relations
             .get_mut(&parent)
@@ -55,19 +55,39 @@ pub(super) fn mark_possible_attachment(
             .mark_unknown(Cat::Partitions, reason, provenance);
         return;
     };
+    let child = state.relations.get_mut(&key).expect("known child");
     if child.partition_of.is_none() {
         child.partition_of = Some(parent);
         child.mark_possible_detachment(reason, provenance);
-        for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
+        let categories = [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers];
+        for category in categories {
             child.mark_unknown(category, reason, provenance);
         }
+        resolve::record_query_catalog_gap(
+            state,
+            key,
+            &[
+                Cat::Partitions,
+                Cat::Columns,
+                Cat::Constraints,
+                Cat::Indexes,
+                Cat::Triggers,
+            ],
+            reason,
+            provenance,
+        );
     } else if !child.coverage.partitions.is_proven() && child.partition_of.as_ref() != Some(&parent)
     {
         let candidate = PossibleTableReplacement {
             partition_of: Some(parent),
             unresolved_partition_parent: None,
             kind: child.kind,
-            inherited_from: child.inherited_from.clone(),
+            inheritance_parent_candidates: child
+                .inherited_from
+                .iter()
+                .cloned()
+                .map(InheritanceParentCandidates::required)
+                .collect(),
             foreign_server: child.foreign_server.clone(),
         };
         if !child.possible_replacements.contains(&candidate) {

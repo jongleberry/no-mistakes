@@ -1,9 +1,13 @@
+mod catalog;
+mod gaps;
 mod inheritance_order;
 use crate::schema_state::events::SqlQualifiedName;
 use crate::schema_state::model::{OpaqueSchemaStatement, SchemaCoverageCategory, SchemaProvenance};
 use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
+pub(in crate::schema_state::replay) use catalog::regclass_relation_key;
+pub(super) use gaps::{mark_resolved_gap, record_query_catalog_gap};
 pub(in crate::schema_state::replay) use inheritance_order::{
     descendant_closure, drop_descendant_closure, inheritance_order,
 };
@@ -13,7 +17,7 @@ use unsupported_ddl::unanalyzable_categories;
 
 pub(super) fn apply_unanalyzable(
     state: &mut SchemaState,
-    file: &str,
+    provenance: &SchemaProvenance,
     stmt: &SqlUnanalyzableStatement,
 ) {
     let routine_drop = stmt.drops_routine_inventory();
@@ -26,9 +30,8 @@ pub(super) fn apply_unanalyzable(
         state.has_unmodeled_temp_tables = true;
         state.dropped_tables.clear();
     }
-    let provenance = SchemaProvenance::new(file, stmt.line);
     let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
-    poison_all_defined(state, &categories, &reason, &provenance);
+    poison_all_defined(state, &categories, &reason, provenance);
     if routine_drop {
         state.record_routine_inventory_drop(stmt.restricted_routine_schemas.clone());
     }
@@ -48,17 +51,29 @@ pub(super) fn apply_opaque(
     if categories.contains(&SchemaCoverageCategory::Triggers) {
         super::dependencies::invalidate_partition_triggers(state, &key, reason, provenance);
     }
-    let relation = state.relations.get_mut(&key).expect("resolved DDL target");
-    for category in categories {
-        relation.mark_unknown(*category, reason, provenance);
+    mark_resolved_gap(state, key, categories, reason, provenance);
+}
+
+pub(super) fn apply_scoped_opaque(
+    state: &mut SchemaState,
+    target: &SqlQualifiedName,
+    categories: &[SchemaCoverageCategory],
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    if relation_key(state, target).is_some() {
+        apply_opaque(state, Some(target), categories, reason, provenance);
+    } else {
+        let schema = creation_schema(state, target.schema.as_deref());
+        gaps::record_gap(
+            state,
+            (schema, target.name.clone()),
+            categories,
+            reason,
+            provenance,
+            false,
+        );
     }
-    state.opaque_statements.push(OpaqueSchemaStatement {
-        file: provenance.file.clone(),
-        line: provenance.line,
-        reason: reason.to_string(),
-        target: Some(key),
-        categories: categories.to_vec(),
-    });
 }
 
 pub(super) fn apply_additive_index_opaque(
@@ -71,13 +86,14 @@ pub(super) fn apply_additive_index_opaque(
     relation
         .coverage
         .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
-    state.opaque_statements.push(OpaqueSchemaStatement {
-        file: provenance.file.clone(),
-        line: provenance.line,
-        reason: reason.to_string(),
-        target: Some(key),
-        categories: vec![SchemaCoverageCategory::Indexes],
-    });
+    gaps::record_gap(
+        state,
+        key,
+        &[SchemaCoverageCategory::Indexes],
+        reason,
+        provenance,
+        false,
+    );
 }
 
 pub(super) fn poison_all_defined(
@@ -96,6 +112,9 @@ pub(super) fn poison_all_defined(
     state.opaque_statements.push(OpaqueSchemaStatement {
         file: provenance.file.clone(),
         line: provenance.line,
+        replay_step: provenance.replay_step,
+        query_catalog_only: false,
+        preserves_namespace: provenance.preserves_namespace,
         reason: reason.to_string(),
         target: None,
         categories: categories.to_vec(),
@@ -135,21 +154,8 @@ pub(super) fn relation_key(
     effective_search_path(state)
         .into_iter()
         .map(|schema| (schema, name.name.clone()))
-        .find(|key| state.relations.contains_key(key))
-}
-
-pub(in crate::schema_state::replay) fn regclass_relation_key(
-    state: &SchemaState,
-    name: &SqlQualifiedName,
-) -> Option<(String, String)> {
-    if name.schema.is_some() {
-        return relation_key(state, name);
-    }
-    let schema = effective_search_path(state)
-        .into_iter()
-        .find(|schema| schema_name_taken(state, schema, &name.name))?;
-    let key = (schema, name.name.clone());
-    state.relations.contains_key(&key).then_some(key)
+        .find(|key| state.relations.contains_key(key) || state.possible_tables.contains_key(key))
+        .filter(|key| state.relations.contains_key(key))
 }
 
 pub(super) fn existing_mut<'a>(
@@ -175,8 +181,19 @@ pub(super) fn schema_name_taken(state: &SchemaState, schema: &str, name: &str) -
     let key = (schema.to_string(), name.to_string());
     state.relations.contains_key(&key)
         || state.sequences.contains_key(&key)
-        || state
-            .relations
-            .iter()
-            .any(|((s, _), rel)| s == schema && rel.indexes.contains_key(name))
+        || schema_relations(state, schema).any(|relation| relation.indexes.contains_key(name))
 }
+
+pub(super) fn schema_relations<'a>(
+    state: &'a SchemaState,
+    schema: &'a str,
+) -> impl Iterator<Item = &'a SchemaRelation> {
+    state
+        .relations
+        .range((schema.to_owned(), String::new())..)
+        .take_while(move |((owner, _), _)| owner == schema)
+        .map(|(_, relation)| relation)
+}
+
+#[cfg(test)]
+mod tests;

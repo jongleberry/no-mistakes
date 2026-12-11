@@ -51,6 +51,9 @@ pub(in crate::schema_state::replay) fn invalidate_uncertain_temp_shadow(
                 state.opaque_statements.push(OpaqueSchemaStatement {
                     file: provenance.file.clone(),
                     line: provenance.line,
+                    replay_step: provenance.replay_step,
+                    query_catalog_only: false,
+                    preserves_namespace: provenance.preserves_namespace,
                     reason: "view definition may depend on temporary relation removed by conditional DISCARD TEMP".to_string(),
                     target: Some((schema, view.name.name.clone())),
                     categories: Cat::ALL.to_vec(),
@@ -91,7 +94,7 @@ fn cleared_temp_name(kind: &Kind) -> Option<&str> {
     }
 }
 
-fn unqualified_target_name(kind: &Kind) -> Option<&str> {
+pub(in crate::schema_state::replay) fn unqualified_target_name(kind: &Kind) -> Option<&str> {
     let target = match kind {
         Kind::AlterTable { table, .. }
         | Kind::AddColumn { table, .. }
@@ -105,6 +108,11 @@ fn unqualified_target_name(kind: &Kind) -> Option<&str> {
         | Kind::CommentColumn { table, .. }
         | Kind::OpaqueAlter { table, .. } => Some(table),
         Kind::CreateIndex(index) => Some(&index.table),
+        Kind::Opaque {
+            table_presence: crate::schema_state::OpaqueTablePresence::None,
+            target,
+            ..
+        } => target.as_ref(),
         Kind::Auxiliary(aux) => match aux.as_ref() {
             Aux::Relation { table, .. } => Some(table),
             Aux::DropView { name, .. }

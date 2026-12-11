@@ -1,7 +1,7 @@
 mod partition_rename;
 mod replacements;
 pub use replacements::PartitionParent;
-pub(crate) use replacements::PossibleTableReplacement;
+pub(crate) use replacements::{InheritanceParentCandidates, PossibleTableReplacement};
 
 use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{
@@ -75,6 +75,8 @@ pub struct SchemaColumn {
     pub(crate) local_not_null: bool,
     #[serde(default)]
     pub(crate) not_null_no_inherit: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) not_null_name: Option<String>,
     pub default_expression: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) default_ast: Option<Box<sqlparser::ast::Expr>>,
@@ -170,6 +172,8 @@ pub use index::{SchemaIndex, SchemaIndexKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaSequence {
+    #[serde(skip)]
+    pub(crate) name_uncertain: bool,
     pub schema: String,
     pub name: String,
     pub owned_by: Option<(String, String, String)>,

@@ -39,3 +39,23 @@ pub enum SqlSchemaConstraintDef {
         line: usize,
     },
 }
+
+impl SqlSchemaConstraintDef {
+    pub(crate) fn affected_categories(&self) -> Vec<super::SchemaCoverageCategory> {
+        use super::SchemaCoverageCategory as Cat;
+        match self {
+            Self::PrimaryKey { .. } => vec![Cat::Columns, Cat::Constraints, Cat::Indexes],
+            Self::Unique { .. } => vec![Cat::Constraints, Cat::Indexes],
+            Self::ForeignKey { .. } | Self::Check { .. } => vec![Cat::Constraints],
+        }
+    }
+
+    pub(crate) fn name(&self) -> Option<&str> {
+        match self {
+            Self::PrimaryKey { name, .. }
+            | Self::Unique { name, .. }
+            | Self::ForeignKey { name, .. }
+            | Self::Check { name, .. } => name.as_deref(),
+        }
+    }
+}

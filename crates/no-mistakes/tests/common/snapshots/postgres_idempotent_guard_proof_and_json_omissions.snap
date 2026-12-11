@@ -1,0 +1,201 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "review-conditional-partition": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-conditional-partition-queries.sql",
+          "line": 2,
+          "message": "review-conditional-partition-queries.sql:2: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
+  "review-drop-exception": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-drop-exception-queries.sql",
+          "line": 2,
+          "message": "review-drop-exception-queries.sql:2: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
+  "review-drop-uncaught": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-unproven-key-queries.sql",
+          "line": 2,
+          "message": "review-unproven-key-queries.sql:2: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "review-guard-user": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-unproven-key-queries.sql",
+          "line": 2,
+          "message": "review-unproven-key-queries.sql:2: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
+  "review-omitted-json": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "review-omitted-json-queries.sql",
+          "line": 2,
+          "message": "review-omitted-json-queries.sql:2: key \"accountId\" written into invoices.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "INSERT INTO public.invoices (details) VALUES (jsonb_build_object('accountId', $1));",
+          "target": "column:invoices.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-json-relation-ids checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
+  "review-partition-rename-inherits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-partition-rename-inherits-queries.sql",
+          "line": 1,
+          "message": "review-partition-rename-inherits-queries.sql:1: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.accounts WHERE id = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "review-partition-rename-inherits-queries.sql",
+          "line": 3,
+          "message": "review-partition-rename-inherits-queries.sql:3: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers WHERE id = $1;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
+  "review-replacement-fallback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-replacement-fallback-queries.sql",
+          "line": 1,
+          "message": "review-replacement-fallback-queries.sql:1: SELECT can return every row of fallback_parent; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM archive.fallback_parent WHERE id = $1;",
+          "target": "table:fallback_parent"
+        },
+        {
+          "file": "review-replacement-fallback-queries.sql",
+          "line": 4,
+          "message": "review-replacement-fallback-queries.sql:4: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM archive.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "review-replacement-rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-replacement-rename-queries.sql",
+          "line": 1,
+          "message": "review-replacement-rename-queries.sql:1: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  }
+}

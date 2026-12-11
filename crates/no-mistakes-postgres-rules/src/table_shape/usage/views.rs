@@ -35,3 +35,6 @@ pub(super) fn collect(catalog: &SchemaCatalog) -> Result<SqlCatalogUsage> {
     }
     Ok(view_reads)
 }
+
+#[cfg(test)]
+mod tests;

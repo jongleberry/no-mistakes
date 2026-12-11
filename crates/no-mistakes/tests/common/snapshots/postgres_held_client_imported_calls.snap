@@ -135,7 +135,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/orders.ts",
           "import": "fetch",
-          "line": 51,
+          "line": 189,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "if ((await fetch(url)).ok) client.release();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "fetch",
+          "line": 54,
           "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await fetch(\"https://example.invalid/orders/\" + id);",
@@ -143,8 +152,80 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/orders.ts",
+          "import": "fetch",
+          "line": 74,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "fetch",
+          "line": 85,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "finish",
+          "line": 143,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "finish",
+          "line": 163,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "finish",
+          "line": 172,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
           "import": "pool.query",
-          "line": 27,
+          "line": 108,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 2\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "pool.query",
+          "line": 121,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "pool.query",
+          "line": 131,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return pool.query(\"select 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "pool.query",
+          "line": 30,
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return pool.query(\"select id from orders where id = $1\", [id]);",
@@ -153,7 +234,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/orders.ts",
           "import": "pool.query",
-          "line": 45,
+          "line": 48,
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return pool.query(\"select id from orders where id = $1\", [id]);",
@@ -162,10 +243,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/orders.ts",
           "import": "pool.query",
-          "line": 6,
+          "line": 9,
           "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return await pool.query(\"select id from orders where id = $1\", [id]);",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "pool.query",
+          "line": 96,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 2\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "publish",
+          "line": 183,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await publish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/orders.ts",
+          "import": "publish",
+          "line": 183,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await publish();",
           "target": "held-pool-query"
         }
       ],

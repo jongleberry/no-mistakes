@@ -38,8 +38,8 @@ module.exports = rule(
     const suppressed = ruleSuppression(context, RULE_ID);
     const env = heldClientEnv(context.options?.[0] ?? {}, { external: true });
     return {
-      Program(node) {
-        for (const hit of straightHits(node, env, true)) {
+      "Program:exit"(node) {
+        for (const hit of straightHits(node, env, true, context)) {
           if (suppressed(hit.node)) continue;
           context.report({
             node: hit.node,

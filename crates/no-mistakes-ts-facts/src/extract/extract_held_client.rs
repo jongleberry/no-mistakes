@@ -1,5 +1,6 @@
 use super::extract_held_client_closure::record_closure_guards;
-use super::extract_held_client_flow::cover_statements;
+use super::extract_held_client_flow::Flow;
+use super::extract_held_client_flow_exits::Exits;
 use super::extract_held_client_helpers::collect_awaited_calls;
 use super::ImportCollector;
 use crate::extract::CallableId;
@@ -116,12 +117,12 @@ impl ImportCollector {
             }
         }
         let owner = self.current_function_id();
-        cover_statements(
-            statements,
+        Flow {
             owner,
-            &mut Vec::new(),
-            &mut self.value_flow.held_client.checkouts,
-            &mut self.held_client_covered,
-        );
+            out: &mut self.value_flow.held_client.checkouts,
+            seen: &mut self.held_client_covered,
+            track_throws: false,
+        }
+        .list(statements, &mut Vec::new(), &mut Exits::default());
     }
 }

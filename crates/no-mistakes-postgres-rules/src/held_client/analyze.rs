@@ -54,6 +54,7 @@ pub(super) fn collect_findings(
                 continue;
             };
             let same_file = callee.file == file_id;
+            let callback_pools = site.caller_id.and_then(|id| held_callbacks.get(&id));
             let names = active_client_names(site, &held_checkouts);
             let summary = summaries.summarize(*callee);
             let pool_reason = held_pools.iter().find_map(|&held_pool| {
@@ -65,32 +66,27 @@ pub(super) fn collect_findings(
                         })
                 });
                 if passes_held {
-                    Some((
-                        false,
-                        if same_file {
-                            MSG_SAME_FILE_POOL
-                        } else {
-                            MSG_PASSED_POOL
-                        },
-                    ))
-                } else if summary.queried_pools.contains(&held_pool) {
-                    Some((
-                        true,
-                        if same_file {
-                            MSG_SAME_FILE_POOL
-                        } else {
-                            MSG_CLOSURE_POOL
-                        },
-                    ))
+                    Some(if same_file {
+                        MSG_SAME_FILE_POOL
+                    } else {
+                        MSG_PASSED_POOL
+                    })
+                } else if summary.queried_pools.contains(&held_pool)
+                    && !(same_file
+                        && callback_pools.is_none_or(|pools| !pools.contains(&held_pool))
+                        && guard_suppresses(file, callee.callable_id, &names, false))
+                {
+                    Some(if same_file {
+                        MSG_SAME_FILE_POOL
+                    } else {
+                        MSG_CLOSURE_POOL
+                    })
                 } else {
                     None
                 }
             });
-            if let Some((closure, body)) = pool_reason {
-                let suppressed = closure
-                    && same_file
-                    && guard_suppresses(file, callee.callable_id, &names, false);
-                if !suppressed && reported.insert((site.offset, TARGET_HELD_POOL_QUERY)) {
+            if let Some(body) = pool_reason {
+                if reported.insert((site.offset, TARGET_HELD_POOL_QUERY)) {
                     findings.push(make_finding(
                         &file.path,
                         site,
@@ -105,8 +101,9 @@ pub(super) fn collect_findings(
             } else {
                 MSG_EXTERNAL_CALL
             };
-            let suppress_external =
-                same_file && guard_suppresses(file, callee.callable_id, &names, true);
+            let suppress_external = same_file
+                && callback_pools.is_none()
+                && guard_suppresses(file, callee.callable_id, &names, true);
             if site.awaited
                 && summary.has_external_call
                 && !suppress_external

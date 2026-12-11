@@ -1,5 +1,6 @@
 "use strict";
 
+const { findVariable } = require("./postgres-cursor-ast");
 const {
   dropHold,
   holdByName,
@@ -80,6 +81,7 @@ function knownCall(call, holds, pools, ctx, awaitDepth) {
 function externalCall(call, callee, ctx) {
   if (call.optional) return false;
   const name = identName(callee);
+  if (name && ctx.env.allowReceivers.has(name)) return false;
   if (name === "fetch" && !ctx.imports.has("fetch") && !ctx.locals.has("fetch")) return true;
   if (
     callee?.type === "MemberExpression" &&
@@ -90,16 +92,32 @@ function externalCall(call, callee, ctx) {
   ) {
     return true;
   }
-  if (name && ctx.env.allowReceivers.has(name)) return false;
   const binding = name && ctx.imports.get(name);
   if (binding && ctx.env.externalModules.has(binding.source)) return true;
   if (callee?.type === "MemberExpression") {
     const object = identName(callee.object);
     if (object && ctx.env.allowReceivers.has(object)) return false;
-    const objectBinding = object && ctx.imports.get(object);
-    if (objectBinding && ctx.env.externalModules.has(objectBinding.source)) return true;
+    return ctx.env.externalModules.has(receiverModule(unwrap(callee.object), ctx.context));
   }
   return false;
+}
+
+function receiverModule(receiver, context) {
+  const variable = findVariable(context, receiver);
+  if (variable?.defs.length !== 1) return null;
+  const [definition] = variable.defs;
+  if (definition.type === "ImportBinding") return definition.parent.source.value;
+  if (definition.type !== "Variable") return null;
+  if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return null;
+  const init = unwrap(definition.node.init);
+  if (init?.type !== "NewExpression") return null;
+  const constructor = unwrap(init.callee);
+  const imported = findVariable(
+    context,
+    constructor.type === "MemberExpression" ? unwrap(constructor.object) : constructor,
+  );
+  const [binding] = imported?.defs ?? [];
+  return binding?.type === "ImportBinding" ? binding.parent.source.value : null;
 }
 
 module.exports = { scanExpr };

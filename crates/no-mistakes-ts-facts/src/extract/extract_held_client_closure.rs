@@ -1,6 +1,7 @@
 use super::extract_held_client::HeldClosureGuard;
 use super::extract_held_client_closure_scan::{classify_call, collect_release_names};
-use super::extract_held_client_release::{assignment_statement_name, release_statement_name};
+use super::extract_held_client_flow_control::loop_body;
+use super::extract_held_client_release::release_statement_name;
 use crate::extract::CallableId;
 use oxc_ast::ast::{CallExpression, Expression, Statement};
 use oxc_ast_visit::{walk, Visit};
@@ -98,10 +99,7 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
                 }
             }
         }
-        Statement::ExpressionStatement(_)
-            if release_statement_name(stmt) == Some(name)
-                || assignment_statement_name(stmt) == Some(name) =>
-        {
+        Statement::ExpressionStatement(_) if release_statement_name(stmt) == Some(name) => {
             state.released = true;
         }
         Statement::ReturnStatement(ret) => {
@@ -130,17 +128,6 @@ fn note_loop(stmt: &Statement<'_>, name: &str, state: &mut PathState) {
     state.bad_external |= body_state.bad_external;
     if matches!(stmt, Statement::DoWhileStatement(_)) {
         state.released = body_state.released;
-    }
-}
-
-pub(super) fn loop_body<'a>(stmt: &'a Statement<'a>) -> Option<&'a Statement<'a>> {
-    match stmt {
-        Statement::WhileStatement(loop_stmt) => Some(&loop_stmt.body),
-        Statement::DoWhileStatement(loop_stmt) => Some(&loop_stmt.body),
-        Statement::ForStatement(loop_stmt) => Some(&loop_stmt.body),
-        Statement::ForInStatement(loop_stmt) => Some(&loop_stmt.body),
-        Statement::ForOfStatement(loop_stmt) => Some(&loop_stmt.body),
-        _ => None,
     }
 }
 

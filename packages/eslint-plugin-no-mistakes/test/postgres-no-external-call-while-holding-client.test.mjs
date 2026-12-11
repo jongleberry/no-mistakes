@@ -34,6 +34,8 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
   const suite = {
     valid: [
       externalCase("client-query.js"),
+      externalCase("straight-sdk.js", [{ allowModules: ["bullmq"] }]),
+      externalCase("straight-sdk.js", [{ allowReceivers: ["queue"] }]),
       externalCase("after-release.js"),
       externalCase("return-fetch.js"),
       externalCase("console-log.js"),
@@ -79,7 +81,7 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("callback-bind-member.js"),
       externalCase("helper-uncertain-stored-local.js"),
     ],
-    invalid: [externalCase("straight-fetch.js")],
+    invalid: [externalCase("straight-fetch.js"), externalCase("straight-sdk.js")],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
     "snapshots/postgres-no-external-call-while-holding-client.snap",

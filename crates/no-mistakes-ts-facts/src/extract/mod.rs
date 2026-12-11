@@ -68,6 +68,7 @@ mod extract_held_client_closure_scan;
 mod extract_held_client_flow;
 #[path = "extract_held_client_flow_control.rs"]
 mod extract_held_client_flow_control;
+mod extract_held_client_flow_exits;
 #[path = "extract_held_client_helpers.rs"]
 mod extract_held_client_helpers;
 #[path = "extract_held_client_hold.rs"]

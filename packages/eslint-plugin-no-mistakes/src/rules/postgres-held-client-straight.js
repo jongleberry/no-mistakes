@@ -28,11 +28,11 @@ const BARRIER = new Set([
   "WithStatement",
 ]);
 
-function straightHits(ast, env, external) {
+function straightHits(ast, env, external, context) {
   const imports = collectImports(ast);
   const locals = collectLocals(ast);
   const hits = [];
-  scanList(ast.body ?? [], new Map(), { imports, locals, env, external, hits });
+  scanList(ast.body ?? [], new Map(), { imports, locals, env, external, hits, context });
   return hits;
 }
 
@@ -40,7 +40,9 @@ function scanList(statements, pools, ctx) {
   const localPools = new Map(pools);
   let holds = [];
   let nextHold = 1;
-  for (const stmt of statements) {
+  for (const statement of statements) {
+    const stmt = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+    if (!stmt) continue;
     if (stmt.type === "FunctionDeclaration") {
       scanFunction(stmt, localPools, ctx);
       continue;
@@ -50,13 +52,8 @@ function scanList(statements, pools, ctx) {
       scanClass(stmt, localPools, ctx);
       continue;
     }
-    if (stmt.type === "ExportNamedDeclaration" && stmt.declaration) {
-      scanList([stmt.declaration], localPools, ctx);
-      continue;
-    }
     if (stmt.type === "ExportDefaultDeclaration" && stmt.declaration?.type) {
-      if (stmt.declaration.type === "FunctionDeclaration")
-        scanFunction(stmt.declaration, localPools, ctx);
+      scanNested(stmt.declaration, localPools, ctx);
       continue;
     }
     if (BARRIER.has(stmt.type)) {
@@ -73,6 +70,7 @@ function scanList(statements, pools, ctx) {
       for (const declarator of stmt.declarations) {
         const uncertain = scanExpr(declarator.init, holds, localPools, ctx);
         if (uncertain) holds = [];
+        scanNested(declarator.init, localPools, ctx);
         const name = identName(declarator.id);
         if (!binding || !name) continue;
         if (

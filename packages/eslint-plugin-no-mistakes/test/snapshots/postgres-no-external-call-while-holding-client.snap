@@ -6,6 +6,30 @@
     "options": null
   },
   {
+    "file": "postgres-no-external-call-while-holding-client/straight-sdk.js",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "allowModules": [
+          "bullmq"
+        ]
+      }
+    ]
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/straight-sdk.js",
+    "findings": [],
+    "kind": "valid",
+    "options": [
+      {
+        "allowReceivers": [
+          "queue"
+        ]
+      }
+    ]
+  },
+  {
     "file": "postgres-no-external-call-while-holding-client/after-release.js",
     "findings": [],
     "kind": "valid",
@@ -341,6 +365,24 @@
         "file": "postgres-no-external-call-while-holding-client/straight-fetch.js",
         "line": 7,
         "message": "This awaited call to fetch keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
+        "messageId": "externalCall",
+        "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
+        "severity": 2
+      }
+    ],
+    "kind": "invalid",
+    "options": null
+  },
+  {
+    "file": "postgres-no-external-call-while-holding-client/straight-sdk.js",
+    "findings": [
+      {
+        "column": 9,
+        "endColumn": 33,
+        "endLine": 9,
+        "file": "postgres-no-external-call-while-holding-client/straight-sdk.js",
+        "line": 9,
+        "message": "This awaited call to add keeps client checked out. Release the client before the call. A slow call outside Postgres pins a pooled connection until it finishes.",
         "messageId": "externalCall",
         "ruleId": "no-mistakes/postgres-no-external-call-while-holding-client",
         "severity": 2

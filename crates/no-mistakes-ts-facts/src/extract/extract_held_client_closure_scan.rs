@@ -1,43 +1,22 @@
-use super::extract_held_client_closure::{loop_body, PathState};
+use super::extract_held_client_closure::PathState;
+use super::extract_held_client_flow_control::loop_body;
 use super::extract_held_client_release::release_statement_name;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, Statement};
 
 pub(super) fn classify_call(call: &CallExpression<'_>, name: &str, state: &mut PathState) {
-    if call.optional {
+    if matches!(
+        unwrap_ts_wrappers(&call.callee),
+        Expression::StaticMemberExpression(member)
+            if member.property.name == "query"
+                && matches!(unwrap_ts_wrappers(&member.object), Expression::Identifier(id) if id.name == name)
+    ) {
         return;
     }
-    match unwrap_ts_wrappers(&call.callee) {
-        Expression::Identifier(id) if id.name == "fetch" => state.bad_external = true,
-        Expression::StaticMemberExpression(member) if !member.optional => {
-            classify_member(member, name, state);
-        }
-        _ => {}
-    }
-}
-
-fn classify_member(
-    member: &oxc_ast::ast::StaticMemberExpression<'_>,
-    name: &str,
-    state: &mut PathState,
-) {
-    let prop = member.property.name.as_str();
-    if prop == "query" || prop == "connect" {
-        let same = matches!(
-            unwrap_ts_wrappers(&member.object),
-            Expression::Identifier(id) if id.name == name
-        );
-        if !same {
-            state.bad_pool = true;
-        }
-    } else if prop == "fetch"
-        && matches!(
-            unwrap_ts_wrappers(&member.object),
-            Expression::Identifier(id) if id.name == "globalThis"
-        )
-    {
-        state.bad_external = true;
-    }
+    // The project projection may resolve any of these calls to a checkout or
+    // configured external module. An unresolved effect cannot prove safety.
+    state.bad_pool = true;
+    state.bad_external = true;
 }
 
 pub(super) fn collect_release_names(statements: &[Statement<'_>], names: &mut Vec<String>) {

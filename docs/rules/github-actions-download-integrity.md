@@ -11,7 +11,7 @@ it, and it is not part of a recommended or strict preset.
 At the default `max` effort, the rule reports only a download it can judge.
 A URL it cannot resolve is not a finding. That silence means the URL was not
 followed, not that the download is safe. Low effort uses the explicit
-[unanalyzable policy](#effort) for supported downloader calls with indirect URLs.
+[unanalyzable policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-download-integrity.md#effort) for supported downloader calls with indirect URLs.
 
 ## What it catches
 

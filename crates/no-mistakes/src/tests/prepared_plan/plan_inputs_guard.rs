@@ -26,11 +26,15 @@ pub(super) fn resolve_plan_tsconfig(
 }
 
 pub(super) fn plan_graph_build_plan(args: &PlanArgs, config: &NoMistakesConfig) -> GraphBuildPlan {
-    // Only generic plans opt into symbol edges.
+    // Only generic plans opt into the full symbol graph.
     let mut graph_plan = args
         .framework
         .map_or_else(GraphBuildPlan::all, super::helpers::framework_graph_plan)
         .with_symbols(args.framework.is_none() && args.include_symbols);
+    if args.framework == Some(TestFramework::Vitest) && !args.direct_test_owner {
+        graph_plan.barrel_reexport_selectors = true;
+        graph_plan.vitest_barrel_runtime = true;
+    }
     if no_mistakes::playwright::integration_routes::configured(config)
         && matches!(args.framework, None | Some(TestFramework::Vitest))
     {

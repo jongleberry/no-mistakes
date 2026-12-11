@@ -56,6 +56,8 @@ pub struct GraphBuildPlan {
     pub symbol_import_selectors: bool,
     /// Opt-in export-level selectors restricted to pure re-export barrel modules.
     pub barrel_reexport_selectors: bool,
+    /// Preserve execution dependencies when narrowing Vitest barrel imports.
+    pub vitest_barrel_runtime: bool,
     pub dotnet: bool,
     pub swift: bool,
     pub terraform: bool,
@@ -167,6 +169,7 @@ impl GraphBuildPlan {
             component_spreads: false,
             symbol_import_selectors: false,
             barrel_reexport_selectors: false,
+            vitest_barrel_runtime: false,
             dotnet: allowed.contains(&EdgeKind::DotnetUsing)
                 || allowed.contains(&EdgeKind::DotnetReference)
                 || allowed.contains(&EdgeKind::DotnetProjectDependency)

@@ -23,6 +23,7 @@ impl GraphBuildPlan {
         self.component_spreads |= other.component_spreads;
         self.symbol_import_selectors |= other.symbol_import_selectors;
         self.barrel_reexport_selectors |= other.barrel_reexport_selectors;
+        self.vitest_barrel_runtime |= other.vitest_barrel_runtime;
         self.dotnet |= other.dotnet;
         self.swift |= other.swift;
         self.terraform |= other.terraform;

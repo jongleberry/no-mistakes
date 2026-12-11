@@ -202,6 +202,11 @@ Read a plan by group: `direct` holds changed tests and tests one import hop
 away; `dependencies` holds multi-hop and resource paths. Run every group the
 plan lists (Playwright plans can also carry `coverage` and `sample`).
 
+For Vitest, a `dependencies` reason through a pure barrel can name the
+selected re-export as `file#export`. Use `tests why` to inspect a narrowed
+path. Namespace imports, dynamic imports, literal `vi.importActual` or
+`vi.importMock` calls, and module initialization keep file-level selection.
+
 ### Vitest setup dependency tracing
 
 Write `setupFiles` and `globalSetup` as literal paths that resolve, so the

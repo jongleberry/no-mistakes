@@ -2,7 +2,9 @@
 
 # Test Plan Configuration
 
-`testPlan` controls `no-mistakes tests plan`.
+`testPlan` controls `no-mistakes tests plan`. The Vitest `dependencies` group
+uses [export-level barrel tracing](../cli/tests-plan.md#vitest-barrel-tracing)
+to keep unrelated barrel consumers out of the plan.
 
 ```yaml
 testPlan:

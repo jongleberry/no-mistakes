@@ -97,6 +97,37 @@ test(
 );
 
 test(
+  "Vitest plans trace pure barrel re-exports by imported name",
+  { skip: !compiled },
+  async () => {
+    const { analyzeProject, testsPlan } = require("../index.js");
+    const root = join(repository, "test-cases/codebase-analysis/vitest-barrel-by-export/fixture");
+    const options = { framework: "vitest", environment: "pullRequest" };
+    const unused = await testsPlan({ root, ...options, changedFiles: ["palette/unused.ts"] });
+    assert.deepEqual(unused.selectedTests, []);
+    assert.equal(unused.fallbackTriggered, false);
+
+    const changedFiles = ["palette/cool.ts"];
+    const direct = await testsPlan({ root, ...options, changedFiles });
+    const batch = await analyzeProject({
+      root,
+      reports: [{ type: "testsPlan", ...options, changedFiles }],
+    });
+    assert.deepEqual(batch.reports[0].result, direct);
+    assert.deepEqual(
+      direct.selectedTests.map(({ testFile }) => testFile),
+      ["tests/banner.test.ts"],
+    );
+    assert.deepEqual(direct.selectedTests[0].reasons[0].path, [
+      "palette/cool.ts",
+      "palette/index.ts#shade",
+      "src/banner.ts",
+      "tests/banner.test.ts",
+    ]);
+  },
+);
+
+test(
   "legacy saved plans render and Node collects diagnostics around text outputs",
   { skip: !compiled },
   async () => {

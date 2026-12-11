@@ -11,6 +11,7 @@ struct SelectorImportSites {
     unknown_sites: FxHashMap<(PathBuf, NodeId), Vec<SelectorImportSite>>,
     unknown_symbol_targets: FxHashSet<(FileNode, FileNode)>,
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
+    initializing_barrel_imports: FxHashSet<(FileNode, FileNode)>,
     star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
     star_intermediate_relays: FxHashSet<(FileNode, NodeId)>,
     pure_barrel_files: Option<FxHashSet<FileNode>>,

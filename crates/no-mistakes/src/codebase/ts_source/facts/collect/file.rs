@@ -1,8 +1,28 @@
 use super::super::{TsFactContext, TsFactPlan, TsFileFacts};
-use super::program::collect_file_facts_from_program;
+use super::program::collect_file_facts_from_program_with_semantic;
 use crate::codebase::dependencies::extract::is_indexable;
 use std::path::Path;
 use std::sync::Arc;
+
+pub(crate) fn collect_file_facts_from_program(
+    path: &Path,
+    plan: TsFactPlan,
+    context: &TsFactContext,
+    source: &str,
+    program: &oxc_ast::ast::Program<'_>,
+    parse_error: Option<String>,
+    stored_source: Option<Arc<str>>,
+) -> TsFileFacts {
+    collect_file_facts_from_program_with_semantic(
+        path,
+        plan,
+        context,
+        source,
+        program,
+        (parse_error, stored_source),
+        None,
+    )
+}
 
 pub(super) fn facts_from_collection_result(result: anyhow::Result<TsFileFacts>) -> TsFileFacts {
     match result {

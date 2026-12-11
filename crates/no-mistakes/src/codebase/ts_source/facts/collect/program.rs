@@ -5,26 +5,7 @@ use crate::codebase::ts_symbols::{extract_symbols_from_program, is_pure_reexport
 use std::{path::Path, sync::Arc};
 
 mod mapper;
-
-pub(crate) fn collect_file_facts_from_program(
-    path: &Path,
-    plan: TsFactPlan,
-    context: &TsFactContext,
-    source: &str,
-    program: &oxc_ast::ast::Program<'_>,
-    parse_error: Option<String>,
-    stored_source: Option<Arc<str>>,
-) -> TsFileFacts {
-    collect_file_facts_from_program_with_semantic(
-        path,
-        plan,
-        context,
-        source,
-        program,
-        (parse_error, stored_source),
-        None,
-    )
-}
+mod module_initialization;
 
 pub(crate) fn collect_file_facts_from_program_with_semantic(
     path: &Path,
@@ -36,6 +17,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
 ) -> TsFileFacts {
     let (parse_error, stored_source) = source_state;
+    let inert_module_body = plan.module_initialization
+        && parse_error.is_none()
+        && module_initialization::is_inert(program);
     let queue_enabled = plan.queue_project;
     let needs_semantic = semantic.is_none();
     let (record_waits, build_queue_semantic) =
@@ -177,6 +161,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         namespaces: import_facts.namespaces,
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
         is_pure_reexport_module,
+        inert_module_body,
         symbols,
         cross_module,
         route_refs: domain.route_refs,

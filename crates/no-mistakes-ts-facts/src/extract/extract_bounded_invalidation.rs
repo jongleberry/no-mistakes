@@ -96,18 +96,11 @@ impl ImportCollector {
     }
 
     fn bounded_array_read(&self, call: &CallExpression<'_>) -> bool {
-        let Expression::StaticMemberExpression(member) = &call.callee else {
+        let Some((name, method)) = self.bounded_array_method(call) else {
             return false;
         };
-        let Expression::Identifier(id) = &member.object else {
-            return false;
-        };
-        let name = id.name.as_str();
-        if call.optional || member.optional || !self.bounded_array(name) {
-            return false;
-        }
-        match member.property.name.as_str() {
-            "slice" => true,
+        match method {
+            "slice" | "toSorted" => true,
             "includes" => matches!(self.bounded_value(name), Some(BoundedValue::FreshArray))
                 && matches!(call.arguments.as_slice(), [arg] if arg.as_expression().is_some()),
             _ => false,

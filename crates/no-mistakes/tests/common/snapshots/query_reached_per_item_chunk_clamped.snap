@@ -1244,6 +1244,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await saveBatch(ordered.slice(index, index + 32));",
           "target": "postgres: persistOptionalMethodResult → saveBatch"
+        },
+        {
+          "file": "batches.mts",
+          "import": "saveBatch",
+          "line": 62,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `saveBatch` reaches `postgres` via persistAfterComparatorMutation → saveBatch",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await saveBatch(ordered.slice(index, index + 32));",
+          "target": "postgres: persistAfterComparatorMutation → saveBatch"
         }
       ],
       "warnings": []

@@ -40,3 +40,25 @@ export async function persistOptionalMethodResult(values: number[]) {
     await saveBatch(ordered.slice(index, index + 32));
   }
 }
+
+export async function persistBothDirections(values: number[]) {
+  const ascending = values.toSorted((left, right) => left - right);
+  const descending = values.toSorted((left, right) => right - left);
+  for (let index = 0; index < ascending.length; index += 32) {
+    await saveBatch(ascending.slice(index, index + 32));
+  }
+  for (let index = 0; index < descending.length; index += 32) {
+    await saveBatch(descending.slice(index, index + 32));
+  }
+}
+
+export async function persistAfterComparatorMutation(values: number[]) {
+  values.toSorted(() => {
+    values.reverse();
+    return 0;
+  });
+  const ordered = values.toSorted();
+  for (let index = 0; index < ordered.length; index += 32) {
+    await saveBatch(ordered.slice(index, index + 32));
+  }
+}

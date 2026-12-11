@@ -86,6 +86,9 @@ fn final_review_guarded_primary_key_can_target_a_conditional_temp_table() {
         "cleaned_items_pk"
     );
     assert!(cleaned.coverage.all_proven());
+    let rolled_back = state.relation("public", "rolled_back_items").unwrap();
+    assert!(rolled_back.primary_key.is_none());
+    assert!(!rolled_back.coverage.constraints.is_proven());
 }
 
 #[test]

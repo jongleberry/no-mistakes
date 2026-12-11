@@ -12,9 +12,6 @@ pub(in crate::schema_state::replay) fn drop_table(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    if table.schema.as_deref() == Some("pg_temp") {
-        state.unmodeled_temp_names.remove(&table.name);
-    }
     let Some(key) = resolve::relation_key(state, table) else {
         let dropped_schema = match table.schema.as_deref() {
             Some("pg_temp") => None,

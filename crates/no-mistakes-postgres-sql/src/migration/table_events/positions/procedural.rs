@@ -1,6 +1,6 @@
 use super::coordinates::{body_position, body_span, do_body, word};
 use super::{transactions, CatalogGuard, Positions};
-use crate::migration::dynamic::execution::{ExecutionState, Scope};
+use crate::migration::dynamic::execution::{has_exception_handler, ExecutionState, Scope};
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 impl Positions {
@@ -22,16 +22,14 @@ impl Positions {
             };
             found_body = true;
             let inner = crate::parse::unicode::tokenize_raw_unicode(value);
-            let handler_free = !inner.iter().any(|token| word(token, "EXCEPTION"));
-            if !handler_free {
+            if has_exception_handler(&inner) {
                 self.8.insert(ordinal);
             }
             let mut scope = Scope::default();
             let mut possible_commit = false;
             let guards_allowed = matches!(code, [_, body] if matches!(body.token, Token::DollarQuotedString(_)))
                 // Bare catalog columns may resolve to PL/pgSQL variables in a declaration block.
-                && handler_free
-                && !inner.iter().any(|token| word(token, "DECLARE"));
+                && !inner.iter().any(|token| word(token, "EXCEPTION") || word(token, "DECLARE"));
             let mut chunks = inner
                 .split(|t| matches!(t.token, Token::SemiColon))
                 .map(|stmt| {

@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-drop-uncaught.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-unproven-key-queries.sql]

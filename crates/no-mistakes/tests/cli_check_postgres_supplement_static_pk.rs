@@ -159,6 +159,7 @@ fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
     let cases = [
         "review-guard-user",
         "review-drop-exception",
+        "review-drop-uncaught",
         "review-omitted-json",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
@@ -189,6 +190,10 @@ fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
         "{report}"
     );
     assert_eq!(report["advisories"][0]["target"], "column:invoices.details");
+    let report = &result["review-drop-uncaught"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["rules"][0]["target"], "table:readers");
+    assert_eq!(report["warnings"], serde_json::json!([]));
 }
 
 #[test]

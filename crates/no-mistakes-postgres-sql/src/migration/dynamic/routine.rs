@@ -110,7 +110,7 @@ pub(in super::super) fn peeled_schema_bodies(sql: &str) -> Vec<DynamicSql> {
 
 fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
     let tokens = tokenize(&body.sql);
-    let handler_free = !tokens.iter().any(|token| word(token, "EXCEPTION"));
+    let handler_free = !execution::has_exception_handler(&tokens);
     let mut result = Vec::new();
     let mut start = 0usize;
     let mut start_token = 0usize;

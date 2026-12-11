@@ -8,6 +8,21 @@ mod transfers;
 pub(super) use rollback::mark_rollbackable;
 pub(in crate::migration) use rollback::RollbackableBlocks;
 
+pub(in crate::migration) fn has_exception_handler(tokens: &[TokenWithSpan]) -> bool {
+    let mut code = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
+        .peekable();
+    while let Some(token) = code.next() {
+        if unquoted_word(token, "EXCEPTION")
+            && code.peek().is_some_and(|next| unquoted_word(next, "WHEN"))
+        {
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "execution/tests.rs"]
 mod tests;

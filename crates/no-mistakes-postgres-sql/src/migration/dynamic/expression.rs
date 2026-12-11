@@ -11,7 +11,7 @@ pub(super) fn extract(sql: &str) -> Vec<DynamicSql> {
 
 fn extract_body(body: &RoutineBody) -> Vec<DynamicSql> {
     let all = tokenize(&body.sql);
-    let handler_free = !all.iter().any(|token| word(token, "EXCEPTION"));
+    let handler_free = !execution::has_exception_handler(&all);
     let mut variables = Variables::new();
     let mut blocks = bindings::Blocks::default();
     let mut result = Vec::new();

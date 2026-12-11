@@ -1,0 +1,90 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use super::{assert_fallback, plan, selected};
+use crate::gitignore_fixture;
+use serde_json::json;
+
+#[test]
+fn json_asset_policy_only_narrows_whole_file_selection() {
+    for (case, expected, fallback) in [
+        ("shadowing", json!(["display.test.ts"]), None),
+        (
+            "fallback",
+            json!(["opaque.test.ts"]),
+            Some("untraceable catalog access in opaque.test.ts"),
+        ),
+        (
+            "scoped",
+            json!(["display.test.ts", "scoped.test.ts"]),
+            Some("untraceable reference to accessor \"caption\" in scoped.test.ts"),
+        ),
+    ] {
+        let fixture = gitignore_fixture::materialize_saved(&format!(
+            "../test-plan/json-asset-bindings/{case}"
+        ));
+        let root = fixture.path();
+        for framework in [Some("vitest"), None] {
+            let enabled = plan(root, framework, &["--diff", "phrases.diff"]);
+            let disabled = plan(
+                root,
+                framework,
+                &[
+                    "--config",
+                    "disabled.no-mistakes.yml",
+                    "--diff",
+                    "phrases.diff",
+                ],
+            );
+            let with_policy = selected(&enabled);
+            let whole_file = selected(&disabled);
+            assert!(
+                with_policy
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|test| whole_file.as_array().unwrap().contains(test)),
+                "{case}: enabled {with_policy}, disabled {whole_file}"
+            );
+            assert_eq!(with_policy, expected, "{case}: {enabled:#}");
+            if let Some(reason) = fallback {
+                assert_fallback(&enabled, "phrases.json", reason);
+                assert_eq!(
+                    enabled["selected_tests"], disabled["selected_tests"],
+                    "{case}"
+                );
+                assert_eq!(enabled["groups"], disabled["groups"], "{case}");
+            } else {
+                assert_eq!(enabled["warnings"], json!([]), "{case}");
+                assert!(
+                    with_policy.as_array().unwrap().len() < whole_file.as_array().unwrap().len(),
+                    "{case}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn json_asset_accessor_import_resolves_to_its_own_module_binding() {
+    let fixture = gitignore_fixture::materialize_saved(super::FIXTURE);
+    let root = fixture.path();
+    for (source, target) in [
+        ("foreign-label.txt", "src/foreign.ts"),
+        ("foreign-forest.txt", "src/forest.ts"),
+        ("namespace-harbor.txt", "src/harbor.ts"),
+        ("local-label.txt", "src/labels.ts"),
+    ] {
+        std::fs::copy(root.join(source), root.join(target)).unwrap();
+    }
+    let bound = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
+    assert_eq!(selected(&bound), json!(["harbor.test.ts"]), "{bound:#}");
+    assert_eq!(bound["warnings"], json!([]));
+
+    std::fs::copy(root.join("unresolved-forest.txt"), root.join("src/forest.ts")).unwrap();
+    let unresolved = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
+    assert_eq!(selected(&unresolved), json!(["forest.test.ts", "harbor.test.ts"]));
+    assert_fallback(
+        &unresolved,
+        "labels/en.json",
+        "untraceable reference to accessor \"label\" in src/forest.ts",
+    );
+}

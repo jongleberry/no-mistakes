@@ -1,0 +1,6 @@
+diff --git a/phrases.json b/phrases.json
+--- a/phrases.json
++++ b/phrases.json
+@@ -1 +1 @@
+-{"kiln.banner":"Old banner","glaze":"Glaze","shelf.glaze":"Shelf glaze"}
++{"kiln.banner":"Old banner","glaze":"New glaze","shelf.glaze":"Shelf glaze"}

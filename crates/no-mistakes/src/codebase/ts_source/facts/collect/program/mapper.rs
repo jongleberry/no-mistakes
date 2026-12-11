@@ -7,15 +7,21 @@ pub(super) fn prepare<'a>(
     collect_per_item_calls: bool,
     needs_semantic: bool,
     build_queue_semantic: bool,
+    observe_json_keys: bool,
 ) -> (Option<SemanticBuilderReturn<'a>>, bool) {
     let mapper_bindings_needed = collect_per_item_calls && needs_chunk_mapper_bindings(program);
     let build_mapper_semantic = needs_semantic && mapper_bindings_needed && !build_queue_semantic;
-    let additional_semantic = (build_queue_semantic || build_mapper_semantic).then(|| {
-        if build_mapper_semantic {
-            no_mistakes_ts_facts::hooks::record_work("ts_facts.chunk_mapper_semantic_builds", 1);
-        }
-        super::super::semantic_for_program(program)
-    });
+    let additional_semantic =
+        (build_queue_semantic || build_mapper_semantic || (needs_semantic && observe_json_keys))
+            .then(|| {
+                if build_mapper_semantic {
+                    no_mistakes_ts_facts::hooks::record_work(
+                        "ts_facts.chunk_mapper_semantic_builds",
+                        1,
+                    );
+                }
+                super::super::semantic_for_program(program)
+            });
     (additional_semantic, mapper_bindings_needed)
 }
 

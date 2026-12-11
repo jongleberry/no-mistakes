@@ -60,8 +60,8 @@ impl TsFactContext {
         if let Some(index) = &self.fixture_reads {
             index.record(path, source, program, semantic);
         }
-        if let Some(index) = &self.json_key_uses {
-            index.record(path, program);
+        if let (Some(index), Some(built)) = (&self.json_key_uses, semantic) {
+            index.record(path, program, &built.semantic);
         }
     }
 

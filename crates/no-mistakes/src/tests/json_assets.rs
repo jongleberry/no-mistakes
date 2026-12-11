@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 mod diff;
 mod keys;
-pub(super) mod selection;
+mod selection;
 mod uses;
 use keys::ChangedKey;
 pub(super) use selection::JsonAssetSelection;
@@ -78,7 +78,7 @@ impl JsonAssetChanges {
         let accessors: HashSet<_> = changes
             .assets
             .iter()
-            .filter(|asset| asset.keys.as_ref().is_none_or(|keys| !keys.is_empty()))
+            .filter(|asset| asset.keys.as_ref().is_some_and(|keys| !keys.is_empty()))
             .flat_map(|asset| asset.accessors.iter().cloned())
             .collect();
         if !keys.is_empty() || !accessors.is_empty() {

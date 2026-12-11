@@ -16,7 +16,6 @@ pub(super) struct GroupSelectionInputs<'a, 'b> {
     pub(super) all_tests: &'a [PathBuf],
     pub(super) all_test_set: &'a HashSet<PathBuf>,
     pub(super) test_filter: &'a TestFileFilter,
-    pub(super) json_assets: Option<&'a super::super::json_assets::JsonAssetSelection>,
     pub(super) coverage_hints: &'a CoverageHints,
     pub(super) groups: &'a [TestPlanGroup],
     pub(super) target_only_group_index: Option<usize>,

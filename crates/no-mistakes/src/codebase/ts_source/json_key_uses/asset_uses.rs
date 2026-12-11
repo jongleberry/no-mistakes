@@ -1,5 +1,6 @@
 use crate::codebase::ts_resolver::normalize_path;
 use oxc_ast::ast::{ImportDeclarationSpecifier, Program, Statement};
+use oxc_syntax::symbol::SymbolId;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -8,16 +9,28 @@ pub struct AssetUses(BTreeMap<PathBuf, AssetAccess>);
 
 #[derive(Debug, Default)]
 struct AssetAccess {
-    accessors: BTreeSet<String>,
+    accessors: BTreeSet<(String, SymbolId)>,
     untraced: bool,
 }
 
 impl AssetUses {
+    pub fn read_by(&self, asset: &Path, symbol: SymbolId) -> bool {
+        self.0.get(asset).is_some_and(|access| {
+            access
+                .accessors
+                .iter()
+                .any(|(_, binding)| *binding == symbol)
+        })
+    }
+
     pub fn traced_by(&self, asset: &Path, accessors: &HashSet<String>) -> bool {
         self.0.get(asset).is_some_and(|access| {
             !access.untraced
                 && !access.accessors.is_empty()
-                && access.accessors.iter().all(|name| accessors.contains(name))
+                && access
+                    .accessors
+                    .iter()
+                    .all(|(name, _)| accessors.contains(name))
         })
     }
 }
@@ -25,7 +38,7 @@ impl AssetUses {
 pub(super) struct AssetBindings<'a> {
     importer: &'a Path,
     tracked: &'a HashSet<PathBuf>,
-    bindings: HashMap<&'a str, PathBuf>,
+    bindings: HashMap<SymbolId, PathBuf>,
     uses: AssetUses,
 }
 
@@ -58,19 +71,19 @@ impl<'a> AssetBindings<'a> {
                         &specifier.local
                     }
                 };
-                bindings.bindings.insert(local.name.as_str(), asset.clone());
+                bindings.bindings.insert(local.symbol_id(), asset.clone());
             }
         }
         bindings
     }
 
-    pub(super) fn reference(&mut self, name: &str, accessor: Option<&str>) {
-        let Some(asset) = self.bindings.get(name) else {
+    pub(super) fn reference(&mut self, symbol: SymbolId, accessor: Option<(&str, SymbolId)>) {
+        let Some(asset) = self.bindings.get(&symbol) else {
             return;
         };
         let access = self.uses.0.entry(asset.clone()).or_default();
-        if let Some(accessor) = accessor {
-            access.accessors.insert(accessor.to_string());
+        if let Some((name, binding)) = accessor {
+            access.accessors.insert((name.to_owned(), binding));
         } else {
             access.untraced = true;
         }

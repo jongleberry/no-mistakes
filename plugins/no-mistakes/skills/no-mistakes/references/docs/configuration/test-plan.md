@@ -320,6 +320,9 @@ An opt-in `testPlan.jsonAssets` policy identifies JSON files whose consumers
 look up individual keys. Vitest, Playwright, Jest, and combined test plans use
 the change diff to follow those lookups into affected tests. A translation
 catalog edit can select the test for the screen that displays the edited
-string while leaving other screens outside the plan. See the bundled
+string while leaving other screens outside the plan. Key evidence follows
+accessor bindings. If lookup requires a scoped translator or another
+untraceable operation, the planner keeps the ordinary whole-file selection.
+The policy can only narrow the ordinary plan. See the bundled
 [test planning reference](../../tests.md#json-asset-keys)
 for the policy and fallback behavior.

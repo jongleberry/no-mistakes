@@ -29,6 +29,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         plan.per_item_calls,
         needs_semantic,
         build_queue_semantic,
+        parse_error.is_none() && context.json_key_uses.is_some(),
     );
     let semantic = semantic.or(additional_semantic.as_ref());
     let cross_module = super::super::cross_module::collect(plan, source, program, semantic);

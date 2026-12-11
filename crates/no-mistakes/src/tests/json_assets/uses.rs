@@ -1,38 +1,14 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::{AssetChange, ChangedKey};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphFiles, NodeId};
-use no_mistakes::codebase::ts_source::{json_key_uses::JsonKeyUseIndex, relative_slash_path};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use no_mistakes::codebase::ts_source::{
+    json_key_uses::{Binding, JsonKeyUseIndex},
+    relative_slash_path,
+};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) type KeyUsers = BTreeMap<PathBuf, Vec<String>>;
-
-pub(super) fn fallback_users(
-    asset: &AssetChange,
-    index: &JsonKeyUseIndex,
-    files: &GraphFiles,
-) -> KeyUsers {
-    if asset.accessors.is_empty() {
-        return KeyUsers::new();
-    }
-    files
-        .indexable()
-        .iter()
-        .filter(|file| {
-            // A parse failure can hide a caller, including one behind a computed import.
-            index
-                .with_uses(file, |uses| {
-                    uses.calls
-                        .keys()
-                        .chain(&uses.dynamic)
-                        .chain(&uses.escaped)
-                        .any(|name| asset.accessors.contains(name))
-                })
-                .unwrap_or(true)
-        })
-        .map(|file| (file.clone(), Vec::new()))
-        .collect()
-}
 
 pub(super) fn key_users(
     root: &Path,
@@ -42,44 +18,28 @@ pub(super) fn key_users(
     graph: &DepGraph,
     files: &GraphFiles,
 ) -> Result<KeyUsers, String> {
-    let asset_edges = graph.dependents_of_node(&NodeId::file(&asset.file));
-    let direct_users = asset_edges
+    for (consumer, kind) in graph
+        .dependents_of_node(&NodeId::file(&asset.file))
         .into_iter()
         .flatten()
-        .filter(|(_, kind)| matches!(kind, EdgeKind::AssetImport | EdgeKind::Resource));
-    let mut literal_scope = BTreeSet::new();
-    for (consumer, kind) in direct_users {
+    {
         let Some(file) = consumer.as_file() else {
             continue;
         };
-        if *kind == EdgeKind::Resource
-            || consumer.as_symbol().is_some()
-            || !index
-                .with_uses(file, |uses| {
-                    uses.assets.traced_by(&asset.file, &asset.accessors)
-                })
-                .unwrap_or(false)
-        {
-            return Err(format!(
-                "untraceable catalog access in {}",
-                relative_slash_path(root, file)
-            ));
+        match kind {
+            EdgeKind::AssetImport
+                if consumer.as_symbol().is_none()
+                    && index.with_uses(file, |uses| {
+                        uses.assets.traced_by(&asset.file, &asset.accessors)
+                    }) == Some(true) => {}
+            EdgeKind::AssetImport | EdgeKind::Resource => {
+                return Err(format!(
+                    "untraceable catalog access in {}",
+                    relative_slash_path(root, file)
+                ))
+            }
+            _ => {}
         }
-        literal_scope.insert(file);
-        literal_scope.extend(
-            graph
-                .dependents_of_node(consumer)
-                .into_iter()
-                .flatten()
-                .filter_map(|(importer, kind)| match kind {
-                    EdgeKind::Import
-                    | EdgeKind::DynamicImport
-                    | EdgeKind::ConditionalDynamicImport
-                    | EdgeKind::Require
-                    | EdgeKind::WorkspaceImport => importer.as_file(),
-                    _ => None,
-                }),
-        );
     }
     let mut keys_by_spelling: HashMap<&str, Vec<&str>> = HashMap::new();
     for key in keys {
@@ -92,49 +52,41 @@ pub(super) fn key_users(
     }
     let mut users = KeyUsers::new();
     let mut used_keys = BTreeSet::new();
-    // Configured calls can reach a locale catalog through a computed import.
-    // Unqualified literals require an import link to the catalog.
-    for file in files.indexable() {
-        let allow_literals = literal_scope.contains(file.as_path());
-        if !allow_literals && asset.accessors.is_empty() {
-            continue;
-        }
+    for file in files
+        .indexable()
+        .iter()
+        .filter(|_| !asset.accessors.is_empty())
+    {
         let Some(matched) = index.with_uses(file, |uses| {
-            if let Some(accessor) = uses
-                .escaped
-                .iter()
-                .find(|name| asset.accessors.contains(*name))
-            {
-                return Err(format!(
-                    "untraceable reference to accessor {accessor:?} in {}",
-                    relative_slash_path(root, file)
-                ));
+            let mut matched = BTreeSet::new();
+            for (accessor, observed) in &uses.accessors {
+                if !asset.accessors.contains(&accessor.name) {
+                    continue;
+                }
+                let bound = reads_asset(graph, index, &asset.file, file, accessor.binding.clone());
+                if bound == Some(false) {
+                    continue;
+                }
+                let name = &accessor.name;
+                let relative = relative_slash_path(root, file);
+                if bound.is_none() || observed.escaped {
+                    return Err(format!(
+                        "untraceable reference to accessor {name:?} in {relative}"
+                    ));
+                }
+                if observed.dynamic {
+                    return Err(format!("dynamic key passed to {name:?} in {relative}"));
+                }
+                matched.extend(
+                    observed
+                        .keys
+                        .iter()
+                        .filter_map(|key| keys_by_spelling.get(key.as_str()))
+                        .flatten()
+                        .copied(),
+                );
             }
-            if let Some(accessor) = uses
-                .dynamic
-                .iter()
-                .find(|name| asset.accessors.contains(*name))
-            {
-                return Err(format!(
-                    "dynamic key passed to {accessor:?} in {}",
-                    relative_slash_path(root, file)
-                ));
-            }
-            let literals = allow_literals
-                .then_some(&uses.literals)
-                .into_iter()
-                .flatten();
-            let calls = uses
-                .calls
-                .iter()
-                .filter(|(accessor, _)| asset.accessors.contains(*accessor))
-                .flat_map(|(_, keys)| keys);
-            Ok(literals
-                .chain(calls)
-                .filter_map(|spelling| keys_by_spelling.get(spelling.as_str()))
-                .flatten()
-                .copied()
-                .collect::<BTreeSet<_>>())
+            Ok(matched)
         }) else {
             return Err(format!(
                 "cannot analyze key uses in {}",
@@ -157,4 +109,31 @@ pub(super) fn key_users(
         return Err(format!("no static use of changed key {:?}", key.name));
     }
     Ok(users)
+}
+
+/// Follow the graph's resolved module targets. The local symbol is meaningful
+/// only in its defining file, where catalog references were recorded.
+fn reads_asset<'a>(
+    graph: &'a DepGraph,
+    index: &JsonKeyUseIndex,
+    asset: &Path,
+    mut file: &'a Path,
+    mut binding: Binding,
+) -> Option<bool> {
+    let mut seen = HashSet::new();
+    loop {
+        match binding {
+            Binding::Local(symbol) => {
+                return index.with_uses(file, |uses| uses.assets.read_by(asset, symbol))
+            }
+            Binding::Import { source, name } => {
+                file = graph.resolved_import_file(file, &source)?;
+                binding = index.with_uses(file, |uses| uses.exports.get(&name).cloned())??;
+                if !seen.insert((file, name)) {
+                    return None;
+                }
+            }
+            Binding::Unresolved => return None,
+        }
+    }
 }

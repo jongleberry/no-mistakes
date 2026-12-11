@@ -133,6 +133,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/exit-paths.ts",
+          "import": "fetch",
+          "line": 112,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(url);",
+          "target": "external-call"
+        },
+        {
           "file": "src/orders.ts",
           "import": "fetch",
           "line": 189,

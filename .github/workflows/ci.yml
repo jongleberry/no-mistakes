@@ -418,7 +418,7 @@ jobs:
       - name: Install Rust for coverage tooling tests
         if: ${{ github.event_name != 'merge_group' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
           components: llvm-tools-preview
@@ -481,7 +481,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
           components: ${{ startsWith(matrix.command, 'cargo clippy ') && 'clippy, rustfmt' || '' }}
@@ -499,7 +499,7 @@ jobs:
       - name: Install nextest
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && (matrix.name == 'PostgreSQL source identities') }}
         timeout-minutes: 3
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-nextest@0.9.151
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
@@ -712,7 +712,7 @@ jobs:
       - name: Install Rust
         if: ${{ needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
 
@@ -775,7 +775,7 @@ jobs:
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         id: linux-rust-toolchain
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
       - name: Cache Linux runtime artifacts
@@ -1216,7 +1216,7 @@ jobs:
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         id: native-rust-toolchain
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
           components: ${{ github.event_name == 'pull_request' && 'llvm-tools-preview' || '' }}
@@ -1286,7 +1286,7 @@ jobs:
 
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
 
@@ -1355,7 +1355,7 @@ jobs:
       - name: Install Rust
         if: ${{ github.event_name == 'pull_request' }}
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
           components: llvm-tools-preview
@@ -1447,7 +1447,7 @@ jobs:
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         id: native-rust-toolchain
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
           components: ${{ github.event_name == 'pull_request' && 'llvm-tools-preview' || '' }}
@@ -1676,7 +1676,7 @@ jobs:
         id: native-rust-toolchain
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
           components: ${{ github.event_name == 'pull_request' && 'llvm-tools-preview' || '' }}
@@ -1871,7 +1871,7 @@ jobs:
         id: cli-rust-toolchain
         if: ${{ !cancelled() && steps.native-cli.outcome == 'success' && steps.build-artifact-source.outputs.reuse == 'true' }}
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
 
@@ -1957,7 +1957,7 @@ jobs:
         id: native-rust-toolchain
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
           components: ${{ github.event_name == 'pull_request' && 'llvm-tools-preview' || '' }}
@@ -2148,7 +2148,7 @@ jobs:
         id: cli-rust-toolchain
         if: ${{ !cancelled() && steps.native-cli.outcome == 'success' && steps.build-artifact-source.outputs.reuse == 'true' }}
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
 
@@ -2185,7 +2185,7 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
       - name: Cache Linux runtime artifacts
@@ -2265,7 +2265,7 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
       - name: Cache Linux runtime artifacts
@@ -2324,7 +2324,7 @@ jobs:
       - name: Install Rust
         id: coverage-rust-toolchain
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with: &coverage-rust
           toolchain: stable
           components: llvm-tools-preview
@@ -2382,7 +2382,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with: &coverage-tools
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Identify restored coverage input manifest
@@ -2537,7 +2537,7 @@ jobs:
       - name: Install Rust
         id: coverage-rust-toolchain
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with: *coverage-rust
       - name: Cache Cargo registry sources
         if: ${{ env.COLD_BUILD != 'true' && steps.build-artifact-source.outputs.reuse != 'true' }}
@@ -2556,7 +2556,7 @@ jobs:
       - name: Install Rust coverage tools
         if: ${{ steps.build-artifact-source.outputs.reuse != 'true' }}
         timeout-minutes: 5
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with: *coverage-tools
       # no-mistakes-disable-next-line github-actions-step-timeouts -- #3514 measured cold compilation reserve; bounded by rust-build-deadlines.test.mts.
       - name: Build and archive instrumented Rust tests
@@ -2615,7 +2615,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests (attempt 1 of 2)
@@ -2687,7 +2687,7 @@ jobs:
           persist-credentials: false
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-nextest@0.9.151
       - name: Download instrumented Rust tests (attempt 1 of 2)
@@ -2767,13 +2767,13 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
           components: llvm-tools-preview
       - name: Install coverage tools
         timeout-minutes: 5
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
@@ -2903,7 +2903,7 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
       - name: Cache Rust doctest artifacts
@@ -2973,7 +2973,7 @@ jobs:
           persist-credentials: false
       - name: Install Rust
         timeout-minutes: 5
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 2026.10.09
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # 2026.10.09
         with:
           toolchain: stable
       - name: Cache Rust build artifacts
@@ -2986,7 +2986,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install nextest
         timeout-minutes: 5
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-nextest@0.9.151
       - name: Start isolated PostgreSQL for catalog fixtures

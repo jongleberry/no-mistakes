@@ -74,7 +74,8 @@ pub(super) fn prepare_call_site_facts(
     plan.csp_allowed_origins_paths =
         super::csp_allowed_origins::required_files(root, config, files)?;
     plan.complexity_paths = super::complexity::required_files(root, config, files, session)?;
-    plan.test_body_paths = test_no_duplicate_bodies::required_files(root, config, files, sources)?;
+    test_no_duplicate_bodies::TestBodySelection::prepare(root, config, files, sources)?
+        .configure_plan(&mut plan);
     plan.nested_control_paths =
         super::nested_controls::required_files(root, config, files, sources)?;
     plan.test_reliability_paths =
@@ -102,7 +103,10 @@ pub(super) fn prepare_call_site_facts(
     crate::codebase::postgres::assign_prepared_embedded_sql_options(config, &mut plan)?;
     plan.embedded_sql = !plan.embedded_sql_options.is_empty();
     if !has_fact_demand(&plan) {
-        return Ok(None);
+        return Ok(plan.test_body_selection.map(|selection| CheckFactMap {
+            test_body_selection: Some(selection),
+            ..Default::default()
+        }));
     }
     let files = collect_fact_files(
         root,

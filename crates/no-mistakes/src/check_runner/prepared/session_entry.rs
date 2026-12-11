@@ -27,7 +27,7 @@ pub(super) fn prepare_with_session(
         map: consumers::needs_workspace(&config, tsconfig_path, deadlines)
             .then(|| session.workspace(root)),
         deadlines,
-        test_body_paths: None,
+        test_body_selection: None,
     };
     let prepared = prepare_from_shared(
         root,
@@ -38,7 +38,7 @@ pub(super) fn prepare_with_session(
         tsconfig.as_ref().clone(),
         workspace,
     )?;
-    let token_paths = std::sync::Arc::clone(&prepared.test_body_paths);
+    let token_paths = std::sync::Arc::clone(&prepared.test_body_selection.paths);
     no_mistakes::ast::with_token_paths(token_paths, || {
         session.prepare_vitest_project_policy(
             root,

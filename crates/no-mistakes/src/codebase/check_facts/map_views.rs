@@ -109,6 +109,7 @@ impl CheckFactMap {
             sql_application: self.sql_application.clone(),
             sql_verdicts: self.sql_verdicts.clone(),
             baseline_sql_gaps: self.baseline_sql_gaps.clone(),
+            test_body_selection: self.test_body_selection.clone(),
             duplicate_body_identities: self.duplicate_body_identities.clone(),
             sql_advisories: Arc::clone(&self.sql_advisories),
             accepted_statement_bounds: Arc::clone(&self.accepted_statement_bounds),

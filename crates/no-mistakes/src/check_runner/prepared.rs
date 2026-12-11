@@ -10,11 +10,12 @@ mod independent;
 mod parallel;
 mod test_bodies;
 #[doc(hidden)]
-pub use test_bodies::prepare_test_body_paths;
+pub use test_bodies::prepare_test_body_selection;
 
 pub struct PreparedCheckInputs {
     pub visible_paths: Arc<VisiblePathSnapshot>,
-    pub test_body_paths: Arc<std::collections::BTreeSet<std::path::PathBuf>>,
+    pub test_body_selection:
+        Arc<no_mistakes::codebase::rules::test_no_duplicate_bodies::TestBodySelection>,
     pub inferred_roots: no_mistakes::codebase::config::InferredRoots,
     pub config: NoMistakesConfig,
     pub config_path: Option<std::path::PathBuf>,
@@ -102,12 +103,12 @@ pub fn prepare_from_shared(
         },
     )
     .0;
-    let test_body_paths = match workspace.test_body_paths {
-        Some(paths) => paths,
-        None => prepare_test_body_paths(root, &config, &visible_paths, session)?,
+    let test_body_selection = match workspace.test_body_selection {
+        Some(selection) => selection,
+        None => prepare_test_body_selection(root, &config, &visible_paths, session)?,
     };
     let (playwright, playwright_failure, vitest_projects, playwright_projects) =
-        no_mistakes::ast::with_token_paths(Arc::clone(&test_body_paths), || {
+        no_mistakes::ast::with_token_paths(Arc::clone(&test_body_selection.paths), || {
             let playwright =
                 no_mistakes::playwright::rules::configured(&config)
                     .then(|| {
@@ -170,7 +171,7 @@ pub fn prepare_from_shared(
         });
     Ok(PreparedCheckInputs {
         visible_paths,
-        test_body_paths,
+        test_body_selection,
         inferred_roots,
         config,
         config_path: config_path.map(Path::to_path_buf),

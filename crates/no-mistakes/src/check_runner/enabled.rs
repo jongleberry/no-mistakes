@@ -66,6 +66,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         csp_allowed_origins_paths: Default::default(),
         complexity_paths: Default::default(),
         test_body_paths: Default::default(),
+        test_body_selection: None,
         test_reliability_paths: Default::default(),
         playwright_fixture_support: false,
         companion_import_plans: Default::default(),

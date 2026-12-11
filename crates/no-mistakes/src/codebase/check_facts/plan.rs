@@ -22,6 +22,9 @@ pub struct CheckFactPlan {
     #[doc(hidden)]
     pub test_body_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     #[doc(hidden)]
+    pub test_body_selection:
+        Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
+    #[doc(hidden)]
     pub complexity_paths: Arc<
         std::collections::BTreeMap<PathBuf, crate::codebase::rules::complexity::ComplexityDemand>,
     >,

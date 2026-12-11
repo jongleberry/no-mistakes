@@ -1,0 +1,7 @@
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [first.test.js]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: [second.test.js]

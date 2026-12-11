@@ -2,11 +2,10 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{
-    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -16,44 +15,12 @@ mod extract;
 mod groups;
 pub(crate) mod project_paths;
 mod registrations;
+mod selection;
+#[doc(hidden)]
+pub use selection::TestBodySelection;
 pub(crate) use extract::{collect, TestBody};
 
 pub const RULE_ID: &str = "test-no-duplicate-bodies";
-
-fn selected(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    files: &[PathBuf],
-    sources: &SourceStore,
-) -> Result<Vec<PathBuf>> {
-    anyhow::ensure!(
-        !rule.include.is_empty(),
-        "{RULE_ID} requires a rule-level include listing the test files to compare"
-    );
-    super::selected_rule_files_matching_with_sources(
-        root,
-        config,
-        rule,
-        files,
-        sources,
-        super::complexity::is_ts_source,
-    )
-}
-
-#[doc(hidden)]
-pub fn required_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &SourceStore,
-) -> Result<Arc<BTreeSet<PathBuf>>> {
-    let mut paths = BTreeSet::new();
-    for rule in config.rule_applications(RULE_ID) {
-        paths.extend(selected(root, config, rule, files, sources)?);
-    }
-    Ok(Arc::new(paths))
-}
 
 pub fn check_with_files(
     root: &Path,
@@ -61,22 +28,22 @@ pub fn check_with_files(
     files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
     let sources = super::source_store_for_files(files);
-    let test_body_paths = required_files(root, config, files, &sources)?;
+    let selection = TestBodySelection::prepare(root, config, files, &sources)?;
+    let mut plan = CheckFactPlan::default();
+    selection.configure_plan(&mut plan);
+    let selected_paths = selection.paths.iter().cloned().collect::<Vec<_>>();
     crate::ast::with_request_parse_cache(|| {
-        crate::ast::with_token_paths(Arc::clone(&test_body_paths), || {
-            sources.prepare_duplicate_body_suppressions(test_body_paths.iter(), None);
+        crate::ast::with_token_paths(Arc::clone(&selection.paths), || {
+            sources.prepare_duplicate_body_suppressions(selection.paths.iter(), None);
             let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
                 root,
-                test_body_paths.iter().cloned().collect(),
+                selected_paths.clone(),
                 Vec::new(),
-                CheckFactPlan {
-                    test_body_paths,
-                    ..Default::default()
-                },
+                plan,
                 None,
                 Arc::clone(&sources),
             );
-            check_prepared(root, config, files, Some(&facts), &sources, None, false)
+            check_prepared(root, config, &selected_paths, Some(&facts), &sources, None, false)
         })
     })
 }
@@ -93,12 +60,23 @@ pub(super) fn check_prepared(
     let identities = facts
         .filter(|_| defer_suppression && config.rule_is_advisory(RULE_ID))
         .and_then(|facts| facts.duplicate_body_identities.as_deref());
+    let mut applications = facts
+        .and_then(|facts| facts.test_body_selection.as_ref())
+        .map(|selection| selection.applications.iter());
     super::run_rule_applications(config, RULE_ID, |rule| {
-        let files = selected(root, config, rule, files, sources)?;
+        let fallback;
+        let selected = if let Some(selected) = applications.as_mut().and_then(Iterator::next) {
+            selected
+        } else {
+            fallback = selection::selected(root, config, rule, files, sources)?;
+            &fallback
+        };
+        // Filesystem dispatch may narrow the original inventory for this rule.
+        let files = selected.iter().filter(|path| files.binary_search(path).is_ok());
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
         let mut members = Vec::new();
         let mut incomplete = false;
-        for path in &files {
+        for path in files.clone() {
             let file = relative_slash_path(root, path);
             let suppression = sources.suppressions_for_path(path);
             let disabled = |line| {
@@ -146,7 +124,7 @@ pub(super) fn check_prepared(
             }));
         }
         if let Some(session) = session.filter(|_| incomplete) {
-            for path in &files {
+            for path in files {
                 session.record_check_file_analysis_gap(RULE_ID, path);
             }
         }

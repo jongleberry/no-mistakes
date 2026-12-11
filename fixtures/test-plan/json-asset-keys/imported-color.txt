@@ -1,0 +1,3 @@
+const { default: catalog } = await import('../labels/details.json');
+
+export const cyan = catalog.colors.amber;

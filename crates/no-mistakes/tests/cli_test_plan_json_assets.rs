@@ -129,11 +129,17 @@ fn json_asset_keys_fall_back_for_dynamic_keys_and_unparseable_consumers() {
 
 #[test]
 fn json_asset_keys_keep_direct_reads_when_a_stray_literal_matches() {
-    for source in ["computed-color.txt", "property-color.txt"] {
+    for (source, consumer) in [
+        ("computed-color.txt", "src/cyan.ts"),
+        ("property-color.txt", "src/cyan.ts"),
+        ("required-color.txt", "src/cyan.ts"),
+        ("imported-color.txt", "src/cyan.ts"),
+        ("reexported-color.txt", "src/details.ts"),
+    ] {
         let fixture = gitignore_fixture::materialize_saved(FIXTURE);
         let root = fixture.path();
         std::fs::copy(root.join("stray-amber.txt"), root.join("src/amber.ts")).unwrap();
-        std::fs::copy(root.join(source), root.join("src/cyan.ts")).unwrap();
+        std::fs::copy(root.join(source), root.join(consumer)).unwrap();
 
         let plan = plan(root, Some("vitest"), &["--diff", "nested.diff"]);
         assert_eq!(selected(&plan), json!(["amber.test.ts", "cyan.test.ts"]), "{plan:#}");

@@ -126,6 +126,11 @@ re-measured it.
 | `testing-write-error-text` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `testing-write-flaky-response-wait` | 0/3 | 3/3 | 0/0 | 3/3 |
 
+`observability-review-metric-user-tag` is the main run under its old single
+grader. After its two checks were split into two graders it was re-run the
+same day: 2/3 loaded, 3/3 passed with, 3/3 without (`$0.97`; the row is in
+[HISTORY](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)).
+
 **Re-measured after the second pass.** The `dependency-rules` and
 `rollout-rules` descriptions changed to "Load before writing or reviewing …"
 (screened against a same-session control: 38/48 loaded against 27/48), and

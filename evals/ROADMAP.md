@@ -127,8 +127,10 @@ comparison as inflated; `generate.py --variant` now uses
 
 `integrations-write-webhook-dedupe` passed 1/6 in each arm across the first
 two 2026-12-10 runs, and 2/3 with against 0/3 without on the re-run after its
-graders changed ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)), within noise: answers name event-id dedupe
-and leave it out of the code.
+graders changed ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)), within noise. In the first two runs
+answers named event-id dedupe and left it out of the code; in the re-run two
+with-plugin answers deduped correctly and the third re-sent the receipt on a
+concurrent redelivery.
 A rule-text change to `integrations-rules` (say the dedupe write belongs in
 the handler, in the same transaction) needs its own same-session screen.
 

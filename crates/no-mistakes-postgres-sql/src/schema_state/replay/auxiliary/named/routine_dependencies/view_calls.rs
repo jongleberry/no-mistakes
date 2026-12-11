@@ -100,7 +100,14 @@ fn has_unbound_signature(call: &SqlSchemaFunctionRef, candidates: &[SchemaFuncti
         Some("pg_catalog") => {
             call.name.name == "count" && call.argument_count == Some(0) && !call.count_star
         }
-        Some(_) => candidates.len() != 1 || call.argument_types.is_some(),
+        Some(_) => {
+            candidates.len() != 1
+                || call.argument_types.is_some()
+                // Omitted defaults only match when the supplied types prove the prefix.
+                || call
+                    .argument_count
+                    .is_some_and(|count| count < candidates[0].argument_types.len())
+        }
         None => false,
     }
 }

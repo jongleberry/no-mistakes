@@ -3,6 +3,27 @@ use no_mistakes_postgres_sql::schema_state::{SchemaFunction, SchemaFunctionKey};
 use std::path::Path;
 
 #[test]
+fn materialized_view_withholds_proof_for_an_arity_only_match() {
+    let loaded = load_sql_files(
+        &fixture_dir("ddl-auxiliary-replay"),
+        &["arity-proof-01-visible.sql", "arity-proof-03-views.sql"],
+    );
+    let state = SchemaState::from_named_files(&[
+        (&loaded[0].0, &loaded[0].1),
+        (&loaded[1].0, &loaded[1].1),
+    ]);
+    let view = state.relation("public", "filtered_jobs").unwrap();
+    assert_eq!(
+        view.view.as_ref().unwrap().definition_gap().as_deref(),
+        Some("unbound function call extensions.is_active")
+    );
+    assert!(!view.coverage.columns.is_proven());
+    let typed = state.relation("public", "typed_filtered_jobs").unwrap();
+    assert!(typed.view.as_ref().unwrap().has_proven_definition());
+    assert_eq!(typed.columns[0].data_type, "bigint");
+}
+
+#[test]
 fn materialized_view_proof_requires_a_compatible_routine_signature() {
     let loaded = load_sql_files(
         &fixture_dir("ddl-auxiliary-replay"),

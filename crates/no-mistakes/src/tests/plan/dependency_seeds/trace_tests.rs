@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: unit tests for dependency_seeds/trace.rs under src/tests/
 use super::*;
 use crate::tests::configured_plan::lockfile_seeds::package_scope::scoped_importer_start_nodes;
 use crate::tests::Confidence;

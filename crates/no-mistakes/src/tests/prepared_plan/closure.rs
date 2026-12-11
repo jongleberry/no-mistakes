@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::closure_edges::{initial_frontier, ClosureFiles, ClosureScope};
 use super::closure_playwright::collect_playwright_closure;
 use super::closure_repo::{build_dep_graph, build_final_graph_files, build_repository_graph};

@@ -1,5 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-
 use super::super::prepared_plan::revisions::{RevisionRead, RevisionSources};
 use std::path::Path;
 use std::sync::Arc;

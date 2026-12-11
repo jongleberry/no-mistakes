@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::{
     vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,

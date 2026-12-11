@@ -1571,6 +1571,8 @@ that caused `vitest-default-excludes` to abstain, the finding's
 analyzer ID.
 
 The [`test-correspondence`](rules/test-correspondence.md) rule reads its YAML configuration via async `check()` (`checkJson`) and `analyzeProject()` check queries. The exported `TestCorrespondenceOptions` type describes the options under the YAML rule application. The YAML `baselineFile` option is applied by both check entry points.
+Both use Cargo's crate-root integration test layout and recognize production
+modules under `src/tests/` as sources by default.
 
 ### JSON asset key selection
 

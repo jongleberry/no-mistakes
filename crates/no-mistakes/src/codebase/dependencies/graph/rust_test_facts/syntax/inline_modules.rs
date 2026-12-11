@@ -24,6 +24,7 @@ impl Parsed {
                 directory: self.directory.clone(),
                 source_relative: self.source_relative,
                 path,
+                test_only: self.test_module_depth > 0 || module.attrs.iter().any(cfg_test),
             });
         } else {
             self.inline_modules.push((self.scope.clone(), name.clone()));

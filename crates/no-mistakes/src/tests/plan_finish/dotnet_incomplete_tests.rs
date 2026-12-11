@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises plan finishing through the TestPlan method
 use crate::tests::{PlanIncompletenessKind, TestPlan, Warning};
 
 fn warning(kind: &str, file: &str) -> Warning {

@@ -33,7 +33,6 @@ exclude = [
     "!/src/codebase/testing_analysis/discovered_tests.rs",
     "!/src/integration_tests.rs",
     "!/src/playwright/playwright_tests.rs",
-    "!/src/tests/prepared_plan/scope_runner_tests.rs",
 ]
 
 [lints]

@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::closure::PreparedGraph;
 use super::PreparedTestPlanRequest;
 use crate::codebase::check_facts::{

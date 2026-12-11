@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::uses::{key_users, KeyUsers};
 use super::{fallback_warning, JsonAssetChanges, Warning};
 use crate::tests::plan::{impact_reason_label, resource_edge_detail, slash_node_name, PathParents};

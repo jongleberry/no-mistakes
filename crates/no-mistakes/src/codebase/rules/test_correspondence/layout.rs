@@ -64,35 +64,25 @@ impl<'a> Layout<'a> {
         extension.is_some_and(|extension| self.extensions.contains(&extension)) && !bootstrap && !declaration
     }
 
-    pub(super) fn test_location(&self, file: &Path, package: &Path, explicit_test: bool, project_source: Option<&Path>) -> Option<TestLocation> {
+    pub(super) fn test_location(
+        &self,
+        file: &Path,
+        package: &Path,
+        explicit_test: bool,
+        test_only_module: bool,
+        project_source: Option<&Path>,
+    ) -> Option<TestLocation> {
         let name = file.file_name()?.to_str()?;
         let directory = file.parent()?;
         let project_directory = project_source.and_then(|source| {
             Some(source.join(directory.strip_prefix(package).ok()?))
         });
         let integration = explicit_test || self.integration_relative(file, package).is_some();
-        let mirrored = self.mirrored_source_dirs(package, directory);
         let mut named = self.test_stems(name).peekable();
         let has_named = named.peek().is_some();
-        let rust_parent = if self.options.language == Language::Rust {
-            let is_test_module = |name: &std::ffi::OsStr| self.directories.iter().any(|dir| name == *dir);
-            if file.file_stem().is_some_and(is_test_module) {
-                Some(directory)
-            } else if name == "mod.rs" {
-                self.directories.iter().find_map(|marker| {
-                    let marker = Path::new(marker);
-                    if directory.ends_with(marker) {
-                        directory.ancestors().nth(marker.components().count())
-                    } else {
-                        None
-                    }
-                })
-            } else {
-                None
-            }
-        } else {
-            None
-        };
+        let known_test = integration || has_named || test_only_module;
+        let mirrored = self.mirrored_source_dirs(package, directory, known_test);
+        let rust_parent = self.rust_test_owner_dir(file, directory, name, test_only_module);
         if !integration && !has_named && rust_parent.is_none()
             && (mirrored.is_empty() || self.options.language != Language::Rust)
         {
@@ -102,6 +92,8 @@ impl<'a> Layout<'a> {
         let fallback = if has_named { None } else { file.file_stem().and_then(|stem| stem.to_str()) };
         let source_dirs = if mirrored.is_empty() {
             vec![directory]
+        } else if has_named && self.options.language == Language::Rust {
+            std::iter::once(directory).chain(mirrored.iter().map(PathBuf::as_path)).collect()
         } else {
             mirrored.iter().map(PathBuf::as_path).collect()
         };
@@ -160,11 +152,19 @@ impl<'a> Layout<'a> {
         &self,
         package: &Path,
         directory: &Path,
+        known_test: bool,
     ) -> Vec<PathBuf> {
         let mut dirs: Vec<_> = self
             .directories
             .iter()
-            .filter_map(|dir| remove_directory(package, directory, Path::new(dir)))
+            .filter_map(|dir| {
+                if self.options.language == Language::Rust && self.options.test_directories.is_none() && !known_test {
+                    let relative = directory.strip_prefix(package).ok()?.strip_prefix(dir).ok()?;
+                    Some(package.join(relative))
+                } else {
+                    remove_directory(package, directory, Path::new(dir))
+                }
+            })
             .collect();
         let relatives: Vec<_> = dirs
             .iter()

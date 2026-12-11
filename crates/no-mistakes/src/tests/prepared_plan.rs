@@ -37,8 +37,8 @@ mod scope_frameworks;
 mod scope_inputs;
 mod scope_playwright;
 mod scope_projects;
-mod scope_runner_tests;
 mod scope_server_routes;
+mod scope_test_inventory;
 use helpers::test_runner;
 pub(crate) mod revisions;
 

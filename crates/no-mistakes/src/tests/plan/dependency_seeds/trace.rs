@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::super::{
     bfs_path_find, impact_reason_label, path_confidence, relative_path, slash_node_name,
     via_details_from_edges, ImpactReason, SelectedTest,

@@ -19,6 +19,7 @@ pub(crate) struct RustTestFacts {
     crates: FxHashMap<PathBuf, Package>,
     target_owners: FxHashMap<PathBuf, Option<PathBuf>>,
     explicit_tests: PathSet,
+    test_only_modules: PathSet,
     test_helpers: PathSet,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub(crate) failed: PathSet,
@@ -39,6 +40,10 @@ impl RustTestFacts {
 
     pub(crate) fn explicit_test(&self, path: &Path) -> bool {
         self.explicit_tests.contains(path)
+    }
+
+    pub(crate) fn test_only_module(&self, path: &Path) -> bool {
+        self.test_only_modules.contains(path)
     }
 
     pub(crate) fn explicit_test_helper(&self, path: &Path) -> bool {
@@ -144,6 +149,9 @@ pub(super) fn collect(
             facts.failed.insert((*file).clone());
             continue;
         };
+        if modules.test_module(file, parsed) {
+            facts.test_only_modules.insert((*file).clone());
+        }
         if !parsed.inline.is_empty() {
             facts.inline.insert(
                 (*file).clone(),

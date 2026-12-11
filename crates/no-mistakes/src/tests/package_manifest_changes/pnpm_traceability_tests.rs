@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises package manifest handling through tests plan
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
 use crate::tests::{PlanArgs, TestFramework};
 use std::path::PathBuf;

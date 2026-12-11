@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::*;
 use crate::tests::configured_plan::vitest_setup_groups::{
     VitestSetupFallbackInputs, VitestSetupSelection,

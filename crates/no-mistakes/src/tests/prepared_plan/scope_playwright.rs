@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::scope::SeedScopeRequest;
 use crate::codebase::playwright_facts::paths::build_globset;
 use crate::codebase::rules::path_filter::GlobMatcher;

@@ -1,5 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

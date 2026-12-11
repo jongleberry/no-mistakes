@@ -34,7 +34,7 @@ different module or only reference sources in another crate or package.
 | Language | Default layouts |
 | --- | --- |
 | TypeScript and JavaScript | `foo.test.ts` and `foo.spec.ts` next to `foo.ts`, or under a mirrored `__tests__/` directory. The same suffixes apply to TS and JS module extensions. |
-| Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` or `foo/tests/mod.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
+| Rust | Inline `#[cfg(test)] mod tests`, a declared `foo_tests.rs` sibling, a declared `foo/tests.rs` child, a test-gated `foo/tests/mod.rs` child, or a declared `foo/<scenario>_tests.rs` child. Crate-root `tests/` integration files receive the subject check. |
 | Python | `test_foo.py` or `foo_test.py` beside the source or under `tests/`. |
 | Go | `foo_test.go` beside `foo.go` in the same Go package. |
 | Ruby | `foo_spec.rb` under `spec/`, or `foo_test.rb` or `test_foo.rb` beside the source or under `test/`. |
@@ -51,6 +51,11 @@ qualifies when its compound `cfg` predicate requires `test`. Cargo package manif
 identify crate boundaries and explicitly configured target paths. For implicit
 edition-2015 binary and benchmark paths, the rule follows Cargo's fallback
 order when conventional paths are missing or ambiguous.
+A Rust directory named `tests` under `src/` can contain production modules.
+A `tests/mod.rs` sidecar is recognized when the file or all its module
+declaration paths require `cfg(test)`. A standalone file with `#[test]`
+functions in a nested `tests/` directory can also match. Set `testDirectories` explicitly to
+recognize a mirrored test directory at another depth.
 Integration helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
 This also applies to modules declared by explicitly configured Cargo test targets.
 A module loaded through `#[path]` can live outside the package directory when
@@ -200,7 +205,7 @@ requires the test and source to be selected by the same application.
 | --- | --- |
 | `language` | `typescript` (default), `javascript` (same profile), or `rust`. Other profiles are `python`, `go`, `ruby`, `php`, `java`, `kotlin`, `elixir`, `dart`, `swift`, and `csharp`. |
 | `testNamePatterns` | Replaces the profile's filename patterns. Each pattern has one `*` that captures a candidate source stem. Every matching pattern contributes candidates. |
-| `testDirectories` | Replaces the profile's test-directory markers. Each matching marker contributes mirrored source candidates under the package and each `sourceDirectories` root. |
+| `testDirectories` | Replaces the profile's test-directory markers. Each matching marker contributes mirrored source candidates under the package and each `sourceDirectories` root. For Rust, only the implicit crate-root `tests` directory identifies tests by path alone. An explicit marker can match at any depth within the crate. |
 | `sourceDirectories` | Replaces the profile's package-relative source roots for mirrored tests. |
 | `stemSuffixesToStrip` | Tries source stems with each listed trailing qualifier removed. |
 | `integrationDirectories` | Replaces the package-relative directories that get subject checking with a location exemption. |

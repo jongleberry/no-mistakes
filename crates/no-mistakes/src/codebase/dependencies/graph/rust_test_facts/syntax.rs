@@ -13,6 +13,8 @@ use module_attributes::{cfg_test, module_path};
 
 #[derive(Default)]
 pub(super) struct Parsed {
+    pub(super) test_only: bool,
+    pub(super) has_test_functions: bool,
     pub(super) paths: Vec<ScopedPath>,
     pub(super) modules: Vec<Module>,
     pub(super) inline: Vec<Inline>,
@@ -49,6 +51,7 @@ pub(super) struct Module {
     pub(super) directory: PathBuf,
     pub(super) source_relative: bool,
     pub(super) path: Option<PathBuf>,
+    pub(super) test_only: bool,
 }
 
 pub(super) struct Inline {
@@ -60,7 +63,10 @@ pub(super) struct Inline {
 
 pub(super) fn parse(source: &str) -> syn::Result<Parsed> {
     let syntax = syn::parse_file(source)?;
-    let mut parsed = Parsed::default();
+    let mut parsed = Parsed {
+        test_only: syntax.attrs.iter().any(cfg_test),
+        ..Parsed::default()
+    };
     parsed.visit_file(&syntax);
     Ok(parsed)
 }
@@ -129,6 +135,16 @@ impl<'ast> Visit<'ast> for Parsed {
     fn visit_expr_struct(&mut self, expression: &'ast syn::ExprStruct) {
         self.record_path(&expression.path, expression.qself.as_ref());
         visit::visit_expr_struct(self, expression);
+    }
+
+    fn visit_item_fn(&mut self, function: &'ast syn::ItemFn) {
+        if self.scope.is_empty() && self.block.is_none() {
+            self.has_test_functions |= function
+                .attrs
+                .iter()
+                .any(|attr| attr.path().is_ident("test"));
+        }
+        visit::visit_item_fn(self, function);
     }
 
     fn visit_item_mod(&mut self, module: &'ast syn::ItemMod) {

@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::test_runner;
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::test_discovery::{

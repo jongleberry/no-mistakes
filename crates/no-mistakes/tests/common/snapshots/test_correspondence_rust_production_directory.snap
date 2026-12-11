@@ -1,0 +1,93 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/tests/brightness.rs",
+          "line": 1,
+          "message": "src/tests/brightness.rs: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "pub fn brightness() -> u8 {"
+        },
+        {
+          "file": "src/tests/mod.rs",
+          "line": 1,
+          "message": "src/tests/mod.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "pub mod brightness;",
+          "target": "src/lib.rs"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "file-cfg": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shade/tests/mod.rs",
+          "line": 1,
+          "message": "src/shade/tests/mod.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "#![cfg(test)]",
+          "target": "src/shade.rs"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "source-to-test": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/tests/brightness.rs",
+          "line": 1,
+          "message": "src/tests/brightness.rs: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "pub fn brightness() -> u8 {"
+        },
+        {
+          "file": "src/tests/mod.rs",
+          "line": 1,
+          "message": "src/tests/mod.rs: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "pub mod brightness;"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use serde::{Deserialize, Serialize};
 
 /// Whether `tests plan` scoped its graph to the whole repository or to

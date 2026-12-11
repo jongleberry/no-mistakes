@@ -105,6 +105,26 @@ fn test_correspondence_check_json_snapshot() {
 }
 
 #[test]
+fn test_correspondence_rust_production_directory_check_json_snapshot() {
+    let root = "test-cases/rules/test-correspondence/rust-production-tests-dir";
+    let report = assert_saved_fixture_report(
+        "test_correspondence_rust_production_directory",
+        &[
+            case("default", root, ".no-mistakes.yml"),
+            case("source-to-test", root, "source-to-test.yml"),
+            case("configured", root, "configured.yml"),
+            case("file-cfg", root, "file-cfg.yml"),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["default"]["exitCode"], 0, "{report}");
+    for case in ["source-to-test", "configured", "file-cfg"] {
+        assert_eq!(report[case]["exitCode"], 1, "{report}");
+    }
+}
+
+#[test]
 fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
     let root = "test-cases/rules/test-correspondence/contracts";
     let report = assert_saved_fixture_report(

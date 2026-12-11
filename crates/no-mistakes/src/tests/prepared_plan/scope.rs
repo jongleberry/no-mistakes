@@ -1,9 +1,8 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::scope_frameworks::collect_framework_scope;
 pub(super) use super::scope_inputs::collect_explicit_inputs;
 use super::scope_projects::{collect_project_seeds, ProjectSeedScope};
-use super::scope_runner_tests::collect_runner_tests;
 use super::scope_server_routes::ServerRouteProjects;
+use super::scope_test_inventory::collect_runner_tests;
 use crate::codebase::dependencies::graph::PreparedGraphConfig;
 use crate::codebase::test_discovery::PreparedTestProjects;
 use crate::codebase::ts_resolver::TsConfig;

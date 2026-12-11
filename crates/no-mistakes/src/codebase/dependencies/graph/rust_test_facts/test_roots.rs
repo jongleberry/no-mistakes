@@ -1,4 +1,47 @@
 impl<'a> Modules<'a> {
+    pub(super) fn test_module(&self, file: &'a Path, parsed: &Parsed) -> bool {
+        parsed.test_only
+            || (!self.roots.contains(file)
+                && if self.parents.contains_key(file) {
+                    self.only_test_ancestry(file)
+                } else {
+                    parsed.has_test_functions
+                })
+    }
+
+    fn only_test_ancestry(&self, file: &'a Path) -> bool {
+        let mut pending = vec![file];
+        let mut visited = crate::fx::FxHashSet::default();
+        let mut found_test = false;
+        while let Some(file) = pending.pop() {
+            if !visited.insert(file) {
+                continue;
+            }
+            if self
+                .inventory
+                .get(file)
+                .is_some_and(|(_, parsed)| parsed.test_only)
+            {
+                found_test = true;
+                continue;
+            }
+            if self.roots.contains(file) {
+                return false;
+            }
+            let Some(parents) = self.parents.get(file) else {
+                return false;
+            };
+            for parent in parents {
+                if parent.test_only {
+                    found_test = true;
+                } else {
+                    pending.push(parent.module.file);
+                }
+            }
+        }
+        found_test
+    }
+
     pub(super) fn only_test_roots(&self, file: &'a Path, tests: &PathSet) -> bool {
         let mut pending = vec![file];
         let mut visited = std::collections::HashSet::new();
@@ -14,7 +57,7 @@ impl<'a> Modules<'a> {
                 found_test = true;
             }
             if let Some(parents) = self.parents.get(file) {
-                pending.extend(parents.iter().map(|parent| parent.file));
+                pending.extend(parents.iter().map(|parent| parent.module.file));
             } else if !self.roots.contains(file) {
                 return false;
             }

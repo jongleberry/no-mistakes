@@ -2,6 +2,36 @@ use super::{Language, Layout};
 use std::path::{Path, PathBuf};
 
 impl Layout<'_> {
+    pub(super) fn rust_test_owner_dir<'a>(
+        &self,
+        file: &Path,
+        directory: &'a Path,
+        name: &str,
+        test_only_module: bool,
+    ) -> Option<&'a Path> {
+        if self.options.language != Language::Rust {
+            return None;
+        }
+        if file
+            .file_stem()
+            .is_some_and(|name| self.directories.iter().any(|dir| name == *dir))
+        {
+            return Some(directory);
+        }
+        // A conventional tests/mod.rs may also be a normal production module.
+        if name != "mod.rs" || (!test_only_module && self.options.test_directories.is_none()) {
+            return None;
+        }
+        self.directories.iter().find_map(|marker| {
+            let marker = Path::new(marker);
+            if directory.ends_with(marker) {
+                directory.ancestors().nth(marker.components().count())
+            } else {
+                None
+            }
+        })
+    }
+
     pub(super) fn add_sources(&self, directory: &Path, stem: &str, expected: &mut Vec<PathBuf>) {
         for ext in self.extensions {
             expected.push(directory.join(format!("{stem}.{ext}")));

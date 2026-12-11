@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::changed_files::ChangedFiles;
 use super::prepared_plan::revisions::RevisionSources;
 use super::{PlanArgs, Warning};

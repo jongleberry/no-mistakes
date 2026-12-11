@@ -8,6 +8,7 @@ use std::ops::ControlFlow;
 
 pub(in crate::schema_state::extract::auxiliary) struct Dependencies {
     pub(in crate::schema_state::extract::auxiliary) types: Vec<String>,
+    pub(in crate::schema_state::extract::auxiliary) type_names: BTreeSet<SqlQualifiedName>,
     pub(in crate::schema_state::extract::auxiliary) relations: Vec<SqlQualifiedName>,
     pub(in crate::schema_state::extract::auxiliary) routines: Vec<SqlSchemaFunctionRef>,
     pub(in crate::schema_state::extract::auxiliary) routines_incomplete: bool,
@@ -17,6 +18,7 @@ pub(in crate::schema_state::extract::auxiliary) fn dependencies(
     function: &CreateFunction,
 ) -> Dependencies {
     let mut types = BTreeSet::new();
+    let mut type_names = BTreeSet::new();
     let mut relations = BTreeSet::new();
     let mut routines = Vec::new();
     let mut routines_incomplete = false;
@@ -56,6 +58,7 @@ pub(in crate::schema_state::extract::auxiliary) fn dependencies(
         }
         if let Some(data_type) = oid_literals::regtype_literal(node) {
             types.insert(format_function_type(&data_type));
+            type_names.extend(crate::schema_state::pg_type::lookup_name(&data_type));
             return ControlFlow::Continue(());
         }
         let data_type = match node {
@@ -67,6 +70,7 @@ pub(in crate::schema_state::extract::auxiliary) fn dependencies(
         while let Some(nested) = crate::schema_state::pg_type::array_element(element) {
             element = nested;
         }
+        type_names.extend(crate::schema_state::pg_type::lookup_name(data_type));
         if matches!(element, DataType::Custom(..)) {
             types.insert(format_function_type(data_type));
         }
@@ -87,6 +91,7 @@ pub(in crate::schema_state::extract::auxiliary) fn dependencies(
     }
     Dependencies {
         types: types.into_iter().collect(),
+        type_names,
         relations: relations.into_iter().collect(),
         routines,
         routines_incomplete,

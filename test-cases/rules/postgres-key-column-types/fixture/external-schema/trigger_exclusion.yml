@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [migrations/120_trigger_exclusion.sql]
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      baselineFile: baseline.json
+      shapes:
+        - name: crossWrites
+          select: {kind: trigger-cross-table-write}
+          exclude: ['^audit\.external_touch\(\)$']

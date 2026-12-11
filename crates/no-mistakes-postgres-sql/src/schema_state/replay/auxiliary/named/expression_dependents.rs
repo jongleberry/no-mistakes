@@ -1,4 +1,5 @@
 use crate::schema_state::replay::alter;
+use crate::schema_state::replay::auxiliary::domains::RoleDomain;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaFunctionKey, SchemaProvenance, SchemaState,
     SqlQualifiedName,
@@ -39,8 +40,24 @@ pub(super) fn drop_function(
     );
 }
 
-pub(super) fn drop_enum(state: &mut SchemaState, key: &RelationKey, at: &SchemaProvenance) {
-    drop_expressions(state, DroppedObject::Enum(key), at);
+pub(super) fn drop_named_types(
+    state: &mut SchemaState,
+    enumeration: Option<&RelationKey>,
+    domains: &BTreeSet<RelationKey>,
+    possible: &BTreeSet<RelationKey>,
+    role_domain: Option<&RoleDomain>,
+    at: &SchemaProvenance,
+) {
+    drop_expressions(
+        state,
+        DroppedObject::NamedTypes {
+            enumeration,
+            domains,
+            possible,
+            role_domain,
+        },
+        at,
+    );
 }
 
 pub(super) fn invalidate_untracked_function(
@@ -71,7 +88,10 @@ fn drop_expressions(state: &mut SchemaState, object: DroppedObject<'_>, at: &Sch
                 .columns
                 .iter()
                 .filter(|_| relation.coverage.columns.is_proven())
-                .map(|col| (col.name.clone(), col.data_type.clone()))
+                .map(|col| {
+                    let argument = col.domain_type.as_ref().unwrap_or(&col.data_type);
+                    (col.name.clone(), argument.clone())
+                })
                 .collect(),
         };
         inspect.drop_local(key, relation, &mut dependencies);

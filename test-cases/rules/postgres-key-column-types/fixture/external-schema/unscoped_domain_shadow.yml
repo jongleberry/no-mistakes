@@ -1,0 +1,12 @@
+postgresCatalog:
+  sqlInclude: [migrations/96_scoped_domain_shadow.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [uuid]
+      allowEnumTypes: true
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true

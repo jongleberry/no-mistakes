@@ -1,6 +1,4 @@
-use crate::idents::pg_quote_ident;
 use crate::schema_state::{SchemaFunctionKey, SchemaState, SqlQualifiedName};
-use std::collections::BTreeSet;
 
 mod catalog_types;
 pub(in crate::schema_state::replay::auxiliary) use catalog_types::catalog_type_is_first;
@@ -121,29 +119,6 @@ pub(in crate::schema_state::replay::auxiliary) fn function_keys(
     keys
 }
 
-pub(in crate::schema_state::replay) fn enum_reference(
-    state: &SchemaState,
-    data_type: &str,
-) -> Option<(String, String)> {
-    let bare = data_type.strip_suffix("[]").unwrap_or(data_type);
-    if builtin_display_type(bare) {
-        return None;
-    }
-    let parts = crate::decoded_parts(bare);
-    let qualified = match parts.as_slice() {
-        [name] => SqlQualifiedName {
-            schema: None,
-            name: name.clone(),
-        },
-        [schema, name] => SqlQualifiedName {
-            schema: Some(schema.clone()),
-            name: name.clone(),
-        },
-        _ => return None,
-    };
-    enum_key(state, &qualified)
-}
-
 pub(in crate::schema_state::replay::auxiliary) fn canonical_arguments(
     state: &SchemaState,
     arguments: &[String],
@@ -151,6 +126,9 @@ pub(in crate::schema_state::replay::auxiliary) fn canonical_arguments(
     arguments
         .iter()
         .map(|data_type| {
+            if let Some(builtin) = explicit_builtin_display(data_type) {
+                return builtin.to_owned();
+            }
             crate::schema_state::object_type_identity(data_type, state, &state.search_path)
                 .map_or_else(
                     || {
@@ -165,17 +143,23 @@ pub(in crate::schema_state::replay::auxiliary) fn canonical_arguments(
                         });
                         builtin.map_or_else(|| data_type.clone(), str::to_string)
                     },
-                    |(schema, name)| {
-                        let array = if data_type.ends_with("[]") { "[]" } else { "" };
-                        format!(
-                            "{}.{}{array}",
-                            pg_quote_ident(&schema),
-                            pg_quote_ident(&name)
+                    |identity| {
+                        crate::schema_state::type_identity::canonical_type_name(
+                            &identity, data_type,
                         )
                     },
                 )
         })
         .collect()
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn explicit_builtin_display(
+    data_type: &str,
+) -> Option<&str> {
+    let display = data_type.strip_prefix("pg_catalog.")?;
+    let scalar = display.trim_end_matches("[]");
+    (catalog_type_exists(scalar) || builtin_display_type(scalar) || scalar == r#""char""#)
+        .then_some(display)
 }
 
 pub(in crate::schema_state::replay::auxiliary) fn builtin_argument_display(
@@ -186,14 +170,4 @@ pub(in crate::schema_state::replay::auxiliary) fn builtin_argument_display(
         "bpchar[]" => Some("character[]"),
         _ => None,
     }
-}
-
-pub(super) fn known_type_dependencies(
-    state: &SchemaState,
-    types: impl IntoIterator<Item = impl AsRef<str>>,
-) -> BTreeSet<(String, String)> {
-    types
-        .into_iter()
-        .filter_map(|ty| enum_reference(state, ty.as_ref()))
-        .collect()
 }

@@ -10,6 +10,27 @@ fn catalog() -> PathBuf {
 }
 
 #[test]
+fn postgres_required_comments_unresolved_exempt_check_json_snapshot() {
+    let rule = "postgres-required-comments";
+    let fixture = rules_path(rule, "fixture", "unresolved-exempt");
+    assert_saved_fixture(
+        "postgres_required_comments_unresolved_exempt",
+        &[
+            (
+                "warn_for_non_exempt_column",
+                fixture.clone(),
+                rules_path(rule, "configs", "exempt-unresolved.yml"),
+            ),
+            (
+                "no_warning_when_all_columns_are_exempt",
+                fixture,
+                rules_path(rule, "configs", "exempt-all-unresolved.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
 fn postgres_required_comments_check_json_snapshot() {
     let rule = "postgres-required-comments";
     let root = catalog();
@@ -30,8 +51,16 @@ fn postgres_required_comments_check_json_snapshot() {
             // table:schema_migrations ("table has no COMMENT ON TABLE").
             // Must not contain table:orders:, table:short_rows:, column:,
             // view:, or materialized-view:.
-            ("quoted_dot_both", fixture("quoted-dot-both"), config("quoted-dot-column.yml")),
-            ("quoted_dot_neighbor", fixture("quoted-dot-neighbor"), config("quoted-dot-column.yml")),
+            (
+                "quoted_dot_both",
+                fixture("quoted-dot-both"),
+                config("quoted-dot-column.yml"),
+            ),
+            (
+                "quoted_dot_neighbor",
+                fixture("quoted-dot-neighbor"),
+                config("quoted-dot-column.yml"),
+            ),
             ("default_tables", root.clone(), config("default-tables.yml")),
             (
                 "quoted_table_only",

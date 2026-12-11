@@ -1,0 +1,81 @@
+use super::locally_defined;
+use crate::schema_state::model::{SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SchemaColumn {
+    pub name: String,
+    pub data_type: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enum_type: Option<(String, String)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub domain_type: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) generated_domain_casts: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub type_uncertainty: Option<ColumnTypeUncertainty>,
+    pub nullable: bool,
+    #[serde(default)]
+    pub(crate) local_not_null: bool,
+    #[serde(default)]
+    pub(crate) not_null_no_inherit: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) not_null_name: Option<String>,
+    pub default_expression: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) default_ast: Option<Box<sqlparser::ast::Expr>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) default_provenance: Option<SchemaProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) default_sequence: Option<(String, String)>,
+    pub generated: Option<SchemaGeneratedKind>,
+    pub generated_expression: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generated_ast: Option<Box<sqlparser::ast::Expr>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) generated_provenance: Option<SchemaProvenance>,
+    #[serde(default = "locally_defined")]
+    pub local: bool,
+    #[serde(default)]
+    pub inheritance_count: usize,
+    pub identity: Option<SchemaIdentityKind>,
+    pub comment: Option<String>,
+    pub comment_provenance: Option<SchemaProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) comment_removed_at: Option<SchemaProvenance>,
+    pub provenance: SchemaProvenance,
+}
+
+impl SchemaColumn {
+    /// Provenance for the current comment or an explicit removal.
+    pub fn authored_comment_at(&self) -> Option<&SchemaProvenance> {
+        self.comment_provenance
+            .as_ref()
+            .or(self.comment_removed_at.as_ref())
+    }
+}
+
+/// The authored location and possible namespaces of a type whose binding replay cannot prove.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ColumnTypeUncertainty {
+    pub origin: SchemaProvenance,
+    pub possible_schemas: PossibleTypeSchemas,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PossibleTypeSchemas {
+    /// Earlier application namespaces and the namespace of the replayed enum.
+    ShadowedEnum(Vec<String>),
+    /// The declaration's explicit path, or an unknown role-dependent default.
+    Unresolved(Option<Vec<String>>),
+}
+
+impl PossibleTypeSchemas {
+    pub fn shadowed_enum(&self) -> Option<&[String]> {
+        match self {
+            Self::ShadowedEnum(schemas) => Some(schemas),
+            Self::Unresolved(_) => None,
+        }
+    }
+}

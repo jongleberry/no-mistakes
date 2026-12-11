@@ -11,6 +11,8 @@ pub struct SqlSchemaCreateFunction {
     pub target: SqlSchemaFunctionRef,
     pub arguments: Vec<crate::schema_state::SchemaFunctionArgument>,
     pub argument_and_result_types: Vec<String>,
+    pub(crate) signature_type_names: Vec<Option<SqlQualifiedName>>,
+    pub(crate) body_type_names: std::collections::BTreeSet<SqlQualifiedName>,
     pub definition: String,
     pub body: Option<String>,
     pub(crate) body_calls: Vec<SqlSchemaFunctionRef>,

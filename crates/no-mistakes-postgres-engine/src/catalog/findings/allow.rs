@@ -37,29 +37,6 @@ impl AllowList {
         self.ambiguous_columns[index]
     }
 
-    pub fn bind_catalog_columns(mut self, catalog: &crate::catalog::SchemaCatalog) -> Self {
-        self.audit_unused = catalog.can_audit_shape_allowances();
-        self.bind_column_candidates(catalog.tables().flat_map(|table| {
-            table
-                .columns
-                .iter()
-                .map(|column| (table.name.as_str(), column.name.as_str()))
-        }))
-    }
-
-    pub fn bind_column_candidates<'a>(
-        mut self,
-        candidates: impl IntoIterator<Item = (&'a str, &'a str)>,
-    ) -> Self {
-        if self.has_column_selectors() {
-            self.ambiguous_columns = table_key::ambiguous_columns(
-                self.entries.iter().map(|entry| entry.object.as_str()),
-                candidates,
-            );
-        }
-        self
-    }
-
     pub fn apply(self, catalog_path: &str, findings: Vec<RuleFinding>) -> Vec<RuleFinding> {
         self.apply_with(
             catalog_path,
@@ -122,7 +99,21 @@ impl AllowList {
         catalog_path: &str,
         findings: Vec<(CatalogObjectRef, RuleFinding)>,
     ) -> Vec<RuleFinding> {
+        self.apply_objects_with_deferred(catalog_path, findings, &[])
+    }
+
+    pub fn apply_objects_with_deferred(
+        self,
+        catalog_path: &str,
+        findings: Vec<(CatalogObjectRef, RuleFinding)>,
+        deferred: &[CatalogObjectRef],
+    ) -> Vec<RuleFinding> {
         let mut used = vec![false; self.entries.len()];
+        if self.audit_unused && !used.is_empty() {
+            for object in deferred {
+                mark_used(&mut used, self.matching_objects([object]));
+            }
+        }
         let mut findings: Vec<_> = findings
             .into_iter()
             .filter_map(|(object, finding)| {

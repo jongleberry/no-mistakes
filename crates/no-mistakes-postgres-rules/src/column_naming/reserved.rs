@@ -9,11 +9,15 @@ pub(super) fn reserved_texts(
     table: &CatalogTable,
     catalog: &SchemaCatalog,
     compiled: &Compiled,
+    type_known: bool,
 ) -> Vec<String> {
     compiled
         .reserved
         .iter()
-        .filter(|entry| hits(&column.name, &entry.suffix) && type_ok(&column.data_type, entry))
+        .filter(|entry| {
+            hits(&column.name, &entry.suffix)
+                && (entry.types.is_empty() || (type_known && type_ok(&column.data_type, entry)))
+        })
         .filter(|entry| !satisfied(column, table, catalog, compiled, entry))
         .map(|entry| text(column, table, entry, compiled.follow))
         .collect()

@@ -1,3 +1,5 @@
+pub const LEGACY_WORKFLOW_COMMAND_PREFIX: &str = "##[";
+
 pub fn should_escape(character: char) -> bool {
     character.is_control()
         || matches!(character, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')

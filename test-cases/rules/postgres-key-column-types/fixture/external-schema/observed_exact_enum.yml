@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [migrations/10_tables.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      schemaCatalogPath: observed-scoped.json
+      allowedTypes: [public.account_id]

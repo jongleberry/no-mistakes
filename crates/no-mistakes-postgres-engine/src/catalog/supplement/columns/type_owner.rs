@@ -13,9 +13,13 @@ pub(super) fn reconcile(
     observed: &SnapshotColumn,
     (observed_schema, output_schema): (Option<&str>, Option<&str>),
 ) -> bool {
-    if !replayed.uncertain_type_owner() {
+    let Some(schemas) = column
+        .type_uncertainty
+        .as_ref()
+        .and_then(|uncertainty| uncertainty.possible_schemas.shadowed_enum())
+    else {
         return false;
-    }
+    };
     let authored = column.data_type.trim_end_matches("[]");
     let actual = observed.data_type.trim_end_matches("[]");
     if column.data_type[authored.len()..] != observed.data_type[actual.len()..] {
@@ -36,7 +40,7 @@ pub(super) fn reconcile(
     let Some(owner) = owner else {
         return true;
     };
-    if !possible_owner(&column.possible_type_schemas, owner) {
+    if !possible_owner(schemas, owner) {
         return false;
     }
     let suffix = &observed.data_type[actual.len()..];
@@ -44,6 +48,6 @@ pub(super) fn reconcile(
         "{}{suffix}",
         format_scoped_reference(owner, name, output_schema)
     );
-    replayed.possible_type_schemas.clear();
+    replayed.type_uncertainty = None;
     true
 }

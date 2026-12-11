@@ -26,11 +26,7 @@ impl<'a> TriggerFunctions<'a> {
         table: &CatalogTable,
         trigger: &CatalogTrigger,
     ) -> Option<&'a CatalogFunction> {
-        let identity = self
-            .catalog
-            .trigger_function_identities
-            .get(&table.name)?
-            .get(&trigger.name)?;
+        let identity = self.identity(table, trigger)?;
         let functions = self.by_name.get(identity).or_else(|| {
             let (schema, bare) = super::names::split_key(identity);
             if schema.as_deref()? != self.catalog.declared_schema()? {
@@ -43,5 +39,13 @@ impl<'a> TriggerFunctions<'a> {
             return None;
         };
         Some(*function)
+    }
+
+    pub(super) fn identity(&self, table: &CatalogTable, trigger: &CatalogTrigger) -> Option<&str> {
+        self.catalog
+            .trigger_function_identities
+            .get(&table.name)?
+            .get(&trigger.name)
+            .map(String::as_str)
     }
 }

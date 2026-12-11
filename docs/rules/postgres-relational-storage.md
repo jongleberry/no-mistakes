@@ -13,7 +13,8 @@ This rule reads schema facts prepared from configured migration SQL and an
 optional saved catalog or live database supplement. Product-specific types and
 reviewed exceptions are parameters. The rule is off until configured. See the
 [schema supplement guide](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
-for input selection and skip behavior.
+for input selection and skip behavior. When a migration column's type cannot be
+resolved, the rule warns and defers that column's storage and alias checks.
 
 ## Valid example
 

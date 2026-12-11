@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [migrations/110_builtin_type_drift.sql]
+  conflicts: error
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      schemaCatalogPath: builtin_type_drift.json
+      allowedTypes: [uuid]

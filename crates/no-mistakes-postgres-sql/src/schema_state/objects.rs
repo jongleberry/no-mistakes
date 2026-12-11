@@ -1,15 +1,18 @@
+mod column;
 mod partition_rename;
 mod replacements;
+pub use column::{ColumnTypeUncertainty, PossibleTypeSchemas, SchemaColumn};
 pub use replacements::PartitionParent;
 pub(crate) use replacements::{InheritanceParentCandidates, PossibleTableReplacement};
 
 use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{
-    RelationCoverage, SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind,
-    SchemaProvenance, SchemaRelationKind,
+    RelationCoverage, SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+mod index;
+pub use index::{SchemaIndex, SchemaIndexKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaRelation {
@@ -65,49 +68,12 @@ pub struct SchemaRelation {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaColumn {
-    pub name: String,
-    pub data_type: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enum_type: Option<(String, String)>,
-    /// Possible owners when an earlier search-path namespace can shadow a replayed enum.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub possible_type_schemas: Vec<String>,
-    pub nullable: bool,
-    #[serde(default)]
-    pub(crate) local_not_null: bool,
-    #[serde(default)]
-    pub(crate) not_null_no_inherit: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) not_null_name: Option<String>,
-    pub default_expression: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) default_ast: Option<Box<sqlparser::ast::Expr>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) default_provenance: Option<SchemaProvenance>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) default_sequence: Option<(String, String)>,
-    pub generated: Option<SchemaGeneratedKind>,
-    pub generated_expression: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub generated_ast: Option<Box<sqlparser::ast::Expr>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) generated_provenance: Option<SchemaProvenance>,
-    #[serde(default = "locally_defined")]
-    pub local: bool,
-    #[serde(default)]
-    pub inheritance_count: usize,
-    pub identity: Option<SchemaIdentityKind>,
-    pub comment: Option<String>,
-    pub comment_provenance: Option<SchemaProvenance>,
-    pub provenance: SchemaProvenance,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaPrimaryKey {
     pub name: String,
     pub columns: Vec<String>,
     pub provenance: SchemaProvenance,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) uncertain_name_base: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -169,9 +135,6 @@ impl SchemaCheckConstraint {
             .unwrap_or(&self.provenance)
     }
 }
-
-mod index;
-pub use index::{SchemaIndex, SchemaIndexKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaSequence {

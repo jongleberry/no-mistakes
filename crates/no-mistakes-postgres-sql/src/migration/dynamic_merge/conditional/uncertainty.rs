@@ -125,7 +125,8 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
                     if let Auxiliary::RenameView { conditional, .. }
                     | Auxiliary::SetViewSchema { conditional, .. }
                     | Auxiliary::DropView { conditional, .. }
-                    | Auxiliary::RenameFunction { conditional, .. } = auxiliary.as_mut()
+                    | Auxiliary::RenameFunction { conditional, .. }
+                    | Auxiliary::DropDomain { conditional, .. } = auxiliary.as_mut()
                     {
                         *conditional = true;
                         continue;

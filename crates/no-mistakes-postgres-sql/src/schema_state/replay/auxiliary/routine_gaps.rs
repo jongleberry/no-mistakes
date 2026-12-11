@@ -143,6 +143,9 @@ pub(super) fn argument_matches(
     bound: &str,
     limit_path: bool,
 ) -> bool {
+    if let Some(display) = named::explicit_builtin_display(raw) {
+        return display == bound;
+    }
     if raw == bound || named::builtin_argument_display(raw) == Some(bound) {
         return true;
     }

@@ -34,7 +34,10 @@ postgresCatalog:
 
 The examples below use a saved catalog as their schema input. When using a
 migration scope, omit the example's `schemaCatalogPath` unless you need to
-supplement unknown facts.
+supplement unknown facts. If the rule warns about an unresolved migration
+column type, include its declaration in `postgresCatalog.sqlInclude` or supply a
+compatible catalog. Type-dependent policy and alias checks wait for that
+evidence.
 
 ```yaml
 rules:

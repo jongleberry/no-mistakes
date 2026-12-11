@@ -7,6 +7,13 @@ fn replay(file: &str) -> SchemaState {
 }
 
 #[test]
+fn a_view_cast_depends_on_a_domain_with_an_unresolved_base() {
+    let state = replay("view_cast_external_domain.sql");
+    assert!(state.relation("public", "uses_domain").is_none());
+    assert!(state.relation("public", "uses_enum").is_some());
+}
+
+#[test]
 fn dropping_enum_partition_keys_removes_the_partition_tree() {
     let state = replay("review_cascade_partition_types.sql");
     assert!(state.relation("public", "mood_parent").is_none());
@@ -154,43 +161,21 @@ fn generated_enum_array_names_cannot_leave_proven_view_definitions() {
 }
 
 #[test]
-fn nested_expression_cascades_withhold_only_unresolved_dependencies() {
-    let state = replay("review_nested_expression_cascades.sql");
-    assert!(state.relation("public", "removed_view").is_none());
-    let default = state.relation("public", "view_default").unwrap();
-    assert!(!default.coverage.columns.is_proven());
-
-    let old = state.relation("public", "old_index_scope").unwrap();
-    let new = state.relation("public", "new_index_scope").unwrap();
-    assert!(old.indexes.contains_key("old_bound_idx"));
-    assert!(!old.coverage.indexes.is_proven());
-    assert!(new.indexes.is_empty());
-
-    let policy = state.relation("public", "policy_outer").unwrap();
-    assert!(policy.policies.contains_key("scoped_filter"));
-    assert!(!policy.coverage.rls.is_proven());
-
-    for table in ["maybe_removed_parent", "maybe_removed_leaf"] {
-        let relation = state.relation("public", table).unwrap();
-        assert!(!relation.coverage.columns.is_proven(), "{table}");
-        assert!(!relation.coverage.indexes.is_proven(), "{table}");
-    }
-}
-
-#[test]
-fn an_untracked_type_cascade_withholds_views_and_their_dependents() {
-    let state = replay("review_untracked_view_type.sql");
-    for name in [
-        "external_type_view",
-        "external_type_dependent",
-        "unrelated_type_view",
-    ] {
-        let view = state
-            .relation("public", name)
+fn domain_cascade_withholds_views_using_generated_array_aliases() {
+    let state = replay("domain_generated_array_view_cascade.sql");
+    let proven = |schema| {
+        state
+            .relation(schema, "quantities")
             .unwrap()
             .view
             .as_ref()
-            .unwrap();
-        assert_eq!(view.has_proven_definition(), name == "unrelated_type_view");
-    }
+            .unwrap()
+            .has_proven_definition()
+    };
+    assert!(!proven("public"));
+    assert!(proven("audit"));
 }
+
+include!("review_cascades_domain_cascades.rs");
+
+include!("review_cascades_view_moves.rs");

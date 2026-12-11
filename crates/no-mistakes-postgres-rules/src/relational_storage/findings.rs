@@ -31,13 +31,14 @@ pub(super) fn alias_findings(
     compiled: &Compiled,
     raw: &BTreeMap<String, RawColumn>,
     shaped: &BTreeSet<String>,
+    unresolved: &BTreeSet<String>,
     path: &str,
     audit_allowances: bool,
 ) -> Vec<RuleFinding> {
     compiled
         .aliases
         .iter()
-        .filter(|object| !shaped.contains(*object))
+        .filter(|object| !shaped.contains(*object) && !unresolved.contains(*object))
         .filter_map(|object| alias_finding(compiled, raw, path, object, audit_allowances))
         .collect()
 }
@@ -46,14 +47,17 @@ pub(super) fn stale_entries(
     list: &str,
     entries: &[String],
     raw: &BTreeMap<String, RawColumn>,
+    unresolved: &BTreeSet<String>,
     matches: impl Fn(&Policy) -> bool,
     path: &str,
 ) -> Vec<RuleFinding> {
     entries
         .iter()
         .filter(|object| {
-            !raw.get(*object)
-                .is_some_and(|column| matches(&column.policy))
+            !unresolved.contains(*object)
+                && !raw
+                    .get(*object)
+                    .is_some_and(|column| matches(&column.policy))
         })
         .map(|object| stale_finding(path, list, object))
         .collect()

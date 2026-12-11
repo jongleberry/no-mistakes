@@ -4,6 +4,8 @@ mod coverage;
 mod provenance;
 pub use coverage::RelationCoverage;
 pub use provenance::SchemaProvenance;
+mod relation_kinds;
+pub use relation_kinds::{SchemaGeneratedKind, SchemaIdentityKind, SchemaRelationKind};
 
 /// Independent coverage categories tracked per relation in `SchemaState`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -89,36 +91,4 @@ pub struct OpaqueSchemaStatement {
     pub query_catalog_only: bool,
     #[serde(skip)]
     pub(crate) preserves_namespace: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SchemaRelationKind {
-    Table,
-    PartitionedTable,
-    ForeignTable,
-    View,
-    MaterializedView,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SchemaGeneratedKind {
-    Stored,
-    Virtual,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SchemaIdentityKind {
-    Always,
-    ByDefault,
-}
-
-impl SchemaIdentityKind {
-    pub fn pg_code(self) -> &'static str {
-        match self {
-            Self::Always => "a",
-            Self::ByDefault => "d",
-        }
-    }
 }

@@ -1244,9 +1244,10 @@ spelling, including case and dots.
 [`postgres-relational-storage`](../rules/postgres-relational-storage.md)
 accepts an optional `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)
 and reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
-and `opaqueJson` entries. It reports unknown column types, `uuid[]` columns,
-identifiers without a foreign key, `json` / `jsonb` columns that have not been
-reviewed, and stale exceptions.
+and `opaqueJson` entries. It reports resolved types outside the storage policy,
+`uuid[]` columns, identifiers without a foreign key, `json` / `jsonb` columns
+that have not been reviewed, and stale exceptions. An unresolved migration type
+produces a warning and defers storage and alias checks for that column.
 
 `postgres-bounded-statements.options.materializedBodies` is `ignore` by default.
 `require-bound` / `advise` adds non-failing advisories for unbounded MATERIALIZED

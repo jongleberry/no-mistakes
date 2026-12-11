@@ -1,7 +1,8 @@
 //! Locate the existing guarded schema/DML suffix without changing recovery semantics.
 use super::super::{keyword_of, next_non_ws};
-use crate::parse::procedural_boundary;
+mod utility;
 use sqlparser::{keywords::Keyword, tokenizer::Token};
+use utility::utility_start;
 
 mod statement;
 pub(super) use statement::recover;
@@ -16,11 +17,10 @@ fn ddl_start_at(
 ) -> Option<usize> {
     match keyword_of(&tokens[index]) {
         Some(Keyword::ALTER) => (follows_keyword(tokens, index, Keyword::TABLE)
-            || utility_start(tokens, index))
+            || utility_start(tokens, index, procedural_body))
         .then_some(index),
-        Some(Keyword::COMMENT) => utility_start(tokens, index).then_some(index),
-        Some(Keyword::CREATE) => create_ddl_start(tokens, index),
-        Some(Keyword::DROP) => drop_ddl_start(tokens, index),
+        Some(Keyword::CREATE) => create_ddl_start(tokens, index, procedural_body),
+        Some(Keyword::DROP) => drop_ddl_start(tokens, index, procedural_body),
         Some(
             Keyword::TRUNCATE
             | Keyword::INSERT
@@ -35,10 +35,11 @@ fn ddl_start_at(
         {
             Some(index)
         }
+        Some(Keyword::COMMENT) if utility_start(tokens, index, procedural_body) => Some(index),
         _ => None,
     }
 }
-fn create_ddl_start(tokens: &[Token], index: usize) -> Option<usize> {
+fn create_ddl_start(tokens: &[Token], index: usize, procedural_body: bool) -> Option<usize> {
     let next = next_non_ws(tokens, index + 1)?;
     match keyword_of(&tokens[next]) {
         Some(Keyword::TABLE) | Some(Keyword::INDEX) | Some(Keyword::VIEW) => Some(index),
@@ -47,9 +48,10 @@ fn create_ddl_start(tokens: &[Token], index: usize) -> Option<usize> {
             follows_keyword(tokens, next, Keyword::VIEW).then_some(index)
         }
         Some(Keyword::OR | Keyword::TEMP | Keyword::TEMPORARY) => {
-            (modified_view_start(tokens, next) || utility_start(tokens, index)).then_some(index)
+            (modified_view_start(tokens, next) || utility_start(tokens, index, procedural_body))
+                .then_some(index)
         }
-        _ => utility_start(tokens, index).then_some(index),
+        _ => utility_start(tokens, index, procedural_body).then_some(index),
     }
 }
 fn modified_view_start(tokens: &[Token], mut next: usize) -> bool {
@@ -71,14 +73,14 @@ fn modified_view_start(tokens: &[Token], mut next: usize) -> bool {
     }
 }
 
-fn drop_ddl_start(tokens: &[Token], index: usize) -> Option<usize> {
+fn drop_ddl_start(tokens: &[Token], index: usize, procedural_body: bool) -> Option<usize> {
     let next = next_non_ws(tokens, index + 1)?;
     match keyword_of(&tokens[next]) {
         Some(Keyword::INDEX) | Some(Keyword::TABLE) | Some(Keyword::VIEW) => Some(index),
         Some(Keyword::MATERIALIZED) => {
             follows_keyword(tokens, next, Keyword::VIEW).then_some(index)
         }
-        Some(Keyword::FOREIGN) => utility_start(tokens, index).then_some(index),
+        Some(Keyword::FOREIGN) => utility_start(tokens, index, procedural_body).then_some(index),
         _ => None,
     }
 }
@@ -88,31 +90,6 @@ fn follows_keyword(tokens: &[Token], after: usize, expected: Keyword) -> bool {
         .and_then(|index| keyword_of(&tokens[index]))
         .is_some_and(|keyword| keyword == expected)
 }
-fn utility_start(tokens: &[Token], index: usize) -> bool {
-    let code: Vec<_> = tokens[index..]
-        .iter()
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
-        .collect();
-    let word = |at: usize, value: &str| matches!(code.get(at), Some(Token::Word(word)) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(value));
-    if word(0, "DROP") && word(1, "FOREIGN") && word(2, "TABLE") {
-        return guarded_prefix(&tokens[..index], true);
-    }
-    let recognized = word(0, "COMMENT") && word(1, "ON")
-        || word(0, "ALTER") && (word(1, "INDEX") || word(1, "TEXT") && word(2, "SEARCH"))
-        || word(0, "CREATE")
-            && (word(1, "INDEX")
-                || word(1, "UNIQUE") && word(2, "INDEX")
-                || (word(1, "TEMP") || word(1, "TEMPORARY"))
-                    && word(2, "TABLE")
-                    && procedural_boundary::find(code.iter().copied().enumerate(), "AS").is_some()
-                || word(1, "TYPE")
-                || word(1, "SCHEMA")
-                || word(1, "TRIGGER")
-                || word(1, "TEXT") && word(2, "SEARCH")
-                || word(1, "OR") && word(2, "REPLACE") && word(3, "TRIGGER"));
-    recognized && guarded_prefix(&tokens[..index], false)
-}
-
 fn guarded_prefix(prefix: &[Token], allow_case_when: bool) -> bool {
     let prefix = if allow_case_when {
         super::label::strip_label(prefix)

@@ -57,18 +57,21 @@ fn propagation_reuses_namespace_evidence_until_invalidated() {
     assert!(
         !occupied
             .allocate(&state, &public, Some("id"), "idx", false)
+            .expect("no conditional view move")
             .1
     );
     occupied.mark_uncertain("public");
     assert!(
         occupied
             .allocate(&state, &public, Some("id"), "idx", false)
+            .expect("no conditional view move")
             .1
     );
     let archive = ("archive".into(), "third_batch".into());
     assert!(
         !occupied
             .allocate(&state, &archive, Some("id"), "idx", false)
+            .expect("no conditional view move")
             .1
     );
 }

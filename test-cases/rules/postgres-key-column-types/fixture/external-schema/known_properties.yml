@@ -1,0 +1,18 @@
+postgresCatalog:
+  sqlInclude: [migrations/10_tables.sql, migrations/40_comment_evidence.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]
+      minLength: 5
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: accounts
+          tablePattern: '^public\.accounts$'
+          requiredColumns:
+            - {namePattern: '^active$', type: boolean, nullable: false}
+            - {namePattern: '^active$', type: boolean, nullable: true}
+            - {namePattern: '^states$', type: 'account_state[]', foreignKey: true}

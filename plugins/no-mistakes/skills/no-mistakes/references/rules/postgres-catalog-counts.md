@@ -107,9 +107,13 @@ relative file path, the starting line, and an occurrence number. Trigger
 selectors use catalog function keys and count a body once across multiple
 trigger attachments. The PostgreSQL parser identifies direct SQL in each
 function body. Dynamic SQL and calls through other functions fall outside
-the direct trigger-body selectors. The counts also omit behavior that cannot be
-recovered when an attached function is missing or ambiguous, its body is
-unavailable, its language is unsupported, or its SQL fails to parse.
+the direct trigger-body selectors. If migration replay cannot resolve an
+attached function and the selector does not exclude it, the rule warns and
+defers that selector's entire baseline comparison. Include the function
+declaration in the applicable `postgresCatalog.sqlInclude` and omit
+`postgresCatalog.schema` if it filters out the function's schema. Counts omit
+body behavior that cannot be recovered from unavailable bodies, unsupported
+languages, or SQL that fails to parse.
 
 Table-scoped members use keys such as `notification_jobs.lease_token`.
 Optional `exclude` regexes match the reported keys. Partition leaves omitted

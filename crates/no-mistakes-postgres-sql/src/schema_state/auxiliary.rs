@@ -13,6 +13,8 @@ pub struct SchemaFunctionKey {
 pub struct SchemaFunction {
     #[serde(default)]
     pub(crate) type_dependencies: BTreeSet<(String, String)>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) type_candidates: BTreeSet<super::SqlQualifiedName>,
     #[serde(default)]
     pub(crate) function_dependencies: BTreeSet<SchemaFunctionKey>,
     #[serde(default)]
@@ -94,10 +96,14 @@ pub struct SchemaView {
     pub(crate) type_dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) type_candidates: BTreeSet<super::SqlQualifiedName>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) type_candidate_search_path: Option<Vec<String>>,
     #[serde(default)]
     pub(crate) definition_stale: bool,
     #[serde(default)]
     pub(crate) possibly_removed: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) identity_uncertain: bool,
     pub function_candidates: BTreeSet<SchemaFunctionKey>,
     #[serde(default)]
     pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
@@ -107,6 +113,10 @@ pub struct SchemaView {
 }
 
 impl SchemaView {
+    pub(crate) fn has_proven_identity(&self) -> bool {
+        self.has_proven_presence() && !self.identity_uncertain
+    }
+
     pub fn has_proven_presence(&self) -> bool {
         !self.possibly_removed
     }

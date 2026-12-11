@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "archive",
+  "tables": {
+    "jobs": {
+      "columns": { "id": { "dataType": "bigint", "nullable": true, "ordinalPosition": 1 } },
+      "indexes": {}
+    }
+  },
+  "views": {
+    "jobs_summary": { "materialized": true, "definition": "SELECT 1 AS id" }
+  }
+}

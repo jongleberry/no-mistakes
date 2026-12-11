@@ -1,4 +1,6 @@
+use super::super::types::matches_type_or_array;
 use super::{effects, invalidate_functions, matches_relation, CascadeVisited, RelationKey};
+use crate::schema_state::replay::auxiliary::domains::RoleDomain;
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName};
 use std::collections::BTreeSet;
 
@@ -52,6 +54,50 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_untracked_type_rout
                             || name.schema.is_none()
                             || candidate.schema == name.schema)
                 })
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+    invalidate_functions(state, roots, at);
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_domain_type_routines(
+    state: &mut SchemaState,
+    domains: &BTreeSet<RelationKey>,
+    include_bound: bool,
+    at: &SchemaProvenance,
+) {
+    if domains.is_empty() {
+        return;
+    }
+    let roots = state
+        .functions
+        .iter()
+        .filter(|(_, function)| {
+            (include_bound && !function.type_dependencies.is_disjoint(domains))
+                || function.type_candidates.iter().any(|candidate| {
+                    domains
+                        .iter()
+                        .any(|key| matches_type_or_array(candidate, key))
+                })
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+    invalidate_functions(state, roots, at);
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn invalidate_role_domain_routines(
+    state: &mut SchemaState,
+    domain: &RoleDomain,
+    at: &SchemaProvenance,
+) {
+    let roots = state
+        .functions
+        .iter()
+        .filter(|(_, function)| {
+            function
+                .type_candidates
+                .iter()
+                .any(|candidate| domain.matches(candidate.schema.as_deref(), &candidate.name))
         })
         .map(|(key, _)| key.clone())
         .collect();

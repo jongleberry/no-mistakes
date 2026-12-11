@@ -38,7 +38,7 @@ pub(super) fn apply_object_event(
             only,
             not_null,
         } => {
-            columns::set_not_null(state, table, column, *only, *not_null);
+            columns::set_not_null(state, table, column, *only, *not_null, provenance);
         }
         Kind::AddColumnIdentity {
             table,

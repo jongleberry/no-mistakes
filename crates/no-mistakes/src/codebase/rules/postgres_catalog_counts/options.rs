@@ -3,6 +3,7 @@ use crate::codebase::postgres::{
     compile_sql_include, normalize_schema_catalog_path, require_catalog_path, PostgresSchemaOptions,
 };
 use crate::codebase::ts_source::is_portably_absolute_path;
+use crate::config::v2::schema::RuleDef;
 use anyhow::{ensure, Context, Result};
 use regex::Regex;
 use serde::Deserialize;
@@ -55,6 +56,12 @@ pub(super) enum Kind {
     TableIndexCount {
         above: usize,
     },
+}
+
+impl Kind {
+    pub(super) fn is_trigger_body(&self) -> bool {
+        matches!(self, Self::TriggerCrossTableWrite | Self::TriggerRowLock)
+    }
 }
 
 pub(in crate::codebase::rules) struct Compiled {
@@ -111,6 +118,15 @@ pub(in crate::codebase::rules) fn compile(configured: Options) -> Result<Compile
         shapes,
         sql,
     })
+}
+
+pub(super) fn trigger_body_shapes(rule: &RuleDef) -> Result<Vec<Shape>> {
+    rule.try_rule_options::<Options>()?
+        .shapes
+        .into_iter()
+        .filter(|shape| shape.select.is_trigger_body())
+        .map(compile_shape)
+        .collect()
 }
 
 fn compile_shape(shape: ShapeOptions) -> Result<Shape> {

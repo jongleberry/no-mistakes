@@ -91,3 +91,85 @@ fn project_observed_and_skip_stay_complete_across_uncatalogued_tables() {
     );
     assert!(multi.has_complete_skip_category(SchemaCoverageCategory::Rls));
 }
+
+#[test]
+fn database_projection_retains_observed_type_when_array_alias_is_uncertain() {
+    let supplement = super::super::tests::load_public_fixture(
+        "generated-array-type.sql",
+        "generated-array-type.json",
+    );
+    let conflicts: Vec<_> = supplement
+        .conflicts
+        .iter()
+        .map(|conflict| (conflict.object.as_str(), conflict.field))
+        .collect();
+    assert_eq!(
+        conflicts,
+        [
+            ("column:public.accounts.impossible", "dataType"),
+            ("column:public.accounts.overflow", "dataType"),
+        ]
+    );
+    for (treatment, expected_type, expected_comment) in [
+        (CatalogTreatment::Sql, "public._account_state", None),
+        (
+            CatalogTreatment::Database,
+            "account_state[]",
+            Some("Observed states"),
+        ),
+    ] {
+        let catalog = supplement.project(treatment).unwrap();
+        let column = &catalog.table("accounts").unwrap().columns[0];
+        assert_eq!(column.data_type, expected_type);
+        assert_eq!(column.comment.as_deref(), expected_comment);
+    }
+}
+
+#[test]
+fn observed_type_matching_uses_the_search_path_of_each_column_change() {
+    let supplement = super::super::tests::load_public_fixture(
+        "external-type-search-path.sql",
+        "external-type-search-path.json",
+    );
+    let conflicts: Vec<_> = supplement
+        .conflicts
+        .iter()
+        .map(|conflict| (conflict.object.as_str(), conflict.field))
+        .collect();
+    assert_eq!(
+        conflicts,
+        [
+            (
+                "column:public.accounts.different_default",
+                "defaultExpression"
+            ),
+            (
+                "column:public.accounts.missing_default",
+                "defaultExpression"
+            ),
+            ("column:public.accounts.excluded", "dataType"),
+            ("column:public.accounts.local_excluded", "dataType"),
+        ]
+    );
+    let catalog = supplement.project(CatalogTreatment::Sql).unwrap();
+    let columns = &catalog.table("accounts").unwrap().columns;
+    assert_eq!(columns[0].data_type, "account_id");
+    assert_eq!(columns[1].data_type, "public.account_id");
+    assert_eq!(columns[2].data_type, "public.account_id");
+    assert_eq!(columns[3].data_type, "account_id");
+}
+
+#[test]
+fn catalog_can_fill_a_like_destination_comment_but_cannot_restore_the_template_comment() {
+    let supplement = super::super::tests::load_public_fixture(
+        "like-removed-comment.sql",
+        "like-removed-comment.json",
+    );
+    let catalog = supplement.project(CatalogTreatment::Sql).unwrap();
+    let child = &catalog.table("child_items").unwrap().columns[0];
+    let template = &catalog.table("template_items").unwrap().columns[0];
+    assert_eq!(child.comment.as_deref(), Some("Child description"));
+    assert!(template.comment.is_none());
+    assert_eq!(supplement.conflicts.len(), 1);
+    assert_eq!(supplement.conflicts[0].field, "comment");
+}

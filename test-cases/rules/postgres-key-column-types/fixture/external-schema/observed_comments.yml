@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: [migrations/10_tables.sql, migrations/40_comment_evidence.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: observed.json
+      objects: [column]
+      minLength: 5

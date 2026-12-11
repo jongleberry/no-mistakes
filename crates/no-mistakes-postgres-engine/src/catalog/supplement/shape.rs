@@ -1,6 +1,8 @@
 use super::{build, coverage, CatalogSupplement, SchemaCatalog};
 mod auxiliary;
+mod column_types;
 use crate::catalog::from_state::{convert_index, format_relation_key, snapshot_from_state};
+use crate::catalog::migration_shape::UnknownColumnTypes;
 use crate::catalog::names::split_key;
 use crate::catalog::snapshot::SnapshotTable;
 use anyhow::Result;
@@ -40,18 +42,6 @@ pub fn migration_shape_projection(
                     fill(table, observed, category);
                 }
             }
-            if let Some((columns, supplied)) = table.columns.as_mut().zip(observed.columns.as_ref())
-            {
-                for (name, column) in columns {
-                    let resolved = supplied
-                        .get(name)
-                        .filter(|col| column.uncertain_type_owner() && !col.uncertain_type_owner());
-                    if let Some(resolved) = resolved {
-                        column.data_type.clone_from(&resolved.data_type);
-                        column.possible_type_schemas.clear();
-                    }
-                }
-            }
             if let Some((known, supplied)) = table
                 .physical_partition
                 .as_mut()
@@ -73,6 +63,7 @@ pub fn migration_shape_projection(
             }
         }
     }
+    let supplemental_views = auxiliary::restore_moved_views(&mut shape, state, supplement);
     let supplemental_enums = auxiliary::fill_referenced_enums(&mut shape, state, supplement);
 
     let mut supplemental_tables = BTreeMap::new();
@@ -108,12 +99,26 @@ pub fn migration_shape_projection(
         }
     }
 
+    let mut unknown_types = UnknownColumnTypes::new();
+    let mut supplemental_enums = supplemental_enums;
+    column_types::project(
+        &mut shape,
+        state,
+        supplement,
+        &mut unknown_types,
+        &mut supplemental_enums,
+    );
     let mut incomplete = Category::ALL
         .into_iter()
         .filter(|category| {
             state.opaque_statements.iter().any(|statement| {
                 coverage::opaque_in_scope(statement, schema)
                     && statement.categories.contains(category)
+                    && !(statement.query_catalog_only
+                        && statement
+                            .target
+                            .as_ref()
+                            .is_some_and(|key| supplemental_views.contains_key(key)))
                     && !supplement.is_some_and(|input| input.resolves_statement(statement))
             }) || state.relations.iter().any(|(key, relation)| {
                 !relation.temporary
@@ -136,15 +141,19 @@ pub fn migration_shape_projection(
     if !incomplete.is_empty() {
         shape.set_projected_coverage(super::CatalogCoverage::Partial);
     }
-    Ok(
-        build::from_snapshot("<migration-schema>", shape)?.with_migration_locations(
+    let mut catalog = build::from_snapshot("<migration-schema>", shape)?
+        .with_migration_locations(
             state,
             resolved,
             incomplete,
             &supplemental_tables,
             &supplemental_enums,
-        ),
-    )
+            supplemental_views.into_values(),
+        )
+        .with_unknown_column_types(unknown_types);
+    catalog.locations.shape.unobserved_view_moves =
+        supplement.is_none() && state.has_possible_view_moves(schema);
+    Ok(catalog)
 }
 
 fn fill(target: &mut SnapshotTable, observed: &SnapshotTable, category: Category) {

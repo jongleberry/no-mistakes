@@ -1,8 +1,10 @@
 use crate::idents::{ident_key, unwrap_expr};
 use crate::schema_state::pg_type::{array_element, format_function_type};
+use crate::schema_state::SchemaIndex;
 use sqlparser::ast::{AccessExpr, DataType, Expr, TrimWhereField};
+use std::collections::BTreeSet;
 
-pub(super) fn index_column_name(expr: &Expr) -> Option<String> {
+fn index_column_name(expr: &Expr) -> Option<String> {
     suggested_name(expr).map(|(name, _)| name)
 }
 
@@ -59,24 +61,32 @@ fn cast_type_name(data_type: &DataType) -> Option<String> {
         return Some(ident_key(name.0.last()?.as_ident()?));
     }
     let formatted = format_function_type(data_type);
-    let catalog_name = TYPE_NAMES
-        .iter()
-        .find_map(|(sql, catalog)| (*sql == formatted).then_some(*catalog));
-    Some(catalog_name.map_or(formatted, str::to_owned))
+    Some(crate::schema_state::catalog_name_for_display_type(&formatted).to_owned())
 }
 
-const TYPE_NAMES: &[(&str, &str)] = &[
-    ("smallint", "int2"),
-    ("integer", "int4"),
-    ("bigint", "int8"),
-    ("real", "float4"),
-    ("double precision", "float8"),
-    ("boolean", "bool"),
-    ("character", "bpchar"),
-    ("character varying", "varchar"),
-    ("bit varying", "varbit"),
-    ("timestamp with time zone", "timestamptz"),
-    ("timestamp without time zone", "timestamp"),
-    ("time with time zone", "timetz"),
-    ("time without time zone", "time"),
-];
+pub(super) fn name_columns(index: &SchemaIndex) -> String {
+    let mut taken = BTreeSet::new();
+    index
+        .keys
+        .iter()
+        .enumerate()
+        .map(|(position, key)| {
+            key.column
+                .clone()
+                .or_else(|| {
+                    let expression = &index.ast.as_ref()?.columns.get(position)?.column.expr;
+                    index_column_name(expression)
+                })
+                .unwrap_or_else(|| "expr".into())
+        })
+        .chain(index.include_columns.iter().cloned())
+        .map(|base| {
+            let name = crate::schema_state::replay::names::allocate_name(&base, |name| {
+                taken.contains(name)
+            });
+            taken.insert(name.clone());
+            name
+        })
+        .collect::<Vec<_>>()
+        .join("_")
+}

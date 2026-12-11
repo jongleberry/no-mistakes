@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: archive
+  sqlInclude: [drop-generated-key.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: jobs
+          tablePattern: '^jobs$'
+          primaryKeyTypes: [uuid]

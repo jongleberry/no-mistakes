@@ -5,10 +5,12 @@ use crate::schema_state::events::{
 mod coverage;
 mod incoming_keys;
 pub(super) use incoming_keys::invalidate_incoming_keys;
+mod foreign_keys;
 mod partition;
 pub(super) mod partition_rename;
 mod search_path;
 pub(super) use coverage::{mark_index_change, mark_table_change};
+pub(super) use foreign_keys::PendingForeignKeys;
 pub(super) use partition::{
     allow_detached_replacement, mark_opaque_partition, scope_conditional_attachment,
 };
@@ -72,87 +74,6 @@ pub(super) fn opaque_alter(
     mark_opaque_partition(state, kind, provenance);
 }
 
-#[derive(Default)]
-pub(super) struct PendingForeignKeys<'a> {
-    items: Vec<(
-        &'a SqlQualifiedName,
-        &'a SqlSchemaConstraintDef,
-        bool,
-        crate::schema_state::SchemaProvenance,
-    )>,
-    validations: Vec<(&'a SqlQualifiedName, &'a str, bool)>,
-}
-
-impl<'a> PendingForeignKeys<'a> {
-    pub(super) fn apply_or_defer(
-        &mut self,
-        state: &mut crate::schema_state::SchemaState,
-        event: &'a Kind,
-        provenance: &crate::schema_state::SchemaProvenance,
-    ) {
-        use super::apply_table::{add_column, add_constraint};
-        let (table, constraints, only) = match event {
-            Kind::AddColumn {
-                table,
-                only,
-                if_not_exists,
-                column,
-                constraints,
-                ..
-            } => {
-                if super::guards::unresolved_column_target(state, event, provenance) {
-                    return;
-                }
-                if !add_column(
-                    state,
-                    table,
-                    *only,
-                    *if_not_exists,
-                    column,
-                    constraints,
-                    provenance,
-                ) {
-                    return;
-                }
-                (table, constraints.as_slice(), *only)
-            }
-            Kind::AddConstraint {
-                table,
-                constraint,
-                only,
-                ..
-            } => (table, std::slice::from_ref(constraint), *only),
-            _ => unreachable!("only ALTER additions are deferred"),
-        };
-        for constraint in constraints {
-            if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-                self.items
-                    .push((table, constraint, only, provenance.clone()));
-            } else {
-                add_constraint(state, table, only, constraint, provenance);
-            }
-        }
-    }
-
-    pub(super) fn defer_validation(
-        &mut self,
-        table: &'a SqlQualifiedName,
-        name: &'a str,
-        only: bool,
-    ) {
-        self.validations.push((table, name, only));
-    }
-
-    pub(super) fn flush(&mut self, state: &mut crate::schema_state::SchemaState) {
-        for (table, constraint, only, provenance) in self.items.drain(..) {
-            super::apply_table::add_constraint(state, table, only, constraint, &provenance);
-        }
-        for (table, name, only) in self.validations.drain(..) {
-            super::apply_constraints::validate(state, table, name, only);
-        }
-    }
-}
-
 pub(super) fn apply_comment(
     state: &mut crate::schema_state::SchemaState,
     kind: &Kind,
@@ -173,7 +94,13 @@ pub(super) fn apply_comment(
         } => {
             if let Some(col) = resolve::column_mut(state, table, column) {
                 col.comment = comment.clone();
-                col.comment_provenance = comment.as_ref().map(|_| provenance);
+                if comment.is_some() {
+                    col.comment_provenance = Some(provenance);
+                    col.comment_removed_at = None;
+                } else {
+                    col.comment_provenance = None;
+                    col.comment_removed_at = Some(provenance);
+                }
             }
         }
         _ => unreachable!("comment events only"),

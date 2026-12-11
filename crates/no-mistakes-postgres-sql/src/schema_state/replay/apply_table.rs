@@ -12,7 +12,7 @@ mod empty;
 pub(super) use drop::mark_possible_drop;
 pub(super) use drop::record_conditional_drop;
 mod inherited_constraint_names;
-pub(super) use additions::{add_column, add_constraint};
+pub(super) use additions::{add_column, add_constraint, AddColumnOptions};
 pub(super) use drop::{
     drop_resolved_key, drop_resolved_keys, drop_table, handle_opaque_rename,
     invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,
@@ -78,7 +78,7 @@ pub(super) fn create_table(
         coverage,
         ..empty_relation((schema, create.table.name.clone()), create.kind, provenance)
     };
-    let like_indexes = copies::populate(state, create, &mut relation);
+    let like_indexes = copies::populate(state, create, &mut relation, tx.unknown_path);
     state.relations.insert(key.clone(), relation);
     for constraint in &create.constraints {
         if !matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {

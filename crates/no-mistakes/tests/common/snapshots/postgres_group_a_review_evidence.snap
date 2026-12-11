@@ -13,14 +13,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "schema.sql",
-          "line": 1,
-          "message": "schema.sql: column:order_items.labels: column is an array (order_label[]); store the values as child rows or an enum, or add an allow entry with a reason",
-          "rule": "postgres-array-columns",
-          "sourceLine": "CREATE TABLE orders (labels order_label[]);",
-          "target": "column:order_items.labels"
-        },
-        {
-          "file": "schema.sql",
           "line": 13,
           "message": "schema.sql: index:named_indexes.badname: index name does not match pattern ^idx_",
           "rule": "postgres-object-naming",
@@ -54,11 +46,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at schema.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
         "postgres-catalog-counts skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-column-naming skipped checks with unresolved PostgreSQL column types (first at schema.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
         "postgres-object-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
         "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
-        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",
+        "postgres-table-shape skipped checks with unresolved PostgreSQL column types (first at schema.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
     }
   },

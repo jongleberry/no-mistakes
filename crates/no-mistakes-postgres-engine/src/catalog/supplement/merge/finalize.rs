@@ -69,6 +69,7 @@ pub(super) fn finish_database_projection(
         overlay.views,
     );
     overlay.objects.apply(&mut result.database_conflicts);
+    apply_database_column_types(&mut result.database_conflicts);
     result.database_complete_categories =
         super::super::coverage::database(state, &result.database_conflicts, observed, scope);
     result.complete_database_projection_index_state = result
@@ -76,4 +77,19 @@ pub(super) fn finish_database_projection(
         .tables
         .keys()
         .all(|key| result.observed_index_tables.contains(key));
+}
+
+fn apply_database_column_types(snapshot: &mut Snapshot) {
+    for column in snapshot
+        .tables
+        .values_mut()
+        .filter_map(|table| table.columns.as_mut())
+        .flat_map(BTreeMap::values_mut)
+    {
+        if let Some(observed) = column.database_type.take() {
+            column.data_type = observed.data_type;
+            column.comment = observed.comment;
+            column.type_uncertainty = None;
+        }
+    }
 }

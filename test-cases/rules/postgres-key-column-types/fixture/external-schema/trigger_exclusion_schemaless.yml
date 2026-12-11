@@ -1,0 +1,15 @@
+postgresCatalog:
+  sqlInclude: [migrations/130_trigger_exclusion_schemaless.sql]
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: trigger_exclusion_schemaless.json
+      baselineFile: trigger_exclusion_schemaless_baseline.json
+      shapes:
+        - name: bare
+          select: {kind: trigger-cross-table-write}
+          exclude: ['^audit_write\(\)$']
+        - name: qualified
+          select: {kind: trigger-cross-table-write}
+          exclude: ['^public\.audit_write\(\)$']

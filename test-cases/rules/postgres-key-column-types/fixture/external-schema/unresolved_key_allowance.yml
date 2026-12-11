@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [migrations/10_tables.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [uuid]
+      allow: [{object: 'constraint:public.accounts.accounts_pkey', reason: 'Imported identifier'}]

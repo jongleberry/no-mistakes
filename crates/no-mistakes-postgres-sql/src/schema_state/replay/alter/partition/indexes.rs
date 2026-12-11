@@ -1,5 +1,5 @@
 use super::{RelationKey, SchemaProvenance, SchemaState};
-use crate::schema_state::{SchemaIndex, SchemaRelationKind};
+use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaIndex, SchemaRelationKind};
 use std::collections::BTreeSet;
 
 mod expression_names;
@@ -32,6 +32,14 @@ pub(in crate::schema_state::replay) fn copy_indexes(
     occupied: &mut OccupiedIndexNames,
     provenance: &SchemaProvenance,
 ) {
+    if matches!(mode, CopyMode::Partition) && propagate::has_unresolved_primary_index(state, parent)
+    {
+        mark_attachment_unknown(
+            state.relations.get_mut(child).expect("existing partition"),
+            true,
+            provenance,
+        );
+    }
     for index in indexes_in_creation_order(state, parent) {
         copy_index(state, parent, child, index, mode, occupied, provenance);
     }
@@ -89,14 +97,35 @@ fn copy_index(
     } else {
         "idx"
     };
-    let columns = name_columns(&index);
-    let (new_name, name_uncertain) = occupied.allocate(
+    let columns = expression_names::name_columns(&index);
+    let Some((new_name, name_uncertain)) = occupied.allocate(
         state,
         child,
         (!index.primary).then_some(columns.as_str()),
         label,
         index.constraint_backed,
-    );
+    ) else {
+        let reason = "generated index name may be occupied by a conditional view move";
+        super::super::super::resolve::apply_additive_index_opaque(
+            state,
+            child.clone(),
+            reason,
+            provenance,
+        );
+        if index.constraint_backed {
+            let coverage = &mut state
+                .relations
+                .get_mut(child)
+                .expect("existing index target")
+                .coverage;
+            if index.primary {
+                coverage.mark_unknown(Cat::Constraints, reason, provenance);
+            } else {
+                coverage.mark_non_primary_constraint_unknown(reason, provenance);
+            }
+        }
+        return CopyIndex::Unknown;
+    };
     let relation = &state.relations[parent];
     let primary = relation
         .primary_key
@@ -113,6 +142,7 @@ fn copy_index(
     if let Some(mut primary) = primary {
         primary.name.clone_from(&new_name);
         primary.provenance = provenance.clone();
+        primary.uncertain_name_base = None;
         for column in &mut target.columns {
             if primary.columns.contains(&column.name) {
                 column.nullable = false;
@@ -142,37 +172,9 @@ fn mark_attachment_unknown(
     constraint_backed: bool,
     provenance: &SchemaProvenance,
 ) {
-    use crate::schema_state::SchemaCoverageCategory as Cat;
     let reason = "partition index attachment depends on unproven index metadata";
     relation.mark_unknown(Cat::Indexes, reason, provenance);
     if constraint_backed {
         relation.mark_unknown(Cat::Constraints, reason, provenance);
     }
-}
-
-fn name_columns(index: &SchemaIndex) -> String {
-    let mut taken = BTreeSet::new();
-    index
-        .keys
-        .iter()
-        .enumerate()
-        .map(|(position, key)| {
-            key.column
-                .clone()
-                .or_else(|| {
-                    let expression = &index.ast.as_ref()?.columns.get(position)?.column.expr;
-                    expression_names::index_column_name(expression)
-                })
-                .unwrap_or_else(|| "expr".into())
-        })
-        .chain(index.include_columns.iter().cloned())
-        .map(|base| {
-            let name = crate::schema_state::replay::names::allocate_name(&base, |name| {
-                taken.contains(name)
-            });
-            taken.insert(name.clone());
-            name
-        })
-        .collect::<Vec<_>>()
-        .join("_")
 }

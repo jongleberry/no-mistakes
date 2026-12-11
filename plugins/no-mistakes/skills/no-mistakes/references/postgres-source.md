@@ -381,3 +381,32 @@ parent or template table whose columns the generated tables share. A runtime
 reference needs exactly one matching declaration and a complete template
 column inventory. Unresolved references follow the rule's configured
 `unanalyzable` policy.
+
+## Declare schema objects created outside migrations
+
+Add a checked-in SQL declaration file to `sqlInclude` when runtime code creates
+domains, enum types, functions, or comments. Put each declaration where the
+migration order would create the object. Types must appear before columns that
+use them, and comments must follow the objects they describe.
+
+```yaml
+postgresCatalog:
+  sqlInclude: [db/declarations/*.sql, db/migrations/*.sql]
+```
+
+For example, `db/declarations/01_account_types.sql` can contain:
+
+```sql
+CREATE DOMAIN public.account_id AS uuid;
+CREATE TYPE public.account_state AS ENUM ('open', 'closed');
+```
+
+Replay parses these files as migration SQL. It also recovers supported DDL from
+unconditional statements and static `EXECUTE` in PL/pgSQL `DO` blocks. Keep
+declarations in sync with the code that installs the objects. Use the domain's
+own name in any rule that matches PostgreSQL type names.
+
+When replay cannot resolve a column type, the affected checks report a warning
+and skip the decisions that need that type. A catalog supplement can supply
+the missing type. Trigger-body counts likewise require enough evidence to
+resolve the trigger functions.

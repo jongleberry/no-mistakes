@@ -10,6 +10,8 @@ pub struct RelationCoverage {
     pub triggers: CategoryCoverage,
     pub partitions: CategoryCoverage,
     pub rls: CategoryCoverage,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    primary_key_preserved: bool,
 }
 
 impl RelationCoverage {
@@ -21,6 +23,7 @@ impl RelationCoverage {
             triggers: CategoryCoverage::Proven,
             partitions: CategoryCoverage::Proven,
             rls: CategoryCoverage::Proven,
+            primary_key_preserved: false,
         }
     }
 
@@ -41,12 +44,30 @@ impl RelationCoverage {
             .all(|category| self.category(*category).is_proven())
     }
 
+    #[doc(hidden)]
+    pub fn primary_key_proven(&self) -> bool {
+        self.constraints.is_proven() || self.primary_key_preserved
+    }
+
+    pub(crate) fn mark_non_primary_constraint_unknown(
+        &mut self,
+        reason: &str,
+        provenance: &SchemaProvenance,
+    ) {
+        let primary_key_preserved = self.primary_key_proven();
+        self.mark_unknown(SchemaCoverageCategory::Constraints, reason, provenance);
+        self.primary_key_preserved = primary_key_preserved;
+    }
+
     pub(crate) fn mark_unknown(
         &mut self,
         category: SchemaCoverageCategory,
         reason: &str,
         provenance: &SchemaProvenance,
     ) {
+        if category == SchemaCoverageCategory::Constraints {
+            self.primary_key_preserved = false;
+        }
         let slot = match category {
             SchemaCoverageCategory::Columns => &mut self.columns,
             SchemaCoverageCategory::Constraints => &mut self.constraints,

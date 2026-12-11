@@ -24,11 +24,17 @@ pub(in crate::schema_state::replay) fn sync_do_scope(
     true
 }
 
+struct SavedSearchPath {
+    schemas: Vec<String>,
+    explicit: bool,
+    unknown: bool,
+}
+
 #[derive(Default)]
 pub(in crate::schema_state::replay) struct TxState {
     active: bool,
     implicit_do: bool,
-    saved_search_path: Option<(Vec<String>, bool)>,
+    saved_search_path: Option<SavedSearchPath>,
     rollback_snapshot: Option<(SchemaState, ReplayContext, bool)>,
     pub(in crate::schema_state::replay) unknown_path: bool,
     commit_drop_tables: BTreeMap<(String, String), SchemaProvenance>,
@@ -91,10 +97,7 @@ impl TxState {
         ctx: &ReplayContext,
         chain: bool,
     ) {
-        if let Some((saved, unknown)) = self.saved_search_path.take() {
-            state.search_path = saved;
-            self.unknown_path = unknown;
-        }
+        self.restore_local_path(state);
         for (key, provenance) in std::mem::take(&mut self.commit_drop_tables) {
             if state.relations.contains_key(&key) {
                 super::super::apply_table::drop_resolved_key(state, key, false, &provenance);
@@ -116,9 +119,8 @@ impl TxState {
             *state = saved_state;
             *ctx = saved_ctx;
             self.unknown_path = saved_unknown;
-        } else if let Some((saved, unknown)) = self.saved_search_path.take() {
-            state.search_path = saved;
-            self.unknown_path = unknown;
+        } else {
+            self.restore_local_path(state);
         }
         self.saved_search_path = None;
         self.commit_drop_tables.clear();
@@ -150,11 +152,20 @@ impl TxState {
             return;
         }
         self.unknown_path = false;
+        state.search_path_explicit = !default;
         state.search_path = if default {
             default_path()
         } else {
             schemas.to_vec()
         };
+    }
+
+    fn restore_local_path(&mut self, state: &mut SchemaState) {
+        if let Some(saved) = self.saved_search_path.take() {
+            state.search_path = saved.schemas;
+            state.search_path_explicit = saved.explicit;
+            self.unknown_path = saved.unknown;
+        }
     }
 
     fn prepare_assignment(&mut self, state: &SchemaState, local: bool) -> bool {
@@ -163,7 +174,11 @@ impl TxState {
                 return false;
             }
             self.saved_search_path
-                .get_or_insert_with(|| (state.search_path.clone(), self.unknown_path));
+                .get_or_insert_with(|| SavedSearchPath {
+                    schemas: state.search_path.clone(),
+                    explicit: state.search_path_explicit,
+                    unknown: self.unknown_path,
+                });
         } else {
             self.saved_search_path = None;
         }

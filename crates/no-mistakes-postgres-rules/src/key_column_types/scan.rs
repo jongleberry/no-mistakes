@@ -1,4 +1,5 @@
 use super::compile::Compiled;
+use super::text::{allowed_description, display_type};
 use super::RULE_ID;
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
@@ -11,17 +12,10 @@ pub fn evaluate(
     path: &str,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
-    for table in catalog.tables().filter(|table| {
-        catalog.shape_category_known(&table.name, Category::Columns)
-            && catalog.shape_category_known(&table.name, Category::Constraints)
-    }) {
+    for table in eligible_tables(catalog) {
         if compiled.check_primary_keys {
             if let Some(columns) = &table.primary_key {
-                let name = table
-                    .indexes
-                    .iter()
-                    .find(|index| index.primary)
-                    .map(|index| index.name.as_str());
+                let name = primary_index_name(table);
                 if let Some(name) = name {
                     if columns.is_empty() {
                         bail!("schemaCatalogPath {path}: primary key {}.{} has no columns; regenerate the schema catalog", table.name, name);
@@ -74,19 +68,34 @@ pub fn evaluate(
         }
     }
     sort_findings(&mut findings);
-    let audit_unused = if compiled.allow_enum_types {
-        catalog.can_audit_shape_allowances()
-    } else {
-        catalog.can_audit_relation_allowances()
-    };
-    let mut findings = compiled
-        .allow
-        .clone()
-        .bind_catalog_columns(catalog)
-        .with_unused_audit(audit_unused)
-        .apply(path, findings);
+    let allow = compiled.allow.clone().bind_catalog_columns(catalog);
+    let unseen = super::evidence::unresolved_allowances(catalog, compiled, &allow);
+    let audit_unused = catalog.can_audit_shape_inventory_allowances()
+        || (!compiled.allow_enum_types && catalog.can_audit_relation_allowances());
+    let mut findings = allow.with_unused_audit(audit_unused).apply_with(
+        path,
+        findings,
+        |finding| finding,
+        |finding| finding,
+        &unseen,
+    );
     sort_findings(&mut findings);
     Ok(findings)
+}
+
+pub(super) fn eligible_tables(catalog: &SchemaCatalog) -> impl Iterator<Item = &CatalogTable> {
+    catalog.tables().filter(|table| {
+        catalog.shape_category_known(&table.name, Category::Columns)
+            && catalog.shape_category_known(&table.name, Category::Constraints)
+    })
+}
+
+pub(super) fn primary_index_name(table: &CatalogTable) -> Option<&str> {
+    table
+        .indexes
+        .iter()
+        .find(|index| index.primary)
+        .map(|index| index.name.as_str())
 }
 
 enum KeyKind<'a> {
@@ -108,9 +117,19 @@ fn add_key_finding(
 ) {
     let failures = names
         .iter()
+        .filter(|name| catalog.shape_column_type_known(&table.name, name))
         .filter_map(|name| {
             let column = table.columns.iter().find(|column| column.name == *name);
-            if column.is_some_and(|column| allowed(catalog, compiled, &column.data_type)) {
+            if column.is_some_and(|column| {
+                allowed(
+                    catalog,
+                    compiled,
+                    &column.data_type,
+                    catalog
+                        .shape_column_domain_type(&table.name, name)
+                        .is_some(),
+                )
+            }) {
                 None
             } else {
                 Some((name.as_str(), column))
@@ -147,43 +166,10 @@ fn add_key_finding(
     findings.push(catalog_finding(RULE_ID, path, &object, &text));
 }
 
-fn allowed(catalog: &SchemaCatalog, compiled: &Compiled, data_type: &str) -> bool {
+fn allowed(catalog: &SchemaCatalog, compiled: &Compiled, data_type: &str, is_domain: bool) -> bool {
     compiled
         .allowed_types
         .iter()
         .any(|value| value.eq_ignore_ascii_case(data_type))
-        || (compiled.allow_enum_types && catalog.enum_type(data_type).is_some())
-}
-
-fn allowed_description(compiled: &Compiled) -> String {
-    let mut types = compiled.allowed_types.clone();
-    if compiled.allow_enum_types {
-        types.push("an enum".into());
-    }
-    match types.as_slice() {
-        [only] => only.clone(),
-        [first, second] => format!("{first} or {second}"),
-        _ => format!(
-            "{}, or {}",
-            types[..types.len() - 1].join(", "),
-            types.last().unwrap()
-        ),
-    }
-}
-
-pub(super) fn display_type(data_type: &str) -> String {
-    let Some((base, suffix)) = data_type.rsplit_once('(') else {
-        return data_type.to_string();
-    };
-    let Some(modifier) = suffix.strip_suffix(')') else {
-        return data_type.to_string();
-    };
-    if !base.eq_ignore_ascii_case("character varying")
-        || !modifier
-            .chars()
-            .all(|character| character.is_ascii_digit() || matches!(character, ',' | ' '))
-    {
-        return data_type.to_string();
-    }
-    base.to_string()
+        || (compiled.allow_enum_types && !is_domain && catalog.enum_type(data_type).is_some())
 }

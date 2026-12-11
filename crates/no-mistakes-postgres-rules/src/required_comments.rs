@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 mod scan;
 
-pub use scan::{evaluate, Evaluation};
+pub use scan::{evaluate, first_unknown_comment, Evaluation};
 
 pub const RULE_ID: &str = "postgres-required-comments";
 

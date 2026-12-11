@@ -1,0 +1,35 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "archive",
+  "tables": {
+    "jobs": {
+      "columns": { "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 } },
+      "indexes": {
+        "jobs_explicit_idx": {
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  },
+  "views": {
+    "jobs_summary": {
+      "materialized": true,
+      "definition": "SELECT 1 AS id",
+      "columns": { "id": { "dataType": "integer", "ordinalPosition": 1 } },
+      "indexes": {
+        "jobs_key_idx": {
+          "accessMethod": "btree",
+          "keys": [{ "column": "id", "expression": "id", "orderingSupported": true }],
+          "valid": true,
+          "ready": true,
+          "live": true
+        }
+      }
+    }
+  }
+}

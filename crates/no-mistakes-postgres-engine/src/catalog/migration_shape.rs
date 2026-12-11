@@ -5,7 +5,11 @@ use no_mistakes_postgres_sql::{
     SchemaRelationKind, SchemaState,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
+mod column_types;
+mod coverage;
 mod members;
+mod primary_keys;
+pub(super) use column_types::{ColumnTypeGap, UnknownColumnTypes};
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,6 +18,11 @@ pub(super) struct MigrationLocations {
     objects: BTreeMap<String, SchemaProvenance>,
     unknown: BTreeMap<String, BTreeSet<Category>>,
     incomplete: BTreeSet<Category>,
+    unknown_types: UnknownColumnTypes,
+    domain_types: BTreeMap<String, BTreeMap<String, String>>,
+    complete_before_type_gaps: bool,
+    pub(super) unobserved_view_moves: bool,
+    known_primary_keys: BTreeSet<String>,
     pub(super) first: Option<SchemaProvenance>,
 }
 
@@ -25,6 +34,7 @@ impl SchemaCatalog {
         incomplete: BTreeSet<Category>,
         supplemental_tables: &BTreeMap<String, (SchemaProvenance, bool)>,
         supplemental_enums: &BTreeMap<String, SchemaProvenance>,
+        supplemental_views: impl Iterator<Item = (CatalogObjectRef, SchemaProvenance)>,
     ) -> Self {
         let schema = self.schema.as_deref();
         let mut locations = MigrationLocations {
@@ -40,6 +50,7 @@ impl SchemaCatalog {
                 continue;
             }
             let table = format_relation_key(&key.0, &key.1, schema);
+            locations.add_primary_key(&table, &relation.coverage);
             let object = match relation.kind {
                 SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable => {
                     CatalogObjectRef::Table(table.clone())
@@ -52,6 +63,17 @@ impl SchemaCatalog {
             };
             locations.add(object, &relation.provenance);
             locations.add_members(state, key, &table);
+            if relation.coverage.columns.is_proven() {
+                for column in &relation.columns {
+                    if let Some(domain_type) = &column.domain_type {
+                        locations
+                            .domain_types
+                            .entry(table.clone())
+                            .or_default()
+                            .insert(column.name.clone(), domain_type.clone());
+                    }
+                }
+            }
             for category in Category::ALL {
                 let CategoryCoverage::Unknown { file, line, .. } =
                     relation.coverage.category(category)
@@ -105,36 +127,16 @@ impl SchemaCatalog {
         for (name, origin) in supplemental_enums {
             locations.add(CatalogObjectRef::Enum(name.clone()), origin);
         }
+        for (view, origin) in supplemental_views {
+            locations.add(view, &origin);
+        }
         self.locations.shape = locations;
         self
     }
 
-    pub fn shape_category_known(&self, table: &str, category: Category) -> bool {
-        !self
-            .locations
-            .shape
-            .unknown
-            .get(table)
-            .is_some_and(|categories| categories.contains(&category))
-    }
-
-    pub fn shape_inventory_complete(&self, category: Category) -> bool {
-        !self.locations.shape.incomplete.contains(&category)
-    }
-
-    pub fn can_audit_shape_allowances(&self) -> bool {
-        self.migration_anchor().is_none() || self.coverage == super::CatalogCoverage::Complete
-    }
-
-    /// Whether replay has complete relation facts for allowances independent of enum facts.
-    pub fn can_audit_relation_allowances(&self) -> bool {
-        self.migration_anchor().is_none()
-            || self.relation_coverage == super::CatalogCoverage::Complete
-    }
-
-    /// Whether column types and relation shape can prove that a column allowance is unused.
-    pub fn can_audit_column_allowances(&self) -> bool {
-        self.can_audit_shape_allowances() || self.column_allowances_proven
+    #[doc(hidden)]
+    pub fn has_unobserved_view_moves(&self) -> bool {
+        self.locations.shape.unobserved_view_moves
     }
 
     pub fn migration_anchor(&self) -> Option<&SchemaProvenance> {

@@ -1,39 +1,60 @@
 use super::compile::Compiled;
 use super::text::{excuse_text, never_text, ordinary_text};
 use super::RULE_ID;
-use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_postgres_engine::{catalog_finding, AllowList, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_postgres_sql::decoded_parts;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec<RuleFinding> {
-    let enums = enum_names(catalog);
+    let local_enum_names = compiled.allow_enums.then(|| {
+        catalog
+            .schema_enums()
+            .map(|entry| {
+                let name = entry
+                    .name
+                    .rsplit_once('.')
+                    .map_or(entry.name.as_str(), |(_, bare)| bare);
+                name.to_ascii_lowercase()
+            })
+            .collect::<BTreeSet<_>>()
+    });
     let allow = compiled.allow.clone().bind_catalog_columns(catalog);
+    let audit = catalog.can_audit_shape_inventory_allowances();
+    let audit_targets = audit && allow.entry_objects().next().is_some();
+    let mut deferred = Vec::new();
     let mut ordinary = Vec::new();
     let mut never = Vec::new();
     let mut never_types = BTreeMap::new();
-    let mut deferred_allowances = BTreeSet::new();
     for table in catalog.logical_tables() {
         for column in &table.columns {
-            let Some(element) = element_type(&column.data_type) else {
-                continue;
-            };
-            let uncertain_exemption = compiled.allow_enums && column.uncertain_type_owner();
-            if !uncertain_exemption && skipped(element, compiled, &enums) {
-                continue;
+            let type_known = catalog.shape_column_type_known(&table.name, &column.name);
+            let element = element_type(&column.data_type);
+            let shadowed_exemption =
+                element.is_some() && compiled.allow_enums && column.uncertain_type_owner();
+            if audit_targets
+                && (shadowed_exemption
+                    || (!type_known
+                        && element.is_none_or(|element| {
+                            compiled.allow_enums
+                                && !Compiled::listed(&compiled.allow_types, element)
+                        })))
+            {
+                deferred.push(column_object(&table.name, &column.name));
             }
-            let object = CatalogObjectRef::Column {
-                table: table.name.clone(),
-                column: column.name.clone(),
+            let Some(element) = element.filter(|_| !shadowed_exemption) else {
+                continue;
             };
-            if uncertain_exemption {
-                deferred_allowances.extend(
-                    allow
-                        .entry_objects()
-                        .zip(allow.matching_objects([&object]))
-                        .filter_map(|((_, selector), matched)| {
-                            matched.then_some(selector.to_owned())
-                        }),
-                );
+            let object = column_object(&table.name, &column.name);
+            if Compiled::listed(&compiled.allow_types, element)
+                || local_enum_names.as_ref().is_some_and(|names| {
+                    !type_known
+                        || (catalog
+                            .shape_column_domain_type(&table.name, &column.name)
+                            .is_none()
+                            && matches_enum(catalog, names, element))
+                })
+            {
                 continue;
             }
             if Compiled::listed(&compiled.never, element) {
@@ -59,11 +80,14 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
     }
     apply_message(compiled, ordinary.iter_mut().map(|(_, finding)| finding));
     apply_message(compiled, never.iter_mut());
-    let mut findings = allow.apply_objects(path, ordinary);
+    let mut findings = allow
+        .with_unused_audit(audit)
+        .apply_objects_with_deferred(path, ordinary, &deferred);
     findings.retain(|finding| {
-        finding.target.as_deref().is_none_or(|target| {
-            !never_types.contains_key(target) && !deferred_allowances.contains(target)
-        })
+        finding
+            .target
+            .as_deref()
+            .is_none_or(|target| !never_types.contains_key(target))
     });
     findings.extend(never);
     findings.extend(never_types.into_iter().map(|(target, (object, element))| {
@@ -73,38 +97,23 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
     findings
 }
 
-fn skipped(element: &str, compiled: &Compiled, enums: &BTreeSet<String>) -> bool {
-    if Compiled::listed(&compiled.allow_types, element) {
-        return true;
+fn column_object(table: &str, column: &str) -> CatalogObjectRef {
+    CatalogObjectRef::Column {
+        table: table.to_owned(),
+        column: column.to_owned(),
     }
-    if !compiled.allow_enums {
-        return false;
-    }
-    let lower = element.to_ascii_lowercase();
-    if lower.contains('.') {
-        return enums.contains(&lower);
-    }
-    enums.contains(&lower) || enums.contains(unqualified(&lower))
 }
 
-fn enum_names(catalog: &SchemaCatalog) -> BTreeSet<String> {
-    let mut names = BTreeSet::new();
-    let local_names = catalog
-        .schema_enums()
-        .map(|enum_type| enum_type.name.to_ascii_lowercase())
-        .collect::<BTreeSet<_>>();
-    for enum_type in catalog.enums() {
-        let lower = enum_type.name.to_ascii_lowercase();
-        if local_names.contains(&lower) {
-            names.insert(unqualified(&lower).to_string());
-        }
-        names.insert(lower);
+fn matches_enum(catalog: &SchemaCatalog, local_names: &BTreeSet<String>, element: &str) -> bool {
+    if !element.contains(['.', '"']) {
+        return local_names.contains(&element.to_ascii_lowercase());
     }
-    names
-}
-
-fn unqualified(name: &str) -> &str {
-    name.rsplit_once('.').map(|(_, tail)| tail).unwrap_or(name)
+    catalog.enum_type(element).is_some_and(|entry| {
+        // A bare entry needs a declared schema to prove a qualified identity.
+        catalog.declared_schema().is_some()
+            || decoded_parts(element).len() == 1
+            || decoded_parts(&entry.name).len() > 1
+    })
 }
 
 fn apply_message<'a>(compiled: &Compiled, findings: impl Iterator<Item = &'a mut RuleFinding>) {
@@ -130,4 +139,37 @@ pub(super) fn element_type(data_type: &str) -> Option<&str> {
         end -= 2;
     }
     Some(&data_type[..end])
+}
+
+pub fn first_unknown_array_type<'a>(
+    catalog: &'a SchemaCatalog,
+    options: &super::Options,
+) -> Option<&'a no_mistakes_postgres_sql::SchemaProvenance> {
+    let allow = (!options.allow.is_empty() && catalog.can_audit_shape_inventory_allowances())
+        .then(|| AllowList::compile(RULE_ID, options.allow.clone()).ok())
+        .flatten()
+        .map(|allow| allow.bind_catalog_columns(catalog));
+    catalog
+        .logical_tables()
+        .flat_map(|table| {
+            let allow = allow.as_ref();
+            table.columns.iter().filter_map(move |column| {
+                let origin = catalog.unknown_shape_column_type(&table.name, &column.name)?;
+                let deferred = if let Some(element) = element_type(&column.data_type) {
+                    options.allow_enum_elements
+                        && !Compiled::listed(&options.allow_element_types, element)
+                } else {
+                    decoded_parts(&column.data_type)
+                        .last()
+                        .is_some_and(|name| name.starts_with('_'))
+                        || allow.is_some_and(|allow| {
+                            allow
+                                .matching_objects([&column_object(&table.name, &column.name)])
+                                .any(|matched| matched)
+                        })
+                };
+                deferred.then_some(origin)
+            })
+        })
+        .min()
 }

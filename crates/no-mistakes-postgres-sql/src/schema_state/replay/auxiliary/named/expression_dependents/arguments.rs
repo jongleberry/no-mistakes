@@ -1,12 +1,16 @@
 use super::RelationKey;
 use crate::idents::ident_key;
 use crate::migration_order::cmp_sql_rel;
+use crate::schema_state::replay::auxiliary::domains::RoleDomain;
 use crate::schema_state::{
-    call_arguments::known_signature, SchemaFunctionKey, SchemaProvenance, SqlQualifiedName,
+    call_arguments::known_signature_with_casts, SchemaFunctionKey, SchemaProvenance,
+    SqlQualifiedName,
 };
 use sqlparser::ast::{Expr, Function, Value};
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+mod named_types;
 
 #[derive(Clone, Copy)]
 pub(super) enum DroppedObject<'a> {
@@ -15,7 +19,12 @@ pub(super) enum DroppedObject<'a> {
         overloaded: bool,
         introduced_at: Option<&'a SchemaProvenance>,
     },
-    Enum(&'a RelationKey),
+    NamedTypes {
+        enumeration: Option<&'a RelationKey>,
+        domains: &'a BTreeSet<RelationKey>,
+        possible: &'a BTreeSet<RelationKey>,
+        role_domain: Option<&'a RoleDomain>,
+    },
     UntrackedFunction(&'a SqlQualifiedName),
     UntrackedType(&'a SqlQualifiedName),
 }
@@ -31,7 +40,9 @@ impl DroppedObject<'_> {
             Self::Function { .. } | Self::UntrackedFunction(_) => {
                 "expression may reference a dropped function"
             }
-            Self::Enum(_) | Self::UntrackedType(_) => "expression may reference a dropped type",
+            Self::NamedTypes { .. } | Self::UntrackedType(_) => {
+                "expression may reference a dropped type"
+            }
         }
     }
 
@@ -39,14 +50,24 @@ impl DroppedObject<'_> {
         self,
         expression: &Expr,
         columns: &BTreeMap<String, String>,
+        cast_types: &BTreeMap<String, String>,
         established: Option<&SchemaProvenance>,
     ) -> Option<Reference> {
         use super::super::super::type_references::cast_type;
         match self {
-            Self::Enum((schema, name)) => {
-                let cast = cast_type(expression)?;
-                reference_to(&cast.name, cast.schema.as_deref(), name, schema, false)
-            }
+            Self::NamedTypes {
+                enumeration,
+                domains,
+                possible,
+                role_domain,
+            } => named_types::reference(
+                expression,
+                cast_types,
+                enumeration,
+                domains,
+                possible,
+                role_domain,
+            ),
             Self::UntrackedType(target) => {
                 let cast = cast_type(expression)?;
                 matches_name(&cast.name, cast.schema.as_deref(), target)
@@ -98,8 +119,16 @@ impl DroppedObject<'_> {
                 ) {
                     Some(Reference::Bound)
                         if !before_expression
-                            || known_signature(call, columns).as_ref()
-                                != Some(&key.argument_types) =>
+                            || !known_signature_with_casts(call, columns, cast_types)
+                                .is_some_and(|types| {
+                                    types
+                                        .iter()
+                                        .map(|raw| {
+                                            super::super::explicit_builtin_display(raw)
+                                                .unwrap_or(raw)
+                                        })
+                                        .eq(key.argument_types.iter().map(String::as_str))
+                                }) =>
                     {
                         Some(Reference::Unresolved)
                     }

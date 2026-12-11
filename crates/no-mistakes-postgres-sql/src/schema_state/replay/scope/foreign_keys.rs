@@ -1,0 +1,83 @@
+use super::{Kind, SqlQualifiedName, SqlSchemaConstraintDef};
+
+#[derive(Default)]
+pub(in crate::schema_state::replay) struct PendingForeignKeys<'a> {
+    items: Vec<(
+        &'a SqlQualifiedName,
+        &'a SqlSchemaConstraintDef,
+        bool,
+        crate::schema_state::SchemaProvenance,
+    )>,
+    validations: Vec<(&'a SqlQualifiedName, &'a str, bool)>,
+}
+
+impl<'a> PendingForeignKeys<'a> {
+    pub(in crate::schema_state::replay) fn apply_or_defer(
+        &mut self,
+        state: &mut crate::schema_state::SchemaState,
+        event: &'a Kind,
+        provenance: &crate::schema_state::SchemaProvenance,
+        unknown_path: bool,
+    ) {
+        use super::super::apply_table::{add_column, add_constraint, AddColumnOptions};
+        let (table, constraints, only) = match event {
+            Kind::AddColumn {
+                table,
+                only,
+                if_not_exists,
+                column,
+                constraints,
+                ..
+            } => {
+                if super::super::guards::unresolved_column_target(state, event, provenance) {
+                    return;
+                }
+                let options = AddColumnOptions {
+                    only: *only,
+                    if_not_exists: *if_not_exists,
+                    unknown_path,
+                };
+                if !add_column(state, table, column, constraints, provenance, options) {
+                    return;
+                }
+                (table, constraints.as_slice(), *only)
+            }
+            Kind::AddConstraint {
+                table,
+                constraint,
+                only,
+                ..
+            } => (table, std::slice::from_ref(constraint), *only),
+            _ => unreachable!("only ALTER additions are deferred"),
+        };
+        for constraint in constraints {
+            if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
+                self.items
+                    .push((table, constraint, only, provenance.clone()));
+            } else {
+                add_constraint(state, table, only, constraint, provenance);
+            }
+        }
+    }
+
+    pub(in crate::schema_state::replay) fn defer_validation(
+        &mut self,
+        table: &'a SqlQualifiedName,
+        name: &'a str,
+        only: bool,
+    ) {
+        self.validations.push((table, name, only));
+    }
+
+    pub(in crate::schema_state::replay) fn flush(
+        &mut self,
+        state: &mut crate::schema_state::SchemaState,
+    ) {
+        for (table, constraint, only, provenance) in self.items.drain(..) {
+            super::super::apply_table::add_constraint(state, table, only, constraint, &provenance);
+        }
+        for (table, name, only) in self.validations.drain(..) {
+            super::super::apply_constraints::validate(state, table, name, only);
+        }
+    }
+}

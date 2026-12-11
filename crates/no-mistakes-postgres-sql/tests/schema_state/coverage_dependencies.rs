@@ -184,32 +184,8 @@ fn not_enforced_check_constraints_cannot_prove_validation() {
     assert!(table.foreign_keys["fk_enforced"].validated);
 }
 
-#[test]
-fn cascading_domain_and_extension_drops_invalidate_existing_relations() {
-    let state = replay("cascading_domain_extension.sql");
-    assert!(!state
-        .coverage("public", "users", Category::Columns)
-        .unwrap()
-        .is_proven());
-    assert!(!state
-        .coverage("public", "users", Category::Constraints)
-        .unwrap()
-        .is_proven());
-    assert!(!state
-        .coverage("public", "ext_items", Category::Columns)
-        .unwrap()
-        .is_proven());
-    assert!(state.opaque_statements.iter().any(|item| item
-        .reason
-        .contains("cascading domain, extension, or routine drop")));
-}
+include!("coverage_dependencies_domains.rs");
 
-#[test]
-fn dropping_parent_keeps_detached_partition_and_drops_attached_child() {
-    let state = replay("drop_parent_after_detach.sql");
-    assert!(state.relation("public", "partition_parent").is_none());
-    assert!(state.relation("public", "attached_child").is_none());
-    let detached = state.relation("public", "detached_child").unwrap();
-    assert!(detached.partition_of.is_none());
-    assert!(detached.coverage.all_proven());
-}
+include!("coverage_dependencies_typed_objects.rs");
+
+include!("coverage_dependencies_conditional_types.rs");

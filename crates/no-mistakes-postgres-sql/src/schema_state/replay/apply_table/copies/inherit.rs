@@ -134,6 +134,7 @@ impl Inherited {
             column.identity = column.identity.filter(|_| partition);
             column.comment = None;
             column.comment_provenance = None;
+            column.comment_removed_at = None;
             destination.columns.push(column);
         }
     }
@@ -163,6 +164,7 @@ impl Inherited {
             existing.generated = column.generated;
             existing.generated_expression = column.generated_expression;
             existing.generated_ast = column.generated_ast;
+            existing.generated_domain_casts = column.generated_domain_casts;
             existing.generated_provenance = column.generated_provenance;
         }
         if column.identity.is_some() {
@@ -171,6 +173,7 @@ impl Inherited {
         if column.comment.is_some() {
             existing.comment = column.comment;
             existing.comment_provenance = column.comment_provenance;
+            existing.comment_removed_at = None;
         }
         if !partition && existing.data_type != column.data_type {
             mark_ambiguous_column(destination);

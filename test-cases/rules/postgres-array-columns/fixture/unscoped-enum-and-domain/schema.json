@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "public.reports": {
+      "columns": {
+        "observed_states": {"dataType": "status[]", "ordinalPosition": 1},
+        "audit_states": {"dataType": "audit.status[]", "ordinalPosition": 2},
+        "review_states": {"dataType": "review.status[]", "ordinalPosition": 3}
+      }
+    }
+  },
+  "enums": {
+    "status": {"values": ["open", "closed"]},
+    "review.status": {"values": ["pending", "approved"]}
+  }
+}

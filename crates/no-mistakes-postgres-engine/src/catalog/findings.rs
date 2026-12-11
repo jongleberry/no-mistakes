@@ -120,8 +120,31 @@ pub struct AllowList {
 }
 
 impl AllowList {
-    pub fn with_unused_audit(mut self, enabled: bool) -> Self {
-        self.audit_unused = enabled;
+    pub fn bind_catalog_columns(mut self, catalog: &crate::catalog::SchemaCatalog) -> Self {
+        self.audit_unused = catalog.can_audit_shape_allowances();
+        self.bind_column_candidates(catalog.tables().flat_map(|table| {
+            table
+                .columns
+                .iter()
+                .map(|column| (table.name.as_str(), column.name.as_str()))
+        }))
+    }
+
+    pub fn bind_column_candidates<'a>(
+        mut self,
+        candidates: impl IntoIterator<Item = (&'a str, &'a str)>,
+    ) -> Self {
+        if self.has_column_selectors() {
+            self.ambiguous_columns = table_key::ambiguous_columns(
+                self.entries.iter().map(|entry| entry.object.as_str()),
+                candidates,
+            );
+        }
+        self
+    }
+
+    pub fn with_unused_audit(mut self, audit: bool) -> Self {
+        self.audit_unused = audit;
         self
     }
 

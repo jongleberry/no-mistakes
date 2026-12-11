@@ -13,11 +13,20 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
     provenance: &SchemaProvenance,
 ) {
     let indexes = indexes_in_creation_order(state, parent);
-    if indexes.is_empty() {
+    let unresolved_primary = has_unresolved_primary_index(state, parent);
+    if indexes.is_empty() && !unresolved_primary {
         return;
     }
     let children = partition_children(state);
     let mut occupied = OccupiedIndexNames::default();
+    if unresolved_primary {
+        mark_attachment_unknown(
+            state.relations.get_mut(child).expect("existing partition"),
+            true,
+            provenance,
+        );
+        mark_descendants_unknown(state, child, &children, true, &mut occupied, provenance);
+    }
     let incomplete = if state.relations[child].indexes.is_empty() {
         BTreeSet::new()
     } else {
@@ -64,6 +73,10 @@ pub(in crate::schema_state::replay) fn propagate_index(
 ) {
     let children = partition_children(state);
     let mut occupied = OccupiedIndexNames::default();
+    if !state.relations[root].indexes.contains_key(index) {
+        mark_descendants_unknown(state, root, &children, true, &mut occupied, provenance);
+        return;
+    }
     propagate(
         state,
         root,
@@ -72,6 +85,13 @@ pub(in crate::schema_state::replay) fn propagate_index(
         &mut occupied,
         provenance,
     );
+}
+
+pub(super) fn has_unresolved_primary_index(state: &SchemaState, parent: &RelationKey) -> bool {
+    state.relations[parent]
+        .primary_key
+        .as_ref()
+        .is_some_and(|primary| primary.uncertain_name_base.is_some())
 }
 
 fn partition_children(state: &SchemaState) -> PartitionChildren {

@@ -1,4 +1,4 @@
-use super::{named, views, Event};
+use super::{domains, named, views, Event};
 use crate::schema_state::{
     SchemaFunctionKey, SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef,
 };
@@ -49,6 +49,7 @@ pub(super) fn invalidate_named_mutation(
         Event::AddEnumValue { name, .. } | Event::RenameEnumValue { name, .. } => {
             invalidate_enum(state, name, false, known_path, at);
         }
+        Event::DropDomain { name, cascade, .. } => domains::invalidate_drop(state, name, *cascade),
         Event::DropType { name, cascade, .. }
         | Event::ConditionalEnumMutation { name, cascade, .. } => {
             invalidate_enum(state, name, *cascade, known_path, at);
@@ -71,7 +72,6 @@ pub(super) fn invalidate_named_mutation(
         _ => (),
     }
 }
-
 fn invalidate_enum(
     state: &mut SchemaState,
     name: &SqlQualifiedName,

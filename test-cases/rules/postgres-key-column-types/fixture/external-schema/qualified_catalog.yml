@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [migrations/98_bare_catalog.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      schemaCatalogPath: observed_qualified_catalog.json
+      allowEnumElements: true

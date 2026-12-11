@@ -35,6 +35,11 @@ fn postgres_array_columns_check_json_snapshot() {
             "allow-enum.yml",
         ),
         ("weekday_enum_allowed", "weekday-enum", "allow-enum.yml"),
+        (
+            "schema_less_enum_cannot_allow_a_qualified_domain",
+            "unscoped-enum-and-domain",
+            "allow-enum.yml",
+        ),
         ("weekday_enum", "weekday-enum", catalog),
         ("smallint_element", "sensor-samples", "allow-smallint.yml"),
         (

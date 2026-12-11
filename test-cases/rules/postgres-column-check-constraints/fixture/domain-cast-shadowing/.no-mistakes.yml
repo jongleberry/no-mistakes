@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-column-check-constraints
+    scope: repository
+    options:
+      columns:
+        - pattern: item_count
+          types: [integer]
+          require: non-negative

@@ -2,6 +2,20 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "partial_migrations": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-check-constraints skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "routine_drop": {
     "exitCode": 1,
     "report": {

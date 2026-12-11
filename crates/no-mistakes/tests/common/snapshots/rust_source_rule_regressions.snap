@@ -19,6 +19,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "roots: [lables]"
         },
         {
+          "file": ".no-mistakes.yml",
+          "line": 17,
+          "message": "rules[4] (rust-no-inline-tests).options.roots[0]: missing directory `labels/**`",
+          "rule": "no-mistakes-config",
+          "sourceLine": "roots: [\"labels/**\"]"
+        },
+        {
           "file": "labels/lib.rs",
           "line": 1,
           "message": "inline #[allow(dead_code)] attribute - fix the warning or move test-only code to a sibling test module",

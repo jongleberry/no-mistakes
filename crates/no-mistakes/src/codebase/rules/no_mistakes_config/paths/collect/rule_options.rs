@@ -14,13 +14,11 @@ pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: b
 // paths, so only each rule's declared path-bearing schema fields belong here.
 fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<Ref>) {
     match rule {
-        "agents-md-max-size"
-        | "required-local-docs"
-        | "require-test-per-subdir"
-        | "rust-max-lines-per-file"
-        | "rust-no-inline-allows"
-        | "rust-no-inline-tests" => {
+        "agents-md-max-size" | "required-local-docs" | "require-test-per-subdir" => {
             paths_at(value, "roots", field, Kind::Directory, refs);
+        }
+        "rust-max-lines-per-file" | "rust-no-inline-allows" | "rust-no-inline-tests" => {
+            paths_at(value, "roots", field, Kind::LiteralRoot, refs);
         }
         "csharp-max-lines-per-file" => {
             paths_at(value, "roots", field, Kind::Directory, refs);
@@ -181,6 +179,10 @@ fn object_paths_at(
 }
 
 fn push_path(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str) {
+    if kind == Kind::LiteralRoot {
+        push(refs, field, kind, value);
+        return;
+    }
     let value = value.trim();
     if value.is_empty() || value.starts_with('!') {
         return;

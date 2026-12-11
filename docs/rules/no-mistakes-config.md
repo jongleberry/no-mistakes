@@ -16,7 +16,9 @@ source line, field path, and rule ID when the entry belongs to a named rule
 application.
 
 The `roots` options for `rust-max-lines-per-file`, `rust-no-inline-allows`, and
-`rust-no-inline-tests` are checked against the tracked tree.
+`rust-no-inline-tests` are checked as literal paths against the tracked tree.
+Both repository-relative and absolute paths use the Rust rules' path
+normalization.
 
 `tests.playwright.navigationHelpers` contains bare or dotted callee names,
 not filesystem paths. Names such as `navigateTo` and `navigation.navigateTo`

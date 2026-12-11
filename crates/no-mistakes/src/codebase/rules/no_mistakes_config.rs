@@ -33,7 +33,7 @@ pub(crate) fn check_with_files_and_sources(
     }
     let tracked = tracked_rels(root, all_files);
     let context = context::Context::new(root, config, all_files, sources);
-    let mut findings = paths::lint(config, &tracked, &context)?;
+    let mut findings = paths::lint(root, config, &tracked, &context)?;
     findings.extend(globs::lint(config, &tracked, &context)?);
     findings.extend(limits::lint(config, &context));
     super::sort_findings(&mut findings);

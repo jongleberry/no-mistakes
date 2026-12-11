@@ -11,6 +11,10 @@ rules:
     scope: repository
     options:
       roots: [lables]
+  - rule: rust-no-inline-tests
+    scope: repository
+    options:
+      roots: ["labels/**"]
   - rule: rust-max-lines-per-file
     scope: repository
     include: ["layout/**"]

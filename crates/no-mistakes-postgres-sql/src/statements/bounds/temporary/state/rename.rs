@@ -109,12 +109,11 @@ impl State {
         let old = key(old);
         let new = key(new);
         // Both names can refer to the temporary relation until the DDL target is known.
-        if let Some(dependencies) = self.relations.get(&old).cloned() {
-            self.relations
-                .entry(new.clone())
-                .or_default()
-                .extend(dependencies);
-        }
+        let dependencies = self.relations[&old].clone();
+        self.relations
+            .entry(new.clone())
+            .or_default()
+            .extend(dependencies);
         if let Some(database) = self.databases.get(&old).cloned() {
             self.databases.entry(new.clone()).or_insert(database);
         }

@@ -146,6 +146,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "count-boolean-expression"
         },
         {
+          "file": "review/uncertain-rename.sql",
+          "line": 15,
+          "message": "review/uncertain-rename.sql:15: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(is_calibrated) FROM public.sensor_readings;",
+          "target": "count-boolean-expression"
+        },
+        {
           "file": "review/view-drop.sql",
           "line": 6,
           "message": "review/view-drop.sql:6: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",

@@ -1,5 +1,6 @@
 {
   "coverage": "complete",
+  "currentDatabase": "sample_database",
   "formatVersion": 2,
   "schema": "public",
   "searchPathEvidence": { "public": ["sampled_values", "sensor_readings"], "archive": [], "optional_archive": null, "pg_catalog": [] },

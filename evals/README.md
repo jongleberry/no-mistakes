@@ -580,7 +580,7 @@ python3 evals/generate.py --rules-variant control
 bash scripts/run-evals.sh --eval-dir evals-variants/rules-control --tag rules \
   --runs 3 --ablation none --model claude-sonnet-5-5 \
   --judge-model claude-opus-5-5 -j 4 --no-publish --no-scaffold --trust-plugin \
-  --keep-temp --max-cost-usd 12 --output-dir evals/results/trigger-control \
+  --keep-temp --max-cost-usd 25 --output-dir evals/results/trigger-control \
   --json evals/results/trigger-control.json
 # Size both the global gate and the declared queue group before the candidate.
 python3 - <<'PYTHON'
@@ -600,14 +600,15 @@ python3 evals/power.py --runs 3 evals/results/trigger-control-queue-derived.json
 bash scripts/run-evals.sh --eval-dir evals-variants/rules-describe --tag rules \
   --runs 3 --ablation none --model claude-sonnet-5-5 \
   --judge-model claude-opus-5-5 -j 4 --no-publish --no-scaffold --trust-plugin \
-  --keep-temp --max-cost-usd 12 --output-dir evals/results/trigger-candidate \
+  --keep-temp --max-cost-usd 25 --output-dir evals/results/trigger-candidate \
   --json evals/results/trigger-candidate.json
 python3 evals/power.py --runs 3 evals/results/trigger-control.json \
   evals/results/trigger-candidate.json
 ```
 
-Budget roughly $5 per 54-attempt variant at the measured prices; the $12 cap is
-a safety bound, not an estimate. Paid runs require authorization. Preserve the
+Budget roughly $14 per variant: 43 cases at three attempts is 129 attempts, at
+about $0.11 an attempt (the 2026-12-10 rules screen, agent and judge). The $25
+cap is a safety bound, not an estimate. Paid runs require authorization. Preserve the
 raw JSON, HTML report, exact variant inputs, and `power.py` output before
 cleaning the worktree; `--keep-temp` preserves traces for failure inspection.
 The 2026-11-17 artifacts are archived outside the worktree at

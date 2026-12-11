@@ -119,8 +119,11 @@ session. The gate was declared before the B1 screen: hold each flow within
 
 B1 failed the `signature` hold (3/12 against a floor of 6/12). It had
 reworded "what has to change if a signature … changes" to "what breaks if …";
-B2 restores the old wording and keeps every other gain, so B2 passes every
-gate. `neg-hard` fabricated forms: 1/12 for B2 against 0/12 (`allowed` 2).
+B2 restores the old wording and keeps every other gain. It passes every
+gate but one: `neg-hard` fabricated forms rose from 0/12 to 1/12. That is
+within `power.py`'s `allowed` of 2, but the gate as declared allowed no rise,
+so strictly B2 missed it; it shipped on the reading that one attempt in twelve
+is noise at this sample.
 Mean content score per case 0.972 control, 0.975 B2; the one large drop,
 `duplication-02-agent-recreated` (1.00 → 0.00), loaded the skill 3/3 and
 found nothing that routes to a repo-wide duplicate check, which led to the

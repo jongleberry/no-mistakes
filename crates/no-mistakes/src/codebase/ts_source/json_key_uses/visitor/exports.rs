@@ -31,6 +31,7 @@ impl<'a> KeyVisitor<'a, '_> {
             ExportDefaultDeclarationKind::Identifier(identifier) => {
                 self.escape_namespace(identifier);
                 if let Some(symbol) = self.bindings.symbol(identifier) {
+                    self.assets.reference(symbol, None);
                     let binding = self
                         .bindings
                         .identifier(identifier)

@@ -6,9 +6,7 @@ use crate::codebase::rules::call_policy::call_argument_values;
 use crate::codebase::rules::test_no_live_repository_scan::enumerators::{
     uses_glob_cwd, uses_node_glob_syntax,
 };
-use crate::codebase::ts_source::module_facts::arguments::{
-    ArgumentValue, PathAnchor, PathOrigin,
-};
+use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnchor, PathOrigin};
 
 impl Owners<'_> {
     pub(super) fn glob_owned(

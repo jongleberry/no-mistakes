@@ -14,15 +14,6 @@ pub(super) struct Parameter<'a> {
     pub(super) require_scalar: bool,
 }
 
-impl Parameter<'_> {
-    pub(super) fn blocks_inexact_argument(&self, argument: &PathOrigin) -> bool {
-        // Following a parameter discards any path transformation at this hop.
-        self.require_exact
-            && (argument.inexact_components
-                || (argument.param.is_some() && !plain_parameter(argument)))
-    }
-}
-
 pub(super) fn plain_parameter(origin: &PathOrigin) -> bool {
     !origin.inexact_components
         && origin.value_kind == PathValueKind::Unknown

@@ -2,7 +2,7 @@
 use super::super::cause::{Cause, CauseKind};
 use super::super::parameters::{
     argument_missing_member, argument_omitted, argument_path, argument_present, argument_text,
-    member_projection_requirement, unproven_argument, Parameter,
+    member_projection_requirement, plain_parameter, unproven_argument, Parameter,
 };
 use super::super::{path_provenance, Owners};
 use super::Step;
@@ -125,7 +125,7 @@ impl Owners<'_> {
             .iter()
             .map(|argument| {
                 let mut argument = argument.clone();
-                if parameter.blocks_inexact_argument(&argument) {
+                if require_exact && argument.inexact_components {
                     return Step::Block(caller_cause(caller, ArgBlock::Variable, text));
                 }
                 if parents > 0 {
@@ -144,6 +144,10 @@ impl Owners<'_> {
                 argument.relative |= relative;
                 argument.require_scalar |= require_scalar && argument.value_kind != crate::codebase::ts_source::module_facts::arguments::PathValueKind::Scalar;
                 let step = self.argument_step(&argument, caller, facts, fixture_dirs, text);
+                // Following the parameter would discard the path transformation.
+                if require_exact && matches!(step, Step::Follow(..)) && !plain_parameter(&argument) {
+                    return Step::Block(caller_cause(caller, ArgBlock::Forwarded, text));
+                }
                 if !present && matches!(step, Step::Block(_)) {
                     Step::Block(caller_cause(caller, ArgBlock::Omitted, text))
                 } else {

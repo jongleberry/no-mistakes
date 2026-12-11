@@ -19,21 +19,28 @@ pub(super) struct ProjectSeedOutput {
     pub(super) server_route_seeds: Vec<(String, Vec<PathBuf>)>,
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "project seed collection threads the shared discovery inventory and seed output through one pass"
-)]
+pub(super) struct ProjectSeedScope<'a> {
+    pub(super) root: &'a Path,
+    pub(super) config: &'a NoMistakesConfig,
+    pub(super) config_path: Option<&'a Path>,
+    pub(super) sources: &'a SourceStore,
+    pub(super) discovery_files: &'a [PathBuf],
+}
+
 pub(super) fn collect_project_seeds(
-    root: &Path,
-    config: &NoMistakesConfig,
-    config_path: Option<&Path>,
-    sources: &SourceStore,
-    discovery_files: &[PathBuf],
+    scope: ProjectSeedScope<'_>,
     server_route_projects: &ServerRouteProjects,
     backend_route_seed_globset: Option<&GlobSet>,
     seen: &mut PathSet,
     seed_files: &mut Vec<PathBuf>,
 ) -> Result<ProjectSeedOutput> {
+    let ProjectSeedScope {
+        root,
+        config,
+        config_path,
+        sources,
+        discovery_files,
+    } = scope;
     let mut inferred = sources.inferred_roots_for_projects(root, config.projects.values());
     let mut projects = Vec::with_capacity(config.projects.len());
     let mut warnings = Vec::new();

@@ -1,7 +1,9 @@
 use super::super::{
-    closure_edges::initial_frontier, tests::framework_args, PreparedTestPlanRequest,
+    closure_edges::{initial_frontier, ClosureFiles, ClosureScope},
+    tests::framework_args,
+    PreparedTestPlanRequest,
 };
-use super::{collect_ts_closure_facts, ClosureWave};
+use super::collect_ts_closure_facts;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::{
     ts_fact_plan_and_context_for_plan_with_prepared, GraphFiles, TsFactLookup,
@@ -56,29 +58,30 @@ fn collect_for(request: &PreparedTestPlanRequest) -> ClosureOutcome {
         .iter()
         .cloned()
         .collect();
-    let mut included_set: crate::fx::PathSet =
-        request.seed_inventory.seed_files.iter().cloned().collect();
-    let mut final_files = request.seed_inventory.seed_files.clone();
-    let mut closure_count = 0usize;
-    let frontier = initial_frontier(&final_files, &explicit_set, &request.excluded_configs);
+    let mut files = ClosureFiles {
+        included: request.seed_inventory.seed_files.iter().cloned().collect(),
+        paths: request.seed_inventory.seed_files.clone(),
+        added_count: 0,
+    };
+    let frontier = initial_frontier(&files.paths, &explicit_set, &request.excluded_configs);
     let facts = collect_ts_closure_facts(
         request,
         fact_plan,
         &fact_context,
-        &discovery_lookup,
-        &resolver,
-        ClosureWave {
+        &ClosureScope {
+            resolver: &resolver,
+            workspace: request.prepared_graph_config.workspace(),
+            lookup: &discovery_lookup,
             explicit_set: &explicit_set,
-            included_set: &mut included_set,
-            final_files: &mut final_files,
-            closure_count: &mut closure_count,
-            frontier,
+            excluded_configs: &request.excluded_configs,
         },
+        &mut files,
+        frontier,
     );
     ClosureOutcome {
         facts,
-        final_files,
-        closure_count,
+        final_files: files.paths,
+        closure_count: files.added_count,
     }
 }
 

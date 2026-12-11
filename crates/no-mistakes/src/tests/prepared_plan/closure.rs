@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-use super::closure_edges::initial_frontier;
+use super::closure_edges::{initial_frontier, ClosureFiles, ClosureScope};
 use super::closure_playwright::collect_playwright_closure;
 use super::closure_repo::{build_dep_graph, build_final_graph_files, build_repository_graph};
 use super::closure_server::collect_server_route_closures;
@@ -86,10 +86,19 @@ fn build_scoped_graph(
         .iter()
         .cloned()
         .collect();
-    let mut included_set: PathSet = request.seed_inventory.seed_files.iter().cloned().collect();
-    let mut final_files = request.seed_inventory.seed_files.clone();
-    let mut closure_count = 0usize;
-    let frontier = initial_frontier(&final_files, &explicit_set, &request.excluded_configs);
+    let scope = ClosureScope {
+        resolver: &resolver,
+        workspace: request.prepared_graph_config.workspace(),
+        lookup: &discovery_lookup,
+        explicit_set: &explicit_set,
+        excluded_configs: &request.excluded_configs,
+    };
+    let mut files = ClosureFiles {
+        included: request.seed_inventory.seed_files.iter().cloned().collect(),
+        paths: request.seed_inventory.seed_files.clone(),
+        added_count: 0,
+    };
+    let frontier = initial_frontier(&files.paths, scope.explicit_set, scope.excluded_configs);
 
     let ScopedFacts {
         graph_files: final_graph_files,
@@ -102,12 +111,8 @@ fn build_scoped_graph(
                 fact_plan,
                 fact_context,
                 discovery_playwright,
-                &discovery_lookup,
-                &resolver,
-                &explicit_set,
-                &mut included_set,
-                &mut final_files,
-                &mut closure_count,
+                &scope,
+                &mut files,
                 frontier,
             )?;
             Ok(ScopedFacts {
@@ -120,31 +125,19 @@ fn build_scoped_graph(
                 request,
                 fact_plan,
                 &fact_context,
-                &discovery_lookup,
-                &resolver,
-                super::closure_facts::ClosureWave {
-                    explicit_set: &explicit_set,
-                    included_set: &mut included_set,
-                    final_files: &mut final_files,
-                    closure_count: &mut closure_count,
-                    frontier,
-                },
+                &scope,
+                &mut files,
+                frontier,
             );
             Ok(ScopedFacts {
-                graph_files: build_final_graph_files(request, final_files),
+                graph_files: build_final_graph_files(request, std::mem::take(&mut files.paths)),
                 visible_paths: None,
                 facts,
             })
         }
     })?;
 
-    let server_route_closures = collect_server_route_closures(
-        request,
-        facts.as_ref(),
-        &resolver,
-        &discovery_lookup,
-        &explicit_set,
-    );
+    let server_route_closures = collect_server_route_closures(request, facts.as_ref(), &scope);
     let final_visible = final_visible.unwrap_or_else(|| {
         request
             .visible_paths
@@ -163,7 +156,7 @@ fn build_scoped_graph(
         share_resolutions.then_some(&import_cache),
     )?;
     let mut inventory = request.seed_inventory.inventory.clone();
-    inventory.sources.imports = closure_count;
+    inventory.sources.imports = files.added_count;
     inventory.total_files = final_graph_files.all().len();
     Ok(PreparedGraph {
         json_assets: request

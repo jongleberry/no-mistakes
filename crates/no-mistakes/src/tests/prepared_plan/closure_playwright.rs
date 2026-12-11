@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-use super::closure_edges::advance_frontier;
+use super::closure_edges::{advance_frontier, ClosureFiles, ClosureScope};
 use super::closure_repo::build_final_graph_files;
 use super::PreparedTestPlanRequest;
 use crate::codebase::analysis_session::AnalysisSession;
@@ -8,28 +8,18 @@ use crate::codebase::check_facts::{
     CheckFileFacts, PlaywrightFactPlan,
 };
 use crate::codebase::dependencies::graph::{GraphFiles, TsFactLookup};
-use crate::codebase::ts_resolver::ScopedImportResolver;
 use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
 use crate::codebase::ts_source::{FileIdMap, VisiblePathSnapshot};
-use crate::fx::PathSet;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Playwright wave collection shares prebuilt discovery lookup, resolver, and precollected check facts"
-)]
 pub(super) fn collect_playwright_closure(
     request: &PreparedTestPlanRequest,
     fact_plan: TsFactPlan,
     fact_context: TsFactContext,
     discovery_playwright: PlaywrightFactPlan,
-    discovery_lookup: &GraphFiles,
-    resolver: &ScopedImportResolver<'_>,
-    explicit_set: &PathSet,
-    included_set: &mut PathSet,
-    final_files: &mut Vec<PathBuf>,
-    closure_count: &mut usize,
+    scope: &ClosureScope<'_>,
+    files: &mut ClosureFiles,
     mut frontier: Vec<PathBuf>,
 ) -> Result<(GraphFiles, VisiblePathSnapshot, Box<dyn TsFactLookup>), String> {
     let mut wave_context = fact_context.clone();
@@ -71,17 +61,11 @@ pub(super) fn collect_playwright_closure(
         frontier = advance_frontier(
             &frontier,
             |path| precollected.get(path).map(|entry| entry.ts.as_ref()),
-            resolver,
-            request.prepared_graph_config.workspace(),
-            discovery_lookup,
-            explicit_set,
-            &request.excluded_configs,
-            included_set,
-            final_files,
-            closure_count,
+            scope,
+            files,
         );
     }
-    let graph_files = build_final_graph_files(request, std::mem::take(final_files));
+    let graph_files = build_final_graph_files(request, std::mem::take(&mut files.paths));
     let final_visible = request
         .visible_paths
         .with_request_paths(&request.root, graph_files.all());

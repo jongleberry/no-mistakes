@@ -798,6 +798,18 @@ assertion_line: 189
       "warnings": []
     }
   },
+  "ordering-in-schema-control": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "ordering-index": {
     "exitCode": 1,
     "report": {
@@ -847,6 +859,20 @@ assertion_line: 189
       ],
       "warnings": [
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-out-of-schema": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Could not use PostgreSQL schema supplement catalog.json: schema catalog catalog.json has incompatible coverage or schema scope; regenerate it with `no-mistakes postgres catalog`"
       ]
     }
   },
@@ -1408,6 +1434,27 @@ assertion_line: 189
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "routine-parse-failure": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_routines.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION app.calc() RETURNS integer LANGUAGE plpgsql AS $$",
+          "target": "unanalyzable"
+        }
+      ],
       "warnings": []
     }
   },

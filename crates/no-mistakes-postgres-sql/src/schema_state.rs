@@ -1,6 +1,5 @@
 //! Static PostgreSQL schema state replayed from shared migration schema facts.
 use crate::types::SqlSchemaFileFacts;
-use no_mistakes_invocation::RepoPath;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 mod accessors;

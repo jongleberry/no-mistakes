@@ -1,0 +1,7 @@
+postgresCatalog:
+  sqlInclude: [01_routines.sql]
+  schema: app
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository
+unanalyzable: error

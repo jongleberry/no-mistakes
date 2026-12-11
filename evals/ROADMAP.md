@@ -31,7 +31,7 @@ covering at least one subject the description names (to check reach) and one
 it does not (to check generalization). Commit them before the screen runs — a
 case read while tuning is no longer held out.
 
-### 2. Skill surface no case exercises
+### 2. Skill surface no case exercises — no demand found 2026-12-11, not built
 
 The skill's [quick command table](../plugins/no-mistakes/skills/no-mistakes/SKILL.md) routes to
 commands that no prompt or grader mentions today:
@@ -54,6 +54,19 @@ any of them, search real session history for the phrasing, the way the
 existing flows were sourced. A surface with no traffic belongs in a pilot at
 most, and its results carry less weight ([how demand is
 labelled](README.md#tool-skill-flows)).
+
+**Searched 2026-12-11, nothing found.** A search of the 1,063 local Claude
+Code sessions on the eval machine, over every user prompt, found no question
+of any of these nine shapes (component render sites, a page's API calls,
+what serves a route, why a test was selected, coverage lost with a deleted
+test, selector users, lockfile changes, the PostgreSQL catalog, infra or
+Swift references), while the same search finds generic words such as
+"render" and "test". Most of those sessions are dispatched agent work, so
+this is weak evidence of absence, not proof; it is still no evidence of
+demand, so none of these flows was built. Two of the shapes (component
+render sites, what serves a route) are in the unseen held-out batch as
+`heldout-24` and `heldout-25`, which measures whether the description
+reaches them without a tuned flow.
 
 Every new should-fire flow also needs a **negative twin** — a question in the
 same vocabulary that the graph cannot answer — because widening the

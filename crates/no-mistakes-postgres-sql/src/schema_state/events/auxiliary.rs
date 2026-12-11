@@ -98,6 +98,18 @@ pub enum SqlSchemaAuxiliaryEvent {
 }
 
 impl SqlSchemaAuxiliaryEvent {
+    pub(crate) fn changes_only_enum_labels(&self) -> bool {
+        matches!(
+            self,
+            Self::AddEnumValue { .. }
+                | Self::RenameEnumValue { .. }
+                | Self::ConditionalEnumMutation {
+                    may_drop: false,
+                    ..
+                }
+        )
+    }
+
     pub(crate) fn affected_categories(&self) -> Vec<Cat> {
         match self {
             Self::Relation { change, .. } => vec![change.coverage_category()],

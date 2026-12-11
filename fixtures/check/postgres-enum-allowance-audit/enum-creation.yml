@@ -1,0 +1,20 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [enum-creation.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [key_kind]
+      allow:
+        - object: constraint:jobs.jobs_pkey
+          reason: The key may use the shared enum.
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      encodedIdTypes:
+        - type: shared.key_kind
+          reason: The shared enum encodes legacy identifiers.
+      opaqueIds:
+        - object: column:jobs.legacy_id
+          reason: The column may use the shared enum.

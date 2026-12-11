@@ -122,6 +122,7 @@ fn apply_event<'a>(
             resolve::poison_all_defined(state, &categories, reason, &provenance);
         }
         if let Kind::Auxiliary(event) = &event.kind {
+            state.enum_label_only_gaps += usize::from(event.changes_only_enum_labels());
             auxiliary::record_opaque_routine(state, event, false);
         }
         return;

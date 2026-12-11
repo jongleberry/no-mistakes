@@ -23,6 +23,7 @@ use partitions::PartitionFacts;
 use quote::format_reference;
 pub(in crate::catalog) use quote::format_reference as format_scoped_reference;
 pub(super) use quote::format_relation_key;
+
 /// Build a `SchemaCatalog` from `SchemaState`, marking coverage `Partial` when any fact is unknown.
 pub(super) fn from_schema_state(
     state: &SchemaState,
@@ -37,10 +38,7 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
     let mut views = BTreeMap::new();
     let (functions, routines_proven) = auxiliary::functions(state, schema);
     let (enums, enums_proven) = auxiliary::enums(state, schema);
-    let mut relations_proven = state
-        .opaque_statements
-        .iter()
-        .all(|statement| statement.categories.is_empty());
+    let mut relations_proven = !state.has_relation_opacity();
     for ((rel_schema, rel_name), rel) in &state.relations {
         if rel.temporary
             || rel.kind == SchemaRelationKind::ForeignTable

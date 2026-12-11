@@ -79,6 +79,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 "conditional schema statement may execute",
                 at,
             );
+            state.enum_label_only_gaps += usize::from(event.changes_only_enum_labels());
             routine_gaps::record_scope(state, routine_scope);
         }
         Event::Relation {

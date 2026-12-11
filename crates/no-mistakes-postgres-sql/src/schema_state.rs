@@ -79,6 +79,8 @@ pub struct SchemaState {
     last_routine_inventory_drop: Option<usize>,
     #[serde(default, skip_serializing_if = "is_zero")]
     routine_only_gaps: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    enum_label_only_gaps: usize,
     #[serde(skip)]
     routine_gap_index: routine_gaps::InventoryGapIndex,
     /// For each proven new schema, the last routine drop before it was created.
@@ -109,9 +111,9 @@ impl SchemaState {
         })
     }
 
-    /// Whether replay has an opaque statement other than a routine-only inventory drop.
+    /// Whether replay has an opaque statement that could affect relations or their type bindings.
     pub fn has_relation_opacity(&self) -> bool {
-        self.opaque_statements.len() > self.routine_only_gaps
+        self.opaque_statements.len() > self.routine_only_gaps + self.enum_label_only_gaps
     }
 
     fn clear_routines_in_schema(&mut self, schema: &str) {

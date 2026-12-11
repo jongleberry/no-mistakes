@@ -113,6 +113,11 @@ fn postgres_enum_allowance_audit_check_json_snapshot() {
     let cases = [
         ("table_audits", root.clone(), PathBuf::new()),
         ("enum_naming", root.clone(), root.join("enum-naming.yml")),
+        (
+            "enum_creation",
+            root.clone(),
+            root.join("enum-creation.yml"),
+        ),
     ];
     assert_saved_fixture("postgres_enum_allowance_audit", &cases);
 }

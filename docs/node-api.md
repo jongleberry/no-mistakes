@@ -360,6 +360,11 @@ or ignored files and empty glob matches stay silent. The exported
 [check options](node-api/check-verdicts.md) for precedence and fallback
 warnings.
 
+`check(options)` and check reports in `analyzeProject()` use the same Rust
+source rules and configuration path validation as CLI `check`. Findings from
+enabled applications appear in `CheckReport.rules`, or in
+`CheckReport.advisories` for advisory applications.
+
 `check({ only, skip })` and `{ type: "check", only, skip }` reports in
 `analyzeProject()` accept the same rule selectors as CLI `--only` and `--skip`:
 registered rule IDs (for example `"postgres-object-naming"`), declared rule

@@ -502,6 +502,10 @@ blocking under every policy. Rust syntax failures are reported only when
 `rust-no-inline-allows` sees the substring `allow`, or `rust-no-inline-tests`
 sees both substrings `cfg` and `test`; otherwise those AST checks skip parsing.
 
+Enable `no-mistakes-config` alongside the Rust source rules to check that
+their explicit `options.roots` paths exist in the tracked tree. A misspelled
+root can leave an application with no source files to check.
+
 The workflow rules `github-actions-action-timeout-pair`,
 `github-actions-docker-host-ports`, `github-actions-download-integrity`,
 `github-actions-no-poll-wait-job`, `github-actions-pr-diff-range`, and

@@ -1,0 +1,46 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "combined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 13,
+          "message": "rules[3] (rust-no-inline-tests).options.roots[0]: missing directory `lables`",
+          "rule": "no-mistakes-config",
+          "sourceLine": "roots: [lables]"
+        },
+        {
+          "file": "labels/lib.rs",
+          "line": 1,
+          "message": "inline #[allow(dead_code)] attribute - fix the warning or move test-only code to a sibling test module",
+          "rule": "rust-no-inline-allows",
+          "sourceLine": "#[cfg_attr(unix, allow(dead_code))]"
+        },
+        {
+          "file": "labels/lib.rs",
+          "line": 10,
+          "message": "inline #[cfg(test)] item - move test-only code to a sibling test module and keep only #[cfg(test)] mod tests; in source",
+          "rule": "rust-no-inline-tests",
+          "sourceLine": "#[cfg(test,)]"
+        },
+        {
+          "file": "labels/lib.rs",
+          "line": 4,
+          "message": "inline #[allow(unused_variables)] attribute - fix the warning or move test-only code to a sibling test module",
+          "rule": "rust-no-inline-allows",
+          "sourceLine": "#[cfg_attr(true, cfg_attr(target_pointer_width = \"64\", allow(unused_variables)))]"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

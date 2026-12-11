@@ -80,9 +80,15 @@ pub fn count_code_lines(source: &str) -> usize {
                 i += 2;
             } else if i + 1 < bytes.len() && b == b'/' && bytes[i + 1] == b'/' {
                 break;
-            } else {
-                is_code = true;
+            } else if is_code {
                 i += 1;
+            } else {
+                // Before the first code token, whitespace and closed comments
+                // leave the cursor at a UTF-8 character boundary.
+                let remaining = &trimmed[i..];
+                let whitespace = remaining.len() - remaining.trim_start().len();
+                is_code = whitespace == 0;
+                i += whitespace.max(1);
             }
         }
         if is_code {

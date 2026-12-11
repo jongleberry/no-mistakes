@@ -15,6 +15,9 @@ remains a fatal configuration error; it includes the selected config filename,
 source line, field path, and rule ID when the entry belongs to a named rule
 application.
 
+The `roots` options for `rust-max-lines-per-file`, `rust-no-inline-allows`, and
+`rust-no-inline-tests` are checked against the tracked tree.
+
 `tests.playwright.navigationHelpers` contains bare or dotted callee names,
 not filesystem paths. Names such as `navigateTo` and `navigation.navigateTo`
 do not require corresponding files.

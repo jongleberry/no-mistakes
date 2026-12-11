@@ -18,7 +18,8 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
         | "required-local-docs"
         | "require-test-per-subdir"
         | "rust-max-lines-per-file"
-        | "rust-no-inline-allows" => {
+        | "rust-no-inline-allows"
+        | "rust-no-inline-tests" => {
             paths_at(value, "roots", field, Kind::Directory, refs);
         }
         "csharp-max-lines-per-file" => {

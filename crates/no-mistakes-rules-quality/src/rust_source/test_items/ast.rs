@@ -1,6 +1,7 @@
+use syn::parse::ParseStream;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
-use syn::{Attribute, File, ItemMod, Meta};
+use syn::{Attribute, File, Ident, ItemMod, Meta, Token};
 
 pub(super) fn cfg_test_lines(parsed: &File) -> Vec<usize> {
     let mut visitor = InlineTestVisitor::default();
@@ -36,9 +37,10 @@ fn is_cfg_test(attr: &Attribute) -> bool {
     let Meta::List(list) = &attr.meta else {
         return false;
     };
-    list.tokens
-        .to_string()
-        .split_whitespace()
-        .collect::<String>()
-        == "test"
+    list.parse_args_with(|input: ParseStream| {
+        let predicate: Ident = input.parse()?;
+        let _ = input.parse::<Option<Token![,]>>()?;
+        Ok(predicate == "test")
+    })
+    .unwrap_or(false)
 }

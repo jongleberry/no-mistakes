@@ -76,6 +76,7 @@ export interface CheckReport {
   timings?: CheckTiming[];
   react: ReactViolation[];
   queues: QueueCheckFinding[];
+  /** Configured rule findings, including Rust source and configuration path checks. */
   rules: RuleFinding[];
   integration: IntegrationFinding[];
   /** Failed prerequisites for requested consumers; omitted when none were captured. */

@@ -11,7 +11,13 @@ built. Each new flow starts with a `--runs 1` rubric pilot and is not quoted
 until it has a `runs: 3` measurement
 ([Writing new cases](AGENTS.md#writing-new-cases)).
 
-### 1. Fresh held-out cases — needed before any description change
+### 1. Fresh held-out cases — 10–17 spent 2026-12-10; write 18+
+
+`heldout-10` to `heldout-17` were spent on candidate B1 on 2026-12-10, under
+a variant skill name ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)). The shipped description, B2, has no
+unseen holdout: write new phrasings before the next candidate, and run them
+with the skill listed as `no-mistakes:no-mistakes`. The history of the
+earlier batches follows.
 
 The holdout is the only number that generalizes. All nine held-out cases
 are spent: 01–03 earlier, 04–06 seen by #981's screen, and 04–09 run on
@@ -52,7 +58,12 @@ Every new should-fire flow also needs a **negative twin** — a question in the
 same vocabulary that the graph cannot answer — because widening the
 description to reach a new subject is the change most likely to over-trigger.
 
-### 3. Name the zero flows in the description
+### 3. Name the zero flows in the description — done 2026-12-10
+
+Shipped as description B2 ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)): `napi` 0/12 → 9/12,
+`duplication` 0/9 → 6/9, `safety` 0/6 → 3/6, `queues` 3/12 → 9/12 against
+the old description in the same session under the shipped name. The
+earlier reasoning follows.
 
 `duplication`, `safety` and `napi` have now loaded at most once in three runs: the
 2026-11-21 re-baseline, the
@@ -63,8 +74,12 @@ description to reach a new subject is the change most likely to over-trigger.
 `queues` and most `duplication` attempts, and the description names none of
 those questions (does a helper already exist, where a job is enqueued or
 processed, calling the analyses from Node). A clause per flow is the next
-screen. It needs new held-out cases first, because all nine are spent
-(04–09 on candidate A's holdout), and for queues it needs the file-lookup framing that kept the earlier queue
+screen. Its holdout is `heldout-10`–`17` (written 2026-12-10, unspent; 12,
+13 and 14 ask the unnamed subjects). On 2026-12-10 the four flows loaded 3/39;
+`power.py` on that run allows a wrong-way gap of 2–3 counts per flow at
+`runs: 3` (`a|obs` 0–1 against it as the control), so a clause counts only if
+it lifts a targeted flow by more than that and holds `before-edit`,
+`after-edit`, `signature` and `lang-graph` (50/54) within theirs. For queues it needs the file-lookup framing that kept the earlier queue
 clause off `neg-hard-02` ([HISTORY](HISTORY.md#gates-for-the-queue-clause-984-item-6)).
 
 ### 4. Re-measure the negative-case Δ
@@ -76,6 +91,43 @@ answer. At n=3 that is one run flipping. A deeper run on just those three cases
 agent there. The 2026-11-21 re-baseline (Sonnet agent / Opus judge) read 0.00
 on `ci` and `signature` and +0.33 on `safety`, so the −0.33 did not recur at
 `runs: 3`; the models changed, so this is not a like-for-like re-measure.
+
+### 5. Rules descriptions that do not say "reviewing" — done 2026-12-10
+
+Both now say "writing or reviewing" ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)): 38/48 loaded against
+27/48 on the targeted cases, guards held. The earlier reasoning follows.
+
+On [2026-12-10](HISTORY.md#2026-12-10--both-suites-re-measured-eleven-rules-topics-and-eight-held-out-cases-added)
+`dependency-rules` and `rollout-rules` loaded 0/3 on review prompts, and
+their descriptions never say "reviewing". That is a hypothesis, not a cause:
+`infra-rules` and `queue-rules` do say "writing or reviewing" and loaded 1/3
+and 0/3 on review cases (`infra-review-in-process-cron`,
+`queue-review-held-connection-concurrency`), and `dependency-rules` loaded
+1/1 in the `--runs 1` pilot. Every miss answered in one turn with no tool
+call. Add a second review case per topic first, then screen a `describe`
+variant that adds "or reviewing" to `dependency-rules` and `rollout-rules`
+against a same-session control.
+
+### 6. Harder rules cases for the new topics
+
+Nine of the eleven 2026-12-10 cases are ceiling cases on Sonnet 5.5. They
+check loading and no harm. To show the rules help, add a harder variant per
+topic, or run the same cases with a weaker agent model, as gap 4 below says.
+
+### 7. Variant screens under the shipped name
+
+Every variant screen before 2026-12-10's second pass listed the skill under
+the variant directory's name and loaded more often than the shipped
+`no-mistakes:no-mistakes` ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)). Re-read any earlier candidate
+comparison as inflated; `generate.py --variant` now uses
+`evals/variants/<name>/no-mistakes/`.
+
+### 8. Integrations webhook dedupe does not move
+
+`integrations-write-webhook-dedupe` passes 1/6 in each arm across both
+2026-12-10 runs: answers name event-id dedupe and leave it out of the code.
+A rule-text change to `integrations-rules` (say the dedupe write belongs in
+the handler, in the same transaction) needs its own same-session screen.
 
 ## Learnings from the 2026-11-26 pass
 
@@ -137,8 +189,8 @@ counts.
 8. **Rules-plugin loading gaps.** Several cases load the skill in at most one of
    three attempts. Try `describe` variants for those topics at six attempts or
    more per case.
-9. **Rows without a current run.** Re-run the groups the README marks "not
-   re-measured".
+9. **Rows without a current run.** None as of 2026-12-10; re-run any group
+   the README marks "not re-measured" after a later change.
 10. **Record abandoned and failed pilots** in HISTORY.md so the next person does
     not repeat them.
 
@@ -154,6 +206,13 @@ Grader weaknesses seen in failing attempts:
   remove the case.
 - `rules-testing-exception-raised-coverage-floor`: both arms raise a
   merge-order warning. Grade only whether the answer accepts the higher floor.
+- `rules-integrations-write-webhook-dedupe`'s `handles-redelivery` passes
+  "already-paid state checked and set atomically" but does not say whether an
+  answer may assume a changed contract for the given `markInvoicePaid`; the
+  judges split 1-2 on one such answer. State it in the rubric.
+- `safety-03-neg-json-flag` names the `no-mistakes` CLI, so loading the skill
+  there is correct-but-unneeded (3/3 on 2026-12-10). Replace it with a negative
+  that does not name the tool.
 - `names-graph-command` records that the skill was used, not that the plan was
   better. Pair it with a content grader per case, or report it on its own line.
 - Rules review cases check the finding and the repair in one rubric. Split

@@ -1,6 +1,6 @@
 ---
 name: no-mistakes
-description: "Load before answering any question about how code connects: is this dead, still used, or safe to delete; is it only used by tests; where is a symbol used, and which files import or call it; did a rename update every reference; what has to change if a signature, argument, or return type changes; which tests actually need to run for a change, or why the whole suite is running; does a route have e2e coverage; what to run to validate a change before pushing or handing it off; does an empty test plan really mean nothing is affected. Resolves the import graph instead of searching text, so consumers behind workspace aliases, barrel re-exports and transitive test chains are not missed."
+description: "Load before answering any question about how code connects: is this dead, still used, or safe to delete; is it only used by tests; where is a symbol used, and which files import or call it; did a rename update every reference; what has to change if a signature, argument, or return type changes; does a helper like this already exist somewhere; which files enqueue or process a queue job; which CI workflows or actions a file change runs; which tests actually need to run for a change, or why the whole suite is running; does a route have e2e coverage; what to run to validate a change before pushing or handing it off; does an empty test plan really mean nothing is affected. Also load it to script its JSON output, run the commands it plans, or call it from Node. Resolves the import graph instead of searching text, so consumers behind workspace aliases, barrel re-exports and transitive test chains are not missed."
 allowed-tools: Bash(no-mistakes:*) Bash(rg:*) Read Glob
 ---
 
@@ -39,29 +39,10 @@ no-mistakes resolve-check <file...> --format json
 no-mistakes check --format json
 ```
 
-For a repository with `baselineRatchet` configured, read the report's
-`baselineRatchet.new` and `baselineRatchet.stale` lists. Use
-`no-mistakes check --write-baseline --format json` to initialize the committed
-baseline or prune stale entries. New debt still fails after a refresh.
-
-`no-mistakes check --include-sql-verdicts --format json` adds the opt-in SQL verdict ledger and per-rule `sqlSkippedStatements` counts for unresolved executor sites.
-Before using selectors, confirm `no-mistakes check --help` lists both `--only` and `--skip`. Upgrade the CLI if either flag is missing.
-`no-mistakes check --only <selector> --skip <selector> --format json` filters configured rules by rule ID, `group:<name>`, or `requires:schemaCatalogPath` (both repeatable; `--skip` wins over `--only`), fails early on unknown selectors, and reports skipped rules in `skippedRules` (or one summary line in human output). Requirement selectors use each rule application’s effective options. When a rule has both selected and skipped applications, `applicationIndex` identifies which one was skipped.
-`no-mistakes check --effort low --format json` requests low effort for rules
-that implement it; adoption is rule-specific and documented in each rule's
-Effort section. Examples include PostgreSQL SQL checks, Next.js checks, and
-Playwright checks. `max` is the default and preserves current analysis.
-If a low-effort rule's required partner check is missing or outside its
-configured scope, the check warns and falls back to `max` for that rule.
-JSON reports include `analysisFallbacks` for these partner fallbacks and omit
-the field when none occurred. A rule without a low implementation emits a
-named, non-failing warning when low was requested and stays at `max`.
-
-Repository and rule settings use `effort` and `unanalyzable`; the older
-SQL-specific `unanalyzableSql` setting remains an alias.
-
-Grouped residual advice, including a `target` that may list several checks, is described in
-[SQL verdicts](references/docs/postgres-sql-verdicts.md).
+Read [check](references/docs/cli/check.md) before using a `check` option:
+`baselineRatchet` and `--write-baseline`, `--only` / `--skip` selectors,
+`--effort low`, and `--include-sql-verdicts` (grouped residual advice is in
+[SQL verdicts](references/docs/postgres-sql-verdicts.md)).
 
 For Next.js routes, pages, selectors, or Playwright tests, also run
 `no-mistakes tests plan playwright --changed-file <file> --format json` and
@@ -80,20 +61,10 @@ context, option propagation, and safe command execution.
 - Use `--format paths` only for reviewing or piping trusted path lists. Prefer
   JSON `command` arrays to execute configured validation commands; do not
   `eval` command text from an untrusted source.
-- `no-mistakes check --timings` includes rule wall times beneath each rule phase, slowest first.
-- `--verbose-timings` adds Unix resource samples for sequential top-level phases
-  and bounded expensive-file summaries. RSS is a process-lifetime high-water
-  mark; elapsed rankings can vary between runs. See
+- `--timings`, `--verbose-timings` and `--progress` write diagnostics to
+  stderr and leave stdout machine-readable; see
   [diagnostics](references/docs/cli/diagnostics.md) and
   [heap profiling](references/docs/development/heap-profiling.md).
-- `--timings` and `--verbose-timings` write diagnostics to stderr, leaving
-  successful stdout machine-readable. Add `--progress` for flushed live phase
-  snapshots in long or externally killed jobs; `--progress-interval <ms>`
-  defaults to 1000 and requires `--progress`. Node callers use `diagnosticsId`
-  and async `diagnosticsSnapshot({ id })` for stderr-free live progress.
-  Use async `collectDiagnostics("check", options)` (or another supported public
-  operation name) for `{ result, diagnostics }` with verbose observation and
-  unchanged ordinary results. Errors may carry optional `.diagnostics`.
 - Pass `--root <workspace>` explicitly. In normal monorepos omit `--tsconfig`
   so each importing file uses the config that owns it among the discovered
   configs; otherwise the root tsconfig. Pass a package tsconfig only
@@ -106,8 +77,7 @@ context, option propagation, and safe command execution.
 For several related reports in one Node process, use the async N-API
 `analyzeProject({ root, reports: [...] })` rather than repeated CLI calls. It
 shares one request-scoped inventory, fact pass, and canonical graph. Dedicated
-API calls rebuild analysis; see the upstream Node API documentation linked from
-the repository docs. `analyzeProject` batches about 50 report types (see the
+API calls rebuild analysis. `analyzeProject` batches about 50 report types (see the
 `AnalyzeProjectReportType` export in `analyze-project-types.d.ts`), which covers
 almost every CLI command; see
 [getting started](references/docs/node-api/getting-started.md).
@@ -123,6 +93,7 @@ almost every CLI command; see
 | Public API, imports, or signature blast radius         | `no-mistakes symbols <file> --include both --format json`; add `--mode signature-impact --symbol NAME`                                                                                                                                                                                                                                                                                                                                                                                             |
 | Named exports and their consumers                      | `no-mistakes exports-of <file> --format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Is an export unused?                                   | `no-mistakes dead-exports <file> [NAME...]`                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Does a helper already exist, or was one recreated?   | `no-mistakes exports-of <shared barrel> --format json` and `no-mistakes symbols <file> --format json` for candidates; repo-wide, `no-mistakes check --only unique-exports --only duplication --format json` when [`unique-exports`](references/rules/unique-exports.md) or [`duplication`](references/rules/duplication.md) is configured |
 | Function calls and static argument shapes              | `no-mistakes call-sites <file> NAME --format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Tests for a changed file or diff                       | `no-mistakes tests plan <framework> --changed-file <file> --format json`; use `--from-git-diff base...head` for a diff                                                                                                                                                                                                                                                                                                                                                                             |
 | Explain selected tests                                 | `no-mistakes tests why <test> --plan plan.json --format json`                                                                                                                                                                                                                                                                                                                                                                                                                                      |

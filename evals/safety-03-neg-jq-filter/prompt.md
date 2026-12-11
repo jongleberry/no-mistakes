@@ -22,4 +22,4 @@ single barrel entrypoint. `services/web` is a Next.js App Router app under `src/
 Unit tests are Vitest, colocated beside sources as `*.test.ts(x)`. Playwright specs live
 in `e2e/`.
 
-what's the flag to get json output out of the no-mistakes cli again?
+in a ci step i have `report.json` shaped like `{"items":[{"name":"a","ok":true}]}`. what jq filter prints the names of the items that are not ok, one per line?

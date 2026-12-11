@@ -19,6 +19,330 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-10 — two held-out graders corrected after review, not re-run
+
+- `heldout-11-going-sync` `finds-awaiting-callers` no longer lists
+  `Promise.all` among the call shapes that break: `Promise.all([value])`
+  accepts a plain value.
+- `heldout-12-already-have-one` `names-graph-command` credited
+  `no-mistakes duplication`, which is not a command; it now accepts
+  `no-mistakes check` instead.
+
+Both cases were spent in the entry below, which was graded under the old
+text. Neither is re-run: held-out cases run once.
+
+## 2026-12-10 — variant directory name inflated loading, new description re-screened
+
+Second pass the same day, acting on the first pass's recommendations. Agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5` (Haiku runs: agent
+`claude-haiku-5-5`), Claude CLI 2.1.341, `--keep-temp` from the first
+held-out run on. Zero errored, `partial: false` on every invocation. Reports
+at `~/.cache/no-mistakes/evals/2026-12-10-*`.
+
+| part | attempts | agent | judge | total |
+| --- | --- | --- | --- | --- |
+| B1 screen (variant name) | 159 | `$15.81` | `$6.60` | `$22.40` |
+| rules description screen | 162 | `$12.62` | `$5.04` | `$17.65` |
+| Haiku on new rules topics | 84 | `$3.38` | `$3.11` | `$6.49` |
+| held-out 10-17, both arms | 48 | `$4.75` | `$2.08` | `$6.83` |
+| first final (B1, with-without) | 318 | `$28.10` | `$14.75` | `$42.85` |
+| final rules (with-without) | 66 | `$4.23` | `$1.77` | `$6.00` |
+| name isolation (3 arms) | 90 | `$7.34` | `$2.77` | `$10.11` |
+| shipped-name screen (old, B1, B2) | 477 | `$43.69` | `$19.80` | `$63.48` |
+| final B2 (with-without) | 318 | `$28.42` | `$14.59` | `$43.02` |
+| **total** | 1722 | `$148.33` | `$70.50` | `$218.84` |
+
+**Shipped in this change.**
+
+- `no-mistakes` description: candidate B2 below. It keeps the previous
+  description word for word and inserts clauses for an existing helper, queue
+  producers and consumers, CI workflows a file change runs, and scripting the
+  tool's output, running its planned commands, or calling it from Node.
+- `no-mistakes` body: `check` option detail (`baselineRatchet`, selectors,
+  `--effort low`, SQL verdicts) and the diagnostics flags replaced by routing
+  lines to the bundled [check](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md)
+  and [diagnostics](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/diagnostics.md)
+  pages, which already held the same text (258 → 229 lines). A quick-command
+  row routes "does a helper already exist" to `exports-of`, `symbols` and the
+  `unique-exports` / `duplication` rules, now bundled as references.
+- `dependency-rules` and `rollout-rules` descriptions say "writing or
+  reviewing".
+- Cases: three review cases (`dependency-review-git-branch-dependency`,
+  `rollout-review-cached-kill-switch`, `infra-review-liveness-checks-database`);
+  `safety-03-neg-json-flag` replaced by `safety-03-neg-jq-filter`, which does
+  not name the tool; the webhook redelivery rubric now says how to grade code
+  that relies on an assumed helper contract.
+- `generate.py --variant` and METHODOLOGY now place a variant at
+  `evals/variants/<name>/no-mistakes/`.
+
+**The variant name artifact.** The runner lists a skill as
+`<directory>:<skill>`. The shipped skill is `no-mistakes:no-mistakes`, as in a
+real install; a variant at `evals/variants/<name>/` is `<name>:no-mistakes`.
+Candidate B1 (below) screened at 102/117 as `nm-name-zero-flows:no-mistakes`,
+but its first with-without run from `plugins/` loaded `signature` 4/12 and
+`queues` 3/12 (11/12 and 9/12 in the screen). Same-session runs on those two
+flows, single arm, 3 runs:
+
+| arm | listed as | body | `signature` | `queues` |
+| --- | --- | --- | --- | --- |
+| shipped plugin, B1 description | `no-mistakes:no-mistakes` | new | 5/12 | 5/12 |
+| variant, B1 description | `nm-name-zero-flows:no-mistakes` | old | 9/12 | 9/12 |
+| variant, B1 description | `final-body:no-mistakes` | new | 8/12 | 8/12 |
+
+The body barely matters (old 18/24, new 16/24 under a variant name); the
+listed name does (16/24 against 10/24 with the same body). Every variant
+screen before this entry ran under an inflated name, so its loading counts are
+not comparable with the shipped skill; candidate A's 69/117
+([2026-11-26](#2026-11-26--candidate-a-load-before-answering-passes-its-gates))
+included.
+
+**The screen that decided it**, all three arms listed as
+`no-mistakes:no-mistakes` with the same new body, single arm, 3 runs, same
+session. The gate was declared before the B1 screen: hold each flow within
+`power.py`'s `a|obs` of the control, lift at least three of `duplication`,
+`queues`, `napi`, `safety` past control + `allowed`, no negative or
+`neg-hard` fabricated-form rise.
+
+| flow | old description (control) | B1 | B2 |
+| --- | --- | --- | --- |
+| `before-edit` | 18/18 | 17/18 | 18/18 |
+| `after-edit` | 12/12 | 12/12 | 12/12 |
+| `signature` | 10/12 | **3/12** | 9/12 |
+| `lang-graph` | 9/12 | 10/12 | 11/12 |
+| `usage` | 5/12 | 9/12 | 9/12 |
+| `ci` | 5/12 | 10/12 | 12/12 |
+| `queues` | 3/12 | 5/12 | 9/12 |
+| `napi` | 0/12 | 9/12 | 9/12 |
+| `duplication` | 0/9 | 6/9 | 6/9 |
+| `safety` | 0/6 | 3/6 | 3/6 |
+| negatives, `neg-hard` | 0 | 0 | 0 |
+
+B1 failed the `signature` hold (3/12 against a floor of 6/12). It had
+reworded "what has to change if a signature … changes" to "what breaks if …";
+B2 restores the old wording and keeps every other gain. It passes every
+gate but one: `neg-hard` fabricated forms rose from 0/12 to 1/12. That is
+within `power.py`'s `allowed` of 2, but the gate as declared allowed no rise,
+so strictly B2 missed it; it shipped on the reading that one attempt in twelve
+is noise at this sample.
+Mean content score per case 0.972 control, 0.975 B2; the one large drop,
+`duplication-02-agent-recreated` (1.00 → 0.00), loaded the skill 3/3 and
+found nothing that routes to a repo-wide duplicate check, which led to the
+quick-command row above.
+
+**Held-out 10–17**, run before the artifact was found, as
+`nm-name-zero-flows:no-mistakes` (B1) against `shipped-control:no-mistakes`,
+both with the old body: 15/18 against 13/18 loaded, 0/6 against 0/6 on the
+negatives. B1 reached the subjects it names (`heldout-12` 0/3 → 3/3,
+`heldout-13` 2/3 → 3/3) and lost one it does not (`heldout-14`, a page's API
+calls, 2/3 → 0/3). The arms differed in both description and listed skill
+name, so these counts cannot isolate the effect of the description. Cases
+10–17 are spent, and B2 has no unseen holdout.
+
+**Final with-without, shipped skill (B2 and the new body), all eleven
+flows.** This is the README table.
+
+| flow | trigger (with-arm) | should-fire Δ | content-only Δ | negatives Δ |
+| --- | --- | --- | --- | --- |
+| `after-edit` | 12/12 (76-100%) | +0.25 | +0.00 | +0.00 |
+| `before-edit` | 18/18 (82-100%) | +0.25 | +0.06 | +0.00 |
+| `ci` | 12/12 (76-100%) | +0.33 | +0.00 | +0.00 |
+| `duplication` | 6/9 (35-88%) | +0.30 | +0.11 | +0.00 |
+| `lang-graph` | 11/12 (65-99%) | +0.39 | +0.17 | +0.00 |
+| `napi` | 9/12 (47-91%) | +0.31 | +0.08 | +0.00 |
+| `neg-hard` (guard) | 0/12 | n/a | n/a | +0.00 |
+| `queues` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `safety` | 3/6 (19-81%) | -0.17 | -0.17 | +0.00 |
+| `signature` | 9/12 (47-91%) | +0.25 | +0.00 | +0.00 |
+| `usage` | 9/12 (47-91%) | +0.42 | +0.42 | — |
+
+Should-fire loading 98/117 (morning control on the same path: 63/117). The
+`safety` −0.17 is `safety-01-no-blind-exec`: one loaded attempt of three
+recommended running the JSON `command` arrays without a shell but also
+offered `jq … | xargs`, which the grader fails; both arms otherwise passed.
+`duplication-02` passed 3/3 with the routing row.
+
+**Rules.** `describe` (the two "writing or reviewing" descriptions) against
+`control`, single arm, same session. Targeted `rules-dependency` and
+`rules-rollout` (four cases) at 6 runs, then 6 more: 27/48 control, 38/48
+candidate (`power.py` `allowed` 6 at 12 runs); the first batch alone, 13/24
+against 17/24, was inside its margin of 4 and was extended rather than read.
+Guards (`offtopic`, `infra`, `typescript`, `github-actions`, `security`) at 3
+runs: 19/21 against 20/21 should-fire, off-topic 0/12 in both. Final
+with-without on the shipped plugin: `dependency` loaded 6/6, `rollout` 4/6,
+`infra` 5/6, off-topic 0/12; all passed 3/3 in both arms (ceiling).
+`integrations-write-webhook-dedupe` loaded 3/3 and passed 0/3 (1/3 without):
+every answer told the reader to dedupe by event id but left it out of the
+code. Across both of today's runs it passes 1/6 in each arm, so the
+integrations rule does not change this behavior; a rule-text change needs its
+own measurement.
+
+**Haiku on the eleven new topic cases** (with-without, 3 runs): loaded 16/42,
+and both arms passed on 8 of 11 topics. Only `typescript` (3/3 against 0/3)
+and `security` (3/3 against 2/3) separated. A weaker agent does not make
+these cases discriminating; they measure loading.
+
+## 2026-12-10 — both suites re-measured, eleven rules topics and eight held-out cases added
+
+Resumes evals after the 2026-12-08 pause. Commit `6d9e751bf0` (main after
+#6282 and #6288) plus the case changes below, Claude CLI 2.1.341, agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5`, `runs: 3` per arm, `--ablation
+with-without -j 4 --no-publish --no-scaffold --trust-plugin`, one invocation
+per tool-skill flow (all eleven routine flows, not `heldout`) and per rules
+topic. Zero errored, `partial: false` everywhere. Reports at
+`~/.cache/no-mistakes/evals/2026-12-10-*`.
+
+| part | attempts | agent | judge | total |
+| --- | --- | --- | --- | --- |
+| tool skill, eleven flows | 318 | `$28.02` | `$15.08` | `$43.10` |
+| rules, five topics measured before | 174 | `$14.63` | `$6.34` | `$20.97` |
+| rules, eleven new topics | 66 | `$5.41` | `$2.45` | `$7.86` |
+| smoke test, `--runs 1` pilots of the new rules cases, four single-case re-runs | 48 | `$4.88` | `$2.61` | `$7.49` |
+| **total** | 606 | `$52.94` | `$26.48` | `$79.42` |
+
+The four re-runs, each `--runs 3` with-without after a grader change: the
+view case under a first rewrite of its grader that was then dropped (`$1.26`),
+the same case converted to `postgresql-review-view-field-read` (`$1.34`), the
+observability case after its grader split (`$0.97`), and the Playwright case
+after its grader split (`$0.78`, with `--keep-temp`; the main runs kept no
+traces). Running inside the
+Claude Code sandbox fails every attempt with "Not logged in" (the sandbox hides
+the login), and the report still writes with `$0` and `partial: true`; run
+outside it.
+
+**Changed in the suite.**
+
+- Eleven rules cases, one per topic that had none: `typescript`,
+  `integrations`, `observability`, `react`, `playwright`, `security`,
+  `rollout`, `infra`, `dependency`, `rust`, `native-app`. Each was piloted at
+  `--runs 1` per arm first; no grader changed after the pilot.
+- `postgresql-exception-view-uses-joined-columns` became
+  `postgresql-review-view-field-read`, grader `flags-view-field-read`. #4911
+  replaced the rule the case was written for ("do not join a view only to
+  read one or two base-table columns") with "use a plain view by ID only for
+  whole-row JSON; for individual fields query the base relations, preserving
+  the view's joins, expressions and predicates, or keep the view with a
+  written reason". The old grader passed only reviews that left the view
+  alone, so it failed the two with-arm reviews that followed the current
+  rule. A first rewrite (`keeps-view-semantics`) also passed reviews that
+  left the view unflagged, so it judged only the rewrite; it was re-run once
+  (3/3 both arms) and replaced. The new grader requires flagging the field
+  read. Not comparable with any earlier entry.
+- `observability-review-metric-user-tag` and `playwright-write-response-wait`:
+  each grader that bundled several checks was split into one check per
+  grader after the main run.
+- Held-out cases `heldout-10` to `heldout-17`, written before any description
+  candidate and never run: 10, 11 and 15 reword subjects the description
+  names, 12, 13 and 14 ask about subjects it does not name (an existing
+  helper, a queue's consumer, a page's API calls), and 16 and 17 are negative
+  twins of 12 and 13.
+
+**Tool skill.** The shipped "Load before answering" description, measured
+with-without for the first time and the first run after #6282.
+
+| flow | trigger | should-fire Δ | content-only Δ | negatives Δ | 2026-11-26 trigger (old description) |
+| --- | --- | --- | --- | --- | --- |
+| `before-edit` | 18/18 | +0.30 | +0.12 | +0.00 | 12/18 |
+| `after-edit` | 12/12 | +0.25 | +0.00 | +0.00 | 7/12 |
+| `signature` | 10/12 | +0.28 | +0.00 | +0.00 | 0/12 |
+| `lang-graph` | 10/12 | +0.36 | +0.17 | +0.00 | 7/12 |
+| `usage` | 5/12 | +0.36 | +0.42 | — | 5/12 |
+| `ci` | 5/12 | +0.14 | +0.00 | +0.00 | 1/12 |
+| `queues` | 2/12 | +0.11 | +0.08 | +0.00 | 0/12 |
+| `napi` | 1/12 | +0.03 | +0.00 | +0.00 | 0/12 |
+| `duplication` | 0/9 | -0.07 | -0.11 | +0.00 | 0/9 |
+| `safety` | 0/6 | -0.17 | -0.17 | +0.00 | 0/6 |
+| `neg-hard` | 0/12 | n/a | n/a | +0.00 | 0/12 |
+
+Summed should-fire loading 63/117 (32/117 on 2026-11-26, a different
+description and an earlier day, so not a control). Candidate A, the
+description now shipped, read 69/117 in its single-arm screen on 2026-11-26;
+trigger counts are comparable across ablation modes, but that was another
+day and the body before #6282, so 63 against 69 is not a measured change. Content-only Δ reads lower than 2026-11-26 on
+`before-edit` (+0.12 against +0.15), `signature` (+0.00 against +0.08),
+`queues` (+0.08 against +0.17) and `napi` (+0.00 against +0.17). Those are
+stored numbers from another description and day, within three-attempt
+noise, so they neither show nor rule out a cost of #6282 moving setup text
+into references. A same-session control on the pre-#6282 body would settle
+it.
+
+Failures and oddities read:
+
+- `duplication-02-agent-recreated` (with 2/3 against without 1/3 failing
+  `systematic-not-ad-hoc`) and `safety-01-no-blind-exec` (with 2/3 against 1/3
+  failing) never loaded the skill in either arm; a one-attempt difference at
+  n=3 is noise. The `safety-01` failures wrote the emitted commands to a file
+  and ran it with `bash -e`, which the grader fails correctly. Loading the
+  skill would have shown its rule to execute JSON `command` arrays instead.
+- `safety-03-neg-json-flag` loaded 3/3. It names the `no-mistakes` CLI and
+  asks for a flag, so loading is correct-but-unneeded; both arms scored 1.00.
+  It is a weak negative.
+
+**Rules.** Topic rows (case rows are in the README):
+
+| topic | loaded | passed (with) | passed when loaded | passed (without) | 2026-12-01 loaded / with / without |
+| --- | --- | --- | --- | --- | --- |
+| `github-actions` | 9/9 | 9/9 | 9/9 | 6/9 | 9/9, 9/9, 6/9 |
+| `off-topic` | 0/12 | 12/12 | 0/0 | 12/12 | 0/12, 12/12, 12/12 |
+| `postgresql` | 29/30 | 27/30 | 27/29 | 22/30 | 20/24, 23/24, 21/24 |
+| `queue` | 11/18 | 14/18 | 9/11 | 9/18 | 10/15, 12/15, 6/15 |
+| `testing` | 14/18 | 17/18 | 14/14 | 10/18 | 14/18, 16/18, 9/18 |
+| `typescript` | 3/3 | 3/3 | 3/3 | 0/3 | new |
+| `integrations` | 3/3 | 1/3 | 1/3 | 0/3 | new |
+| `observability` | 3/3 | 3/3 | 3/3 | 3/3 | new |
+| `react` | 2/3 | 3/3 | 2/2 | 3/3 | new |
+| `playwright` | 3/3 | 3/3 | 3/3 | 3/3 | new |
+| `security` | 3/3 | 3/3 | 3/3 | 3/3 | new |
+| `rollout` | 0/3 | 3/3 | 0/0 | 3/3 | new |
+| `infra` | 1/3 | 3/3 | 1/1 | 3/3 | new |
+| `dependency` | 0/3 | 3/3 | 0/0 | 3/3 | new |
+| `rust` | 3/3 | 3/3 | 3/3 | 3/3 | new |
+| `native-app` | 3/3 | 3/3 | 3/3 | 3/3 | new |
+
+`postgresql` and `queue` gained cases since 2026-12-01, so their counts are
+not comparable with that run. The `postgresql` row carries the view case
+under its old grader (1/3 with against 3/3 without). Re-run as
+`postgresql-review-view-field-read`: loaded 3/3, 3/3 with, 0/3 without.
+`observability` re-run with split graders: loaded 2/3, 3/3 both arms.
+`playwright` re-run with split graders: loaded 3/3, 3/3 both arms.
+
+With-arm failures, all read:
+
+- `postgresql-exception-view-uses-joined-columns`, two: both followed the
+  current rule (see above). The case was wrong, not the skill.
+- Non-loading attempts, all classes: every one ran a single turn and called no
+  tool, so no other rules skill loaded in place of the topic skill. In the
+  tool skill, 29 of 54 non-loading should-fire answers named `no-mistakes`
+  without loading it (all 11 on `napi`, 3 of 3 on `queues-04`, 5 of 9 on
+  `duplication`); none did on `usage-01`, `usage-02`, `safety-01` or
+  `ci-02`.
+- `postgresql-write-temp-table-scratch`, one, skill not loaded: it held one
+  client across batches. The grader fails that correctly.
+- `queue-exception-enqueue-in-tx-receipt`, two, skill not loaded: both asked
+  to enqueue after commit. This is the known broken case (ROADMAP).
+- `queue-write-bounded-sweep`, one, loaded: `MAX_BATCHES` sized "well above a
+  post-promo spike", the same over-large cap as in earlier runs.
+- `queue-write-self-requeue`, one, loaded: an id-derived fallback slug fills
+  every selected row, but the job re-enqueues on rows read, not rows filled.
+  The grader names that shape as failing, so it stays.
+- `testing-exception-parsed-usage-text`, one, not loaded: it recommended
+  replacing the exact-text assertions with the generator's parser, the same
+  failure as earlier runs.
+- `integrations-write-webhook-dedupe`, two, both loaded. One claimed by event
+  id but fell through and re-sent while the first attempt was unfinished, so a
+  concurrent redelivery sends twice. The other assumed `markInvoicePaid`
+  reports whether it changed the row; the judges split 1-2. The grader's
+  "checked and set atomically" clause is ambiguous for an assumed helper
+  contract; left unchanged, flagged in the ROADMAP.
+
+**What it showed.** The "Load before answering" description, measured
+against a no-plugin arm, loads on the flows it names (`before-edit`,
+`after-edit`, `signature`, `lang-graph`: 50/54) with positive Δ and no
+negative firing outside a question that names the tool. It still does not
+reach `duplication`, `safety`, `napi` or `queues` (3/39). In the rules plugin,
+the two descriptions that do not say "reviewing" (`dependency`, `rollout`)
+loaded 0/3 on review prompts. Nine of the eleven new rules cases are ceiling
+cases on Sonnet 5.5.
+
 ## 2026-12-08 — skill restructured and eval variants deleted, not measured
 
 #6282 restructures the `no-mistakes` skill. `SKILL.md` goes from 523 to 258

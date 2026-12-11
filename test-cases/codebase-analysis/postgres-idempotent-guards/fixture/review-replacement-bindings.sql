@@ -62,3 +62,8 @@ $migration$;
 CREATE TABLE IF NOT EXISTS public.fallback_events () INHERITS (fallback_parent);
 DROP SERVER child_server CASCADE;
 DROP SERVER parent_server CASCADE;
+
+CREATE TABLE archive.readers (id integer PRIMARY KEY);
+CREATE TABLE archive.retired (id integer);
+DROP TABLE archive.retired;
+DROP TABLE IF EXISTS archive.retired CASCADE;

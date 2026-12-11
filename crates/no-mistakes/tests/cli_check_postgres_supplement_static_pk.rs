@@ -199,8 +199,10 @@ fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
     assert_eq!(rules[1]["line"], 3, "{report}");
     let report = &result["review-replacement-fallback"]["report"];
     let rules = report["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 1, "{report}");
+    assert_eq!(rules.len(), 2, "{report}");
     assert_eq!(rules[0]["line"], 1, "{report}");
+    assert_eq!(rules[1]["line"], 4, "{report}");
+    assert_eq!(rules[1]["target"], "table:readers");
     let report = &result["review-omitted-json"]["report"];
     assert_eq!(
         report["advisories"].as_array().unwrap().len(),

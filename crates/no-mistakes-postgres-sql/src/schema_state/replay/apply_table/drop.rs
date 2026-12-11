@@ -19,7 +19,7 @@ pub(in crate::schema_state::replay) fn drop_table(
             None => dropped_possible_schema(state, table)
                 .or_else(|| unambiguous_persistent_schema(state, &table.name).map(str::to_owned)),
         };
-        let cascade_unresolved = cascade && (!if_exists || state.has_relation_opacity());
+        let target_may_exist = !is_proven_absent(state, table) && state.has_relation_opacity();
         if let Some(schema) = dropped_schema {
             conditional::retire_unreplayed_drop(
                 state,
@@ -28,7 +28,7 @@ pub(in crate::schema_state::replay) fn drop_table(
                 provenance,
             );
         }
-        if cascade_unresolved {
+        if cascade && (!if_exists || target_may_exist) {
             resolve::apply_opaque(
                 state,
                 None,

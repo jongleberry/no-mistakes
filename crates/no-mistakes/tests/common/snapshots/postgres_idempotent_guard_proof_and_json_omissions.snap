@@ -162,6 +162,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM archive.fallback_parent WHERE id = $1;",
           "target": "table:fallback_parent"
+        },
+        {
+          "file": "review-replacement-fallback-queries.sql",
+          "line": 4,
+          "message": "review-replacement-fallback-queries.sql:4: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM archive.readers;",
+          "target": "table:readers"
         }
       ],
       "warnings": []

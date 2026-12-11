@@ -2,6 +2,59 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "count_boolean_columns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/queries.sql",
+          "line": 1,
+          "message": "sql/queries.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(is_calibrated), COUNT(sample_size) FROM sensor_readings;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/scopes.sql",
+          "line": 1,
+          "message": "sql/scopes.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT pg_catalog.count((\"Readings\".is_calibrated)) FROM public.sensor_readings AS \"Readings\";",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/scopes.sql",
+          "line": 12,
+          "message": "sql/scopes.sql:12: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT count(is_calibrated::boolean) FROM sensor_readings;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "sql/scopes.sql",
+          "line": 8,
+          "message": "sql/scopes.sql:8: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "WITH sensor_readings AS (SELECT count(is_calibrated) FROM sensor_readings)",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "src/observations.ts",
+          "line": 5,
+          "message": "src/observations.ts:5: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "COUNT(is_calibrated),",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "query_expressions": {
     "exitCode": 1,
     "report": {

@@ -47,6 +47,11 @@ With `includeSqlVerdicts: true`, async `check()` and the check reports in
 contains unresolved executor sites. The counts match
 [the CLI report](cli/check.md).
 
+The opt-in [`count-boolean-expression`](rules/postgres-sql-shape-policy.md) SQL
+shape reports catalog-proven boolean columns through `check()` and
+`analyzeProject()` check reports. Set `schemaCatalogPath` in the rule options
+to enable column resolution.
+
 The opt-in [`postgres-explain-write-rollback`](rules/postgres-explain-write-rollback.md)
 rule uses the same YAML configuration and report fields in CLI `check`,
 Node `check()`, and `analyzeProject()` check reports.

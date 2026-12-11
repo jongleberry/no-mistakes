@@ -1,3 +1,5 @@
+//! CTE visibility for visitors walking the shared query AST.
+
 use crate::fx::FxHashMap;
 use crate::idents::ident_key;
 use sqlparser::ast::Query;

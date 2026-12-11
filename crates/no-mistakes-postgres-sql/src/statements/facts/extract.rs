@@ -8,7 +8,7 @@ pub(super) fn extract_from_parsed_and_sources(
     sources: StatementSources<'_>,
     parse_failed: bool,
     collect_bounds: bool,
-    placeholder_positions: super::super::value::PlaceholderPositions<'_>,
+    positions: super::super::value::PlaceholderPositions<'_>,
 ) -> SqlStatementFileFacts {
     locations::work::general_fact_collection();
     let masked = fallback::mask_quoted_sql(sql);
@@ -16,11 +16,10 @@ pub(super) fn extract_from_parsed_and_sources(
     let mut keyed_lookups = KeyedLookupFacts::default();
     let parameters: Option<Arc<[(u32, u32)]>> = sources.policy.collect_grouping.then(|| {
         locations::work::grouping_parameter_copy();
-        Arc::from(placeholder_positions.unwrap_or_default())
+        Arc::from(positions.unwrap_or_default())
     });
-    let mut locations = (sources.locations != SqlLocationDemand::None).then(|| {
-        locations::Locations::new(placeholder_positions.unwrap_or_default(), sources.locations)
-    });
+    let mut locations = (sources.locations != SqlLocationDemand::None)
+        .then(|| locations::Locations::new(positions.unwrap_or_default(), sources.locations));
     let (mut inserts, mut returning_stars, mut bounds) = (Vec::new(), Vec::new(), Vec::new());
     let (mut selects, mut updates) = (Vec::new(), Vec::new());
     let (mut deletes, mut triggers) = (Vec::new(), Vec::new());
@@ -97,7 +96,7 @@ pub(super) fn extract_from_parsed_and_sources(
             let location_tokens = sources.location_tokens(index, tokens.all());
             super::super::transformed_predicates::collect(
                 statement,
-                placeholder_positions,
+                positions,
                 location_tokens,
                 &mut transformed_column_uses,
             );
@@ -105,7 +104,7 @@ pub(super) fn extract_from_parsed_and_sources(
                 sql,
                 location_tokens,
                 statement,
-                placeholder_positions,
+                positions,
                 table_cursor.as_mut(),
                 &mut out,
             );
@@ -116,7 +115,7 @@ pub(super) fn extract_from_parsed_and_sources(
                     statement,
                     statement_start,
                     scope,
-                    placeholder_positions,
+                    positions,
                     &temporary_relations,
                     &mut bounds,
                 );
@@ -141,21 +140,16 @@ pub(super) fn extract_from_parsed_and_sources(
     let (limit_uses, sweeps, range_sweeps) = sweeps::collect(
         &tokens,
         statements,
-        placeholder_positions.unwrap_or_default(),
-        placeholder_positions.is_some(),
+        positions.unwrap_or_default(),
+        positions.is_some(),
         sources
             .policy
             .collect_index_probes
             .then_some(&mut index_probes),
     );
     let mut facts = SqlStatementFileFacts {
-        lock_writes: sources.locks(
-            statements,
-            placeholder_positions,
-            prepared_sql,
-            lock_inventory.as_ref(),
-        ),
-        lookup_step: sources.lookup(statements, placeholder_positions, parse_failed),
+        lock_writes: sources.locks(statements, positions, prepared_sql, lock_inventory.as_ref()),
+        lookup_step: sources.lookup(statements, positions, parse_failed),
         writes,
         json_writes,
         duplicate_keyed_lookups: keyed_lookups.duplicates,
@@ -176,7 +170,7 @@ pub(super) fn extract_from_parsed_and_sources(
         limit_uses,
         sweeps,
         range_sweeps,
-        query_shapes: query_shapes::collect(statements, &sources, tokens.all()),
+        query_shapes: query_shapes::collect(statements, &sources, tokens.all(), positions),
         parse_failed,
         parse_failures: sources.parse_failures.to_vec(),
         insert_keyword_count: fallback::insert_keyword_count(&masked),
@@ -192,7 +186,7 @@ pub(super) fn extract_from_parsed_and_sources(
             tokens.all(),
             sql,
             statements,
-            placeholder_positions.unwrap_or_default(),
+            positions.unwrap_or_default(),
             sources.recovery,
         )
     });

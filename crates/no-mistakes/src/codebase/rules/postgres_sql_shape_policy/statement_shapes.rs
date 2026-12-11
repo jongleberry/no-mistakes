@@ -1,16 +1,29 @@
-use super::{iteration, scan::finding, CompiledOptions, NOOP_UPSERT, SELF_ASSIGNMENT_UPDATE};
+use super::{
+    iteration, query_expressions, scan::finding, CompiledOptions, NOOP_UPSERT,
+    SELF_ASSIGNMENT_UPDATE,
+};
 use crate::codebase::postgres::statements::SqlFactSite;
-use crate::codebase::postgres::{SqlConflictArbiter, SqlOnConflictFact, SqlStatementFileFacts};
+use crate::codebase::postgres::{
+    SchemaCatalog, SqlConflictArbiter, SqlOnConflictFact, SqlStatementFileFacts,
+};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn located_findings(
     file: &str,
     facts: &SqlStatementFileFacts,
     opts: &CompiledOptions,
+    catalog: Option<&SchemaCatalog>,
     line_at: impl Fn(usize) -> usize,
 ) -> Vec<(SqlFactSite, RuleFinding)> {
     let mut findings =
         iteration::located_findings(file, facts, &opts.shapes, &opts.iteration, &line_at);
+    findings.extend(query_expressions::located_findings(
+        file,
+        facts,
+        &opts.shapes,
+        catalog,
+        &line_at,
+    ));
     if opts.shapes.noop_upsert {
         findings.extend(facts.inserts.iter().enumerate().filter_map(|(index, insert)| {
             if !insert.executed || !insert.on_conflict.as_ref().is_some_and(is_noop_upsert) {

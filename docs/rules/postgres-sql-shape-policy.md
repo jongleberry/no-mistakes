@@ -27,6 +27,12 @@ Grouped `HAVING COUNT(*) > 0` and comparisons with any other number are not
 findings. Lowercase quoted built-ins (`"count"` or `pg_catalog."count"`) are
 recognized; quoted uppercase or custom-schema functions are excluded.
 
+When `count-boolean-expression` is banned, `COUNT` of a boolean expression
+counts false values as well as true. With `schemaCatalogPath` configured, the
+rule also checks bare column arguments that resolve to a boolean column in a
+SELECT with one direct base table. Use `COUNT(*) FILTER (WHERE ...)` to count
+true values.
+
 Correlation is a syntax heuristic: only qualified references count, an
 aliased inner relation hides its base name, `schema.table.col` uses the table
 component, UNION branches share one local-name set, and nested subquery
@@ -54,6 +60,10 @@ SELECT id FROM accounts WHERE id NOT IN (1, 2, 3);
 SELECT account_id FROM orders GROUP BY account_id HAVING COUNT(*) > 0;
 ```
 
+```sql
+SELECT COUNT(*) FILTER (WHERE is_calibrated) FROM sensor_readings;
+```
+
 ## Counterexample
 
 ```sql
@@ -71,6 +81,10 @@ SELECT id FROM accounts WHERE id NOT IN (SELECT account_id FROM bans);
 
 ```sql
 SELECT COUNT(*) > 0 AS has_orders FROM orders WHERE account_id = $1;
+```
+
+```sql
+SELECT COUNT(is_calibrated) FROM sensor_readings;
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-sql-shape-policy.md).

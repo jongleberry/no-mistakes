@@ -1,4 +1,4 @@
-use super::{statement_shapes, CompiledOptions, RULE_ID};
+use super::{catalog_predicates::Checks, statement_shapes, CompiledOptions, RULE_ID};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::postgres::{postgres_sql_paths, statements::SqlFactSite};
@@ -19,7 +19,8 @@ pub(super) fn scan(
     sources: &crate::codebase::ts_source::SourceStore,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<crate::codebase::rules::PostgresFindings> {
-    let catalog_checks = super::catalog_predicates::Checks::new(opts, facts, root, sources)?;
+    let catalog_checks = Checks::new(opts, facts, root, sources)?;
+    let schema = catalog_checks.as_ref().map(Checks::catalog);
     let prepared = facts.prepared();
     let mut findings = crate::codebase::rules::PostgresFindings::default();
     let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
@@ -31,24 +32,23 @@ pub(super) fn scan(
             .context(format!("{RULE_ID} failed to collect PostgreSQL facts"))?;
         super::audit::observe_embedded(opts, file, prepared);
         if facts.wants_sql_verdicts() {
-            verdicts::record(root, opts, file, facts)?;
+            verdicts::record(root, opts, file, facts, schema)?;
         }
         let rel = relative_slash_path(root, &file.path);
         unknown::record(&rel, &mut findings, file, opts);
-        let source = read_language_source(sources, path);
+        let text = read_language_source(sources, path);
+        let source = text.as_deref();
         super::lookup_inserts::record(opts, prepared, file, &rel, &mut findings)?;
-        super::audit::observe_source(opts, source.as_deref());
+        super::audit::observe_source(opts, source);
         if opts.shapes.union_arm_per_item {
-            super::union_per_item::record(&rel, file, opts, facts, source.as_deref(), &mut findings);
+            super::union_per_item::record(&rel, file, opts, facts, source, &mut findings);
         }
         let fragments = prepared.postgres_fragments(path, &opts.embedded)?;
         fallback_findings.extend(
             fragments
                 .iter()
                 .filter(|fragment| fragment.is_call_fallback())
-                .flat_map(|fragment| {
-                    call_fallback::findings(&rel, fragment, opts, source.as_deref())
-                }),
+                .flat_map(|fragment| call_fallback::findings(&rel, fragment, opts, source)),
         );
         for fragment in fragments
             .iter()
@@ -65,18 +65,13 @@ pub(super) fn scan(
                 &opts.banned_functions,
                 line_at,
             ) {
-                fragment_findings.push(
-                    fragment,
-                    SqlFactSite::Function(index),
-                    source.as_deref(),
-                    finding,
-                );
+                fragment_findings.push(fragment, SqlFactSite::Function(index), source, finding);
             }
             if opts.fail_standalone_unanalyzable && statements.parse_failed {
                 fragment_findings.push(
                     fragment,
                     SqlFactSite::Origin,
-                    source.as_deref(),
+                    source,
                     finding(
                         &rel,
                         fragment.line.max(1) as usize,
@@ -94,15 +89,16 @@ pub(super) fn scan(
                     select_index,
                     line_at,
                 ) {
-                    fragment_findings.push(fragment, site, source.as_deref(), finding);
+                    fragment_findings.push(fragment, site, source, finding);
                 }
             }
-            let catalog = catalog_checks.iter().flat_map(|checks| {
-                checks.check(&rel, source.as_deref(), statements, Some(fragment))
-            });
-            let shapes = statement_shapes::located_findings(&rel, statements, opts, line_at);
+            let catalog = catalog_checks
+                .iter()
+                .flat_map(|checks| checks.check(&rel, source, statements, Some(fragment)));
+            let shapes =
+                statement_shapes::located_findings(&rel, statements, opts, schema, line_at);
             for (site, finding) in shapes.into_iter().chain(catalog) {
-                fragment_findings.push(fragment, site, source.as_deref(), finding);
+                fragment_findings.push(fragment, site, source, finding);
             }
         }
     }
@@ -175,7 +171,7 @@ pub(super) fn scan(
                 .iter()
                 .flat_map(|checks| checks.check(&rel, source.as_deref(), file, None));
             for (site, finding) in
-                statement_shapes::located_findings(&rel, file, opts, |line| line.max(1))
+                statement_shapes::located_findings(&rel, file, opts, schema, |line| line.max(1))
                     .into_iter()
                     .chain(catalog)
             {

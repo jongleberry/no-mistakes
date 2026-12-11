@@ -230,6 +230,48 @@ fn quote_all_identifier_spellings_reconcile_enum_inventory_and_column_types() {
 }
 
 #[test]
+fn shadowed_enum_keys_do_not_classify_builtin_types_as_enum() {
+    let root = fixture_root();
+    let migration = "shadowed-enum-mixed.sql";
+    let sql = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+
+    let unchanged = supplement_from_file(
+        &state,
+        None,
+        &root,
+        "shadowed-enum-mixed-catalog.json",
+        &FsSources,
+    )
+    .unwrap();
+    assert!(unchanged.conflicts.is_empty(), "{:?}", unchanged.conflicts);
+
+    let drifted = supplement_from_file(
+        &state,
+        None,
+        &root,
+        "shadowed-enum-mixed-drift.json",
+        &FsSources,
+    )
+    .unwrap();
+    assert!(
+        drifted.conflicts.iter().any(|conflict| {
+            conflict.object == "column:public.rooms.status" && conflict.field == "dataType"
+        }),
+        "{:?}",
+        drifted.conflicts
+    );
+    assert!(
+        !drifted.conflicts.iter().any(|conflict| {
+            conflict.object == "column:public.rooms.title" && conflict.field == "dataType"
+        }),
+        "{:?}",
+        drifted.conflicts
+    );
+}
+
+#[test]
 fn scoped_database_coverage_ignores_excluded_schema_table_with_same_bare_name() {
     let sql = "
         CREATE SCHEMA audit;

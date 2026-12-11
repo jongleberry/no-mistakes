@@ -1,0 +1,37 @@
+{
+  "coverage": "complete",
+  "currentDatabase": "postgres",
+  "formatVersion": 2,
+  "schema": "public",
+  "enums": {
+    "public.text": {
+      "values": [
+        "draft",
+        "live"
+      ]
+    }
+  },
+  "tables": {
+    "rooms": {
+      "columns": {
+        "title": {
+          "dataType": "text",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "text",
+          "nullable": false,
+          "ordinalPosition": 2
+        }
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "uniqueConstraints": {}
+    }
+  }
+}

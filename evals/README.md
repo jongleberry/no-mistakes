@@ -304,7 +304,7 @@ the first 11 flows, the 27 `heldout` cases are trigger-only, and the 52
 | `neg-hard` | 4 | **over-trigger guards** — questions that look structural but aren't | `SKILL.md` claim |
 | `lang-graph` | 5 | configured non-TS graphs (**synthetic** fixture) | skill surface |
 | `napi` | 5 | programmatic API — `SKILL.md` gives it a short section (about 20 lines), so Δ ≈ 0 was expected; that rationale predates the section and needs re-examining | skill surface |
-| `heldout` | 27 | trigger-only cases in unseen wording. 01–19 are spent: 01–09 by 2026-11-26, 10–17 on 2026-12-10 (under a variant skill name), 18–19 on the helper-lookup row screen later that day. 20–27 were written 2026-12-11: 20–21 for the helper-row v2 screen, 22–27 unseen for the next description candidate | real register |
+| `heldout` | 27 | trigger-only cases in unseen wording. 01–19 are spent: 01–09 by 2026-11-26, 10–17 on 2026-12-10 (under a variant skill name), 18–19 on the helper-lookup row screen later that day, 20–21 on the helper-row v2 screen on 2026-12-11. 22–27, written 2026-12-11, are unseen, kept for the next description candidate | real register |
 | `rules` | 52 | no-mistakes-rules plugin: MUST NOT traps in write, review and exception cases, plus off-topic over-trigger guards | skill surface |
 
 "Real traffic" means the phrasing was observed in mined session history.

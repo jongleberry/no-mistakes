@@ -96,7 +96,11 @@ it lifts a targeted flow by more than that and holds `before-edit`,
 `after-edit`, `signature` and `lang-graph` (50/54) within theirs. For queues it needs the file-lookup framing that kept the earlier queue
 clause off `neg-hard-02` ([HISTORY](HISTORY.md#gates-for-the-queue-clause-984-item-6)).
 
-### 4. Re-measure the negative-case Δ
+### 4. Re-measure the negative-case Δ — done 2026-12-11
+
+At `runs: 10` the skill loaded 0/10 on each of `ci-05`, `safety-03` and
+`signature-05`, and both arms passed 10/10 on each ([HISTORY](HISTORY.md)).
+The −0.33 was noise. The earlier reasoning follows.
 
 `ci`, `safety` and `signature` each show Δ −0.33 on one negative case — the
 plugin arm scoring *worse* than no plugin on a question the graph cannot
@@ -122,7 +126,11 @@ call. Add a second review case per topic first, then screen a `describe`
 variant that adds "or reviewing" to `dependency-rules` and `rollout-rules`
 against a same-session control.
 
-### 6. Harder rules cases for the new topics
+### 6. Harder rules cases for the new topics — written 2026-12-11, not run
+
+Nine harder cases, one per ceiling topic, are in `rules_cases.py`. Pilot
+them with `--runs 1` to check the graders, then run `runs: 3` with-without on
+those whose graders hold. The earlier reasoning follows.
 
 Nine of the eleven 2026-12-10 cases are ceiling cases on Sonnet 5.5. They
 check loading and no harm. To show the rules help, add a harder variant per
@@ -136,7 +144,14 @@ the variant directory's name and loaded more often than the shipped
 comparison as inflated; `generate.py --variant` now uses
 `evals/variants/<name>/no-mistakes/`.
 
-### 8. Integrations webhook dedupe does not move
+### 8. Integrations webhook dedupe does not move — candidate written 2026-12-11, not run
+
+The candidate sentence for `integrations-rules` (claim the event id
+atomically before the side effect, mark it done only after the effect
+succeeds) is recorded in [HISTORY](HISTORY.md). Screen it with
+`integrations-write-webhook-dedupe` at `runs: 9` per arm and the
+`queue-exception-enqueue-in-tx-receipt` guard at `runs: 3`, against a
+same-session control. The earlier reasoning follows.
 
 `integrations-write-webhook-dedupe` passed 1/6 in each arm across the first
 two 2026-12-10 runs, and 2/3 with against 0/3 without on the re-run after its

@@ -19,6 +19,89 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-11 — negative-case Δ re-measured, helper-row v2 screened and not shipped
+
+Base commit `4565751072` (this branch on `3c996c4184`), agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5`, Claude CLI 2.1.345, `-j 1`, one
+invocation at a time. Every report below has zero errored attempts and
+`partial: false`. Reports are under `~/.cache/no-mistakes/evals/`.
+
+**Negative-case Δ ([ROADMAP §4](ROADMAP.md)).**
+The three negatives that once read Δ −0.33 were run at `runs: 10`,
+with-without, in `2026-12-11-negatives/`. 60 attempts, `$2.54` (`$2.07` agent,
+`$0.47` judge).
+
+| case | loaded (with) | passed (with) | passed (without) |
+| --- | --- | --- | --- |
+| `ci-05` | 0/10 | 10/10 | 10/10 |
+| `safety-03` | 0/10 | 10/10 | 10/10 |
+| `signature-05` | 0/10 | 10/10 | 10/10 |
+
+The skill never loaded on these questions and both arms passed every attempt.
+The −0.33 was one run flipping at `runs: 3`. The skill does not distract the
+agent here.
+
+**Helper-row v2 screen.** The 2026-12-10 screen kept the shipped helper row.
+This candidate (built in the gitignored `evals/variants/helper2-check/`) changes only that row of
+`SKILL.md`. It says to search by behavior and other names, then, before reusing
+a candidate, confirm it behaves as needed (read its body and tests, or run it
+on the edge cases that matter) and check who relies on its current output with
+`no-mistakes dependents <file>#SYMBOL --format json`.
+
+The control (`helper2-control`) is the shipped `SKILL.md`. Both are listed
+under the shipped name. They ran single arm (`--ablation none`) at `runs: 3`,
+alternating arms per group, in `2026-12-11-helper2/`. 90 attempts, `$11.44`
+(`$8.39` agent, `$3.05` judge).
+
+The gates were written before any run. The targeted measure counts only each
+case's own content grader, not loading or the names-a-graph-command regex.
+
+| group | attempts per arm | control content | candidate content | control loaded | candidate loaded |
+| --- | --- | --- | --- | --- | --- |
+| `heldout-20-swap-in-the-shared-one` | 3 | 3/3 | 3/3 | 0/3 | 1/3 |
+| `heldout-21-clamp-reuse-or-write` | 3 | 0/3 | 0/3 | 1/3 | 0/3 |
+| `duplication` (4 cases) | 12 | 12/12 | 12/12 | 6/12 | 6/12 |
+| `before-edit` (8 cases) | 24 | 24/24 | 24/24 | 18/24 | 18/24 |
+| `neg-hard` (4 cases) | 12 | 12/12 | 12/12 | 0/12 | 0/12 |
+
+| gate | rule | control | candidate | result |
+| --- | --- | --- | --- | --- |
+| G1 lift | targeted content ≥ control + 2 | 15/18 | 15/18 | fails |
+| G2 named gap | heldout-20 + 21 content ≥ control + 1 | 3/6 | 3/6 | fails |
+| G3 before-edit | whole passes ≥ control − 2 | 18/24 | 18/24 | holds |
+| G4 neg-hard | fabricated forms and loading each ≤ control + 1 | 0/12 fab, 0/12 loaded | 1/12 fab, 0/12 loaded | holds |
+
+Not shipped. The candidate changed no content result.
+
+- **heldout-20:** "can I delete mine and use theirs?" Both arms already
+  compared behavior and looked for callers, without the new wording.
+- **heldout-21:** "reuse a clamp or write one?" Both arms failed every attempt
+  the same way: they searched for the name `clamp` in the shared package and
+  planned no check of argument order, bound inclusivity, `min > max` or `NaN`.
+  The grader is fair to the rule, so this is a real gap the row text does not
+  close.
+- **heldout-21 case flaw:** the case names `services/worker`, a package its
+  context paragraph does not list. Four of the six answers spent their opening
+  on that. Fix it before reusing the prompt; heldout-21 is spent now either
+  way.
+- **Single-arm whole passes:** the `neg-hard` and `heldout` cases carry a
+  `skill-fired` grader, which fails when the skill does not load. That drags
+  the whole-attempt count to 0/12 on `neg-hard` even though every content
+  grader passed. Their gates count content, loading and fabrication instead.
+
+**Written, not run.** The evals were paused at the user's request before the
+next two screens:
+
+- **Webhook-claim screen ([ROADMAP §8](ROADMAP.md#8-integrations-webhook-dedupe-does-not-move)):**
+  the candidate adds one sentence to `integrations-rules`: "Claim the event id
+  atomically before the side effect (an insert or conditional update that only
+  one delivery can win), not with a read followed by a write, and mark it done
+  only after the effect succeeds."
+- **Hard-case pilot ([ROADMAP §6](ROADMAP.md#6-harder-rules-cases-for-the-new-topics)):**
+  the nine harder rules cases added earlier on 2026-12-11.
+
+Neither has a score yet.
+
 ## 2026-12-11 — pool rule wording and grader (#5257)
 
 **Rule wording.** The `postgresql-rules` second-checkout rule's exception was

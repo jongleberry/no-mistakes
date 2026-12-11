@@ -5,6 +5,7 @@ mod pg_quote;
 #[doc(hidden)]
 use crate::erased_visit::VisitErased;
 pub use collect::{collect_column_identities, collect_ident_names};
+pub(crate) use identity::stored_identifier;
 pub use identity::{
     catalog_name_key, is_temporary_schema, object_name_identity, parse_relation_identity,
     relation_part_key, relation_suffix_key, relation_suffix_name, resolve_live_relation_key,

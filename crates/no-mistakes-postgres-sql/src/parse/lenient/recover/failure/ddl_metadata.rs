@@ -32,6 +32,25 @@ fn matches_grammar(code: &[TokenWithSpan], f: fn(&mut Cursor<'_>) -> bool) -> bo
     f(&mut cursor) && cursor.0.peek_token().token == Token::EOF
 }
 
+pub(super) fn routine_drop(
+    tokens: &[TokenWithSpan],
+) -> Option<Option<std::collections::BTreeSet<String>>> {
+    let mut prefix = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)));
+    if !["DROP", "ROUTINE"].into_iter().all(|keyword| {
+        matches!(prefix.next().map(|token| &token.token),
+            Some(Token::Word(word)) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case(keyword))
+    }) {
+        return None;
+    }
+    let mut cursor =
+        Cursor(Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(strip_tokens(tokens)));
+    cursor.words(&["DROP", "ROUTINE"]);
+    let schemas = catalog::drop::routine_schemas(&mut cursor)?;
+    (cursor.0.peek_token().token == Token::EOF).then_some(schemas)
+}
+
 pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {
     let code = strip_tokens(tokens);
     let parse = |f| matches_grammar(&code, f);

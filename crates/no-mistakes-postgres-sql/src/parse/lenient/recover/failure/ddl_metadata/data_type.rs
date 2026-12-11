@@ -1,8 +1,16 @@
 //! sqlparser accepts some MySQL numeric syntax even with PostgreSqlDialect.
 //! Reject those modifiers, preserving bare/custom names such as `unsigned`.
-use sqlparser::ast::{ArrayElemTypeDef, DataType, ExactNumberInfo};
+use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo};
 pub(super) fn valid(data_type: &DataType) -> bool {
     match data_type {
+        DataType::Char(length)
+        | DataType::Character(length)
+        | DataType::CharVarying(length)
+        | DataType::CharacterVarying(length)
+        | DataType::Varchar(length) => matches!(
+            length,
+            None | Some(CharacterLength::IntegerLength { unit: None, .. })
+        ),
         DataType::DecimalUnsigned(_)
         | DataType::DecUnsigned(_)
         | DataType::FloatUnsigned(_)

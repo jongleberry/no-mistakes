@@ -83,6 +83,14 @@ pub(super) fn apply_object_event(
             reason,
             table_presence,
         } => {
+            use crate::schema_state::OpaqueTablePresence;
+            match table_presence {
+                OpaqueTablePresence::All => state.routine_schema_start.clear(),
+                OpaqueTablePresence::Schema(schema) => {
+                    state.routine_schema_start.remove(schema);
+                }
+                _ => {}
+            }
             apply_table::invalidate_opaque_presence(state, table_presence, false);
             if matches!(
                 table_presence,

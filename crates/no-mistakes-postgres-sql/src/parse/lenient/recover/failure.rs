@@ -91,11 +91,16 @@ pub(super) fn unrecoverable_chunk(
         .iter()
         .map(|token| token.token.to_string())
         .collect::<String>();
-    let valid_unsupported =
-        unsupported::valid(tokens) || ddl_metadata::valid(tokens) || ddl_foreign::valid(tokens);
+    let routine_drop = ddl_metadata::routine_drop(tokens);
+    let valid_unsupported = routine_drop.is_some()
+        || unsupported::valid(tokens)
+        || ddl_metadata::valid(tokens)
+        || ddl_foreign::valid(tokens);
     Some(SqlUnanalyzableStatement {
         head,
         valid_unsupported,
+        drop_routine: routine_drop.is_some(),
+        restricted_routine_schemas: routine_drop.flatten(),
         cascade_drop: valid_unsupported && source::is_cascade_drop(tokens),
         preserves_table_presence: valid_unsupported
             && ddl_metadata::preserves_table_presence(tokens),

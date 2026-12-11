@@ -16,8 +16,11 @@ pub(super) fn apply_unanalyzable(
     file: &str,
     stmt: &SqlUnanalyzableStatement,
 ) {
-    let Some(categories) = unanalyzable_categories(stmt) else {
-        return;
+    let routine_drop = stmt.drops_routine_inventory();
+    let categories = match unanalyzable_categories(stmt) {
+        Some(categories) => categories,
+        None if routine_drop => Vec::new(),
+        None => return,
     };
     if categories.contains(&SchemaCoverageCategory::Columns) && !stmt.preserves_table_presence {
         state.has_unmodeled_temp_tables = true;
@@ -26,6 +29,9 @@ pub(super) fn apply_unanalyzable(
     let provenance = SchemaProvenance::new(file, stmt.line);
     let reason = format!("unanalyzable SQL statement `{}`", stmt.head);
     poison_all_defined(state, &categories, &reason, &provenance);
+    if routine_drop {
+        state.record_routine_inventory_drop(stmt.restricted_routine_schemas.clone());
+    }
 }
 
 pub(super) fn apply_opaque(
@@ -80,9 +86,11 @@ pub(super) fn poison_all_defined(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    for rel in state.relations.values_mut() {
-        for category in categories {
-            rel.mark_unknown(*category, reason, provenance);
+    if !categories.is_empty() {
+        for rel in state.relations.values_mut() {
+            for category in categories {
+                rel.mark_unknown(*category, reason, provenance);
+            }
         }
     }
     state.opaque_statements.push(OpaqueSchemaStatement {

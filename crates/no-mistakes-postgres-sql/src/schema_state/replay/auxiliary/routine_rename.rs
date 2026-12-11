@@ -1,5 +1,7 @@
 use super::{named, uncertain};
+use crate::schema_state::routine_gaps::OpaqueRoutineScope;
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaFunctionRef};
+use std::collections::BTreeSet;
 
 pub(super) fn apply(
     state: &mut SchemaState,
@@ -13,6 +15,19 @@ pub(super) fn apply(
     let exact = known_path
         && !conditional
         && matches!(keys.as_slice(), [key] if state.functions[key].has_proven_identity());
+    if let Some(destination) = &new.schema {
+        let resolved = match keys.as_slice() {
+            [key] if exact => Some(key.schema.as_str()),
+            _ => None,
+        };
+        inherit_inventory_gaps(
+            state,
+            target.name.schema.as_ref(),
+            resolved,
+            known_path,
+            destination,
+        );
+    }
     if keys.is_empty() {
         named::invalidate_untracked_function(state, &target.name, at);
         return;
@@ -43,4 +58,102 @@ pub(super) fn apply(
         };
         state.functions.insert(destination, function);
     }
+}
+
+fn inherit_inventory_gaps(
+    state: &mut SchemaState,
+    qualified: Option<&String>,
+    resolved: Option<&str>,
+    known_path: bool,
+    destination: &str,
+) {
+    if state.last_routine_inventory_drop.is_none() {
+        return;
+    }
+    let sources = possible_sources(state, qualified, resolved, known_path);
+    let inherited: BTreeSet<_> = if let Some(sources) = sources {
+        sources
+            .into_iter()
+            .flat_map(|schema| inventory_gaps(state, schema))
+            .collect()
+    } else {
+        state
+            .opaque_routine_statements
+            .iter()
+            .filter_map(|(&index, scope)| {
+                let OpaqueRoutineScope::InventoryDrop { schemas, .. } = scope else {
+                    return None;
+                };
+                schemas
+                    .as_ref()
+                    .is_none_or(|schemas| {
+                        schemas.iter().any(|schema| {
+                            state.opaque_routine_applies(index, Some(schema)) == Some(true)
+                        }) || state
+                            .routine_inventory_imports
+                            .values()
+                            .any(|gaps| gaps.contains(&index))
+                    })
+                    .then_some(index)
+            })
+            .collect()
+    };
+    if !inherited.is_empty() {
+        state
+            .routine_inventory_imports
+            .entry(destination.into())
+            .or_default()
+            .extend(inherited);
+    }
+}
+
+fn inventory_gaps<'a>(state: &'a SchemaState, schema: &'a str) -> impl Iterator<Item = usize> + 'a {
+    let index = &state.routine_gap_index;
+    index
+        .global
+        .iter()
+        .chain(
+            index
+                .by_schema
+                .get(crate::idents::stored_identifier(schema))
+                .into_iter()
+                .flatten(),
+        )
+        .copied()
+        .filter(move |&gap| state.opaque_routine_applies(gap, Some(schema)) == Some(true))
+        .chain(
+            state
+                .routine_inventory_imports
+                .get(schema)
+                .into_iter()
+                .flatten()
+                .copied(),
+        )
+}
+
+fn possible_sources<'a>(
+    state: &'a SchemaState,
+    qualified: Option<&'a String>,
+    resolved: Option<&str>,
+    known_path: bool,
+) -> Option<Vec<&'a str>> {
+    if let Some(schema) = qualified {
+        return Some(vec![schema]);
+    }
+    if !known_path {
+        return None;
+    }
+    let mut sources: Vec<_> = state
+        .search_path
+        .iter()
+        .map(String::as_str)
+        .filter(|schema| *schema != "pg_temp")
+        .collect();
+    if !sources.contains(&"pg_catalog") {
+        sources.insert(0, "pg_catalog");
+    }
+    if let Some(index) = sources.iter().position(|schema| Some(*schema) == resolved) {
+        sources.truncate(index + 1);
+    }
+    (!sources.contains(&"$user")).then_some(sources)
 }

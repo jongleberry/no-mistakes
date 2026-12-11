@@ -1,0 +1,10 @@
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [replay.sql]
+  schema: app
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [query.sql]

@@ -1,0 +1,7 @@
+DROP ROUTINE IF EXISTS old_value() RESTRICT;
+CREATE SCHEMA fresh;
+CREATE SCHEMA app;
+CREATE FUNCTION fresh.f() RETURNS integer LANGUAGE sql AS $$ SELECT 2 + 3 $$;
+CREATE FUNCTION app.g() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+SET search_path TO legacy, fresh;
+ALTER FUNCTION f() SET SCHEMA app;

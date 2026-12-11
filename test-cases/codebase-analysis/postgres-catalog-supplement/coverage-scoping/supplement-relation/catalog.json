@@ -1,0 +1,79 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "account_id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "account_id"
+        ]
+      },
+      "indexes": {
+        "accounts_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "account_id",
+              "expression": "account_id"
+            }
+          ]
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    },
+    "profiles": {
+      "relationKind": "table",
+      "columns": {
+        "profile_id": {
+          "dataType": "integer",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "primaryKey": {
+        "columns": [
+          "profile_id"
+        ]
+      },
+      "indexes": {
+        "profiles_pkey": {
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "profile_id",
+              "expression": "profile_id"
+            }
+          ]
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    }
+  }
+}

@@ -22,7 +22,7 @@ pub(in crate::schema_state::replay) fn drop_table(
                 .dropped_tables
                 .insert((schema.to_string(), table.name.clone()), provenance.clone());
         }
-        if cascade && (!if_exists || !state.opaque_statements.is_empty()) {
+        if cascade && (!if_exists || state.has_relation_opacity()) {
             resolve::apply_opaque(
                 state,
                 None,

@@ -1,0 +1,11 @@
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [replay.sql]
+  schema: app
+rules:
+  - rule: postgres-column-requires-trigger
+    scope: repository
+    options:
+      requirements:
+        - column: updated_at
+          function: set_updated_at

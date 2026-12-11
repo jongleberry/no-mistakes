@@ -1,4 +1,122 @@
 use super::{fixture_dir, load_sql_files, SchemaState};
+use no_mistakes_postgres_sql::{SchemaCoverageCategory as Cat, SqlSchemaEventKind as Kind};
+
+#[test]
+fn unsupported_routine_drops_bound_inventory_gaps_without_changing_relation_categories() {
+    let loaded = load_sql_files(&fixture_dir("edge-cases"), &["routine-drop-inventory.sql"]);
+    let (file, facts) = &loaded[0];
+    assert!(facts.ddl_facts().schema_events.iter().any(|event| {
+        matches!(&event.kind, Kind::CreateSchema { name, conditional: true } if name == "conditional_app")
+    }));
+    let state = SchemaState::from_named_files(&[(file.as_str(), facts)]);
+    let routine_gaps: Vec<_> = state
+        .opaque_statements
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| state.opaque_routine_applies(*index, None).is_some())
+        .collect();
+    assert_eq!(
+        routine_gaps
+            .iter()
+            .map(|(_, gap)| (gap.line, gap.categories.as_slice()))
+            .collect::<Vec<_>>(),
+        [
+            (2, &[][..]),
+            (3, &[][..]),
+            (4, Cat::ALL.as_slice()),
+            (5, Cat::ALL.as_slice()),
+            (14, &[][..]),
+            (33, &[][..]),
+            (34, &[][..]),
+        ]
+    );
+    for schema in [
+        None,
+        Some("public"),
+        Some("existing_app"),
+        Some("unmodeled_app"),
+        Some("rolled_back"),
+        Some("conditional_app"),
+        Some("moved_into"),
+        Some("renamed_into"),
+    ] {
+        assert_eq!(
+            state.opaque_routine_applies(routine_gaps[0].0, schema),
+            Some(schema.is_none_or(|name| matches!(name, "public" | "moved_into"))),
+            "{schema:?}"
+        );
+        assert_eq!(
+            state.opaque_routine_applies(routine_gaps[2].0, schema),
+            Some(true),
+            "{schema:?}"
+        );
+    }
+    for &(index, _) in &routine_gaps[..4] {
+        assert_eq!(
+            state.opaque_routine_applies(index, Some("NewApp")),
+            Some(false)
+        );
+    }
+    assert_eq!(
+        state.opaque_routine_applies(routine_gaps[4].0, Some("NewApp")),
+        Some(true)
+    );
+    assert!(state
+        .functions
+        .keys()
+        .any(|key| key.schema == "moved_into" && key.name == "surviving"));
+    assert!(!state
+        .functions
+        .keys()
+        .any(|key| key.schema == "public" && key.name == "surviving"));
+    let [qualified, mixed] = &routine_gaps[5..] else {
+        panic!("expected two multi-target routine drops");
+    };
+    for schema in ["Archive", "archive"] {
+        assert_eq!(
+            state.opaque_routine_applies(qualified.0, Some(schema)),
+            Some(true)
+        );
+    }
+    assert_eq!(
+        state.opaque_routine_applies(qualified.0, Some("public")),
+        Some(false)
+    );
+    assert_eq!(
+        state.opaque_routine_applies(mixed.0, Some("public")),
+        Some(true)
+    );
+}
+
+#[test]
+fn serialized_routine_only_gap_preserves_relation_coverage() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/adjacent-quoted/replay.sql"
+    ));
+    let facts = no_mistakes_postgres_sql::extract_migration_facts(sql);
+    let state = SchemaState::from_named_files(&[("replay.sql", &facts)]);
+    let wire = serde_json::to_value(&state).unwrap();
+    assert_eq!(wire["routine_only_gaps"], 1);
+
+    let restored: SchemaState = serde_json::from_value(wire).unwrap();
+    assert_eq!(restored, state);
+    assert_eq!(restored.opaque_routine_applies(0, Some("app")), Some(true));
+    assert!(!restored.has_relation_opacity());
+
+    let empty = serde_json::to_value(SchemaState::default()).unwrap();
+    assert!(empty.get("routine_only_gaps").is_none());
+}
+
+#[test]
+fn opaque_execute_invalidates_new_schema_provenance() {
+    let state = replay("routine-drop-dynamic-schema.sql");
+    assert_eq!(
+        state.opaque_routine_applies(0, Some("relocated")),
+        Some(true)
+    );
+    assert!(state.opaque_statements.iter().any(|gap| gap.line == 3));
+}
 
 #[test]
 fn uncertain_function_cascade_withholds_partition_scope() {

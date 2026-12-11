@@ -46,7 +46,7 @@ pub(super) fn stale_exempt(
     compiled: &Compiled,
     path: &str,
 ) -> Vec<RuleFinding> {
-    if !catalog.can_audit_shape_allowances() {
+    if !catalog.can_audit_column_allowances() {
         return Vec::new();
     }
     let Some(require) = &compiled.require else {

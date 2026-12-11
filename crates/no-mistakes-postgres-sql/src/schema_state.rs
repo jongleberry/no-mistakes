@@ -59,6 +59,18 @@ pub struct SchemaState {
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     opaque_routine_statements: BTreeMap<usize, OpaqueRoutineScope>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_routine_inventory_drop: Option<usize>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    routine_only_gaps: usize,
+    #[serde(skip)]
+    routine_gap_index: routine_gaps::InventoryGapIndex,
+    /// For each proven new schema, the last routine drop before it was created.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    routine_schema_start: BTreeMap<String, usize>,
+    /// Opaque statement indexes that may affect routines moved into each schema.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    routine_inventory_imports: BTreeMap<String, BTreeSet<usize>>,
     #[doc(hidden)]
     #[serde(default)]
     pub next_index_order: usize,
@@ -72,9 +84,35 @@ impl SchemaState {
     /// Whether a routine statement leaves unresolved evidence in the selected schema.
     /// Returns `None` for statements without a dedicated routine scope.
     pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {
-        self.opaque_routine_statements
-            .get(&index)
-            .map(|scope| scope.applies(&self.functions, schema))
+        self.opaque_routine_statements.get(&index).map(|scope| {
+            let schema_start = schema.and_then(|schema| self.routine_schema_start.get(schema));
+            let inherited = schema
+                .and_then(|schema| self.routine_inventory_imports.get(schema))
+                .is_some_and(|gaps| gaps.contains(&index));
+            inherited || scope.applies(&self.functions, schema, schema_start.copied())
+        })
+    }
+
+    /// Whether replay has an opaque statement other than a routine-only inventory drop.
+    pub fn has_relation_opacity(&self) -> bool {
+        self.opaque_statements.len() > self.routine_only_gaps
+    }
+
+    fn clear_routines_in_schema(&mut self, schema: &str) {
+        let start = SchemaFunctionKey {
+            schema: schema.to_owned(),
+            name: String::new(),
+            argument_types: Vec::new(),
+        };
+        let keys: Vec<_> = self
+            .functions
+            .range(start..)
+            .take_while(|(key, _)| key.schema == schema)
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in keys {
+            self.functions.remove(&key);
+        }
     }
 
     fn allocate_index_order(&mut self) -> usize {
@@ -129,4 +167,8 @@ impl SchemaState {
             rel.partition_of.as_ref() == Some(&target) || rel.inherited_from.contains(&target)
         })
     }
+}
+
+fn is_zero(value: &usize) -> bool {
+    *value == 0
 }

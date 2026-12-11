@@ -1,0 +1,11 @@
+CREATE SCHEMA archive;
+CREATE SCHEMA retired;
+DROP ROUTINE IF EXISTS archive.old_value() RESTRICT;
+DROP ROUTINE IF EXISTS retired.old_version() RESTRICT;
+CREATE SCHEMA source_app;
+CREATE FUNCTION source_app.surviving() RETURNS integer LANGUAGE sql RETURN 1;
+CREATE SCHEMA app;
+ALTER FUNCTION source_app.surviving() SET SCHEMA app;
+CREATE TABLE app.items (item_id integer);
+DROP TABLE IF EXISTS app.missing_first CASCADE;
+DROP TABLE IF EXISTS app.missing_second CASCADE;

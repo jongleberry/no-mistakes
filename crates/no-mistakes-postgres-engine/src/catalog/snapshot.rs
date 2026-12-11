@@ -7,6 +7,10 @@ use serde::Deserialize;
 pub(super) struct Snapshot {
     /// Stated by the generator, never assumed: a missing value is a load error.
     pub(super) coverage: super::CatalogCoverage,
+    #[serde(skip)]
+    pub(super) relation_coverage: Option<super::CatalogCoverage>,
+    #[serde(skip)]
+    pub(super) column_allowances_proven: bool,
     #[serde(default)]
     pub(super) schema: Option<String>,
     /// Only explicitly requested schemas are authoritative; a missing key is unknown.
@@ -23,6 +27,14 @@ pub(super) struct Snapshot {
     pub(super) enums: BTreeMap<String, SnapshotEnum>,
     #[serde(default)]
     pub(super) views: BTreeMap<String, SnapshotView>,
+}
+
+impl Snapshot {
+    pub(super) fn set_projected_coverage(&mut self, coverage: super::CatalogCoverage) {
+        self.coverage = coverage;
+        self.relation_coverage = None;
+        self.column_allowances_proven = false;
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

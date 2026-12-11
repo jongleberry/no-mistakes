@@ -3,7 +3,7 @@ use super::{
     SqlMigrationDefinitionEvent, SqlNamedConstraint, SqlSettingUse, SqlStatementKind,
     SqlTableSchemaEvent, SqlUnnamedConstraint,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// One `CREATE TABLE` after PostgreSQL dialect parsing.
@@ -56,12 +56,30 @@ pub struct SqlUnanalyzableStatement {
     pub has_top_level_not_exists: bool,
     /// Partial AST recovery can prove schema facts while leaving DML uncertainty.
     pub schema_unanalyzable: bool,
+    /// A recognized routine drop undone by a proven transaction rollback.
+    #[doc(hidden)]
+    pub rolled_back_for_replay: bool,
     /// A failed routine wrapper leaves statement diagnostics to its exact lexical leaf.
     pub statement_unanalyzable: bool,
     #[doc(hidden)]
     pub cascade_drop: bool,
     #[doc(hidden)]
+    pub drop_routine: bool,
+    /// Complete target schema set for a recovered non-cascading DROP ROUTINE.
+    #[doc(hidden)]
+    pub restricted_routine_schemas: Option<BTreeSet<String>>,
+    #[doc(hidden)]
     pub preserves_table_presence: bool,
+}
+
+impl SqlUnanalyzableStatement {
+    pub(crate) fn drops_routine_inventory(&self) -> bool {
+        let mut words = self.head.split_whitespace();
+        self.drop_routine
+            || (self.valid_unsupported
+                && matches!((words.next(), words.next()), (Some(first), Some(second))
+                    if first.eq_ignore_ascii_case("DROP") && second.eq_ignore_ascii_case("OWNED")))
+    }
 }
 
 /// Schema facts for one SQL file read through `SourceStore`.

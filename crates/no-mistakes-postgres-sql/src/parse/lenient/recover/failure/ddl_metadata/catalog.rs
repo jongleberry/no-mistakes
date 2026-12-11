@@ -1,5 +1,5 @@
 use super::Cursor;
-mod drop;
+pub(super) mod drop;
 use sqlparser::tokenizer::Token;
 pub(super) fn parse(c: &mut Cursor<'_>) -> bool {
     if c.word("DROP") {

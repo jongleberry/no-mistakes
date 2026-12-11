@@ -1,0 +1,23 @@
+postgresCatalog:
+  sqlInclude: [replay.sql]
+  schema: app
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      foreignKeys:
+        requireForeignKey:
+          types: [uuid]
+          namePattern: '_id$'
+          exempt:
+            - namePattern: '^legacy_id$'
+              reason: legacy id
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      opaqueIds:
+        - object: column:items.legacy_id
+          reason: legacy id
+      opaqueJson:
+        - object: column:items.legacy_payload
+          reason: legacy payload

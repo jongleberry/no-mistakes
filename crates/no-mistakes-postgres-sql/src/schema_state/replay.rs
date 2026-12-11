@@ -30,6 +30,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
         ctx.uncertain_temp_names.clear();
     }
     alter::partition::finish_index_coverage(&mut state);
+    state.routine_gap_index = Default::default();
     state
 }
 
@@ -46,7 +47,7 @@ fn replay_file(
         facts
             .unanalyzable_statements
             .iter()
-            .filter(|stmt| stmt.schema_unanalyzable)
+            .filter(|stmt| stmt.schema_unanalyzable && !stmt.rolled_back_for_replay)
             .map(Step::Unanalyzable),
     );
     steps.sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));
@@ -109,6 +110,17 @@ fn apply_event<'a>(
         return;
     }
     match &event.kind {
+        Kind::CreateSchema {
+            name,
+            conditional: false,
+        } => {
+            if let Some(order) = state.last_routine_inventory_drop {
+                // The earlier namespace may still have replayed definitions after DROP OWNED.
+                state.clear_routines_in_schema(name);
+                state.routine_schema_start.insert(name.clone(), order);
+                state.routine_inventory_imports.remove(name);
+            }
+        }
         Kind::Auxiliary(event) => auxiliary::apply(state, event, &provenance),
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => scope::opaque_alter(state, &event.kind, &provenance),

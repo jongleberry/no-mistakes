@@ -27,6 +27,10 @@ pub struct SqlSchemaEvent {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlSchemaEventKind {
     Auxiliary(Box<auxiliary::SqlSchemaAuxiliaryEvent>),
+    CreateSchema {
+        name: String,
+        conditional: bool,
+    },
     BeginTransaction,
     DiscardSession,
     DiscardTemp {

@@ -197,8 +197,11 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     recovered_insert_count: 0,
                     has_top_level_not_exists: false,
                     schema_unanalyzable: true,
+                    rolled_back_for_replay: false,
                     statement_unanalyzable: true,
                     cascade_drop: false,
+                    drop_routine: false,
+                    restricted_routine_schemas: None,
                     preserves_table_presence: false,
                 }),
         );

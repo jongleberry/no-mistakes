@@ -10,7 +10,7 @@ pub(in crate::schema_state::replay) fn attach_index(
 ) {
     use super::super::super::indexes_sequences::index_owner;
     let Some(parent) = index_owner(state, &attach.parent) else {
-        if !attach.if_exists || !state.opaque_statements.is_empty() {
+        if !attach.if_exists || state.has_relation_opacity() {
             resolve::apply_opaque(
                 state,
                 None,

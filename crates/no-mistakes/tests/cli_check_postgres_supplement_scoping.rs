@@ -8,6 +8,100 @@ fn coverage_scoping_root() -> PathBuf {
 }
 
 #[test]
+fn postgres_routine_drop_scope_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope");
+    let cases = [
+        ("conditional-cascade", "conditional-cascade", "check.yml"),
+        ("later-schema", "later-schema", "check.yml"),
+        ("owned-empty", "owned-empty", "check.yml"),
+        ("adjacent-quoted", "adjacent-quoted", "check.yml"),
+        ("quoted-control", "quoted-control", "check.yml"),
+        ("argument-modes", "argument-modes", "check.yml"),
+        ("rollback-relation", "rollback-relation", "check.yml"),
+        ("bounded-join", "bounded-join", "check.yml"),
+        ("indexed-schemas", "indexed-schemas", "check.yml"),
+        ("caught-schema", "caught-schema", "check.yml"),
+        ("escaped-handler", "escaped-handler", "check.yml"),
+        ("case-handler", "case-handler", "check.yml"),
+        ("labeled-exit", "labeled-exit", "check.yml"),
+        ("plain-do", "plain-do", "check.yml"),
+        ("sibling-handler", "sibling-handler", "check.yml"),
+        ("long-schema", "long-schema", "check.yml"),
+        ("invalid-length", "invalid-length", "check.yml"),
+        ("exit-skips-rollback", "exit-skips-rollback", "check.yml"),
+        ("if-equality-exit", "if-equality-exit", "check.yml"),
+        ("if-select-exit", "if-select-exit", "check.yml"),
+        ("if-commit", "if-commit", "check.yml"),
+        ("if-definite-rollback", "if-definite-rollback", "check.yml"),
+        ("workflow-marker", "workflow-marker", "check.yml"),
+        ("stale-allowances", "stale-allowances", "check.yml"),
+        ("indexed-schemas-owner", "indexed-schemas", "archive.yml"),
+        ("argument-modes-owner", "argument-modes", "archive.yml"),
+        ("moved-schema", "moved-schema", "check.yml"),
+        ("shadowed-move", "shadowed-move", "check.yml"),
+        ("destination-only", "destination-only", "check.yml"),
+        ("implicit-catalog", "implicit-catalog", "check.yml"),
+        ("role-source", "role-source", "check.yml"),
+        ("unknown-path", "unknown-path", "check.yml"),
+        ("source-only", "source-only", "check.yml"),
+        ("savepoint", "savepoint", "check.yml"),
+        ("rolled-back-routine", "rolled-back-routine", "check.yml"),
+        ("committed-routine", "rolled-back-routine", "archive.yml"),
+        ("rollback-policy", "rolled-back-routine", "policy.yml"),
+        ("empty-statements", "empty-statements", "check.yml"),
+        ("rolled-back-execute", "rolled-back-execute", "check.yml"),
+        ("committed-execute", "committed-execute", "check.yml"),
+        ("existing-schema", "existing-schema", "check.yml"),
+        ("relation-only", "existing-schema", "relation-only.yml"),
+        ("recreated-schema", "recreated-schema", "check.yml"),
+        ("unrelated-schema", "unrelated-schema", "check.yml"),
+    ]
+    .map(|(name, case, config)| {
+        let fixture = root.join(case);
+        (name, fixture.clone(), fixture.join(config))
+    });
+    assert_saved_fixture("postgres_routine_drop_scope", &cases);
+}
+
+#[test]
+fn postgres_routine_drop_escapes_control_characters_in_stderr() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/quoted-control",
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", "check.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.contains(r"retired\nname"), "{stderr:?}");
+    assert!(!stderr.contains("retired\nname"), "{stderr:?}");
+}
+
+#[test]
+fn postgres_routine_drop_escapes_workflow_markers_in_stderr() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/workflow-marker",
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--config", "check.yml", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.contains(r"legacy\u{23}#[review-fixture]"),
+        "{stderr:?}"
+    );
+    assert!(!stderr.contains("##[review-fixture]"), "{stderr:?}");
+}
+
+#[test]
 fn postgres_supplement_preserves_multischema_tables_when_catalog_schema_is_narrower() {
     let root = coverage_scoping_root();
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))

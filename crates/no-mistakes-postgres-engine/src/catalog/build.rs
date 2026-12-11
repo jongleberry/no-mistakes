@@ -40,6 +40,8 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
     let functions = functions(snapshot.functions, snapshot.schema.as_deref());
     let mut catalog = SchemaCatalog {
         coverage: snapshot.coverage,
+        relation_coverage: snapshot.relation_coverage.unwrap_or(snapshot.coverage),
+        column_allowances_proven: snapshot.column_allowances_proven,
         schema: snapshot.schema,
         search_path_evidence: snapshot.search_path_evidence,
         current_database: snapshot.current_database,

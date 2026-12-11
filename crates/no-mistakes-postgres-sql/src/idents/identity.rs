@@ -55,12 +55,16 @@ pub fn is_temporary_schema(schema: &str) -> bool {
 /// PostgreSQL stores identifiers in at most 63 bytes (NAMEDATALEN - 1), cut at a
 /// character boundary.
 pub fn truncate_identifier(mut value: String) -> String {
+    value.truncate(stored_identifier(&value).len());
+    value
+}
+
+pub(crate) fn stored_identifier(value: &str) -> &str {
     let mut end = value.len().min(63);
     while !value.is_char_boundary(end) {
         end -= 1;
     }
-    value.truncate(end);
-    value
+    &value[..end]
 }
 
 pub fn relation_suffix_key(value: &str) -> &str {

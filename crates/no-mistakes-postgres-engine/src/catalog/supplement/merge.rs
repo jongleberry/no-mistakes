@@ -183,9 +183,12 @@ pub(super) fn merge(
         scope.as_deref(),
     );
     finish_opaque(state, &mut result);
-    result.sql.coverage = super::coverage::level(&result.complete_categories);
-    result.database_conflicts.coverage =
-        super::coverage::level(&result.database_complete_categories);
+    result
+        .sql
+        .set_projected_coverage(super::coverage::level(&result.complete_categories));
+    result
+        .database_conflicts
+        .set_projected_coverage(super::coverage::level(&result.database_complete_categories));
     Ok(result)
 }
 

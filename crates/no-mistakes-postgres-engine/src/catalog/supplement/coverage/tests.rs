@@ -291,3 +291,26 @@ fn static_primary_key_deduplicates_observed_unique_key() {
     let sql = result.project(CatalogTreatment::Sql).unwrap();
     assert_eq!(sql.unique_keys("accounts"), [vec!["id".to_string()]]);
 }
+
+#[test]
+fn finalized_catalog_projections_override_partial_migration_relation_coverage() {
+    use crate::catalog::CatalogCoverage;
+    let root = coverage_scoping_root().join("supplement-relation");
+    let sql = std::fs::read_to_string(root.join("replay.sql")).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[("replay.sql", &facts)]);
+    let static_catalog = static_projection(&state, None).unwrap();
+    assert_eq!(static_catalog.relation_coverage(), CatalogCoverage::Partial);
+
+    let supplement = supplement_from_file(&state, None, &root, "catalog.json", &FsSources).unwrap();
+    let db = supplement.project(CatalogTreatment::Database).unwrap();
+    assert_eq!(db.coverage(), CatalogCoverage::Complete);
+    assert_eq!(db.relation_coverage(), CatalogCoverage::Complete);
+
+    for treatment in [CatalogTreatment::Sql, CatalogTreatment::Skip] {
+        let catalog = supplement.project(treatment).unwrap();
+        assert_eq!(catalog.relation_coverage(), catalog.coverage());
+    }
+    let observed = supplement.project_observed().unwrap().unwrap();
+    assert_eq!(observed.relation_coverage(), observed.coverage());
+}

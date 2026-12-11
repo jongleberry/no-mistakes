@@ -1,0 +1,10 @@
+CREATE SCHEMA app AUTHORIZATION legacy_owner;
+CREATE FUNCTION app.surviving() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+DROP OWNED BY unrelated_owner;
+BEGIN;
+SAVEPOINT keep_app;
+DROP OWNED BY legacy_owner CASCADE;
+CREATE SCHEMA app;
+ROLLBACK TO SAVEPOINT keep_app;
+COMMIT;
+CREATE FUNCTION app.later_version() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;

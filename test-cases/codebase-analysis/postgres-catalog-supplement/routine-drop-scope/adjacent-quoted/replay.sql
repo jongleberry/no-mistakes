@@ -1,0 +1,2 @@
+CREATE SCHEMA app;
+DROP ROUTINE"app".retired() RESTRICT;

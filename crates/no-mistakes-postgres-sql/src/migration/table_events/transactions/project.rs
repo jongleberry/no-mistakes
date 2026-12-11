@@ -1,9 +1,9 @@
 use super::state::{DoScope, TxState};
-use super::Marker;
+use super::{retained_events, Marker};
 use crate::schema_state::{
     SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation,
 };
-use crate::types::{SqlCreationNamespace, SqlTableSchemaEvent};
+use crate::types::{SqlCreationNamespace, SqlTableSchemaEvent, SqlUnanalyzableStatement};
 
 mod apply;
 use apply::ProjectState;
@@ -134,5 +134,35 @@ fn advance_until(
             state.apply_rename(&renames[*rename_at]);
             *rename_at += 1;
         }
+    }
+}
+
+pub(in crate::migration::table_events) fn project_routine_drops<'a>(
+    statements: &mut [SqlUnanalyzableStatement],
+    markers: &[Marker],
+    order_at: impl Fn((usize, usize)) -> Option<&'a [usize]>,
+    expire_autocommit: bool,
+) {
+    let mut drops: Vec<_> = statements
+        .iter_mut()
+        .filter(|statement| statement.drops_routine_inventory())
+        .filter_map(|statement| {
+            if statement.source_order.len() == 1 {
+                // The lenient parser's chunk ordinal omits empty statements.
+                let order = order_at((statement.line, statement.column))?;
+                statement.source_order = order.to_vec();
+            }
+            // Remapped statements already carry the enclosing execution path.
+            Some(statement)
+        })
+        .collect();
+    drops.sort_unstable_by(|left, right| left.source_order.cmp(&right.source_order));
+    let orders: Vec<_> = drops
+        .iter()
+        .map(|drop| drop.source_order.as_slice())
+        .collect();
+    let retained = retained_events(&orders, markers, expire_autocommit);
+    for (drop, keep) in drops.into_iter().zip(retained) {
+        drop.rolled_back_for_replay |= drop.drop_routine && !keep;
     }
 }

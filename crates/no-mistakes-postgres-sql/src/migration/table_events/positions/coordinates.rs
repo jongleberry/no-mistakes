@@ -91,6 +91,10 @@ impl OrderIndex {
         self.orders.get(order)
     }
 
+    pub(super) fn exact_order(&self, target: (usize, usize)) -> Option<&[usize]> {
+        self.exact.get(&target).map(Vec::as_slice)
+    }
+
     pub(super) fn find(&self, target: (usize, usize)) -> Option<Vec<usize>> {
         self.exact
             .get(&target)

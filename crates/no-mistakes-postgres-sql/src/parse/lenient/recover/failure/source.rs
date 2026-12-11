@@ -70,8 +70,11 @@ pub(super) fn source_failure(
         recovered_insert_count: 0,
         has_top_level_not_exists: crate::statements::has_top_level_not_exists_in(sql),
         schema_unanalyzable: true,
+        rolled_back_for_replay: false,
         statement_unanalyzable: true,
         cascade_drop: false,
+        drop_routine: false,
+        restricted_routine_schemas: None,
         preserves_table_presence: false,
     }
 }

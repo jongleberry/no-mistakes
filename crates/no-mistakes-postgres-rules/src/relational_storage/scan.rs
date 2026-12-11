@@ -28,7 +28,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
         &path,
         audit_aliases,
     ));
-    if catalog.can_audit_shape_allowances() {
+    if catalog.can_audit_column_allowances() {
         findings.extend(findings::stale_entries(
             "opaqueIds",
             &compiled.opaque_ids,

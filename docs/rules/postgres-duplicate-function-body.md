@@ -16,6 +16,16 @@ and a trailing `;` is dropped so `END;` and `END` match. A default or comment
 that contains `returns event_trigger` does not make the function an event
 trigger.
 
+Migration-only checks report routine-inventory gaps for unsupported
+`DROP ROUTINE` statements with default, `RESTRICT`, or `CASCADE` behavior
+and for `DROP OWNED`. A non-cascading drop with fully qualified targets limits
+the gap to their schemas. With a configured schema, replay can rule out an older
+gap when a later unconditional `CREATE SCHEMA` with an explicit name proves
+the schema started with an empty routine inventory. An unobserved schema or a
+`CREATE SCHEMA IF NOT EXISTS` can still contain routines from before the drop.
+A routine move can carry a gap from a possible source schema into the
+destination. The destination's original schema-creation evidence still applies.
+
 When `normalizeRaise` is true, each `RAISE` statement becomes
 `RAISE <level> ? ;`. The level is `EXCEPTION`, `WARNING`, `NOTICE`, `INFO`,
 `LOG`, or `DEBUG`, and defaults to `EXCEPTION`. The message, format arguments,

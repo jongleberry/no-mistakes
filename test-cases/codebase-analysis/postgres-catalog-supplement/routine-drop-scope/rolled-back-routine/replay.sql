@@ -1,0 +1,9 @@
+CREATE SCHEMA app;
+CREATE FUNCTION app.old_value() RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+CREATE SCHEMA archive;
+BEGIN;
+DROP ROUTINE IF EXISTS archive.retired();
+SAVEPOINT retain_old;
+DROP ROUTINE IF EXISTS app.old_value() RESTRICT; DROP ROUTINE IF EXISTS app.other_value();
+ROLLBACK TO SAVEPOINT retain_old;
+COMMIT;

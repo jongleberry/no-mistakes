@@ -1,0 +1,2 @@
+DROP ROUTINE IF EXISTS public.legacy() CASCADE;
+DO $$ BEGIN CREATE SCHEMA app; END $$;

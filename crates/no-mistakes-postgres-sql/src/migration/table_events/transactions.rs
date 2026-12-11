@@ -2,7 +2,7 @@ mod parse;
 mod project;
 mod state;
 pub(super) use parse::{parse, parse_do_command};
-pub(super) use project::project_table_events;
+pub(super) use project::{project_routine_drops, project_table_events};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct Marker {

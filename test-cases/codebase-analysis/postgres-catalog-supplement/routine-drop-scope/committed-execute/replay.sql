@@ -1,0 +1,1 @@
+DO $$ BEGIN CREATE SCHEMA app; EXECUTE 'DROP ROUTINE IF EXISTS app.old_value()'; END $$;

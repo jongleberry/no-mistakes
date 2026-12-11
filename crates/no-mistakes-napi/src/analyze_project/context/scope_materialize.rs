@@ -21,7 +21,7 @@ impl PreparedScopePlan {
     ) -> Result<PreparedScope> {
         if let Some(check) = &mut self.check {
             let sources = check.prepared.visible_paths.source_store_for(&self.root);
-            check.disable_directives.complete_duplicate_body_audit(&sources, &check.session);
+            check.disable_directives.complete_duplicate_body_audit(&sources, &check.session)?;
         }
         let graph_facts = facts.graph_view_with_supplemental(&symbol_facts);
         let check_facts = facts.fact_view_filling_missing(&call_site_facts);

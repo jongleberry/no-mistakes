@@ -127,7 +127,7 @@ fn run(
             playwright_fact_plan: check_plan.playwright_fact_plan,
             sources: Arc::clone(&sources),
         });
-    disable_directives.complete_duplicate_body_audit(&sources, &session);
+    disable_directives.complete_duplicate_body_audit(&sources, &session)?;
     if baseline.is_some() {
         facts.enable_baseline_evidence();
     }

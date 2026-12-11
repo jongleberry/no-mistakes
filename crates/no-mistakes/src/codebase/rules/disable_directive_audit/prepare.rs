@@ -117,15 +117,23 @@ impl PreparedDisableDirectives {
         &mut self,
         sources: &SourceStore,
         session: &AnalysisSession,
-    ) {
+    ) -> Result<()> {
+        crate::invocation::check_timeout()?;
         let pending = std::mem::take(&mut self.deferred_duplicate_bodies);
         if pending.is_empty() {
-            return;
+            return Ok(());
         }
         self.comments.par_extend(
             pending
                 .into_par_iter()
-                .flat_map_iter(|item| item.complete(sources, session)),
+                .map(|item| {
+                    crate::invocation::check_timeout()
+                        .ok()
+                        .map(|()| item.complete(sources, session))
+                })
+                .while_some()
+                .flatten(),
         );
+        crate::invocation::check_timeout()
     }
 }

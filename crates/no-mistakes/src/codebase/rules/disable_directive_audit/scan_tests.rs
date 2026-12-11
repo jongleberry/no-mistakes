@@ -85,3 +85,40 @@ fn ratchet_baseline_paths_exclude_unreadable_files_with_read_failures() {
     assert!(!prepared.baseline_paths.contains(&unreadable));
     assert!(prepared.baseline_paths.contains(&readable));
 }
+
+#[test]
+fn duplicate_body_audit_stops_before_parsing_files_after_timeout() {
+    let fixture = crate::test_support::rule_fixture_root("test-no-duplicate-bodies")
+        .with_file_name("review")
+        .join("worker-ownership");
+    let fixture = crate::test_support::materialize_saved_fixture(&fixture);
+    let fixture_root = fixture.path().canonicalize().unwrap();
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let session = crate::codebase::analysis_session::AnalysisSession::new(Some(observer));
+    let paths = session.visible_paths(&fixture_root);
+    let sources = paths.source_store_for(&fixture_root);
+    let files = paths.paths_for(&fixture_root);
+    let (config, _) = session.config_with_path(&fixture_root, None).unwrap();
+    let requested = ["circle.test.ts", "settings.test.ts", "triangle.test.js"]
+        .map(|name| fixture_root.join(name))
+        .into_iter()
+        .collect();
+    let mut audit = super::PreparedDisableDirectives::prepare_with_deferred_duplicate_bodies(
+        &fixture_root,
+        &config,
+        &files,
+        &files,
+        &sources,
+        Some(&session),
+        &requested,
+    )
+    .unwrap();
+    assert_eq!(audit.deferred_duplicate_bodies.len(), 3);
+
+    let _deadline = crate::invocation::install_test_deadline(std::time::Duration::ZERO).unwrap();
+    let error = audit
+        .complete_duplicate_body_audit(&sources, &session)
+        .unwrap_err();
+    assert!(error.to_string().contains("timed out"), "{error:#}");
+    assert!(session.work_snapshot().parse_attempts.is_empty());
+}

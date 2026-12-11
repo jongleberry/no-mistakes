@@ -33,7 +33,7 @@ pub struct ResolvedCallAlternatives {
 }
 
 /// Borrowed target identity; ordinary iteration does not clone names or paths.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KnownCallTargetRef<'a> {
     Global {
         name: &'a str,

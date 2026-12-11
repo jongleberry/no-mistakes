@@ -17,6 +17,7 @@ mod external;
 mod ownership;
 mod producer_selection;
 mod source_failures;
+mod table_paths;
 mod traversal;
 mod uncertainty;
 use config::Options;
@@ -34,6 +35,7 @@ pub(crate) fn check(
     let root = crate::codebase::ts_resolver::normalize_path(root);
     let mut diagnostics = AnalysisDiagnostics::default();
     // Group existing occurrences once; each producer only visits its reachable owners.
+    let mut table_roots = Vec::new();
     let mut sites: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
     let replaced: FxHashSet<_> = graph
         .assertion_call_sites()
@@ -62,9 +64,17 @@ pub(crate) fn check(
         })
         .chain(graph.assertion_call_sites())
     {
-        sites.entry(source(site)).or_default().push(site);
+        let caller = source(site);
+        if graph.forwarded_assertion_sites(site).iter().any(|site| site.table_members.is_some()) {
+            table_roots.push(caller.clone());
+        }
+        sites.entry(caller).or_default().push(site);
     }
     let call_index = builtins::CallIndex::new(&sites, facts);
+    let table_paths = table_paths::executable_dependents(graph, facts, table_roots, |caller| {
+        let occurrences = sites.get(caller).map_or(&[][..], Vec::as_slice);
+        table_paths::executable_targets(facts, occurrences, &call_index)
+    })?;
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
         options.validate()?;
@@ -81,12 +91,17 @@ pub(crate) fn check(
                 graph,
                 facts,
                 (&sites, &call_index),
-                &contracts,
+                (&contracts, &table_paths),
             );
             source_failures::require_sources(&root, &outcome)
                 .inspect_err(|_| producer_selection::record_gaps(session, &declaration_files))?;
             let reason = if outcome.uncertain() {
                 outcome.reason(&root)
+            } else if !outcome.missing_members.is_empty() {
+                let members = outcome.missing_members.iter()
+                    .map(|member| member.display_name(&root))
+                    .collect::<Vec<_>>().join(", ");
+                format!("runner table members have no reachable assertion owner ({members}); call an assertion-bearing helper from each member")
             } else if !outcome.assertion {
                 "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract".to_string()
             } else {
@@ -135,6 +150,7 @@ pub(super) fn eligible(site: &ResolvedCallSite, facts: &dyn TsFactLookup) -> boo
         &site.source_callee,
     );
     if !bridge
+        && !site.is_unresolved_inline_accessor()
         && !matches!(
             site.invocation,
             crate::codebase::dependencies::extract::InvocationKind::Call
@@ -143,19 +159,9 @@ pub(super) fn eligible(site: &ResolvedCallSite, facts: &dyn TsFactLookup) -> boo
     {
         return false;
     }
-    facts.get_ts_facts(&site.file).is_some_and(|facts| {
-        !failed(facts)
-            && (bridge || {
-                let ranges = &facts.unreachable_call_ranges;
-                let end = ranges.partition_point(|(owner, start, _)| {
-                    (*owner, *start) <= (site.caller_id, site.offset)
-                });
-                end == 0 || {
-                    let (owner, _, until) = ranges[end - 1];
-                    owner != site.caller_id || site.offset >= until
-                }
-            })
-    })
+    facts
+        .get_ts_facts(&site.file)
+        .is_some_and(|facts| !failed(facts) && (bridge || site.is_reachable(facts)))
 }
 
 pub(super) fn generator(node: &NodeId, facts: &dyn TsFactLookup) -> bool {

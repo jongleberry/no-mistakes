@@ -42,9 +42,35 @@ fn visit_unary_expression_with_delete<'a>(
                 );
             }
         }
+        visit_delete_operand(collector, &expression.argument);
+    } else {
+        walk::walk_unary_expression(collector, expression);
     }
-    walk::walk_unary_expression(collector, expression);
     collector.metadata_rows.writing = previous;
+}
+
+fn visit_delete_operand<'a>(collector: &mut ImportCollector, operand: &Expression<'a>) {
+    use oxc_ast::ast::ChainElement;
+    // Delete evaluates the receiver and the key without reading the immediate property.
+    match operand.get_inner_expression() {
+        Expression::StaticMemberExpression(member) => {
+            visit_static_member_expression_with_getters(collector, member, false);
+        }
+        Expression::ComputedMemberExpression(member) => {
+            visit_computed_member_expression_with_getters(collector, member, false);
+        }
+        Expression::ChainExpression(chain) => match &chain.expression {
+            ChainElement::StaticMemberExpression(member) => {
+                visit_static_member_expression_with_getters(collector, member, false);
+            }
+            ChainElement::ComputedMemberExpression(member) => {
+                visit_computed_member_expression_with_getters(collector, member, false);
+            }
+            ChainElement::TSNonNullExpression(inner) => visit_delete_operand(collector, &inner.expression),
+            _ => collector.visit_expression(operand),
+        },
+        _ => collector.visit_expression(operand),
+    }
 }
 
 fn visit_new_expression_with_calls<'a>(collector: &mut ImportCollector, new: &NewExpression<'a>) {
@@ -56,4 +82,28 @@ fn visit_tagged_template_with_receiver<'a>(
     tagged: &TaggedTemplateExpression<'a>,
 ) {
     collector.visit_receiver_tagged(tagged);
+}
+
+fn visit_update_expression_with_calls<'a>(
+    collector: &mut ImportCollector,
+    update: &oxc_ast::ast::UpdateExpression<'a>,
+) {
+    collector.record_callable_assignment(
+        update.argument.as_assignment_target(),
+        None,
+        false,
+        update.span.end,
+    );
+    collector.record_replacement_target(
+        update.argument.as_assignment_target(),
+        ValueExpression::Unknown,
+        update.span.end,
+    );
+    record_assignment_target_writes(
+        collector,
+        update.argument.as_assignment_target(),
+        update.span.start,
+        update.span.end,
+    );
+    walk::walk_update_expression(collector, update);
 }

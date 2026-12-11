@@ -121,3 +121,36 @@ fn normalize_unreachable_call_ranges(
     ranges.truncate(written);
     ranges
 }
+
+
+fn record_callable_eligibility(
+    collector: &mut ImportCollector,
+    params: &oxc_ast::ast::FormalParameters<'_>,
+    end: u32,
+    owner_entered: bool,
+) {
+    use oxc_ast::ast::BindingPattern::BindingIdentifier;
+    if !collector.collect_call_eligibility {
+        return;
+    }
+    if !owner_entered {
+        // A computed key can run when the enclosing callable creates a method.
+        // The method's parameters and body run only when the method is called.
+        record_dead_call_span(collector, oxc_span::Span::new(params.span.start, end));
+        return;
+    }
+    let conditional = params.items.iter().any(|param| {
+        param.initializer.is_some() || !matches!(&param.pattern, BindingIdentifier(_))
+    }) || params
+        .rest
+        .as_ref()
+        .is_some_and(|rest| !matches!(&rest.rest.argument, BindingIdentifier(_)));
+    if conditional {
+        if let Some(owner) = collector.current_function_id() {
+            collector
+                .value_flow
+                .formal_parameter_spans
+                .insert(owner, (params.span.start, params.span.end));
+        }
+    }
+}

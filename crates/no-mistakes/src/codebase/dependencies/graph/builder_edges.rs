@@ -12,7 +12,7 @@ struct EdgeMaps<'a> {
     callable_export_resolutions: &'a mut FxHashMap<(PathBuf, String), ExportedCallableResolution>,
     module_files: &'a mut FxHashMap<String, FxHashSet<PathBuf>>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
-    assertion_call_sites: &'a mut Vec<ResolvedCallSite>,
+    assertion_call_sites: &'a mut AssertionCallSites,
     opaque_external_members: &'a mut FxHashMap<PathBuf, OpaqueExternalMembers>,
     call_prerequisites: &'a mut FxHashMap<PathBuf, FailedCallSources>,
     class_declarations: &'a mut Vec<ClassDeclaration>,

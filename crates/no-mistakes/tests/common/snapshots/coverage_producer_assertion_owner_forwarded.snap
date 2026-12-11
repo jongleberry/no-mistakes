@@ -1,0 +1,748 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "boundaries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 69,
+              "sourceLine": "async function needsCallback(callback?: () => Promise<void>) { await callback!() }"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 72,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:69 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#unsuppliedTableMember",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function unsuppliedTableMember(name: keyof typeof needsArgument) {",
+          "target": "unsuppliedTableMember"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 78,
+              "sourceLine": "async function boundRunner(callback?: () => Promise<void>) { await callback!() }"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 104,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:78 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#partialBoundCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function partialBoundCallback(name: keyof typeof unresolvedBindings) {",
+          "target": "partialBoundCallback"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 78,
+              "sourceLine": "async function boundRunner(callback?: () => Promise<void>) { await callback!() }"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 92,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:78 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#boundAndUnsupplied",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function boundAndUnsupplied(name: keyof typeof partlySupplied) {",
+          "target": "boundAndUnsupplied"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "export function leaf(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "review.mts",
+          "line": 6,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review.mts:6 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review.mts#leaf",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function leaf(callback: () => void) { callback() }",
+          "target": "leaf"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "export function leaf(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "review.mts",
+          "line": 7,
+          "message": "unanalyzable coverage producer: unresolved dispatch at review.mts:6 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review.mts#wrapper",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrapper(callback: () => void) { leaf(callback) }",
+          "target": "wrapper"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 108,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#partialForwardedCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function partialForwardedCallback() {",
+          "target": "partialForwardedCallback"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 13,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#exposedAlias",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function exposedAlias(name: keyof typeof privateTable) {",
+          "target": "exposedAlias"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 17,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#mutableTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function mutableTable(name: keyof typeof mutable) {",
+          "target": "mutableTable"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 21,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#conditionalDispatch",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function conditionalDispatch(name: keyof typeof conditional, enabled: boolean) {",
+          "target": "conditionalDispatch"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 50,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#nonConstAssertion",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function nonConstAssertion(name: keyof typeof typed) {",
+          "target": "nonConstAssertion"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 58,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#multiStatementBody",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function multiStatementBody(name: keyof typeof twoStatements) {",
+          "target": "multiStatementBody"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 65,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#effectfulArgument",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function effectfulArgument(name: keyof typeof effectful) {",
+          "target": "effectfulArgument"
+        },
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "runner table member target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 34,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (runner table member target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#opaqueMember",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function opaqueMember(name: keyof typeof opaque) {",
+          "target": "opaqueMember"
+        },
+        {
+          "causes": [
+            {
+              "callee": "parseInt",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 112,
+              "sourceLine": "async function runParser(parseInt: (input: string) => Promise<void>) { await parseInt('42') }"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 114,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:112 callee `parseInt` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#shadowedBuiltinCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function shadowedBuiltinCallback() { await runParser(maybeRunner) }",
+          "target": "shadowedBuiltinCallback"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxDepth=1; last module runner-support.mts#runStep",
+              "file": "runner-support.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "runner.mts",
+          "line": 8,
+          "message": "unanalyzable coverage producer: traversal limit maxDepth=1; last module runner-support.mts#runStep; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: runner.mts#dynamic",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function dynamic(name: keyof typeof domains) {",
+          "target": "dynamic"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=2; last module runner-support.mts#runStep",
+              "file": "runner-support.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "runner.mts",
+          "line": 24,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=2; last module runner-support.mts#runStep; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: runner.mts#mixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function mixedTable(name: keyof typeof mixed) {",
+          "target": "mixedTable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "boundaries.mts",
+          "line": 27,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#unownedArgument",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function unownedArgument() {",
+          "target": "unownedArgument"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 96,
+          "message": "runner table members have no reachable assertion owner (boundaries.mts#boundRunner); call an assertion-bearing helper from each member: boundaries.mts#mixedBoundMembers",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function mixedBoundMembers(name: keyof typeof mixedBindings) {",
+          "target": "mixedBoundMembers"
+        },
+        {
+          "file": "review.mts",
+          "line": 17,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review.mts#boundUnused",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function boundUnused(key: keyof typeof boundTable) {",
+          "target": "boundUnused"
+        },
+        {
+          "file": "static-constructor.mjs",
+          "line": 20,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: static-constructor.mjs#staticOnly",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function staticOnly() { new StaticOnly(verify) }",
+          "target": "staticOnly"
+        },
+        {
+          "file": "static-constructor.mjs",
+          "line": 21,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: static-constructor.mjs#staticFieldOnly",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function staticFieldOnly() { new StaticFieldOnly(verify) }",
+          "target": "staticFieldOnly"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "compatibility": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "final-review.mts",
+          "line": 53,
+          "message": "runner table members have no reachable assertion owner (final-review.mts#noop); call an assertion-bearing helper from each member: final-review.mts#assertedMixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedMixedTable(key: keyof typeof mixed) {",
+          "target": "assertedMixedTable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "compatibility-budget": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module final-review.mts#assertedMixedTable",
+              "file": "final-review.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 53,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module final-review.mts#assertedMixedTable; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#assertedMixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedMixedTable(key: keyof typeof mixed) {",
+          "target": "assertedMixedTable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "final-review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 182,
+              "sourceLine": "return ({ get [0]() { assert.equal(1, 1); return 1 } })[0]"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 181,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:182 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#readInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function readInlineGetter() {",
+          "target": "readInlineGetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 194,
+              "sourceLine": "return ({ get [0]() { assert.equal(1, 1); return 1 } })[key]"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 193,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:194 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#readDynamicInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function readDynamicInlineGetter(key: number) {",
+          "target": "readDynamicInlineGetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 202,
+              "sourceLine": "return ({ get ['__proto__']() { assert.equal(1, 1); return 1 }, __proto__: null })[key]"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 201,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:202 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#inlineGetterWithPrototype",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function inlineGetterWithPrototype(key: string) {",
+          "target": "inlineGetterWithPrototype"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<unknown>.forEach",
+              "detail": "parameter initialization executes conditionally",
+              "file": "final-review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 77,
+              "sourceLine": "export function builtinCallbackInitializer(value = [1].forEach(verify)) { return value }"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 77,
+          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:77 callee `<unknown>.forEach` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#builtinCallbackInitializer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function builtinCallbackInitializer(value = [1].forEach(verify)) { return value }",
+          "target": "builtinCallbackInitializer"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "final-review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 21,
+              "sourceLine": "function supplied(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 23,
+          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:21 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#projectedWithoutProof",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function projectedWithoutProof() { indirect(supplied) }",
+          "target": "projectedWithoutProof"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "final-review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 33,
+              "sourceLine": "constructor(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 36,
+          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:33 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#unknownConstructor",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function unknownConstructor(callback: () => void) { new DirectConstructor(callback) }",
+          "target": "unknownConstructor"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "final-review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 49,
+              "sourceLine": "function withDependentDefault(fallback = verify, callback = fallback) { callback() }"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 50,
+          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:49 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#dependentDefault",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function dependentDefault() { withDependentDefault(noop) }",
+          "target": "dependentDefault"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "final-review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 7,
+              "sourceLine": "function withDefault(callback = noop) { callback() }"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 11,
+          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:7 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#unknownDefault",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function unknownDefault(callback: () => void) { withDefault(callback) }",
+          "target": "unknownDefault"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "runner-factory.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "function run(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "factory-entry.mts",
+          "line": 6,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-factory.mts:3 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-entry.mts#projectedFactoryWithoutProof",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function projectedFactoryWithoutProof() { indirect(makeRunner()) }",
+          "target": "projectedFactoryWithoutProof"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "parameter initialization executes conditionally",
+              "file": "boundaries.mts",
+              "kind": "unresolved-dispatch",
+              "line": 147,
+              "sourceLine": "result: Promise<void> | null = callback(),"
+            }
+          ],
+          "file": "boundaries.mts",
+          "line": 155,
+          "message": "unanalyzable coverage producer: unresolved dispatch at boundaries.mts:147 callee `callback` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: boundaries.mts#explicitInitializerOverride",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function explicitInitializerOverride() { conditionalInitializer(scenario, null) }",
+          "target": "explicitInitializerOverride"
+        },
+        {
+          "causes": [
+            {
+              "callee": "invoke",
+              "detail": "parameter initialization executes conditionally",
+              "file": "final-review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 70,
+              "sourceLine": "function initializerDispatch(value: void | null = invoke(verify)) { return value }"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 71,
+          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:70 callee `invoke` (parameter initialization executes conditionally); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#skipDispatchInitializer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function skipDispatchInitializer() { initializerDispatch(null) }",
+          "target": "skipDispatchInitializer"
+        },
+        {
+          "causes": [
+            {
+              "callee": "run",
+              "detail": "callee target is unknown",
+              "file": "final-review.mts",
+              "kind": "unresolved-dispatch",
+              "line": 27,
+              "sourceLine": "export function modeledDispatch(run: typeof spawnSync) { run('checks') }"
+            }
+          ],
+          "file": "final-review.mts",
+          "line": 29,
+          "message": "unanalyzable coverage producer: unresolved dispatch at final-review.mts:27 callee `run` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: final-review.mts#unknownDispatch",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function unknownDispatch(run: typeof spawnSync) { modeledDispatch(run) }",
+          "target": "unknownDispatch"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "boundaries.mts",
+          "line": 175,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#uninvokedComputedDefault",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function uninvokedComputedDefault() { uninvokedComputedMethod(scenario) }",
+          "target": "uninvokedComputedDefault"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 185,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#skipInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function skipInlineGetter() {",
+          "target": "skipInlineGetter"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 189,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#overwriteInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function overwriteInlineGetter() {",
+          "target": "overwriteInlineGetter"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 197,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#overwriteDynamicInlineGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function overwriteDynamicInlineGetter(key: number) {",
+          "target": "overwriteDynamicInlineGetter"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 205,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#overwritePrototypeNamedGetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function overwritePrototypeNamedGetter(key: string) {",
+          "target": "overwritePrototypeNamedGetter"
+        },
+        {
+          "file": "boundaries.mts",
+          "line": 209,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#overwriteGetterWithShorthand",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function overwriteGetterWithShorthand(key: string, __proto__: boolean) {",
+          "target": "overwriteGetterWithShorthand"
+        },
+        {
+          "file": "final-review.mts",
+          "line": 16,
+          "message": "runner table members have no reachable assertion owner (final-review.mts#defaultRunner); call an assertion-bearing helper from each member: final-review.mts#defaultTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function defaultTable(key: keyof typeof defaults) {",
+          "target": "defaultTable"
+        },
+        {
+          "file": "final-review.mts",
+          "line": 76,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#benignInitializer",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function benignInitializer(value = Number('1')) { return value }",
+          "target": "benignInitializer"
+        },
+        {
+          "file": "final-review.mts",
+          "line": 8,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#omittedDefault",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function omittedDefault() { withDefault() }",
+          "target": "omittedDefault"
+        },
+        {
+          "file": "final-review.mts",
+          "line": 9,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: final-review.mts#undefinedDefault",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function undefinedDefault() { withDefault(undefined) }",
+          "target": "undefinedDefault"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "forwarded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "fn",
+              "detail": "callee target is unknown",
+              "file": "runner-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 3,
+              "sourceLine": "await fn()"
+            }
+          ],
+          "file": "runner.mts",
+          "line": 28,
+          "message": "unanalyzable coverage producer: unresolved dispatch at runner-support.mts:3 callee `fn` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: runner.mts#unknown",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function unknown(fn: () => Promise<void>) {",
+          "target": "unknown"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "runner.mts",
+          "line": 20,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: runner.mts#unowned",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function unowned() {",
+          "target": "unowned"
+        },
+        {
+          "file": "runner.mts",
+          "line": 24,
+          "message": "runner table members have no reachable assertion owner (runner.mts#unowned); call an assertion-bearing helper from each member: runner.mts#mixedTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function mixedTable(name: keyof typeof mixed) {",
+          "target": "mixedTable"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

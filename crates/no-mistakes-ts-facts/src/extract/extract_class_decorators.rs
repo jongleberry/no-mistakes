@@ -14,9 +14,15 @@ fn record_class_member_calls(
         };
         match element {
             ClassElement::MethodDefinition(method) => {
-                let name = crate::syntax_helpers::static_property_key_name(&method.key);
+                let name = class_method_membership_name(method);
                 if let Some(class_name) = class_name {
+                    let position = collector.function_calls.len();
                     record_member_call(collector, class_name, class_id, name.as_deref());
+                    if method.kind == MethodDefinitionKind::Constructor {
+                        if let Some(bridge) = collector.function_calls.get_mut(position) {
+                            bridge.offset = class_method_callable_id(class, method).0;
+                        }
+                    }
                 }
             }
             ClassElement::PropertyDefinition(property)
@@ -35,6 +41,7 @@ fn record_class_member_calls(
                         class_name,
                         class_id,
                         crate::syntax_helpers::static_property_key_name(&property.key)
+                            .filter(|name| name != "constructor")
                             .as_deref(),
                     );
                 }
@@ -43,6 +50,15 @@ fn record_class_member_calls(
         }
     }
     decorated_members
+}
+
+fn class_method_membership_name<'a>(
+    method: &'a MethodDefinition<'a>,
+) -> Option<std::borrow::Cow<'a, str>> {
+    // Preserve the aggregate's executable constructor slot for the instance
+    // constructor. Static dispatch uses the separate static member index.
+    crate::syntax_helpers::static_property_key_name(&method.key)
+        .filter(|name| name != "constructor" || method.kind == MethodDefinitionKind::Constructor)
 }
 
 /// Decorators evaluate in the class's enclosing lexical scope, not inside the

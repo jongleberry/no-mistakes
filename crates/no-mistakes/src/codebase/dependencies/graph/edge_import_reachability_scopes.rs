@@ -35,3 +35,26 @@ fn known_function_scopes(
     );
     scopes
 }
+
+fn callable_id_for_scope(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    index: &CallableFileIndex,
+    scope: &str,
+    binding_scope: Option<usize>,
+) -> Option<crate::codebase::dependencies::extract::CallableId> {
+    if let Some(id) = binding_scope.and_then(|scope_id| {
+        let name = scope.rsplit('/').next().unwrap_or(scope);
+        scoped_name(&index.callable_bindings, scope_id, name).copied()
+    }) {
+        return Some(id);
+    }
+    // Display scopes are intentionally non-unique. The caller identity drives
+    // traversal; an unqualified target must be unambiguous before it can add a
+    // reachability edge, rather than accidentally joining sibling declarations.
+    let mut ids = facts
+        .callable_scope_ids
+        .iter()
+        .filter_map(|(id, display)| (display == scope).then_some(*id));
+    let first = ids.next()?;
+    ids.next().is_none().then_some(first)
+}

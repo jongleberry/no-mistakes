@@ -107,7 +107,7 @@ impl Import {
                 .all(|candidate| self.matches_target(candidate.target))
     }
 
-    fn matches_target(&self, target: KnownCallTargetRef<'_>) -> bool {
+    pub(super) fn matches_target(&self, target: KnownCallTargetRef<'_>) -> bool {
         let KnownCallTargetRef::ModuleExport {
             specifier,
             export_path,

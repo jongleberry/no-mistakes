@@ -1,0 +1,363 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "factory-bound": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "factory-bound-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "function invoke(callback: () => void) { callback() }"
+            },
+            {
+              "callee": "invoke.bind",
+              "detail": "callee target is unknown",
+              "file": "factory-bound-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 9,
+              "sourceLine": "export function localFactory() { identity(invoke.bind(null, noop))(verify) }"
+            }
+          ],
+          "file": "factory-bound-entry.mts",
+          "line": 9,
+          "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-entry.mts:6 callee `callback` (callee target is unknown); unresolved dispatch at factory-bound-entry.mts:9 callee `invoke.bind` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#localFactory",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function localFactory() { identity(invoke.bind(null, noop))(verify) }",
+          "target": "localFactory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "factory-bound-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "export function invoke(callback = verify) { callback() }"
+            }
+          ],
+          "file": "factory-bound-entry.mts",
+          "line": 10,
+          "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-support.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#importedFactory",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function importedFactory() { importedRunner() }",
+          "target": "importedFactory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "factory-bound-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "export function invoke(callback = verify) { callback() }"
+            }
+          ],
+          "file": "factory-bound-entry.mts",
+          "line": 21,
+          "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-support.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#wrappedFactory",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedFactory() { getRunner()() }",
+          "target": "wrappedFactory"
+        },
+        {
+          "file": "factory-bound-entry.mts",
+          "line": 15,
+          "message": "runner table members have no reachable assertion owner (factory-bound-entry.mts#noop); call an assertion-bearing helper from each member: factory-bound-entry.mts#namespaceTable",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function namespaceTable(key: keyof typeof runners) {",
+          "target": "namespaceTable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "loop-getter-targets": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "for (({ slot: 0 })[({ get value() { equal(1, 1); return \"slot\" } })[key]] of values) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 11,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:12 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#readTargetKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function readTargetKey(key: \"value\", values: number[]) {",
+          "target": "readTargetKey"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 16,
+              "sourceLine": "({ get value() { equal(1, 1); return 0 }, set value(next: number) {} })[key]++;"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 15,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:16 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#updateValue",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function updateValue(key: \"value\") {",
+          "target": "updateValue"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 20,
+              "sourceLine": "for (({ get value() { equal(1, 1); return { slot: 0 } } })[key].slot of values) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 19,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:20 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#readTargetReceiver",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function readTargetReceiver(key: \"value\", values: number[]) {",
+          "target": "readTargetReceiver"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline getter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 66,
+              "sourceLine": "for ((({ slot: 0 })[({ get value() { equal(1, 1); return \"slot\" } })[key]] as number) of values) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 65,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:66 callee `<inline getter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#wrappedReadTargetKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedReadTargetKey(key: \"value\", values: number[]) {",
+          "target": "wrappedReadTargetKey"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 24,
+              "sourceLine": "for (({ set value(next: number) { equal(next, 42) }, get value() { return 0 } })[key] of [42]) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 23,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:24 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#computedSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedSetter(key: \"value\") {",
+          "target": "computedSetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 28,
+              "sourceLine": "for (({ set value(next: string) { equal(next, \"slot\") } }).value in { slot: true }) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 27,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:28 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#staticSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function staticSetter() {",
+          "target": "staticSetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 42,
+              "sourceLine": "for (({ __proto__: prototype, set other(next: number) {} })[`slot`] of [1]) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 41,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:42 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#inheritedSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function inheritedSetter() {",
+          "target": "inheritedSetter"
+        },
+        {
+          "causes": [
+            {
+              "callee": "<inline setter>",
+              "detail": "callee target is unknown",
+              "file": "loop-getter-targets.mts",
+              "kind": "unresolved-dispatch",
+              "line": 74,
+              "sourceLine": "for (({ __proto__: { __proto__: null, set slot(next: number) { equal(next, 1) } }, other: 0 })[key] of [1]) {}"
+            }
+          ],
+          "file": "loop-getter-targets.mts",
+          "line": 73,
+          "message": "unanalyzable coverage producer: unresolved dispatch at loop-getter-targets.mts:74 callee `<inline setter>` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: loop-getter-targets.mts#computedInheritedSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedInheritedSetter(key: string) {",
+          "target": "computedInheritedSetter"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 3,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeValue",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function writeValue(key: \"slot\", values: number[]) {",
+          "target": "writeValue"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 31,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeTemplateKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function writeTemplateKey() {",
+          "target": "writeTemplateKey"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 35,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeQuotedKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function writeQuotedKey() {",
+          "target": "writeQuotedKey"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 45,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#ownDataShadowsSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function ownDataShadowsSetter() {",
+          "target": "ownDataShadowsSetter"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 49,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#ownGetterShadowsSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function ownGetterShadowsSetter() {",
+          "target": "ownGetterShadowsSetter"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 53,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#nullPrototypeWrite",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function nullPrototypeWrite() {",
+          "target": "nullPrototypeWrite"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 57,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#inlinePrototypeDataWrite",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function inlinePrototypeDataWrite() {",
+          "target": "inlinePrototypeDataWrite"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 61,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#wrappedWriteValue",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedWriteValue(key: \"slot\", values: number[]) {",
+          "target": "wrappedWriteValue"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 69,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#computedShadowedSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function computedShadowedSetter(key: string) {",
+          "target": "computedShadowedSetter"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 7,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#writeKey",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function writeKey(key: \"slot\", source: Record<string, unknown>) {",
+          "target": "writeKey"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "projected-table-cutoff": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module projected-table-cutoff.mts#assertedForward",
+              "file": "projected-table-cutoff.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "projected-table-cutoff.mts",
+          "line": 18,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module projected-table-cutoff.mts#assertedForward; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: projected-table-cutoff.mts#assertedForward",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedForward() {",
+          "target": "assertedForward"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "projected-table-cutoff.mts",
+          "line": 18,
+          "message": "runner table members have no reachable assertion owner (projected-table-cutoff.mts#noop); call an assertion-bearing helper from each member: projected-table-cutoff.mts#assertedForward",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedForward() {",
+          "target": "assertedForward"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

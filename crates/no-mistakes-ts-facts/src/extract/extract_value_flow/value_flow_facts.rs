@@ -173,6 +173,10 @@ pub struct ValueFlowFacts {
     pub for_of: ForOfFacts,
     pub row_literal_overwrites: Vec<(u32, u32, usize, String, String)>,
     pub parameters: Vec<ValueParameter>,
+    /// Conditional initialization regions used by assertion-owner projection.
+    pub formal_parameter_spans: FxHashMap<CallableId, (u32, u32)>,
+    /// Invocations of inline accessors whose receivers are not modeled.
+    pub inline_accessor_calls: Vec<super::UnknownCall>,
     pub non_required_parameters: FxHashMap<usize, FxHashSet<String>>,
     pub widened_string_assertions: FxHashMap<u32, Vec<ValueType>>,
     pub returns: Vec<(CallableId, ValueExpression)>,

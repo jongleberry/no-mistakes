@@ -1,0 +1,52 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: boundaries.mts, symbol: exposedAlias }
+        - { file: boundaries.mts, symbol: mutableTable }
+        - { file: boundaries.mts, symbol: conditionalDispatch }
+        - { file: boundaries.mts, symbol: unownedArgument }
+        - { file: boundaries.mts, symbol: opaqueMember }
+        - { file: boundaries.mts, symbol: twoCalls }
+        - { file: boundaries.mts, symbol: nonConstAssertion }
+        - { file: boundaries.mts, symbol: literalArgument }
+        - { file: boundaries.mts, symbol: multiStatementBody }
+        - { file: boundaries.mts, symbol: effectfulArgument }
+        - { file: boundaries.mts, symbol: unsuppliedTableMember }
+        - { file: boundaries.mts, symbol: explicitMemberCallback }
+        - { file: boundaries.mts, symbol: boundTableMember }
+        - { file: boundaries.mts, symbol: boundAndUnsupplied }
+        - { file: boundaries.mts, symbol: mixedBoundMembers }
+        - { file: boundaries.mts, symbol: partialBoundCallback }
+        - { file: boundaries.mts, symbol: partialForwardedCallback }
+        - { file: boundaries.mts, symbol: shadowedBuiltinCallback }
+        - { file: boundaries.mts, symbol: knownShadowedCallback }
+        - { file: review.mts, symbol: boundParameterChain }
+        - { file: review.mts, symbol: chained }
+        - { file: review.mts, symbol: wrapper }
+        - { file: review.mts, symbol: leaf }
+        - { file: review.mts, symbol: boundUnused }
+        - { file: review.mts, symbol: boundShifted }
+        - { file: review.mts, symbol: directAssertion }
+        - { file: review.mts, symbol: chainedAssertion }
+        - { file: review.mts, symbol: recursiveEntry }
+        - { file: review.mts, symbol: constructed }
+        - { file: static-constructor.mjs, symbol: staticOnly }
+        - { file: static-constructor.mjs, symbol: staticFieldOnly }
+        - { file: static-constructor.mjs, symbol: realConstructor }
+      assertions: [{ module: "node:assert/strict", export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 1
+      producers: [{ file: runner.mts, symbol: dynamic }]
+      assertions: [{ module: "node:assert/strict", export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 2
+      producers: [{ file: runner.mts, symbol: mixedTable }]
+      assertions: [{ module: "node:assert/strict", export: equal }]

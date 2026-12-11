@@ -1,0 +1,14 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: runner.mts, symbol: dynamic }
+        - { file: runner.mts, symbol: forwarded }
+        - { file: runner.mts, symbol: direct }
+        - { file: runner.mts, symbol: unowned }
+        - { file: runner.mts, symbol: mixedTable }
+        - { file: runner.mts, symbol: unknown }
+      assertions: [{ module: "node:assert/strict", export: equal }]

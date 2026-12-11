@@ -1,0 +1,10 @@
+import { equal } from 'node:assert/strict'
+
+export function verify() { equal(1, 1) }
+function noop() {}
+export function invoke(callback = verify) { callback() }
+export function identity(runner: typeof invoke) { return runner }
+
+export const importedRunner = identity(invoke.bind(null, noop))
+function assertionFactory(callback: () => void) { return callback }
+export const configuredAssertion = assertionFactory(verify)

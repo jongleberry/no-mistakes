@@ -25,6 +25,8 @@ rules:
 prepared callable by file and symbol; missing or ambiguous selectors are errors.
 ## Options and defaults
 
+See the [bundled configuration reference](../docs/configuration/rules.md#coverage-producer-assertion-ownership).
+
 There are no framework, test-location, or assertion-name defaults. Assertion
 imports match resolved module/export identities, including named imports,
 namespace member calls, and imported aliases. For the Node assert specifiers
@@ -132,7 +134,13 @@ uncertain result. Those results never supply assertion evidence, but they are
 deferred: the rule asks whether some owner is reached, so once any owner is
 reached the producer passes even when another call is dynamic, hits a bound, or
 is an unmodeled external module call such as a PostgreSQL client or another
-Node builtin. With no owner reached, any such uncertainty is reported with
+Node builtin. Recognized bounded runner tables require ownership for every
+member the lookup can select, even when a separate assertion is reached.
+An unresolved member or a traversal bound that leaves a reachable table
+unexplored follows `unanalyzable`.
+Equivalent invocations of the same callable with the same callback proof
+share a node slot within a traversal. Distinct bindings use separate slots.
+With no owner reached, any such uncertainty is reported with
 a cause-specific `unanalyzable` message. Standard built-ins are not uncertainty
 (see [Built-in calls](#built-in-calls)); external process calls need contracts.
 
@@ -323,6 +331,33 @@ export function owned(items: number[]) { items.map((item) => assertItem(item)); 
 export function opaque(items: number[], fn: (item: number) => void) { items.map(fn); } // unanalyzable: `fn`
 ```
 
+When a repository helper invokes a callback parameter directly in its body, the rule
+resolves that parameter from the argument at the incoming call. A call that
+passes an unknown callback follows `unanalyzable`. Other calls to the same
+helper can still prove their own assertion owners. When a helper forwards its
+own parameter, the rule can reuse an existing proof through the chain if the
+producer's call supplies the same callback. A configured producer starts with
+its callback parameters unknown until a call supplies a target. A runner table
+member can prove a callback supplied by its own `.bind()` arguments.
+An omitted or explicitly undefined argument uses a default when its callable
+target is provable for that invocation. Otherwise the callback remains unknown.
+A callback call inside a parameter initializer requires separate proof of
+initializer execution and currently stays uncertain. Construction
+executes the instance constructor. Static members named `constructor` can
+contribute an owner through their own invocation.
+
+A module-private `as const` object can map keys to literal arrays of
+statically resolved functions. It can also reference module-private `as const`
+array bindings. A `for (const runner of table[key])` loop can pass the runner
+to a helper that invokes the callback parameter. The loop body must be a
+single unconditional call or awaited call. Other arguments can be literals
+or `runner.name`. A bound helper's preset arguments determine which parameter
+receives the runner. Proof requires every member to match a configured assertion
+or reach one through its own calls. Findings name members with no reachable
+owner. Unknown targets,
+escaped or exported tables or arrays, and tables with more than 32 entries
+across their arrays remain unproven.
+
 A narrow production scenario table can supply an owner through a `for...of`
 loop: a local or module-private `const` literal array of at most 32 plain object rows, with the
 called field naming a static import. Other row fields must contain primitive
@@ -344,7 +379,7 @@ existing output. Catch calls accept identifier or literal arguments, such as
 expressions remain unproven. Bodies exceeding 128 statement checks also remain
 unproven; split larger runners into smaller direct calls.
 
-Dynamic, escaped, or mutated tables, array destructuring, empty tables or entries
+Other dynamic tables, escaped or mutated tables, array destructuring, empty tables or entries
 never called, row shadowing or reassignment, filters, early exits, and unsupported
 loop-body statements do not establish an owner through this projection. Table
 contents alone never prove that an unused callback executes. Incomplete cleanup
@@ -429,6 +464,31 @@ using the same asynchronous prepared-analysis path and findings/advisories.
 ## Fix
 
 Call an assertion-bearing owner from the producer, directly or through resolved helpers.
+
+Keep callback invocation in the helper body when its execution should prove
+ownership. Callback calls made in parameter initializers stay uncertain because
+the supplied arguments can bypass them.
+An omitted or explicitly `undefined` argument can select a statically resolved
+callback default. Invoke that parameter from the helper body to prove ownership;
+an explicit replacement supplies its own callback instead.
+
+For a bounded runner table, keep the `as const` object and any referenced
+`as const` arrays module-private. Use literal callable entries, with at most 32
+entries across the arrays. Iterate with `for (const runner of table[key])` and
+pass `runner` to a helper that directly invokes its callback parameter. Use one
+unconditional call or awaited call in the loop body. Use literals or
+`runner.name` for other arguments. For bound helpers, count preset arguments
+when identifying the parameter that receives the runner.
+
+Each selectable member must call a configured assertion or reach an owner
+through its own calls. Use a literal key or a const binding initialized to one
+when the loop always selects the same entry. A direct assertion elsewhere in
+the producer cannot cover a missing member. Add an assertion-bearing call to
+each listed member.
+Unknown member targets and reachable tables or member proofs cut off by
+`maxDepth` or `maxNodes` follow `unanalyzable`. Keep runner entries statically
+resolvable and avoid escaping the table or arrays. Inspect the named callable
+before raising a traversal bound.
 
 ## Related rules
 

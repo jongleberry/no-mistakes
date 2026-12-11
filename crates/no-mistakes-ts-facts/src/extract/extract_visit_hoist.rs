@@ -1,7 +1,7 @@
 use super::{
-    binding_identifier_name, binding_names, function_name, record_statement_type_binding,
-    visit_type_parameter_constraints, with_callable_receiver_execution, CallableId,
-    ImportCollector,
+    binding_identifier_name, binding_names, function_name, record_callable_eligibility,
+    record_statement_type_binding, visit_type_parameter_constraints,
+    with_callable_receiver_execution, CallableId, ImportCollector,
 };
 use crate::fx::{fx_set, FxHashSet};
 use oxc_ast::ast::{
@@ -24,9 +24,14 @@ pub(super) fn walk_function_with_body_bindings<'a>(
             collector.call_repeat_base = collector.repeat_depth;
         }
         collector.record_function_result_kind(function);
-        // Default parameters run in the parameter environment, before the body
-        // lexical environment exists. Visit them before introducing body bindings.
+        // Default parameters run before body bindings enter scope.
         visit_type_parameter_constraints(collector, function.type_parameters.as_deref());
+        record_callable_eligibility(
+            collector,
+            &function.params,
+            function.span.end,
+            owner_entered,
+        );
         walk::walk_formal_parameters(collector, &function.params);
         if let Some(return_type) = &function.return_type {
             walk::walk_ts_type_annotation(collector, return_type);
@@ -62,6 +67,7 @@ pub(super) fn walk_arrow_function_with_body_bindings<'a>(
         collector.record_callable_result_kind(arrow.r#async, false, false);
         // Default parameters run before the body lexical environment exists.
         visit_type_parameter_constraints(collector, arrow.type_parameters.as_deref());
+        record_callable_eligibility(collector, &arrow.params, arrow.span.end, owner_entered);
         walk::walk_formal_parameters(collector, &arrow.params);
         if let Some(return_type) = &arrow.return_type {
             walk::walk_ts_type_annotation(collector, return_type);

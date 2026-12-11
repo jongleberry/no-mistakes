@@ -2,6 +2,9 @@ use super::*;
 
 #[path = "builtin_callback_worklist.rs"]
 mod worklist;
+#[path = "forwarded_callbacks.rs"]
+mod forwarded;
+use forwarded::project_forwarded_callbacks;
 
 pub(in super::super) fn project_builtin_callbacks(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -25,7 +28,10 @@ pub(in super::super) fn project_builtin_callbacks(
         (!owner.values.builtin_callbacks.is_empty() || !owner.values.native_callbacks.is_empty())
             .then(|| (path.clone(), std::sync::Arc::new(owner)))
     }).collect();
-    if prepared.is_empty() { return; }
+    if prepared.is_empty() {
+        project_forwarded_callbacks(inputs, facts, resolver, indexes, pass);
+        return;
+    }
     let owner_indexes = CallableResolutionIndexes {
         files: std::sync::Arc::new(dashmap::DashMap::default()),
         namespace_roots: indexes.namespace_roots.clone(),
@@ -72,11 +78,10 @@ pub(in super::super) fn project_builtin_callbacks(
                 .entry(offset).or_default().extend(members);
         }
     }
-    if sites.is_empty() { return; }
     let forwarded = prepared.iter().any(|(_, owner)| !owner.values.forwarded_callbacks.is_empty());
     if forwarded {
         sites = worklist::refine_callbacks(inputs, facts, resolver, &owner_indexes, pass, sites);
-    } else {
+    } else if !sites.is_empty() {
         let incoming = refine::incoming_inputs(&pass.sites, &pass.constructor_routes, indexes, facts);
         let phases = execution_phases::ModuleWriterPhases::default();
         let cache = ParameterCache::for_callback_ownership();
@@ -97,17 +102,21 @@ pub(in super::super) fn project_builtin_callbacks(
     }
     sites.retain(|site| site.invocation != InvocationKind::Call || !site.targets().is_empty());
     for site in &sites {
-        for target in site.target_nodes() {
-            let source = site.caller.as_deref().map_or_else(
-                || NodeId::file_in(&inputs.interner, &site.file),
-                |caller| NodeId::scoped_in(&inputs.interner, &site.file, caller, site.caller_id),
-            );
+        // Worklist refinement may pool callback arguments. Only the supplying
+        // invocation publishes the direct parameter's assertion-owner edge.
+        if forwarded::invoked_parameter(site, facts, &owner_indexes).is_some()
+            || !facts.get_ts_facts(&site.file).is_some_and(|file| forwarded::assertion_execution_site(site, file))
+        {
+            continue;
+        }
+        for target in site.target_nodes().filter(|target| !forwarded::is_generator_target(target, facts)) {
             pass.assertion_edges.push((
-                source,
+                site.source_node(&inputs.interner),
                 target.clone(),
                 EdgeKind::AssertionOwner,
             ));
         }
     }
-    pass.assertion_sites = sites;
+    pass.assertion_sites.sites.extend(sites);
+    project_forwarded_callbacks(inputs, facts, resolver, &owner_indexes, pass);
 }

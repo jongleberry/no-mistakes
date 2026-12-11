@@ -103,6 +103,7 @@ include!("extract_visit_members.rs");
 include!("extract_visit_aggregates.rs");
 include!("extract_class_heritage_helpers.rs");
 include!("extract_static_getter_helpers.rs");
+include!("extract_inline_accessor_helpers.rs");
 include!("extract_object_getter_helpers.rs");
 include!("extract_class_eager_helpers.rs");
 include!("extract_class_decorators.rs");

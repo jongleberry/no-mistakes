@@ -65,6 +65,10 @@ fn collect_call_edges_for_core(
                     output.sites.push(site);
                 }
                 output.sites.extend(resolution.unknown_sites(file));
+                if plan.assertion_owners {
+                    output.assertion_sites.sites.extend(file.value_flow.inline_accessor_calls.iter()
+                        .map(|call| ResolvedCallSite::unresolved_inline_accessor(path, call)));
+                }
             } else if plan.extends && namespaces_in_repo {
                 // No call edge is wanted, but a construction that cannot be
                 // followed into a namespace still keeps its classes quiet.
@@ -110,7 +114,7 @@ fn collect_call_edges_for_core(
         module_files.entry(module).or_default().insert(file);
     }
     if plan.calls {
-        value_flow::prepare_constructor_routes(&mut pass);
+        value_flow::prepare_constructor_routes(&mut pass, plan.assertion_owners);
         refine_value_calls(edge_inputs, facts, resolver, &indexes, &mut pass);
         if plan.assertion_owners {
             value_flow::project_builtin_callbacks(edge_inputs, facts, resolver, &indexes, &mut pass);

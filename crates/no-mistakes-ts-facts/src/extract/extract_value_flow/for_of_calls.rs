@@ -74,6 +74,7 @@ impl ImportCollector {
         &mut self,
         identifier: &IdentifierReference<'_>,
     ) {
+        self.record_runner_reference(identifier);
         if !self.collect_value_flow
             || self
                 .receiver_escapes

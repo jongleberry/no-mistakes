@@ -1,0 +1,46 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 6
+      producers: [{ file: review-table-proofs.mts, symbol: equivalentMemberProofs }]
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: review-table-proofs.mts, symbol: negativeConstantKey }
+        - { file: review-table-proofs.mts, symbol: reboundFactoryRunner }
+        - { file: review-table-proofs.mts, symbol: recursiveTable }
+        - { file: review-table-proofs.mts, symbol: groundedRecursiveTable }
+        - { file: review-table-proofs.mts, symbol: partiallyResolvedMember }
+        - { file: review-table-proofs.mts, symbol: partiallyResolvedWithUnownedMember }
+        - { file: review-table-proofs.mts, symbol: templateLookup }
+        - { file: review-table-proofs.mts, symbol: quotedLookup }
+        - { file: review-table-proofs.mts, symbol: unknownFactoryBinding }
+        - { file: review-table-proofs.mts, symbol: knownFactoryBinding }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 1
+      producers:
+        - { file: review-table-proofs.mts, symbol: boundedTimerTable }
+        - { file: review-table-proofs.mts, symbol: boundedDeadFanout }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 4
+      producers:
+        - { file: review-table-proofs.mts, symbol: shallowerMemberProof }
+        - { file: review-table-proofs.mts, symbol: tooDeepMemberProof }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 3
+      producers: [{ file: review-table-proofs.mts, symbol: sharedOrdinaryAndRequiredVisit }]
+      assertions: [{ module: 'node:assert/strict', export: equal }]

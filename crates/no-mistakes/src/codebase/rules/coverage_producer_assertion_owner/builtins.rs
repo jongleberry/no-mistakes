@@ -37,7 +37,13 @@ pub(super) fn classify<'a>(
     }
     let mut out = Callbacks::default();
     if !site.source_callee.contains('.') {
-        if GLOBAL_FUNCTIONS.contains(&site.source_callee.as_str()) {
+        if GLOBAL_FUNCTIONS.contains(&site.source_callee.as_str())
+            && (!site.has_unknown_target()
+                || !calls.at(site).iter().any(|call| {
+                    call.source_callee == site.source_callee
+                        && matches!(call.callee, ValueExpression::Named { scope: Some(_), .. })
+                }))
+        {
             return Some(out);
         }
         if TIMERS.contains(&site.source_callee.as_str())

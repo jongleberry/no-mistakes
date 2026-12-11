@@ -6,7 +6,7 @@ struct CallPass {
     edges: Vec<Edge>,
     sites: Vec<ResolvedCallSite>,
     assertion_edges: Vec<Edge>,
-    assertion_sites: Vec<ResolvedCallSite>,
+    assertion_sites: AssertionCallSites,
     opaque_external_members: FxHashMap<std::path::PathBuf, OpaqueExternalMembers>,
     call_prerequisites: FxHashMap<std::path::PathBuf, FailedCallSources>,
     replacement_files: Vec<(
@@ -33,6 +33,7 @@ fn merge_call_passes(parts: Vec<CallPass>) -> CallPass {
         all.modules.extend(part.modules);
         all.edges.extend(part.edges);
         all.sites.extend(part.sites);
+        all.assertion_sites.sites.extend(part.assertion_sites.sites);
         all.opaque_external_members.extend(part.opaque_external_members);
         all.call_prerequisites.extend(part.call_prerequisites);
         all.replacement_files.extend(part.replacement_files);

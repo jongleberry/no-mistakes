@@ -43,7 +43,19 @@ impl<'a> Visit<'a> for ImportCollector {
     }
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         let previous = std::mem::replace(&mut self.metadata_rows.writing, true);
+        // Only the outer member is written. Its receiver and key are still read.
+        let member = match target {
+            AssignmentTarget::StaticMemberExpression(member) => Some(member.span),
+            AssignmentTarget::ComputedMemberExpression(member) => Some(member.span),
+            _ => match target.get_expression().map(Expression::get_inner_expression) {
+                Some(Expression::StaticMemberExpression(member)) => Some(member.span),
+                Some(Expression::ComputedMemberExpression(member)) => Some(member.span),
+                _ => None,
+            },
+        };
+        let previous_member = std::mem::replace(&mut self.assignment_member, member);
         walk::walk_assignment_target(self, target);
+        self.assignment_member = previous_member;
         self.metadata_rows.writing = previous;
     }
     fn visit_simple_assignment_target(

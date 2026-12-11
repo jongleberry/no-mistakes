@@ -169,7 +169,7 @@ pub(in super::super::super) fn refine_value_calls_with_incoming(
         processed
             .iter()
             .map(|index| (&base[*index], &pass.sites[admitted[*index]])),
-        |site| site_source(inputs, site),
+        |site| site.source_node(&inputs.interner),
     );
     #[cfg(all(test, feature = "test-instrumentation"))]
     pass.parameter_cache.site_storage.finish();

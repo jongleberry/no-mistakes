@@ -1,0 +1,52 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: final-review.mts, symbol: omittedDefault }
+        - { file: final-review.mts, symbol: undefinedDefault }
+        - { file: final-review.mts, symbol: explicitDefault }
+        - { file: final-review.mts, symbol: unknownDefault }
+        - { file: final-review.mts, symbol: dependentDefault }
+        - { file: final-review.mts, symbol: defaultTable }
+        - { file: final-review.mts, symbol: tableMemberWithArgument }
+        - { file: final-review.mts, symbol: projectedWithoutProof }
+        - { file: factory-entry.mts, symbol: projectedFactoryWithoutProof }
+        - { file: boundaries.mts, symbol: explicitInitializerOverride }
+        - { file: boundaries.mts, symbol: uninvokedComputedDefault }
+        - { file: boundaries.mts, symbol: evaluatedComputedKey }
+        - { file: boundaries.mts, symbol: readInlineGetter }
+        - { file: boundaries.mts, symbol: skipInlineGetter }
+        - { file: boundaries.mts, symbol: overwriteInlineGetter }
+        - { file: boundaries.mts, symbol: readDynamicInlineGetter }
+        - { file: boundaries.mts, symbol: overwriteDynamicInlineGetter }
+        - { file: boundaries.mts, symbol: inlineGetterWithPrototype }
+        - { file: boundaries.mts, symbol: overwritePrototypeNamedGetter }
+        - { file: boundaries.mts, symbol: overwriteGetterWithShorthand }
+        - { file: final-review.mts, symbol: withContract }
+        - { file: final-review.mts, symbol: unknownDispatch }
+        - { file: final-review.mts, symbol: knownConstructor }
+        - { file: final-review.mts, symbol: unknownConstructor }
+        - { file: final-review.mts, symbol: inheritedConstructor }
+        - { file: final-review.mts, symbol: skipDispatchInitializer }
+        - { file: final-review.mts, symbol: benignInitializer }
+        - { file: final-review.mts, symbol: builtinCallbackInitializer }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+      ownership:
+        - producer: { file: final-review.mts, symbol: modeledDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: final-review.mts, symbol: contractOwner }
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 3
+      producers: [{ file: final-review.mts, symbol: repeatedCallback }]
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 4
+      producers: [{ file: final-review.mts, symbol: repeatedMember }]
+      assertions: [{ module: 'node:assert/strict', export: equal }]

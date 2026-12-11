@@ -165,17 +165,15 @@ mod prepared;
 
 #[test]
 fn mixed_known_unknown_assertion_target_cannot_pass() {
-    let mut findings = run("mixed.yml");
-    findings.extend(run("ambiguous-callback.yml"));
-    for symbol in ["mixedTarget", "ambiguousCallbackA", "ambiguousCallbackB"] {
-        assert!(
-            findings
-                .iter()
-                .any(|finding| finding.target.as_deref() == Some(symbol)
-                    && finding.message.contains("unanalyzable")),
-            "{findings:#?}"
-        );
-    }
+    let mixed = run("mixed.yml");
+    assert!(
+        mixed.iter().any(|finding| finding.target.as_deref() == Some("mixedTarget")
+            && finding.message.contains("unanalyzable")),
+        "{mixed:#?}"
+    );
+
+    let distinct_calls = run("ambiguous-callback.yml");
+    assert!(distinct_calls.is_empty(), "{distinct_calls:#?}");
 }
 
 #[cfg(feature = "test-instrumentation")]

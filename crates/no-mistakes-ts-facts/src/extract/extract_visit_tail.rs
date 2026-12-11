@@ -23,11 +23,21 @@ macro_rules! visit_import_collector_tail {
         }
 
         fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-            visit_static_member_expression_with_getters(self, member);
+            let writes_value = self.assignment_member == Some(member.span);
+            if writes_value {
+                record_inline_accessor(self, &member.object, member.span.start, InvocationKind::Set, || {
+                    Some(member.property.name.as_str().into())
+                });
+            }
+            visit_static_member_expression_with_getters(self, member, !writes_value);
         }
 
         fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
-            visit_computed_member_expression_with_getters(self, member);
+            let writes_value = self.assignment_member == Some(member.span);
+            if writes_value {
+                record_inline_computed_accessor(self, member, InvocationKind::Set);
+            }
+            visit_computed_member_expression_with_getters(self, member, !writes_value);
         }
 
         fn visit_ts_type_reference(&mut self, reference: &TSTypeReference<'a>) {

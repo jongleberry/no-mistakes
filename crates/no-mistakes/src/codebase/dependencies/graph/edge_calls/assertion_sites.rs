@@ -1,5 +1,128 @@
 impl DepGraph {
     pub(crate) fn assertion_call_sites(&self) -> &[ResolvedCallSite] {
-        &self.assertion_call_sites
+        &self.assertion_call_sites.sites
+    }
+}
+
+impl ResolvedCallSite {
+    fn unresolved_inline_accessor(
+        path: &Path,
+        call: &crate::codebase::dependencies::extract::UnknownCall,
+    ) -> Self {
+        Self {
+            file: path.to_path_buf(),
+            caller: call.caller.clone(),
+            caller_id: call.caller_id,
+            line: call.line,
+            offset: call.offset,
+            invocation: call.invocation,
+            source_callee: if call.invocation == InvocationKind::Get {
+                Self::INLINE_GETTER.to_string()
+            } else {
+                Self::INLINE_SETTER.to_string()
+            },
+            target: ResolvedCallTarget::Unknown,
+            alternatives: Vec::new(),
+            returned_from: Vec::new(),
+            typed_from: Vec::new(),
+            returned_member_from: Vec::new(),
+            target_node: None,
+        }
+    }
+
+    const INLINE_GETTER: &str = "<inline getter>";
+    const INLINE_SETTER: &str = "<inline setter>";
+
+    pub(crate) fn is_unresolved_inline_accessor(&self) -> bool {
+        matches!(
+            (self.invocation, self.source_callee.as_str()),
+            (InvocationKind::Get, Self::INLINE_GETTER) | (InvocationKind::Set, Self::INLINE_SETTER)
+        )
+    }
+
+    pub(crate) fn in_conditional_parameters(&self, facts: &TsFileFacts) -> bool {
+        self.caller_id
+            .and_then(|owner| facts.value_flow.formal_parameter_spans.get(&owner))
+            .is_some_and(|&(start, end)| (start..end).contains(&self.offset))
+    }
+}
+
+#[derive(Default)]
+struct AssertionCallSites {
+    sites: Vec<ResolvedCallSite>,
+    forwarded: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<ForwardedAssertionSite>>>,
+    inputs: AssertionInputs,
+    parameter_invocations: FxHashMap<PathBuf, FxHashMap<u32, ForwardedAssertionSite>>,
+}
+
+/// The supplied target belongs to one incoming call and one parameter invocation.
+#[derive(Debug, PartialEq, Eq, Hash)]
+pub(crate) struct ForwardedAssertionSite {
+    pub(crate) site: ResolvedCallSite,
+    pub(crate) table_members: Option<Vec<Vec<ForwardedAssertionSite>>>,
+    pub(crate) canonical_parameter: Option<usize>,
+}
+
+impl DepGraph {
+    pub(crate) fn forwarded_assertion_sites(
+        &self,
+        site: &ResolvedCallSite,
+    ) -> &[ForwardedAssertionSite] {
+        self.assertion_call_sites
+            .forwarded
+            .get(&site.file)
+            .and_then(|calls| calls.get(&(site.offset, site.invocation)))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
+type AssertionInputs =
+    FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<(usize, AssertionInput)>>>;
+
+#[derive(PartialEq, Eq, Hash)]
+pub(crate) enum AssertionInput {
+    Parameter(usize),
+    Callable(ResolvedCallTarget, Option<NodeId>),
+}
+
+impl AssertionInput {
+    pub(crate) fn proves(&self, site: &ResolvedCallSite) -> bool {
+        let Self::Callable(target, node) = self else {
+            return false;
+        };
+        !site.has_unknown_target()
+            && !site.targets().is_empty()
+            && site.targets().all(|candidate| {
+                if let Some(node) = node {
+                    candidate.node == Some(node)
+                } else {
+                    target.as_known() == Some(candidate.target)
+                }
+            })
+    }
+}
+
+impl DepGraph {
+    pub(crate) fn assertion_inputs(&self, site: &ResolvedCallSite) -> &[(usize, AssertionInput)] {
+        self.assertion_call_sites
+            .inputs
+            .get(&site.file)
+            .and_then(|calls| calls.get(&(site.offset, site.invocation)))
+            .map_or(&[], Vec::as_slice)
+    }
+
+    pub(crate) fn assertion_parameter_invocation(
+        &self,
+        site: &ResolvedCallSite,
+    ) -> Option<&ForwardedAssertionSite> {
+        self.assertion_call_sites
+            .parameter_invocations
+            .get(&site.file)?
+            .get(&site.offset)
+            .filter(|projected| {
+                projected.site.invocation == site.invocation
+                    && projected.site.caller_id == site.caller_id
+                    && projected.site.source_callee == site.source_callee
+            })
     }
 }

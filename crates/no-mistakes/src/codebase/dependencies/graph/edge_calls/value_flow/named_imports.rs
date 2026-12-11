@@ -31,6 +31,16 @@ impl ValueFlowResolution<'_, '_> {
         match imported_value {
             Some(ExportedCallableResolution::Value(target, local)) => {
                 let value = self.named(&target, &local, Some(0), u32::MAX, None, None);
+                // Keep the export identity for assertion selectors while
+                // carrying the opaque bind layout through later factories.
+                if self.cache.ownership_callbacks
+                    && matches!(value.executor(), FlowValue::Unknown | FlowValue::Choice(_))
+                {
+                    return value.map_executor(|_| FlowValue::Bound {
+                        target: Box::new(self.imported_value(file, base)),
+                        arguments: vec![BoundArguments::Opaque],
+                    });
+                }
                 value.map_executor(|value| match value {
                     FlowValue::Callable {
                         file: target,

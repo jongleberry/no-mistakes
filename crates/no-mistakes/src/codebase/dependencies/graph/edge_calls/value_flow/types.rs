@@ -47,10 +47,13 @@ pub(super) enum FlowValue {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub(super) struct BoundArguments {
-    pub(super) file: std::path::PathBuf,
-    pub(super) arguments: std::sync::Arc<Vec<ValueExpression>>,
-    pub(super) spread_at: Option<usize>,
+pub(super) enum BoundArguments {
+    Known {
+        file: std::path::PathBuf,
+        arguments: std::sync::Arc<Vec<ValueExpression>>,
+        spread_at: Option<usize>,
+    },
+    Opaque,
 }
 
 impl FlowValue {

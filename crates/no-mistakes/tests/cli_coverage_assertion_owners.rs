@@ -472,3 +472,33 @@ fn scenario_table_guards_and_policy_check_json_snapshot() {
         &cases,
     );
 }
+
+#[test]
+fn coverage_producer_assertion_owner_forwarded_callbacks_match_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(
+        "coverage-producer-assertion-owner-forwarded",
+        "fixture",
+        "",
+    );
+    crate::check_json_snapshot::assert_saved_fixture(
+        "coverage_producer_assertion_owner_forwarded",
+        &[
+            ("forwarded", root.clone(), root.join(".no-mistakes.yml")),
+            ("boundaries", root.clone(), root.join("boundaries.yml")),
+            ("final-review", root.clone(), root.join("final-review.yml")),
+            (
+                "compatibility",
+                root.clone(),
+                root.join("compatibility.yml"),
+            ),
+            (
+                "compatibility-budget",
+                root.clone(),
+                root.join("compatibility-budget.yml"),
+            ),
+        ],
+    );
+}
+
+#[path = "assertion_owner_queries.rs"]
+mod assertion_owner_queries;

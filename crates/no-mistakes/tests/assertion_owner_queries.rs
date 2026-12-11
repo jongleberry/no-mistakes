@@ -1,0 +1,328 @@
+use super::*;
+use std::path::Path;
+
+fn forwarded_fixture() -> PathBuf {
+    crate::check_json_snapshot::rules_path(
+        "coverage-producer-assertion-owner-forwarded",
+        "fixture",
+        "",
+    )
+}
+
+fn dependency_report(root: &Path, producer: &str, relationships: &[&str]) -> serde_json::Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["dependencies", producer])
+        .args(
+            relationships
+                .iter()
+                .flat_map(|&relationship| ["--relationship", relationship]),
+        )
+        .args(["--symbols", "--format", "json", "--root"])
+        .arg(root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn assertion_owner_queries_do_not_follow_another_callers_callback() {
+    let root = forwarded_fixture();
+    for (producer, reaches_scenario) in [
+        ("runner.mts#forwarded", true),
+        ("boundaries.mts#unownedArgument", false),
+        ("boundaries.mts#boundAndUnsupplied", true),
+        ("boundaries.mts#partialBoundCallback", false),
+    ] {
+        let report = dependency_report(&root, producer, &["call", "assertion-owner"]);
+        let files = report["files"].as_array().unwrap();
+        assert_eq!(
+            files
+                .iter()
+                .any(|node| node["file"] == "scenario.mts" && node["symbol"] == "scenario"),
+            reaches_scenario,
+            "{report}"
+        );
+        if !reaches_scenario {
+            assert!(
+                files.iter().any(|node| node["symbol"] == "runStep"),
+                "{report}"
+            );
+        }
+    }
+    for (producer, callback) in [
+        ("runner.mts#forwarded", "scenario"),
+        ("boundaries.mts#unownedArgument", "unowned"),
+    ] {
+        let report = dependency_report(&root, producer, &["call", "assertion-owner"]);
+        assert!(
+            report["files"].as_array().unwrap().iter().any(|node| {
+                node["symbol"] == callback
+                    && node["depth"] == 1
+                    && node["via"] == serde_json::json!(["assertion-owner"])
+            }),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn assertion_owner_mixed_queries_only_credit_executed_dispatch() {
+    let root = forwarded_fixture();
+    for (producer, proves_owner) in [
+        ("liveBuiltinDispatch", true),
+        ("deadBuiltinDispatch", false),
+        ("discardedGeneratorDispatch", false),
+        ("skipDispatchInitializer", false),
+        ("inheritedConstructor", true),
+    ] {
+        let report = dependency_report(
+            &root,
+            &format!("final-review.mts#{producer}"),
+            &["call", "assertion-owner"],
+        );
+        assert_eq!(
+            report["files"].as_array().unwrap().iter().any(|node| {
+                node["symbol"] == "verify"
+                    && node["via"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|kind| kind == "assertion-owner")
+            }),
+            proves_owner,
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn assertion_owner_storage_callback_proof_belongs_to_the_supplying_invocation() {
+    let root = crate::check_json_snapshot::rules_path(
+        "coverage-producer-assertion-owner-builtins",
+        "fixture",
+        "",
+    );
+    for (producer, proves_owner) in [("forwardedRun", true), ("invokeRun", false)] {
+        let report = dependency_report(
+            &root,
+            &format!("src/storage-forwarded.mts#{producer}"),
+            &["assertion-owner"],
+        );
+        assert_eq!(
+            report["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|node| { node["symbol"] == "owner" && node["depth"] == 1 }),
+            proves_owner,
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn assertion_owner_queries_require_an_executed_callback() {
+    let root = forwarded_fixture();
+    let report = dependency_report(
+        &root,
+        "boundaries.mts#unreachableTable",
+        &["assertion-owner"],
+    );
+    let files = report["files"].as_array().unwrap();
+    assert!(
+        files
+            .iter()
+            .any(|node| node["symbol"] == "unreachableRunner"),
+        "{report}"
+    );
+    assert!(
+        files.iter().all(|node| node["symbol"] != "scenario"),
+        "{report}"
+    );
+    for producer in [
+        "boundaries.mts#unreachableEntry",
+        "boundaries.mts#dormantTable",
+    ] {
+        let report = dependency_report(&root, producer, &["assertion-owner"]);
+        assert_eq!(report["files"], serde_json::json!([]), "{report}");
+    }
+}
+
+#[test]
+fn assertion_owner_queries_do_not_credit_conditional_parameter_initializers() {
+    let root = forwarded_fixture();
+    for producer in [
+        "explicitInitializerOverride",
+        "omittedInitializer",
+        "explicitRestInitializerOverride",
+        "explicitComputedInitializerOverride",
+        "uninvokedComputedDefault",
+    ] {
+        let producer = format!("boundaries.mts#{producer}");
+        let report = dependency_report(&root, &producer, &["assertion-owner"]);
+        assert_eq!(report["files"], serde_json::json!([]), "{report}");
+    }
+    let report = dependency_report(
+        &root,
+        "boundaries.mts#evaluatedComputedKey",
+        &["assertion-owner"],
+    );
+    assert!(
+        report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|node| node["symbol"] == "computedKeyProof"),
+        "{report}"
+    );
+}
+
+#[test]
+fn assertion_owner_mixed_queries_stop_at_discarded_generators() {
+    let root = forwarded_fixture();
+    for (producer, reaches_verify) in [("discardedGenerator", false), ("executedCallback", true)] {
+        let report = dependency_report(
+            &root,
+            &format!("review-regressions.mts#{producer}"),
+            &["call", "assertion-owner"],
+        );
+        let files = report["files"].as_array().unwrap();
+        assert!(
+            files.iter().any(|node| node["symbol"] == "invoke"),
+            "{report}"
+        );
+        assert_eq!(
+            files.iter().any(|node| node["symbol"] == "verify"),
+            reaches_verify,
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn assertion_owner_queries_only_publish_resolved_table_members() {
+    let root = forwarded_fixture();
+    let unresolved = dependency_report(
+        &root,
+        "review-table-proofs.mts#partiallyResolvedMember",
+        &["assertion-owner"],
+    );
+    assert_eq!(unresolved["files"], serde_json::json!([]), "{unresolved}");
+
+    let mixed = dependency_report(
+        &root,
+        "review-table-proofs.mts#partiallyResolvedWithUnownedMember",
+        &["assertion-owner"],
+    );
+    let files = mixed["files"].as_array().unwrap();
+    assert_eq!(files.len(), 1, "{mixed}");
+    assert_eq!(files[0]["symbol"], "noop", "{mixed}");
+    assert_eq!(files[0]["depth"], 1, "{mixed}");
+}
+
+#[test]
+fn assertion_owner_queries_preserve_unknown_factory_bindings() {
+    let root = forwarded_fixture();
+    for producer in ["localFactory", "importedFactory", "wrappedFactory"] {
+        let report = dependency_report(
+            &root,
+            &format!("factory-bound-entry.mts#{producer}"),
+            &["call", "assertion-owner"],
+        );
+        let files = report["files"].as_array().unwrap();
+        assert!(
+            files.iter().any(|node| node["symbol"] == "invoke"),
+            "{report}"
+        );
+        assert!(
+            files.iter().all(|node| node["symbol"] != "verify"),
+            "{report}"
+        );
+    }
+    let report = dependency_report(
+        &root,
+        "factory-bound-entry.mts#namespaceCallback",
+        &["call", "assertion-owner"],
+    );
+    assert!(
+        report["files"].as_array().unwrap().iter().any(|node| {
+            node["symbol"] == "verify" && node["via"] == serde_json::json!(["assertion-owner"])
+        }),
+        "{report}"
+    );
+}
+
+#[test]
+fn assertion_owner_review_regressions_check_json_snapshot() {
+    let root = forwarded_fixture();
+    let failure = root.with_file_name("source-failure");
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "coverage_producer_assertion_owner_review_regressions",
+        &[
+            (
+                "review-regressions",
+                root.clone(),
+                root.join("review-regressions.yml"),
+            ),
+            (
+                "callback-defaults",
+                root.clone(),
+                root.join("callback-defaults.yml"),
+            ),
+            (
+                "initializer-source-failure",
+                failure.clone(),
+                failure.join("initializer-source-failure.yml"),
+            ),
+            (
+                "review-table-proofs",
+                root.clone(),
+                root.join("review-table-proofs.yml"),
+            ),
+        ],
+        &[],
+        false,
+        &[],
+        &mut |document| {
+            let message =
+                &mut document["initializer-source-failure"]["report"]["incomplete"][0]["message"];
+            let (prefix, detail) = message.as_str().unwrap().split_once(": ").unwrap();
+            assert!(!detail.is_empty());
+            *message = serde_json::Value::String(prefix.to_owned());
+        },
+    );
+}
+
+#[test]
+fn assertion_owner_final_review_check_json_snapshot() {
+    let root = forwarded_fixture();
+    crate::check_json_snapshot::assert_saved_fixture_checked(
+        "coverage_producer_assertion_owner_final_review",
+        &[
+            (
+                "projected-table-cutoff",
+                root.clone(),
+                root.join("projected-table-cutoff.yml"),
+            ),
+            (
+                "loop-getter-targets",
+                root.clone(),
+                root.join("loop-getter-targets.yml"),
+            ),
+            (
+                "factory-bound",
+                root.clone(),
+                root.join("factory-bound.yml"),
+            ),
+        ],
+        &[],
+        false,
+        &[],
+        &mut |_| {},
+    );
+}

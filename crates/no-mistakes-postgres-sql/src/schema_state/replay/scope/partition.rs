@@ -1,12 +1,16 @@
+use super::super::{possible_tables, resolve};
 use super::Kind;
 use crate::schema_state::SqlQualifiedName;
+use crate::schema_state::{
+    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState,
+    SqlSchemaTableMutation as Mutation,
+};
 
 pub(in crate::schema_state::replay) fn mark_opaque_partition(
     state: &mut crate::schema_state::SchemaState,
     kind: &Kind,
     provenance: &crate::schema_state::SchemaProvenance,
 ) {
-    use crate::schema_state::SchemaCoverageCategory as Cat;
     let Kind::OpaqueAlter {
         table,
         partition: Some(partition),
@@ -64,4 +68,57 @@ pub(in crate::schema_state::replay) fn mark_opaque_partition(
             provenance,
         );
     }
+}
+
+pub(in crate::schema_state::replay) fn scope_conditional_attachment(
+    state: &mut SchemaState,
+    kind: &Kind,
+    provenance: &SchemaProvenance,
+) -> bool {
+    let Kind::AlterTable {
+        table,
+        if_exists,
+        only,
+        mutation:
+            mutation @ Mutation::AttachPartition {
+                partition,
+                conditional: true,
+                ..
+            },
+    } = kind
+    else {
+        return false;
+    };
+    let parent = proven_binding(state, table);
+    if parent.is_some() && proven_binding(state, partition).is_some() {
+        return false;
+    }
+    let reason = "conditional ALTER TABLE statement may execute";
+    let opaque = Kind::OpaqueAlter {
+        table: table.clone(),
+        if_exists: *if_exists,
+        only: *only,
+        categories: mutation.affected_categories(),
+        reason: reason.to_owned(),
+        partition: Some(partition.clone()),
+        attaches_partition: true,
+        invalidate_incoming_foreign_keys: false,
+        rename_target: None,
+        preserves_namespace: false,
+    };
+    if let Some(parent) = parent {
+        // The target may be external or shadowed while the parent's local shape is known.
+        resolve::mark_resolved_gap(state, parent, &[Cat::Partitions], reason, provenance);
+        mark_opaque_partition(state, &opaque, provenance);
+    } else if !possible_tables::invalidate_shadowed_target(state, &opaque, provenance) {
+        possible_tables::opaque_alter(state, &opaque, provenance);
+    }
+    true
+}
+
+fn proven_binding(state: &SchemaState, name: &SqlQualifiedName) -> Option<(String, String)> {
+    let key = resolve::relation_key(state, name)?;
+    (possible_tables::bindings(state, name).first() == Some(&key)
+        && !state.possibly_removed_tables.contains(&key))
+    .then_some(key)
 }

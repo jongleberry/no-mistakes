@@ -15,6 +15,7 @@ pub(in crate::schema_state::replay) use dependents::{
 pub(in crate::schema_state::replay::auxiliary) use dependents::{
     cascade_relation_dependents_in, invalidate_possible_removals_in,
 };
+pub(in crate::schema_state::replay) use drop_candidates::drop;
 mod definition;
 pub(super) mod regclass;
 mod schema_move;
@@ -154,48 +155,6 @@ pub(in crate::schema_state::replay) fn create(
             row_security_forced: false,
         },
     );
-}
-
-pub(in crate::schema_state::replay) fn drop(
-    state: &mut SchemaState,
-    name: &SqlQualifiedName,
-    materialized: bool,
-    if_exists: bool,
-    cascade: bool,
-    at: &SchemaProvenance,
-    can_retire_possible_binding: bool,
-) {
-    let kind = view_kind(materialized);
-    let retire = can_retire_possible_binding && !cascade;
-    if retire {
-        drop_candidates::retire_qualified_drop(state, name, kind);
-    }
-    if name.schema.is_none()
-        && drop_candidates::mark_ambiguous_drop(state, name, kind, cascade, retire, at)
-    {
-        return;
-    }
-    let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
-    if let Some(key) = key {
-        state.relations.remove(&key);
-        if cascade {
-            cascade_relation_dependents(state, &[key], at);
-        }
-    } else if cascade && (!if_exists || state.has_relation_opacity()) {
-        resolve::poison_all_defined(
-            state,
-            &[Cat::Columns, Cat::Indexes, Cat::Triggers],
-            "DROP VIEW CASCADE on an unknown target",
-            at,
-        );
-        for view in state
-            .relations
-            .values_mut()
-            .filter_map(|rel| rel.view.as_mut())
-        {
-            view.dependencies_complete = false;
-        }
-    }
 }
 
 fn view_kind(materialized: bool) -> SchemaRelationKind {

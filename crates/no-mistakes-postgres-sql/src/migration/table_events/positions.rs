@@ -89,7 +89,8 @@ impl Positions {
     }
 
     pub(in crate::migration) fn drop_may_roll_back(&self, order: &[usize]) -> bool {
-        matches!(order, [outer, .., _] if self.8.contains(outer))
+        matches!(order, [outer, inner, ..] if self.8.contains(outer)
+            && !self.5.get(outer).is_some_and(|blocks| blocks.contains(*inner)))
     }
 
     pub(in super::super) fn conditional(&self, order: &[usize]) -> bool {

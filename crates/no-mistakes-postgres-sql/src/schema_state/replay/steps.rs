@@ -153,3 +153,17 @@ pub(super) fn drop_unqualified_temp(
     }
     false
 }
+
+pub(super) fn invalidate_attachment_coverage(state: &mut super::SchemaState, kind: &Kind) {
+    // Explicit attachments update coverage in place. CREATE INDEX separately
+    // invalidates it if the new index can change partition attachments.
+    if !matches!(
+        kind,
+        Kind::AttachIndex(_)
+            | Kind::CreateIndex(_)
+            | Kind::CommentTable { .. }
+            | Kind::CommentColumn { .. }
+    ) {
+        state.attachment_coverage = None;
+    }
+}

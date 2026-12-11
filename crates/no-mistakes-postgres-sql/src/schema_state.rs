@@ -24,8 +24,7 @@ pub use events::{
     CatalogGuardBinding, ConstraintGuard, OpaqueTablePresence, SqlQualifiedName,
     SqlSchemaAttachIndex, SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateIndex,
     SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaForeignServerChange,
-    SqlSchemaIndexKeyDef,
-    SqlSchemaRenameIndex, SqlSchemaTableMutation,
+    SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
@@ -117,46 +116,6 @@ struct PossibleMovedIndexes {
 }
 
 impl SchemaState {
-    /// Whether a routine statement leaves unresolved evidence in the selected schema.
-    /// Returns `None` for statements without a dedicated routine scope.
-    pub fn opaque_routine_applies(&self, index: usize, schema: Option<&str>) -> Option<bool> {
-        self.opaque_routine_statements.get(&index).map(|scope| {
-            let schema_start = schema.and_then(|schema| self.routine_schema_start.get(schema));
-            let inherited = schema
-                .and_then(|schema| self.routine_inventory_imports.get(schema))
-                .is_some_and(|gaps| gaps.contains(&index));
-            inherited || scope.applies(&self.functions, schema, schema_start.copied())
-        })
-    }
-
-    /// Whether replay has an opaque statement other than a routine-only inventory drop.
-    pub fn has_relation_opacity(&self) -> bool {
-        self.opaque_statements.len() > self.routine_only_gaps
-    }
-
-    /// Whether a replay gap can affect relation allowance audits. Label-only changes leave
-    /// relation facts intact, even though later replay still treats them conservatively.
-    pub fn has_relation_audit_opacity(&self) -> bool {
-        self.opaque_statements.len() > self.routine_only_gaps + self.enum_label_only_gaps
-    }
-
-    fn clear_routines_in_schema(&mut self, schema: &str) {
-        let start = SchemaFunctionKey {
-            schema: schema.to_owned(),
-            name: String::new(),
-            argument_types: Vec::new(),
-        };
-        let keys: Vec<_> = self
-            .functions
-            .range(start..)
-            .take_while(|(key, _)| key.schema == schema)
-            .map(|(key, _)| key.clone())
-            .collect();
-        for key in keys {
-            self.functions.remove(&key);
-        }
-    }
-
     fn allocate_index_order(&mut self) -> usize {
         let order = self.next_index_order;
         self.next_index_order += 1;
@@ -168,7 +127,7 @@ impl SchemaState {
         self.possible_tables.values().flatten().chain(
             self.relations
                 .values()
-                .filter(|relation| !relation.coverage.partitions.is_proven())
+                .filter(|relation| !relation.coverage.partitions.has_proven_partition_links())
                 .flat_map(|relation| relation.inherited_from.iter().chain(&relation.partition_of)),
         )
     }

@@ -99,17 +99,7 @@ fn apply_event<'a>(
     mut provenance: SchemaProvenance,
     event: &'a SqlSchemaEvent,
 ) {
-    // Explicit attachments update coverage in place. CREATE INDEX separately
-    // invalidates it if the new index can change partition attachments.
-    if !matches!(
-        event.kind,
-        Kind::AttachIndex(_)
-            | Kind::CreateIndex(_)
-            | Kind::CommentTable { .. }
-            | Kind::CommentColumn { .. }
-    ) {
-        state.attachment_coverage = None;
-    }
+    steps::invalidate_attachment_coverage(state, &event.kind);
     provenance.preserves_namespace = matches!(
         event.kind,
         Kind::OpaqueAlter {
@@ -144,6 +134,9 @@ fn apply_event<'a>(
             state.enum_label_only_gaps += usize::from(event.changes_only_enum_labels());
             auxiliary::record_opaque_routine(state, event, false);
         }
+        return;
+    }
+    if scope::scope_conditional_attachment(state, &event.kind, &provenance) {
         return;
     }
     if (!state.possible_tables.is_empty() || !state.possibly_removed_tables.is_empty())

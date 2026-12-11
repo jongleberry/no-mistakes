@@ -92,7 +92,7 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     let mut dropped: BTreeSet<_> = descendants.dropped.iter().cloned().collect();
     let mut possible = possible_replacements.clone();
     let replacements =
-        remove_replacements_of_dropped_parents(state, &dropped, cascade, &mut possible);
+        uncertain::remove_replacements_of_dropped_parents(state, &dropped, cascade, &mut possible);
     dropped.extend(replacements);
     let renamed = renamed::possible_cascades(state, &dropped);
     let sequences = remove_dropped_tables(state, &dropped, provenance);
@@ -148,58 +148,6 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     }
 }
 
-pub(in crate::schema_state::replay) fn mark_possible_drop(
-    state: &mut SchemaState,
-    key: (String, String),
-    cascade: bool,
-    reason: &str,
-    provenance: &SchemaProvenance,
-) {
-    let descendants = resolve::drop_descendant_closure(state, vec![key], cascade);
-    let targets: Vec<_> = descendants
-        .dropped
-        .into_iter()
-        .chain(descendants.uncertain)
-        .collect();
-    state
-        .possibly_removed_tables
-        .extend(targets.iter().cloned());
-    invalidate_possible_dependents(state, &targets, cascade, reason, provenance);
-}
-
-fn remove_replacements_of_dropped_parents(
-    state: &mut SchemaState,
-    dropped: &BTreeSet<(String, String)>,
-    cascade: bool,
-    partial: &mut BTreeSet<(String, String)>,
-) -> Vec<(String, String)> {
-    let mut exhausted = Vec::new();
-    for (key, relation) in &mut state.relations {
-        let before = relation.possible_replacements.len();
-        relation.possible_replacements.retain(|replacement| {
-            replacement
-                .partition_of
-                .as_ref()
-                .is_none_or(|parent| !dropped.contains(parent))
-                && (!cascade
-                    || !replacement
-                        .inherited_from
-                        .iter()
-                        .any(|parent| dropped.contains(parent)))
-        });
-        if relation.possible_replacements.len() != before {
-            relation.refresh_replacement_parents();
-            if relation.replacement_only && relation.possible_replacements.is_empty() {
-                exhausted.push(key.clone());
-            } else if !dropped.contains(key) {
-                relation.possibly_absent = true;
-                partial.insert(key.clone());
-            }
-        }
-    }
-    exhausted
-}
-
 fn remove_dropped_tables(
     state: &mut SchemaState,
     dropped: &BTreeSet<(String, String)>,
@@ -208,7 +156,7 @@ fn remove_dropped_tables(
     for parents in state.possible_tables.values_mut() {
         parents.retain(|parent| !dropped.contains(parent));
     }
-    conditional::retire_gaps(state, &dropped.iter().cloned().collect::<Vec<_>>());
+    conditional::retire_gaps(state, dropped);
     for rel_key in dropped {
         state.possible_tables.remove(rel_key);
         state.possible_creation_kinds.remove(rel_key);
@@ -226,7 +174,7 @@ fn remove_dropped_tables(
 mod conditional;
 mod dependents;
 pub(in crate::schema_state::replay) use conditional::{
-    record_conditional_drop, retire_absent_table,
+    mark_possible_drop, record_conditional_drop, retire_absent_table,
 };
 use dependents::invalidate_possible_dependents;
 mod markers;

@@ -32,6 +32,8 @@ impl SchemaState {
 fn is_table(kind: SchemaRelationKind) -> bool {
     matches!(
         kind,
-        SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
+        SchemaRelationKind::Table
+            | SchemaRelationKind::PartitionedTable
+            | SchemaRelationKind::ForeignTable
     )
 }

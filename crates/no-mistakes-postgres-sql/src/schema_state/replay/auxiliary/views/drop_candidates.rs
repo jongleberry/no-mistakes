@@ -1,4 +1,7 @@
-use super::{SchemaProvenance, SchemaRelationKind, SchemaState, SqlQualifiedName};
+use super::{
+    cascade_relation_dependents, resolve, view_kind, Cat, SchemaProvenance, SchemaRelationKind,
+    SchemaState, SqlQualifiedName,
+};
 
 pub(super) fn mark_ambiguous_drop(
     state: &mut SchemaState,
@@ -107,5 +110,45 @@ pub(super) fn retire_replaced_view_definition(
                     .iter()
                     .any(|cat| !matches!(cat, Cat::Columns | Cat::Indexes))
         });
+    }
+}
+
+pub(in crate::schema_state::replay) fn drop(
+    state: &mut SchemaState,
+    name: &SqlQualifiedName,
+    materialized: bool,
+    if_exists: bool,
+    cascade: bool,
+    at: &SchemaProvenance,
+    can_retire_possible_binding: bool,
+) {
+    let kind = view_kind(materialized);
+    let retire = can_retire_possible_binding && !cascade;
+    if retire {
+        retire_qualified_drop(state, name, kind);
+    }
+    if name.schema.is_none() && mark_ambiguous_drop(state, name, kind, cascade, retire, at) {
+        return;
+    }
+    let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
+    if let Some(key) = key {
+        state.relations.remove(&key);
+        if cascade {
+            cascade_relation_dependents(state, &[key], at);
+        }
+    } else if cascade && (!if_exists || state.has_relation_opacity()) {
+        resolve::poison_all_defined(
+            state,
+            &[Cat::Columns, Cat::Indexes, Cat::Triggers],
+            "DROP VIEW CASCADE on an unknown target",
+            at,
+        );
+        for view in state
+            .relations
+            .values_mut()
+            .filter_map(|rel| rel.view.as_mut())
+        {
+            view.dependencies_complete = false;
+        }
     }
 }

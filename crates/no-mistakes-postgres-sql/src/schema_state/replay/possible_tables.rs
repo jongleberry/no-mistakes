@@ -55,7 +55,13 @@ pub(super) fn invalidate_shadowed_target(
     if state.relations.contains_key(first) && !state.possibly_removed_tables.contains(first) {
         return false;
     }
-    let drops_binding = matches!(event, Kind::DropTable { .. }) || definite_rename;
+    let drops_binding = matches!(
+        event,
+        Kind::DropTable {
+            conditional: false,
+            ..
+        }
+    ) || definite_rename;
     if let Some((_, new)) = rename {
         record_rename(state, candidates.iter().cloned(), new, provenance);
     }

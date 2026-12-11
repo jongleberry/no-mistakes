@@ -28,7 +28,11 @@ pub fn static_query_projection(
                 snapshot.views.remove(&name);
                 omitted_views.insert(normalize_table_name(&name));
             }
-            Some(SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable) => {
+            Some(
+                SchemaRelationKind::Table
+                | SchemaRelationKind::PartitionedTable
+                | SchemaRelationKind::ForeignTable,
+            ) => {
                 tables.insert(name);
             }
             None => {

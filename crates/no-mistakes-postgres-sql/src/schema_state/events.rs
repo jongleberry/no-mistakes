@@ -7,13 +7,13 @@ pub use constraints::SqlSchemaConstraintDef;
 mod mutation;
 mod position;
 mod table_like;
-use super::model::{SchemaCoverageCategory, SchemaIdentityKind, SchemaRelationKind};
+use super::model::{SchemaCoverageCategory, SchemaIdentityKind};
 pub use index::SqlQualifiedName;
 pub use index::{
     SqlSchemaAttachIndex, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
 };
 pub use mutation::SqlSchemaTableMutation;
-pub use table_like::{SqlSchemaColumnDef, SqlSchemaTableLike};
+pub use table_like::{SqlSchemaColumnDef, SqlSchemaCreateTable, SqlSchemaTableLike};
 /// Ordered schema-state replay event extracted during the shared schema-facts pass.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaEvent {
@@ -189,26 +189,4 @@ pub enum OpaqueTablePresence {
         inherits: Vec<SqlQualifiedName>,
         partition_of: Option<SqlQualifiedName>,
     },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SqlSchemaCreateTable {
-    pub table: SqlQualifiedName,
-    pub temporary: bool,
-    pub on_commit_drop: bool,
-    pub if_not_exists: bool,
-    pub catalog_guard: Option<CatalogGuardBinding>,
-    pub kind: SchemaRelationKind,
-    pub foreign_server: Option<String>,
-    pub partition_default: bool,
-    pub conditional: bool,
-    pub partition_key: Option<Box<sqlparser::ast::Expr>>,
-    pub partition_of: Option<SqlQualifiedName>,
-    pub inherits: Vec<SqlQualifiedName>,
-    pub likes: Vec<SqlSchemaTableLike>,
-    pub columns_complete: bool,
-    pub opaque_categories: Vec<SchemaCoverageCategory>,
-    pub opaque_column_reason: Option<String>,
-    pub columns: Vec<SqlSchemaColumnDef>,
-    pub constraints: Vec<SqlSchemaConstraintDef>,
 }

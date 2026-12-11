@@ -1,4 +1,4 @@
-use super::resolve;
+use super::{invalidate_possible_dependents, resolve, BTreeSet};
 use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind, SchemaState, SqlQualifiedName,
 };
@@ -39,13 +39,12 @@ pub(in crate::schema_state::replay) fn record_conditional_drop(
 }
 
 /// Drop only statements tied to the removed identities. Other targets retain their gaps.
-pub(super) fn retire_gaps(state: &mut SchemaState, dropped: &[(String, String)]) {
+pub(super) fn retire_gaps(state: &mut SchemaState, dropped: &BTreeSet<(String, String)>) {
     if !state.opaque_statements.is_empty() {
-        let retired: std::collections::BTreeSet<_> = dropped.iter().collect();
         state.retain_opaque_statements(|gap| {
             gap.target
                 .as_ref()
-                .is_none_or(|target| !retired.contains(target))
+                .is_none_or(|target| !dropped.contains(target))
         });
     }
 }
@@ -57,8 +56,27 @@ pub(in crate::schema_state::replay) fn retire_absent_table(
 ) {
     state.possible_tables.remove(&key);
     state.possible_creation_kinds.remove(&key);
-    retire_gaps(state, std::slice::from_ref(&key));
+    retire_gaps(state, &BTreeSet::from([key.clone()]));
     if key.0 != "pg_temp" {
         state.dropped_tables.insert(key, provenance.clone());
     }
+}
+
+pub(in crate::schema_state::replay) fn mark_possible_drop(
+    state: &mut SchemaState,
+    key: (String, String),
+    cascade: bool,
+    reason: &str,
+    provenance: &SchemaProvenance,
+) {
+    let descendants = resolve::drop_descendant_closure(state, vec![key], cascade);
+    let targets: Vec<_> = descendants
+        .dropped
+        .into_iter()
+        .chain(descendants.uncertain)
+        .collect();
+    state
+        .possibly_removed_tables
+        .extend(targets.iter().cloned());
+    invalidate_possible_dependents(state, &targets, cascade, reason, provenance);
 }

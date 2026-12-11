@@ -1,4 +1,4 @@
-use super::word;
+use super::super::word;
 mod apply;
 mod query;
 use crate::schema_state::{
@@ -36,7 +36,9 @@ pub(in crate::migration) enum CatalogGuard {
 }
 
 impl CatalogGuard {
-    pub(super) fn parse(code: &[&TokenWithSpan]) -> Option<Self> {
+    pub(in crate::migration::table_events::positions) fn parse(
+        code: &[&TokenWithSpan],
+    ) -> Option<Self> {
         let [first, ..] = code else { return None };
         let start = usize::from(word(first, "BEGIN"));
         let [if_keyword, not_keyword, exists, ..] = &code[start..] else {

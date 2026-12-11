@@ -1,0 +1,97 @@
+use super::super::{guards, names, possible_tables};
+use super::{resolve, ReplayContext, SchemaCoverageCategory, SchemaProvenance, SchemaState};
+use crate::schema_state::{
+    objects::PossibleTableReplacement, CatalogGuardBinding, SqlSchemaCreateTable,
+};
+
+fn record_same_name_replacement(
+    state: &mut SchemaState,
+    key: &(String, String),
+    create: &SqlSchemaCreateTable,
+) {
+    if !state
+        .relations
+        .get(key)
+        .is_some_and(|relation| relation.possibly_absent)
+    {
+        return;
+    }
+    let partition_of = create
+        .partition_of
+        .as_ref()
+        .and_then(|parent| resolve::relation_key(state, parent));
+    let replacement = PossibleTableReplacement {
+        kind: create.kind,
+        unresolved_partition_parent: partition_of
+            .is_none()
+            .then(|| create.partition_of.clone())
+            .flatten(),
+        partition_of,
+        inherited_from: create
+            .inherits
+            .iter()
+            .filter_map(|parent| resolve::relation_key(state, parent))
+            .collect(),
+        foreign_server: create.foreign_server.clone(),
+    };
+    let relation = state
+        .relations
+        .get_mut(key)
+        .expect("possibly removed relation");
+    // A definite CREATE IF NOT EXISTS establishes the name on every path.
+    if !create.conditional {
+        relation.possibly_absent = false;
+    }
+    if !relation.possible_replacements.contains(&replacement) {
+        relation.possible_replacements.push(replacement);
+        relation.refresh_replacement_parents();
+    }
+}
+
+pub(super) fn skip_conditional_create(
+    state: &mut SchemaState,
+    ctx: &ReplayContext,
+    unknown_path: bool,
+    create: &SqlSchemaCreateTable,
+    key: &(String, String),
+    provenance: &SchemaProvenance,
+) -> bool {
+    let schema = key.0.as_str();
+    let shadowed_guard = create.catalog_guard == Some(CatalogGuardBinding::SearchPath)
+        && (unknown_path || !guards::bare_catalog_is_visible(state, "pg_class"));
+    let conditional = create.if_not_exists || create.conditional || create.catalog_guard.is_some();
+    let occupied = conditional && resolve::schema_name_taken(state, schema, &key.1);
+    let uncertain_occupant = occupied
+        && (state.possibly_removed_tables.contains(key)
+            || (create.catalog_guard.is_some()
+                && !guards::proven_occupied_name(state, schema, &key.1)));
+    if occupied && !uncertain_occupant && (create.if_not_exists || !shadowed_guard) {
+        record_same_name_replacement(state, key, create);
+        return true;
+    }
+    if shadowed_guard
+        || uncertain_occupant
+        || (conditional && names::possibly_occupied(state, schema, &key.1))
+    {
+        let target = crate::schema_state::SqlQualifiedName {
+            schema: Some(schema.to_owned()),
+            name: key.1.clone(),
+        };
+        let reason = if shadowed_guard {
+            "table existence guard may read a shadowed catalog"
+        } else {
+            "conditional table creation has more than one possible definition"
+        };
+        possible_tables::record_create(
+            state,
+            &target,
+            &create.inherits,
+            create.partition_of.as_ref(),
+            &SchemaCoverageCategory::ALL,
+            reason,
+            provenance,
+        );
+        return true;
+    }
+    conditional && ctx.blocks_conditional_create(state, schema, create, provenance)
+}

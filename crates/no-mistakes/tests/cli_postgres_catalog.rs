@@ -38,7 +38,9 @@ fn postgres_catalog_cli_writes_deterministic_owned_json_and_preserves_output_on_
     assert!(catalog["tables"].get("pg_class").is_some());
     assert!(!catalog["functions"].as_object().unwrap().is_empty());
     assert!(!catalog["views"].as_object().unwrap().is_empty());
-    assert!(run("pg_catalog").status.success());
+    assert!(run_with("pg_catalog", &["--format", "json"])
+        .status
+        .success());
     assert_eq!(std::fs::read(&output).unwrap(), original);
     let failure = run("missing\\' schema");
     assert!(!failure.status.success());

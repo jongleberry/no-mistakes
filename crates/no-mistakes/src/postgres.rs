@@ -1,7 +1,10 @@
 mod lock_inventory;
 use anyhow::Result;
 use clap::{Args, Subcommand};
-use no_mistakes::postgres_catalog::{generate_to, PostgresCatalogCoverage, PostgresCatalogOptions};
+use no_mistakes::postgres_catalog::{
+    generate_markdown, generate_to, PostgresCatalogCoverage, PostgresCatalogFormat,
+    PostgresCatalogOptions,
+};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -29,12 +32,15 @@ enum PostgresCommand {
         /// Record this name as `currentDatabase` instead of the connected database's name.
         #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new())]
         current_database: Option<String>,
+        /// Write a JSON catalog or a Markdown schema reference.
+        #[arg(long, value_enum, default_value_t)]
+        format: PostgresCatalogFormat,
         #[arg(long)]
         output: PathBuf,
     },
 }
 pub fn run(args: PostgresArgs) -> Result<ExitCode> {
-    let (connection_env, schema, coverage, search_path_schemas, current_database, output) =
+    let (connection_env, schema, coverage, search_path_schemas, current_database, format, output) =
         match args.command {
             PostgresCommand::LockInventory(args) => return lock_inventory::run(args),
             PostgresCommand::Catalog {
@@ -43,6 +49,7 @@ pub fn run(args: PostgresArgs) -> Result<ExitCode> {
                 coverage,
                 search_path_schemas,
                 current_database,
+                format,
                 output,
             } => (
                 connection_env,
@@ -50,18 +57,24 @@ pub fn run(args: PostgresArgs) -> Result<ExitCode> {
                 coverage,
                 search_path_schemas,
                 current_database,
+                format,
                 output,
             ),
         };
-    generate_to(
-        &PostgresCatalogOptions {
-            connection_env,
-            schema,
-            coverage,
-            search_path_schemas,
-            current_database,
-        },
-        &output,
-    )?;
+    let options = PostgresCatalogOptions {
+        connection_env,
+        schema,
+        coverage,
+        search_path_schemas,
+        current_database,
+    };
+    match format {
+        PostgresCatalogFormat::Json => {
+            generate_to(&options, &output)?;
+        }
+        PostgresCatalogFormat::Markdown => {
+            generate_markdown(&options, Some(&output))?;
+        }
+    }
     Ok(ExitCode::SUCCESS)
 }

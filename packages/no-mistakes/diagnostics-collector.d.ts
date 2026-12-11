@@ -44,6 +44,16 @@ export function collectDiagnostics(
   options: Api.WithInvocationOptions<Api.PostgresCatalogOptions>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.PostgresCatalog>>>;
 export function collectDiagnostics(
+  operation: "generatePostgresCatalog",
+  options: Api.WithInvocationOptions<Api.PostgresCatalogMarkdownOptions>,
+): Promise<DiagnosticsResult<string>>;
+export function collectDiagnostics(
+  operation: "generatePostgresCatalog",
+  options: Api.WithInvocationOptions<
+    Api.PostgresCatalogOptions | Api.PostgresCatalogMarkdownOptions
+  >,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.PostgresCatalog> | string>>;
+export function collectDiagnostics(
   operation: "postgresLockInventory",
   options: Api.WithInvocationOptions<Api.PostgresLockInventoryOptions>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.LockInventoryReport>>>;

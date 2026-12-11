@@ -5,17 +5,44 @@ use std::path::Path;
 
 /// Generate a catalog, atomically replace the output, and return the catalog.
 pub fn generate_to(options: &PostgresCatalogOptions, output: &Path) -> Result<serde_json::Value> {
+    validate_output(output)?;
+    let catalog = generate(options)?;
+    publish_catalog(output, |file| writeln!(file, "{catalog:#}"))?;
+    Ok(catalog)
+}
+
+/// Render the live schema as Markdown and atomically publish it when a path is supplied.
+pub fn generate_markdown(
+    options: &PostgresCatalogOptions,
+    output: Option<&Path>,
+) -> Result<String> {
+    if let Some(path) = output {
+        validate_output(path)?;
+    }
+    let page = super::markdown::render(&generate(options)?)?;
+    if let Some(path) = output {
+        publish_catalog(path, |file| file.write_all(page.as_bytes()))?;
+    }
+    Ok(page)
+}
+
+fn validate_output(output: &Path) -> Result<()> {
     anyhow::ensure!(
         !output.as_os_str().is_empty(),
         "output must be a non-empty path"
     );
-    let catalog = generate(options)?;
-    publish_catalog(output, |file| writeln!(file, "{catalog:#}"))
-        .with_context(|| format!("failed to write catalog {}", output.display()))?;
-    Ok(catalog)
+    Ok(())
 }
 
 fn publish_catalog(
+    output: &Path,
+    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+) -> Result<()> {
+    write_atomically(output, write)
+        .with_context(|| format!("failed to write catalog {}", output.display()))
+}
+
+fn write_atomically(
     output: &Path,
     write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
 ) -> Result<()> {

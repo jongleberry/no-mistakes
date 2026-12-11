@@ -1,0 +1,137 @@
+---
+source: crates/no-mistakes/tests/postgres_catalog_real/markdown.rs
+expression: rendered
+---
+# Schema `catalog_studio`
+
+Database `catalog_demo` · Coverage `complete`
+
+## Extensions
+
+| Extension | Schema | Version |
+| --- | --- | --- |
+| `plpgsql` | `pg_catalog` | `1.0` |
+
+## Tables
+
+### ``"tiles|`"``
+
+table
+
+Tiles for the \*sample\* \[display\] \<wall\>.
+
+| Column | Type | Nullable | Default | Generated expression | Identity | Collation | Comment |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `tile_id` | `integer` | No |  |  |  |  |  |
+| `palette_id` | `integer` | Yes |  |  |  |  |  |
+| `` finish\|` `` | `finish` | No | `'matte'::finish` |  |  |  | Gloss \| satin\\n\# finish note |
+| `label` | `text` | Yes |  |  |  | `pg_catalog."C"` |  |
+
+#### Primary key
+
+```sql
+PRIMARY KEY (tile_id)
+```
+
+#### Unique constraints
+
+| Constraint | Columns |
+| --- | --- |
+| ``"tiles\|`_label_key"`` | `label` |
+
+#### Foreign keys
+
+##### ``"tiles|`_palette_id_fkey"``
+
+```sql
+FOREIGN KEY (palette_id) REFERENCES palettes(palette_id)
+```
+
+#### Check constraints
+
+##### `positive_tile_id`
+
+```sql
+CHECK ((tile_id > 0))
+```
+
+#### Indexes
+
+##### ``"tiles|`_label_key"``
+
+```sql
+CREATE UNIQUE INDEX "tiles|`_label_key" ON catalog_studio."tiles|`" USING btree (label)
+```
+
+##### ``"tiles|`_pkey"``
+
+```sql
+CREATE UNIQUE INDEX "tiles|`_pkey" ON catalog_studio."tiles|`" USING btree (tile_id)
+```
+
+##### `tiles_palette`
+
+```sql
+CREATE INDEX tiles_palette ON catalog_studio."tiles|`" USING btree (palette_id) INCLUDE ("finish|`")
+```
+
+### `palettes`
+
+partitioned table
+
+Partition key `RANGE (palette_id)`
+
+| Column | Type | Nullable | Default | Generated expression | Identity | Collation | Comment |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `palette_id` | `integer` | No |  |  | Always |  |  |
+
+#### Primary key
+
+```sql
+PRIMARY KEY (palette_id)
+```
+
+#### Indexes
+
+##### `palettes_pkey`
+
+```sql
+CREATE UNIQUE INDEX palettes_pkey ON ONLY catalog_studio.palettes USING btree (palette_id)
+```
+
+## Views
+
+### `tile_labels`
+
+Materialized view
+
+| Column | Type |
+| --- | --- |
+| `label` | `text` |
+
+```sql
+ SELECT label
+   FROM "tiles|`";
+```
+
+## Enums
+
+| Type | Values |
+| --- | --- |
+| `finish` | `'matte', 'gloss\|satin'` |
+
+## Routines
+
+### `tile_note()`
+
+````sql
+CREATE OR REPLACE FUNCTION catalog_studio.tile_note()
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+SELECT 'Kiln
+```
+note';
+$function$
+````

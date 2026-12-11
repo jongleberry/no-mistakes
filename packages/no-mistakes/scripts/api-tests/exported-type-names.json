@@ -308,6 +308,7 @@
   "PostgresCatalogFunction",
   "PostgresCatalogIndex",
   "PostgresCatalogIndexKey",
+  "PostgresCatalogMarkdownOptions",
   "PostgresCatalogOptions",
   "PostgresCatalogPolicyCommand",
   "PostgresCatalogRowSecurity",

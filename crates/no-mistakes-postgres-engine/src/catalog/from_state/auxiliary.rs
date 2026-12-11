@@ -38,7 +38,7 @@ pub(super) fn enums(
                 return None;
             }
             Some((
-                super::quote::format_reference(owner, name, schema),
+                super::quote::format_type_reference(owner, name, schema),
                 SnapshotEnum {
                     values: entry.values.clone(),
                 },

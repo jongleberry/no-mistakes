@@ -237,38 +237,44 @@ fn shadowed_enum_keys_do_not_classify_builtin_types_as_enum() {
     let facts = extract_migration_facts(&sql);
     let state = SchemaState::from_named_files(&[(migration, &facts)]);
 
-    let unchanged = supplement_from_file(
-        &state,
-        None,
-        &root,
-        "shadowed-enum-mixed-catalog.json",
-        &FsSources,
-    )
-    .unwrap();
-    assert!(unchanged.conflicts.is_empty(), "{:?}", unchanged.conflicts);
+    for scope in [None, Some("public")] {
+        let unchanged = supplement_from_file(
+            &state,
+            scope,
+            &root,
+            "shadowed-enum-mixed-catalog.json",
+            &FsSources,
+        )
+        .unwrap();
+        assert!(
+            unchanged.conflicts.is_empty(),
+            "{scope:?}: {:?}",
+            unchanged.conflicts
+        );
 
-    let drifted = supplement_from_file(
-        &state,
-        None,
-        &root,
-        "shadowed-enum-mixed-drift.json",
-        &FsSources,
-    )
-    .unwrap();
-    assert!(
-        drifted.conflicts.iter().any(|conflict| {
-            conflict.object == "column:public.rooms.status" && conflict.field == "dataType"
-        }),
-        "{:?}",
-        drifted.conflicts
-    );
-    assert!(
-        !drifted.conflicts.iter().any(|conflict| {
-            conflict.object == "column:public.rooms.title" && conflict.field == "dataType"
-        }),
-        "{:?}",
-        drifted.conflicts
-    );
+        let drifted = supplement_from_file(
+            &state,
+            scope,
+            &root,
+            "shadowed-enum-mixed-drift.json",
+            &FsSources,
+        )
+        .unwrap();
+        assert!(
+            drifted.conflicts.iter().any(|conflict| {
+                conflict.object == "column:public.rooms.status" && conflict.field == "dataType"
+            }),
+            "{scope:?}: {:?}",
+            drifted.conflicts
+        );
+        assert!(
+            !drifted.conflicts.iter().any(|conflict| {
+                conflict.object == "column:public.rooms.title" && conflict.field == "dataType"
+            }),
+            "{scope:?}: {:?}",
+            drifted.conflicts
+        );
+    }
 }
 
 #[test]

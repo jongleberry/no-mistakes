@@ -8,10 +8,10 @@ impl AnalysisSession {
         source: &str,
         parse: impl FnOnce() -> T,
     ) -> T {
-        // Only ambiguous .js inputs that can contain a CommonJS return need
+        // Only ambiguous .js inputs that can contain wrapper syntax need
         // package scope for this parse. Explicit .cjs mode comes from OXC.
         if path.extension().is_some_and(|ext| ext == "js")
-            && source.contains("return")
+            && (source.contains("return") || (source.contains("new") && source.contains("target")))
             && self.has_commonjs_package(path)
         {
             crate::ast::with_top_level_return(path, parse)

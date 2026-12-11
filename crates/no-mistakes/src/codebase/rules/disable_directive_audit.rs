@@ -4,8 +4,10 @@ mod baseline;
 use super::suppression::SuppressionDirective;
 use super::{RuleFinding, SuppressedFinding};
 mod consumed;
+mod deferred;
 mod known_rules;
 mod postgres;
+mod prepare;
 mod scan;
 mod scopes;
 mod selector_exclusions;
@@ -15,10 +17,8 @@ use analysis_gaps::AnalysisGaps;
 use anyhow::Result;
 #[doc(hidden)]
 pub use consumed::ConsumedDisableDirective;
-use scan::{
-    scan_scopes, DirectiveStatus, PreparedComment, INVALID_DISABLE_DIRECTIVE,
-    UNUSED_DISABLE_DIRECTIVE,
-};
+use deferred::DeferredDuplicateBodyAudit;
+use scan::{DirectiveStatus, PreparedComment, INVALID_DISABLE_DIRECTIVE, UNUSED_DISABLE_DIRECTIVE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -40,6 +40,7 @@ pub fn audit(
 pub struct PreparedDisableDirectives {
     root: PathBuf,
     comments: Vec<PreparedComment>,
+    deferred_duplicate_bodies: Vec<DeferredDuplicateBodyAudit>,
     read_failures: Vec<RuleFinding>,
     baseline_paths: BTreeSet<PathBuf>,
     selector_skipped: BTreeMap<PathBuf, BTreeSet<String>>,
@@ -52,77 +53,9 @@ pub struct DirectiveAudit {
 }
 
 impl PreparedDisableDirectives {
-    pub fn prepare(
-        root: &Path,
-        config: &NoMistakesConfig,
-        files: &[PathBuf],
-        sources: &SourceStore,
-    ) -> Result<Self> {
-        Self::prepare_with_session(root, config, files, &[], sources, None)
-    }
-
-    #[doc(hidden)]
-    pub fn prepare_with_session(
-        root: &Path,
-        config: &NoMistakesConfig,
-        files: &[PathBuf],
-        audit_candidates: &[PathBuf],
-        sources: &SourceStore,
-        session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-    ) -> Result<Self> {
-        sources.guard_workflows(
-            super::github_actions_runner_policy::workflows_needing_runner_document(
-                root, config, files,
-            )?,
-        );
-        let audit_hygiene = config.audits_disable_directives() && !config.rules.is_empty();
-        let exclusions = selector_exclusions::SelectorExclusions::from_config(config);
-        if let Some(session) = session {
-            session.record_work("check.directive-selector-index-builds", 1);
-        }
-        let scopes = scopes::comment_scopes(
-            root,
-            config,
-            files,
-            audit_candidates,
-            audit_hygiene,
-            session,
-            &exclusions,
-        )?;
-        let (comments, read_failures) =
-            scan_scopes(root, &exclusions, &scopes, sources, audit_hygiene, session);
-        let selector_skipped = scopes::selector_skipped_paths(&scopes);
-        let baseline_paths = if config.baseline_ratchet.is_some()
-            && config.report_unused_disable_directives != DisableDirectivePolicy::Report
-        {
-            let failed: BTreeSet<_> = read_failures
-                .iter()
-                .map(|finding| crate::config::resolve(root, Path::new(&finding.file)))
-                .collect();
-            scopes
-                .keys()
-                .filter(|path| {
-                    !failed.contains(*path)
-                        && (!sources.workflow_is_guarded(path)
-                            || sources.workflow_in_root(root, path).unwrap_or(false))
-                })
-                .cloned()
-                .collect()
-        } else {
-            BTreeSet::new()
-        };
-        Ok(Self {
-            root: root.to_path_buf(),
-            comments,
-            read_failures,
-            baseline_paths,
-            selector_skipped,
-        })
-    }
-
     #[doc(hidden)]
     pub fn is_empty(&self) -> bool {
-        self.comments.is_empty()
+        self.comments.is_empty() && self.deferred_duplicate_bodies.is_empty()
     }
 
     /// Finalization only matches retained comments to consumed provenance.

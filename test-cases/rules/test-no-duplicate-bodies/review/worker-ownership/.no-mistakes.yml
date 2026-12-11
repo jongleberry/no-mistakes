@@ -1,0 +1,16 @@
+reportUnusedDisableDirectives: report
+tests:
+  vitest:
+    configs: vitest.config.ts
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["*.test.{js,ts}"]
+  - rule: vitest-project-policy
+    scope: repository
+    options:
+      config: vitest.config.ts
+      helpers: [settings.test.ts]
+      declared:
+        forbidLiteralKinds:
+          maxWorkers: [number]

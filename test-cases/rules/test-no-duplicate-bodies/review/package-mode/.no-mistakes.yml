@@ -1,4 +1,4 @@
 rules:
   - rule: test-no-duplicate-bodies
     scope: repository
-    include: [wrapper.test.js, nested/wrapper.test.js, transpiled.test.js, malformed/wrapper.test.js]
+    include: [new-target.test.js, wrapper.test.js, nested/wrapper.test.js, transpiled.test.js, malformed/wrapper.test.js]

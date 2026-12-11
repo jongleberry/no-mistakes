@@ -119,6 +119,7 @@ impl PreparedDisableDirectives {
             }
         }
         let sql = Self {
+            deferred_duplicate_bodies: Vec::new(),
             baseline_paths: Default::default(),
             selector_skipped: Default::default(),
             root: self.root.clone(),

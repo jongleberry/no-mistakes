@@ -60,13 +60,14 @@ fn run(
     });
     let sources = prepared.visible_paths.source_store_for(&root);
     let baseline = baseline::load_baseline(&root, &prepared, &sources, write_baseline)?;
-    let disable_directives = PreparedDisableDirectives::prepare_with_session(
+    let mut disable_directives = PreparedDisableDirectives::prepare_with_deferred_duplicate_bodies(
         &root,
         config,
         &views.filesystem,
         &prepared.visible_paths.paths_for(&root),
         &sources,
         Some(&session),
+        &prepared.test_body_selection.paths,
     )?;
     let needs_shared_facts = check_plan.fact_demand.needs_shared_facts();
     if finite_set_plan::no_analysis_requested(
@@ -126,6 +127,7 @@ fn run(
             playwright_fact_plan: check_plan.playwright_fact_plan,
             sources: Arc::clone(&sources),
         });
+    disable_directives.complete_duplicate_body_audit(&sources, &session);
     if baseline.is_some() {
         facts.enable_baseline_evidence();
     }

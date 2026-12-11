@@ -26,7 +26,7 @@ pub struct SourceDisableComments {
 }
 
 impl SourceDisableComments {
-    fn has_javascript_directive(&self) -> bool {
+    pub(crate) fn has_javascript_directive(&self) -> bool {
         *self
             .has_javascript_directive
             .get_or_init(|| javascript_comments::contains_directive(&self.path, &self.source))
@@ -36,6 +36,9 @@ impl SourceDisableComments {
         &self,
         session: Option<&AnalysisSession>,
     ) -> Option<&(Arc<str>, DisableCommentIndex<Arc<str>>)> {
+        if let Some(projected) = self.javascript.get() {
+            return Some(projected);
+        }
         if !self.has_javascript_directive() {
             return None;
         }
@@ -48,11 +51,14 @@ impl SourceDisableComments {
                 &fallback
             };
             let source = javascript_comments::project(session, &self.path, &self.source);
-            let index =
-                DisableCommentIndex::new_observed(Arc::clone(&source), self.observer.clone())
-                    .with_lexical_next_line();
-            (source, index)
+            self.javascript_index(source)
         }))
+    }
+
+    fn javascript_index(&self, source: Arc<str>) -> (Arc<str>, DisableCommentIndex<Arc<str>>) {
+        let index = DisableCommentIndex::new_observed(Arc::clone(&source), self.observer.clone())
+            .with_lexical_next_line();
+        (source, index)
     }
 
     fn index_for_rule(&self, rule: &str) -> &DisableCommentIndex<Arc<str>> {
@@ -106,32 +112,32 @@ impl SuppressionIndex for SourceDisableComments {
 }
 
 impl SourceStore {
-    #[doc(hidden)]
-    pub fn prepare_duplicate_body_suppressions<'a>(
-        &self,
-        paths: impl IntoIterator<Item = &'a PathBuf>,
-        session: Option<&AnalysisSession>,
-    ) {
-        use rayon::prelude::*;
-        let paths: Vec<_> = paths.into_iter().collect();
-        let with_directives: Vec<_> = paths
-            .into_par_iter()
-            .filter(|path| no_mistakes_ts_facts::extract::is_indexable(path))
-            .filter_map(|path| {
-                let comments = self.suppressions_for_path(path)?;
-                comments.has_javascript_directive().then_some(comments)
-            })
-            .collect();
-        // The fact collector reuses programs cached on the preparing thread.
-        for comments in with_directives {
-            comments.javascript(session);
+    pub(crate) fn project_duplicate_body_directives(
+        path: &Path,
+        source: &str,
+        program: &oxc_ast::ast::Program<'_>,
+        panicked: bool,
+    ) -> Option<Arc<str>> {
+        javascript_comments::contains_directive(path, source)
+            .then(|| javascript_comments::project_parsed(source, (!panicked).then_some(program)))
+    }
+
+    pub(crate) fn cache_duplicate_body_directives(&self, path: &Path, source: &Arc<str>) {
+        if let Some(comments) = self.suppressions_for_path(path) {
+            comments
+                .javascript
+                .get_or_init(|| comments.javascript_index(Arc::clone(source)));
         }
     }
 
-    pub(crate) fn duplicate_body_directive_source(&self, path: &Path) -> Option<Arc<str>> {
+    pub(crate) fn duplicate_body_directive_source(
+        &self,
+        path: &Path,
+        session: Option<&AnalysisSession>,
+    ) -> Option<Arc<str>> {
         let comments = self.suppressions_for_path(path)?;
         comments
-            .javascript(None)
+            .javascript(session)
             .map(|(source, _)| Arc::clone(source))
     }
 

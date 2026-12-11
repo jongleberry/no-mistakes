@@ -38,15 +38,11 @@ pub fn prepare_from_shared(
     root: &Path,
     config_path: Option<&Path>,
     tsconfig_path: Option<&Path>,
-    source_scope: (
-        Arc<VisiblePathSnapshot>,
-        &no_mistakes::codebase::analysis_session::AnalysisSession,
-    ),
+    visible_paths: Arc<VisiblePathSnapshot>,
     mut config: NoMistakesConfig,
     tsconfig: no_mistakes::codebase::ts_resolver::TsConfig,
     workspace: SharedWorkspace,
 ) -> Result<PreparedCheckInputs> {
-    let (visible_paths, session) = source_scope;
     let root_paths = visible_paths.paths_for(root);
     let sources = visible_paths.source_store_for(root);
     no_mistakes::codebase::rules::analysis_policy::prepare_rule_analysis(
@@ -105,7 +101,7 @@ pub fn prepare_from_shared(
     .0;
     let test_body_selection = match workspace.test_body_selection {
         Some(selection) => selection,
-        None => prepare_test_body_selection(root, &config, &visible_paths, session)?,
+        None => prepare_test_body_selection(root, &config, &visible_paths)?,
     };
     let (playwright, playwright_failure, vitest_projects, playwright_projects) =
         no_mistakes::ast::with_token_paths(Arc::clone(&test_body_selection.paths), || {

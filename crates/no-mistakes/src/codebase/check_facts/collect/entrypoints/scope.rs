@@ -114,6 +114,16 @@ pub(super) fn collect_with_scope(
         &mut map,
     );
     vitest_spreads::prepare(session, root, &sources, &supplemental_plan, &mut map);
+    // Later suppression checks use the lexical projection produced on the AST's owner.
+    for path in supplemental_plan.test_body_paths.iter() {
+        if let Some(projected) = map
+            .ts
+            .get(path)
+            .and_then(|facts| facts.duplicate_body_directives.as_ref())
+        {
+            sources.cache_duplicate_body_directives(path, projected);
+        }
+    }
     map
 }
 

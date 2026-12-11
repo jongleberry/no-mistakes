@@ -95,10 +95,9 @@ fn prepare_test_body_selection(
     root: &Path,
     config: &no_mistakes::config::v2::NoMistakesConfig,
     visible: &no_mistakes::codebase::ts_source::VisiblePathSnapshot,
-    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
 ) -> Result<std::sync::Arc<no_mistakes::codebase::rules::test_no_duplicate_bodies::TestBodySelection>> {
     if !include_check {
         return Ok(Default::default());
     }
-    no_mistakes::check_runner::prepared::prepare_test_body_selection(root, config, visible, session)
+    no_mistakes::check_runner::prepared::prepare_test_body_selection(root, config, visible)
 }

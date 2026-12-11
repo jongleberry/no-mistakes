@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "directive-bearing tests": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "settings.test.ts",
+          "line": 3,
+          "message": "Vitest declaration maxWorkers: literal 2 is forbidden by declared.forbidLiteralKinds; use an allowed literal or a computed expression to keep configuration policy explicit",
+          "rule": "vitest-project-policy",
+          "sourceLine": "export const settings = { maxWorkers: 2 };"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 4
+          },
+          "domain": "filesystem",
+          "file": "circle.test.ts",
+          "line": 5,
+          "reason": "Identical test bodies: \"repeats the circle measurement\" at circle.test.ts:5, \"measures a circle\" at circle.test.ts:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "circle.test.ts",
+          "sourceLine": "test(\"repeats the circle measurement\", () => measureCircle());"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 4
+          },
+          "domain": "filesystem",
+          "file": "triangle.test.js",
+          "line": 5,
+          "reason": "Identical test bodies: \"repeats the triangle measurement\" at triangle.test.js:5, \"measures a triangle\" at triangle.test.js:3. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "triangle.test.js",
+          "sourceLine": "test(\"repeats the triangle measurement\", () => measureTriangle());"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 6
+          },
+          "domain": "filesystem",
+          "file": "settings.test.ts",
+          "line": 7,
+          "reason": "Identical test bodies: \"repeats the rectangle measurement\" at settings.test.ts:7, \"measures a rectangle\" at settings.test.ts:5. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceFile": "settings.test.ts",
+          "sourceLine": "test(\"repeats the rectangle measurement\", () => measureRectangle());"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -156,13 +156,40 @@ fn test_no_duplicate_bodies_reports_playwright_inline_overloads_and_renders_file
 }
 
 #[test]
-fn test_no_duplicate_bodies_allows_top_level_return_only_in_commonjs_package() {
-    let (_, root, config) = c(
-        "package modes",
-        "test-no-duplicate-bodies/review/package-mode",
-        ".no-mistakes.yml",
+fn test_no_duplicate_bodies_shares_suppression_parses_with_runner_policy() {
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_worker_ownership",
+        &[c(
+            "directive-bearing tests",
+            "test-no-duplicate-bodies/review/worker-ownership",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &["--include-suppressed"],
     );
-    let report = check(&root, &config, &[], 1);
+    let report = &reports["directive-bearing tests"]["report"];
+    assert!(report["incomplete"].is_null(), "{report}");
+    assert_eq!(report["rules"][0]["rule"], "vitest-project-policy");
+    assert_eq!(
+        report["suppressed"].as_array().unwrap().len(),
+        3,
+        "{report}"
+    );
+}
+
+#[test]
+fn test_no_duplicate_bodies_accepts_commonjs_wrapper_and_transpiled_module_syntax() {
+    let reports = assert_saved_fixture_report(
+        "test_no_duplicate_bodies_package_mode",
+        &[c(
+            "package modes",
+            "test-no-duplicate-bodies/review/package-mode",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &["--include-suppressed"],
+    );
+    let report = &reports["package modes"]["report"];
     let incomplete = report["incomplete"].as_array().unwrap();
     let incomplete_files = incomplete
         .iter()
@@ -174,9 +201,7 @@ fn test_no_duplicate_bodies_allows_top_level_return_only_in_commonjs_package() {
         "{report}"
     );
     let findings = report["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 1, "{report}");
-    assert_eq!(findings[0]["file"], "transpiled.test.js");
-    let message = findings[0]["message"].as_str().unwrap();
-    assert!(message.contains("first transpiled case"), "{message}");
-    assert!(message.contains("second transpiled case"), "{message}");
+    assert_eq!(findings.len(), 2, "{report}");
+    assert_eq!(findings[0]["file"], "new-target.test.js");
+    assert_eq!(findings[1]["file"], "transpiled.test.js");
 }

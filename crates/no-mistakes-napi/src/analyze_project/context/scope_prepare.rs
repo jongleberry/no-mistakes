@@ -40,7 +40,7 @@ impl PreparedScopePlan {
             has_non_check_report,
         );
         let test_body_selection =
-            prepare_test_body_selection(include_check_plan, &root, &config, &visible_paths, &session)?;
+            prepare_test_body_selection(include_check_plan, &root, &config, &visible_paths)?;
         let mut traversal = no_mistakes::ast::with_token_paths(test_body_selection.paths.clone(), || {
             SharedTraversalContext::prepare_with_snapshot_session_check_and_framework_plan(
                 root.clone(),

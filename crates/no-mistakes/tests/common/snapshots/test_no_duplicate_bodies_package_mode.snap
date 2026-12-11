@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "package modes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-duplicate-bodies",
+          "file": "malformed/wrapper.test.js",
+          "message": "parsing malformed/wrapper.test.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"A 'return' statement can only be used within a function body.\", labels: [LabeledSpan { label: None, span: Span { start: 98, end: 104 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: Some(\"TS\"), number: Some(\"1108\") }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+        },
+        {
+          "consumer": "test-no-duplicate-bodies",
+          "file": "nested/wrapper.test.js",
+          "message": "parsing nested/wrapper.test.js: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"A 'return' statement can only be used within a function body.\", labels: [LabeledSpan { label: None, span: Span { start: 73, end: 79 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: Some(\"TS\"), number: Some(\"1108\") }, url: None } }. Repair this file so test-no-duplicate-bodies can compare its tests."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "new-target.test.js",
+          "line": 3,
+          "message": "Identical test bodies: \"weighs the parcel\" at new-target.test.js:3, \"checks the parcel weight\" at new-target.test.js:4. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"weighs the parcel\", () => weighParcel());"
+        },
+        {
+          "file": "transpiled.test.js",
+          "line": 3,
+          "message": "Identical test bodies: \"first transpiled case\" at transpiled.test.js:3, \"second transpiled case\" at transpiled.test.js:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"first transpiled case\", () => {"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  }
+}

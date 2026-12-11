@@ -36,7 +36,7 @@ pub(super) fn parse_program(
         source_type,
     };
     CachedProgram::try_new(owner, |owner| {
-        let parsed = crate::ast::parse(path, &owner.allocator, &owner.source, owner.source_type);
+        let parsed = parse_with_source_type(path, owner, mode);
         let strict_error = if parsed.fatal_error || !parsed.diagnostics.is_empty() {
             Some(
                 parsed
@@ -66,6 +66,29 @@ pub(super) fn parse_program(
             panic_error,
         })
     })
+}
+
+fn parse_with_source_type<'a>(
+    path: &Path,
+    owner: &'a ProgramOwner,
+    mode: ParseMode,
+) -> oxc_parser::ParserReturn<'a> {
+    let parse = |source_type| crate::ast::parse(path, &owner.allocator, &owner.source, source_type);
+    let parsed = parse(owner.source_type);
+    // Inference preserves static imports for runner-transpiled .js files.
+    // OXC only enables wrapper new.target syntax with a CommonJS source type.
+    if mode == ParseMode::WithTopLevelReturn
+        && parsed.program.source_type.is_script()
+        && !parsed.fatal_error
+        && !parsed.diagnostics.is_empty()
+        && parsed
+            .diagnostics
+            .iter()
+            .all(|error| error.message == "Unexpected new.target expression")
+    {
+        return parse(owner.source_type.with_commonjs(true));
+    }
+    parsed
 }
 
 fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {

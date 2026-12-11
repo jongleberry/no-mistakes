@@ -1,6 +1,6 @@
 use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::resolve_import::{
-    callable_import_nodes, check_imported, named_import, resolve_member, ImportOutcome,
+    check_imported, named_import, resolve_member, stable_imported_callable, ImportOutcome,
 };
 use super::{
     exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome, CallbackSinks,
@@ -22,6 +22,7 @@ pub(super) struct ResolveContext<'a> {
     pub excluded: &'a [NodeId],
     pub mutated_exported_objects: &'a BTreeSet<(PathBuf, String)>,
     pub depth: u8,
+    pub runtime_value: bool,
 }
 
 // The result proves the value is non-nullish independently of any effect match.
@@ -72,7 +73,8 @@ pub(super) fn resolve_arg(
             left_non_nullish && right_non_nullish
         }
         ValueExpression::Nullish(left, right) => {
-            resolve_arg(ctx, left, out) || resolve_arg(ctx, right, out)
+            let left_non_nullish = resolve_arg(ctx, left, out);
+            (ctx.runtime_value && left_non_nullish) || resolve_arg(ctx, right, out)
         }
         ValueExpression::Awaited(inner) => resolve_arg(ctx, inner, out),
         ValueExpression::Object(..)
@@ -96,7 +98,7 @@ fn stable_named(ctx: &ResolveContext<'_>, name: &str, scope: Option<usize>) -> b
         }
     }
     named_import(ctx.ts, name, scope).is_some_and(|(specifier, export)| {
-        callable_import_nodes(ctx, specifier, export).is_some_and(|nodes| !nodes.is_empty())
+        stable_imported_callable(ctx, specifier, export)
     })
 }
 

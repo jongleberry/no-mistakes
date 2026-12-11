@@ -27,7 +27,7 @@ pub(super) fn has_receiver_mutation(ts: &TsFileFacts, name: &str, scope: Option<
             .is_some_and(|r| r.writes.iter().any(|w| w.receiver == name))
 }
 
-fn resolve_exported_value(
+pub(super) fn resolve_exported_value(
     graph: &DepGraph,
     facts: &CheckFactMap,
     file: &Path,

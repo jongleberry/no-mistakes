@@ -1,7 +1,9 @@
 use super::super::config::{sink, Sinks};
 use super::resolve::ResolveContext;
-use super::resolve_member::{has_receiver_mutation, resolve_exported_object_member};
-use super::{exact_local_callable, ArgOutcome};
+use super::resolve_member::{
+    has_receiver_mutation, resolve_exported_object_member, resolve_exported_value,
+};
+use super::{exact_local_callable, is_reassigned_local, usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{
     ImportedBinding, ImportedBindingKind, ValueExpression,
 };
@@ -64,7 +66,7 @@ pub(super) enum ImportOutcome {
     Callable,
 }
 
-pub(super) fn callable_import_nodes(
+fn callable_import_nodes(
     ctx: &ResolveContext<'_>,
     specifier: &str,
     export: &str,
@@ -74,6 +76,23 @@ pub(super) fn callable_import_nodes(
     };
     ctx.graph
         .resolve_exported_callable_root(target_file, export)
+}
+
+pub(super) fn stable_imported_callable(
+    ctx: &ResolveContext<'_>,
+    specifier: &str,
+    export: &str,
+) -> bool {
+    let Some(ImportTarget::File(target_file)) = ctx.graph.import_target(ctx.file, specifier) else {
+        return false;
+    };
+    let Some((file, local)) = resolve_exported_value(ctx.graph, ctx.facts, target_file, export, 0)
+    else {
+        return false;
+    };
+    usable_ts(ctx.facts, &file).is_some_and(|ts| {
+        exact_local_callable(ts, &local, 0).is_some() && !is_reassigned_local(ts, &local, 0)
+    })
 }
 
 pub(super) fn check_imported(
@@ -98,9 +117,9 @@ pub(super) fn check_imported(
             .get(specifier)
             .is_some_and(|exports| exports.contains(export_path));
     let nodes = callable_import_nodes(ctx, specifier, export_path).unwrap_or_default();
-    let outcome = if !nodes.is_empty() {
+    let outcome = if !nodes.is_empty() && stable_imported_callable(ctx, specifier, export_path) {
         ImportOutcome::Callable
-    } else if declared {
+    } else if declared || !nodes.is_empty() {
         ImportOutcome::Declared
     } else {
         ImportOutcome::Unresolved

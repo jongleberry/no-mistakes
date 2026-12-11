@@ -81,5 +81,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "unspecified": {
     "exitCode": 2,
     "stderr": "error: unspecified-queries.yml:5: postgres-table-shape option sqlInclude: select production SQL files\n"
+  },
+  "view_catalog_only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-table-shape",
+          "message": "expected one static SELECT view definition"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "view_replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-table-shape",
+          "message": "views.sql:1: view:event_magnitudes: write-only columns cannot be checked because replay could not prove this view definition: expected one static SELECT view definition"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

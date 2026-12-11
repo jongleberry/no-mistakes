@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    message: Review write-only columns
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: [writes.sql]
+      reportWriteOnlyColumns: true

@@ -13,11 +13,6 @@ crates/no-mistakes/src/codebase/postgres/query_annotation/heads/source_prerequis
 crates/no-mistakes/src/codebase/postgres/query_annotation/heads/support.rs 2
 crates/no-mistakes/src/codebase/postgres/ratchet/advisory.rs 1
 crates/no-mistakes/src/codebase/postgres/sql_integration_tests/migration_recovery_tests/lexical.rs 2
-crates/no-mistakes/src/codebase/rules/github_actions_cache_key_policy/execution.rs 1
-crates/no-mistakes/src/codebase/rules/github_actions_job_timeouts.rs 1
-crates/no-mistakes/src/codebase/rules/github_actions_step_timeouts.rs 1
-crates/no-mistakes/src/codebase/rules/github_actions_test_timeout_literals.rs 1
-crates/no-mistakes/src/codebase/rules/github_actions_workflow_script_paths/composites.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/bodies.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/column_bound_advice.rs 1
 crates/no-mistakes/src/codebase/rules/postgres_bounded_statements/scan/groups.rs 1

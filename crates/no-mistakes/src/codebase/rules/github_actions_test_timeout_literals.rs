@@ -1,6 +1,8 @@
+use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use no_mistakes_rules_actions::test_timeout_literals::RULE_ID;
 pub(crate) use no_mistakes_rules_actions::test_timeout_literals::{
@@ -62,9 +64,8 @@ pub(crate) fn check_with_files_and_sources(
             "allow",
             raw.allow.iter().map(|entry| {
                 let file = entry.file.trim();
-                let selected = matcher.is_match(&crate::codebase::ts_resolver::normalize_path(
-                    &root.join(file),
-                ));
+                let path = RepoPath::resolve_native_path(root, Path::new(file));
+                let selected = matcher.is_match(&normalize_path(&path));
                 (
                     if selected {
                         file.to_string()

@@ -3,6 +3,7 @@ use super::{collect_config_errors, evaluate, hit, local_action_dir, options, RUL
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -95,8 +96,9 @@ fn check_path(
 
 fn read_local_action(root: &Path, sources: &SourceStore, uses: &str) -> Option<String> {
     let rel = local_action_dir(uses)?;
+    let action_dir = RepoPath::resolve_native_path(root, Path::new(rel));
     for name in ["action.yml", "action.yaml"] {
-        let path = root.join(rel).join(name);
+        let path = action_dir.join(name);
         if let Ok(text) = sources.read_path(&path) {
             return Some(text.to_string());
         }

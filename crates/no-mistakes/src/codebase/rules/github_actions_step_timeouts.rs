@@ -1,6 +1,8 @@
 use super::analysis_policy::AnalysisDiagnostics;
+use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(in crate::codebase::rules) use no_mistakes_rules_actions::step_timeouts::{
     compile_options, selector_file, CompiledOptions, Options, DEFAULT_INCLUDE, GITHUB_MAX_MINUTES,
@@ -61,9 +63,8 @@ pub fn diagnostics_with_files_and_sources(
             raw.allow.iter().map(|entry| {
                 let file = selector_file(&entry.step)
                     .filter(|file| {
-                        matcher.is_match(&crate::codebase::ts_resolver::normalize_path(
-                            &root.join(file),
-                        ))
+                        let path = RepoPath::resolve_native_path(root, Path::new(file));
+                        matcher.is_match(&normalize_path(&path))
                     })
                     .unwrap_or_default()
                     .to_string();

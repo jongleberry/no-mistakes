@@ -323,11 +323,11 @@ fn a_zero_version_in_the_last_two_components_or_the_ref_is_a_placeholder() {
 
 #[test]
 fn the_documented_custom_pattern_is_the_default_action_ref_regex() {
-    // The docs show how to replace the default patterns by copying this one.
+    // The skill reference shows how to replace the default patterns by copying this one.
     let (reason, regex, _) = DEFAULT_PATTERNS[0];
     assert_eq!(reason, "exact action ref");
     let docs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../docs/rules/test-no-dependency-pins.md");
+        .join("../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-dependency-pins.md");
     let body = std::fs::read_to_string(docs).unwrap();
     assert!(body.contains(&format!("regex: '{regex}'")), "{regex}");
 }

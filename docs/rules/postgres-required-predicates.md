@@ -12,6 +12,10 @@ those columns.
 A standalone `TABLE topics` reads `topics` without a predicate and is checked
 like `SELECT * FROM topics`. Each statement reports its own source line.
 
+A PL/pgSQL `DO` block can contain reads that the rule cannot project, such as
+a cursor query over a table. Those reads retain an unanalyzable diagnostic
+even when the block also contains a query the rule can check.
+
 A configured `relations[].require` entry still matches the relation's
 WHERE/JOIN SQL as a case-insensitive, whitespace-normalized substring. That
 behavior is unchanged.

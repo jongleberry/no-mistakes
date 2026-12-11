@@ -7,14 +7,27 @@ pub(in crate::parse::lenient) fn has_relation(value: &impl VisitErased) -> bool 
     value.visit_erased(&mut RelationRead::default()).is_break()
 }
 
+pub(in crate::parse::lenient) fn has_relation_or_lock(value: &impl VisitErased) -> bool {
+    value
+        .visit_erased(&mut RelationRead {
+            track_query_locks: true,
+            ..RelationRead::default()
+        })
+        .is_break()
+}
+
 #[derive(Default)]
-pub(in crate::parse::lenient) struct RelationRead {
+struct RelationRead {
     ctes: Vec<String>,
     skip_queries: usize,
+    track_query_locks: bool,
 }
 
 impl RelationRead {
     fn check_query(&mut self, query: &Query) -> ControlFlow<()> {
+        if self.track_query_locks && !query.locks.is_empty() {
+            return ControlFlow::Break(());
+        }
         let mut inner_ctes = self.ctes.clone();
         if let Some(with) = &query.with {
             if with.recursive {
@@ -24,6 +37,7 @@ impl RelationRead {
                 let mut child = RelationRead {
                     ctes: inner_ctes.clone(),
                     skip_queries: 0,
+                    track_query_locks: self.track_query_locks,
                 };
                 child.check_query(&cte.query)?;
                 if !with.recursive {
@@ -35,6 +49,7 @@ impl RelationRead {
         let mut child = RelationRead {
             ctes: inner_ctes,
             skip_queries: 0,
+            track_query_locks: self.track_query_locks,
         };
         query.body.visit_erased(&mut child)?;
         query.order_by.visit_erased(&mut child)?;

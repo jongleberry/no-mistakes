@@ -2,6 +2,27 @@ use super::recover_do_body;
 use crate::migration::extract_migration_facts;
 
 #[test]
+fn classified_action_effects_retain_reads_locks_and_calls() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/regress-utilities/do-classified-action-effects.sql"
+    ));
+    for (line, (parse_failed, calls)) in
+        sql.lines()
+            .zip([(true, 0), (true, 0), (false, 0), (true, 0), (false, 1)])
+    {
+        let facts = crate::extract_sql_statement_facts(line);
+        assert_eq!(facts.parse_failed, parse_failed, "{line}: {facts:#?}");
+        assert_eq!(
+            facts.parse_failures.len(),
+            usize::from(parse_failed),
+            "{line}"
+        );
+        assert_eq!(facts.function_calls.len(), calls, "{line}: {facts:#?}");
+    }
+}
+
+#[test]
 fn procedural_lock_value_recovery_handles_ranges_declarations_and_raise_forms() {
     let sql = std::fs::read_to_string(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
         "../../fixtures/postgres-facts/source/ddl-compat/body-recovery/lock-values-coverage.sql",

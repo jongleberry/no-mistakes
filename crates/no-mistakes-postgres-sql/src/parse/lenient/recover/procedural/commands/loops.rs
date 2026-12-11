@@ -43,7 +43,14 @@ pub(in super::super) fn foreach_header(code: &[&Token]) -> bool {
 
 pub(in super::super) fn foreach_array_start(code: &[&Token]) -> Option<usize> {
     let into = super::super::boundary(code, "IN")?;
-    let targets = match &code[1..into] {
+    let targets = assignment::comma_parts(foreach_targets(&code[1..into]))?;
+    (targets.into_iter().all(assignment::target)
+        && code.get(into + 1).is_some_and(|token| word(token, "ARRAY")))
+    .then_some(into + 2)
+}
+
+pub(in super::super) fn foreach_targets<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
+    match code {
         [targets @ .., slice, Token::Number(count, false)]
             if word(slice, "SLICE")
                 && crate::numeric_literal::integer(count)
@@ -52,9 +59,5 @@ pub(in super::super) fn foreach_array_start(code: &[&Token]) -> Option<usize> {
             targets
         }
         targets => targets,
-    };
-    let targets = assignment::comma_parts(targets)?;
-    (targets.into_iter().all(assignment::target)
-        && code.get(into + 1).is_some_and(|token| word(token, "ARRAY")))
-    .then_some(into + 2)
+    }
 }

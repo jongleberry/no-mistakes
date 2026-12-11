@@ -1,15 +1,19 @@
 use super::super::{assignment, boundary, word};
-use super::Block;
+use super::{Block, Part};
 use sqlparser::tokenizer::Token;
 
 pub(in super::super) fn case_header(code: &[&Token]) -> Option<(usize, bool)> {
+    case_header_parts(code).map(|(then, _, simple)| (then, simple))
+}
+
+fn case_header_parts(code: &[&Token]) -> Option<(usize, usize, bool)> {
     let when = boundary(code, "WHEN")?;
     let simple = when > 1;
     if simple && !assignment::expression(&code[1..when]) {
         return None;
     }
     let then = boundary(&code[when..], "THEN")?;
-    case_arm_valid(&code[when + 1..when + then], simple).then_some((when + then, simple))
+    case_arm_valid(&code[when + 1..when + then], simple).then_some((when + then, when, simple))
 }
 
 pub(in super::super) fn case_arm_valid(tokens: &[&Token], simple: bool) -> bool {
@@ -72,13 +76,14 @@ pub(in super::super) fn when_condition(tokens: &[&Token], block: Option<&Block>)
     }
 }
 
-pub(super) fn after_branch<'a>(
+type Step = Option<Option<(usize, Option<Part>)>>;
+
+pub(super) fn after_branch(
     first: &Token,
-    rest: &'a [&'a Token],
-    code: &'a [&'a Token],
-    end: usize,
+    rest: &[&Token],
+    header: &[&Token],
     blocks: &mut [Block],
-) -> Option<Option<&'a [&'a Token]>> {
+) -> Step {
     if word(first, "ELSE") {
         let Some(Block::If(has_else) | Block::Case { has_else, .. }) = blocks.last_mut() else {
             return Some(None);
@@ -87,7 +92,7 @@ pub(super) fn after_branch<'a>(
             return Some(None);
         }
         *has_else = true;
-        return Some(Some(rest));
+        return Some(Some((1, None)));
     }
     if word(first, "EXCEPTION") {
         let Some(Block::Begin(_, in_exception)) = blocks.last_mut() else {
@@ -97,63 +102,59 @@ pub(super) fn after_branch<'a>(
             return Some(None);
         }
         *in_exception = true;
-        return Some(Some(rest));
+        return Some(Some((1, None)));
     }
-    if word(first, "ELSIF") || word(first, "ELSEIF") || word(first, "WHEN") {
-        let header = &code[..end];
-        let elsif = word(first, "ELSIF") || word(first, "ELSEIF");
-        let next = boundary(header, "THEN")
-            .filter(|&at| {
-                let condition = &header[1..at];
-                if elsif {
-                    matches!(blocks.last(), Some(Block::If(false)))
-                        && assignment::expression(condition)
-                } else {
-                    when_condition(condition, blocks.last())
-                }
-            })
-            .map(|at| &code[at + 1..]);
-        return Some(next);
+    let elsif = word(first, "ELSIF") || word(first, "ELSEIF");
+    if !elsif && !word(first, "WHEN") {
+        return None;
     }
-    None
+    Some(boundary(header, "THEN").and_then(|at| {
+        let condition = &header[1..at];
+        if elsif {
+            (matches!(blocks.last(), Some(Block::If(false))) && assignment::expression(condition))
+                .then_some((at + 1, Some(Part::Condition { project: false })))
+        } else {
+            when_condition(condition, blocks.last()).then_some((
+                at + 1,
+                matches!(blocks.last(), Some(Block::Case { .. })).then_some(Part::CaseArm),
+            ))
+        }
+    }))
 }
 
-pub(super) fn after_control<'a>(
+pub(super) fn after_control(
     first: &Token,
-    rest: &'a [&'a Token],
-    code: &'a [&'a Token],
-    end: usize,
+    header: &[&Token],
     opening: Option<String>,
     blocks: &mut Vec<Block>,
-) -> Option<Option<&'a [&'a Token]>> {
-    let (marker, block) = if word(first, "IF") {
-        ("THEN", Some(Block::If(false)))
+) -> Step {
+    let (marker, block, part) = if word(first, "IF") {
+        ("THEN", Block::If(false), Part::Condition { project: false })
     } else if word(first, "CASE") {
-        let header = &code[..end];
-        let next = case_header(header).map(|(then, simple)| {
+        return Some(case_header_parts(header).map(|(then, when, simple)| {
             blocks.push(Block::Case {
                 has_else: false,
                 simple,
             });
-            &code[then + 1..]
-        });
-        return Some(next);
+            (then + 1, Some(Part::Case { when }))
+        }));
     } else if ["FOR", "FOREACH", "WHILE"]
         .iter()
         .any(|kind| word(first, kind))
     {
-        ("LOOP", Some(Block::Loop(opening)))
+        ("LOOP", Block::Loop(opening), Part::Loop)
     } else if word(first, "LOOP") {
         blocks.push(Block::Loop(opening));
-        return Some(Some(rest));
+        return Some(Some((1, Some(Part::Loop))));
     } else {
         return None;
     };
-    let next = boundary(&code[..end], marker)
-        .filter(|&at| !word(first, "IF") || assignment::expression(&code[1..at]))
-        .map(|at| {
-            blocks.extend(block);
-            &code[at + 1..]
-        });
-    Some(next)
+    Some(
+        boundary(header, marker)
+            .filter(|&at| !word(first, "IF") || assignment::expression(&header[1..at]))
+            .map(|at| {
+                blocks.push(block);
+                (at + 1, Some(part))
+            }),
+    )
 }

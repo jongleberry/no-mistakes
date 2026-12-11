@@ -30,7 +30,6 @@ pub(super) use raise::invalid_standalone_raise;
 mod ranges;
 mod sql;
 mod wrapper;
-pub(super) use wrapper::complete as complete_wrapper;
 
 const MAX_CONTROL_DEPTH: u8 = 64;
 

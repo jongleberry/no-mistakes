@@ -1,17 +1,18 @@
 use super::super::super::chunks::StatementBoundary;
 use super::labels::split as split_label;
 use super::word;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
+use sqlparser::tokenizer::Token;
 
 mod blocks;
 use blocks::valid_loop_control;
-pub(super) use blocks::{after_declares, ending, matches_end, transaction_begin};
+pub(super) use blocks::{after_declares, ending, matches_end, single_token, transaction_begin};
 mod control;
 use control::{after_branch, after_control};
 pub(super) use control::{
     case_header, exception_conditions, sqlstate_keyword, string_literal_at, valid_sqlstate,
     when_condition,
 };
+use std::ops::Range;
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) enum Block {
@@ -21,23 +22,31 @@ pub(super) enum Block {
     Case { has_else: bool, simple: bool },
 }
 
-pub(in super::super) fn complete(tokens: &[TokenWithSpan]) -> bool {
-    complete_with_header_scans(tokens, || {})
+pub(super) enum Part {
+    Declaration,
+    Condition { project: bool },
+    Case { when: usize },
+    CaseArm,
+    Loop,
+    Action,
 }
 
-pub(super) fn complete_with_header_scans(
-    tokens: &[TokenWithSpan],
+/// Walk the supported block grammar and emit each declaration, header, or
+/// executable action with its range in the original token sequence.
+pub(super) fn walk(
+    code: &[&Token],
     mut header_scanned: impl FnMut(),
+    mut visit: impl FnMut(Part, Range<usize>),
 ) -> bool {
-    let code: Vec<_> = tokens
-        .iter()
-        .map(|item| &item.token)
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
-        .collect();
-    let mut pending = code.as_slice();
+    let mut emit = |part, suffix: &[&Token], len| {
+        let start = code.len() - suffix.len();
+        visit(part, start..start + len);
+    };
+    let mut pending = code;
     let mut semicolon_suffix = None;
     let mut blocks = Vec::new();
     let mut began = false;
+    let mut loop_in_chunk = false;
     let mut pending_declare = false;
     let mut pending_label = None;
     loop {
@@ -71,8 +80,11 @@ pub(super) fn complete_with_header_scans(
             pending = if rest.first().is_some_and(|token| word(token, "BEGIN")) {
                 rest
             } else {
-                after_sql_statement(code)
+                let len = statement_len(rest);
+                emit(Part::Declaration, rest, len);
+                after_statement(rest, len)
             };
+            loop_in_chunk = false;
         } else if word(first, "END") {
             if pending_declare {
                 return false;
@@ -85,24 +97,49 @@ pub(super) fn complete_with_header_scans(
             {
                 return false;
             }
-            pending = rest.get(end + 1..).unwrap_or_default();
+            pending = after_statement(rest, end);
+            loop_in_chunk = false;
         } else if pending_declare {
-            pending = after_sql_statement(code);
+            let len = statement_len(code);
+            emit(Part::Declaration, code, len);
+            pending = after_statement(code, len);
         } else if !began {
             return false;
         } else {
             let end = header_end(code, &mut semicolon_suffix, &mut header_scanned);
-            let next = after_branch(first, rest, code, end, &mut blocks)
-                .or_else(|| after_control(first, rest, code, end, opening, &mut blocks));
-            let Some(next) = next.unwrap_or_else(|| {
-                valid_loop_control(first, rest, &blocks).then(|| after_sql_statement(code))
-            }) else {
-                return false;
-            };
-            pending = next;
+            let next = after_branch(first, rest, &code[..end], &mut blocks)
+                .or_else(|| after_control(first, &code[..end], opening.clone(), &mut blocks));
+            match next {
+                Some(Some((used, part)))
+                    if opening.is_none() || matches!(part, Some(Part::Loop)) =>
+                {
+                    if let Some(part) = part {
+                        let part = match part {
+                            Part::Condition { .. } => Part::Condition {
+                                project: loop_in_chunk,
+                            },
+                            Part::Loop => {
+                                loop_in_chunk = true;
+                                Part::Loop
+                            }
+                            part => part,
+                        };
+                        emit(part, code, used);
+                    }
+                    pending = &code[used..];
+                }
+                Some(_) => return false,
+                None if opening.is_none() && valid_loop_control(first, rest, &blocks) => {
+                    let len = statement_len(code);
+                    emit(Part::Action, code, len);
+                    pending = after_statement(code, len);
+                    loop_in_chunk = false;
+                }
+                None => return false,
+            }
         }
     }
-    began && !pending_declare && blocks.is_empty()
+    pending.is_empty() && began && !pending_declare && blocks.is_empty()
 }
 
 fn invalid_step(
@@ -148,18 +185,15 @@ fn next_semicolon(code: &[&Token]) -> usize {
         .unwrap_or(code.len())
 }
 
-fn after_sql_statement<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
+fn statement_len(code: &[&Token]) -> usize {
     let mut boundary = StatementBoundary::default();
     code.iter()
         .position(|token| boundary.terminator(token))
-        .map_or(&[], |at| &code[at + 1..])
+        .unwrap_or(code.len())
 }
-pub(super) fn single_token(tokens: Option<&[TokenWithSpan]>) -> bool {
-    tokens.is_none_or(|tokens| {
-        tokens
-            .iter()
-            .filter(|t| !matches!(t.token, Token::Whitespace(_) | Token::SemiColon))
-            .count()
-            <= 1
-    })
+
+fn after_statement<'a>(code: &'a [&'a Token], len: usize) -> &'a [&'a Token] {
+    code.get(len + 1..).unwrap_or_default()
 }
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+pub(super) mod test_helpers;

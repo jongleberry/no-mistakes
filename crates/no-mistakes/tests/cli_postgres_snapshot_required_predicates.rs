@@ -36,6 +36,11 @@ fn postgres_required_predicates_check_json_snapshot() {
             "procedural-uncertainty.yml",
         ),
         case(
+            "do_body_certification",
+            "do-body-certification",
+            "do-body-certification.yml",
+        ),
+        case(
             "procedural_validation",
             "procedural-validation",
             "procedural-validation.yml",

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "original": {"dataType": "public.account_id", "nullable": true, "ordinalPosition": 1},
+        "changed": {"dataType": "public.account_id", "nullable": true, "ordinalPosition": 2},
+        "added": {"dataType": "public.account_id", "nullable": true, "ordinalPosition": 3},
+        "outside": {"dataType": "public.account_id", "nullable": true, "defaultExpression": "'open'::public.account_id", "ordinalPosition": 4},
+        "different_default": {"dataType": "public.account_id", "nullable": true, "defaultExpression": "'closed'::public.account_id", "ordinalPosition": 5},
+        "missing_default": {"dataType": "public.account_id", "nullable": true, "ordinalPosition": 6},
+        "excluded": {"dataType": "audit.account_id", "nullable": true, "ordinalPosition": 7},
+        "reset_path": {"dataType": "audit.account_id", "nullable": true, "ordinalPosition": 8},
+        "local_excluded": {"dataType": "audit.account_id", "nullable": true, "ordinalPosition": 9},
+        "restored_path": {"dataType": "audit.account_id", "nullable": true, "ordinalPosition": 10},
+        "default_path": {"dataType": "audit.account_id", "nullable": true, "ordinalPosition": 11}
+      }
+    },
+    "implicit_accounts": {
+      "columns": {
+        "id": {"dataType": "audit.account_id", "nullable": true, "ordinalPosition": 1}
+      }
+    }
+  }
+}

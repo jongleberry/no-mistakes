@@ -75,6 +75,8 @@ pub use parse::{
     PostgresParseError,
 };
 pub use schema::extract_create_table_metadata;
+#[doc(hidden)]
+pub use schema_state::may_name_generated_array;
 pub use schema_state::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,
     SchemaCoverageCategory, SchemaEnum, SchemaForeignKey, SchemaFunction, SchemaFunctionKey,

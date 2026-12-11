@@ -1,0 +1,8 @@
+postgresCatalog:
+  schema: shared
+  sqlInclude: [migrations/97_cascaded_domain.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true

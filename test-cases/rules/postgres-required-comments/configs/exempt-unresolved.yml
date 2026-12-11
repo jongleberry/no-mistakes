@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [migrations/*.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]
+      exemptColumnNamePatterns: ['^secret$']

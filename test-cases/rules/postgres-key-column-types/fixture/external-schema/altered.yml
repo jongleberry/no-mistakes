@@ -1,0 +1,7 @@
+postgresCatalog:
+  sqlInclude: [migrations/30_type_changes.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [uuid]

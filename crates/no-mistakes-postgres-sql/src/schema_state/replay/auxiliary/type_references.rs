@@ -1,13 +1,17 @@
 use crate::erased_visit_fn::visit_expressions;
 use crate::idents::ident_key;
+use crate::schema_state::type_identity::{generated_array_may_precede, qualified_type_identity};
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName};
 use sqlparser::ast::{ArrayElemTypeDef, DataType, Expr, Query};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
+mod domain_removals;
+pub(super) use domain_removals::invalidate_domain_view_removals;
+
 #[derive(Default)]
 pub(super) struct ViewTypeBindings {
-    pub(super) enums: BTreeSet<(String, String)>,
+    pub(super) named_types: BTreeSet<(String, String)>,
     pub(super) row_types: BTreeSet<(String, String)>,
     pub(super) unqualified_row_type: bool,
     pub(super) candidates: BTreeSet<SqlQualifiedName>,
@@ -16,31 +20,54 @@ pub(super) struct ViewTypeBindings {
 
 pub(super) fn bound_types(state: &SchemaState, query: &Query) -> ViewTypeBindings {
     let mut bindings = ViewTypeBindings::default();
-    let _: ControlFlow<()> = visit_expressions(query, |expression| {
-        if let Some(name) = cast_type(expression) {
-            if let Some(key) = row_type_key(state, &name) {
-                bindings.row_types.insert(key);
-                bindings.unqualified_row_type |= name.schema.is_none();
-            } else if super::named::catalog_type_is_first(state, &name) {
-                return ControlFlow::Continue(());
-            } else if let Some(key) = super::named::enum_key(state, &name) {
-                bindings.enums.insert(key);
-            } else {
-                if let Some(array_element) = name.name.strip_prefix('_') {
-                    let element = SqlQualifiedName {
-                        schema: name.schema.clone(),
-                        name: array_element.to_string(),
-                    };
-                    if super::named::enum_key(state, &element).is_some() {
-                        bindings.unresolved_array = true;
-                        bindings.candidates.insert(element);
+    let _: ControlFlow<()> =
+        visit_expressions(query, |expression| {
+            if let Some(name) = cast_type(expression) {
+                let domain = qualified_type_identity(
+                    state,
+                    name.schema.as_deref(),
+                    &name.name,
+                    &state.search_path,
+                )
+                .filter(|key| state.domains.contains_key(key));
+                if let Some(key) = domain {
+                    if name.schema.is_none()
+                        && (state.uncertain_domains.contains(&key)
+                            || generated_array_may_precede(state, &name, &key.0))
+                    {
+                        let alternatives = super::domains::possible_bases(state, &name, true);
+                        bindings.candidates.extend(alternatives.into_iter().map(
+                            |(schema, name)| SqlQualifiedName {
+                                schema: Some(schema),
+                                name,
+                            },
+                        ));
+                    } else {
+                        bindings.named_types.insert(key);
                     }
+                } else if let Some(key) = row_type_key(state, &name) {
+                    bindings.row_types.insert(key);
+                    bindings.unqualified_row_type |= name.schema.is_none();
+                } else if super::named::catalog_type_is_first(state, &name) {
+                    return ControlFlow::Continue(());
+                } else if let Some(key) = super::named::enum_key(state, &name) {
+                    bindings.named_types.insert(key);
+                } else {
+                    if let Some(array_element) = name.name.strip_prefix('_') {
+                        let element = SqlQualifiedName {
+                            schema: name.schema.clone(),
+                            name: array_element.to_string(),
+                        };
+                        if super::named::enum_key(state, &element).is_some() {
+                            bindings.unresolved_array = true;
+                            bindings.candidates.insert(element);
+                        }
+                    }
+                    bindings.candidates.insert(name);
                 }
-                bindings.candidates.insert(name);
             }
-        }
-        ControlFlow::Continue(())
-    });
+            ControlFlow::Continue(())
+        });
     bindings
 }
 
@@ -73,6 +100,20 @@ pub(in crate::schema_state::replay) fn invalidate_view_candidates(
     dropped: &SqlQualifiedName,
     at: &SchemaProvenance,
 ) {
+    invalidate_matching_view_candidates(state, at, |candidate| {
+        candidate.name == dropped.name
+            && candidate
+                .schema
+                .as_ref()
+                .is_none_or(|schema| dropped.schema.as_ref().is_none_or(|owner| owner == schema))
+    });
+}
+
+pub(super) fn invalidate_matching_view_candidates(
+    state: &mut SchemaState,
+    at: &SchemaProvenance,
+    matches: impl Fn(&SqlQualifiedName) -> bool,
+) {
     let targets = state
         .relations
         .iter()
@@ -80,12 +121,7 @@ pub(in crate::schema_state::replay) fn invalidate_view_candidates(
             let view = relation.view.as_ref()?;
             view.type_candidates
                 .iter()
-                .any(|candidate| {
-                    candidate.name == dropped.name
-                        && candidate.schema.as_ref().is_none_or(|schema| {
-                            dropped.schema.as_ref().is_none_or(|owner| owner == schema)
-                        })
-                })
+                .any(&matches)
                 .then(|| key.clone())
         })
         .collect();
@@ -103,12 +139,16 @@ pub(super) fn query_uses_search_path(query: &Query) -> bool {
     .is_break()
 }
 
+pub(super) fn cast_data_type(expression: &Expr) -> Option<&DataType> {
+    match expression {
+        Expr::Cast { data_type, .. } => Some(data_type),
+        Expr::TypedString(typed) => Some(&typed.data_type),
+        _ => None,
+    }
+}
+
 pub(super) fn cast_type(expression: &Expr) -> Option<SqlQualifiedName> {
-    let mut data_type = match expression {
-        Expr::Cast { data_type, .. } => data_type,
-        Expr::TypedString(typed) => &typed.data_type,
-        _ => return None,
-    };
+    let mut data_type = cast_data_type(expression)?;
     while let DataType::Array(
         ArrayElemTypeDef::SquareBracket(element, _) | ArrayElemTypeDef::Qualified(element, _),
     ) = data_type

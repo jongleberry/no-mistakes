@@ -1,0 +1,31 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "no_warning_when_all_columns_are_exempt": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "warn_for_non_exempt_column": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-required-comments skipped checks with unresolved PostgreSQL column types (first at migrations/02_note.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  }
+}

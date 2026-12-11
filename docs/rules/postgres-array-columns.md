@@ -13,10 +13,20 @@ The rule reads schema facts replayed from configured migration SQL; when migrati
 A column is an array when `data_type` ends with `[]`. The element type is that
 string with every trailing `[]` removed, so `integer[][]` has element type
 `integer` and `character varying[]` keeps the space. Comparison with the
-configured lists and with catalog enum names is case-insensitive.
+configured lists is case-insensitive. Catalog enum matching is case-insensitive
+for bare, unquoted element types. Qualified or quoted element types use
+PostgreSQL identifier matching, including case-sensitive quoted names and the
+enum's schema.
 
 The column is skipped when the element type is in `allowElementTypes`, or when
 `allowEnumElements` is set and the element type names a catalog enum.
+An explicit array can still be checked when migration replay cannot resolve
+its element type. If an enum exemption could apply, the rule warns and defers
+that decision until the element type is resolved. A column bound to a domain
+uses that binding for the enum exemption.
+When the migration inventory is complete, the rule still reports stale
+allowances it can evaluate. It warns when an unresolved column type defers
+an allowance audit.
 An unqualified element type matches a schema-qualified enum. A qualified
 element type matches only that full name, so `audit.report_types` is not the
 enum `public.report_types`.

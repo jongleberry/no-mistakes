@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "states": {"dataType": "account_state[]", "nullable": true, "ordinalPosition": 1}
+      }
+    }
+  },
+  "enums": {
+    "account_state": {"values": ["open", "closed"]}
+  }
+}

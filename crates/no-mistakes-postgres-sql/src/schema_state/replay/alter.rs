@@ -50,7 +50,8 @@ pub(super) fn apply(
             type_name,
         } => {
             let targets = mutation_targets(state, key, only);
-            columns::set_type(state, targets, column, data_type, type_name.as_ref());
+            let type_name = type_name.as_ref();
+            columns::set_type(state, targets, column, data_type, type_name, provenance);
         }
         Mutation::DropColumns {
             columns, cascade, ..

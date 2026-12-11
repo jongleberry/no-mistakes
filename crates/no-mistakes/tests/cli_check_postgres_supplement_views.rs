@@ -33,6 +33,81 @@ fn postgres_supplement_legacy_view_index_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_supplement_conditional_view_move_keeps_index_coverage_uncertain() {
+    let root = fixture().join("conditional-view-move");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_conditional_view_move",
+        &[
+            ("index_collision", root.clone(), root.join("supplement.yml")),
+            ("unrelated_drift", root.clone(), root.join("stale.yml")),
+            (
+                "observed_destination",
+                root.clone(),
+                root.join("observed-destination.yml"),
+            ),
+            (
+                "destination_view",
+                root.clone(),
+                root.join("migration-only.yml"),
+            ),
+            (
+                "copied_primary_key",
+                root.clone(),
+                root.join("copy-key.yml"),
+            ),
+            (
+                "copied_unique_key",
+                root.clone(),
+                root.join("copy-unique.yml"),
+            ),
+            (
+                "dropped_generated_key",
+                root.clone(),
+                root.join("drop-generated-key.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let result = &reports["index_collision"];
+    assert_eq!(result["exitCode"], 0);
+    assert_eq!(result["report"]["warnings"], serde_json::json!([]));
+    let drift = &reports["unrelated_drift"];
+    assert_eq!(drift["exitCode"], 1);
+    let conflicts = drift["report"]["warnings"][0].as_str().unwrap();
+    assert!(conflicts.contains("jobs.id (dataType)"));
+    assert!(conflicts.contains("jobs.jobs_explicit_idx (structure)"));
+    let observed = &reports["observed_destination"];
+    assert_eq!(observed["exitCode"], 1);
+    assert_eq!(observed["report"]["warnings"], serde_json::json!([]));
+    let finding = &observed["report"]["rules"][0];
+    assert_eq!(finding["target"], "materialized-view:jobs_summary");
+    assert_eq!(finding["file"], "schema.sql");
+    assert_eq!(finding["line"], 9);
+    let view = &reports["destination_view"]["report"]["warnings"][0];
+    assert!(view
+        .as_str()
+        .unwrap()
+        .contains("incomplete migration evidence"));
+    assert_eq!(reports["copied_primary_key"]["exitCode"], 0);
+    assert_eq!(
+        reports["copied_primary_key"]["report"]["rules"],
+        serde_json::json!([])
+    );
+    let bad_key = &reports["copied_unique_key"];
+    assert_eq!(bad_key["exitCode"], 1);
+    assert!(bad_key["report"]["rules"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("primary key column id must be uuid, found bigint"));
+    assert_eq!(reports["dropped_generated_key"]["exitCode"], 0);
+    assert_eq!(
+        reports["dropped_generated_key"]["report"]["rules"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
 fn postgres_supplement_unprojected_view_comment_check_json_snapshot() {
     let root = fixture();
     let reports = super::check_json_snapshot::assert_saved_fixture_report(

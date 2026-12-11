@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "template_items": {
+      "columns": {
+        "id": {"dataType": "external_id", "nullable": true, "comment": "Old description", "ordinalPosition": 1}
+      }
+    },
+    "child_items": {
+      "columns": {
+        "id": {"dataType": "external_id", "nullable": true, "comment": "Child description", "ordinalPosition": 1}
+      }
+    }
+  }
+}

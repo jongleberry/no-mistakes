@@ -227,6 +227,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "schema_less_enum_cannot_allow_a_qualified_domain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: column:public.reports.audit_states: column is an array (audit.status[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "{",
+          "target": "column:public.reports.audit_states"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "schema_qualified_enum_array": {
     "exitCode": 1,
     "report": {

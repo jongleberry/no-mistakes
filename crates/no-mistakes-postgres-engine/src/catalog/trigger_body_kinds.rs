@@ -1,11 +1,15 @@
-use super::names::{normalize_table_name, split_name};
+use super::from_state::format_scoped_reference;
+use super::names::{normalize_table_name, split_key, split_name};
 use super::trigger_functions::TriggerFunctions;
 use super::trigger_writes::Writes;
 use super::{CatalogFunction, SchemaCatalog};
 use no_mistakes_postgres_sql::erased_visit_capture::VisitCaptured;
 use no_mistakes_postgres_sql::parse;
 use sqlparser::ast::{Query, Statement, Visitor};
-use std::{collections::BTreeMap, ops::ControlFlow};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::ControlFlow,
+};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CatalogTriggerBodyKind {
@@ -14,17 +18,43 @@ pub struct CatalogTriggerBodyKind {
     pub cross_table_write: bool,
 }
 
+#[derive(Debug)]
+pub(super) struct TriggerBodyKinds {
+    kinds: Vec<CatalogTriggerBodyKind>,
+    unresolved: BTreeSet<Option<String>>,
+}
+
 impl SchemaCatalog {
     pub fn trigger_body_kinds(&self) -> anyhow::Result<&[CatalogTriggerBodyKind]> {
+        Ok(&self.trigger_body_analysis()?.kinds)
+    }
+
+    pub fn migration_trigger_functions_unresolved(
+        &self,
+        excluded: impl Fn(&str) -> bool,
+    ) -> anyhow::Result<bool> {
+        Ok(self.migration_anchor().is_some()
+            && self
+                .trigger_body_analysis()?
+                .unresolved
+                .iter()
+                .any(|name| name.as_deref().is_none_or(|name| !excluded(name))))
+    }
+
+    fn trigger_body_analysis(&self) -> anyhow::Result<&TriggerBodyKinds> {
         self.projections()
             .trigger_body_kinds
             .get_or_init(|| {
                 let bindings = TriggerFunctions::new(self);
                 let mut parsed = BTreeMap::new();
                 let mut kinds = BTreeMap::new();
+                let mut unresolved = BTreeSet::new();
                 for table in self.logical_tables() {
                     for trigger in &table.triggers {
                         let Some(function) = bindings.resolve(table, trigger) else {
+                            unresolved.insert(bindings.identity(table, trigger).and_then(
+                                |identity| trigger_function_key(identity, self.declared_schema()),
+                            ));
                             continue;
                         };
                         let activity = parsed
@@ -45,12 +75,21 @@ impl SchemaCatalog {
                             });
                     }
                 }
-                Ok(kinds.into_values().collect())
+                Ok(TriggerBodyKinds {
+                    kinds: kinds.into_values().collect(),
+                    unresolved,
+                })
             })
             .as_ref()
-            .map(Vec::as_slice)
             .map_err(|reason| anyhow::anyhow!("{reason}"))
     }
+}
+
+fn trigger_function_key(identity: &str, selected_schema: Option<&str>) -> Option<String> {
+    let (schema, name) = split_key(identity);
+    // A bare reference from a saved catalog does not establish the function's owner.
+    let name = format_scoped_reference(schema.as_deref()?, &name, selected_schema);
+    Some(format!("{name}()"))
 }
 
 fn writes_other_table(catalog: &SchemaCatalog, table: &str, relation: &str) -> bool {

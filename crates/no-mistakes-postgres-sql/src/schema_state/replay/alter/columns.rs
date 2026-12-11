@@ -1,7 +1,6 @@
 use super::{expressions, RelationKey};
-use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
-};
+use crate::schema_state::SchemaCoverageCategory as Cat;
+use crate::schema_state::{SchemaProvenance, SchemaState, SqlQualifiedName};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod indexes;
@@ -15,8 +14,11 @@ pub(super) fn set_type(
     name: &str,
     data_type: &str,
     type_name: Option<&SqlQualifiedName>,
+    provenance: &SchemaProvenance,
 ) {
-    let (enum_type, possible_type_schemas) = super::super::columns::enum_binding(state, type_name);
+    let binding = super::super::columns::bind_type(state, type_name);
+    let domain_type = binding.domain_name(data_type);
+    let uncertainty = binding.uncertainty(provenance);
     for target in targets {
         let relation = state.relations.get_mut(&target).expect("ALTER target");
         let column = relation
@@ -25,10 +27,9 @@ pub(super) fn set_type(
             .find(|column| column.name == name);
         if let Some(column) = column {
             data_type.clone_into(&mut column.data_type);
-            column.enum_type.clone_from(&enum_type);
-            column
-                .possible_type_schemas
-                .clone_from(&possible_type_schemas);
+            column.enum_type.clone_from(&binding.enum_type);
+            column.domain_type.clone_from(&domain_type);
+            column.type_uncertainty.clone_from(&uncertainty);
         }
     }
 }

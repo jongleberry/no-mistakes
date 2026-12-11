@@ -57,7 +57,7 @@ pub(in crate::parse::lenient::recover) fn recover(
     {
         return None;
     }
-    let utility = utility_start(tokens, start) || is_txn_action;
+    let utility = utility_start(tokens, start, procedural_body) || is_txn_action;
     if (utility || action.is_some()) && parser.peek_token().token != Token::EOF {
         return None;
     }

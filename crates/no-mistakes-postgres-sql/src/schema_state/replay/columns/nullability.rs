@@ -1,5 +1,7 @@
 use super::super::resolve;
-use crate::schema_state::{SchemaState, SqlQualifiedName};
+use crate::schema_state::{
+    SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 type RelationKey = (String, String);
@@ -10,10 +12,37 @@ pub(in crate::schema_state::replay) fn set_not_null(
     column: &str,
     only: bool,
     not_null: bool,
+    at: &SchemaProvenance,
 ) {
     let Some(root) = resolve::relation_key(state, table) else {
         return;
     };
+    let relation = &state.relations[&root];
+    if !not_null
+        && !relation.coverage.constraints.is_proven()
+        && relation.primary_key.as_ref().is_some_and(|key| {
+            key.uncertain_name_base.is_some() && key.columns.iter().any(|name| name == column)
+        })
+    {
+        let targets = if only {
+            vec![root]
+        } else {
+            resolve::descendant_closure(state, root, true)
+        };
+        for key in targets {
+            state
+                .relations
+                .get_mut(&key)
+                .expect("existing relation")
+                .coverage
+                .mark_unknown(
+                    SchemaCoverageCategory::Columns,
+                    "DROP NOT NULL depends on an uncertain primary key drop",
+                    at,
+                );
+        }
+        return;
+    }
     let only_children: Vec<_> = if only {
         state
             .relations

@@ -108,7 +108,9 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         not_null_no_inherit: false,
         not_null_name: None,
         enum_type: None,
-        possible_type_schemas: Vec::new(),
+        domain_type: None,
+        generated_domain_casts: Default::default(),
+        type_uncertainty: None,
         default_expression: None,
         default_ast: None,
         default_provenance: None,
@@ -122,6 +124,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         identity: None,
         comment: None,
         comment_provenance: None,
+        comment_removed_at: None,
         provenance: prov.clone(),
     });
     rel.check_constraints.insert(

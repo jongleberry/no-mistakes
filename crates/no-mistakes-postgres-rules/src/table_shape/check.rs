@@ -75,7 +75,7 @@ pub(super) fn check_shape(
     }
     if !shape.primary_key_types.is_empty()
         && catalog.shape_category_known(&table.name, Category::Columns)
-        && catalog.shape_category_known(&table.name, Category::Constraints)
+        && catalog.shape_primary_key_known(&table.name)
     {
         deferred_type |= pk::check_primary_key(findings, path, table, shape, catalog, &object);
     }
@@ -117,7 +117,7 @@ fn check_named(
                 ),
             ));
         } else {
-            deferred_type = column.uncertain_type_owner();
+            deferred_type = column.type_uncertainty.is_some();
         }
     }
     keys::push_nullable(findings, path, object, shape, name, required, column);
@@ -143,7 +143,7 @@ fn check_pattern(
         if !pattern.is_match(&column.name) || !column_properties_match(table, column, required) {
             return false;
         }
-        if required.data_type.is_some() && column.uncertain_type_owner() {
+        if required.data_type.is_some() && column.type_uncertainty.is_some() {
             possible_match = true;
             return false;
         }

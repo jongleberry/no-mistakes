@@ -1,0 +1,8 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [migrations/80_enum_identity.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true

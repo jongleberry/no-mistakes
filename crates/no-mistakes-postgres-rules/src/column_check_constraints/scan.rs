@@ -31,6 +31,7 @@ fn table_findings(
     let selected: Vec<_> = table
         .columns
         .iter()
+        .filter(|column| catalog.shape_column_type_known(&table.name, &column.name))
         .filter(|column| {
             integer_type(&column.data_type).is_some_and(|data_type| {
                 compiled.requirements.iter().any(|requirement| {

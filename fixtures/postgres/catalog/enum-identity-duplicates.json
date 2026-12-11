@@ -1,0 +1,10 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": {
+    "account_state": {"values": ["open"]},
+    "\"account_state\"": {"values": ["closed"]},
+    "public.usage_state": {"values": ["active"]}
+  }
+}

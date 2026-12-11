@@ -2,12 +2,38 @@
 use crate::idents::{ident_key, pg_quote_ident};
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo, TimezoneInfo};
 
+mod array_names;
+pub use array_names::may_name_generated_array;
 mod function;
 pub use function::format_function_type;
+pub(crate) use function::format_type_reference;
 
 #[doc(hidden)]
 pub fn is_catalog_builtin_type_name(name: &str) -> bool {
     crate::migration::pg_catalog_type_alias(name).is_some()
+}
+
+#[doc(hidden)]
+pub fn catalog_name_for_display_type(display: &str) -> &str {
+    const NAMES: &[(&str, &str)] = &[
+        ("smallint", "int2"),
+        ("integer", "int4"),
+        ("bigint", "int8"),
+        ("real", "float4"),
+        ("double precision", "float8"),
+        ("boolean", "bool"),
+        ("character", "bpchar"),
+        ("character varying", "varchar"),
+        ("bit varying", "varbit"),
+        ("timestamp with time zone", "timestamptz"),
+        ("timestamp without time zone", "timestamp"),
+        ("time with time zone", "timetz"),
+        ("time without time zone", "time"),
+    ];
+    NAMES
+        .iter()
+        .find_map(|(sql, catalog)| (*sql == display).then_some(*catalog))
+        .unwrap_or(display)
 }
 mod lookup;
 pub(super) use lookup::lookup_name;

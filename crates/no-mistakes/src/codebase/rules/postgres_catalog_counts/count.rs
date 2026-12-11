@@ -1,12 +1,10 @@
 use super::options::{Kind, Shape};
 use crate::codebase::postgres::{decoded_parts, CatalogTable, SchemaCatalog};
+use crate::config::v2::schema::RuleDef;
 use std::collections::BTreeSet;
 
 pub(super) fn objects(catalog: &SchemaCatalog, shape: &Shape) -> anyhow::Result<BTreeSet<String>> {
-    if matches!(
-        shape.kind,
-        Kind::TriggerCrossTableWrite | Kind::TriggerRowLock
-    ) {
+    if shape.kind.is_trigger_body() {
         return Ok(catalog
             .trigger_body_kinds()?
             .iter()
@@ -14,24 +12,23 @@ pub(super) fn objects(catalog: &SchemaCatalog, shape: &Shape) -> anyhow::Result<
                 Kind::TriggerCrossTableWrite => kind.cross_table_write,
                 _ => kind.row_lock,
             })
-            .filter(|kind| {
-                !shape
-                    .exclude
-                    .iter()
-                    .any(|pattern| pattern.is_match(&kind.function))
-            })
+            .filter(|kind| !excluded(shape, &kind.function))
             .map(|kind| kind.function.clone())
             .collect());
     }
     let mut names = BTreeSet::new();
     for table in catalog.logical_tables() {
         for name in select(table, shape) {
-            if !shape.exclude.iter().any(|pattern| pattern.is_match(&name)) {
+            if !excluded(shape, &name) {
                 names.insert(name);
             }
         }
     }
     Ok(names)
+}
+
+fn excluded(shape: &Shape, name: &str) -> bool {
+    shape.exclude.iter().any(|pattern| pattern.is_match(name))
 }
 
 fn select(table: &CatalogTable, shape: &Shape) -> Vec<String> {
@@ -88,13 +85,11 @@ fn member_name(table: &CatalogTable, name: &str) -> String {
     format!("{}.{}", table.name, name)
 }
 
-pub(super) fn complete(catalog: &SchemaCatalog, shape: &Shape) -> bool {
+pub(super) fn complete(catalog: &SchemaCatalog, shape: &Shape) -> anyhow::Result<bool> {
     use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
-    if matches!(
-        shape.kind,
-        Kind::TriggerCrossTableWrite | Kind::TriggerRowLock
-    ) {
-        return catalog.shape_inventory_complete(Category::Triggers);
+    if shape.kind.is_trigger_body() {
+        return Ok(catalog.shape_inventory_complete(Category::Triggers)
+            && !catalog.migration_trigger_functions_unresolved(|name| excluded(shape, name))?);
     }
     let categories: &[Category] = match shape.kind {
         Kind::ColumnName { .. } | Kind::TableColumns { .. } => &[Category::Columns],
@@ -102,10 +97,21 @@ pub(super) fn complete(catalog: &SchemaCatalog, shape: &Shape) -> bool {
         Kind::Triggers => &[Category::Triggers],
         _ => &[],
     };
-    catalog.shape_inventory_complete(Category::Partitions)
+    Ok(catalog.shape_inventory_complete(Category::Partitions)
         && categories
             .iter()
-            .all(|category| catalog.shape_inventory_complete(*category))
+            .all(|category| catalog.shape_inventory_complete(*category)))
+}
+
+pub(crate) fn trigger_functions_unresolved(catalog: &SchemaCatalog, rule: &RuleDef) -> bool {
+    super::options::trigger_body_shapes(rule).is_ok_and(|shapes| {
+        shapes.iter().any(|shape| {
+            matches!(
+                catalog.migration_trigger_functions_unresolved(|name| excluded(shape, name)),
+                Ok(true)
+            )
+        })
+    })
 }
 
 pub(super) fn location<'a>(

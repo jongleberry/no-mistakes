@@ -1,0 +1,5 @@
+{
+  "warnings": [
+    "postgres-key-column-types skipped an unresolved type at migrations/multiline\n:: fixture types.sql:1"
+  ]
+}

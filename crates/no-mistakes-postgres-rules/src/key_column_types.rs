@@ -2,9 +2,12 @@ use no_mistakes_postgres_engine::AllowEntry;
 use serde::Deserialize;
 
 mod compile;
+mod evidence;
 mod scan;
+mod text;
 
 pub use compile::{compile, Compiled};
+pub use evidence::first_unknown_key_type;
 pub use scan::evaluate;
 
 pub const RULE_ID: &str = "postgres-key-column-types";

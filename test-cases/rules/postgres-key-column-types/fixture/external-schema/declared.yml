@@ -1,0 +1,31 @@
+postgresCatalog:
+  sqlInclude: [declarations/*.sql, migrations/10_tables.sql, supplement/*.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [account_id]
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]
+      columnNamePatterns: ['^(id|active|states|retries)$']
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: account
+          tablePattern: '^public\.accounts$'
+          requiredColumns: [{name: active, type: account_flag}]
+          primaryKeyTypes: [account_id]
+  - rule: postgres-column-check-constraints
+    scope: repository
+    options:
+      columns:
+        - pattern: retries
+          types: [integer]
+          require: non-negative

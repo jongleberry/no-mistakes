@@ -164,6 +164,7 @@ pub(in crate::schema_state::replay) fn rename_column_dependency(
 pub(in crate::schema_state::replay) fn column_dependents(
     state: &mut SchemaState,
     columns: &BTreeMap<RelationKey, BTreeSet<String>>,
+    definite: bool,
     at: &SchemaProvenance,
 ) {
     let mut dropped = Vec::new();
@@ -175,9 +176,9 @@ pub(in crate::schema_state::replay) fn column_dependents(
     {
         for removed in view.dependencies.iter().filter_map(|key| columns.get(key)) {
             match &view.direct_columns {
-                Some(used) if !used.is_disjoint(removed) => dropped.push(key.clone()),
-                Some(_) => (),
-                None => unknown.push(key.clone()),
+                Some(used) if used.is_disjoint(removed) => (),
+                Some(_) if definite => dropped.push(key.clone()),
+                _ => unknown.push(key.clone()),
             }
         }
     }

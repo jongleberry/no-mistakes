@@ -30,6 +30,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     let mut next_step = 0;
     for (file, facts) in ordered {
         state.search_path = steps::default_search_path();
+        state.search_path_explicit = false;
         next_step = replay_file(&mut state, &mut ctx, file, facts.ddl_facts(), next_step);
         steps::discard_temporary(&mut state);
         ctx.uncertain_temp_names.clear();
@@ -183,11 +184,11 @@ fn apply_event<'a>(
         Kind::CreateTable(create) => apply_table::create_table(state, ctx, tx, create, &provenance),
         Kind::AddConstraint { guard: Some(_), .. } => {
             if guards::constraint_missing(state, &event.kind, &provenance) {
-                pending.apply_or_defer(state, &event.kind, &provenance);
+                pending.apply_or_defer(state, &event.kind, &provenance, tx.unknown_path);
             }
         }
         Kind::AddColumn { .. } | Kind::AddConstraint { .. } => {
-            pending.apply_or_defer(state, &event.kind, &provenance)
+            pending.apply_or_defer(state, &event.kind, &provenance, tx.unknown_path)
         }
         Kind::ValidateConstraint { table, name, only } => {
             pending.defer_validation(table, name, *only)

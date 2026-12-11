@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: [migrations/190_observed_enum.sql]
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: observed-enum-naming.json
+      patterns:
+        enum: '^enum_'

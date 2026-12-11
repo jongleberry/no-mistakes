@@ -1,5 +1,66 @@
 //! Enum identity follows the catalog's schema-aware relation matching semantics.
 use super::{names, CatalogEnum, SchemaCatalog};
+use std::collections::BTreeMap;
+
+type EnumIdentity = (Option<String>, String);
+
+#[derive(Debug, Default)]
+pub(super) struct EnumIndex {
+    exact: BTreeMap<EnumIdentity, IndexedEnum>,
+    local: BTreeMap<String, Option<String>>,
+}
+
+#[derive(Debug)]
+struct IndexedEnum {
+    first_key: String,
+    ambiguous: bool,
+}
+
+impl EnumIndex {
+    fn build(catalog: &SchemaCatalog) -> Self {
+        let mut index = Self::default();
+        for key in catalog.enums.keys() {
+            let (owner, bare) = names::split_key(key);
+            let is_local = catalog
+                .schema
+                .as_deref()
+                .is_none_or(|schema| owner.as_deref().is_none_or(|owner| owner == schema));
+            if is_local {
+                index
+                    .local
+                    .entry(bare.clone())
+                    .and_modify(|entry| *entry = None)
+                    .or_insert_with(|| Some(key.clone()));
+            }
+            index
+                .exact
+                .entry((owner, bare))
+                .and_modify(|entry| entry.ambiguous = true)
+                .or_insert_with(|| IndexedEnum {
+                    first_key: key.clone(),
+                    ambiguous: false,
+                });
+        }
+        index
+    }
+
+    fn key(&self, identity: EnumIdentity, schema: Option<&str>) -> Option<&str> {
+        if let Some(entry) = self.exact.get(&identity) {
+            return Some(&entry.first_key);
+        }
+        let (owner, bare) = identity;
+        match owner {
+            Some(owner) if schema.is_some_and(|schema| schema != owner) => None,
+            Some(_) => self
+                .exact
+                .get(&(None, bare))
+                .filter(|entry| !entry.ambiguous)
+                .map(|entry| entry.first_key.as_str()),
+            None => self.local.get(&bare)?.as_deref(),
+        }
+    }
+}
+
 impl SchemaCatalog {
     /// Enums owned by the selected schema, excluding external enum types retained only for
     /// classifying columns that directly use them.
@@ -14,29 +75,14 @@ impl SchemaCatalog {
     }
 
     pub fn enum_type(&self, name: &str) -> Option<&CatalogEnum> {
-        let (qualifier, bare) = names::split_name(name);
-        if let Some(entry) = self.enums.iter().find_map(|(key, entry)| {
-            (names::split_key(key) == (qualifier.clone(), bare.clone())).then_some(entry)
-        }) {
-            return Some(entry);
-        }
-        if let (Some(qualifier), Some(own)) = (&qualifier, &self.schema) {
-            if qualifier != own {
-                return None;
-            }
-        }
-        let mut matches = self.enums.iter().filter(|(key, _)| {
-            let (key_qualifier, key_bare) = names::split_key(key);
-            let key_is_local = self.schema.as_deref().is_none_or(|schema| {
-                key_qualifier
-                    .as_deref()
-                    .is_none_or(|key_schema| key_schema == schema)
-            });
-            key_bare == bare
-                && (qualifier.is_some() || key_is_local)
-                && (qualifier.is_none() || key_qualifier.is_none())
-        });
-        let (_, entry) = matches.next()?;
-        matches.next().is_none().then_some(entry)
+        let index = self
+            .projections()
+            .enum_index
+            .get_or_init(|| EnumIndex::build(self));
+        self.enums
+            .get(index.key(names::split_name(name), self.schema.as_deref())?)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,36 +1,45 @@
 use crate::idents::ident_key;
-use crate::schema_state::pg_type::format_function_type;
+use crate::schema_state::pg_type::{format_function_type, format_type_reference};
 use sqlparser::ast::{ArgMode, FunctionReturnType, OperateFunctionArg};
 
 pub(super) fn argument_types(args: &[OperateFunctionArg]) -> Vec<String> {
     args.iter()
         .filter(|argument| argument.mode != Some(ArgMode::Out))
-        .map(|argument| format_function_type(&argument.data_type))
+        .map(|argument| format_type_reference(&argument.data_type))
         .collect()
 }
 
-pub(super) fn function_types(function: &sqlparser::ast::CreateFunction) -> Vec<String> {
+pub(super) fn function_types(
+    function: &sqlparser::ast::CreateFunction,
+) -> (
+    Vec<String>,
+    Vec<Option<crate::schema_state::SqlQualifiedName>>,
+) {
     use sqlparser::ast::DataType;
     let mut types: Vec<_> = function
         .args
         .iter()
         .flatten()
-        .map(|arg| format_function_type(&arg.data_type))
+        .map(|arg| &arg.data_type)
         .collect();
     match &function.return_type {
         Some(FunctionReturnType::DataType(DataType::Table(Some(columns)))) => {
-            types.extend(
-                columns
-                    .iter()
-                    .map(|column| format_function_type(&column.data_type)),
-            );
+            types.extend(columns.iter().map(|column| &column.data_type));
         }
         Some(FunctionReturnType::SetOf(data_type) | FunctionReturnType::DataType(data_type)) => {
-            types.push(format_function_type(data_type));
+            types.push(data_type);
         }
         None => (),
     }
     types
+        .into_iter()
+        .map(|ty| {
+            (
+                format_function_type(ty),
+                crate::schema_state::pg_type::lookup_name(ty),
+            )
+        })
+        .unzip()
 }
 
 pub(super) fn project_arguments(
@@ -101,7 +110,7 @@ fn argument_bindings(
         .filter(|arg| arg.mode != Some(ArgMode::Out))
         .enumerate()
     {
-        let ty = format_function_type(&arg.data_type);
+        let ty = format_type_reference(&arg.data_type);
         if let Some(name) = arg.name.as_ref().filter(|_| !may_bind_columns) {
             types.insert(ident_key(name), ty.clone());
         }

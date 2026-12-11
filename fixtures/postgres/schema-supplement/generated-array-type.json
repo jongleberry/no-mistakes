@@ -1,0 +1,16 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "states": {"dataType": "account_state[]", "nullable": true, "comment": "Observed states", "ordinalPosition": 1},
+        "relocated": {"dataType": "account_state[]", "nullable": true, "ordinalPosition": 2},
+        "impossible": {"dataType": "account_state[]", "nullable": true, "ordinalPosition": 3},
+        "overflow": {"dataType": "account_state[]", "nullable": true, "ordinalPosition": 4}
+      }
+    }
+  },
+  "enums": {"account_state": {"values": ["open", "closed"]}}
+}

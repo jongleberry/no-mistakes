@@ -1,12 +1,13 @@
 use super::model::GeneratedKind;
 use super::names::decoded_parts;
+use no_mistakes_postgres_sql::schema_state::ColumnTypeUncertainty;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogColumn {
     pub name: String,
     pub data_type: String,
-    pub possible_type_schemas: Vec<String>,
+    pub type_uncertainty: Option<ColumnTypeUncertainty>,
     pub nullable: bool,
     pub default_expression: Option<String>,
     pub generated: Option<GeneratedKind>,
@@ -17,8 +18,15 @@ pub struct CatalogColumn {
 }
 
 impl CatalogColumn {
+    fn shadowed_enum_schemas(&self) -> Option<&[String]> {
+        self.type_uncertainty
+            .as_ref()?
+            .possible_schemas
+            .shadowed_enum()
+    }
+
     pub fn uncertain_type_owner(&self) -> bool {
-        !self.possible_type_schemas.is_empty()
+        self.shadowed_enum_schemas().is_some()
     }
 
     /// Whether the authored type can match the requested spelling given the known owner.
@@ -26,9 +34,12 @@ impl CatalogColumn {
         if self.data_type.eq_ignore_ascii_case(expected) {
             return true;
         }
-        if !self.uncertain_type_owner() {
+        let Some(uncertainty) = &self.type_uncertainty else {
             return false;
-        }
+        };
+        let Some(schemas) = uncertainty.possible_schemas.shadowed_enum() else {
+            return true;
+        };
         let actual_base = self.data_type.trim_end_matches("[]");
         let expected_base = expected.trim_end_matches("[]");
         if self.data_type[actual_base.len()..] != expected[expected_base.len()..] {
@@ -40,8 +51,7 @@ impl CatalogColumn {
             ([actual], [name]) => actual.eq_ignore_ascii_case(name),
             ([actual], [owner, name]) => {
                 actual.eq_ignore_ascii_case(name)
-                    && self
-                        .possible_type_schemas
+                    && schemas
                         .iter()
                         .any(|schema| schema == "$user" || schema.eq_ignore_ascii_case(owner))
             }
@@ -62,7 +72,9 @@ pub(super) struct SnapshotColumn {
     /// Required: a missing type must fail the load rather than become `""`.
     pub(super) data_type: String,
     #[serde(skip)]
-    pub(super) possible_type_schemas: Vec<String>,
+    pub(super) type_uncertainty: Option<ColumnTypeUncertainty>,
+    #[serde(skip)]
+    pub(super) database_type: Option<ObservedColumnType>,
     #[serde(default)]
     pub(super) nullable: bool,
     #[serde(default)]
@@ -80,7 +92,16 @@ pub(super) struct SnapshotColumn {
 }
 
 impl SnapshotColumn {
+    #[cfg(test)]
     pub(super) fn uncertain_type_owner(&self) -> bool {
-        !self.possible_type_schemas.is_empty()
+        self.type_uncertainty
+            .as_ref()
+            .is_some_and(|uncertainty| uncertainty.possible_schemas.shadowed_enum().is_some())
     }
+}
+
+#[derive(Debug, Clone)]
+pub(super) struct ObservedColumnType {
+    pub(super) data_type: String,
+    pub(super) comment: Option<String>,
 }

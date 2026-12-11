@@ -24,7 +24,7 @@ pub(super) fn columns(
             Ok(CatalogColumn {
                 name: name.clone(),
                 data_type: column.data_type.clone(),
-                possible_type_schemas: column.possible_type_schemas.clone(),
+                type_uncertainty: column.type_uncertainty.clone(),
                 nullable: column.nullable,
                 default_expression: column.default_expression.clone(),
                 generated: generated_kind(path, table, name, column.generated.as_deref())?,

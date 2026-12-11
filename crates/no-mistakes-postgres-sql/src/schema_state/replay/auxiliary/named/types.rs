@@ -1,9 +1,13 @@
-use super::{enum_key, resolve};
+use super::resolve;
+use crate::schema_state::type_identity::{canonical_type_name, qualified_type_identity};
 use crate::schema_state::{
-    SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
+    may_name_generated_array, SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState,
+    SqlQualifiedName,
 };
+use std::collections::BTreeSet;
 
 mod array_candidates;
+pub(in crate::schema_state::replay::auxiliary) use array_candidates::invalidate_possible_domain_cascade;
 
 pub(super) fn drop(
     state: &mut SchemaState,
@@ -12,7 +16,15 @@ pub(super) fn drop(
     cascade: bool,
     at: &SchemaProvenance,
 ) {
-    let Some(key) = enum_key(state, name) else {
+    let key = qualified_type_identity(
+        state,
+        name.schema.as_deref(),
+        &name.name,
+        &state.search_path,
+    );
+    let Some(key) =
+        key.filter(|key| state.enums.contains_key(key) || state.domains.contains_key(key))
+    else {
         if cascade {
             super::super::type_references::invalidate_view_candidates(state, name, at);
             super::invalidate_untracked_type_routines(state, name, at);
@@ -30,40 +42,73 @@ pub(super) fn drop(
         }
         return;
     };
-    state.enums.remove(&key);
+    drop_known_type(state, key, cascade, at);
+}
+
+pub(in crate::schema_state::replay::auxiliary) fn drop_known_type(
+    state: &mut SchemaState,
+    key: (String, String),
+    cascade: bool,
+    at: &SchemaProvenance,
+) {
+    let enum_root = state.enums.remove(&key).is_some();
     if !cascade {
+        state
+            .dropped_type_names
+            .insert(key.clone(), state.opaque_statements.len());
+        state.domains.remove(&key);
+        super::super::domains::forget_base(state, &key);
+        state.uncertain_domains.remove(&key);
         return;
     }
-    let resolved = SqlQualifiedName {
-        schema: Some(key.0.clone()),
-        name: key.1.clone(),
-    };
-    super::super::type_references::invalidate_view_candidates(state, &resolved, at);
-    drop_enum_partition_roots(state, &key, at);
-    let columns: Vec<_> = state
-        .relations
+    let cascade = super::super::domains::remove_cascading_domains(state, &key);
+    let domains = cascade.dropped;
+    let possible = cascade.possible;
+    super::super::type_references::invalidate_domain_view_removals(
+        state,
+        std::iter::once(&key).chain(&domains),
+        &possible,
+        None,
+        at,
+    );
+    let domain_names = domains
         .iter()
-        .flat_map(|(relation, rel)| {
-            rel.columns
-                .iter()
-                .filter(|col| col.enum_type.as_ref() == Some(&key))
-                .map(|col| (relation.clone(), col.name.clone()))
-        })
-        .collect();
-    for (relation, column) in columns {
-        drop_enum_column(state, &relation, &column, at);
-    }
-    array_candidates::invalidate(state, &resolved, at);
+        .map(|key| canonical_type_name(key, ""))
+        .collect::<BTreeSet<_>>();
+    super::super::type_columns::drop(
+        state,
+        |column| {
+            column.enum_type.as_ref() == Some(&key)
+                || column
+                    .domain_type
+                    .as_deref()
+                    .is_some_and(|name| domain_names.contains(name.trim_end_matches("[]")))
+        },
+        at,
+    );
+
+    array_candidates::invalidate(state, &key, &domains, &possible, None, at);
+
+    let removed = |candidate: &(String, String)| candidate == &key || domains.contains(candidate);
     let routines: Vec<_> = state
         .functions
         .iter()
-        .filter(|(_, function)| function.type_dependencies.contains(&key))
+        .filter(|(_, function)| function.type_dependencies.iter().any(removed))
         .map(|(key, _)| key.clone())
         .collect();
     for function in routines {
         super::cascade_function(state, &function, at);
     }
-    super::expression_dependents::drop_enum(state, &key, at);
+    super::invalidate_domain_type_routines(state, &domains, false, at);
+    super::invalidate_domain_type_routines(state, &possible, true, at);
+    super::expression_dependents::drop_named_types(
+        state,
+        enum_root.then_some(&key),
+        &domains,
+        &possible,
+        None,
+        at,
+    );
     let views: Vec<_> = state
         .relations
         .iter()
@@ -71,45 +116,28 @@ pub(super) fn drop(
             relation
                 .view
                 .as_ref()
-                .is_some_and(|view| view.type_dependencies.contains(&key))
+                .is_some_and(|view| view.type_dependencies.iter().any(removed))
         })
         .map(|(key, _)| key.clone())
         .collect();
     if !views.is_empty() {
         super::super::views::cascade_relation_dependents(state, &views, at);
     }
+    let gaps = state.opaque_statements.len();
+    state
+        .dropped_type_names
+        .extend(std::iter::once(key).chain(domains).map(|key| (key, gaps)));
 }
 
-fn drop_enum_partition_roots(
-    state: &mut SchemaState,
-    enum_key: &(String, String),
-    at: &SchemaProvenance,
-) {
-    use super::super::super::{alter::expressions, apply_table};
-    let dependent: Vec<_> = state
-        .relations
-        .iter()
-        .filter(|(_, relation)| {
-            relation
-                .partition_key_ast
-                .as_ref()
-                .is_some_and(|expression| {
-                    relation.columns.iter().any(|column| {
-                        column.enum_type.as_ref() == Some(enum_key)
-                            && expressions::references(expression, &column.name)
-                    })
-                })
-        })
-        .map(|((schema, name), _)| SqlQualifiedName {
-            schema: Some(schema.clone()),
-            name: name.clone(),
-        })
-        .collect();
-    for table in dependent {
-        if resolve::relation_key(state, &table).is_some() {
-            apply_table::drop_table(state, &table, true, true, at);
-        }
-    }
+pub(in crate::schema_state::replay::auxiliary) fn matches_type_or_array(
+    candidate: &SqlQualifiedName,
+    (schema, name): &(String, String),
+) -> bool {
+    (candidate.name == *name || may_name_generated_array(&candidate.name, name))
+        && candidate
+            .schema
+            .as_ref()
+            .is_none_or(|owner| owner == schema)
 }
 
 fn invalidate_untracked_type_dependents(
@@ -165,13 +193,4 @@ fn invalidate_untracked_type_dependents(
             at,
         );
     }
-}
-
-fn drop_enum_column(
-    state: &mut SchemaState,
-    relation: &(String, String),
-    column: &str,
-    at: &SchemaProvenance,
-) {
-    super::super::super::alter::drop_column_cascade(state, relation, column, at);
 }

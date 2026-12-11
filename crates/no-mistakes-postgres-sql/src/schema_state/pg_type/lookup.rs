@@ -25,6 +25,7 @@ pub(in crate::schema_state) fn lookup_name(mut data_type: &DataType) -> Option<S
         DataType::Bytea => "bytea",
         DataType::Uuid => "uuid",
         DataType::Date => "date",
+        DataType::JSON => "json",
         DataType::JSONB => "jsonb",
         DataType::Regclass => "regclass",
         DataType::Timestamp(_, TimezoneInfo::Tz) => "timestamptz",

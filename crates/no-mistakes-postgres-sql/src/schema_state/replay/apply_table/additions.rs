@@ -5,19 +5,29 @@ use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind, SchemaState,
 };
 
+pub(in crate::schema_state::replay) struct AddColumnOptions {
+    pub(in crate::schema_state::replay) only: bool,
+    pub(in crate::schema_state::replay) if_not_exists: bool,
+    pub(in crate::schema_state::replay) unknown_path: bool,
+}
+
 pub(in crate::schema_state::replay) fn add_column(
     state: &mut SchemaState,
     table: &SqlQualifiedName,
-    only: bool,
-    if_not_exists: bool,
     column: &SqlSchemaColumnDef,
     constraints: &[SqlSchemaConstraintDef],
     provenance: &SchemaProvenance,
+    options: AddColumnOptions,
 ) -> bool {
+    let AddColumnOptions {
+        only,
+        if_not_exists,
+        unknown_path,
+    } = options;
     let Some(key) = resolve::relation_key(state, table) else {
         return false;
     };
-    let (built, seq) = build_column(state, &key.0, &key.1, column, provenance);
+    let (built, seq) = build_column(state, &key.0, &key.1, column, provenance, unknown_path);
     if let Some(rel) = state.relations.get_mut(&key) {
         if rel
             .columns

@@ -1,0 +1,10 @@
+CREATE SCHEMA audit;
+CREATE DOMAIN public.quantity AS integer;
+CREATE DOMAIN public.quantity_list AS public._quantity;
+CREATE DOMAIN audit.quantity_list AS integer;
+SET search_path TO audit;
+CREATE TABLE audit.orders (amounts _quantity_list, flags integer[]);
+SET search_path TO public;
+CREATE TABLE public.orders (amounts _quantity_list, flags integer[]);
+SET search_path TO audit;
+DROP DOMAIN public.quantity CASCADE;

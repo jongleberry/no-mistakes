@@ -42,7 +42,61 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
         }
         _ => &[columns, constraints, partitions],
     };
-    if uncertain_type_checks(catalog, rule)
+    let unresolved_column = match rule.rule.as_str() {
+        "postgres-array-columns" => rule.try_rule_options().ok().and_then(|options| {
+            no_mistakes_postgres_rules::array_columns::first_unknown_array_type(catalog, &options)
+        }),
+        "postgres-column-check-constraints"
+        | "postgres-column-naming"
+        | "postgres-relational-storage"
+        | "postgres-table-shape" => catalog.first_unknown_shape_column_type(),
+        "postgres-key-column-types" => {
+            let enabled = |option| {
+                rule.options
+                    .get(option)
+                    .and_then(serde_yaml::Value::as_bool)
+                    .unwrap_or(true)
+            };
+            no_mistakes_postgres_rules::key_column_types::first_unknown_key_type(
+                catalog,
+                enabled("checkPrimaryKeys"),
+                enabled("checkForeignKeys"),
+            )
+        }
+        "postgres-required-comments" => rule.try_rule_options().ok().and_then(|options| {
+            no_mistakes_postgres_rules::required_comments::first_unknown_comment(catalog, &options)
+        }),
+        _ => None,
+    };
+    if let Some(origin) = unresolved_column {
+        reports.warnings.insert(format!(
+            "{} skipped checks with unresolved PostgreSQL column types (first at {}:{}); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+            rule.rule, origin.file, origin.line,
+        ));
+    }
+    let unresolved_trigger_functions = rule.rule == "postgres-catalog-counts"
+        && crate::codebase::rules::postgres_catalog_counts::trigger_functions_unresolved(
+            catalog, rule,
+        );
+    if unresolved_trigger_functions {
+        reports.warnings.insert(format!(
+            "{} skipped trigger-body counts because a function declaration is unresolved. Include its SQL declaration in postgresCatalog.sqlInclude and omit postgresCatalog.schema if the function is in another schema",
+            rule.rule
+        ));
+    }
+    let unresolved_view_presence = catalog.has_unobserved_view_moves()
+        && rule.rule == "postgres-required-comments"
+        && rule
+            .options
+            .get("objects")
+            .and_then(serde_yaml::Value::as_sequence)
+            .is_some_and(|objects| {
+                objects
+                    .iter()
+                    .any(|object| matches!(object.as_str(), Some("view" | "materialized-view")))
+            });
+    if unresolved_view_presence
+        || uncertain_type_checks(catalog, rule)
         || needed
             .iter()
             .any(|category| !catalog.shape_inventory_complete(*category))

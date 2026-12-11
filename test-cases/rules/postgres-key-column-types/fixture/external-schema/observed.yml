@@ -1,0 +1,13 @@
+postgresCatalog:
+  sqlInclude: [migrations/10_tables.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      schemaCatalogPath: observed.json
+      allowEnumElements: true
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: observed.json
+      objects: [column]

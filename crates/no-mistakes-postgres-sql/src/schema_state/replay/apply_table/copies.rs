@@ -1,14 +1,12 @@
-use super::super::{
-    alter::partition::{copy_indexes, CopyMode, OccupiedIndexNames},
-    columns::build_column,
-    names, resolve,
-};
+use super::super::{columns::build_column, names, resolve};
 use crate::schema_state::events::{SqlSchemaCreateTable, SqlSchemaTableLike};
 use crate::schema_state::model::{SchemaCoverageCategory as Cat, SchemaProvenance};
 use crate::schema_state::objects::{SchemaRelation, SchemaSequence};
 use crate::schema_state::SchemaState;
 
+mod index_copies;
 mod inherit;
+pub(super) use index_copies::indexes;
 type RelationKey = (String, String);
 
 pub(super) struct LikeIndexCopy {
@@ -21,6 +19,7 @@ pub(super) fn populate(
     state: &mut SchemaState,
     create: &SqlSchemaCreateTable,
     relation: &mut SchemaRelation,
+    unknown_path: bool,
 ) -> Vec<LikeIndexCopy> {
     let mut inherited = inherit::populate(state, create, relation);
     let mut indexes = Vec::new();
@@ -40,6 +39,7 @@ pub(super) fn populate(
             &relation.name,
             column,
             &relation.provenance,
+            unknown_path,
         );
         inherited.add_column(relation, built);
         if let Some(sequence) = sequence {
@@ -48,38 +48,6 @@ pub(super) fn populate(
     }
     inherited.finish(relation);
     indexes
-}
-
-pub(super) fn indexes(
-    state: &mut SchemaState,
-    key: &RelationKey,
-    partition_of: Option<RelationKey>,
-    likes: Vec<LikeIndexCopy>,
-    provenance: &SchemaProvenance,
-) {
-    let mut occupied = OccupiedIndexNames::default();
-    if let Some(parent) = partition_of {
-        copy_indexes(
-            state,
-            &parent,
-            key,
-            CopyMode::Partition,
-            &mut occupied,
-            provenance,
-        );
-    }
-    for copy in likes {
-        copy_indexes(
-            state,
-            &copy.source,
-            key,
-            CopyMode::Like {
-                comments: copy.comments,
-            },
-            &mut occupied,
-            &copy.provenance,
-        );
-    }
 }
 
 fn copy_like(
@@ -122,10 +90,14 @@ fn copy_like(
             column.generated = column.generated.filter(|_| like.generated);
             column.generated_expression = column.generated_expression.filter(|_| like.generated);
             column.generated_ast = column.generated_ast.filter(|_| like.generated);
+            if !like.generated {
+                column.generated_domain_casts.clear();
+            }
             column.generated_provenance = column.generated_provenance.filter(|_| like.generated);
             column.identity = column.identity.filter(|_| like.identity);
             column.comment = column.comment.filter(|_| like.comments);
             column.comment_provenance = column.comment.as_ref().map(|_| provenance.clone());
+            column.comment_removed_at = None;
             if column.identity.is_some() {
                 identities.push(column.name.clone());
             }

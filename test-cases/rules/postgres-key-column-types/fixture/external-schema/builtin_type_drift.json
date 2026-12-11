@@ -1,0 +1,24 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "id": {"dataType": "uuid", "nullable": false, "ordinalPosition": 1},
+        "account_ids": {"dataType": "uuid[]", "nullable": true, "ordinalPosition": 2},
+        "rank": {"dataType": "integer", "nullable": true, "ordinalPosition": 3}
+      },
+      "primaryKey": {"columns": ["id"]},
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "primary": true,
+          "unique": true,
+          "constraintBacked": true,
+          "keys": [{"column": "id", "expression": "id", "orderingSupported": true}]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "public.accounts": {
+      "columns": {
+        "id": {"dataType": "public.account_id", "nullable": false, "comment": "Account identifier", "ordinalPosition": 1},
+        "active": {"dataType": "public.account_flag", "nullable": true, "comment": "Work accepted", "ordinalPosition": 2},
+        "states": {"dataType": "public.account_state[]", "nullable": true, "comment": "State history", "ordinalPosition": 3},
+        "retries": {"dataType": "public.retry_count", "nullable": true, "comment": "Number of retries", "ordinalPosition": 4}
+      },
+      "primaryKey": {"columns": ["id"]},
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "primary": true,
+          "unique": true,
+          "constraintBacked": true,
+          "keys": [{"column": "id", "expression": "id", "orderingSupported": true}]
+        }
+      }
+    }
+  },
+  "enums": {"public.account_state": {"values": ["open", "closed"]}}
+}

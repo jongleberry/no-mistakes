@@ -1,11 +1,11 @@
 pub(super) mod checks;
 mod index;
 mod names;
+mod primary_key;
 mod validation;
 use super::{names::namespace_is_uncertain, resolve};
 use crate::schema_state::objects::{
-    SchemaCheckConstraint, SchemaForeignKey, SchemaPrimaryKey, SchemaRelation,
-    SchemaUniqueConstraint,
+    SchemaCheckConstraint, SchemaForeignKey, SchemaRelation, SchemaUniqueConstraint,
 };
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaConstraintDef};
 pub(super) use checks::check_definition;
@@ -22,48 +22,8 @@ pub(super) fn apply_to_key(
 ) -> Option<String> {
     use sqlparser::ast::ConstraintReferenceMatchKind as MatchKind;
     match constraint {
-        SqlSchemaConstraintDef::PrimaryKey {
-            name,
-            columns,
-            deferrable,
-            include_columns,
-            line,
-        } => {
-            let prov = SchemaProvenance::new(fallback.file.clone(), *line);
-            let name_uncertain = name.is_none() && namespace_is_uncertain(state, &key.0);
-            let cname = name
-                .clone()
-                .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));
-            {
-                let creation_order = state.allocate_index_order();
-                let rel = state.relations.get_mut(key).expect("known table");
-                for pk_col in columns {
-                    if let Some(col) = rel.columns.iter_mut().find(|c| &c.name == pk_col) {
-                        col.local_not_null |= col.nullable;
-                        col.nullable = false;
-                    }
-                }
-                rel.primary_key = Some(SchemaPrimaryKey {
-                    name: cname.clone(),
-                    columns: columns.clone(),
-                    provenance: prov.clone(),
-                });
-                insert_constraint_index(
-                    rel,
-                    &cname,
-                    ConstraintIndex {
-                        columns,
-                        include_columns,
-                        primary: true,
-                        immediate: !*deferrable,
-                        nulls_not_distinct: false,
-                        creation_order,
-                        name_uncertain,
-                    },
-                    &prov,
-                );
-                Some(cname)
-            }
+        SqlSchemaConstraintDef::PrimaryKey { .. } => {
+            primary_key::apply(state, key, constraint, fallback)
         }
         SqlSchemaConstraintDef::Unique {
             name,

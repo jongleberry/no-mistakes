@@ -15,8 +15,12 @@ pub(super) fn merge(
     candidate: &SnapshotTable,
     context: &mut Comparison<'_>,
 ) {
-    if !relation.coverage.constraints.is_proven() {
+    if relation.coverage.primary_key_proven() {
+        compare_primary_key(relation, baseline, candidate, context);
+    } else {
         baseline.primary_key.clone_from(&candidate.primary_key);
+    }
+    if !relation.coverage.constraints.is_proven() {
         baseline.foreign_keys.clone_from(&candidate.foreign_keys);
         baseline
             .check_constraints
@@ -26,23 +30,6 @@ pub(super) fn merge(
             .clone_from(&candidate.unique_constraints);
         return;
     }
-    let primary = relation.primary_key.as_ref();
-    let primary_name = primary.map(|key| pg_quote_ident(&key.name));
-    context.record(
-        (
-            if primary.is_some() {
-                "constraint"
-            } else {
-                "table"
-            },
-            primary_name.as_deref(),
-        ),
-        Some(Category::Constraints),
-        primary.map_or(&relation.provenance, |key| &key.provenance),
-        "primaryKey",
-        &baseline.primary_key.as_ref().map(|key| &key.columns),
-        &candidate.primary_key.as_ref().map(|key| &key.columns),
-    );
     compare_map(
         &baseline.foreign_keys,
         &candidate.foreign_keys,
@@ -72,6 +59,31 @@ pub(super) fn merge(
                 && check_matches(&left.definition, &right.definition, relation, candidate)
         },
         context,
+    );
+}
+
+fn compare_primary_key(
+    relation: &SchemaRelation,
+    baseline: &SnapshotTable,
+    candidate: &SnapshotTable,
+    context: &mut Comparison<'_>,
+) {
+    let primary = relation.primary_key.as_ref();
+    let primary_name = primary.map(|key| pg_quote_ident(&key.name));
+    context.record(
+        (
+            if primary.is_some() {
+                "constraint"
+            } else {
+                "table"
+            },
+            primary_name.as_deref(),
+        ),
+        Some(Category::Constraints),
+        primary.map_or(&relation.provenance, |key| &key.provenance),
+        "primaryKey",
+        &baseline.primary_key.as_ref().map(|key| &key.columns),
+        &candidate.primary_key.as_ref().map(|key| &key.columns),
     );
 }
 

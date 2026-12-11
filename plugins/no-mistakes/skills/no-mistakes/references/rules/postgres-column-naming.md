@@ -58,7 +58,9 @@ or precision, such as `character varying(2048)`, `numeric(2,-3)`, or `timestamp(
 zone`, matches the base type `character varying` or `timestamp with time
 zone`. An array type such as `boolean[]` does not match `boolean`. Every
 matching entry reports. `forbiddenColumnNames` reports the first matching
-pattern.
+pattern. When migration replay cannot resolve a column type, the rule warns
+and defers `typeRules` and `nameTypeRules` for that column. It still checks
+`forbiddenColumnNames`.
 
 A single-column foreign key, other than a column named `id`, must end with a
 configured `targetSuffixes` suffix when the referenced table is listed. A column equal to the suffix without its leading `_` also matches: `user_id`

@@ -1,4 +1,4 @@
-use super::super::resolve;
+use super::super::{columns::unresolved_type_search_path, resolve};
 use super::named;
 use crate::schema_state::{
     RelationCoverage, SchemaCoverageCategory as Cat, SchemaProvenance, SchemaRelation,
@@ -66,6 +66,8 @@ pub(in crate::schema_state::replay) fn create(
     let bound =
         binding::qualify(&create.query, &bindings).and_then(|query| wildcard::freeze(state, query));
     let types = super::type_references::bound_types(state, &create.query);
+    let unqualified_type = types.candidates.iter().any(|ty| ty.schema.is_none());
+    let type_candidate_search_path = unresolved_type_search_path(state, unqualified_type);
     let definition = bound
         .as_deref()
         .and_then(|query| definition::render(query, &create.column_aliases));
@@ -136,13 +138,15 @@ pub(in crate::schema_state::replay) fn create(
             view: Some(SchemaView {
                 definition,
                 direct_columns,
-                type_dependencies: types.enums,
+                type_dependencies: types.named_types,
                 type_candidates: types.candidates,
+                type_candidate_search_path,
                 definition_stale,
                 dependencies,
                 regclass_dependencies: regclass.bound,
                 row_type_dependencies: types.row_types,
                 possibly_removed: false,
+                identity_uncertain: false,
                 function_candidates: function_calls.candidates,
                 function_call_candidates: function_calls.names,
                 function_dependencies: function_calls.exact,

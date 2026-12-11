@@ -1,0 +1,12 @@
+postgresCatalog:
+  sqlInclude: [migrations/90_unresolved_non_key.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      nameTypeRules:
+        - {namePattern: '^note$', types: [text]}
+      typeRules:
+        - {types: [external_note], namePattern: '_note$'}
+      forbiddenColumnNames:
+        - {pattern: '^note$', hint: Use a more specific name}

@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [migrations/90_unresolved_non_key.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]
+      columnNamePatterns: ['^id$']

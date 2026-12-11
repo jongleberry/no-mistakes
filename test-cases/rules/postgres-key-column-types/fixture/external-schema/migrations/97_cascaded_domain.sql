@@ -1,0 +1,10 @@
+CREATE SCHEMA archive;
+CREATE SCHEMA shared;
+CREATE TYPE archive.state AS ENUM ('active');
+CREATE TYPE shared.account_state AS ENUM ('active');
+CREATE DOMAIN archive.account_state AS archive.state;
+CREATE DOMAIN archive.nested_state AS archive.account_state;
+CREATE TABLE archive.logs (id uuid, state archive.nested_state);
+DROP TYPE archive.state CASCADE;
+SET search_path TO archive, shared;
+CREATE TABLE shared.orders (states account_state[]);

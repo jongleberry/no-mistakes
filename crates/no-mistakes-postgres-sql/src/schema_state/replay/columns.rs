@@ -7,11 +7,11 @@ use crate::schema_state::objects::{SchemaColumn, SchemaSequence};
 use crate::schema_state::SchemaState;
 
 mod context;
-mod tx;
 mod types;
+pub(super) use types::{bind_type, unresolved_type_search_path};
+mod tx;
 pub(super) use context::ReplayContext;
 pub(super) use tx::{sync_do_scope, TxState};
-pub(super) use types::enum_binding;
 
 pub(super) fn build_column(
     state: &SchemaState,
@@ -19,6 +19,7 @@ pub(super) fn build_column(
     table: &str,
     col: &SqlSchemaColumnDef,
     fallback: &SchemaProvenance,
+    unknown_path: bool,
 ) -> (SchemaColumn, Option<SchemaSequence>) {
     let col_prov = SchemaProvenance::new(fallback.file.clone(), col.line);
     let (default_expression, seq) = if col.is_serial && col.default_expression.is_none() {
@@ -56,13 +57,14 @@ pub(super) fn build_column(
             None,
         )
     };
-    let (enum_type, possible_type_schemas) = enum_binding(state, col.type_name.as_ref());
+    let binding = bind_type(state, col.type_name.as_ref());
     (
         SchemaColumn {
             name: col.name.clone(),
             data_type: col.data_type.clone(),
-            enum_type,
-            possible_type_schemas,
+            domain_type: binding.domain_name(&col.data_type),
+            type_uncertainty: binding.uncertainty(&col_prov),
+            enum_type: binding.enum_type,
             nullable: col.nullable,
             local_not_null: !col.nullable,
             not_null_no_inherit: col.not_null_no_inherit,
@@ -76,12 +78,18 @@ pub(super) fn build_column(
             generated: col.generated,
             generated_expression: col.generated_expression.as_ref().map(ToString::to_string),
             generated_ast: col.generated_expression.clone(),
+            generated_domain_casts: types::generated_domain_casts(
+                state,
+                col.generated_expression.as_deref(),
+                unknown_path,
+            ),
             generated_provenance: col.generated_expression.as_ref().map(|_| col_prov.clone()),
             local: true,
             inheritance_count: 0,
             identity: col.identity,
             comment: None,
             comment_provenance: None,
+            comment_removed_at: None,
             provenance: col_prov,
         },
         seq,

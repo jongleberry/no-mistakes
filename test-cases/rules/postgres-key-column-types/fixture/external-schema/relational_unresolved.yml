@@ -1,0 +1,7 @@
+postgresCatalog:
+  sqlInclude: [migrations/95_relational_states.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      aliases: [{object: 'column:public.accounts.states', reason: 'Imported alias'}]

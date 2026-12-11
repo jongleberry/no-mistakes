@@ -8,20 +8,21 @@ use std::path::{Path, PathBuf};
 
 mod baseline;
 mod count;
+pub(crate) use count::trigger_functions_unresolved;
 pub(super) mod options;
 mod sql_counts;
 
 pub const RULE_ID: &str = "postgres-catalog-counts";
 
 pub(crate) fn sql_shapes_requested(rule: &crate::config::v2::schema::RuleDef) -> bool {
-    sql_selector_requested(rule, &["sql-shape", "sql-unanalyzable"])
+    selector_requested(rule, &["sql-shape", "sql-unanalyzable"])
 }
 
 pub(crate) fn sql_failure_lines_requested(rule: &crate::config::v2::schema::RuleDef) -> bool {
-    sql_selector_requested(rule, &["sql-unanalyzable"])
+    selector_requested(rule, &["sql-unanalyzable"])
 }
 
-fn sql_selector_requested(rule: &crate::config::v2::schema::RuleDef, kinds: &[&str]) -> bool {
+fn selector_requested(rule: &crate::config::v2::schema::RuleDef, kinds: &[&str]) -> bool {
     rule.options
         .get("shapes")
         .and_then(serde_yaml::Value::as_sequence)
@@ -117,7 +118,9 @@ fn compare(
         let sql_shape = sql_objects.is_some();
         let after = match sql_objects {
             Some(objects) => objects,
-            None if catalog_inputs_skipped(catalog, &shape) || !count::complete(catalog, &shape) => {
+            None if catalog_inputs_skipped(catalog, &shape)
+                || !count::complete(catalog, &shape)? =>
+            {
                 continue;
             }
             None => count::objects(catalog, &shape)?,
@@ -146,12 +149,18 @@ fn compare(
             std::cmp::Ordering::Equal => continue,
         };
         let location = if sql_shape {
-            after.difference(&before).find_map(|object| sql_counts::location(object))
+            after
+                .difference(&before)
+                .find_map(|object| sql_counts::location(object))
         } else {
             count::location(catalog, &shape, after.difference(&before))
         };
         let (file, line) = location
-            .or_else(|| catalog.migration_anchor().map(|origin| (origin.file.clone(), origin.line)))
+            .or_else(|| {
+                catalog
+                    .migration_anchor()
+                    .map(|origin| (origin.file.clone(), origin.line))
+            })
             .unwrap_or_else(|| (configured.schema_catalog_path.clone(), 1));
         findings.push(RuleFinding {
             rule: RULE_ID.to_string(),

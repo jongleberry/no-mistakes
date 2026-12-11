@@ -90,10 +90,11 @@ impl Inspection<'_> {
                 column.default_provenance = None;
                 column.default_sequence = None;
             }
-            if self.depends_on(
+            if self.depends_with_cast_types(
                 column.generated_ast.iter().map(Box::as_ref),
                 &[Cat::Columns, Cat::Constraints, Cat::Indexes],
                 column.generated_provenance.as_ref(),
+                &column.generated_domain_casts,
             ) {
                 deps.columns.push((key.clone(), column.name.clone()));
             }
@@ -106,6 +107,16 @@ impl Inspection<'_> {
         categories: &[Cat],
         established: Option<&SchemaProvenance>,
     ) -> bool {
+        self.depends_with_cast_types(exprs, categories, established, &BTreeMap::new())
+    }
+
+    fn depends_with_cast_types<'a>(
+        &mut self,
+        exprs: impl IntoIterator<Item = &'a Expr>,
+        categories: &[Cat],
+        established: Option<&SchemaProvenance>,
+        cast_types: &BTreeMap<String, String>,
+    ) -> bool {
         use super::super::super::relations::has_query;
 
         let mut unresolved = false;
@@ -117,7 +128,10 @@ impl Inspection<'_> {
                 &self.columns
             };
             visit_expressions(expr, |node| {
-                match self.object.reference(node, columns, established) {
+                match self
+                    .object
+                    .reference(node, columns, cast_types, established)
+                {
                     Some(Reference::Bound) => return ControlFlow::Break(()),
                     Some(Reference::Unresolved) => {
                         unresolved = true;

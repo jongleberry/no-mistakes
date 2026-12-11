@@ -11,11 +11,15 @@ mod objects;
 pub(crate) mod oid_literals;
 mod pg_type;
 mod possible_kinds;
+mod queries;
 pub(crate) mod regclass;
 mod replay;
 mod routine_gaps;
 mod type_identity;
+mod view_moves;
 use routine_gaps::OpaqueRoutineScope;
+
+type DomainKey = (String, String);
 
 pub use auxiliary::*;
 pub use events::auxiliary::*;
@@ -30,11 +34,15 @@ pub use model::{
     SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
 };
 pub use objects::{
-    PartitionParent, SchemaCheckConstraint, SchemaColumn, SchemaForeignKey, SchemaIndex,
-    SchemaIndexKey, SchemaPrimaryKey, SchemaRelation, SchemaSequence, SchemaUniqueConstraint,
+    ColumnTypeUncertainty, PartitionParent, PossibleTypeSchemas, SchemaCheckConstraint,
+    SchemaColumn, SchemaForeignKey, SchemaIndex, SchemaIndexKey, SchemaPrimaryKey, SchemaRelation,
+    SchemaSequence, SchemaUniqueConstraint,
 };
 #[doc(hidden)]
-pub use pg_type::{format_function_type, is_catalog_builtin_type_name};
+pub use pg_type::{
+    catalog_name_for_display_type, format_function_type, is_catalog_builtin_type_name,
+    may_name_generated_array,
+};
 #[doc(hidden)]
 pub use type_identity::{object_type_identity, object_type_identity_parts};
 
@@ -52,6 +60,8 @@ pub struct SchemaState {
     pub migration_order: Vec<String>,
     /// Final search path after replay.
     pub search_path: Vec<String>,
+    #[serde(skip)]
+    pub(crate) search_path_explicit: bool,
     /// Live persistent relations keyed by `(schema, name)`.
     pub relations: BTreeMap<(String, String), SchemaRelation>,
     #[serde(skip)]
@@ -71,6 +81,18 @@ pub struct SchemaState {
     pub functions: BTreeMap<SchemaFunctionKey, SchemaFunction>,
     #[serde(default)]
     pub enums: BTreeMap<(String, String), SchemaEnum>,
+    /// Domains keyed by schema and name, with whether replay resolved their base type.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub domains: BTreeMap<(String, String), bool>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) domain_bases: BTreeMap<DomainKey, DomainKey>,
+    #[serde(skip)]
+    pub(crate) domain_base_candidates: BTreeMap<DomainKey, BTreeSet<DomainKey>>,
+    #[serde(skip)]
+    pub(crate) uncertain_domains: BTreeSet<(String, String)>,
+    /// Exact type names removed at a known point in the replay's opacity history.
+    #[serde(skip)]
+    pub(crate) dropped_type_names: BTreeMap<DomainKey, usize>,
     /// Opaque statements encountered during replay, in replay order.
     pub opaque_statements: Vec<OpaqueSchemaStatement>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -112,6 +134,7 @@ pub struct SchemaState {
 struct PossibleMovedIndexes {
     names: BTreeSet<String>,
     incomplete: bool,
+    cleared: BTreeSet<String>,
 }
 
 impl SchemaState {
@@ -119,32 +142,6 @@ impl SchemaState {
         let order = self.next_index_order;
         self.next_index_order += 1;
         order
-    }
-
-    /// Parents whose ordinary scans may include a child with uncertain presence or edges.
-    pub fn possible_inheritance_parents(&self) -> impl Iterator<Item = &(String, String)> {
-        self.possible_tables.values().flatten().chain(
-            self.relations
-                .values()
-                .flat_map(SchemaRelation::possible_inheritance_parents),
-        )
-    }
-
-    fn rename_possible_parent(&mut self, old: &(String, String), new: &(String, String)) {
-        if self.possibly_removed_tables.remove(old) {
-            self.possibly_removed_tables.insert(new.clone());
-        }
-        if let Some(parents) = self.possible_tables.remove(old) {
-            self.possible_tables
-                .entry(new.clone())
-                .or_default()
-                .extend(parents);
-        }
-        for parents in self.possible_tables.values_mut() {
-            if parents.remove(old) {
-                parents.insert(new.clone());
-            }
-        }
     }
 
     /// Replay migration files ordered by `cmp_sql_rel` on their slash-normalized `path`.
@@ -168,30 +165,6 @@ impl SchemaState {
     /// Replay migration files using explicit slash-normalized relative paths.
     pub fn from_named_files(files: &[(&str, &SqlSchemaFileFacts)]) -> Self {
         replay::replay_files(files)
-    }
-
-    /// Look up a relation by exact `(schema, name)`.
-    pub fn relation(&self, schema: &str, name: &str) -> Option<&SchemaRelation> {
-        self.relations.get(&(schema.to_string(), name.to_string()))
-    }
-
-    /// Look up per-category coverage for a relation.
-    pub fn coverage(
-        &self,
-        schema: &str,
-        name: &str,
-        category: SchemaCoverageCategory,
-    ) -> Option<&CategoryCoverage> {
-        self.relation(schema, name)
-            .map(|rel| rel.coverage.category(category))
-    }
-
-    /// Whether any live relation partitions or inherits from `(schema, name)`.
-    pub fn has_descendants(&self, schema: &str, name: &str) -> bool {
-        let target = (schema.to_string(), name.to_string());
-        self.relations.values().any(|rel| {
-            rel.partition_of.as_ref() == Some(&target) || rel.inherited_from.contains(&target)
-        })
     }
 }
 

@@ -161,6 +161,16 @@ its reason. An allowance that no longer matches a conflict is reported as stale.
 The treatment option controls evaluation of allowed conflicts and conflicts
 permitted by `warn`. The report retains each conflict diagnostic.
 
+### Schema objects created outside migrations
+
+Migration replay uses selected SQL declarations to identify domains, enums,
+functions, and comments created by application code. It also recovers supported
+unconditional DDL in PL/pgSQL `DO` blocks. Unresolved column types produce
+warnings and defer checks that need the type. Trigger-body counts require
+resolved trigger functions. A catalog supplement can fill gaps in replay.
+
+[Configure SQL declarations](../../plugins/no-mistakes/skills/no-mistakes/references/postgres-source.md#declare-schema-objects-created-outside-migrations).
+
 ### Runtime-generated tables
 
 Use `postgresCatalog.runtimeTables` when application SQL creates tables whose

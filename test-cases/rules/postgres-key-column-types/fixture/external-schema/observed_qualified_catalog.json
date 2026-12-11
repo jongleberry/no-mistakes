@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "audit.accounts": {
+      "columns": {
+        "states": {"dataType": "audit.account_state[]", "nullable": true, "ordinalPosition": 1}
+      }
+    }
+  },
+  "enums": {"audit.account_state": {"values": ["active"]}}
+}

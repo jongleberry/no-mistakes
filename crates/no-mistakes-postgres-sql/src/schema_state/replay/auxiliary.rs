@@ -5,14 +5,15 @@ use crate::schema_state::{
 use sqlparser::ast::CommentObject;
 use std::collections::{BTreeMap, BTreeSet};
 mod named;
-pub(super) use named::{enum_key, type_uses_search_path};
+pub(super) use named::type_uses_search_path;
+mod domains;
 mod relations;
 mod routine_gaps;
 pub(super) use routine_gaps::record_opaque_routine;
 mod routine_rename;
+mod type_columns;
 mod type_references;
 pub(super) use type_references::invalidate_view_candidates;
-pub(super) use views::invalidate_possible_removals;
 mod uncertain;
 mod views;
 pub(super) use relations::{
@@ -20,11 +21,10 @@ pub(super) use relations::{
 };
 pub(super) use uncertain::invalidate_skipped_mutation;
 pub(super) use views::{
-    cascade_relation_dependents,
+    cascade_relation_dependents, invalidate_possible_removals,
     invalidate_possible_removals as invalidate_possible_relation_removals,
     rename_column_dependency, rename_relation_dependency,
 };
-
 pub(super) fn drop_column_dependents(
     state: &mut SchemaState,
     columns: &BTreeMap<(String, String), BTreeSet<String>>,
@@ -32,7 +32,7 @@ pub(super) fn drop_column_dependents(
     at: &SchemaProvenance,
 ) {
     relations::drop_column_dependents(state, columns, at);
-    views::column_dependents(state, columns, at);
+    views::column_dependents(state, columns, true, at);
     let possible = columns
         .keys()
         .chain(unproven)
@@ -50,6 +50,12 @@ pub(super) fn apply(
     top_level: bool,
 ) {
     match event {
+        Event::CreateDomain { name, base } => domains::create(state, name, base.as_ref()),
+        Event::DropDomain {
+            name,
+            cascade,
+            conditional,
+        } => domains::drop(state, name, *cascade, *conditional, at),
         Event::CreateView(view) if view.conditional => {
             views::conditional_view(state, event, &view.name, at)
         }
@@ -120,7 +126,6 @@ pub(super) fn apply(
         event => named::apply(state, event, at),
     }
 }
-
 pub(super) fn depends_on_search_path(event: &Event) -> bool {
     use super::scope::unqualified;
 
@@ -134,17 +139,18 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         }
         Event::CreateFunction(SqlSchemaCreateFunction {
             target,
-            argument_and_result_types,
-            body_types,
+            signature_type_names,
+            body_type_names,
             body_calls,
             body_relations,
             ..
         }) => {
             unqualified(&target.name)
-                || argument_and_result_types
+                || signature_type_names
                     .iter()
-                    .chain(body_types)
-                    .any(|ty| named::type_uses_search_path(ty))
+                    .flatten()
+                    .chain(body_type_names)
+                    .any(unqualified)
                 || body_relations.iter().any(unqualified)
                 || body_calls.iter().any(routine_depends_on_search_path)
         }
@@ -162,9 +168,14 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
             argument_types,
             ..
         } => unqualified(name) || arguments_use_search_path(argument_types.as_deref()),
-        Event::DropView { name, .. }
+        Event::CreateDomain { name, base } => {
+            unqualified(name) || base.as_ref().is_some_and(unqualified)
+        }
+        Event::DropDomain { name, .. }
+        | Event::DropView { name, .. }
         | Event::RenameView { name, .. }
         | Event::SetViewSchema { name, .. }
+        | Event::CreateUnmodeledType { name }
         | Event::CreateEnum { name, .. }
         | Event::AddEnumValue { name, .. }
         | Event::RenameEnumValue { name, .. }

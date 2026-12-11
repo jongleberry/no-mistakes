@@ -1,0 +1,123 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "copied_primary_key": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "copied_unique_key": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "copy-unique.sql",
+          "line": 13,
+          "message": "copy-unique.sql: table:jobs: (shape jobs) primary key column id must be uuid, found bigint",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE archive.jobs (LIKE app.job_template INCLUDING INDEXES, id bigint PRIMARY KEY);",
+          "target": "table:jobs"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "destination_view": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "dropped_generated_key": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "index_collision": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "observed_destination": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: materialized-view:jobs_summary: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "EXECUTE 'ALTER MATERIALIZED VIEW public.jobs_summary SET SCHEMA archive';",
+          "target": "materialized-view:jobs_summary"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unrelated_drift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict column:archive.jobs.id (dataType), schema.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:archive.jobs.jobs_explicit_idx (structure), schema.sql:3: migration value [redacted], catalog value null"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict column:archive.jobs.id (dataType), schema.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:archive.jobs.jobs_explicit_idx (structure), schema.sql:3: migration value [redacted], catalog value null"
+      ]
+    }
+  }
+}

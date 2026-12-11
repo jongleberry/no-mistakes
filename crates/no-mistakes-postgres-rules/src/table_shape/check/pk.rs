@@ -46,7 +46,7 @@ pub(super) fn check_primary_key(
                 ),
             ));
         } else {
-            deferred |= column.is_some_and(|column| column.uncertain_type_owner());
+            deferred |= column.is_some_and(|column| column.type_uncertainty.is_some());
         }
     }
     deferred
@@ -57,6 +57,9 @@ fn type_allowed(
     allowed: &[String],
     catalog: &SchemaCatalog,
 ) -> bool {
+    if column.type_uncertainty.is_some() && !column.uncertain_type_owner() {
+        return true;
+    }
     allowed.iter().any(|kind| {
         if kind.eq_ignore_ascii_case("enum") {
             (column.uncertain_type_owner() && !column.data_type.ends_with("[]"))

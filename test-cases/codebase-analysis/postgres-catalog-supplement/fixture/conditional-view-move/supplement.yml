@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: archive
+  sqlInclude: [schema.sql]
+  conflicts: error
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      patterns:
+        table: '^jobs$'

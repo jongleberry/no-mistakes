@@ -1,0 +1,5 @@
+postgresCatalog:
+  sqlInclude: [declarations/01_types.sql, migrations/95_relational_states.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository

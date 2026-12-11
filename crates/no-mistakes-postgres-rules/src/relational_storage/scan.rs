@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec<RuleFinding> {
     let path = path.replace('\\', "/");
-    let raw = raw_columns(compiled, catalog);
+    let (raw, unresolved) = raw_columns(compiled, catalog);
     let shaped = shaped_aliases(compiled, catalog, &raw);
     let audit_aliases = [
         Category::Columns,
@@ -25,14 +25,19 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
         compiled,
         &raw,
         &shaped,
+        &unresolved,
         &path,
         audit_aliases,
     ));
-    if catalog.can_audit_relation_allowances() {
+    if catalog.can_audit_relation_allowances()
+        || catalog.can_audit_column_allowances()
+        || catalog.can_audit_shape_inventory_allowances()
+    {
         findings.extend(findings::stale_entries(
             "opaqueIds",
             &compiled.opaque_ids,
             &raw,
+            &unresolved,
             |policy| matches!(policy, Policy::Identifier(_)),
             &path,
         ));
@@ -40,6 +45,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
             "opaqueJson",
             &compiled.opaque_json,
             &raw,
+            &unresolved,
             |policy| matches!(policy, Policy::Json(_)),
             &path,
         ));
@@ -48,11 +54,19 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog, path: &str) -> Vec
     findings
 }
 
-fn raw_columns(compiled: &Compiled, catalog: &SchemaCatalog) -> BTreeMap<String, RawColumn> {
+fn raw_columns(
+    compiled: &Compiled,
+    catalog: &SchemaCatalog,
+) -> (BTreeMap<String, RawColumn>, BTreeSet<String>) {
     let enums = types::enum_keys(catalog);
     let mut raw = BTreeMap::new();
+    let mut unresolved = BTreeSet::new();
     for table in catalog.logical_tables() {
         for column in &table.columns {
+            if !catalog.shape_column_type_known(&table.name, &column.name) {
+                unresolved.insert(findings::object_key(&table.name, &column.name));
+                continue;
+            }
             let Some(policy) = types::classify(
                 &column.data_type,
                 &compiled.allowed,
@@ -76,7 +90,7 @@ fn raw_columns(compiled: &Compiled, catalog: &SchemaCatalog) -> BTreeMap<String,
             );
         }
     }
-    raw
+    (raw, unresolved)
 }
 
 fn identifier_exempt(

@@ -6,7 +6,7 @@ mod scan;
 mod text;
 
 pub use compile::{compile, Compiled};
-pub use scan::evaluate;
+pub use scan::{evaluate, first_unknown_array_type};
 
 pub const RULE_ID: &str = "postgres-array-columns";
 

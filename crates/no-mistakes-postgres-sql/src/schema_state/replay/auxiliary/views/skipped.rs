@@ -1,6 +1,9 @@
 use super::dependents::dependent_view_keys;
+use super::schema_move::record_unresolved_destination;
 use super::{resolve, view_kind, RelationKey};
 use crate::schema_state::{SchemaProvenance, SchemaState, SqlSchemaAuxiliaryEvent as Event};
+
+pub(super) mod identity;
 
 pub(in crate::schema_state::replay::auxiliary) fn rename(
     state: &mut SchemaState,
@@ -49,7 +52,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
             key.clone(),
             at,
         );
-        invalidate_targets(state, vec![key], at);
+        identity::invalidate(state, vec![key], at);
         resolve::apply_opaque(state, Some(name), &categories, reason, at);
     } else if !state.relations.contains_key(&(key.0.clone(), new.clone())) {
         super::super::super::alter::rename_relation(state, key, new, name.schema.is_some(), at);
@@ -103,6 +106,15 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
         Event::RenameView {
             name, materialized, ..
         } => (name, view_kind(*materialized)),
+        Event::SetViewSchema {
+            name,
+            schema,
+            materialized,
+            ..
+        } => {
+            record_unresolved_destination(state, schema, &name.name, *materialized);
+            (name, view_kind(*materialized))
+        }
         Event::CreateView(view) if view.replace => (&view.name, view_kind(view.materialized)),
         _ => return,
     };
@@ -138,7 +150,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
             forget_replacement_dependencies(state, &targets);
             invalidate_targets(state, targets, at);
         }
-        _ => invalidate_targets(state, targets, at),
+        _ => identity::invalidate(state, targets, at),
     }
 }
 
@@ -158,6 +170,7 @@ fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationK
         view.function_candidates.clear();
         view.type_dependencies.clear();
         view.type_candidates.clear();
+        view.type_candidate_search_path = None;
     }
 }
 

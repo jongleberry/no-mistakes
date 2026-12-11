@@ -1,4 +1,4 @@
-use super::skipped::invalidate_targets;
+use super::skipped::identity;
 use super::{resolve, view_kind};
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
@@ -73,7 +73,7 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
                 name: source.1.clone(),
             };
             record_destination(state, &source, destination.clone(), *materialized, at);
-            invalidate_targets(state, vec![source], at);
+            identity::invalidate(state, vec![source], at);
             resolve::apply_scoped_opaque(
                 state,
                 &target,
@@ -92,6 +92,10 @@ fn record_destination(
     materialized: bool,
     at: &SchemaProvenance,
 ) {
+    state
+        .possible_moved_indexes
+        .entry(destination.clone())
+        .or_default();
     if materialized {
         let mut indexes = state
             .possible_moved_indexes
@@ -114,7 +118,10 @@ fn record_destination(
             .entry(destination.clone())
             .or_default();
         moved.names.extend(indexes.names);
-        moved.incomplete |= indexes.incomplete;
+        if indexes.incomplete {
+            moved.incomplete = true;
+            moved.cleared.clear();
+        }
     }
     super::binding::record_possible_destination(
         state,
@@ -122,15 +129,35 @@ fn record_destination(
         destination.clone(),
         view_kind(materialized),
     );
-    let target = SqlQualifiedName {
-        schema: Some(destination.0),
-        name: destination.1,
-    };
-    resolve::apply_scoped_opaque(
-        state,
-        &target,
-        &[Cat::Columns, Cat::Indexes],
-        "view may move into this namespace",
-        at,
-    );
+    let categories = &[Cat::Columns, Cat::Indexes];
+    let reason = "view may move into this namespace";
+    if state.relations.contains_key(&destination) {
+        let target = SqlQualifiedName {
+            schema: Some(destination.0),
+            name: destination.1,
+        };
+        resolve::apply_scoped_opaque(state, &target, categories, reason, at);
+    } else {
+        resolve::record_query_catalog_gap(state, destination, categories, reason, at);
+    }
+}
+
+pub(super) fn record_unresolved_destination(
+    state: &mut SchemaState,
+    schema: &str,
+    name: &str,
+    materialized: bool,
+) {
+    let destination = (schema.to_owned(), name.to_owned());
+    super::super::super::apply_table::invalidate_dropped_name(state, Some(schema), name);
+    state.record_possible_creation_kind(destination.clone(), view_kind(materialized));
+    let indexes = state
+        .possible_moved_indexes
+        .entry(destination.clone())
+        .or_default();
+    if materialized {
+        indexes.incomplete = true;
+        indexes.cleared.clear();
+    }
+    state.possible_tables.entry(destination).or_default();
 }

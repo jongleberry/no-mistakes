@@ -1,4 +1,4 @@
-use super::pg_type::format_function_type;
+use super::pg_type::format_type_reference;
 use crate::idents::ident_key;
 use sqlparser::ast::{Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Value};
 use std::collections::BTreeMap;
@@ -7,30 +7,54 @@ pub(crate) fn known_signature(
     call: &Function,
     columns: &BTreeMap<String, String>,
 ) -> Option<Vec<String>> {
+    known_signature_with_casts(call, columns, &BTreeMap::new())
+}
+
+pub(in crate::schema_state) fn known_signature_with_casts(
+    call: &Function,
+    columns: &BTreeMap<String, String>,
+    cast_types: &BTreeMap<String, String>,
+) -> Option<Vec<String>> {
     let FunctionArguments::List(args) = &call.args else {
         return None;
     };
-    known_argument_types(&args.args, columns)
+    inferred_argument_types(&args.args, columns, cast_types)
 }
 
 pub(crate) fn known_argument_types(
     args: &[FunctionArg],
     columns: &BTreeMap<String, String>,
 ) -> Option<Vec<String>> {
+    inferred_argument_types(args, columns, &BTreeMap::new())
+}
+
+fn inferred_argument_types(
+    args: &[FunctionArg],
+    columns: &BTreeMap<String, String>,
+    cast_types: &BTreeMap<String, String>,
+) -> Option<Vec<String>> {
     args.iter()
         .map(|arg| {
             let FunctionArg::Unnamed(FunctionArgExpr::Expr(expr)) = arg else {
                 return None;
             };
-            argument_type(expr, columns)
+            argument_type(expr, columns, cast_types)
         })
         .collect()
 }
 
-fn argument_type(expr: &Expr, columns: &BTreeMap<String, String>) -> Option<String> {
+fn argument_type(
+    expr: &Expr,
+    columns: &BTreeMap<String, String>,
+    cast_types: &BTreeMap<String, String>,
+) -> Option<String> {
+    let cast_type = |data_type| {
+        let authored = format_type_reference(data_type);
+        cast_types.get(&authored).cloned().unwrap_or(authored)
+    };
     match crate::idents::unwrap_expr(expr) {
-        Expr::Cast { data_type, .. } => Some(format_function_type(data_type)),
-        Expr::TypedString(typed) => Some(format_function_type(&typed.data_type)),
+        Expr::Cast { data_type, .. } => Some(cast_type(data_type)),
+        Expr::TypedString(typed) => Some(cast_type(&typed.data_type)),
         Expr::Identifier(column) => columns.get(&ident_key(column)).cloned(),
         Expr::Value(value) => match &value.value {
             Value::Placeholder(position) => columns.get(position).cloned(),

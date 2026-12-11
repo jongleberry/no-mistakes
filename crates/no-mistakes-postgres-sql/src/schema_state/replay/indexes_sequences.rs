@@ -1,4 +1,6 @@
+mod drop;
 mod index_coverage;
+pub(super) use drop::drop_index;
 mod index_names;
 pub(super) mod ownership;
 mod sequence_names;
@@ -51,10 +53,26 @@ pub(super) fn create_index(
         return;
     };
     let conditional = index.if_not_exists || index.catalog_guard.is_some();
-    if conditional
-        && (resolve::schema_name_taken(state, &key.0, &name)
-            || super::names::possibly_occupied(state, &key.0, &name))
+    let name_bound = resolve::schema_name_taken(state, &key.0, &name);
+    if (index.name.is_none() || (conditional && !name_bound))
+        && state.possibly_moved_relation_name(&key.0, &name)
     {
+        let affected = if index.only {
+            vec![key]
+        } else {
+            resolve::descendant_closure(state, key, false)
+        };
+        for key in affected {
+            resolve::apply_additive_index_opaque(
+                state,
+                key,
+                "index name may be occupied by a conditional view move",
+                provenance,
+            );
+        }
+        return;
+    }
+    if conditional && (name_bound || super::names::possibly_occupied(state, &key.0, &name)) {
         if !super::guards::proven_occupied_name(state, &key.0, &name) {
             super::scope::mark_index_change(
                 state,
@@ -117,55 +135,6 @@ pub(super) fn create_index(
     );
     if propagate {
         super::alter::partition::propagate_index(state, &key, &name, provenance);
-    }
-}
-pub(super) fn drop_index(
-    state: &mut SchemaState,
-    name: &SqlQualifiedName,
-    if_exists: bool,
-    cascade: bool,
-    provenance: &SchemaProvenance,
-) {
-    let schemas = match &name.schema {
-        Some(schema) => vec![schema.clone()],
-        None => resolve::effective_search_path(state),
-    };
-    let (owners, unambiguous) = feasible_index_owners(state, name);
-    if !owners.is_empty() && !unambiguous && (name.schema.is_none() || owners.len() > 1) {
-        index_names::mark_uncertain_drop(state, owners, cascade, provenance);
-        return;
-    }
-    let dropped_owner = owners.into_iter().next();
-    if let Some(owner) = &dropped_owner {
-        state
-            .relations
-            .get_mut(owner)
-            .expect("resolved index owner")
-            .indexes
-            .remove(&name.name);
-        let partition_keys = super::alter::drop_partition_indexes(state, owner, &name.name);
-        if cascade {
-            for (partition, columns) in partition_keys {
-                super::alter::drop_referencing_foreign_keys(
-                    state, &partition, &columns, provenance,
-                );
-            }
-        }
-    }
-    if cascade
-        && (dropped_owner.is_some()
-            || !if_exists
-            || state.has_relation_opacity()
-            || state.relations.iter().any(|((schema, _), relation)| {
-                schemas.contains(schema) && !relation.coverage.indexes.is_proven()
-            }))
-    {
-        super::dependencies::invalidate_referencing_constraints(
-            state,
-            dropped_owner,
-            "DROP INDEX CASCADE may drop dependent foreign keys",
-            provenance,
-        );
     }
 }
 pub(super) fn create_sequence(

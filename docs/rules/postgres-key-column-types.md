@@ -17,6 +17,9 @@ case-insensitively to `allowedTypes`, using the catalog's exact `data_type`;
 domains do not inherit the type of their base. `character varying(32)` is
 displayed as `character varying` in messages, but type matching retains the
 catalog value. With `allowEnumTypes: true`, catalog enum types are allowed.
+Unresolved migration types produce a schema-evidence warning and are omitted
+from the list of failing key columns.
+[Declare types created outside migrations](../configuration/README.md#schema-objects-created-outside-migrations).
 
 Partitioned parent relations are checked. Generated catalogs omit ordinary
 partition leaves that have only inherited constraint clones, and retain a leaf

@@ -64,13 +64,15 @@ pub fn expression_matches(left: &str, right: &str, ignore_qualifiers: bool) -> b
 pub fn normalize_expression(expression: &str) -> String {
     let separated = no_mistakes_postgres_sql::separate_trailing_sign_operators(expression);
     parse_postgres_expression(&separated)
-        .map(|expression| {
-            normalize_sql_display(&super::nesting::strip_redundant_nesting(expression).to_string())
-        })
+        .map(normalize_parsed_expression)
         .unwrap_or_else(|| normalize_sql_display(&separated))
 }
 pub use no_mistakes_postgres_sql::parse_postgres_expression;
-fn normalize_sql_display(sql: &str) -> String {
+pub(super) fn normalize_parsed_expression(expression: Expr) -> String {
+    normalize_sql_display(&super::nesting::strip_redundant_nesting(expression).to_string())
+}
+
+pub(super) fn normalize_sql_display(sql: &str) -> String {
     if let Some(normalized) = dollar_literals::normalize(sql) {
         return normalized;
     }

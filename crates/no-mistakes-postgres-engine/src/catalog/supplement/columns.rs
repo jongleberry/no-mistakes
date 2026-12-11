@@ -1,6 +1,9 @@
 mod defaults;
 mod generated;
 mod type_owner;
+mod types;
+pub(super) use types::equivalent_type;
+use types::{reconcile_type, TypeComparison};
 
 use super::table::Comparison;
 use crate::catalog::normalize_expression;
@@ -46,13 +49,16 @@ pub(super) fn merge(
             .get_mut(&column.name)
             .expect("column is present in its replay projection");
         let provenance = &column.provenance;
-        let matching_type = type_owner::reconcile(column, proven, supplied, scopes)
-            || equivalent_type(&proven.data_type, &supplied.data_type);
-        if !matching_type {
+        let uncertainty = column.type_uncertainty.as_ref();
+        let unresolved = uncertainty
+            .is_some_and(|uncertainty| uncertainty.possible_schemas.shadowed_enum().is_none());
+        let comparison = reconcile_type(column, proven, supplied, scopes);
+        let type_origin = uncertainty.map_or(provenance, |uncertainty| &uncertainty.origin);
+        if comparison == TypeComparison::Different {
             context.record(
                 ("column", name),
                 category,
-                provenance,
+                type_origin,
                 "dataType",
                 &proven.data_type,
                 &supplied.data_type,
@@ -90,21 +96,31 @@ pub(super) fn merge(
             &proven.ordinal_position,
             &supplied.ordinal_position,
         );
-        let provenance = column.comment_provenance.as_ref().unwrap_or(provenance);
-        context.record(
-            ("column", name),
-            category,
-            provenance,
-            "comment",
-            &proven.comment,
-            &supplied.comment,
-        );
+        let provenance = column.authored_comment_at().unwrap_or(provenance);
+        if !unresolved || column.authored_comment_at().is_some() {
+            context.record(
+                ("column", name),
+                category,
+                provenance,
+                "comment",
+                &proven.comment,
+                &supplied.comment,
+            );
+        }
         let provenance = &column.provenance;
-        let matching_type =
-            (matching_type && !proven.uncertain_type_owner()).then_some(proven.data_type.as_str());
-        if defaults::comparison_expression(&proven.default_expression, matching_type)
-            != defaults::comparison_expression(&supplied.default_expression, matching_type)
-        {
+        let matching_type = (comparison == TypeComparison::Same
+            && proven.type_uncertainty.is_none())
+        .then_some(proven.data_type.as_str());
+        let uncertain_observed_type = proven
+            .database_type
+            .as_ref()
+            .map(|observed| observed.data_type.as_str());
+        if !defaults::equivalent(
+            &proven.default_expression,
+            &supplied.default_expression,
+            matching_type,
+            uncertain_observed_type,
+        ) {
             context.record(
                 ("column", name),
                 category,
@@ -117,7 +133,10 @@ pub(super) fn merge(
         if !generated::equivalent_generated_expression(
             &proven.generated_expression,
             &supplied.generated_expression,
-            (!proven.uncertain_type_owner()).then_some(proven.data_type.as_str()),
+            proven
+                .type_uncertainty
+                .is_none()
+                .then_some(proven.data_type.as_str()),
             |col| {
                 relation
                     .columns
@@ -149,12 +168,6 @@ pub(super) fn merge(
             &true,
         );
     }
-}
-
-pub(super) fn equivalent_type(left: &str, right: &str) -> bool {
-    left == right
-        || (left == "bigint" && right == "pg_catalog.int8")
-        || (right == "bigint" && left == "pg_catalog.int8")
 }
 
 pub(super) fn expression(value: &Option<String>) -> Option<String> {

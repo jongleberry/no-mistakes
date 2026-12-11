@@ -13,8 +13,11 @@ mod effects;
 pub(in crate::schema_state::replay::auxiliary) use effects::CascadeVisited;
 mod uncertain_relations;
 pub(in crate::schema_state::replay::auxiliary) use uncertain_relations::{
-    invalidate_relation_cascade, invalidate_relation_cascade_in, invalidate_untracked_type_routines,
+    invalidate_domain_type_routines, invalidate_relation_cascade, invalidate_relation_cascade_in,
+    invalidate_role_domain_routines, invalidate_untracked_type_routines,
 };
+mod types;
+pub(super) use types::bind_types;
 mod view_calls;
 pub(in crate::schema_state::replay::auxiliary) use view_calls::view_function_dependencies;
 

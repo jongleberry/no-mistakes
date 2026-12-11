@@ -23,7 +23,6 @@ use partitions::PartitionFacts;
 use quote::format_reference;
 pub(in crate::catalog) use quote::format_reference as format_scoped_reference;
 pub(super) use quote::format_relation_key;
-
 /// Build a `SchemaCatalog` from `SchemaState`, marking coverage `Partial` when any fact is unknown.
 pub(super) fn from_schema_state(
     state: &SchemaState,
@@ -113,7 +112,7 @@ fn convert_table(
     let primary_key = rel
         .primary_key
         .as_ref()
-        .filter(|_| rel.coverage.constraints.is_proven())
+        .filter(|_| rel.coverage.primary_key_proven())
         .map(|pk| SnapshotPrimaryKey {
             columns: pk.columns.clone(),
         });

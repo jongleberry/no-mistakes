@@ -1,6 +1,7 @@
 use super::CatalogSupplement;
 use crate::catalog::from_state::format_relation_key;
 use crate::catalog::snapshot::{Snapshot, SnapshotView};
+use crate::catalog::CatalogObjectRef;
 use no_mistakes_postgres_sql::{
     CategoryCoverage, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaState,
 };
@@ -45,6 +46,50 @@ pub(super) fn restore_view(
     });
 }
 
+pub(super) fn restore_moved_views(
+    shape: &mut Snapshot,
+    state: &SchemaState,
+    supplement: Option<&CatalogSupplement>,
+) -> BTreeMap<(String, String), (CatalogObjectRef, SchemaProvenance)> {
+    let Some(supplement) = supplement else {
+        return BTreeMap::new();
+    };
+    state
+        .opaque_statements
+        .iter()
+        .filter(|statement| statement.query_catalog_only)
+        .filter_map(|statement| {
+            let key = statement.target.as_ref()?;
+            if shape
+                .schema
+                .as_deref()
+                .is_some_and(|schema| schema != key.0)
+                || state.relations.contains_key(key)
+            {
+                return None;
+            }
+            let kind = state.omitted_relation_kind(key)?;
+            let name = format_relation_key(&key.0, &key.1, shape.schema.as_deref());
+            let view = supplement.sql.views.get(&name)?;
+            let object = match (kind, view.materialized) {
+                (SchemaRelationKind::MaterializedView, true) => {
+                    CatalogObjectRef::MaterializedView(name.clone())
+                }
+                (SchemaRelationKind::View, false) => CatalogObjectRef::View(name.clone()),
+                _ => return None,
+            };
+            shape.views.insert(name, view.clone());
+            Some((
+                key.clone(),
+                (
+                    object,
+                    SchemaProvenance::new(&statement.file, statement.line),
+                ),
+            ))
+        })
+        .collect()
+}
+
 // A resolved column type gives a scoped identity for an enum even when its
 // declaration was outside the selected migration files.
 pub(super) fn fill_referenced_enums(
@@ -83,19 +128,6 @@ pub(super) fn fill_referenced_enums(
             for column in columns.into_iter().flat_map(BTreeMap::values) {
                 import_enum(&column.data_type, &origin);
             }
-            continue;
-        }
-        for authored in &relation.columns {
-            if authored.possible_type_schemas.is_empty() {
-                continue;
-            }
-            let Some(column) = columns
-                .and_then(|columns| columns.get(&authored.name))
-                .filter(|column| !column.uncertain_type_owner())
-            else {
-                continue;
-            };
-            import_enum(&column.data_type, &authored.provenance);
         }
     }
     locations

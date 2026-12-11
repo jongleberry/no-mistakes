@@ -116,6 +116,10 @@ finding.
 
 A `namePattern` column passes when at least one column matches the pattern and
 every given property. The same column may also satisfy a named requirement.
+If a name-matching column meets the known properties but its type is unresolved,
+the rule defers the patterned requirement and warns about incomplete evidence.
+For a named column, the rule still checks known properties while deferring
+its type requirement.
 `foreignKey: false` rejects a sole-column foreign key; omitting it does not.
 `foreignKey: false` with `references` or `onDelete` is a configuration error.
 A missing match names `nullable: true` as `nullable`.
@@ -128,7 +132,9 @@ update trigger. `forEachRow: true` with `truncate` is a configuration error.
 When `primaryKeyTypes` is non-empty, a missing primary key or an empty column
 list is reported. Otherwise each key column, in key order, must have a listed
 `data_type`. The word `enum` matches a catalog enum after dropping the schema
-from both names. An empty list leaves keys unchecked.
+from both names. The rule defers an unresolved key column's type requirement
+with a warning and checks the other key columns. An empty list leaves keys
+unchecked.
 `references` splits quoted identifiers before dropping the schema.
 A blank entry in `references` is a configuration error.
 A blank `type` is a configuration error.

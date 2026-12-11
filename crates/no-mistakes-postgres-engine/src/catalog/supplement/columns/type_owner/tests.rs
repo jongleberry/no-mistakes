@@ -41,7 +41,7 @@ fn reconciliation_requires_a_compatible_qualified_owner() {
     ] {
         let mut replayed = SnapshotColumn {
             data_type: column.data_type.clone(),
-            possible_type_schemas: column.possible_type_schemas.clone(),
+            type_uncertainty: column.type_uncertainty.clone(),
             ..Default::default()
         };
         let observed = SnapshotColumn {

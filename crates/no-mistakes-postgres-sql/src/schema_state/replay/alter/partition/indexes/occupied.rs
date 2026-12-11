@@ -19,7 +19,7 @@ impl OccupiedIndexNames {
         columns: Option<&str>,
         label: &str,
         constraint_backed: bool,
-    ) -> (String, bool) {
+    ) -> Option<(String, bool)> {
         let occupied = self
             .by_schema
             .entry(owner.0.clone())
@@ -37,8 +37,11 @@ impl OccupiedIndexNames {
                         ))
             },
         );
+        if state.possibly_moved_relation_name(&owner.0, &name) {
+            return None;
+        }
         occupied.names.insert(name.clone());
-        (name, occupied.uncertain)
+        Some((name, occupied.uncertain))
     }
 
     pub(super) fn mark_uncertain(&mut self, schema: &str) {

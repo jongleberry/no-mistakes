@@ -1,4 +1,4 @@
-use super::{compile, scan::display_type, Options, RULE_ID};
+use super::{compile, text::display_type, Options, RULE_ID};
 
 const PATH: &str = "schemaCatalogPath: schema.json\n";
 

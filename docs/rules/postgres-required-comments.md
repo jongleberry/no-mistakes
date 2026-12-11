@@ -28,6 +28,11 @@ column. Otherwise a column is checked only when its name matches one pattern.
 `exemptColumnNamePatterns` is applied after that and skips the column even
 when a pattern selected it.
 
+Migration replay defers a selected column's missing-comment check and warns
+when both the column type and comment evidence are unresolved. A recorded
+comment, an explicit comment removal, or a compatible catalog observation
+provides comment evidence.
+
 ## Valid example
 
 `COMMENT ON TABLE orders IS 'One row per checkout; immutable after payment'`.

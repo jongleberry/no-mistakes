@@ -10,12 +10,15 @@ use sqlparser::ast::{
 };
 use sqlparser::tokenizer::TokenWithSpan;
 
+mod domains;
 pub(super) mod relation;
 mod routine;
 use routine::{argument_types, function_refs, function_types, project_arguments};
 
 pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Event> {
-    if let Some(event) = relation::extract(statement, tokens) {
+    if let Some(event) =
+        relation::extract(statement, tokens).or_else(|| domains::extract(statement))
+    {
         return vec![event];
     }
     let event = match statement {
@@ -49,10 +52,13 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
         }),
         Statement::CreateType {
             name,
-            representation: Some(UserDefinedTypeRepresentation::Enum { labels }),
-        } => qualified_name(name).map(|name| Event::CreateEnum {
-            name,
-            values: labels.iter().map(|label| label.value.clone()).collect(),
+            representation,
+        } => qualified_name(name).map(|name| match representation {
+            Some(UserDefinedTypeRepresentation::Enum { labels }) => Event::CreateEnum {
+                name,
+                values: labels.iter().map(|label| label.value.clone()).collect(),
+            },
+            _ => Event::CreateUnmodeledType { name },
         }),
         Statement::AlterType(alter) => match &alter.operation {
             AlterTypeOperation::AddValue(change) => {
@@ -73,6 +79,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
             let tables = crate::statements::TableTokenIndex::from_iter(tokens);
             let dependencies = routine::body_dependencies(function, &tables);
             let expressions = routine::expression_dependencies(function);
+            let (argument_and_result_types, signature_type_names) = function_types(function);
             Event::CreateFunction(SqlSchemaCreateFunction {
                 target: SqlSchemaFunctionRef {
                     name,
@@ -80,7 +87,9 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 },
                 definition: function.to_string(),
                 arguments: project_arguments(function.args.as_deref().unwrap_or(&[])),
-                argument_and_result_types: function_types(function),
+                argument_and_result_types,
+                signature_type_names,
+                body_type_names: expressions.type_names,
                 body: function
                     .function_body
                     .as_ref()
@@ -181,7 +190,6 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
     };
     event.into_iter().collect()
 }
-
 fn qualified_fact(name: crate::source::PostgresSqlName) -> Option<SqlQualifiedName> {
     let mut parts = name.parts.into_iter().rev().map(|part| part.identity);
     Some(SqlQualifiedName {

@@ -42,8 +42,11 @@ fn column_texts(
     compiled: &Compiled,
 ) -> Vec<String> {
     let mut texts = Vec::new();
-    texts.extend(type_texts(column, compiled));
-    texts.extend(name_type_texts(column, compiled));
+    let type_known = catalog.shape_column_type_known(&table.name, &column.name);
+    if type_known {
+        texts.extend(type_texts(column, compiled));
+        texts.extend(name_type_texts(column, compiled));
+    }
     if let Some(text) = forbidden_text(column, compiled) {
         texts.push(text);
     }
@@ -51,10 +54,10 @@ fn column_texts(
     if !catalog.shape_category_known(&table.name, Category::Constraints) {
         return texts;
     }
-    let reserved = reserved_texts(column, table, catalog, compiled);
+    let reserved = reserved_texts(column, table, catalog, compiled, type_known);
     let reserved_hit = !reserved.is_empty();
     texts.extend(reserved);
-    if !reserved_hit {
+    if type_known && !reserved_hit {
         texts.extend(require_text(column, table, catalog, compiled));
     }
     texts

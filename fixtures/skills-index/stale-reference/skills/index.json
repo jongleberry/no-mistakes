@@ -1,0 +1,12 @@
+{
+  "skills": [
+    {
+      "name": "example",
+      "files": [
+        "SKILL.md",
+        "references/example.md"
+      ],
+      "version": "dc615cd809ac4f91"
+    }
+  ]
+}

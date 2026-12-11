@@ -1,0 +1,16 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "jobs": {
+      "columns": {"id": {"dataType": "uuid", "nullable": true, "ordinalPosition": 1}},
+      "triggers": {
+        "audit_write": {"definition": "CREATE TRIGGER audit_write AFTER INSERT ON jobs FOR EACH ROW EXECUTE FUNCTION audit_write()"}
+      }
+    }
+  },
+  "functions": {
+    "audit_write()": {"definition": "CREATE FUNCTION public.audit_write() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO audit.job_log (id) VALUES (NEW.id); RETURN NEW; END; $$"}
+  }
+}

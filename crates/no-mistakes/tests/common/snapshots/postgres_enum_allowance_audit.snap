@@ -60,17 +60,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-relational-storage",
           "sourceLine": "display_name text,",
           "target": "column:accounts_2026.display_name"
-        },
-        {
-          "file": "schema.sql",
-          "line": 6,
-          "message": "schema.sql: column:accounts_2026.external_value: column type external_payload is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "external_value external_payload",
-          "target": "column:accounts_2026.external_value"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at schema.sql:6); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
     }
   }
 }

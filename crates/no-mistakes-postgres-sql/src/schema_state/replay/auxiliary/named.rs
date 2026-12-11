@@ -9,26 +9,33 @@ mod comment;
 mod drop_function;
 mod expression_dependents;
 mod resolve_names;
-pub(super) use resolve_names::builtin_argument_display;
 pub(in crate::schema_state::replay) use resolve_names::enum_key;
 pub(in crate::schema_state::replay::auxiliary) use resolve_names::function_keys;
-use resolve_names::known_type_dependencies;
+pub(in crate::schema_state::replay) use resolve_names::type_uses_search_path;
+pub(super) use resolve_names::{builtin_argument_display, explicit_builtin_display};
 pub(super) use resolve_names::{canonical_arguments, catalog_type_is_first};
-pub(in crate::schema_state::replay) use resolve_names::{enum_reference, type_uses_search_path};
 mod routine_dependencies;
 pub(super) use routine_dependencies::{
-    cascade_function, cascade_relations_in, invalidate_functions, invalidate_relation_cascade,
-    invalidate_relation_cascade_in, invalidate_untracked_function,
+    cascade_function, cascade_relations_in, invalidate_domain_type_routines, invalidate_functions,
+    invalidate_relation_cascade, invalidate_relation_cascade_in, invalidate_untracked_function,
     invalidate_untracked_type_routines, rename_relation, view_function_dependencies,
     CascadeVisited,
 };
 mod types;
+pub(super) use types::{
+    drop_known_type, invalidate_possible_domain_cascade, matches_type_or_array,
+};
 
 pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenance) {
     match event {
+        Event::CreateUnmodeledType { name } => {
+            state.dropped_type_names.remove(&creation_key(state, name));
+        }
         Event::CreateEnum { name, values } => {
+            let key = creation_key(state, name);
+            state.dropped_type_names.remove(&key);
             state.enums.insert(
-                creation_key(state, name),
+                key,
                 SchemaEnum {
                     values: values.clone(),
                     values_uncertain: false,
@@ -65,13 +72,6 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                     create.target.argument_types.as_deref().unwrap_or(&[]),
                 ),
             };
-            let signature_type_identities = create
-                .argument_and_result_types
-                .iter()
-                .map(|data_type| {
-                    crate::schema_state::object_type_identity(data_type, state, &state.search_path)
-                })
-                .collect();
             let previous = state.functions.get(&key);
             if previous.is_none() || create.replace {
                 let comment = previous
@@ -79,33 +79,34 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                     .and_then(|function| function.comment.clone());
                 let (function_dependencies, function_call_candidates) =
                     routine_dependencies::bind(state, &create.body_calls);
+                let types = routine_dependencies::bind_types(state, create);
+                let arguments = create
+                    .arguments
+                    .iter()
+                    .cloned()
+                    .zip(&types.signature)
+                    .map(|(mut arg, identity)| {
+                        arg.enum_type = identity
+                            .as_ref()
+                            .filter(|key| state.enums.contains_key(*key))
+                            .cloned();
+                        arg
+                    })
+                    .collect();
                 state.functions.insert(
                     key,
                     SchemaFunction {
-                        type_dependencies: known_type_dependencies(
-                            state,
-                            create
-                                .argument_and_result_types
-                                .iter()
-                                .chain(&create.body_types),
-                        ),
+                        type_dependencies: types.exact,
+                        type_candidates: types.candidates,
                         function_dependencies,
                         function_call_candidates,
                         function_calls_incomplete: create.body_calls_incomplete,
                         relation_dependencies: routine_dependencies::bind_relations(state, create),
                         identity_uncertain: false,
                         definition_stale: false,
-                        signature_type_identities,
+                        signature_type_identities: types.signature,
                         definition: create.definition.clone(),
-                        arguments: create
-                            .arguments
-                            .iter()
-                            .cloned()
-                            .map(|mut arg| {
-                                arg.enum_type = enum_reference(state, &arg.data_type);
-                                arg
-                            })
-                            .collect(),
+                        arguments,
                         body: create.body.clone(),
                         language: create.language.clone(),
                         returns_set: create.returns_set,

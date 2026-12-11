@@ -32,6 +32,18 @@ pub fn format_function_type(data_type: &DataType) -> String {
     }
 }
 
+pub(crate) fn format_type_reference(data_type: &DataType) -> String {
+    let display = format_function_type(data_type);
+    if super::lookup_name(data_type).is_some_and(|name| {
+        name.schema.as_deref() == Some("pg_catalog")
+            && super::is_catalog_builtin_type_name(&name.name)
+    }) {
+        format!("pg_catalog.{display}")
+    } else {
+        display
+    }
+}
+
 fn qualified_builtin_signature(name: &sqlparser::ast::ObjectName) -> Option<String> {
     let [schema, name] = name.0.as_slice() else {
         return None;

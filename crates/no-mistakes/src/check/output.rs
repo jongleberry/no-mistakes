@@ -44,7 +44,7 @@ impl std::fmt::Display for RulePath<'_> {
     }
 }
 
-struct SafeText<'a>(&'a str);
+pub(super) struct SafeText<'a>(pub(super) &'a str);
 
 struct BaselineField<'a>(&'a str, &'a str);
 
@@ -81,8 +81,8 @@ use text::{diagnostic_line, site_location, skipped_rule_label};
 
 pub(super) fn print(results: &CheckResults, format: Format) {
     match format {
-        Format::Json => structured::print(results, false),
-        Format::Yml => structured::print(results, true),
+        Format::Json => structured::print_check_json(results),
+        Format::Yml => structured::print_check_yml(results),
         Format::Md => print_check_md(results),
         Format::Paths => print_check_paths(results),
         Format::Human => human::print_check_human(results),

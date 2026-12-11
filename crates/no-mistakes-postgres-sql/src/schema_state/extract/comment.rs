@@ -4,8 +4,8 @@ use crate::schema_state::events::{
 };
 use crate::schema_state::model::SchemaCoverageCategory;
 use sqlparser::ast::{
-    AlterType, AlterTypeOperation, CommentObject, DropBehavior, DropDomain, DropExtension,
-    DropFunction, ObjectName, ReferentialAction, Statement,
+    AlterType, AlterTypeOperation, CommentObject, DropBehavior, DropExtension, DropFunction,
+    ObjectName, ReferentialAction, Statement,
 };
 
 mod opaque;
@@ -93,11 +93,7 @@ pub(super) fn record_unmodeled_ddl(
             ));
             return;
         }
-        Statement::DropDomain(DropDomain {
-            drop_behavior: Some(DropBehavior::Cascade),
-            ..
-        })
-        | Statement::DropExtension(DropExtension {
+        Statement::DropExtension(DropExtension {
             cascade_or_restrict: Some(ReferentialAction::Cascade),
             ..
         })

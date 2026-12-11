@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: [migrations/50_qualified_type.sql]
+  conflicts: error
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      schemaCatalogPath: observed.json
+      allowedTypes: [uuid]

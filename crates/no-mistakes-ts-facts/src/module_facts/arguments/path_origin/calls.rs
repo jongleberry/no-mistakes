@@ -100,7 +100,12 @@ fn vite_glob_path(mut pattern: PathOrigin, arguments: &ArgumentValues) -> PathOr
         directory.mark_inexact();
         return directory;
     }
-    // Leading slashes and bare aliases resolve through Vite's project configuration.
+    if text.starts_with('/') {
+        // The Vite project root may differ from the analysis root.
+        pattern.mark_inexact();
+        return pattern;
+    }
+    // Bare aliases resolve through Vite's project configuration.
     if !text.starts_with("./") && !text.starts_with("../") {
         return PathOrigin::unknown();
     }

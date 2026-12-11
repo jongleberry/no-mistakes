@@ -1,0 +1,50 @@
+use super::{glob_target, is_import_meta_glob};
+use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
+use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, ArgumentValues};
+
+/// Whether a lexically flat scan stays flat under the API's traversal options.
+pub(in super::super) fn has_flat_traversal(
+    site: &ResolvedCallSite,
+    arguments: Option<&ArgumentValues>,
+    options_absent: bool,
+) -> bool {
+    is_import_meta_glob(site)
+        || (!site.has_unknown_target()
+            && !site.targets().is_empty()
+            && site.targets().all(|candidate| {
+                let KnownCallTargetRef::ModuleExport { specifier, .. } = candidate.target else {
+                    return false;
+                };
+                let module = specifier.strip_prefix("node:").unwrap_or(specifier);
+                if matches!(module, "fs" | "fs/promises") && glob_target(candidate.target) {
+                    return true;
+                }
+                let Some(arguments) = arguments else {
+                    return false;
+                };
+                if arguments.spread_from.is_some_and(|index| index <= 1) {
+                    return false;
+                }
+                let options = arguments.values.get(1);
+                let disabled = |key, default| match options {
+                    None => default,
+                    Some(ArgumentValue::Unknown) if options_absent => default,
+                    Some(ArgumentValue::Object(options)) => match options.get(key) {
+                        None => default,
+                        Some(value) => matches!(value, ArgumentValue::Scalar(serde_json::Value::Bool(false))),
+                    },
+                    _ => false,
+                };
+                match module {
+                    "fs" | "fs/promises" | "fs-extra" => {
+                        matches!(options, Some(ArgumentValue::Scalar(serde_json::Value::String(_))))
+                            || disabled("recursive", true)
+                    }
+                    "glob" => disabled("matchBase", true),
+                    "fast-glob" => disabled("baseNameMatch", true),
+                    "globby" => disabled("expandDirectories", false) && disabled("baseNameMatch", true),
+                    "tinyglobby" => disabled("expandDirectories", false),
+                    _ => false,
+                }
+            }))
+}

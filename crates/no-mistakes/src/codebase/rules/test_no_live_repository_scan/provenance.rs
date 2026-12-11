@@ -52,6 +52,11 @@ pub(super) fn classify_scan(
     site: &ResolvedCallSite,
     fixture_dirs: &[&str],
 ) -> Verdict {
+    if super::enumerators::is_import_meta_glob(site)
+        && origin.is_some_and(|origin| origin.anchor == PathAnchor::Absolute)
+    {
+        return Verdict::Live("a path under the Vite project root");
+    }
     let verdict = classify(origin, fixture_dirs);
     if verdict == Verdict::Allowed && unsafe_glob_pattern(origin, site) {
         return Verdict::Live("a glob pattern whose traversal cannot be proven to stay within its base");

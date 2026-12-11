@@ -12,6 +12,7 @@ rules:
         - file: asset-symlink.test.mjs
         - file: vite-base.test.mjs
         - file: vite-alias.test.mjs
+        - file: vite-project-root.test.mjs
         - file: replaced-url.test.mjs
       runtimeAssets:
         - root: assets/migrations

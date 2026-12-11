@@ -960,7 +960,9 @@ diagnostics for its parent, `assets/migrations-src`, unproven path components,
 and symlinks that lead outside the tree. A glob with a wildcard in its final
 component can qualify when the fixed directory resolves inside the declared
 root. Recursive patterns, wildcard directory components, and uncertain glob
-syntax such as braces or character classes keep the diagnostic.
+syntax such as braces or character classes keep the diagnostic. The scan API
+must also prove flat traversal. Recursive directory reads, directory expansion,
+recursive basename matching, and unresolved traversal options keep the diagnostic.
 
 For a module beside `assets`, a Node directory read can use
 `new URL("./assets/migrations", import.meta.url)`. A Node glob can use
@@ -968,6 +970,8 @@ For a module beside `assets`, a Node directory read can use
 Bare relative paths, `process.cwd()`, and `resolve("assets/migrations")`
 depend on where the runner starts and whether the process changes directory.
 Vite globs use the importer directory or a proven importer-relative `base`.
+Project-root Vite globs retain the live-scan diagnostic because the configured
+Vite root can differ from the analysis root.
 
 Set `root` relative to the invocation root using segments other than `..`,
 and give a `reason` that identifies the shipped input. Delete the entry to

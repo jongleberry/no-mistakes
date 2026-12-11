@@ -1,6 +1,6 @@
 //! Match a live enumeration root against the configured runtime-asset roots.
 use super::config::RuntimeAsset;
-use super::enumerators::{is_glob, uses_glob_root, uses_node_glob_syntax};
+use super::enumerators::{has_flat_traversal, is_glob, uses_glob_root, uses_node_glob_syntax};
 use super::owned::path_provenance;
 use super::provenance::{raw_scan_origin, unsafe_glob_pattern};
 use crate::codebase::dependencies::graph::ResolvedCallSite;
@@ -95,7 +95,13 @@ impl<'a> AssetPaths<'a> {
         facts: Option<&TsFileFacts>,
         assets: &[RuntimeAsset],
     ) -> bool {
-        if assets.is_empty() {
+        if assets.is_empty()
+            || !has_flat_traversal(
+                site,
+                facts.and_then(|facts| call_argument_values(facts, site.offset)),
+                facts.is_some_and(|facts| absent_option(facts, site.offset, None)),
+            )
+        {
             return false;
         }
         let glob = is_glob(site);
@@ -153,21 +159,22 @@ fn preserves_glob_root(facts: &TsFileFacts, offset: u32) -> bool {
     if arguments.spread_from.is_some_and(|index| index <= 1) {
         return false;
     }
-    let absent = |member| {
-        path_provenance(facts)
-            .and_then(|paths| paths.absent_or_non_finite_args.get(&offset))
-            .is_some_and(|places| {
-                places
-                    .iter()
-                    .any(|(index, key)| *index == 1 && key.as_deref() == member)
-            })
-    };
     match arguments.values.get(1) {
         None => true,
         Some(ArgumentValue::Object(options)) => {
-            !options.contains_key("root") || absent(Some("root"))
+            !options.contains_key("root") || absent_option(facts, offset, Some("root"))
         }
-        Some(ArgumentValue::Unknown) => absent(None),
+        Some(ArgumentValue::Unknown) => absent_option(facts, offset, None),
         _ => false,
     }
+}
+
+fn absent_option(facts: &TsFileFacts, offset: u32, member: Option<&str>) -> bool {
+    path_provenance(facts)
+        .and_then(|paths| paths.absent_or_non_finite_args.get(&offset))
+        .is_some_and(|places| {
+            places
+                .iter()
+                .any(|(index, key)| *index == 1 && key.as_deref() == member)
+        })
 }

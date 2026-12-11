@@ -23,7 +23,6 @@ impl Positions {
             found_body = true;
             let inner = crate::parse::unicode::tokenize_raw_unicode(value);
             let mut scope = Scope::default();
-            let mut possible_commit = false;
             for (inner_ordinal, stmt) in inner
                 .split(|t| matches!(t.token, Token::SemiColon))
                 .enumerate()
@@ -43,18 +42,18 @@ impl Positions {
                         if let Some(marker) =
                             transactions::parse_do_command(&inner_code, order.clone())
                         {
-                            self.record_do_marker(
-                                marker,
-                                scope.has_unmodeled_jump(),
-                                &mut possible_commit,
-                            );
+                            self.2.push(marker);
                         }
                     }
                     ExecutionState::Conditional => {
-                        possible_commit |= scope.commit_at().is_some_and(|at| {
+                        if let Some(marker) = scope.commit_at().and_then(|at| {
                             transactions::parse_do_command(&inner_code[at..], order.clone())
-                                .is_some()
-                        });
+                        }) {
+                            self.2.push(transactions::Marker {
+                                command: transactions::Command::PossibleCommit,
+                                ..marker
+                            });
+                        }
                         self.1.insert(order.clone(), true);
                     }
                     ExecutionState::Unreachable => {

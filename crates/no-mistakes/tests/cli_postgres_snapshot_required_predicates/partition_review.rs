@@ -51,3 +51,22 @@ fn postgres_required_predicates_rollback_name_reuse_check_json_snapshot() {
         assert_eq!(rules[0]["target"], "events", "{mode}");
     }
 }
+
+#[test]
+fn postgres_required_predicates_reachable_rollback_check_json_snapshot() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/schema-supplement/foreign-partition");
+    let reports = assert_saved_fixture_report(
+        "postgres_required_predicates_reachable_rollback",
+        &[("replay", root.clone(), root.join("reachable-rollback.yml"))],
+        &[],
+        &[],
+    );
+    let rules = reports["replay"]["report"]["rules"].as_array().unwrap();
+    let mut targets: Vec<_> = rules
+        .iter()
+        .map(|rule| rule["target"].as_str().unwrap())
+        .collect();
+    targets.sort_unstable();
+    assert_eq!(targets, ["commit_events", "loop_events"]);
+}

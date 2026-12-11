@@ -57,6 +57,11 @@ impl DoScope {
         *session_temps = self.saved_temps.clone();
     }
 
+    pub(in super::super) fn possible_commit(&mut self, session_temps: &BTreeSet<String>) {
+        self.pending.clear();
+        self.saved_temps.clone_from(session_temps);
+    }
+
     pub(in super::super) fn finish(
         self,
         statement_end: &impl Fn(usize) -> Option<(usize, usize)>,

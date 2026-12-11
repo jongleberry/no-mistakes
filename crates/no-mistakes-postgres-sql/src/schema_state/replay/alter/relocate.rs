@@ -20,6 +20,14 @@ pub(super) fn relocate_relation(
 ) {
     let mut relation = state.relations.remove(&old).expect("existing target");
     let kind = relation.kind;
+    if relation.replacement_only {
+        // Scoped query evidence must follow the replacement's identity and retain its replay step.
+        for gap in &mut state.opaque_statements {
+            if gap.target.as_ref() == Some(&old) {
+                gap.target = Some(new.clone());
+            }
+        }
+    }
     relation.schema.clone_from(&new.0);
     relation.name.clone_from(&new.1);
     for index in relation.indexes.values_mut() {

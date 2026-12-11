@@ -106,10 +106,11 @@ fn collect_bindings(
             untracked.temporary_schema |= schema == "pg_temp";
         }
         let key = (schema, parent.name.clone());
-        if state.relations.contains_key(&key) {
+        if let Some(relation) = state.relations.get(&key) {
             let definite = !(temporary_may_be_absent && key.0 == "pg_temp")
                 && !state.possibly_removed_tables.contains(&key)
-                && state.relations[&key]
+                && !relation.may_be_absent()
+                && relation
                     .view
                     .as_ref()
                     .is_none_or(|view| view.has_proven_presence());

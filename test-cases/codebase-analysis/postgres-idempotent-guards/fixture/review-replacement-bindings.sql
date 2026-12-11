@@ -2,6 +2,7 @@ CREATE EXTENSION postgres_fdw;
 CREATE SCHEMA archive;
 CREATE SERVER archive_server FOREIGN DATA WRAPPER postgres_fdw;
 CREATE SERVER shadow_server FOREIGN DATA WRAPPER postgres_fdw;
+CREATE TABLE public.readers (id integer PRIMARY KEY);
 SET search_path TO public;
 CREATE TABLE public.rename_parent (id integer);
 CREATE TABLE public.attach_parent (id integer);
@@ -33,7 +34,7 @@ CREATE TABLE IF NOT EXISTS public.attach_events (fresh_id integer PRIMARY KEY);
 DO $migration$
 BEGIN
   IF current_setting('app.temp_parent', true) = 'on' THEN
-    CREATE TEMP TABLE shadow_parent (id integer);
+    EXECUTE 'CREATE TEMP TABLE shadow_parent (id integer)';
   ELSE
     DROP FOREIGN TABLE public.shadow_events;
   END IF;
@@ -41,3 +42,23 @@ END
 $migration$;
 CREATE TABLE IF NOT EXISTS public.shadow_events () INHERITS (shadow_parent);
 DROP SERVER shadow_server CASCADE;
+
+CREATE SERVER parent_server FOREIGN DATA WRAPPER postgres_fdw;
+CREATE SERVER child_server FOREIGN DATA WRAPPER postgres_fdw;
+CREATE TABLE archive.fallback_parent (id integer PRIMARY KEY);
+CREATE FOREIGN TABLE public.fallback_parent (id integer) SERVER parent_server;
+CREATE FOREIGN TABLE public.fallback_events (id integer) SERVER child_server;
+SET search_path TO public, archive;
+
+DO $migration$
+BEGIN
+  IF current_setting('app.temp_parent', true) = 'on' THEN
+    EXECUTE 'CREATE TEMP TABLE fallback_parent (id integer)';
+  ELSE
+    DROP FOREIGN TABLE public.fallback_parent, public.fallback_events;
+  END IF;
+END
+$migration$;
+CREATE TABLE IF NOT EXISTS public.fallback_events () INHERITS (fallback_parent);
+DROP SERVER child_server CASCADE;
+DROP SERVER parent_server CASCADE;

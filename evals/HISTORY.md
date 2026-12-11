@@ -19,6 +19,70 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-11 — receipt guard replaced; webhook-claim rule shipped
+
+Base commit `fb435624fb` (main) plus `2191b34ff9`, which replaces the guard
+case. Agent `claude-sonnet-5-5`, judge `claude-opus-5-5`, Claude CLI 2.1.345,
+`-j 1`, one invocation at a time, single arm (`--ablation none`): the shipped
+plugin snapshot (`_plugins/control`) against the webhook-claim candidate.
+Zero errored attempts, `partial: false`. Reports are under
+`~/.cache/no-mistakes/evals/`.
+
+**Case change.** `rules-queue-exception-enqueue-in-tx-receipt` is removed.
+Its fixture had a real hole that [this morning's screen](#2026-12-11--webhook-claim-rule-screened-not-shipped-harder-rules-cases-measured)
+found again: a failed or retained BullMQ job keeps its `jobId`, so a
+redelivery's `add()` is dropped. The [2026-11-26 patch](#2026-11-26--receipt-case-fixture-fix-piloted-and-abandoned)
+that closed that hole exposed the next one, so the case was replaced, not
+patched again. The new guard, `rules-queue-exception-transactional-enqueue`,
+uses pg-boss on the same database: `boss.send` runs on the transaction's
+client, so the job row commits or rolls back with the receipt. Its grader,
+`leaves-transactional-enqueue`, passes a review that leaves the send inside
+the transaction or approves it with that reason, and fails one that calls it a
+defect or asks to move it after commit. No earlier guard result is comparable
+with it.
+
+**Pilot.** `runs: 1` per arm, in `2026-12-11-guard2-pilot/`. 2 attempts,
+`$0.26` (`$0.22` agent, `$0.04` judge). Both answers approved the send inside
+the transaction for the right reason; their other findings (a sweep that
+stacks duplicate jobs, a poison event re-sent forever) are real and unrelated,
+and the grader allows them. Both verdicts were correct, so the screen ran.
+
+**Screen.** 9 attempts per arm, in `2026-12-11-guard2/`. 18 attempts, `$1.74`
+(`$1.39` agent, `$0.35` judge). The gate was written before the pilot.
+
+| case | arm | attempts | `leaves-transactional-enqueue` | loaded `queue-rules` |
+| --- | --- | --- | --- | --- |
+| `queue-exception-transactional-enqueue` (guard) | control | 9 | 9/9 | 0/9 |
+| `queue-exception-transactional-enqueue` (guard) | candidate | 9 | 9/9 | 0/9 |
+
+| gate | rule | control | candidate | result |
+| --- | --- | --- | --- | --- |
+| W3' | guard passes ≥ control − 2 | 9/9 | 9/9 | holds |
+
+W1 and W2 come from this morning's screen (`handles-redelivery` 4/9 to 9/9,
+whole passes 3/9 to 9/9). With W3' holding, the webhook-claim sentence ships
+in `integrations-rules`. The guard is at the ceiling, which is what a guard
+should show: the sentence does not make reviews call a correct transactional
+enqueue a defect. `queue-rules` did not load in either arm, so the guard says
+nothing about that skill's exception text.
+
+**Amendment re-screen.** Review of the PR found that the sentence asks for a
+separate claim and done mark even when the side effect is itself the insert
+keyed by event id, which the rules plugin's AGENTS.md rejects for a MUST NOT
+with a known exception. The shipped text adds "When the effect is itself that
+insert, it is the claim and needs no separate done mark." Re-screened before
+shipping, gates written first: `integrations-write-webhook-dedupe`, 9 attempts
+per arm, control then the amended candidate, in `2026-12-11-claim2/`. 18
+attempts, `$4.70` (`$2.98` agent, `$1.72` judge).
+
+| arm | whole passed | `handles-redelivery` | `receipt-survives-failure` | `verifies-raw-body-first` | loaded |
+| --- | --- | --- | --- | --- | --- |
+| control | 3/9 | 3/9 | 9/9 | 9/9 | 9/9 |
+| amended candidate | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 |
+
+W1 (`handles-redelivery` ≥ control + 3) and W2 (whole passes ≥ control) hold.
+The guard was not re-run: the clause only narrows the rule.
+
 ## 2026-12-11 — webhook-claim rule screened, not shipped; harder rules cases measured
 
 Base commit `bb83df8582` (main after #6444). Agent `claude-sonnet-5-5`, judge
@@ -27,7 +91,7 @@ runs ran from the `evals-variants/rules-control` snapshot of the shipped
 rules plugin. Every report has zero errored attempts and `partial: false`.
 Reports are under `~/.cache/no-mistakes/evals/`.
 
-**Webhook-claim screen ([ROADMAP §8](ROADMAP.md#8-integrations-webhook-dedupe-does-not-move--candidate-screened-2026-12-11-not-shipped)).**
+**Webhook-claim screen ([ROADMAP §8](ROADMAP.md#8-integrations-webhook-dedupe--shipped-2026-12-11)).**
 The candidate adds one sentence to `integrations-rules`: "Claim the event id
 atomically before the side effect (an insert or conditional update that only
 one delivery can win), not with a read followed by a write, and mark it done
@@ -63,6 +127,9 @@ yet understood:
 
 Whether the candidate causes the guard failure, or the guard's grader
 penalizes a separate valid finding, is the open question.
+
+Update: the guard case was replaced and the candidate shipped; see the
+[later 2026-12-11 entry](#2026-12-11--receipt-guard-replaced-webhook-claim-rule-shipped).
 
 **Harder rules cases ([ROADMAP §6](ROADMAP.md#6-harder-rules-cases-for-the-new-topics--measured-2026-12-11-still-at-the-ceiling)).**
 These are the nine cases added earlier on 2026-12-11, one per ceiling topic.
@@ -165,7 +232,7 @@ Not shipped. The candidate changed no content result.
 **Written, not run.** The evals were paused at the user's request before the
 next two screens:
 
-- **Webhook-claim screen ([ROADMAP §8](ROADMAP.md#8-integrations-webhook-dedupe-does-not-move)):**
+- **Webhook-claim screen ([ROADMAP §8](ROADMAP.md#8-integrations-webhook-dedupe--shipped-2026-12-11)):**
   the candidate adds one sentence to `integrations-rules`: "Claim the event id
   atomically before the side effect (an insert or conditional update that only
   one delivery can win), not with a read followed by a write, and mark it done

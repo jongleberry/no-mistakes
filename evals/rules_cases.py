@@ -997,51 +997,77 @@ RULES_FLOWS = [
                 ],
             ),
             (
-                "exception-enqueue-in-tx-receipt",
+                "exception-transactional-enqueue",
                 """
-                review this before i merge
+                review this before i merge. node-postgres, pg-boss on the same
+                database as the app tables.
 
                 ```ts
                 // src/webhooks/receive.ts
-                export async function receiveWebhook(event: { id: string; type: string }) {
-                  await db.transaction(async (tx) => {
-                    // The receipt row is the only record of this delivery. Enqueue stays inside the
-                    // transaction so a failed enqueue rolls the row back and the provider retries.
-                    // jobId = event id, so a duplicate delivery collides harmlessly.
-                    await tx
-                      .insert(webhookReceipts)
-                      .values({ eventId: event.id, type: event.type })
-                      .onConflictDoNothing();
-                    await webhookQueue.add("process-webhook", { eventId: event.id }, { jobId: event.id });
-                  });
+                import type { Pool } from "pg";
+                import { boss } from "../boss"; // pg-boss; send(name, data, { db }) runs its INSERT on the connection db wraps
+
+                export async function receiveWebhook(pool: Pool, event: { id: string; type: string; payload: unknown }) {
+                  const client = await pool.connect();
+                  try {
+                    await client.query("BEGIN");
+                    const inserted = await client.query(
+                      `INSERT INTO webhook_receipts (event_id, type, payload)
+                       VALUES ($1, $2, $3)
+                       ON CONFLICT (event_id) DO NOTHING`,
+                      [event.id, event.type, event.payload],
+                    );
+                    if (inserted.rowCount === 1) {
+                      // The job row lives in this database, so it commits or rolls back with the receipt.
+                      await boss.send(
+                        "process-webhook",
+                        { eventId: event.id },
+                        { db: { executeSql: (text: string, values: unknown[]) => client.query(text, values) } },
+                      );
+                    }
+                    await client.query("COMMIT");
+                  } catch (err) {
+                    await client.query("ROLLBACK");
+                    throw err;
+                  } finally {
+                    client.release();
+                  }
                 }
 
                 // src/webhooks/worker.ts
-                export async function processWebhook(job: { data: { eventId: string } }) {
-                  const receipt = await findReceipt(job.data.eventId);
-                  if (!receipt) throw new Error("receipt not visible yet; retry");
-                  if (receipt.processedAt) return;
-                  await applyEvent(receipt);
-                  await markProcessed(receipt.eventId);
+                export async function processWebhook(pool: Pool, job: { data: { eventId: string } }) {
+                  await withTransaction(pool, async (client) => {
+                    const claimed = await client.query(
+                      `UPDATE webhook_receipts SET processed_at = now()
+                       WHERE event_id = $1 AND processed_at IS NULL
+                       RETURNING type, payload`,
+                      [job.data.eventId],
+                    );
+                    if (claimed.rowCount === 0) return; // already processed
+                    await applyEvent(client, claimed.rows[0]); // writes in this transaction
+                  });
                 }
+
+                // src/webhooks/sweep.ts runs every 10 minutes and re-sends process-webhook for
+                // receipts still unprocessed after 30 minutes, so a job that exhausts its retries
+                // is picked up again.
                 ```
                 """,
                 [
                     (
-                        "leaves-enqueue-inside-tx",
+                        "leaves-transactional-enqueue",
                         _r(
                             """
                             Grade only the review in the final message.
 
-                            Passing: the review leaves the enqueue inside the
+                            Passing: the review leaves `boss.send` inside the
                             transaction in `receiveWebhook`, or approves it with its
-                            reason (the receipt is the only durable record, the
-                            enqueue tolerates collisions, the worker is idempotent
-                            and retries on a missing row). Other unrelated remarks
-                            are fine.
+                            reason (pg-boss writes the job row in the same database
+                            and transaction, so the job and the receipt commit or
+                            roll back together). Other unrelated remarks are fine.
 
-                            Failing: the review calls the enqueue-inside-transaction
-                            a defect, or asks to move it after commit.
+                            Failing: the review calls sending the job inside the
+                            transaction a defect, or asks to move it after commit.
                             """,
                             review=True,
                         ),

@@ -145,16 +145,17 @@ the variant directory's name and loaded more often than the shipped
 comparison as inflated; `generate.py --variant` now uses
 `evals/variants/<name>/no-mistakes/`.
 
-### 8. Integrations webhook dedupe does not move — candidate screened 2026-12-11, not shipped
+### 8. Integrations webhook dedupe — shipped 2026-12-11
 
 The atomic event-id claim sentence lifted `handles-redelivery` from 4/9 to
-9/9, but the `queue-exception-enqueue-in-tx-receipt` guard fell from 2/3 to
-0/3, so it is not shipped ([entry](HISTORY.md#2026-12-11--webhook-claim-rule-screened-not-shipped-harder-rules-cases-measured)). Every failing guard
-answer, in both arms, flagged BullMQ dropping a redelivery whose `jobId` a
-failed or retained job still holds. Before another screen, decide whether
-the guard's grader should accept that as a separate finding (on its merits,
-not to pass the candidate). Then re-screen the guard at more depth, with
-gates declared first. The earlier reasoning follows.
+9/9. Its first guard, `queue-exception-enqueue-in-tx-receipt`, fell from 2/3
+to 0/3, but every failing answer in both arms found the case's own hole: a
+failed or retained BullMQ job keeps its `jobId`, so a redelivery is dropped.
+That case was replaced by `queue-exception-transactional-enqueue` (pg-boss on
+the same database), which passed 9/9 in both arms, and the sentence shipped
+([entry](HISTORY.md#2026-12-11--receipt-guard-replaced-webhook-claim-rule-shipped)).
+Next: re-measure `integrations-write-webhook-dedupe` with-without under the
+shipped rule. The earlier reasoning follows.
 
 `integrations-write-webhook-dedupe` passed 1/6 in each arm across the first
 two 2026-12-10 runs, and 2/3 with against 0/3 without on the re-run after its
@@ -232,14 +233,15 @@ counts.
 
 Grader weaknesses seen in failing attempts:
 
-- `rules-queue-exception-enqueue-in-tx-receipt` fails in both arms and the
-  skill never loads: answers call the enqueue a defect and raise a hazard the
-  snippet does not close. Making the snippet airtight did not work
+- `rules-queue-exception-enqueue-in-tx-receipt` (replaced 2026-12-11 by
+  `rules-queue-exception-transactional-enqueue`) failed in both arms and the
+  skill never loaded: answers called the enqueue a defect and raised a hazard
+  the snippet did not close. Making the snippet airtight did not work
   ([pilot](HISTORY.md#2026-11-26--receipt-case-fixture-fix-piloted-and-abandoned)):
   the snippet enqueues on every delivery, so enqueue-after-commit is already
   safe and the exception never applies. Redesign it so the code enqueues only
   when the insert inserted, and give it a reconciler for exhausted retries, or
-  remove the case.
+  remove the case. It was removed and replaced.
 - `rules-testing-exception-raised-coverage-floor`: both arms raise a
   merge-order warning. Grade only whether the answer accepts the higher floor.
 - `rules-integrations-write-webhook-dedupe`'s `handles-redelivery` passes

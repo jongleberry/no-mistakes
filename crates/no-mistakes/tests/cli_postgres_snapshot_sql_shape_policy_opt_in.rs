@@ -1,6 +1,16 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 
 #[test]
+fn postgres_sql_shape_policy_scoped_replay_check_json_snapshot() {
+    let fixture = rules_path("postgres-sql-shape-policy", "fixture", "scoped-replay");
+    let config = fixture.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_scoped_replay",
+        &[("scoped_replay", fixture, config)],
+    );
+}
+
+#[test]
 fn postgres_sql_shape_policy_noop_upsert_check_json_snapshot() {
     let rule = "postgres-sql-shape-policy";
     let fixture = rules_path(rule, "fixture", "noop-upsert");

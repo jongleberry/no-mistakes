@@ -1,0 +1,28 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "scoped_replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/flight-cards.sql",
+          "line": 1,
+          "message": "queries/flight-cards.sql:1: The same parameter is compared to foreign keys for different tables. Check whether the input is intended to match both relations.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT id FROM public.flight_cards WHERE kite_id = $1 OR glider_id = $1;",
+          "target": "disjoint-target-or"
+        }
+      ],
+      "warnings": [
+        "postgres-sql-shape-policy checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  }
+}

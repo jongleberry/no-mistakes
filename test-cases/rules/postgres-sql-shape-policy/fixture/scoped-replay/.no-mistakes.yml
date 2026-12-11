@@ -1,0 +1,10 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [migrations/*.sql]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [queries/*.sql]
+      bannedShapes: [disjoint-target-or]

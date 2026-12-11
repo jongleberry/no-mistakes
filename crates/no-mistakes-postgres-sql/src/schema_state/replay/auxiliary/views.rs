@@ -20,6 +20,8 @@ pub(in crate::schema_state::replay::auxiliary) use dependents::{
 pub(in crate::schema_state::replay) use drop_candidates::drop;
 mod definition;
 pub(in crate::schema_state::replay) use definition::rename_output;
+mod drop;
+pub(in crate::schema_state::replay) use drop::drop;
 mod outputs;
 pub(super) mod regclass;
 mod schema_move;

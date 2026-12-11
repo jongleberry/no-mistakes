@@ -18,7 +18,8 @@ struct TableChanges<'a> {
     added: BTreeMap<&'a str, Addition>,
     table_dropped: bool,
     dropped_preexisting: BTreeSet<&'a str>,
-    dropped: BTreeSet<&'a str>,
+    // Whether the first drop could remove a column that predates the migrations.
+    first_drop: BTreeMap<&'a str, bool>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -82,15 +83,12 @@ impl<'a> MigrationChanges<'a> {
     }
 
     pub(super) fn was_dropped(&self, key: &str, namespace: Option<&str>) -> bool {
-        if self.exact.get(key).is_some_and(|table| table.table_dropped) {
-            return true;
-        }
-        let bare = relation_suffix_key(key);
-        namespace.is_some_and(|ns| bare != key && key == format!("{ns}.{bare}"))
-            && self
-                .exact
-                .get(bare)
-                .is_some_and(|table| table.table_dropped)
+        let dropped = |key| self.exact.get(key).is_some_and(|table| table.table_dropped);
+        dropped(key)
+            || namespace.is_some_and(|ns| {
+                let bare = relation_suffix_key(key);
+                bare != key && key == format!("{ns}.{bare}") && dropped(bare)
+            })
     }
 
     pub(super) fn qualified_keys(&self) -> impl Iterator<Item = &str> + '_ {
@@ -149,11 +147,10 @@ impl<'a> TableChanges<'a> {
                 }
             }
             SqlTableSchemaEvent::DropColumn { columns, .. } => {
-                for column in columns {
-                    self.dropped.insert(column.as_str());
-                    if self.added.remove(column.as_str()) != Some(Addition::Required) {
-                        self.dropped_preexisting.insert(column.as_str());
-                    }
+                for name in columns.iter().map(String::as_str) {
+                    let may_predate = self.added.remove(name) != Some(Addition::Required);
+                    self.first_drop.entry(name).or_insert(may_predate);
+                    self.dropped_preexisting.extend(may_predate.then_some(name));
                 }
             }
             SqlTableSchemaEvent::Create { .. } => {
@@ -170,7 +167,7 @@ impl<'a> TableChanges<'a> {
         }
         if let Some(order) = table.catalog_order.as_mut() {
             let map = std::sync::Arc::make_mut(order);
-            for name in &self.dropped {
+            for name in self.first_drop.keys() {
                 map.remove(name);
             }
         }
@@ -181,9 +178,12 @@ impl<'a> TableChanges<'a> {
             let Some(addition) = self.added.get(column.name) else {
                 return true;
             };
-            if *addition == Addition::Required || self.dropped.contains(column.name) {
+            let first_drop = self.first_drop.get(column.name);
+            if *addition == Addition::Required || first_drop.is_some() {
                 if let Some(pending) = table.unreplayed_drops.get_mut(column.name) {
-                    *pending |= *addition == Addition::GuardedGenerated && column.generated;
+                    *pending |= first_drop == Some(&true)
+                        && *addition == Addition::GuardedGenerated
+                        && column.generated;
                 }
                 return false;
             }

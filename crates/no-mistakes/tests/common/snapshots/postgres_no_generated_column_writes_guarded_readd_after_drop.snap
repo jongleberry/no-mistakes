@@ -13,6 +13,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "migration.sql",
+          "import": "public.controls.derived",
+          "line": 17,
+          "message": "migration.sql:17: do not write generated column `public.controls.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE public.controls SET derived = 2;",
+          "target": "derived"
+        },
+        {
+          "file": "migration.sql",
           "import": "public.samples.derived",
           "line": 9,
           "message": "migration.sql:9: do not write generated column `public.samples.derived`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",

@@ -7,3 +7,11 @@ UPDATE public.samples SET derived = 2;
 ALTER TABLE public.samples DROP COLUMN derived;
 ALTER TABLE public.samples ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;
 UPDATE public.samples SET derived = 2;
+
+ALTER TABLE public.controls ADD COLUMN derived integer;
+UPDATE public.controls SET derived = 2;
+ALTER TABLE public.controls DROP COLUMN derived;
+ALTER TABLE public.controls ADD COLUMN IF NOT EXISTS derived integer;
+ALTER TABLE public.controls DROP COLUMN derived;
+ALTER TABLE public.controls ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE public.controls SET derived = 2;

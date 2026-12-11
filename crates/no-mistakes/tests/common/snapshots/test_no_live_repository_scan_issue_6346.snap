@@ -125,6 +125,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
+          "file": "src/forwarded-glob-cwd.ts",
+          "import": "globSync",
+          "line": 9,
+          "message": "unresolved root: `globSync` enumerates a directory whose root is a parameter, but src/forwarded-glob-cwd.ts:13 passes `\"*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync(pattern, { cwd }).length;",
+          "target": "unresolved root"
+        },
+        {
           "file": "src/parent.ts",
           "import": "readdir",
           "line": 4,

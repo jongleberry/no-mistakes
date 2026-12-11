@@ -125,7 +125,7 @@ impl Owners<'_> {
             .iter()
             .map(|argument| {
                 let mut argument = argument.clone();
-                if require_exact && argument.inexact_components {
+                if parameter.blocks_inexact_argument(&argument) {
                     return Step::Block(caller_cause(caller, ArgBlock::Variable, text));
                 }
                 if parents > 0 {

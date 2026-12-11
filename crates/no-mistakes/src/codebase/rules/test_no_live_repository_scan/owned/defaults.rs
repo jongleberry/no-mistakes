@@ -55,7 +55,7 @@ impl Owners<'_> {
                 argument_text(paths, caller.offset, parameter.index, parameter.member)
             });
         default.value.atoms().iter().flat_map(|atom| {
-            if parameter.require_exact && atom.inexact_components {
+            if parameter.blocks_inexact_argument(atom) {
                 return vec![Step::Block(caller_cause(caller, ArgBlock::Variable, text))];
             }
             let mut atom = atom.clone();

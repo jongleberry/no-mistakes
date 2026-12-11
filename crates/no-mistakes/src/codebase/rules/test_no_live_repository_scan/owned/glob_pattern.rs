@@ -1,5 +1,5 @@
 //! An owned working directory bounds a glob only when the pattern stays relative.
-use super::super::super::parameters::argument_path;
+use super::super::super::parameters::{argument_path, plain_parameter};
 use super::super::super::{path_provenance, Owners};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::rules::call_policy::call_argument_values;
@@ -7,7 +7,7 @@ use crate::codebase::rules::test_no_live_repository_scan::enumerators::{
     uses_glob_cwd, uses_node_glob_syntax,
 };
 use crate::codebase::ts_source::module_facts::arguments::{
-    ArgumentValue, PathAnchor, PathOrigin, PathValueKind,
+    ArgumentValue, PathAnchor, PathOrigin,
 };
 
 impl Owners<'_> {
@@ -65,13 +65,6 @@ impl Owners<'_> {
                     if bounded_glob_pattern(pattern, node_glob))
             })
     }
-}
-
-fn plain_parameter(origin: &PathOrigin) -> bool {
-    !origin.inexact_components
-        && origin.value_kind == PathValueKind::Unknown
-        && origin.segments.is_empty()
-        && origin.root_tails.is_empty()
 }
 
 // Glob syntax can turn an apparently relative path into an absolute or climbing path.

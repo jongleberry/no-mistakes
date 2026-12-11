@@ -169,10 +169,16 @@ retain their bodies and resolve replacements and drops by input signature.
 Views and materialized views retain their declared column aliases and resolved
 relation, routine, and enum dependencies, including references to a table's
 composite row type. Replay expands supported wildcard projections to the source
-columns in creation order. When a rename changes the names in a stored view
-query or a parsed SQL routine body, the catalog withholds the affected
-definition while retaining its resolved dependency links. A routine drop with
-an unresolved call binding withholds the affected view from catalog analysis.
+columns in creation order. For simple SELECTs over a table, view, or
+non-recursive CTE, replay derives output names and types from direct columns,
+supported built-in casts, and the built-in `count(*)` aggregate. A `FILTER`
+clause leaves the aggregate's output type unchanged. Unqualified `count(*)`
+is bound only when the creation search path puts `pg_catalog` first.
+Replay preserves a view definition when it can safely rewrite a renamed output
+label. When a rename invalidates a stored view query or a parsed SQL routine
+body, the catalog withholds the affected definition while retaining its resolved
+dependency links. A routine drop with an unresolved call binding withholds the
+affected view from catalog analysis.
 Triggers retain their
 firing mode, including disabled and replica-only modes. Row security tracks
 each relation's enable and force flags and policies. The catalog adapter

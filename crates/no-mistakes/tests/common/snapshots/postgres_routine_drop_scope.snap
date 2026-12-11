@@ -876,7 +876,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"legacy/u{23}#[review-fixture]::marker\"(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"legacy##[review-fixture]::marker\"(`"
         }
       ],
       "integration": [],
@@ -884,7 +884,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"legacy/u{23}#[review-fixture]::marker\"(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"legacy##[review-fixture]::marker\"(`"
       ]
     }
   }

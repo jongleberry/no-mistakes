@@ -516,8 +516,10 @@ the application’s repository or project file inventory. Use
 - `reportWriteOnlyColumns` reports named writes with no observed read in the
   selected SQL, catalog views, or static SQL routine bodies. An ambiguous
   column name is treated conservatively. Column reads are matched by name,
-  including qualified reads. Wildcards and whole-row expressions protect the
-  columns of their bound relations. A `NATURAL JOIN` protects both sides of
+  including qualified reads. A view that reads only system relations outside
+  the catalog projection and makes no routine calls contributes no direct
+  reads for application columns. Wildcards and whole-row expressions protect
+  the columns of their bound relations. A `NATURAL JOIN` protects both sides of
   the join because the database can read any same-named column. `JOIN ...
   USING` columns count as reads in `SELECT`, `UPDATE ... FROM`, and
   `DELETE ... USING`. An `ORDER BY` name that matches a select-list output
@@ -529,6 +531,18 @@ the application’s repository or project file inventory. Use
   fails to parse fails the check with "could not verify column reads in
   function" rather than reporting advisories the routine might contradict.
   Fix the routine definition, or turn the option off.
+  When migration replay cannot prove a view definition, the application
+  reports the missing evidence and skips its write-only checks. The view
+  could read selected columns even if its migration is outside the rule's
+  `include` or `exclude` scope. The finding keeps its diagnostic text under
+  a custom `message` and fails the check at error severity. Rewrite the view
+  so its definition can be replayed, supply a matching saved
+  `schemaCatalogPath`, or connect to the matching database with
+  `--connection-env`. The supplied view's reads must agree with replay.
+  If a stored view reads a system relation, export the saved catalog with
+  `no-mistakes postgres catalog --search-path-schema pg_catalog`.
+  A possibly surviving view after a cascade remains an evidence gap until
+  the catalog provides a compatible definition or establishes its absence.
 
 Both checks count references and writes to a partition toward all of its
 logical partition ancestors. Wildcard reads also cover all of those ancestors.

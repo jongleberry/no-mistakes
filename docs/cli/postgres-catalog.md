@@ -62,6 +62,13 @@ from the path because PostgreSQL searches it first. The bounded-statements rule 
 this evidence to identify the relation an unqualified name reaches. Generate it with the
 same role that executes the analyzed SQL.
 
+When using a saved complete catalog to restore write-only column analysis for
+views that read system relations, export it with
+`--search-path-schema pg_catalog`. PostgreSQL can omit the system schema from
+stored view definitions. The inventory lets the check identify those sources
+without treating them as application tables. Live supplements request the
+system relation inventory automatically.
+
 ### Complete coverage
 
 A complete catalog (`"coverage": "complete"`) holds, for each table and

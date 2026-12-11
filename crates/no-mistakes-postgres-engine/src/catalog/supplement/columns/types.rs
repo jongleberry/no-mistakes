@@ -13,7 +13,7 @@ pub(in crate::catalog::supplement) enum TypeComparison {
     Different,
 }
 
-pub(super) fn reconcile_type(
+pub(in crate::catalog::supplement) fn reconcile_type(
     column: &SchemaColumn,
     replayed: &mut SnapshotColumn,
     observed: &SnapshotColumn,

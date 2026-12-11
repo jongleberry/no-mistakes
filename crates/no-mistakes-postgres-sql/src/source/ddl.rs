@@ -8,15 +8,8 @@ mod dependencies;
 mod trigger_tokens;
 pub(super) use trigger_tokens::prepare as prepare_trigger_arguments;
 
-pub(crate) use dependencies::{DdlDependencies, DdlFunctionReference};
-
-pub(crate) fn schema_dependencies(
-    node: &impl crate::erased_visit::VisitErased,
-    tokens: &TableTokenIndex,
-    columns: &std::collections::BTreeMap<String, String>,
-) -> DdlDependencies {
-    dependencies::collect(node, tokens, None, Some(columns))
-}
+use dependencies::Signatures;
+pub(crate) use dependencies::{schema_dependencies, DdlDependencies, DdlFunctionReference};
 
 pub(super) fn view(
     view: &CreateView,
@@ -24,7 +17,12 @@ pub(super) fn view(
     tokens: &TableTokenIndex,
     recursive: bool,
 ) -> PostgresSqlView {
-    let dependencies = dependencies::collect(view.query.as_ref(), tokens, Some(locations), None);
+    let dependencies = dependencies::collect(
+        view.query.as_ref(),
+        tokens,
+        Some(locations),
+        Signatures::None,
+    );
     PostgresSqlView {
         name: expressions::name(&view.name),
         columns: view

@@ -117,7 +117,7 @@ fn definition_problems(
     view: &CatalogView,
 ) -> Problems {
     let mut problems = Problems::default();
-    if catalog.from_migrations() && view.definition.is_empty() {
+    if catalog.from_migrations() && view.definition.is_empty() && view.materialized {
         return problems;
     }
     let selects = match bounded_view_selects(view, &compiled.functions, catalog) {

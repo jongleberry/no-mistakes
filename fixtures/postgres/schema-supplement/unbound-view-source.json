@@ -1,0 +1,77 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "searchPathEvidence": {"pg_catalog": ["pg_class"]},
+  "tables": {
+    "events": {"columns": {"id": {"dataType": "integer", "ordinalPosition": 1}}},
+    "events_archive": {"columns": {"id": {"dataType": "integer", "ordinalPosition": 1}}},
+    "pg_class": {"columns": {"oid": {"dataType": "oid", "ordinalPosition": 1}}}
+  },
+  "views": {
+    "ambiguous_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT a.id FROM history.events a JOIN public.events b ON a.id = b.id"
+    },
+    "cross_schema_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT a.id FROM history.events a JOIN public.events b ON a.id = b.id"
+    },
+    "cross_schema_event_rows": {
+      "columns": {"event": {"dataType": "json", "ordinalPosition": 1}},
+      "definition": "SELECT pg_catalog.row_to_json(a) AS event FROM history.events a JOIN public.events b ON a.id = b.id"
+    },
+    "stale_cross_schema_join": {
+      "columns": {"event": {"dataType": "json", "ordinalPosition": 1}},
+      "definition": "SELECT pg_catalog.row_to_json(a) AS event FROM public.events a JOIN public.events b ON a.id = b.id"
+    },
+    "swapped_whole_row_read": {
+      "columns": {"event": {"dataType": "json", "ordinalPosition": 1}},
+      "definition": "SELECT pg_catalog.row_to_json(b) AS event FROM history.events a JOIN public.events b ON a.id = b.id"
+    },
+    "joined_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT a.id FROM public.events a JOIN public.events b ON a.id = b.id"
+    },
+    "dynamic_owner_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events"
+    },
+    "system_relation_ids": {
+      "columns": {"oid": {"dataType": "oid", "ordinalPosition": 1}},
+      "definition": "SELECT oid FROM pg_class"
+    },
+    "system_relation_rows": {
+      "columns": {"item": {"dataType": "json", "ordinalPosition": 1}},
+      "definition": "SELECT row_to_json(source_row.*) AS item FROM pg_class source_row"
+    },
+    "stale_system_relation_rows": {
+      "columns": {"item": {"dataType": "json", "ordinalPosition": 1}},
+      "definition": "SELECT row_to_json(source_row.*) AS item FROM public.pg_class source_row"
+    },
+    "stale_default_system_relation": {
+      "columns": {"oid": {"dataType": "oid", "ordinalPosition": 1}},
+      "definition": "SELECT oid FROM public.pg_class"
+    },
+    "application_relation_ids": {
+      "columns": {"oid": {"dataType": "oid", "ordinalPosition": 1}},
+      "definition": "SELECT oid FROM public.pg_class"
+    },
+    "event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events"
+    },
+    "qualified_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events"
+    },
+    "qualified_stale_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events_archive"
+    },
+    "stale_event_ids": {
+      "columns": {"id": {"dataType": "integer", "ordinalPosition": 1}},
+      "definition": "SELECT id FROM public.events_archive"
+    }
+  }
+}

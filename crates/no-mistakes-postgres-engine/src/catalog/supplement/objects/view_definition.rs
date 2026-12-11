@@ -9,6 +9,7 @@ use std::ops::ControlFlow;
 
 mod column_qualifiers;
 mod enum_casts;
+mod order;
 mod relations;
 
 pub(super) struct ViewDefinition<'a> {
@@ -47,7 +48,7 @@ impl serde::Serialize for ViewDefinition<'_> {
 struct Canonical {
     exact: String,
     without_enum_literal_casts: String,
-    enum_literal_casts: BTreeSet<(String, String)>,
+    enum_literal_casts: BTreeSet<enum_casts::LiteralType>,
 }
 
 impl Canonical {
@@ -60,18 +61,23 @@ impl Canonical {
         let Some(mut statements) = parse_one(definition) else {
             return Self::unparsed(definition);
         };
+        order::normalize_aliases(&mut statements);
+        order::normalize_grouping(&mut statements);
         let cte_names = cte_names(&statements);
         relations::normalize(&mut statements, schema, pg_catalog_relations);
         let mut exact_statements = statements.clone();
-        column_qualifiers::normalize(&mut exact_statements);
-        let exact = exact_statements[0].to_string();
-        let mut stripped = statements;
-        let enum_literal_casts =
-            enum_casts::strip_contextual(&mut stripped, schema, state, &cte_names);
-        column_qualifiers::normalize(&mut stripped);
+        let enum_literal_casts = enum_casts::strip_contextual(
+            &mut exact_statements,
+            &mut statements,
+            schema,
+            state,
+            &cte_names,
+        );
+        normalize_columns(&mut exact_statements);
+        normalize_columns(&mut statements);
         Self {
-            exact,
-            without_enum_literal_casts: stripped[0].to_string(),
+            exact: exact_statements[0].to_string(),
+            without_enum_literal_casts: statements[0].to_string(),
             enum_literal_casts,
         }
     }
@@ -84,6 +90,11 @@ impl Canonical {
             enum_literal_casts: BTreeSet::new(),
         }
     }
+}
+
+fn normalize_columns(statements: &mut [Statement]) {
+    column_qualifiers::normalize(statements);
+    order::normalize_inputs(statements);
 }
 
 fn parse_one(definition: &str) -> Option<Vec<Statement>> {

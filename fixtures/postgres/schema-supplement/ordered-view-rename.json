@@ -1,0 +1,39 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "widgets": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": true, "ordinalPosition": 1 },
+        "alternate": { "dataType": "integer", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  },
+  "views": {
+    "ordered_widgets": {
+      "definition": " SELECT id AS widget_id FROM public.widgets ORDER BY widgets.id;"
+    },
+    "alias_order": {
+      "definition": " SELECT id AS source_id, alternate AS id FROM public.widgets ORDER BY id;"
+    },
+    "equivalent_alias": {
+      "definition": " SELECT widgets.id AS sort_id, alternate AS id FROM public.widgets ORDER BY sort_id;"
+    },
+    "random_order": {
+      "definition": " SELECT id, pg_catalog.random() AS first_draw, pg_catalog.random() AS second_draw FROM public.widgets ORDER BY 3 LIMIT 1;"
+    },
+    "random_order_expression": {
+      "definition": " SELECT id, pg_catalog.random() AS first_draw, pg_catalog.random() AS second_draw FROM public.widgets ORDER BY (pg_catalog.random()) LIMIT 1;"
+    },
+    "cast_order": {
+      "definition": " SELECT (id)::bigint AS sort_id FROM public.widgets ORDER BY ((id)::bigint);"
+    },
+    "computed_order": {
+      "definition": " SELECT (id + 1) AS sort_id FROM public.widgets ORDER BY (id + 1);"
+    },
+    "repeated_column_order": {
+      "definition": " SELECT id AS first_id, id AS second_id FROM public.widgets ORDER BY id;"
+    }
+  }
+}

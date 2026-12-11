@@ -8,7 +8,11 @@ pub(super) fn drop(
 ) {
     let mut roots = Vec::new();
     let mut columns = Vec::new();
-    for (key, relation) in &state.relations {
+    for (key, relation) in state
+        .relations
+        .iter()
+        .filter(|(_, relation)| relation.view.is_none())
+    {
         let matching = relation
             .columns
             .iter()

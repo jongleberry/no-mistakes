@@ -1,0 +1,15 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [migration.sql, views.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: [usage.sql]
+      reportWriteOnlyColumns: true
+      shapes:
+        - name: widget
+          tablePattern: '^widgets$'
+          requiredColumns: [{name: created_at}]

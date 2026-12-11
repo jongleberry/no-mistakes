@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      sqlInclude: [queries.sql]
+      executorNames: []
+      unanalyzableSql: ignore

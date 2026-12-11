@@ -73,6 +73,33 @@ fn conditional_enum_drop_withholds_dependent_routines_and_view_chains() {
 }
 
 #[test]
+fn conditional_enum_drop_can_remove_views_with_inferred_enum_outputs() {
+    let loaded = load_sql_files(
+        &fixture_dir("edge-cases"),
+        &[
+            "review_enum_view_output.sql",
+            "review_enum_view_output_drop.sql",
+        ],
+    );
+    let files: Vec<_> = loaded
+        .iter()
+        .map(|(path, facts)| (path.as_str(), facts))
+        .collect();
+    let before = SchemaState::from_named_files(&files[..1]);
+    let after = SchemaState::from_named_files(&files);
+    assert!(before
+        .relation("public", "enum_output")
+        .unwrap()
+        .coverage
+        .columns
+        .is_proven());
+    for name in ["enum_output", "enum_output_child"] {
+        assert!(view(&before, name).has_proven_definition(), "{name}");
+        assert!(!view(&after, name).has_proven_presence(), "{name}");
+    }
+}
+
+#[test]
 fn renaming_an_untracked_view_withholds_relation_columns_without_synthesizing_a_view() {
     let state = replay("review_untracked_view_rename.sql");
     assert!(state.relation("public", "renamed_untracked_view").is_none());

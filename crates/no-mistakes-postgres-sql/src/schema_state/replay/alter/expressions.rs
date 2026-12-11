@@ -1,6 +1,7 @@
 use super::RelationKey;
 use crate::erased_visit::VisitErased;
 use crate::erased_visit_mut::VisitMutErased;
+pub(in crate::schema_state::replay) use crate::idents::pg_ident;
 use crate::idents::{ident_key, pg_quote_ident, unwrap_expr};
 use crate::schema_state::SchemaIndex;
 use sqlparser::ast::{Expr, Ident, ObjectName, Visitor, VisitorMut};
@@ -125,13 +126,5 @@ impl VisitorMut for LocalIndexColumns {
             }
         }
         ControlFlow::Continue(())
-    }
-}
-
-pub(in crate::schema_state::replay) fn pg_ident(name: &str) -> Ident {
-    if pg_quote_ident(name).starts_with('"') {
-        Ident::with_quote('"', name)
-    } else {
-        Ident::new(name)
     }
 }

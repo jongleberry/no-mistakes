@@ -54,24 +54,28 @@ impl fmt::Display for MarkdownCode<'_> {
     }
 }
 
-pub(super) fn print_rule(f: &RuleFinding) {
+fn format_rule(f: &RuleFinding) -> String {
     if has_literal_finding_fields(f) {
-        diagnostic_line!(
+        format!(
             "- {}:{} {} {}",
             MarkdownCode(&f.file),
             f.line,
             MarkdownText(&f.rule),
             MarkdownText(&f.message)
-        );
+        )
     } else {
-        diagnostic_line!(
+        format!(
             "- {}:{} {} {}",
             MarkdownCode(&f.file),
             f.line,
-            f.rule,
-            f.message
-        );
+            SafeText(&f.rule),
+            MarkdownText(&f.message)
+        )
     }
+}
+
+pub(super) fn print_rule(f: &RuleFinding) {
+    diagnostic_line!("{}", format_rule(f));
 }
 
 fn format_baseline_location(site: &no_mistakes::check_ratchet::BaselineSite) -> String {
@@ -99,9 +103,10 @@ fn format_new_baseline_line(site: &no_mistakes::check_ratchet::BaselineSite) -> 
         _ => site.message.as_deref().unwrap_or_default(),
     };
     format!(
-        "New {} at {} — {detail}",
-        site.kind,
-        super::text::site_location(site)
+        "New {} at {} — {}",
+        SafeText(&site.kind),
+        SafeText(&super::text::site_location(site)),
+        MarkdownText(detail)
     )
 }
 
@@ -123,7 +128,7 @@ fn format_stale_baseline_line(entry: &no_mistakes::check_ratchet::BaselineEntry)
 
 pub(super) fn print_baseline(report: &no_mistakes::check_ratchet::BaselineReport) {
     if report.baseline_updated {
-        diagnostic_line!("Updated check baseline {}", report.baseline_file);
+        diagnostic_line!("Updated check baseline {}", SafeText(&report.baseline_file));
     }
     for site in &report.new {
         diagnostic_line!("{}", format_new_baseline_line(site));

@@ -58,6 +58,7 @@ pub(super) fn from_snapshot(path: &str, snapshot: Snapshot) -> Result<SchemaCata
         projections: Default::default(),
         enums: enums(snapshot.enums),
         views: views(snapshot.views),
+        uncertain_view_presence: Default::default(),
         view_fallback: Default::default(),
         locations: Default::default(),
         skipped: Default::default(),

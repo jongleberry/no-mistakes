@@ -9,6 +9,17 @@ pub(super) fn argument_types(args: &[OperateFunctionArg]) -> Vec<String> {
         .collect()
 }
 
+pub(super) fn defaulted_inputs(function: &sqlparser::ast::CreateFunction) -> usize {
+    function
+        .args
+        .iter()
+        .flatten()
+        .filter(|arg| arg.mode != Some(ArgMode::Out))
+        .rev()
+        .take_while(|arg| arg.default_expr.is_some())
+        .count()
+}
+
 pub(super) fn function_types(
     function: &sqlparser::ast::CreateFunction,
 ) -> (
@@ -76,7 +87,7 @@ pub(super) fn body_dependencies(
         function.function_body.as_ref()
     {
         let arguments = argument_bindings(function.args.as_deref().unwrap_or(&[]), body);
-        dependencies = crate::source::ddl::schema_dependencies(body, tokens, &arguments);
+        dependencies = crate::source::ddl::schema_dependencies(body, tokens, Some(&arguments));
     }
     if function
         .args
@@ -84,8 +95,11 @@ pub(super) fn body_dependencies(
         .flatten()
         .any(|argument| argument.default_expr.is_some())
     {
-        let defaults =
-            crate::source::ddl::schema_dependencies(&function.args, tokens, &Default::default());
+        let defaults = crate::source::ddl::schema_dependencies(
+            &function.args,
+            tokens,
+            Some(&Default::default()),
+        );
         dependencies.relations.extend(defaults.relations);
         dependencies.functions.extend(defaults.functions);
         dependencies.complete &= defaults.complete;
@@ -135,6 +149,9 @@ pub(super) fn rename(
     let target = SqlSchemaFunctionRef {
         name: super::qualified_name(&alter.function.name)?,
         argument_types: alter.function.args.as_deref().map(argument_types),
+        count_star: false,
+        argument_count: None,
+        unsupported_count_syntax: false,
     };
     let new = match &alter.operation {
         AlterFunctionOperation::RenameTo { new_name } => SqlQualifiedName {
@@ -164,6 +181,9 @@ pub(super) fn function_refs(
             Some(SqlSchemaFunctionRef {
                 name: super::qualified_fact(function.reference.name)?,
                 argument_types: function.argument_types,
+                count_star: function.count_star,
+                argument_count: function.argument_count,
+                unsupported_count_syntax: function.unsupported_count_syntax,
             })
         })
         .collect()

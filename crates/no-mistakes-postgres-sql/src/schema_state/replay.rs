@@ -3,7 +3,6 @@ use super::model::SchemaProvenance;
 use super::SchemaState;
 use crate::migration_order::cmp_sql_rel;
 use crate::types::SqlSchemaFileFacts;
-
 mod alter;
 mod apply_constraints;
 mod apply_table;
@@ -21,7 +20,6 @@ mod scope;
 mod steps;
 pub(super) use alter::AttachmentCoverage;
 use steps::Step;
-
 pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState {
     let mut ordered: Vec<_> = files.to_vec();
     ordered.sort_by(|left, right| cmp_sql_rel(left.0, right.0));
@@ -158,7 +156,9 @@ fn apply_event<'a>(
                 state.routine_inventory_imports.remove(name);
             }
         }
-        Kind::Auxiliary(aux) => auxiliary::apply(state, aux, &provenance, top_level),
+        Kind::Auxiliary(aux) => {
+            auxiliary::apply(state, aux, &provenance, top_level, !tx.unknown_path)
+        }
         Kind::UnknownSearchPath { local } => tx.set_unknown_path(state, *local),
         Kind::OpaqueAlter { .. } => possible_tables::opaque_alter(state, &event.kind, &provenance),
         Kind::BeginTransaction => tx.begin(state, ctx),

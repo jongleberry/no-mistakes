@@ -1,0 +1,9 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "searchPathEvidence": {"reporting": ["events"]},
+  "views": {
+    "original_event_ids": {"definition": "SELECT id FROM events"}
+  }
+}

@@ -3,13 +3,15 @@ use anyhow::{Context, Result};
 use no_mistakes_postgres_engine::{CatalogObjectRef, SchemaCatalog};
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use sqlparser::ast::Statement;
 use std::collections::BTreeSet;
+
+mod views;
 
 pub(super) fn collect(
     compiled: &Compiled,
     catalog: &SchemaCatalog,
     usage: &SqlCatalogUsage,
+    view_evidence_ready: bool,
 ) -> Result<Vec<RuleFinding>> {
     let used_tables: BTreeSet<_> = usage
         .relations
@@ -38,23 +40,11 @@ pub(super) fn collect(
                 .map(move |table| (&table.name, column))
         })
         .collect();
+    let mut findings = Vec::new();
+    let write_only = compiled.write_only && view_evidence_ready;
     let mut write_only_reads = SqlCatalogUsage::default();
-    if compiled.write_only {
-        for view in catalog.views() {
-            let query = catalog.try_view_query(&view.name).map_err(|error| {
-                let object = CatalogObjectRef::View(view.name.clone());
-                let Some(origin) = catalog.migration_object_location(&object.to_string()) else {
-                    return anyhow::Error::new(error);
-                };
-                anyhow::Error::new(error).context(format!(
-                    "{}:{}: {object}: write-only columns cannot be checked because replay could not prove this view definition",
-                    origin.file, origin.line
-                ))
-            })?;
-            write_only_reads.merge(&SqlCatalogUsage::collect(&[Statement::Query(Box::new(
-                (*query).clone(),
-            ))]));
-        }
+    if write_only {
+        write_only_reads = views::collect(catalog)?;
         for function in catalog.functions() {
             let Some(language @ ("sql" | "plpgsql")) = function.language.as_deref() else {
                 continue;
@@ -73,7 +63,6 @@ pub(super) fn collect(
     }
     let wildcard_reads = catalog_wildcard_reads(catalog, usage);
     let additional_wildcard_reads = catalog_wildcard_reads(catalog, &write_only_reads);
-    let mut findings = Vec::new();
     for table in catalog.logical_tables() {
         if compiled.unreferenced && !used_tables.contains(&table.name) {
             findings.push(report(
@@ -101,7 +90,7 @@ pub(super) fn collect(
                     "column has no reference in the selected production SQL",
                 ));
             }
-            if compiled.write_only
+            if write_only
                 && writes
                 && !reads
                 && !additional_wildcard_reads.contains(&table.name)
@@ -139,6 +128,35 @@ pub(super) fn collect(
         }
     }
     Ok(findings)
+}
+
+pub(super) fn write_only_gaps(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding> {
+    if !compiled.write_only || (catalog.migration_anchor().is_none() && !catalog.from_migrations())
+    {
+        return Vec::new();
+    }
+    let mut findings = Vec::new();
+    for object in catalog.view_definition_gaps() {
+        let origin = object.to_string().split_once(':').and_then(|(kind, name)| {
+            catalog.view_relation(name)?;
+            catalog.migration_object_location(&format!("{kind}:{name}"))
+        });
+        let mut finding = report(
+            origin.map_or(&compiled.schema_catalog_path, |origin| &origin.file),
+            &object,
+            "write-only columns cannot be checked because replay could not prove this view definition",
+        );
+        finding.line = origin.map_or(finding.line, |origin| origin.line);
+        if catalog.view_gap_needs_system_inventory(&object) {
+            finding.message.push_str(
+                "; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+            );
+        }
+        // Missing reads affect this rule application even when the view is outside its file scope.
+        finding.target = None;
+        findings.push(finding);
+    }
+    findings
 }
 
 fn catalog_wildcard_reads<'a>(

@@ -1,11 +1,9 @@
 use super::{BTreeMap, BTreeSet, RelationKey};
-use crate::erased_visit::VisitErased;
-use crate::idents::ident_key;
 use crate::schema_state::{SchemaProvenance, SchemaRelation, SchemaState};
-use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, TableFactor, Visitor};
-use std::ops::ControlFlow;
+use sqlparser::ast::{Query, SelectItem, SetExpr, TableFactor};
 
 mod distinct;
+mod reads;
 mod rows;
 
 pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option<BTreeSet<String>> {
@@ -31,59 +29,17 @@ pub(super) fn direct_columns(query: &Query, relation: &SchemaRelation) -> Option
     {
         return None;
     }
-    let mut visitor = Columns {
-        visited_query: false,
-        columns: BTreeSet::new(),
-    };
-    if distinct::column_query(query, select, &relation.columns)?
-        .visit_erased(&mut visitor)
-        .is_break()
-    {
-        return None;
-    }
+    let query = distinct::column_query(query, select, &relation.columns)?;
+    let mut columns = reads::collect(&query)?;
     if select.projection.iter().any(|item| {
         matches!(
             item,
             SelectItem::Wildcard(_) | SelectItem::QualifiedWildcard(..)
         )
     }) {
-        visitor
-            .columns
-            .extend(relation.columns.iter().map(|col| col.name.clone()));
+        columns.extend(relation.columns.iter().map(|col| col.name.clone()));
     }
-    Some(visitor.columns)
-}
-
-struct Columns {
-    visited_query: bool,
-    columns: BTreeSet<String>,
-}
-
-impl Visitor for Columns {
-    type Break = ();
-
-    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        if std::mem::replace(&mut self.visited_query, true) {
-            ControlFlow::Break(())
-        } else {
-            ControlFlow::Continue(())
-        }
-    }
-
-    fn pre_visit_expr(&mut self, expression: &Expr) -> ControlFlow<()> {
-        if rows::has_expanded_wildcard(expression) {
-            return ControlFlow::Break(());
-        }
-        let ident = match expression {
-            Expr::Identifier(ident) => Some(ident),
-            Expr::CompoundIdentifier(parts) => parts.last(),
-            _ => None,
-        };
-        if let Some(ident) = ident {
-            self.columns.insert(ident_key(ident));
-        }
-        ControlFlow::Continue(())
-    }
+    Some(columns)
 }
 
 pub(in crate::schema_state::replay) fn rename_relation_dependency(

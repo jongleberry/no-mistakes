@@ -1,0 +1,113 @@
+{
+  "coverage": "complete",
+  "enums": {
+    "job_state": {
+      "values": [
+        "queued",
+        "running"
+      ]
+    }
+  },
+  "extensions": {
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    }
+  },
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "public",
+  "tables": {
+    "jobs": {
+      "checkConstraints": {},
+      "columns": {
+        "state": {
+          "collation": null,
+          "comment": null,
+          "dataType": "job_state",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "status": {
+          "collation": null,
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    }
+  },
+  "views": {
+    "active_jobs": {
+      "columns": {
+        "total": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT count(*) FILTER (WHERE status = 'active'::text) AS total\n   FROM jobs;",
+      "indexes": {},
+      "materialized": true
+    },
+    "inactive_jobs": {
+      "columns": {
+        "total": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT count(*) FILTER (WHERE status = 'inactive'::text) AS total\n   FROM jobs;",
+      "indexes": {},
+      "materialized": true
+    },
+    "queued_active_jobs": {
+      "columns": {
+        "total": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT count(*) FILTER (WHERE state = 'queued'::job_state) AS total\n   FROM jobs\n  WHERE status = 'active'::text;",
+      "indexes": {},
+      "materialized": true
+    },
+    "running_active_jobs": {
+      "columns": {
+        "total": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT count(*) FILTER (WHERE status = 'active'::text) AS total\n   FROM jobs\n  WHERE state = 'running'::job_state;",
+      "indexes": {},
+      "materialized": true
+    }
+  }
+}

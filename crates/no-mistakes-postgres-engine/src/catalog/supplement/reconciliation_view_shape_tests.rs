@@ -80,10 +80,12 @@ fn unproven_view_output_shapes_keep_generated_enum_casts() {
         }),
     )
     .unwrap();
+    assert!(!result.conflicts.iter().any(|conflict| {
+        conflict.object == "view:public.cte_probe" && conflict.field == "definition"
+    }));
     for probe in [
         "missing_column_probe",
         "missing_relation_probe",
-        "cte_probe",
         "union_probe",
         "join_probe",
         "cross_probe",

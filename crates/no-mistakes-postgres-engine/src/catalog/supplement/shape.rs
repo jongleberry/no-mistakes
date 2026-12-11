@@ -1,6 +1,8 @@
 use super::{build, coverage, CatalogSupplement, SchemaCatalog};
 mod auxiliary;
 mod column_types;
+mod reads;
+mod table_categories;
 use crate::catalog::from_state::{convert_index, format_relation_key, snapshot_from_state};
 use crate::catalog::migration_shape::UnknownColumnTypes;
 use crate::catalog::names::split_key;
@@ -10,6 +12,9 @@ use no_mistakes_postgres_sql::{
     SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelationKind, SchemaState,
 };
 use std::collections::{BTreeMap, BTreeSet};
+
+#[cfg(test)]
+mod tests;
 
 /// Reuse the rule-facing schema adapter, including authored index and routine
 /// definitions, with observed fields used only where replay lost evidence.
@@ -22,6 +27,16 @@ pub fn migration_shape_projection(
     let mut shape = snapshot_from_state(state, schema);
     let empty = BTreeMap::new();
     let resolved = supplement.map_or(&empty, |input| &input.resolved);
+    let mut uncertain_view_presence = BTreeSet::new();
+    let mut recovered_queries = BTreeMap::new();
+    let mut system_inventory_gaps = BTreeSet::new();
+    let without_system_inventory = supplement.filter(|input| {
+        input
+            .sql
+            .search_path_evidence
+            .get("pg_catalog")
+            .is_none_or(Option::is_none)
+    });
     for (key, relation) in &state.relations {
         let name = format_relation_key(&key.0, &key.1, schema);
         if schema.is_some_and(|scope| scope != key.0) || relation.temporary {
@@ -33,13 +48,24 @@ pub fn migration_shape_projection(
             continue;
         }
         let Some(table) = shape.tables.get_mut(&name) else {
-            auxiliary::restore_view(&mut shape.views, relation, name, supplement);
+            if without_system_inventory.is_some_and(|input| input.sql.views.contains_key(&name))
+                && auxiliary::uses_system_relation(relation)
+            {
+                system_inventory_gaps.insert(name.clone());
+            }
+            uncertain_view_presence.extend(auxiliary::restore_view(
+                &mut shape.views,
+                &mut recovered_queries,
+                relation,
+                name,
+                supplement,
+            ));
             continue;
         };
         if let Some(observed) = observed {
             for category in resolved.get(key).into_iter().flatten().copied() {
                 if !relation.coverage.category(category).is_proven() {
-                    fill(table, observed, category);
+                    table_categories::fill(table, observed, category);
                 }
             }
             if let Some((known, supplied)) = table
@@ -153,33 +179,8 @@ pub fn migration_shape_projection(
         .with_unknown_column_types(unknown_types);
     catalog.locations.shape.unobserved_view_moves =
         supplement.is_none() && state.has_possible_view_moves(schema);
+    catalog.uncertain_view_presence = uncertain_view_presence;
+    catalog.locations.shape.system_inventory_gaps = system_inventory_gaps;
+    catalog.cache_recovered_view_queries(recovered_queries);
     Ok(catalog)
-}
-
-fn fill(target: &mut SnapshotTable, observed: &SnapshotTable, category: Category) {
-    match category {
-        Category::Columns => target.columns.clone_from(&observed.columns),
-        Category::Constraints => {
-            target.primary_key.clone_from(&observed.primary_key);
-            target.foreign_keys.clone_from(&observed.foreign_keys);
-            target
-                .check_constraints
-                .clone_from(&observed.check_constraints);
-            target
-                .unique_constraints
-                .clone_from(&observed.unique_constraints);
-        }
-        Category::Indexes => target.indexes.clone_from(&observed.indexes),
-        Category::Triggers => target.triggers.clone_from(&observed.triggers),
-        Category::Partitions => {
-            target.partition_of.clone_from(&observed.partition_of);
-            target.inherited_from.clone_from(&observed.inherited_from);
-            target.has_descendants = observed.has_descendants;
-            target.omitted_partition_leaves = observed.omitted_partition_leaves;
-            target
-                .physical_partition
-                .clone_from(&observed.physical_partition);
-        }
-        Category::Rls => {}
-    }
 }

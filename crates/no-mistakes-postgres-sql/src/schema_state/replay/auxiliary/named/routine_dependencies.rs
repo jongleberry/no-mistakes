@@ -46,12 +46,7 @@ fn bound_function(state: &SchemaState, call: &SqlSchemaFunctionRef) -> Option<Sc
         .into_iter()
         .find(|key| {
             let function = &state.functions[key];
-            !function.identity_uncertain
-                && !function.arguments.iter().any(|arg| {
-                    arg.mode
-                        .as_deref()
-                        .is_some_and(|mode| mode.eq_ignore_ascii_case("VARIADIC"))
-                })
+            function.has_proven_identity() && !function.has_variadic_input()
         })
 }
 

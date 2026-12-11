@@ -1,0 +1,12 @@
+CREATE SCHEMA audit;
+CREATE TYPE audit.event_state AS ENUM ('active');
+CREATE TABLE audit.events (id pg_catalog.int4, codes pg_catalog.int4[], state audit.event_state);
+CREATE TYPE public.row_state AS ENUM ('active');
+CREATE TYPE public.text AS ENUM ('active');
+CREATE TYPE public."bigint" AS ENUM ('active');
+CREATE TABLE public.widgets (id integer, status public.row_state, states public.row_state[], label public.text, magnitude public."bigint");
+CREATE VIEW public.widget_states AS SELECT status, states, label, magnitude, id::bigint AS number FROM public.widgets;
+CREATE VIEW public.grouped_widgets AS SELECT id FROM public.widgets GROUP BY id;
+ALTER VIEW public.grouped_widgets RENAME COLUMN id TO widget_id;
+CREATE VIEW public.event_types AS SELECT id, codes, state FROM audit.events;
+CREATE MATERIALIZED VIEW public.no_table_reads AS SELECT abs(1) AS id;

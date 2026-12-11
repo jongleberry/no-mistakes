@@ -1,5 +1,6 @@
 //! Static PostgreSQL schema state replayed from shared migration schema facts.
 use crate::types::SqlSchemaFileFacts;
+use no_mistakes_invocation::RepoPath;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 mod auxiliary;
@@ -17,6 +18,7 @@ mod replay;
 mod routine_gaps;
 mod type_identity;
 mod view_moves;
+mod view_sources;
 use routine_gaps::OpaqueRoutineScope;
 
 type DomainKey = (String, String);
@@ -29,6 +31,8 @@ pub use events::{
     SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaForeignServerChange,
     SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
 };
+#[doc(hidden)]
+pub use extract::{view_query_evidence, ViewQueryEvidence};
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
     SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
@@ -148,12 +152,7 @@ impl SchemaState {
     pub fn from_migration_files(files: &[&SqlSchemaFileFacts]) -> Self {
         let owned: Vec<(String, &SqlSchemaFileFacts)> = files
             .iter()
-            .map(|facts| {
-                (
-                    no_mistakes_invocation::RepoPath::slash_os_display(&facts.path),
-                    *facts,
-                )
-            })
+            .map(|&facts| (RepoPath::slash_os_display(&facts.path), facts))
             .collect();
         let pairs: Vec<(&str, &SqlSchemaFileFacts)> = owned
             .iter()

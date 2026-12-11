@@ -1,0 +1,12 @@
+version: 2
+baselineRatchet: write-only-baseline.json
+postgresCatalog:
+  schema: public
+  sqlInclude: [migration.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    severity: advisory
+    options:
+      sqlInclude: [writes.sql]
+      reportWriteOnlyColumns: true

@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "matching": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: column:accounts.name: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.accounts (name text);",
+          "target": "column:accounts.name"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing_inventory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition; regenerate the saved catalog with --search-path-schema pg_catalog to include system relation names",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stale_routine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: view:setting_names: write-only columns cannot be checked because replay could not prove this view definition",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE VIEW public.setting_names AS SELECT name FROM pg_settings;"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

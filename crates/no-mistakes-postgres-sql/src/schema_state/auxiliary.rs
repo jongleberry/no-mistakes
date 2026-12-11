@@ -1,72 +1,12 @@
 use super::model::SchemaProvenance;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct SchemaFunctionKey {
-    pub schema: String,
-    pub name: String,
-    pub argument_types: Vec<String>,
-}
+pub(crate) mod view_calls;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaFunction {
-    #[serde(default)]
-    pub(crate) type_dependencies: BTreeSet<(String, String)>,
-    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
-    pub(crate) type_candidates: BTreeSet<super::SqlQualifiedName>,
-    #[serde(default)]
-    pub(crate) function_dependencies: BTreeSet<SchemaFunctionKey>,
-    #[serde(default)]
-    pub(crate) relation_dependencies: SchemaFunctionRelations,
-    #[serde(default)]
-    pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) function_calls_incomplete: bool,
-    #[serde(default)]
-    pub(crate) identity_uncertain: bool,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) definition_stale: bool,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) signature_type_identities: Vec<Option<(String, String)>>,
-    pub definition: String,
-    pub arguments: Vec<SchemaFunctionArgument>,
-    pub body: Option<String>,
-    pub language: Option<String>,
-    pub returns_set: bool,
-    pub comment: Option<String>,
-    pub provenance: SchemaProvenance,
-}
-
-impl SchemaFunction {
-    pub fn has_proven_identity(&self) -> bool {
-        !self.identity_uncertain
-    }
-
-    pub fn has_proven_definition(&self) -> bool {
-        self.has_proven_identity() && !self.definition_stale
-    }
-
-    #[doc(hidden)]
-    pub fn signature_type_identities(&self) -> &[Option<(String, String)>] {
-        &self.signature_type_identities
-    }
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct SchemaFunctionRelations {
-    pub(crate) exact: BTreeSet<(String, String)>,
-    pub(crate) candidates: BTreeSet<super::SqlQualifiedName>,
-    pub(crate) incomplete: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SchemaFunctionArgument {
-    pub name: Option<String>,
-    pub mode: Option<String>,
-    pub data_type: String,
-    pub enum_type: Option<(String, String)>,
-}
+mod functions;
+pub(crate) use functions::SchemaFunctionRelations;
+pub use functions::{SchemaFunction, SchemaFunctionArgument, SchemaFunctionKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaEnum {
@@ -88,6 +28,12 @@ pub struct SchemaView {
     pub definition: String,
     pub dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) unresolved_relations: BTreeSet<super::SqlQualifiedName>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) unresolved_source_path: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) unresolved_source_path_limits: BTreeMap<String, usize>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) regclass_dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub(crate) row_type_dependencies: BTreeSet<(String, String)>,
@@ -105,6 +51,8 @@ pub struct SchemaView {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) identity_uncertain: bool,
     pub function_candidates: BTreeSet<SchemaFunctionKey>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) unbound_function_signature: Option<super::SqlQualifiedName>,
     #[serde(default)]
     pub(crate) function_call_candidates: BTreeSet<super::SqlQualifiedName>,
     #[serde(default)]
@@ -117,12 +65,58 @@ impl SchemaView {
         self.has_proven_presence() && !self.identity_uncertain
     }
 
+    /// Authored source names replay could not bind to a relation.
+    pub fn unresolved_relations(&self) -> &BTreeSet<super::SqlQualifiedName> {
+        &self.unresolved_relations
+    }
+
+    /// Effective creation-time path for unresolved unqualified sources.
+    pub fn unresolved_source_path(&self) -> Option<&[String]> {
+        self.unresolved_source_path.as_deref()
+    }
+
+    /// Creation-time path through the first definite binding for this source.
+    pub fn unresolved_source_path_for(&self, name: &str) -> Option<&[String]> {
+        let path = self.unresolved_source_path()?;
+        let end = self
+            .unresolved_source_path_limits
+            .get(name)
+            .copied()
+            .unwrap_or(path.len());
+        path.get(..end)
+    }
+
+    /// Direct source column names, including renames bound by replay.
+    pub fn direct_column_reads(&self) -> Option<&BTreeSet<String>> {
+        self.direct_columns.as_ref()
+    }
+
     pub fn has_proven_presence(&self) -> bool {
         !self.possibly_removed
     }
 
     pub fn has_proven_definition(&self) -> bool {
         self.dependencies_complete && !self.definition_stale && !self.possibly_removed
+    }
+
+    pub fn definition_gap(&self) -> Option<String> {
+        if self.has_proven_definition() {
+            return None;
+        }
+        let unbound_call = self.unbound_function_signature.as_ref().or_else(|| {
+            view_calls::unbound_call(&self.function_call_candidates, &self.function_candidates)
+        });
+        if !self.dependencies_complete {
+            let reason = "unresolved relation or object reference";
+            return Some(unbound_call.map_or_else(
+                || reason.into(),
+                |call| format!("{reason}, {}", view_calls::unbound_call_message(call)),
+            ));
+        }
+        if let Some(call) = unbound_call {
+            return Some(view_calls::unbound_call_message(call));
+        }
+        Some("view definition could not be bound or preserved during replay".into())
     }
 }
 

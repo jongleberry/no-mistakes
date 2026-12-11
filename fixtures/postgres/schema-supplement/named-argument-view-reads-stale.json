@@ -1,0 +1,70 @@
+{
+  "coverage": "complete",
+  "enums": {},
+  "extensions": {
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    }
+  },
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "public",
+  "tables": {
+    "events": {
+      "checkConstraints": {},
+      "columns": {
+        "duration": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        },
+        "secs": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {},
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    }
+  },
+  "views": {
+    "event_intervals": {
+      "columns": {
+        "elapsed": {
+          "dataType": "interval",
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "definition": " SELECT make_interval(secs => (duration + secs)::double precision) AS elapsed\n   FROM events;",
+      "indexes": {},
+      "materialized": false
+    }
+  }
+}

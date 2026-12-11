@@ -1,8 +1,8 @@
 use super::qualified_name;
 use crate::idents::ident_key;
 use crate::schema_state::{
-    SqlQualifiedName, SqlSchemaAuxiliaryEvent as Event, SqlSchemaCreateFunction,
-    SqlSchemaCreateView, SqlSchemaFunctionRef,
+    SqlSchemaAuxiliaryEvent as Event, SqlSchemaCreateFunction, SqlSchemaCreateView,
+    SqlSchemaFunctionRef,
 };
 use sqlparser::ast::{
     AlterTypeOperation, CommentObject, DropBehavior, FunctionReturnType, ObjectType, Statement,
@@ -12,6 +12,7 @@ use sqlparser::tokenizer::TokenWithSpan;
 
 mod domains;
 pub(super) mod relation;
+pub(super) use relation::qualified_fact;
 mod routine;
 use routine::{argument_types, function_refs, function_types, project_arguments};
 
@@ -24,11 +25,8 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
     let event = match statement {
         Statement::CreateView(view) => qualified_name(&view.name).map(|name| {
             let tables = crate::statements::TableTokenIndex::from_iter(tokens);
-            let dependencies = crate::source::ddl::schema_dependencies(
-                view.query.as_ref(),
-                &tables,
-                &Default::default(),
-            );
+            let dependencies =
+                crate::source::ddl::schema_dependencies(view.query.as_ref(), &tables, None);
             Event::CreateView(SqlSchemaCreateView {
                 name,
                 query: view.query.clone(),
@@ -84,9 +82,13 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                 target: SqlSchemaFunctionRef {
                     name,
                     argument_types: Some(argument_types(function.args.as_deref().unwrap_or(&[]))),
+                    count_star: false,
+                    argument_count: None,
+                    unsupported_count_syntax: false,
                 },
                 definition: function.to_string(),
                 arguments: project_arguments(function.args.as_deref().unwrap_or(&[])),
+                defaulted_inputs: routine::defaulted_inputs(function),
                 argument_and_result_types,
                 signature_type_names,
                 body_type_names: expressions.type_names,
@@ -128,6 +130,9 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
                         target: SqlSchemaFunctionRef {
                             name: qualified_name(&target.name)?,
                             argument_types: target.args.as_deref().map(argument_types),
+                            count_star: false,
+                            argument_count: None,
+                            unsupported_count_syntax: false,
                         },
                         if_exists: drop.if_exists,
                         cascade: drop.drop_behavior == Some(DropBehavior::Cascade),
@@ -189,11 +194,4 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
         _ => None,
     };
     event.into_iter().collect()
-}
-fn qualified_fact(name: crate::source::PostgresSqlName) -> Option<SqlQualifiedName> {
-    let mut parts = name.parts.into_iter().rev().map(|part| part.identity);
-    Some(SqlQualifiedName {
-        name: parts.next()?,
-        schema: parts.next(),
-    })
 }

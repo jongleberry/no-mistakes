@@ -1,0 +1,13 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [migration.sql, views.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    include: [migration.sql, schema.json]
+    message: Review database policy
+    options:
+      schemaCatalogPath: schema.json
+      sqlInclude: [usage.sql]
+      reportWriteOnlyColumns: true

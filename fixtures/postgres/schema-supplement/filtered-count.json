@@ -1,0 +1,21 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "widgets": {
+      "columns": {
+        "active": { "dataType": "boolean", "nullable": true, "ordinalPosition": 1 }
+      }
+    }
+  },
+  "views": {
+    "widget_totals": {
+      "materialized": true,
+      "definition": " SELECT count(*) FILTER (WHERE active) AS total\n   FROM public.widgets;",
+      "columns": {
+        "total": { "dataType": "bigint", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

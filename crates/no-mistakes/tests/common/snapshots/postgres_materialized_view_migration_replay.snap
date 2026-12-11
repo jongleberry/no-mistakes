@@ -1,0 +1,172 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "migrations": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_views.sql",
+          "line": 14,
+          "message": "migrations/01_views.sql: materialized-view:over_view: unbounded base table public.widgets via view active_widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW over_view AS SELECT id FROM active_widgets;",
+          "target": "materialized-view:over_view"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 17,
+          "message": "migrations/01_views.sql: materialized-view:cast_widgets: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW cast_widgets AS SELECT id::bigint AS id FROM widgets;",
+          "target": "materialized-view:cast_widgets"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 20,
+          "message": "migrations/01_views.sql: materialized-view:filtered: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW filtered AS",
+          "target": "materialized-view:filtered"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 24,
+          "message": "migrations/01_views.sql: materialized-view:combined: unbounded base table public.widgets via view active_widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW combined AS",
+          "target": "materialized-view:combined"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 35,
+          "message": "migrations/01_views.sql: materialized-view:explicit_count: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW explicit_count AS SELECT pg_catalog.count(*) AS total FROM widgets;",
+          "target": "materialized-view:explicit_count"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 6,
+          "message": "migrations/01_views.sql: materialized-view:rebuilt: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW rebuilt AS SELECT id FROM widgets;",
+          "target": "materialized-view:rebuilt"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 9,
+          "message": "migrations/01_views.sql: materialized-view:cte_widgets: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW cte_widgets AS",
+          "target": "materialized-view:cte_widgets"
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:qualified_filter at migrations/02_qualified_filter.sql:1 has no proven definition (unresolved relation or object reference, unbound function call extensions.is_active); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:uncertain_count at migrations/01_views.sql:33 has no proven definition (unbound function call count); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:unresolved_function at migrations/01_views.sql:29 has no proven definition (unbound function call abs); supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  },
+  "renamed_views": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations.sql",
+          "line": 9,
+          "message": "migrations.sql: materialized-view:grouped_source: cannot analyze definition: expected one static SELECT view definition; rewrite it as a supported static SELECT so refresh work is bounded, or allow this materialized view with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW grouped_source AS SELECT widget_id FROM grouped_ids;",
+          "target": "materialized-view:grouped_source"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "with_conditional_guard": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_views.sql",
+          "line": 14,
+          "message": "migrations/01_views.sql: materialized-view:over_view: unbounded base table public.widgets via view active_widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW over_view AS SELECT id FROM active_widgets;",
+          "target": "materialized-view:over_view"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 17,
+          "message": "migrations/01_views.sql: materialized-view:cast_widgets: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW cast_widgets AS SELECT id::bigint AS id FROM widgets;",
+          "target": "materialized-view:cast_widgets"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 20,
+          "message": "migrations/01_views.sql: materialized-view:filtered: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW filtered AS",
+          "target": "materialized-view:filtered"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 24,
+          "message": "migrations/01_views.sql: materialized-view:combined: unbounded base table public.widgets via view active_widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW combined AS",
+          "target": "materialized-view:combined"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 35,
+          "message": "migrations/01_views.sql: materialized-view:explicit_count: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW explicit_count AS SELECT pg_catalog.count(*) AS total FROM widgets;",
+          "target": "materialized-view:explicit_count"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 6,
+          "message": "migrations/01_views.sql: materialized-view:rebuilt: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW rebuilt AS SELECT id FROM widgets;",
+          "target": "materialized-view:rebuilt"
+        },
+        {
+          "file": "migrations/01_views.sql",
+          "line": 9,
+          "message": "migrations/01_views.sql: materialized-view:cte_widgets: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW cte_widgets AS",
+          "target": "materialized-view:cte_widgets"
+        }
+      ],
+      "warnings": [
+        "postgres-materialized-view-shape: materialized-view:qualified_filter at migrations/02_qualified_filter.sql:1 has no proven definition (unresolved relation or object reference, unbound function call extensions.is_active); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:uncertain_count at migrations/01_views.sql:33 has no proven definition (unbound function call count); supply a complete schema catalog or a live database to check it",
+        "postgres-materialized-view-shape: materialized-view:unresolved_function at migrations/01_views.sql:29 has no proven definition (unbound function call abs); supply a complete schema catalog or a live database to check it"
+      ]
+    }
+  }
+}

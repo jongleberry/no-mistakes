@@ -25,6 +25,7 @@ impl RelationBinding {
 pub(super) struct SelectBindings {
     pub(super) names: BTreeMap<String, BTreeSet<RelationBinding>>,
     pub(super) using: BTreeSet<super::using::UsingKey>,
+    pub(super) single_source: bool,
 }
 
 pub(super) struct ScopedBindings {
@@ -75,8 +76,13 @@ impl Visitor for TableBindings<'_> {
         let select = self.next_select;
         self.next_select += 1;
         self.select_stack.push(select);
-        self.scoped.selects.entry(select).or_default().using =
-            super::using::using_constraints(select_ast);
+        let bindings = self.scoped.selects.entry(select).or_default();
+        bindings.using = super::using::using_constraints(select_ast);
+        bindings.single_source = matches!(
+            select_ast.from.as_slice(),
+            [source] if source.joins.is_empty()
+                && matches!(source.relation, TableFactor::Table { args: None, .. })
+        );
         ControlFlow::Continue(())
     }
 

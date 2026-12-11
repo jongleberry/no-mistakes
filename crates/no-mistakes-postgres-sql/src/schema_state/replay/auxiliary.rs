@@ -10,7 +10,9 @@ mod domains;
 mod relations;
 mod routine_gaps;
 pub(super) use routine_gaps::record_opaque_routine;
+mod routine_path;
 mod routine_rename;
+use routine_path::{arguments_use_search_path, routine_depends_on_search_path};
 mod type_columns;
 mod type_references;
 pub(super) use type_references::invalidate_view_candidates;
@@ -20,6 +22,7 @@ pub(super) use relations::{
     clone_partition_triggers, detach_partition_triggers, rename_local_column,
 };
 pub(super) use uncertain::invalidate_skipped_mutation;
+pub(super) use views::rename_output;
 pub(super) use views::{
     cascade_relation_dependents, invalidate_possible_removals,
     invalidate_possible_removals as invalidate_possible_relation_removals,
@@ -48,6 +51,7 @@ pub(super) fn apply(
     event: &Event,
     at: &SchemaProvenance,
     top_level: bool,
+    known_path: bool,
 ) {
     match event {
         Event::CreateDomain { name, base } => domains::create(state, name, base.as_ref()),
@@ -59,7 +63,7 @@ pub(super) fn apply(
         Event::CreateView(view) if view.conditional => {
             views::conditional_view(state, event, &view.name, at)
         }
-        Event::CreateView(view) => views::create(state, view, at),
+        Event::CreateView(view) => views::create(state, view, at, known_path),
         Event::RenameFunction {
             target,
             new,
@@ -183,16 +187,4 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         | Event::ConditionalEnumMutation { name, .. }
         | Event::Comment { name, .. } => unqualified(name),
     }
-}
-
-fn routine_depends_on_search_path(target: &crate::schema_state::SqlSchemaFunctionRef) -> bool {
-    super::scope::unqualified(&target.name)
-        || arguments_use_search_path(target.argument_types.as_deref())
-}
-
-fn arguments_use_search_path(argument_types: Option<&[String]>) -> bool {
-    argument_types
-        .unwrap_or_default()
-        .iter()
-        .any(|ty| named::type_uses_search_path(ty))
 }

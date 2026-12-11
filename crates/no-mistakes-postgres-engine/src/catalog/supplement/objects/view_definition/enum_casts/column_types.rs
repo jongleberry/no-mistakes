@@ -1,32 +1,49 @@
 use super::bindings::{relation_binding, relation_key, RelationKey};
-use super::EnumType;
+use super::LiteralType;
 use no_mistakes_postgres_sql::{
     idents::{ident_key, unwrap_expr},
-    SchemaRelation, SchemaState,
+    SchemaColumn, SchemaRelation, SchemaState,
 };
 use sqlparser::ast::{Expr, SelectItem, SetExpr, Statement, TableFactor};
 use sqlparser::{dialect::PostgreSqlDialect, parser::Parser};
 use std::collections::BTreeSet;
 
-pub(super) fn column_enum_type<'a>(
-    state: &'a SchemaState,
+pub(super) fn column_literal_type(
+    state: &SchemaState,
     relation: &RelationKey,
     column: &str,
     depth: u8,
-) -> Option<&'a EnumType> {
+) -> Option<LiteralType> {
     if depth >= 8 {
         return None;
     }
     let relation_object = state.relations.get(relation)?;
-    if let Some(column_object) = relation_object
-        .columns
+    if let Some(column_object) = replayed_columns(relation_object)
         .iter()
         .find(|candidate| candidate.name == column)
     {
-        return column_object.enum_type.as_ref();
+        if let Some((schema, name)) = &column_object.enum_type {
+            return Some(LiteralType::Enum(schema.clone(), name.clone()));
+        }
+        if !relation_object.coverage.columns.is_proven() {
+            return None;
+        }
+        let data_type = column_object.data_type.as_str();
+        if matches!(data_type, "text" | "pg_catalog.text") {
+            return Some(LiteralType::Text);
+        }
+        // The renderer quotes application types with spaces and qualifies
+        // explicitly scoped types. A trailing array suffix is significant.
+        let base = data_type
+            .split_once('(')
+            .filter(|(_, modifier)| modifier.ends_with(')'))
+            .map_or(data_type, |(base, _)| base);
+        return matches!(base, "character varying" | "pg_catalog.varchar")
+            .then_some(LiteralType::Varchar);
     }
     let (source_relation, source_column) = view_output_source(state, relation_object, column)?;
-    column_enum_type(state, &source_relation, &source_column, depth + 1)
+    column_literal_type(state, &source_relation, &source_column, depth + 1)
+        .filter(|kind| matches!(kind, LiteralType::Enum(..)))
 }
 
 pub(super) fn column_exists(
@@ -41,8 +58,7 @@ pub(super) fn column_exists(
     let Some(relation_object) = state.relations.get(relation) else {
         return false;
     };
-    if relation_object
-        .columns
+    if replayed_columns(relation_object)
         .iter()
         .any(|candidate| candidate.name == column)
     {
@@ -53,6 +69,17 @@ pub(super) fn column_exists(
             column_exists(state, &source_relation, &source_column, depth + 1)
         },
     )
+}
+
+fn replayed_columns(relation: &SchemaRelation) -> &[SchemaColumn] {
+    if relation
+        .view
+        .as_ref()
+        .is_some_and(|view| !view.has_proven_definition() || !relation.coverage.columns.is_proven())
+    {
+        return &[];
+    }
+    &relation.columns
 }
 
 fn view_output_source(

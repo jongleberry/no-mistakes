@@ -6,6 +6,7 @@ use crate::catalog::snapshot::Snapshot;
 use no_mistakes_postgres_sql::{idents::pg_quote_ident, SchemaRelationKind, SchemaState};
 use std::collections::BTreeSet;
 
+mod column_type;
 mod merge;
 
 pub(super) fn reconcile(
@@ -79,11 +80,12 @@ pub(super) fn reconcile(
                 &Some(kind),
             );
         }
+        let has_replayed_view = projected.is_some();
         let mut baseline = projected.or_else(|| candidate_view.clone());
         let columns_reconciled = if let (Some(baseline), Some(candidate)) =
             (baseline.as_mut(), candidate_view.as_ref())
         {
-            merge::reconcile_view(
+            let columns_reconciled = merge::reconcile_view(
                 relation,
                 baseline,
                 candidate,
@@ -91,7 +93,17 @@ pub(super) fn reconcile(
                 state,
                 pg_catalog_relations,
                 &mut context,
-            )
+            );
+            if columns_reconciled && has_replayed_view {
+                column_type::reconcile_columns(
+                    relation,
+                    baseline,
+                    candidate,
+                    (scope, sql.schema.as_deref()),
+                    &mut context,
+                );
+            }
+            columns_reconciled
         } else {
             false
         };

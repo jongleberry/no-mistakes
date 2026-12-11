@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "uncapped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: Select can read unbounded rows from view active_events; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.active_events;",
+          "target": "view:active_events"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

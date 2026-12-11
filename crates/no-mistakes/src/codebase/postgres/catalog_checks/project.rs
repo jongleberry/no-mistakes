@@ -16,7 +16,7 @@ pub(super) fn observe_catalog(
                 connection_env: connection_env.into(),
                 schema: schema.unwrap_or("public").into(),
                 coverage: Default::default(),
-                search_path_schemas: Vec::new(),
+                search_path_schemas: vec!["pg_catalog".into()],
                 current_database: None,
             })
         })

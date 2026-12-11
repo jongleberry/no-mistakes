@@ -1,5 +1,5 @@
 use crate::erased_visit::VisitErased;
-use sqlparser::ast::{DataType, FunctionReturnType, SetExpr, Statement};
+use sqlparser::ast::{DataType, FunctionReturnType, Query, SetExpr, Statement};
 use std::collections::BTreeSet;
 
 mod details;
@@ -62,9 +62,7 @@ impl SqlCatalogUsage {
                 _ => None,
             };
             if let Some(query) = created {
-                let mut reads = Self::default();
-                let _ = query.visit_erased(&mut reads);
-                usage.merge(&reads);
+                usage.merge(&Self::collect_query(query));
             }
             if matches!(
                 statement,
@@ -82,6 +80,12 @@ impl SqlCatalogUsage {
                 usage.merge(&Self::from_statement(statement));
             }
         }
+        usage
+    }
+
+    pub(crate) fn collect_query(query: &Query) -> Self {
+        let mut usage = Self::default();
+        let _ = query.visit_erased(&mut usage);
         usage
     }
 

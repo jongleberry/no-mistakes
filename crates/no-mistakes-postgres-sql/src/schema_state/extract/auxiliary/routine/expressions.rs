@@ -50,6 +50,9 @@ pub(in crate::schema_state::extract::auxiliary) fn dependencies(
                 routines.push(SqlSchemaFunctionRef {
                     name,
                     argument_types,
+                    count_star: false,
+                    argument_count: None,
+                    unsupported_count_syntax: false,
                 });
             } else {
                 routines_incomplete = true;

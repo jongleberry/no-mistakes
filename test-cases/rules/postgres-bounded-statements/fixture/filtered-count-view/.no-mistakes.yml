@@ -1,0 +1,12 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [queries.sql]
+      include: []
+      unanalyzableSql: ignore

@@ -1,5 +1,5 @@
 use super::text::{diagnostic_line, print_baseline, print_skipped_rules_human};
-use super::{has_literal_finding_fields, SafeText};
+use super::SafeText;
 use crate::check_runner::CheckResults;
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
@@ -43,23 +43,13 @@ fn print_rules_human(findings: &[RuleFinding]) {
 
 fn print_rule(f: &RuleFinding, advisory: bool) {
     let prefix = if advisory { "advisory " } else { "" };
-    if has_literal_finding_fields(f) {
-        diagnostic_line!(
-            "{prefix}{} {}:{} {}",
-            SafeText(&f.rule),
-            SafeText(&f.file),
-            f.line,
-            SafeText(&f.message)
-        );
-    } else {
-        diagnostic_line!(
-            "{prefix}{} {}:{} {}",
-            f.rule,
-            SafeText(&f.file),
-            f.line,
-            f.message
-        );
-    }
+    diagnostic_line!(
+        "{prefix}{} {}:{} {}",
+        SafeText(&f.rule),
+        SafeText(&f.file),
+        f.line,
+        SafeText(&f.message)
+    );
 }
 
 fn print_integration_human(findings: &[IntegrationFinding]) {

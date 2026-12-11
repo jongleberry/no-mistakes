@@ -35,5 +35,7 @@ fn load(sql: &str, catalog: &str) -> CatalogSupplement {
 mod basic;
 #[path = "regressions_views/definitions.rs"]
 mod definitions;
+#[path = "regressions_views/filter_literals_tests.rs"]
+mod filter_literals_tests;
 #[path = "regressions_views/system_relations.rs"]
 mod system_relations;

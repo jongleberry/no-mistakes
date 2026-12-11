@@ -75,21 +75,20 @@ pub(in crate::schema_state::replay::auxiliary) fn drop_known_type(
         .iter()
         .map(|key| canonical_type_name(key, ""))
         .collect::<BTreeSet<_>>();
-    super::super::type_columns::drop(
-        state,
-        |column| {
-            column.enum_type.as_ref() == Some(&key)
-                || column
-                    .domain_type
-                    .as_deref()
-                    .is_some_and(|name| domain_names.contains(name.trim_end_matches("[]")))
-        },
-        at,
-    );
-
-    array_candidates::invalidate(state, &key, &domains, &possible, None, at);
-
     let removed = |candidate: &(String, String)| candidate == &key || domains.contains(candidate);
+    let matches_column = |column: &crate::schema_state::SchemaColumn| {
+        column.enum_type.as_ref() == Some(&key)
+            || column
+                .domain_type
+                .as_deref()
+                .is_some_and(|name| domain_names.contains(name.trim_end_matches("[]")))
+    };
+    let views = super::super::type_references::view_dependents(state, removed, matches_column);
+    if !views.is_empty() {
+        super::super::views::cascade_relation_dependents(state, &views, at);
+    }
+    super::super::type_columns::drop(state, matches_column, at);
+    array_candidates::invalidate(state, &key, &domains, &possible, None, at);
     let routines: Vec<_> = state
         .functions
         .iter()
@@ -109,20 +108,6 @@ pub(in crate::schema_state::replay::auxiliary) fn drop_known_type(
         None,
         at,
     );
-    let views: Vec<_> = state
-        .relations
-        .iter()
-        .filter(|(_, relation)| {
-            relation
-                .view
-                .as_ref()
-                .is_some_and(|view| view.type_dependencies.iter().any(removed))
-        })
-        .map(|(key, _)| key.clone())
-        .collect();
-    if !views.is_empty() {
-        super::super::views::cascade_relation_dependents(state, &views, at);
-    }
     let gaps = state.opaque_statements.len();
     state
         .dropped_type_names

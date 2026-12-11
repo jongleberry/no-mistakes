@@ -60,7 +60,7 @@ pub(in crate::catalog) fn convert_index(index: &SchemaIndex) -> SnapshotIndex {
     }
 }
 
-fn format_data_type(
+pub(super) fn format_data_type(
     rendered: &str,
     enum_type: Option<&(String, String)>,
     schema: Option<&str>,

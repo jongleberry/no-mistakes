@@ -105,6 +105,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                         identity_uncertain: false,
                         definition_stale: false,
                         signature_type_identities: types.signature,
+                        defaulted_inputs: create.defaulted_inputs,
                         definition: create.definition.clone(),
                         arguments,
                         body: create.body.clone(),

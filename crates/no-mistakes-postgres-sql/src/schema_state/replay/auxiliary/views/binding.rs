@@ -1,87 +1,97 @@
-use super::{BTreeMap, RelationKey, SqlQualifiedName};
-use crate::erased_visit_mut::VisitMutErased;
-use crate::idents::ident_key;
-use crate::schema_state::replay::alter::expressions::pg_ident;
-use sqlparser::ast::{Query, SetExpr, TableFactor, VisitorMut};
-use std::{borrow::Cow, ops::ControlFlow};
+use super::{resolve, BTreeMap, BTreeSet, RelationKey, SchemaState, SchemaView, SqlQualifiedName};
 
-pub(super) fn qualify<'a>(
-    query: &'a Query,
-    bindings: &[(&SqlQualifiedName, RelationKey)],
-) -> Option<Cow<'a, Query>> {
-    let unqualified = bindings
-        .iter()
-        .filter(|(name, _)| name.schema.is_none())
-        .map(|(name, key)| (name.name.as_str(), key));
-    let mut visitor = Qualification {
-        unqualified: unqualified.collect(),
-    };
-    if visitor.unqualified.is_empty() {
-        return Some(Cow::Borrowed(query));
-    }
-    let mut query = query.clone();
-    if let SetExpr::Table(table) = query.body.as_mut() {
-        if table.schema_name.is_none() && query.with.is_none() {
-            let name = ident_key(table.table_name.as_ref()?);
-            let (schema, _) = visitor.unqualified.get(name.as_str())?;
-            table.schema_name = Some(pg_ident(schema));
-        }
-    }
-    query
-        .visit_mut_erased(&mut visitor)
-        .is_continue()
-        .then_some(Cow::Owned(query))
-}
+type SourceBindings<'a> = Vec<(&'a SqlQualifiedName, RelationKey)>;
 
-struct Qualification<'a> {
-    unqualified: BTreeMap<&'a str, &'a RelationKey>,
-}
-
-impl VisitorMut for Qualification<'_> {
-    type Break = ();
-
-    fn pre_visit_query(&mut self, query: &mut Query) -> ControlFlow<()> {
-        let cte_shadows_binding = query
-            .with
-            .iter()
-            .flat_map(|with| &with.cte_tables)
-            .any(|cte| {
-                self.unqualified
-                    .contains_key(ident_key(&cte.alias.name).as_str())
-            });
-        if cte_shadows_binding || has_unqualified_table_arm(&query.body) {
-            ControlFlow::Break(())
+pub(super) fn resolve_sources<'a>(
+    state: &SchemaState,
+    relations: &'a [SqlQualifiedName],
+) -> (SourceBindings<'a>, BTreeSet<SqlQualifiedName>) {
+    let mut bound = Vec::new();
+    let mut unresolved = BTreeSet::new();
+    let path = view_search_path(state);
+    for name in relations {
+        if let Some(key) = view_source_key(state, name, &path) {
+            bound.push((name, key));
         } else {
-            ControlFlow::Continue(())
+            unresolved.insert(name.clone());
         }
     }
-
-    fn pre_visit_table_factor(&mut self, table: &mut TableFactor) -> ControlFlow<()> {
-        if let TableFactor::Table {
-            name, args: None, ..
-        } = table
-        {
-            if let [part] = name.0.as_slice() {
-                if let Some((schema, relation)) = part
-                    .as_ident()
-                    .and_then(|ident| self.unqualified.get(ident_key(ident).as_str()).copied())
-                {
-                    *name = super::super::relations::object_name(schema, relation);
-                }
-            }
-        }
-        ControlFlow::Continue(())
-    }
+    (bound, unresolved)
 }
 
-fn has_unqualified_table_arm(body: &SetExpr) -> bool {
-    match body {
-        SetExpr::Table(table) => table.schema_name.is_none(),
-        SetExpr::SetOperation { left, right, .. } => {
-            has_unqualified_table_arm(left) || has_unqualified_table_arm(right)
-        }
-        _ => false,
+pub(super) fn unresolved_source_path(
+    state: &SchemaState,
+    unresolved: &BTreeSet<SqlQualifiedName>,
+    known_path: bool,
+) -> Option<Vec<String>> {
+    if !known_path
+        || !unresolved.iter().any(|source| source.schema.is_none())
+        || state.search_path.iter().any(|schema| schema == "$user")
+    {
+        return None;
     }
+    Some(view_search_path(state))
+}
+
+pub(super) fn unresolved_source_path_limits(
+    state: &SchemaState,
+    unresolved: &BTreeSet<SqlQualifiedName>,
+    path: &[String],
+) -> BTreeMap<String, usize> {
+    unresolved
+        .iter()
+        .filter(|source| source.schema.is_none())
+        .filter_map(|source| {
+            let index = path.iter().position(|schema| {
+                state
+                    .relations
+                    .get(&(schema.clone(), source.name.clone()))
+                    .is_some_and(|relation| {
+                        !relation.may_be_absent()
+                            && relation
+                                .view
+                                .as_ref()
+                                .is_none_or(SchemaView::has_proven_presence)
+                    })
+            })?;
+            (index + 1 < path.len()).then(|| (source.name.clone(), index + 1))
+        })
+        .collect()
+}
+
+fn view_search_path(state: &SchemaState) -> Vec<String> {
+    // An implicit pg_catalog follows an implicit or first-position pg_temp.
+    let mut path = resolve::effective_search_path(state);
+    if !path.iter().any(|schema| schema == "pg_catalog") {
+        let after_temp = usize::from(path.first().is_some_and(|schema| schema == "pg_temp"));
+        path.insert(after_temp, "pg_catalog".into());
+    }
+    path
+}
+
+fn view_source_key(
+    state: &SchemaState,
+    name: &SqlQualifiedName,
+    path: &[String],
+) -> Option<RelationKey> {
+    if name.schema.is_some() {
+        return resolve::relation_key(state, name);
+    }
+    for schema in path {
+        let key = (schema.clone(), name.name.clone());
+        if state.relations.contains_key(&key) {
+            return Some(key);
+        }
+        if state.possible_tables.contains_key(&key) {
+            return None;
+        }
+        // Replay does not inventory built-in relations. A pg_-prefixed name
+        // can bind in pg_catalog ahead of a later application relation.
+        if schema == "pg_catalog" && name.name.starts_with("pg_") {
+            return None;
+        }
+    }
+    None
 }
 pub(super) fn record_possible_destination(
     state: &mut crate::schema_state::SchemaState,

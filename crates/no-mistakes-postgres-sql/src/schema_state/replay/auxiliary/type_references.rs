@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
 mod domain_removals;
-pub(super) use domain_removals::invalidate_domain_view_removals;
+pub(super) use domain_removals::{invalidate_domain_view_removals, view_dependents};
 
 #[derive(Default)]
 pub(super) struct ViewTypeBindings {

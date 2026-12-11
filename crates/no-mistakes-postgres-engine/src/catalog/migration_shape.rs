@@ -7,6 +7,7 @@ use no_mistakes_postgres_sql::{
 use no_mistakes_rule_kernel::finding::RuleFinding;
 mod column_types;
 mod coverage;
+mod findings;
 mod members;
 mod primary_keys;
 pub(super) use column_types::{ColumnTypeGap, UnknownColumnTypes};
@@ -24,9 +25,33 @@ pub(super) struct MigrationLocations {
     pub(super) unobserved_view_moves: bool,
     known_primary_keys: BTreeSet<String>,
     pub(super) first: Option<SchemaProvenance>,
+    pub(super) system_inventory_gaps: BTreeSet<String>,
 }
 
 impl SchemaCatalog {
+    /// Views whose reads cannot be ruled out when checking for write-only columns.
+    pub fn view_definition_gaps(&self) -> impl Iterator<Item = CatalogObjectRef> + '_ {
+        self.views()
+            .filter(|view| view.definition.is_empty())
+            .map(|view| {
+                if view.materialized {
+                    CatalogObjectRef::MaterializedView(view.name.clone())
+                } else {
+                    CatalogObjectRef::View(view.name.clone())
+                }
+            })
+            .chain(self.uncertain_view_presence.iter().cloned())
+    }
+
+    pub fn view_gap_needs_system_inventory(&self, view: &CatalogObjectRef) -> bool {
+        match view {
+            CatalogObjectRef::View(name) | CatalogObjectRef::MaterializedView(name) => {
+                self.locations.shape.system_inventory_gaps.contains(name)
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn with_migration_locations(
         mut self,
         state: &SchemaState,
@@ -145,34 +170,5 @@ impl SchemaCatalog {
 
     pub fn migration_object_location(&self, object: &str) -> Option<&SchemaProvenance> {
         self.locations.shape.objects.get(object)
-    }
-
-    pub fn locate_shape_findings(
-        &self,
-        findings: &mut Vec<RuleFinding>,
-        path: &str,
-        matches: impl Fn(&str) -> bool,
-    ) {
-        findings.retain_mut(|finding| {
-            if finding.file != path {
-                return true;
-            }
-            let Some(origin) = finding
-                .target
-                .as_deref()
-                .and_then(|object| self.migration_object_location(object))
-            else {
-                return true;
-            };
-            if !matches(&origin.file) {
-                return false;
-            }
-            if let Some(message) = finding.message.strip_prefix(path) {
-                finding.message = format!("{}{message}", origin.file);
-            }
-            finding.file.clone_from(&origin.file);
-            finding.line = origin.line;
-            true
-        });
     }
 }

@@ -1,0 +1,13 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": { "widgets": { "relationKind": "table" } },
+  "views": {
+    "grouped_widgets": { "definition": " SELECT id AS widget_id FROM public.widgets GROUP BY id;" },
+    "grouped_widget_totals": {
+      "materialized": true,
+      "definition": " SELECT id AS widget_id FROM public.widgets GROUP BY id;"
+    }
+  }
+}

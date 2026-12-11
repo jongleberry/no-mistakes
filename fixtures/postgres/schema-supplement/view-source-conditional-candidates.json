@@ -1,0 +1,19 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "views": {
+    "archive": {
+      "definition": "WITH source AS (SELECT id FROM archive.events) SELECT id FROM source",
+      "materialized": true
+    },
+    "public": {
+      "definition": "WITH source AS (SELECT id FROM public.events) SELECT id FROM source",
+      "materialized": true
+    },
+    "audit": {
+      "definition": "WITH source AS (SELECT id FROM audit.events) SELECT id FROM source",
+      "materialized": true
+    }
+  }
+}

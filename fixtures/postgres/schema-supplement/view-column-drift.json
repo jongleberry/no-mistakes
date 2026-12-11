@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "widgets": {
+      "columns": {
+        "id": { "dataType": "text", "nullable": true, "ordinalPosition": 1 }
+      }
+    }
+  },
+  "views": {
+    "widget_ids": {
+      "definition": " SELECT id FROM public.widgets;",
+      "columns": {
+        "id": { "dataType": "text", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

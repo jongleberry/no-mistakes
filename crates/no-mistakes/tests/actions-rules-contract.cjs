@@ -58,7 +58,8 @@ test("the CLI and N-API preserve GitHub Actions diagnostics", async (context) =>
     assert.ifError(result.error);
     assert.equal(result.status, 1, result.stderr);
     assert.equal(result.stderr, "");
-    assert.equal(result.stdout, expected, rule);
+    assert.doesNotMatch(result.stdout, /^\s*::|##\[/mu, rule);
+    assert.deepEqual(JSON.parse(result.stdout), JSON.parse(expected), rule);
     const report = await nativeModule.exports.checkJson(Buffer.from(JSON.stringify(napiRequest)));
     assert.equal(report.toString("utf8") + "\n", expected, rule);
   }

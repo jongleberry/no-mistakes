@@ -5,45 +5,73 @@ use crate::catalog::CatalogObjectRef;
 use no_mistakes_postgres_sql::{
     CategoryCoverage, SchemaProvenance, SchemaRelation, SchemaRelationKind, SchemaState,
 };
+use sqlparser::ast::Query;
 use std::collections::BTreeMap;
+
+use super::reads::recovered_definition;
+
+pub(super) fn uses_system_relation(relation: &SchemaRelation) -> bool {
+    relation.view.as_ref().is_some_and(|view| {
+        view.dependencies
+            .iter()
+            .any(|(schema, _)| schema == "pg_catalog")
+            || view.unresolved_relations().iter().any(|source| {
+                source.schema.as_deref() == Some("pg_catalog")
+                    || (source.schema.is_none() && source.name.starts_with("pg_"))
+            })
+    })
+}
 
 pub(super) fn restore_view(
     views: &mut BTreeMap<String, SnapshotView>,
+    recovered_queries: &mut BTreeMap<String, Box<Query>>,
     relation: &SchemaRelation,
     key: String,
     supplement: Option<&CatalogSupplement>,
-) {
-    let Some(view) = relation.view.as_ref() else {
-        return;
-    };
+) -> Option<CatalogObjectRef> {
+    let view = relation.view.as_ref()?;
     let materialized = relation.kind == SchemaRelationKind::MaterializedView;
     if !view.has_proven_presence() {
-        // The SQL projection can retain a placeholder after an unresolved drop.
-        // Only the observed projection can confirm that it remains present.
-        let observed = supplement
-            .and_then(|input| input.database_conflicts.views.get(&key))
-            .filter(|entry| entry.materialized == materialized);
-        if let Some(observed) = observed {
+        let observed = supplement.and_then(|input| {
+            observed_view(&input.database_conflicts, &key, materialized)
+                .map(|entry| (&input.database_conflicts, entry))
+        });
+        if let Some((snapshot, observed)) = observed {
             let mut restored = observed.clone();
             restored.comment.clone_from(&relation.comment);
+            restored.definition.clear();
+            if let Some((definition, query)) =
+                recovered_definition(view, relation, &observed.definition, snapshot)
+            {
+                restored.definition = definition;
+                recovered_queries.insert(key.clone(), query);
+            }
             views.insert(key, restored);
-        } else {
-            views.remove(&key);
+            return None;
         }
-        return;
+        views.remove(&key);
+        return (!supplement.is_some_and(|input| input.skipped_objects.contains_relation(&key)))
+            .then_some({
+                if materialized {
+                    CatalogObjectRef::MaterializedView(key)
+                } else {
+                    CatalogObjectRef::View(key)
+                }
+            });
     }
-    let observed = supplement
-        .and_then(|input| input.sql.views.get(&key))
-        .filter(|entry| entry.materialized == materialized);
-    views.entry(key).or_insert_with(|| SnapshotView {
-        materialized,
-        definition: observed
-            .map(|entry| entry.definition.clone())
-            .unwrap_or_default(),
-        indexes: None,
-        columns: None,
-        comment: relation.comment.clone(),
-    });
+    if let Some((entry, input)) = views.get_mut(&key).zip(supplement) {
+        if entry.definition.is_empty() {
+            if let Some((definition, query)) = observed_view(&input.sql, &key, materialized)
+                .and_then(|observed| {
+                    recovered_definition(view, relation, &observed.definition, &input.sql)
+                })
+            {
+                entry.definition = definition;
+                recovered_queries.insert(key, query);
+            }
+        }
+    }
+    None
 }
 
 pub(super) fn restore_moved_views(
@@ -88,6 +116,17 @@ pub(super) fn restore_moved_views(
             ))
         })
         .collect()
+}
+
+fn observed_view<'a>(
+    snapshot: &'a Snapshot,
+    key: &str,
+    materialized: bool,
+) -> Option<&'a SnapshotView> {
+    snapshot
+        .views
+        .get(key)
+        .filter(|entry| entry.materialized == materialized)
 }
 
 // A resolved column type gives a scoped identity for an enum even when its

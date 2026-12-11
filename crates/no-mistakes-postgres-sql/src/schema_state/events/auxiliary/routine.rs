@@ -4,11 +4,16 @@ use super::SqlQualifiedName;
 pub struct SqlSchemaFunctionRef {
     pub name: SqlQualifiedName,
     pub argument_types: Option<Vec<String>>,
+    /// The extracted call is a syntactic `count(*)` in a view definition.
+    pub count_star: bool,
+    pub(crate) argument_count: Option<usize>,
+    pub(crate) unsupported_count_syntax: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaCreateFunction {
     pub target: SqlSchemaFunctionRef,
+    pub(crate) defaulted_inputs: usize,
     pub arguments: Vec<crate::schema_state::SchemaFunctionArgument>,
     pub argument_and_result_types: Vec<String>,
     pub(crate) signature_type_names: Vec<Option<SqlQualifiedName>>,

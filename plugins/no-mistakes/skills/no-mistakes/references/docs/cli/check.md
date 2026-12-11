@@ -6,6 +6,11 @@
 
 Run configured repository checks from `.no-mistakes.yml`.
 
+JSON and YAML check reports escape CI command delimiters and preserve the
+original values when parsed. YAML uses flow syntax when delimiters require
+escaping. Human and Markdown rule findings display the delimiters as visible
+escapes.
+
 Set `baselineRatchet` to gate new
 unanalyzable SQL, unproven SQL-looking member queries, and advisory findings.
 Run `no-mistakes check --write-baseline --format json` to create the baseline

@@ -2,8 +2,7 @@ mod defaults;
 mod generated;
 mod type_owner;
 mod types;
-pub(super) use types::equivalent_type;
-use types::{reconcile_type, TypeComparison};
+pub(super) use types::{equivalent_type, reconcile_type, TypeComparison};
 
 use super::table::Comparison;
 use crate::catalog::normalize_expression;

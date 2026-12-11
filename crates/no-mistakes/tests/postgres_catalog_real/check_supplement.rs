@@ -103,3 +103,5 @@ fn live_catalog_matches_common_column_defaults_without_conflicts() {
     assert_eq!(report["rules"], serde_json::json!([]), "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
 }
+
+include!("check_supplement/view_reads.rs");

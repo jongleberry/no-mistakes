@@ -176,3 +176,13 @@ fn event(table: SqlQualifiedName, if_exists: bool, only: bool, change: Change) -
         change: Box::new(change),
     }
 }
+
+pub(in crate::schema_state::extract) fn qualified_fact(
+    name: crate::source::PostgresSqlName,
+) -> Option<SqlQualifiedName> {
+    let mut parts = name.parts.into_iter().rev().map(|part| part.identity);
+    Some(SqlQualifiedName {
+        name: parts.next()?,
+        schema: parts.next(),
+    })
+}

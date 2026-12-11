@@ -339,3 +339,34 @@ fn contradictory_default_partition_flags_fail_saved_catalog_loading() {
         );
     }
 }
+
+#[test]
+fn explicit_default_leaf_claims_are_checked_against_retained_topology() {
+    let root = fixture_root();
+    let result = load_saved_projection(
+        &SchemaState::default(),
+        Some("public"),
+        &root,
+        "default-only-explicit-retained-branch.json",
+        &FsSources,
+    );
+    let error = result
+        .err()
+        .expect("contradictory retained partition topology")
+        .to_string();
+    assert!(
+        error.contains(
+            "defaultLeafOnly true for events contradicted by retained partition topology"
+        ),
+        "{error}"
+    );
+
+    load_saved_projection(
+        &SchemaState::default(),
+        Some("public"),
+        &root,
+        "default-only-explicit-omitted-child.json",
+        &FsSources,
+    )
+    .expect("omitted children do not contradict an explicit sole-leaf claim");
+}

@@ -1,0 +1,13 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [retention-rename.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: retention
+          tablePattern: '^sole_default$'
+          matchDefaultOnlyRangePartition: true
+          commentReasonTokens: ['owner:retention']

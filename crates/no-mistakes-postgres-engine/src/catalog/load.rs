@@ -74,7 +74,7 @@ pub(super) fn parse_snapshot(
             bail!("schemaCatalogPath {path} has contradictory partition flags for {table}: defaultLeafOnly requires defaultOnly; {HINT}");
         }
     }
-    infer_legacy_default_leaf(&mut snapshot);
+    infer_legacy_default_leaf(&mut snapshot, path)?;
     Ok(snapshot)
 }
 
@@ -109,7 +109,7 @@ pub(super) fn read_snapshot(
     Ok((path, snapshot, locations))
 }
 
-fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
+fn infer_legacy_default_leaf(snapshot: &mut Snapshot, path: &str) -> Result<()> {
     let schema = snapshot.schema.as_deref().unwrap_or("public");
     let identity = |name: &str| {
         let (owner, relation) = super::names::split_name(name);
@@ -117,6 +117,16 @@ fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
     };
     // Older catalogs counted direct children and could omit partitioned branches.
     let mut sole_leaf_children = BTreeMap::new();
+    let mut explicit_claims = BTreeMap::new();
+    for (name, table) in &snapshot.tables {
+        if table
+            .physical_partition
+            .as_ref()
+            .is_some_and(|partition| partition.default_leaf_only == Some(true))
+        {
+            explicit_claims.insert(identity(name), name.clone());
+        }
+    }
     for table in snapshot.tables.values() {
         if let Some(parent) = &table.partition_of {
             let is_leaf = if table.physical_partition.is_some()
@@ -137,6 +147,12 @@ fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
                 .or_insert(is_leaf);
         }
     }
+    if let Some((_, name)) = explicit_claims
+        .into_iter()
+        .find(|(key, _)| matches!(sole_leaf_children.get(key), Some(Some(false))))
+    {
+        bail!("schemaCatalogPath {path} has defaultLeafOnly true for {name} contradicted by retained partition topology; {HINT}");
+    }
     for (name, table) in &mut snapshot.tables {
         let Some(partition) = table.physical_partition.as_mut().filter(|partition| {
             partition.default_leaf_only.is_none() && partition.default_only == Some(true)
@@ -150,4 +166,5 @@ fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
             None => (omitted > 1).then_some(false),
         };
     }
+    Ok(())
 }

@@ -66,7 +66,10 @@ pub(super) fn scan(
                 continue;
             }
         }
-        if word(code[at], "IF") || word(code[at], "ELSIF") {
+        if ["IF", "ELSIF", "ELSEIF"]
+            .iter()
+            .any(|name| word(code[at], name))
+        {
             if let Some(action) = atomic::conditional_action(&code[at..], "THEN") {
                 at += action;
                 continue;

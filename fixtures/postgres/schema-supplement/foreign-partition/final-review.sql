@@ -73,6 +73,13 @@ CREATE FOREIGN TABLE public.moved_archive PARTITION OF moved
 ALTER FOREIGN TABLE public.moved_archive SET SCHEMA archive_history;
 CREATE TABLE public.moved_archive (id integer);
 
+CREATE TABLE escape_moved (id integer) PARTITION BY RANGE (id);
+CREATE TABLE escape_moved_default PARTITION OF escape_moved DEFAULT;
+CREATE FOREIGN TABLE public.escape_moved_archive PARTITION OF escape_moved
+  FOR VALUES FROM (0) TO (100) SERVER moved_server;
+DO E'BEGIN\n  ALTER FOREIGN TABLE public.escape_moved_archive SET SCHEMA archive_history;\nEND';
+CREATE TABLE public.escape_moved_archive (id integer);
+
 CREATE TABLE maybe_moved (id integer) PARTITION BY RANGE (id);
 CREATE TABLE maybe_moved_default PARTITION OF maybe_moved DEFAULT;
 CREATE FOREIGN TABLE public.maybe_moved_archive PARTITION OF maybe_moved

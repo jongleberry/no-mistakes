@@ -75,3 +75,15 @@ DECLARE BEGIN
   SET LOCAL work_mem = '16MB';
 END
 $migration$;
+
+DO $migration$
+BEGIN
+  IF current_setting('application_name') = 'never' THEN
+    NULL;
+  ELSEIF EXISTS (SELECT 1) THEN
+    <<guarded>> BEGIN
+      SET LOCAL work_mem = '16MB';
+    END guarded;
+  END IF;
+END
+$migration$;

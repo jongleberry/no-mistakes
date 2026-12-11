@@ -1,5 +1,6 @@
 mod index_names;
 pub(super) mod ownership;
+use super::alter::partition::prepare_created_index;
 use super::resolve;
 use crate::schema_state::events::{SqlQualifiedName, SqlSchemaCreateIndex};
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, SchemaRelationKind};
@@ -50,6 +51,7 @@ pub(super) fn create_index(
     let partitioned = state.relations[&key].kind == SchemaRelationKind::PartitionedTable;
     let (schema_indexes_proven, needs_explicit_validation) =
         index_coverage(state, &key, partitioned && index.only);
+    prepare_created_index(state, &key, &name, index.only, needs_explicit_validation);
     let rel = state.relations.get_mut(&key).expect("resolved index owner");
     let keys = index
         .keys
@@ -68,9 +70,6 @@ pub(super) fn create_index(
         })
         .collect();
     let propagate = partitioned && !index.only;
-    if partitioned || rel.indexes.contains_key(&name) {
-        state.attachment_coverage = None;
-    }
     rel.indexes.insert(
         name.clone(),
         SchemaIndex {

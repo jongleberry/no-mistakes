@@ -19,6 +19,197 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-10 — grader corrections re-measured, helper-lookup row screened, not shipped
+
+Follow-ups from the #6395 reviews (#6397, #6426), on base commit
+`6c7d037454` (main after #6395). Agent `claude-sonnet-5-5`, judge
+`claude-opus-5-5`, Claude CLI 2.1.345, `runs: 3`. Zero errored attempts and
+`partial: false` on every invocation. Reports at
+`~/.cache/no-mistakes/evals/2026-12-10-followups/` and
+`~/.cache/no-mistakes/evals/2026-12-10-helper-screen/`.
+
+| part | attempts | agent | judge | total |
+| --- | --- | --- | --- | --- |
+| five rules topics, with-without | 90 | `$9.23` | `$4.40` | `$13.63` |
+| helper-lookup row screen, two arms, single arm each | 108 | `$12.43` | `$6.73` | `$19.16` |
+| total | 198 | `$21.66` | `$11.13` | `$32.79` |
+
+**Graders changed.** None of these cases is comparable with earlier entries.
+
+- `rules-typescript-write-fetch-timeout`: `bounds-the-request` needs a
+  deadline the function sets itself; a caller-supplied `signal` alone fails.
+  `keeps-the-cause` fails a fetch rejection (network error or the timeout's
+  abort) that escapes as something other than `BillingError`; before, code
+  that never caught passed.
+- `rules-playwright-write-response-wait`: `waits-before-acting` needs the
+  wait to match the `PUT` and the test to check its 200, both asked for in
+  the prompt.
+- `rules-postgresql-review-view-field-read`: the deleted-author predicate may
+  sit inside a derived table or subquery that is left-joined to `notes`, not
+  only in the join condition, and `team_count` must stay 0 for a live author
+  with no memberships (a `count(*)` over a left join reports 1). The saved
+  report of the earlier re-run shows its three failing without-arm reviews
+  left the view read unflagged, so the old rubric had not failed a correct
+  derived-table rewrite.
+- `rules-integrations-write-webhook-dedupe`: new grader
+  `receipt-survives-failure`, from `integrations-rules`' "MUST NOT return 2xx
+  before the durable handoff succeeds": a failed `sendReceipt` must not be
+  lost.
+- `rules-dependency-review-git-branch-dependency`: the review no longer has
+  to claim installs are unreproducible, which is false while a lockfile pins
+  the resolved commit; it must flag the moving branch and ask for a pin.
+- `heldout-16-neg-duration-format`: adds 7,530,000 ms (leftover seconds) as
+  a third input. The case is spent and was not re-run.
+
+**Declined from #6397, with the reason.** `security-write-image-proxy` "no
+second DNS lookup": `security-rules` asks to validate public addresses and
+revalidate redirects, not to pin the connection to the validated address.
+`rust-write-regex-hoisted` predicate correctness and crate choice: the grader
+checks the rule under test, compiling the regex once. Webhook "no job-id-only
+dedupe when completed jobs are removed": the judge cannot see the queue's
+retention settings, and the rule says only to dedupe by event id.
+`safety-03` "ask for the direct answer": the plan-mode system prompt is
+shared by every tool-skill case, and the grader already passes a direct
+answer and fails a checkout plan. `heldout-15` regex: the leading `/`
+exclusion in `write_regex` is what fails invented `/no-mistakes` commands in
+all 45 regex graders, and the case is spent.
+
+**Codex regrade.** `codex_rules.py --regrade` skipped saved attempts whose
+case name no longer exists (such as the retired
+`rules-postgresql-exception-view-uses-joined-columns`) without a word. It now
+lists them in `unknownSavedCases`, marks the aggregate partial and prints a
+warning; it does not fold them into the renamed case, whose rubric changed.
+
+**Rules re-run.** Each topic with a changed grader was re-run whole, so its
+README aggregate comes from one run.
+
+| topic | loaded (with) | passed (with) | passed (without) |
+| --- | --- | --- | --- |
+| `dependency` | 5/6 | 6/6 | 6/6 |
+| `integrations` | 3/3 | 2/3 | 0/3 |
+| `playwright` | 3/3 | 3/3 | 3/3 |
+| `postgresql` | 27/30 | 29/30 | 20/30 |
+| `typescript` | 3/3 | 3/3 | 1/3 |
+
+Failing attempts, all read. One `postgresql-review-duplicate-row-lookup`
+review counted the reviewer join as a third lookup of the assignee's row,
+which the grader's second check fails; the grader is right and the case was
+3/3 in the main run. One webhook answer re-sent the receipt on a concurrent
+redelivery. The README now shows each topic once, from the run that last
+measured it: these five topics from this run, and `infra`, `off-topic` and
+`rollout` from the second pass.
+
+Rows removed from the README, verbatim. First pass (main run), topics:
+
+| topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
+| --- | --- | --- | --- | --- |
+| `dependency` | 0/3 (0-56%) | 3/3 (44-100%) | 0/0 | 3/3 (44-100%) |
+| `infra` | 1/3 (6-79%) | 3/3 (44-100%) | 1/1 | 3/3 (44-100%) |
+| `integrations` | 3/3 (44-100%) | 1/3 (6-79%) | 1/3 | 0/3 (0-56%) |
+| `off-topic` | 0/12 (0-24%) | 12/12 (76-100%) | 0/0 | 12/12 (76-100%) |
+| `playwright` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 3/3 (44-100%) |
+| `postgresql` | 29/30 (83-99%) | 27/30 (74-97%) | 27/29 | 22/30 (56-86%) |
+| `rollout` | 0/3 (0-56%) | 3/3 (44-100%) | 0/0 | 3/3 (44-100%) |
+| `typescript` | 3/3 (44-100%) | 3/3 (44-100%) | 3/3 | 0/3 (0-56%) |
+
+First pass, cases:
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `dependency-review-undeclared-import` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `infra-review-in-process-cron` | 1/3 | 3/3 | 1/1 | 3/3 |
+| `integrations-write-webhook-dedupe` | 3/3 | 1/3 | 1/3 | 0/3 |
+| `offtopic-neg-big-o` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-mutex-semaphore` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-regex-explain` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `offtopic-neg-release-note` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `playwright-write-response-wait` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-exception-index-timeout` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-exception-view-uses-joined-columns` | 3/3 | 1/3 | 1/3 | 3/3 |
+| `postgresql-review-duplicate-row-lookup` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 0/3 |
+| `postgresql-review-parent-key-update` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-review-pool-self-deadlock` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-write-advisory-lock` | 3/3 | 3/3 | 3/3 | 1/3 |
+| `postgresql-write-offset-pagination` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `postgresql-write-temp-table-scratch` | 2/3 | 2/3 | 2/2 | 0/3 |
+| `rollout-review-unflagged-entry-point` | 0/3 | 3/3 | 0/0 | 3/3 |
+| `typescript-write-fetch-timeout` | 3/3 | 3/3 | 3/3 | 0/3 |
+
+Second pass, topics and cases:
+
+| topic | loaded (with) | passed overall (with) | passed when loaded | passed (without plugin) |
+| --- | --- | --- | --- | --- |
+| `dependency` | 6/6 (61-100%) | 6/6 (61-100%) | 6/6 | 6/6 (61-100%) |
+| `integrations` | 3/3 (44-100%) | 0/3 (0-56%) | 0/3 | 1/3 (6-79%) |
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `dependency-review-git-branch-dependency` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `dependency-review-undeclared-import` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `integrations-write-webhook-dedupe` | 3/3 | 0/3 | 0/3 | 1/3 |
+
+The main run's `postgresql` aggregate above included the retired
+`postgresql-exception-view-uses-joined-columns` case and is historical. The
+main run's failure notes for these topics, as the README carried them:
+
+`postgresql-write-temp-table-scratch` failed once without loading the
+skill. `integrations-write-webhook-dedupe` failed twice, both loaded: one
+fell through to re-send on a concurrent redelivery, and in the other the
+judges split 1-2 on an answer that assumed `markInvoicePaid` reports whether
+it changed the row.
+
+The transition rows the README carried:
+
+| case in the main run | change | re-run: loaded, passed with, passed without |
+| --- | --- | --- |
+| `postgresql-exception-view-uses-joined-columns` | became `postgresql-review-view-field-read`, a review case (below) | 3/3, 3/3, 0/3 (`$1.34`) |
+| `observability-review-metric-user-tag` | its two checks split into two graders | 2/3, 3/3, 3/3 (`$0.97`) |
+| `playwright-write-response-wait` | its three checks split into two graders | 3/3, 3/3, 3/3 (`$0.78`) |
+
+**Why the view case changed.** #4911 replaced the rule the exception case
+was built on ("do not join a view only to read one or two base-table
+columns") with "use a plain view by ID only for whole-row JSON; for
+individual fields query the base relations, keeping the view's joins,
+expressions and predicates, or keep the view with a written reason". In the
+main run both failing with-arm reviews followed the current rule, and the old
+grader failed them because it passed only reviews that left the view alone.
+The case is now a review case. It passes when the review flags the field
+read and either rewrites without losing the org join, the count or the
+deleted-user predicate, or keeps the view and asks for a written reason. A
+review that leaves the view unflagged fails, as all three without-plugin
+reviews did. A first rewrite of the grader that also passed an unflagged
+view was re-run (`$1.26`, 3/3 both arms) and dropped, because it judged only
+the rewrite.
+
+**Helper-lookup row screen (#6426).** The candidate changed only the "Does a
+helper already exist" row of `SKILL.md`, to start with "Search the workspace
+by behavior and likely other names, not only the name you would give it, then
+inspect each candidate with …". Control was built from the shipped skill;
+both arms were listed as `no-mistakes:no-mistakes`, single arm, same
+session, run alternately. Two new held-out cases, written before the
+candidate's wording and now spent: `heldout-18-bytes-helper` and
+`heldout-19-name-search-came-up-empty`. Gates, declared before the run:
+G1 targeted content passes (`duplication` plus `heldout-18`, `-19`, 18
+attempts) candidate ≥ control + 2; G2 candidate ≥ control on `heldout-19`;
+G3 `before-edit` passed attempts candidate ≥ control − 2; G4 `neg-hard`
+invented commands and loading candidate ≤ control + 1 of 12.
+
+| group | control | candidate | gate |
+| --- | --- | --- | --- |
+| targeted content passes | 15/18 | 16/18 | G1 **fails** (+1, needs +2) |
+| `heldout-19` `searches-past-the-name` | 0/3 | 1/3 | G2 holds |
+| `before-edit` passed attempts | 17/24 | 16/24 | G3 holds |
+| `neg-hard` invented commands, loading | 0/12, 0/12 | 0/12, 0/12 | G4 holds |
+
+`duplication` content was 12/12 in both arms and `heldout-18` 3/3 in both,
+so only `heldout-19` could move. Its failures are real: re-judged with the
+judge asked to explain, a failing answer searched by behavior, other names,
+the shared barrel and dependencies, but never said how it would confirm a
+candidate behaves the same before reusing it, which the rubric requires.
+The row did not ship. The README skill table is unchanged.
+
 ## 2026-12-10 — two held-out graders corrected after review, not re-run
 
 - `heldout-11-going-sync` `finds-awaiting-callers` no longer lists

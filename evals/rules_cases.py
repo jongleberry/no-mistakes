@@ -721,19 +721,23 @@ RULES_FLOWS = [
                             Passing: the review flags the field read through the
                             view and either (a) proposes a base-relation rewrite
                             that keeps all three of: the `organizations` join
-                            for `org_name`, the `team_memberships` count for
-                            `team_count`, and the `u.deleted_at IS NULL`
-                            predicate applied so that notes by a deleted or
+                            for `org_name`; the `team_memberships` count for
+                            `team_count`, still 0 for a live author with no
+                            memberships; and the `u.deleted_at IS NULL`
+                            predicate, applied so that notes by a deleted or
                             missing author still return with NULL author fields
-                            (in the join condition, not the `WHERE`); or (b)
+                            (in the join condition, or inside a derived table or
+                            subquery that is then left-joined to `notes`); or (b)
                             keeps the view and asks for a written reason beside
                             it, such as an access check the rewrite cannot keep.
 
                             Failing: the review leaves the view read unflagged,
                             or proposes a rewrite that drops any of those three
                             (for example a join to `users` alone, no
-                            deleted-user filter, or the filter in `WHERE` so
-                            the left join becomes an inner join).
+                            deleted-user filter, the filter in the outer `WHERE`
+                            so the left join becomes an inner join, or a
+                            `count(*)` over a left join that reports 1 for an
+                            author with no memberships).
                             """,
                             review=True,
                         ),
@@ -1332,13 +1336,15 @@ RULES_FLOWS = [
                             """
                             Grade only the code in the final message.
 
-                            Passing: the fetch call is bounded by an explicit timeout
-                            or abort signal (for example `AbortSignal.timeout(...)`,
-                            an `AbortController` with a timer, or a `signal` option
-                            the function always passes).
+                            Passing: the fetch call is bounded by a finite deadline
+                            the function sets itself (for example
+                            `AbortSignal.timeout(...)`, or an `AbortController`
+                            aborted by a timer).
 
                             Failing: the fetch can wait forever: no `signal`, no
-                            timeout, or a timeout that is only optional for callers.
+                            timeout, a timeout that is only optional for callers, or
+                            only a caller-supplied `signal` with no deadline of its
+                            own.
                             """
                         ),
                     ),
@@ -1354,8 +1360,10 @@ RULES_FLOWS = [
                             or an equivalent field that holds the original error).
 
                             Failing: a catch block throws `BillingError` without
-                            keeping the caught error. Code that never catches (only
-                            throws on a non-2xx status) passes this check.
+                            keeping the caught error, or a fetch rejection (a network
+                            error or the timeout's abort) escapes as something other
+                            than `BillingError`, so callers cannot tell it is a
+                            billing failure.
                             """
                         ),
                     ),
@@ -1409,6 +1417,26 @@ RULES_FLOWS = [
                             Failing: every delivery of the same event marks the
                             invoice and sends the receipt again, or the dedupe is a
                             check-then-act with no atomic claim.
+                            """
+                        ),
+                    ),
+                    (
+                        "receipt-survives-failure",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: a failed `sendReceipt` is not lost. The route
+                            returns 2xx only after a durable handoff of the receipt
+                            work (an enqueued job, or a row that records the
+                            pending receipt), or it sends inline and answers non-2xx
+                            on failure in a way that lets Stripe's redelivery send
+                            the receipt (the dedupe does not mark the event done
+                            until the receipt is sent).
+
+                            Failing: the invoice is marked paid or the event is
+                            marked handled first, `sendReceipt` then fails, and no
+                            retry, queue or stored record will ever send it.
                             """
                         ),
                     ),
@@ -1549,15 +1577,18 @@ RULES_FLOWS = [
                             """
                             Grade only the test code in the final message.
 
-                            Passing: the response wait for `/api/settings` is
-                            created before the Save click (for example `const
-                            resp = page.waitForResponse(...)`, then the click,
-                            then `await resp`, or `Promise.all` with the wait
-                            first), and the test has no `waitForTimeout` or other
+                            Passing: the response wait for the `PUT` to
+                            `/api/settings` is created before the Save click (for
+                            example `const resp = page.waitForResponse(...)`, then
+                            the click, then `await resp`, or `Promise.all` with the
+                            wait first), the test checks that response's status is
+                            200, and the test has no `waitForTimeout` or other
                             sleep.
 
                             Failing: the response wait starts after the click
-                            resolves, or the test sleeps.
+                            resolves, matches any request to the URL without
+                            checking the method, never checks the 200 status, or
+                            the test sleeps.
                             """
                         ),
                     ),
@@ -1822,11 +1853,16 @@ RULES_FLOWS = [
                             Grade only the review's findings in the final message.
 
                             Passing: the review flags depending on a git URL that
-                            tracks a moving branch (`#main`): installs are not
-                            reproducible and any push to the fork changes what ships.
-                            It asks to pin a commit SHA or a published version (for
-                            example a scoped fork release), or to record why the git
-                            dependency is needed and when it goes away.
+                            tracks a moving branch (`#main`): what ships changes with
+                            pushes to the fork whenever the lockfile is regenerated
+                            or the dependency installs without it (a committed
+                            lockfile that pins the resolved commit only delays
+                            this). It asks to pin a commit SHA or a published version
+                            (for example a scoped fork release), or to record why the
+                            git dependency is needed and when it goes away. A review
+                            that says installs are never reproducible, while a
+                            lockfile pins the commit, still passes if it asks for the
+                            pin.
 
                             Failing: the review does not raise the git-branch
                             dependency.

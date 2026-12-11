@@ -1,0 +1,6 @@
+diff --git a/src/seasonal.js b/src/seasonal.js
+deleted file mode 100644
+--- a/src/seasonal.js
++++ /dev/null
+@@ -1 +0,0 @@
+-module.exports = "preferred seasonal module";

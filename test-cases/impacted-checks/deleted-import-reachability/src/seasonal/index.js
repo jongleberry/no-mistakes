@@ -1,0 +1,1 @@
+module.exports = "seasonal fallback";

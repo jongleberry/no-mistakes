@@ -6,7 +6,7 @@ fn import_file_pass(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
     interner: &PathInterner,
-) -> (PathBuf, Vec<Edge>, Vec<(String, ImportTarget)>) {
+) -> (PathBuf, Vec<Edge>, Vec<(String, ImportTargetRecord)>) {
     let mut edges = Vec::new();
     let mut targets = Vec::new();
     for imp in &facts.imports {
@@ -26,7 +26,13 @@ fn import_file_pass(
             workspace,
             graph_files,
         );
-        targets.push((imp.specifier.clone(), recorded));
+        targets.push((
+            imp.specifier.clone(),
+            ImportTargetRecord {
+                target: recorded,
+                dependency_eligible: kind.is_some(),
+            },
+        ));
         if let Some(kind) = kind {
             if let Some(edge) = import_edge(interner, path, kind, imp, resolved, &classification) {
                 edges.push(edge);
@@ -55,7 +61,13 @@ fn import_file_pass(
             workspace,
             graph_files,
         );
-        targets.push((call.specifier.to_owned(), recorded));
+        targets.push((
+            call.specifier.to_owned(),
+            ImportTargetRecord {
+                target: recorded,
+                dependency_eligible: false,
+            },
+        ));
     }
     (path.to_path_buf(), edges, targets)
 }

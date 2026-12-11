@@ -7,7 +7,23 @@ pub(crate) enum ImportTarget {
     Ambiguous,
 }
 
-pub(crate) type ImportTargetMap = FxHashMap<PathBuf, FxHashMap<String, ImportTarget>>;
+pub(crate) type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
+
+#[derive(Default)]
+pub(crate) struct FileImportTargets {
+    records: FxHashMap<String, ImportTargetRecord>,
+}
+
+pub(crate) struct ImportTargetRecord {
+    target: ImportTarget,
+    dependency_eligible: bool,
+}
+
+impl FileImportTargets {
+    pub(crate) fn get(&self, specifier: &str) -> Option<&ImportTarget> {
+        self.records.get(specifier).map(|record| &record.target)
+    }
+}
 
 pub(crate) struct ImportPass {
     pub(crate) edges: Vec<Edge>,
@@ -31,20 +47,35 @@ impl std::ops::Deref for ImportPass {
     }
 }
 
+impl From<ImportTarget> for ImportTargetRecord {
+    fn from(target: ImportTarget) -> Self {
+        Self {
+            target,
+            dependency_eligible: true,
+        }
+    }
+}
+
 pub(crate) fn merge_import_target(
     map: &mut ImportTargetMap,
     importer: &Path,
-    specifier: &str,
-    next: ImportTarget,
+    specifier: impl Into<String>,
+    next: impl Into<ImportTargetRecord>,
 ) {
-    let specs = map.entry(importer.to_path_buf()).or_default();
-    match specs.get(specifier) {
-        Some(current) if current == &next => {}
-        Some(_) => {
-            specs.insert(specifier.to_string(), ImportTarget::Ambiguous);
+    let next = next.into();
+    let specifier = specifier.into();
+    let specs = &mut map.entry(importer.to_path_buf()).or_default().records;
+    match specs.entry(specifier) {
+        std::collections::hash_map::Entry::Occupied(mut entry) => {
+            let current = entry.get_mut();
+            if current.target == next.target {
+                current.dependency_eligible |= next.dependency_eligible;
+            } else {
+                current.target = ImportTarget::Ambiguous;
+            }
         }
-        None => {
-            specs.insert(specifier.to_string(), next);
+        std::collections::hash_map::Entry::Vacant(entry) => {
+            entry.insert(next);
         }
     }
 }
@@ -59,9 +90,10 @@ impl DepGraph {
         &self,
     ) -> impl Iterator<Item = (&Path, impl Iterator<Item = (&str, Option<&Path>)>)> {
         self.import_targets.iter().map(|(importer, targets)| {
-            let imports = targets.iter().filter_map(|(specifier, target)| {
-                let resolved = match target {
-                    ImportTarget::File(path) => Some(path.as_path()),
+            let imports = targets.records.iter().filter_map(|(specifier, record)| {
+                let resolved = match &record.target {
+                    ImportTarget::File(path) if record.dependency_eligible => Some(path.as_path()),
+                    ImportTarget::File(_) => return None,
                     ImportTarget::Unresolved => None,
                     ImportTarget::External | ImportTarget::Ambiguous => return None,
                 };

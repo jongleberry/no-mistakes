@@ -38,7 +38,7 @@ fn collect_import_edges(
     for (importer, edges, targets) in grouped {
         pass.edges.extend(edges);
         for (specifier, target) in targets {
-            merge_import_target(&mut pass.targets, &importer, &specifier, target);
+            merge_import_target(&mut pass.targets, &importer, specifier, target);
         }
     }
     pass

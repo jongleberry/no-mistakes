@@ -1,0 +1,13 @@
+postgresCatalog:
+  sqlInclude: ['migrations/02-tables.sql']
+rules:
+  - rule: postgres-status-with-lifecycle-timestamps
+    scope: repository
+    options:
+      statusColumns: [status, state]
+      lifecycleVerbs: [sent, failed]
+  - rule: postgres-finite-text-columns
+    scope: repository
+    options:
+      columnTypes: [text, public._account_state, public.finite_state]
+      namePatterns: ['^status$']

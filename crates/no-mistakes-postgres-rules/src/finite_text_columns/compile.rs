@@ -1,6 +1,7 @@
 use super::Options;
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{require_catalog_path, AllowList, CatalogObjectRef};
+use no_mistakes_postgres_sql::{decoded_parts, may_name_generated_array};
 use regex::Regex;
 
 pub struct Compiled {
@@ -21,6 +22,14 @@ impl Compiled {
         })
     }
 
+    pub(super) fn type_may_match(&self, data_type: &str) -> bool {
+        self.type_matches(data_type)
+            || self
+                .types
+                .iter()
+                .any(|candidate| may_match_type(data_type, candidate))
+    }
+
     pub(super) fn matching_pattern(&self, name: &str) -> Option<&str> {
         self.names
             .iter()
@@ -31,6 +40,29 @@ impl Compiled {
 
     pub(super) fn ignores(&self, table: &str) -> bool {
         self.ignore.iter().any(|pattern| pattern.is_match(table))
+    }
+}
+
+fn may_match_type(authored: &str, configured: &str) -> bool {
+    let authored_array = authored.strip_suffix("[]");
+    let configured_array = configured.strip_suffix("[]");
+    let authored = decoded_parts(authored_array.unwrap_or(authored));
+    let configured = decoded_parts(configured_array.unwrap_or(configured));
+    let (Some((authored_name, authored_schema)), Some((configured_name, configured_schema))) =
+        (authored.split_last(), configured.split_last())
+    else {
+        return false;
+    };
+    if !authored_schema.is_empty()
+        && !configured_schema.is_empty()
+        && authored_schema != configured_schema
+    {
+        return false;
+    }
+    match (authored_array, configured_array) {
+        (None, Some(_)) => may_name_generated_array(authored_name, configured_name),
+        (Some(_), None) => may_name_generated_array(configured_name, authored_name),
+        _ => authored_name.eq_ignore_ascii_case(configured_name),
     }
 }
 

@@ -1,40 +1,64 @@
 use super::compile::Compiled;
 use super::pin::pinned_literals_expr;
 use super::scan::Seen;
-use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_engine::{CatalogColumn, CatalogTable, SchemaCatalog, SchemaProvenance};
 use sqlparser::ast::Expr;
 
-pub(super) fn collect(catalog: &SchemaCatalog, compiled: &Compiled) -> Vec<Seen> {
-    let mut seen = Vec::new();
-    for table in catalog.logical_tables() {
-        let mut checks: Vec<_> = table
-            .check_constraints
-            .iter()
-            .filter(|check| check.validated)
-            .collect();
-        checks.sort_by(|left, right| left.name.cmp(&right.name));
-        let parsed_checks: Vec<_> = checks
-            .into_iter()
-            .filter_map(|check| super::parse::expression(&check.definition))
-            .collect();
-        for column in &table.columns {
-            if !compiled.type_matches(&column.data_type) {
-                continue;
+pub(super) fn collect<'a, 'b>(
+    catalog: &'a SchemaCatalog,
+    compiled: &'b Compiled,
+    unresolved_only: bool,
+) -> impl Iterator<Item = Seen<'a>> + use<'a, 'b> {
+    catalog.logical_tables().flat_map(move |table| {
+        let parsed_checks = std::cell::OnceCell::new();
+        let ignored = compiled.ignores(&table.name);
+        table.columns.iter().filter_map(move |column| {
+            let unresolved = catalog.unknown_shape_column_type(&table.name, &column.name);
+            let matches = match unresolved {
+                Some(_) => compiled.type_may_match(&column.data_type),
+                None => !unresolved_only && compiled.type_matches(&column.data_type),
+            };
+            if !matches || !candidate(catalog, column, table, compiled) {
+                return None;
             }
-            seen.push(Seen {
-                table: table.name.clone(),
-                column: column.name.clone(),
-                data_type: column.data_type.clone(),
-                candidate: candidate(catalog, column, table, compiled),
-                ignored: compiled.ignores(&table.name),
+            let parsed_checks = parsed_checks.get_or_init(|| parse_checks(table));
+            Some(Seen {
+                table: &table.name,
+                column: &column.name,
+                data_type: &column.data_type,
+                unresolved,
+                ignored,
                 complete_values: !catalog
                     .skipped()
                     .dropped_check_for_column(&table.name, &column.name),
-                values: values_for(&parsed_checks, &column.name),
-            });
-        }
-    }
-    seen
+                values: values_for(parsed_checks, &column.name),
+            })
+        })
+    })
+}
+
+pub fn first_unknown_type<'a>(
+    catalog: &'a SchemaCatalog,
+    compiled: &Compiled,
+) -> Option<&'a SchemaProvenance> {
+    catalog.first_unknown_shape_column_type()?;
+    collect(catalog, compiled, true)
+        .filter(|item| !item.ignored && item.violates(compiled))
+        .filter_map(|item| item.unresolved)
+        .min()
+}
+
+fn parse_checks(table: &CatalogTable) -> Vec<Expr> {
+    let mut checks = table
+        .check_constraints
+        .iter()
+        .filter(|check| check.validated)
+        .collect::<Vec<_>>();
+    checks.sort_by(|left, right| left.name.cmp(&right.name));
+    checks
+        .into_iter()
+        .filter_map(|check| super::parse::expression(&check.definition))
+        .collect()
 }
 
 fn candidate(

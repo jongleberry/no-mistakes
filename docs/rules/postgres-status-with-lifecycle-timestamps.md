@@ -28,6 +28,10 @@ names the first stored status column in ordinal order, then the lifecycle
 columns in ordinal order. A generated `status` beside a stored `state` names
 `state`. A generated status alone passes.
 
+When unresolved type evidence prevents identifying a stored status beside
+enough lifecycle timestamps, the rule warns. A resolved stored status still
+produces a finding.
+
 ## Valid example
 
 `invoices.status` is `GENERATED ALWAYS AS (...) STORED` beside `sent_at` and

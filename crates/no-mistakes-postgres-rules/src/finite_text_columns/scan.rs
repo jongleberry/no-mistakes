@@ -1,7 +1,9 @@
 use super::compile::Compiled;
 use super::text::{literal_text, name_text};
 use super::RULE_ID;
-use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, SchemaCatalog};
+use no_mistakes_postgres_engine::{
+    catalog_finding, CatalogObjectRef, SchemaCatalog, SchemaProvenance,
+};
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeMap;
 
@@ -10,52 +12,60 @@ pub struct Evaluation {
     pub used_ignore_table_patterns: Vec<bool>,
 }
 
-pub(super) struct Seen {
-    pub(super) table: String,
-    pub(super) column: String,
-    pub(super) data_type: String,
-    pub(super) candidate: bool,
+pub(super) struct Seen<'a> {
+    pub(super) table: &'a str,
+    pub(super) column: &'a str,
+    pub(super) data_type: &'a str,
+    pub(super) unresolved: Option<&'a SchemaProvenance>,
     pub(super) ignored: bool,
     pub(super) complete_values: bool,
     pub(super) values: Vec<String>,
 }
 
+impl Seen<'_> {
+    pub(super) fn violates(&self, compiled: &Compiled) -> bool {
+        !self.values.is_empty() || compiled.matching_pattern(self.column).is_some()
+    }
+}
+
 pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Evaluation {
-    let seen = super::collect::collect(catalog, compiled);
+    let seen = super::collect::collect(catalog, compiled, false).collect::<Vec<_>>();
     let peers = peer_index(&seen);
     let mut findings = Vec::new();
+    let mut deferred = Vec::new();
     let mut used_ignore_table_patterns = vec![false; compiled.ignore.len()];
     for item in &seen {
-        if !item.candidate {
+        if !item.violates(compiled) {
             continue;
         }
-        let violates = !item.values.is_empty() || compiled.matching_pattern(&item.column).is_some();
-        if violates {
-            let mut suppressed = false;
-            for (used, pattern) in used_ignore_table_patterns.iter_mut().zip(&compiled.ignore) {
-                if pattern.is_match(&item.table) {
-                    *used = true;
-                    suppressed = true;
+        if item.ignored {
+            if item.unresolved.is_none() {
+                for (used, pattern) in used_ignore_table_patterns.iter_mut().zip(&compiled.ignore) {
+                    if pattern.is_match(item.table) {
+                        *used = true;
+                    }
                 }
             }
-            if suppressed {
-                continue;
-            }
+            continue;
         }
         let object = CatalogObjectRef::Column {
-            table: item.table.clone(),
-            column: item.column.clone(),
+            table: item.table.to_owned(),
+            column: item.column.to_owned(),
         };
+        if item.unresolved.is_some() {
+            deferred.push(object);
+            continue;
+        }
         if item.values.is_empty() {
-            if let Some(pattern) = compiled.matching_pattern(&item.column) {
+            if let Some(pattern) = compiled.matching_pattern(item.column) {
                 findings.push(column_finding(
                     catalog,
                     RULE_ID,
                     path,
                     object,
-                    &item.table,
-                    &item.column,
-                    &name_text(&item.data_type, pattern),
+                    item.table,
+                    item.column,
+                    &name_text(item.data_type, pattern),
                 ));
             }
             continue;
@@ -65,9 +75,9 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
             RULE_ID,
             path,
             object,
-            &item.table,
-            &item.column,
-            &literal_text(&item.data_type, &item.values, &peers_for(&peers, item)),
+            item.table,
+            item.column,
+            &literal_text(item.data_type, &item.values, &peers_for(&peers, item)),
         ));
     }
     if let Some(message) = compiled
@@ -87,7 +97,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
         .allow
         .clone()
         .bind_catalog_columns(catalog)
-        .apply_objects(path, findings);
+        .apply_objects_with_deferred(path, findings, &deferred);
     sort_findings(&mut findings);
     Evaluation {
         findings,
@@ -111,10 +121,13 @@ fn column_finding(
 
 type PeerIndex = BTreeMap<Vec<String>, Vec<(String, String)>>;
 
-fn peer_index(seen: &[Seen]) -> PeerIndex {
+fn peer_index(seen: &[Seen<'_>]) -> PeerIndex {
     let mut index: PeerIndex = BTreeMap::new();
     for item in seen.iter().filter(|item| {
-        item.candidate && !item.ignored && item.complete_values && !item.values.is_empty()
+        item.unresolved.is_none()
+            && !item.ignored
+            && item.complete_values
+            && !item.values.is_empty()
     }) {
         let mut key = item.values.clone();
         key.sort();
@@ -130,7 +143,7 @@ fn peer_index(seen: &[Seen]) -> PeerIndex {
     index
 }
 
-fn peers_for(index: &PeerIndex, item: &Seen) -> Vec<String> {
+fn peers_for(index: &PeerIndex, item: &Seen<'_>) -> Vec<String> {
     if !item.complete_values {
         return Vec::new();
     }

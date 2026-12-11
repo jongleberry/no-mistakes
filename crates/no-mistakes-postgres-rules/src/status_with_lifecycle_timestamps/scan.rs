@@ -1,6 +1,6 @@
 use super::{Compiled, RULE_ID};
 use no_mistakes_postgres_engine::{
-    catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog,
+    catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog, SchemaProvenance,
 };
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
@@ -11,60 +11,115 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
         return Vec::new();
     }
     let mut findings = Vec::new();
+    let mut deferred = Vec::new();
     for table in catalog.logical_tables() {
-        if let Some(finding) = table_finding(compiled, table) {
-            findings.push(finding);
+        match table_evidence(catalog, compiled, table) {
+            Some(TableEvidence::Known { status, timestamps }) => {
+                let object = CatalogObjectRef::Table(table.name.clone());
+                let finding = table_finding(compiled, &object, status, &timestamps);
+                findings.push((object, finding));
+            }
+            Some(TableEvidence::Unresolved(_)) => {
+                deferred.push(CatalogObjectRef::Table(table.name.clone()));
+            }
+            None => {}
         }
     }
     let mut findings = compiled
         .allow
         .clone()
         .bind_catalog_columns(catalog)
-        .apply(&compiled.schema_catalog_path, findings);
+        .apply_objects_with_deferred(&compiled.schema_catalog_path, findings, &deferred);
     sort_findings(&mut findings);
     findings
 }
 
-fn table_finding(compiled: &Compiled, table: &CatalogTable) -> Option<RuleFinding> {
-    let status = stored_status(table, &compiled.status_columns)?;
-    let timestamps = lifecycle_names(table, &compiled.lifecycle_verbs);
-    if timestamps.len() < compiled.min_lifecycle_columns {
-        return None;
-    }
+fn table_finding(
+    compiled: &Compiled,
+    object: &CatalogObjectRef,
+    status: &str,
+    timestamps: &[&str],
+) -> RuleFinding {
     let text = compiled
         .message
         .clone()
         .filter(|message| !message.trim().is_empty())
         .unwrap_or_else(|| {
             format!(
-                "table stores status column {} next to lifecycle timestamps {}; {ADVICE}",
-                status.name,
+                "table stores status column {status} next to lifecycle timestamps {}; {ADVICE}",
                 timestamps.join(", ")
             )
         });
-    Some(catalog_finding(
-        RULE_ID,
-        &compiled.schema_catalog_path,
-        &CatalogObjectRef::Table(table.name.clone()),
-        &text,
-    ))
+    catalog_finding(RULE_ID, &compiled.schema_catalog_path, object, &text)
 }
 
-fn stored_status<'a>(table: &'a CatalogTable, names: &[String]) -> Option<&'a CatalogColumn> {
-    table.columns.iter().find(|column| {
-        column.generated.is_none()
-            && !is_array(&column.data_type)
-            && names.iter().any(|name| name == &column.name)
-    })
+pub fn first_unknown_type<'a>(
+    catalog: &'a SchemaCatalog,
+    compiled: &Compiled,
+) -> Option<&'a SchemaProvenance> {
+    catalog.first_unknown_shape_column_type()?;
+    catalog
+        .logical_tables()
+        .filter_map(|table| match table_evidence(catalog, compiled, table) {
+            Some(TableEvidence::Unresolved(origin)) => Some(origin),
+            _ => None,
+        })
+        .min()
 }
 
-fn lifecycle_names(table: &CatalogTable, verbs: &[String]) -> Vec<String> {
-    table
+enum TableEvidence<'a> {
+    Known {
+        status: &'a str,
+        timestamps: Vec<&'a str>,
+    },
+    Unresolved(&'a SchemaProvenance),
+}
+
+fn table_evidence<'a>(
+    catalog: &'a SchemaCatalog,
+    compiled: &Compiled,
+    table: &'a CatalogTable,
+) -> Option<TableEvidence<'a>> {
+    let unknown =
+        |column: &CatalogColumn| catalog.unknown_shape_column_type(&table.name, &column.name);
+    let mut unresolved_status = None;
+    let status = table
         .columns
         .iter()
-        .filter(|column| is_lifecycle(column, verbs))
-        .map(|column| column.name.clone())
-        .collect()
+        .filter(|column| {
+            column.generated.is_none()
+                && !is_array(&column.data_type)
+                && compiled.status_columns.contains(&column.name)
+        })
+        .find(|column| {
+            if let Some(origin) = unknown(column) {
+                unresolved_status = unresolved_status.into_iter().chain([origin]).min();
+                return false;
+            }
+            true
+        });
+    if status.is_none() && unresolved_status.is_none() {
+        return None;
+    }
+
+    let timestamps = table
+        .columns
+        .iter()
+        .filter(|column| {
+            is_lifecycle(column, &compiled.lifecycle_verbs) && unknown(column).is_none()
+        })
+        .map(|column| column.name.as_str())
+        .collect::<Vec<_>>();
+    if timestamps.len() < compiled.min_lifecycle_columns {
+        return None;
+    }
+    match status {
+        Some(status) => Some(TableEvidence::Known {
+            status: &status.name,
+            timestamps,
+        }),
+        None => unresolved_status.map(TableEvidence::Unresolved),
+    }
 }
 
 fn is_lifecycle(column: &CatalogColumn, verbs: &[String]) -> bool {

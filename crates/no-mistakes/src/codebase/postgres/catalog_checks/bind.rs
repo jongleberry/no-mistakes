@@ -21,11 +21,11 @@ pub(super) fn apply_projection(
     let alternate_key = selected.filter(|key| projections.can_bind_alternate(key, rule));
     if let Some(key) = primary_key {
         bind_catalog(effective_rule, key);
-        projections.report_partial_evidence(key, rule, reports);
+        projections.report_partial_evidence(key, effective_rule, reports);
         report_unobserved_index_checks(&projections.primary[key], rule, reports);
     } else if let Some(key) = fallback_key.as_deref() {
         bind_catalog(effective_rule, key);
-        projections.report_partial_evidence(key, rule, reports);
+        projections.report_partial_evidence(key, effective_rule, reports);
         report_unobserved_index_checks(&projections.primary[key], rule, reports);
         let statement = if projections.primary[key].is_migration_only() {
             "checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
@@ -69,11 +69,16 @@ fn report_unobserved_index_checks(
 ) {
     let warning = match rule.rule.as_str() {
         "postgres-lock-ordering" if catalog.is_migration_only() => LOCK_ORDERING_EVIDENCE_WARNING,
-        "postgres-no-transformed-uuid-predicates" if catalog.tables().any(|table| {
-            table.indexes.iter().any(|index| {
-                index.state_unobserved && index.keys.first().is_some_and(|key| key.column.is_none())
-            })
-        }) => "postgres-no-transformed-uuid-predicates skipped comparisons that may use unobserved expression indexes; set schemaCatalogPath or supply --connection-env",
+        "postgres-no-transformed-uuid-predicates"
+            if catalog.tables().any(|table| {
+                table.indexes.iter().any(|index| {
+                    index.state_unobserved
+                        && index.keys.first().is_some_and(|key| key.column.is_none())
+                })
+            }) =>
+        {
+            "postgres-no-transformed-uuid-predicates skipped comparisons that may use unobserved expression indexes; set schemaCatalogPath or supply --connection-env"
+        }
         _ => return,
     };
     reports.warnings.insert(warning.into());

@@ -8,6 +8,7 @@ mod pin;
 mod scan;
 mod text;
 
+pub use collect::first_unknown_type;
 pub use compile::{compile, Compiled};
 pub use scan::{evaluate, Evaluation};
 

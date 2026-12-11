@@ -1,0 +1,99 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "canonical": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-finite-text-columns skipped checks with unresolved PostgreSQL column types (first at migrations/02-tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "omitted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/02-tables.sql",
+          "line": 15,
+          "message": "migrations/02-tables.sql: column:public.invoices.status: text column holds a fixed set of values ('new', 'sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; public.payments.status has the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text CHECK (status IN ('new', 'sent'))",
+          "target": "column:public.invoices.status"
+        },
+        {
+          "file": "migrations/02-tables.sql",
+          "line": 19,
+          "message": "migrations/02-tables.sql: column:public.payments.status: text column holds a fixed set of values ('new', 'sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; public.invoices.status has the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text CHECK (status IN ('new', 'sent'))",
+          "target": "column:public.payments.status"
+        }
+      ],
+      "warnings": [
+        "postgres-finite-text-columns skipped checks with unresolved PostgreSQL column types (first at migrations/02-tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-status-with-lifecycle-timestamps skipped checks with unresolved PostgreSQL column types (first at migrations/02-tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "supplied": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/02-tables.sql",
+          "line": 15,
+          "message": "migrations/02-tables.sql: column:public.invoices.status: text column holds a fixed set of values ('new', 'sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; public.payments.status and public.shipments.state have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text CHECK (status IN ('new', 'sent'))",
+          "target": "column:public.invoices.status"
+        },
+        {
+          "file": "migrations/02-tables.sql",
+          "line": 19,
+          "message": "migrations/02-tables.sql: column:public.payments.status: text column holds a fixed set of values ('new', 'sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; public.invoices.status and public.shipments.state have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text CHECK (status IN ('new', 'sent'))",
+          "target": "column:public.payments.status"
+        },
+        {
+          "file": "migrations/02-tables.sql",
+          "line": 23,
+          "message": "migrations/02-tables.sql: column:public.shipments.state: public.finite_state column holds a fixed set of values ('new', 'sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; public.invoices.status and public.payments.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "state public.finite_state CHECK (state IN ('new', 'sent'))",
+          "target": "column:public.shipments.state"
+        },
+        {
+          "file": "migrations/02-tables.sql",
+          "line": 7,
+          "message": "migrations/02-tables.sql: table:public.deliveries: table stores status column state next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE public.deliveries (",
+          "target": "table:public.deliveries"
+        }
+      ],
+      "warnings": [
+        "postgres-finite-text-columns skipped checks with unresolved PostgreSQL column types (first at migrations/02-tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-status-with-lifecycle-timestamps skipped checks with unresolved PostgreSQL column types (first at migrations/02-tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  }
+}

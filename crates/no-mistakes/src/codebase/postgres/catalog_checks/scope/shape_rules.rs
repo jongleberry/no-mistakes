@@ -46,6 +46,22 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
         "postgres-array-columns" => rule.try_rule_options().ok().and_then(|options| {
             no_mistakes_postgres_rules::array_columns::first_unknown_array_type(catalog, &options)
         }),
+        "postgres-finite-text-columns" => {
+            use no_mistakes_postgres_rules::finite_text_columns::{compile, first_unknown_type};
+            rule.try_rule_options()
+                .and_then(|options| compile(&options, None))
+                .ok()
+                .and_then(|compiled| first_unknown_type(catalog, &compiled))
+        }
+        "postgres-status-with-lifecycle-timestamps" => {
+            use no_mistakes_postgres_rules::status_with_lifecycle_timestamps::{
+                compile_options, first_unknown_type,
+            };
+            rule.try_rule_options()
+                .and_then(|options| compile_options(&options, None))
+                .ok()
+                .and_then(|compiled| first_unknown_type(catalog, &compiled))
+        }
         "postgres-column-check-constraints"
         | "postgres-column-naming"
         | "postgres-relational-storage"

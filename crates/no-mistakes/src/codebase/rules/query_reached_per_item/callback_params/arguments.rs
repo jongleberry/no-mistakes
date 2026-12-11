@@ -1,8 +1,34 @@
-use super::{resolve, usable_ts, ArgOutcome, CallbackArgCandidate, EffectParamIndex};
+use super::{resolve, usable_ts, CallbackArgCandidate, EffectParamIndex};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::{NodeId, ResolvedCallSite};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+
+#[derive(Default)]
+pub(in super::super) struct ArgOutcome {
+    pub arg_nodes: Vec<NodeId>,
+    pub direct_sink: Option<(String, bool)>,
+    pub unresolved: bool,
+}
+
+impl ArgOutcome {
+    pub(super) fn has_targets(&self) -> bool {
+        self.direct_sink.is_some() || !self.arg_nodes.is_empty()
+    }
+
+    pub(super) fn push_node(&mut self, excluded: &[NodeId], node: NodeId) {
+        if excluded.binary_search(&node).is_err() {
+            self.arg_nodes.push(node);
+        }
+    }
+
+    pub(super) fn merge_direct(&mut self, name: &str, transaction: bool) {
+        match &self.direct_sink {
+            Some((_, existing_tx)) if !*existing_tx => {}
+            _ => self.direct_sink = Some((name.to_string(), transaction)),
+        }
+    }
+}
 
 impl<'a> CallbackArgCandidate<'a> {
     pub(in super::super) fn effect_roots(&self) -> impl Iterator<Item = &NodeId> {

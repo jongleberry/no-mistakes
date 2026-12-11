@@ -14,8 +14,10 @@ mod index;
 mod page_reads;
 mod propagate;
 mod resolve;
+mod resolve_import;
 mod resolve_member;
 
+use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
 
 pub(super) struct DirectParamSite {
@@ -52,31 +54,6 @@ pub(super) struct CallbackArgCandidate<'a> {
     pub site: &'a ResolvedCallSite,
     pub known: ArgOutcome,
     pub incomplete: ArgOutcome,
-}
-
-#[derive(Default)]
-pub(super) struct ArgOutcome {
-    pub arg_nodes: Vec<NodeId>,
-    pub direct_sink: Option<(String, bool)>,
-}
-
-impl ArgOutcome {
-    fn has_targets(&self) -> bool {
-        self.direct_sink.is_some() || !self.arg_nodes.is_empty()
-    }
-
-    pub(super) fn push_node(&mut self, excluded: &[NodeId], node: NodeId) {
-        if excluded.binary_search(&node).is_err() {
-            self.arg_nodes.push(node);
-        }
-    }
-
-    pub(super) fn merge_direct(&mut self, name: &str, transaction: bool) {
-        match &self.direct_sink {
-            Some((_, existing_tx)) if !*existing_tx => {}
-            _ => self.direct_sink = Some((name.to_string(), transaction)),
-        }
-    }
 }
 
 pub(super) fn usable_ts<'a>(facts: &'a CheckFactMap, file: &Path) -> Option<&'a TsFileFacts> {

@@ -1,11 +1,9 @@
-use super::super::config::{sink, Sinks};
+use super::super::config::Sinks;
 use super::super::{CheckFactMap, DepGraph, NodeId};
+use super::resolve_import::{check_imported, find_import_binding};
 use super::resolve_member::{has_receiver_mutation, resolve_exported_object_member};
 use super::{exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome};
-use crate::codebase::dependencies::extract::{
-    ImportedBinding, ImportedBindingKind, InvocationKind, ValueExpression,
-};
-use crate::codebase::dependencies::graph::ImportTarget;
+use crate::codebase::dependencies::extract::{ImportedBindingKind, InvocationKind, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::schema::EffectKindConfig;
 use std::collections::BTreeSet;
@@ -43,11 +41,12 @@ pub(super) fn resolve_arg(ctx: &ResolveContext<'_>, arg: &ValueExpression, out: 
                     && cb_site.invocation == InvocationKind::Callback
                     && cb_site.source_callee == *name
                 {
-                    matched = true;
                     if let Some(tx) = ctx.sinks.match_site(cb_site) {
+                        matched = true;
                         out.merge_direct(name, tx);
                     }
                     for node in cb_site.target_nodes() {
+                        matched = true;
                         out.push_node(ctx.excluded, node.clone());
                     }
                 }
@@ -69,6 +68,8 @@ pub(super) fn resolve_arg(ctx: &ResolveContext<'_>, arg: &ValueExpression, out: 
             resolve_arg(ctx, left, out);
             resolve_arg(ctx, right, out);
         }
+        ValueExpression::Awaited(inner) => resolve_arg(ctx, inner, out),
+        ValueExpression::Call(..) => out.unresolved = true,
         _ => {}
     }
 }
@@ -125,7 +126,9 @@ fn resolve_named(ctx: &ResolveContext<'_>, name: &str, scope: Option<usize>, out
         ImportedBindingKind::Default => "default",
         ImportedBindingKind::Namespace => return,
     };
-    check_imported(ctx, name, &binding.specifier, export_path, out);
+    if !check_imported(ctx, name, &binding.specifier, export_path, out) {
+        out.unresolved = true;
+    }
 }
 
 fn resolve_member(
@@ -154,39 +157,5 @@ fn resolve_member(
     check_imported(ctx, &display, &binding.specifier, &export_path, out);
     if ctx.depth < 4 {
         resolve_exported_object_member(ctx, binding, members, out);
-    }
-}
-
-fn find_import_binding<'a>(ts: &'a TsFileFacts, name: &str) -> Option<&'a ImportedBinding> {
-    ts.imported_bindings
-        .iter()
-        .find(|binding| !binding.is_type_only && binding.local == name)
-}
-
-fn check_imported(
-    ctx: &ResolveContext<'_>,
-    display: &str,
-    specifier: &str,
-    export_path: &str,
-    out: &mut ArgOutcome,
-) {
-    if ctx.sinks.matches_target(specifier, export_path) {
-        out.merge_direct(display, false);
-    } else if let Some(tx) = sink(ctx.effect, display) {
-        out.merge_direct(display, tx);
-    }
-    if let Some(ImportTarget::File(target_file)) = ctx.graph.import_target(ctx.file, specifier) {
-        if let Some(nodes) = ctx
-            .graph
-            .resolve_exported_callable_root(target_file, export_path)
-        {
-            for node in nodes {
-                if ctx.sinks.contains_node(&node) {
-                    out.merge_direct(display, false);
-                } else {
-                    out.push_node(ctx.excluded, node);
-                }
-            }
-        }
     }
 }

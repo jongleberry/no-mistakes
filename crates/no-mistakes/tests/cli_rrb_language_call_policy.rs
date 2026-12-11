@@ -1,5 +1,15 @@
 use super::super::check_json_snapshot::assert_saved_fixture_report;
 use super::rule;
+#[test]
+fn query_reached_per_item_callback_factory_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-factory-fixture";
+    assert_saved_fixture_report(
+        "query_reached_per_item_callback_factory",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+        &[],
+        &[],
+    );
+}
 
 #[test]
 fn query_reached_per_item_language_call_policy() {

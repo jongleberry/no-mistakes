@@ -1,0 +1,109 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "callbacks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "the callback argument has no proven callable target",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 22,
+              "sourceLine": "await runBatch(rows, makeLocalCallback());"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 22,
+          "message": "per-item callback argument to `runBatch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, makeLocalCallback());"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "the callback argument has no proven callable target",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 23,
+              "sourceLine": "await runBatch(rows, await loadCallback());"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 23,
+          "message": "per-item callback argument to `runBatch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await loadCallback());"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "the callback argument has no proven callable target",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 25,
+              "sourceLine": "await runBatch(rows, callback);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 25,
+          "message": "per-item callback argument to `runBatch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, callback);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "the callback argument has no proven callable target",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 27,
+              "sourceLine": "await runBatch(rows, opaqueCallback);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 27,
+          "message": "per-item callback argument to `runBatch` has no proven target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, opaqueCallback);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 26,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → makeCallback/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, exportedCallback);",
+          "target": "postgres: run → runBatch → makeCallback/<anonymous:1> → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 29,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → run/<anonymous:3> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, (id) => write(\"UPDATE tasks SET seen = true WHERE id = $1\", id));",
+          "target": "postgres: run → runBatch → run/<anonymous:3> → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

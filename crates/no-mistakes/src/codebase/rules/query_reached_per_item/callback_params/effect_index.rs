@@ -101,7 +101,11 @@ impl EffectParamIndex<'_> {
             };
             let known = self.resolve_args(&ctx, call, known_params);
             let incomplete = self.resolve_args(&ctx, call, incomplete_params);
-            if known.has_targets() || incomplete.has_targets() {
+            if known.has_targets()
+                || incomplete.has_targets()
+                || known.unresolved
+                || incomplete.unresolved
+            {
                 candidates.push(CallbackArgCandidate {
                     site,
                     known,

@@ -45,6 +45,43 @@ fn test_no_duplicate_bodies_audit_escapes_text_records() {
 }
 
 #[test]
+fn suppression_audit_escapes_workflow_markers_for_any_directive_target() {
+    let (_, root, config) = c(
+        "audit unknown target",
+        "test-no-duplicate-bodies/review/audit-unknown-target",
+        ".no-mistakes.yml",
+    );
+    for format in ["human", "md"] {
+        let output = duplicate_bodies_cli(&root, &config, format);
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        assert!(!stdout.contains("unknown##[notice]"), "{stdout}");
+        assert!(!stdout.contains("::error::injected"), "{stdout}");
+        let escaped_target = if format == "md" {
+            "unknown\\\\u{23}\\#\\[notice\\]"
+        } else {
+            "unknown\\u{23}#[notice]"
+        };
+        assert!(stdout.contains(escaped_target), "{stdout}");
+    }
+
+    let output = duplicate_bodies_cli(&root, &config, "json");
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let finding = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|finding| finding["file"] == "unknown-target.test.js")
+        .unwrap();
+    assert_eq!(finding["target"], "unknown##[notice]");
+    assert!(finding["message"]
+        .as_str()
+        .unwrap()
+        .contains("unknown##[notice]"));
+}
+
+#[test]
 fn test_no_duplicate_bodies_structured_output_preserves_decoded_delimiters() {
     let (_, root, config) = c(
         "structured output",

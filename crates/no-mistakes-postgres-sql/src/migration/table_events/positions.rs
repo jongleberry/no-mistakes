@@ -1,7 +1,7 @@
 use super::transactions::{self, Marker};
+use crate::migration::dynamic::execution::RollbackableBlocks;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::ops::Range;
 
 mod coordinates;
 mod do_scope;
@@ -18,7 +18,7 @@ pub(crate) struct Positions(
     Vec<Marker>,
     OrderIndex,
     ForeignEvents,
-    BTreeMap<usize, Vec<Range<usize>>>,
+    BTreeMap<usize, RollbackableBlocks>,
     BTreeSet<usize>,
 );
 
@@ -45,7 +45,9 @@ impl Positions {
                 positions.record_do_block(&code, ordinal, !procedural_body);
             }
         }
-        positions.4.retain_top_level(&tokens, &positions.3);
+        positions
+            .4
+            .retain_top_level(&tokens, &positions.3, &mut positions.5);
         positions
     }
 
@@ -94,12 +96,12 @@ impl Positions {
             |pos| self.3.exact_order(pos),
             expire_autocommit,
         );
-        self.mark_unproven_schema_creations(&mut facts.schema_events);
         facts.unanalyzable_statements.sort_by_key(|item| item.line);
         facts
             .table_events
             .sort_by(|l, r| l.source_order().cmp(r.source_order()));
         self.4.project(facts);
+        self.mark_do_rollback(&mut facts.schema_events);
         facts.schema_events.sort_by(|l, r| {
             l.source_order
                 .cmp(&r.source_order)

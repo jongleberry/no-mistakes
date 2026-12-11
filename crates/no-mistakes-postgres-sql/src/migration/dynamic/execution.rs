@@ -159,11 +159,6 @@ impl Scope {
         self.unmodeled_jump
     }
 
-    pub(in crate::migration) fn take_protected_range(&self) -> Option<std::ops::Range<usize>> {
-        let &(start, end) = self.rollbackable_blocks.last()?;
-        (end + 1 == self.next_statement).then_some(start..end)
-    }
-
     fn unconditional(&self) -> bool {
         self.jump_targets.is_empty() && self.blocks.iter().all(|block| block.kind == "BEGIN")
     }

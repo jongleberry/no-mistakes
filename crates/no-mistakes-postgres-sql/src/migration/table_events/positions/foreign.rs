@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 pub(super) struct ForeignEvents {
     events: Vec<ForeignEvent>,
-    rollbackable: BTreeMap<usize, RollbackableBlocks>,
 }
 
 struct ForeignEvent {
@@ -49,23 +48,13 @@ impl ForeignEvents {
         }
     }
 
-    pub(super) fn mark_rollbackable(&mut self, body: usize, blocks: RollbackableBlocks) {
-        if !blocks.is_empty() {
-            self.rollbackable.insert(body, blocks);
-        }
-    }
-
-    fn can_roll_back(&self, order: &[usize]) -> bool {
-        let [body, statement, ..] = order else {
-            return false;
-        };
-        self.rollbackable
-            .get(body)
-            .is_some_and(|blocks| blocks.contains(*statement))
-    }
-
-    pub(super) fn retain_top_level(&mut self, tokens: &[TokenWithSpan], positions: &OrderIndex) {
-        if self.events.is_empty() && self.rollbackable.is_empty() {
+    pub(super) fn retain_top_level(
+        &mut self,
+        tokens: &[TokenWithSpan],
+        positions: &OrderIndex,
+        rollbackable: &mut BTreeMap<usize, RollbackableBlocks>,
+    ) {
+        if self.events.is_empty() && rollbackable.is_empty() {
             return;
         }
         // Position ordinals count raw semicolons. Keep those ordinals and
@@ -92,7 +81,7 @@ impl ForeignEvents {
                 .get(&item.event.source_order[..1])
                 .is_some_and(|start| starts.contains(start))
         });
-        self.rollbackable.retain(|body, _| {
+        rollbackable.retain(|body, _| {
             positions
                 .get(&[*body])
                 .is_some_and(|start| starts.contains(start))
@@ -115,16 +104,6 @@ impl ForeignEvents {
         for failure in &mut facts.unanalyzable_statements {
             if body_positions.contains(&(failure.line, failure.column)) {
                 failure.schema_unanalyzable = false;
-            }
-        }
-        if !self.rollbackable.is_empty() {
-            for event in &mut facts.schema_events {
-                if !self.can_roll_back(&event.source_order) {
-                    continue;
-                }
-                crate::migration::dynamic_merge::conditional::record_possible_partition_rollback(
-                    event,
-                );
             }
         }
     }

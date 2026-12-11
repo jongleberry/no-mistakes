@@ -61,9 +61,6 @@ impl Positions {
                         self.1.insert(order.clone(), false);
                     }
                 }
-                if let Some(range) = scope.take_protected_range() {
-                    self.5.entry(ordinal).or_default().push(range);
-                }
                 self.record(&inner_code, &order);
                 self.3
                     .insert(order.clone(), body_position(token, prefix_len, &inner_code));
@@ -73,9 +70,9 @@ impl Positions {
             if scope.has_unmodeled_jump() {
                 self.6.insert(ordinal);
             }
-            if project_foreign {
-                self.4
-                    .mark_rollbackable(ordinal, scope.rollbackable_blocks());
+            let blocks = scope.rollbackable_blocks();
+            if !blocks.is_empty() {
+                self.5.insert(ordinal, blocks);
             }
         }
         // Decoded escape or Unicode bodies use different lexical coordinates.

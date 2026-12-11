@@ -134,6 +134,9 @@ impl EffectParamIndex<'_> {
         excluded: &[NodeId],
     ) -> BTreeMap<usize, Vec<(PathBuf, CallableId)>> {
         let mut by_idx: BTreeMap<usize, Vec<(PathBuf, CallableId)>> = BTreeMap::new();
+        if params.is_empty() {
+            return by_idx;
+        }
         for node in site.target_nodes() {
             if excluded.binary_search(node).is_ok() {
                 continue;

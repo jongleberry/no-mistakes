@@ -76,7 +76,7 @@ impl PerItemParamIndex {
             excluded_sites: &excluded_sites,
             excluded,
         };
-        propagate_transitive(&ctx, &mut params, false);
+        propagate_transitive(&ctx, &mut params);
         let incomplete_params = incomplete_params(&ctx);
         EffectParamIndex {
             shared: self,

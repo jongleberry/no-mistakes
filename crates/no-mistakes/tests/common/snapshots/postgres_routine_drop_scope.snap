@@ -310,6 +310,78 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "if-commit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: conditional schema statement may execute"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: conditional schema statement may execute"
+      ]
+    }
+  },
+  "if-definite-rollback": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "if-equality-exit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+      ]
+    }
+  },
+  "if-select-exit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+      ]
+    }
+  },
   "implicit-catalog": {
     "exitCode": 1,
     "report": {

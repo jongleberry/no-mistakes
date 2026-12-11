@@ -16,6 +16,7 @@ impl Positions {
             found_body = true;
             let inner = crate::parse::unicode::tokenize_raw_unicode(value);
             let mut scope = Scope::default();
+            let mut possible_commit = false;
             for (inner_ordinal, stmt) in inner
                 .split(|t| matches!(t.token, Token::SemiColon))
                 .enumerate()
@@ -30,22 +31,18 @@ impl Positions {
                         if let Some(marker) =
                             transactions::parse_do_command(&inner_code, order.clone())
                         {
-                            if scope.has_unmodeled_jump()
-                                && matches!(
-                                    marker.command,
-                                    transactions::Command::Rollback
-                                        | transactions::Command::RollbackAndChain
-                                )
-                            {
-                                // Neither schema replay nor marker projection can
-                                // use a rollback that the jump may have bypassed.
-                                self.1.insert(order.clone(), false);
-                            } else {
-                                self.2.push(marker);
-                            }
+                            self.record_do_marker(
+                                marker,
+                                scope.has_unmodeled_jump(),
+                                &mut possible_commit,
+                            );
                         }
                     }
                     ExecutionState::Conditional => {
+                        possible_commit |= scope.commit_at().is_some_and(|at| {
+                            transactions::parse_do_command(&inner_code[at..], order.clone())
+                                .is_some()
+                        });
                         self.1.insert(order.clone(), true);
                     }
                     ExecutionState::Unreachable => {
@@ -68,6 +65,24 @@ impl Positions {
         // Decoded escape or Unicode bodies use different lexical coordinates.
         if !found_body {
             self.5.insert(ordinal);
+        }
+    }
+
+    fn record_do_marker(
+        &mut self,
+        marker: transactions::Marker,
+        unmodeled_jump: bool,
+        possible_commit: &mut bool,
+    ) {
+        use transactions::Command::{Rollback, RollbackAndChain};
+        if matches!(marker.command, Rollback | RollbackAndChain)
+            && (unmodeled_jump || *possible_commit)
+        {
+            // The rollback can be bypassed or can roll back a different transaction.
+            self.1.insert(marker.order, false);
+        } else {
+            *possible_commit = false;
+            self.2.push(marker);
         }
     }
 

@@ -72,7 +72,7 @@ fn parse_with_source_type<'a>(
     path: &Path,
     owner: &'a ProgramOwner,
     mode: ParseMode,
-) -> oxc_parser::ParserReturn<'a> {
+) -> crate::ast::ParserReturn<'a> {
     let parse = |source_type| crate::ast::parse(path, &owner.allocator, &owner.source, source_type);
     let parsed = parse(owner.source_type);
     // Inference preserves static imports for runner-transpiled .js files.

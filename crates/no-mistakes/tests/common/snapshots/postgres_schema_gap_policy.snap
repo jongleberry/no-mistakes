@@ -954,6 +954,18 @@ assertion_line: 189
       ]
     }
   },
+  "ordering-qualified-control": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "ordering-range-array": {
     "exitCode": 1,
     "report": {
@@ -1194,6 +1206,18 @@ assertion_line: 189
       "warnings": []
     }
   },
+  "ordering-schema-qualified": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "ordering-stale": {
     "exitCode": 1,
     "report": {
@@ -1304,6 +1328,29 @@ assertion_line: 189
           "message": "PostgreSQL schema replay could not verify postgres-array-columns: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
           "rule": "postgres-array-columns",
           "sourceLine": "CREATE TABLE t (id bigint, tags text, LIKE missing_source INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "ordering-wrong-schema-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_types.sql",
+          "line": 2,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE t (id bigint, how mood, LIKE missing_source INCLUDING ALL);",
           "target": "unanalyzable"
         }
       ],

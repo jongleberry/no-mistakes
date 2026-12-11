@@ -24,6 +24,7 @@ $$;
 
 DO $$
 BEGIN
+  CREATE TABLE commit_candidate (id integer);
   IF current_setting('app.commit_early', true) = 'yes' THEN
     COMMIT;
   END IF;

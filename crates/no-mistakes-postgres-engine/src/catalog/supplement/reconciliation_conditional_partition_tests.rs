@@ -187,3 +187,25 @@ fn views_reconcile_on_both_paths_of_a_conditional_partition_rename_and_cascade()
         );
     }
 }
+
+#[test]
+fn foreign_schema_move_guards_keep_local_tables_and_withhold_uncertain_foreign_facts() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "foreign-schema-move-guards.sql";
+    let sql = std::fs::read_to_string(root.join(name)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+
+    let local = state.relation("public", "local_rows").unwrap();
+    assert!(local.coverage.all_proven());
+    assert!(state.relation("archive_history", "local_rows").is_none());
+
+    let remote = state.relation("public", "remote_rows").unwrap();
+    assert!(!remote.coverage.partitions.is_proven());
+    assert!(state.relation("archive_history", "remote_rows").is_none());
+    assert_eq!(state.opaque_statements.len(), 1);
+    assert_eq!(
+        state.opaque_statements[0].target,
+        Some(("public".into(), "remote_rows".into()))
+    );
+}

@@ -89,7 +89,7 @@ impl PerItemParamIndex {
                 continue;
             };
             let mut seen_direct = FxHashSet::default();
-            for pos in &ts.per_item_calls {
+            for pos in ts.per_item_calls.iter().filter(|pos| !pos.bounded_batch) {
                 if let Some((owner, param_idx)) = direct_param_at(ts, param_map, calls, pos) {
                     seen_direct.insert((pos.offset, pos.callee.as_str()));
                     direct_params.push(DirectParamSite {

@@ -1,0 +1,8 @@
+rules:
+  - rule: no-single-enqueue-in-loop
+    scope: repository
+    include: [lexical-batch.mts]
+    options:
+      single:
+        - module: ./queue-target.mjs
+          export: enqueueChunk

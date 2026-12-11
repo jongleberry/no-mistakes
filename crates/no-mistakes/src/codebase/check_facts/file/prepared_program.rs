@@ -56,6 +56,7 @@ pub(super) fn collect<'a>(
         || fixture_has_initializers
         || playwright.and_then(|plan| plan.file(path)).is_some())
     .then(|| {
+        no_mistakes_ts_facts::hooks::record_work("ts_facts.prepared_semantic_builds", 1);
         SemanticBuilder::new()
             .with_build_nodes(true)
             .with_check_syntax_error(true)

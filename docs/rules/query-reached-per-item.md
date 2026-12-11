@@ -260,22 +260,58 @@ tagged-template escapes, and callback parameters that expose the source array
 prevent the exemption.
 
 A fixed chunk loop must start at zero, compare against the input array's
-`length`, and advance by a positive constant integer greater than one. Only
-calls receiving the matching `ids.slice(i, i + CHUNK)` batch are exempt;
-a call receiving `ids[i]` still reports. The slice may appear inside an SQL
-parameter array. An enclosing open-ended per-item loop still reports the batch
-call once per outer item.
+`length`, and advance by a positive constant integer greater than one. Calls
+can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
+a local `const` inside the loop. The input needs recognizable array
+provenance, such as a parameter with an array annotation or a local type
+alias for one, or a local array literal. A `const` alias can carry this proof
+from its source. An annotated parameter's default must be an array literal.
+A type annotation on a
+factory result gives no evidence that the factory uses the standard
+`slice` method. Use a fresh array literal, such as a spread copy of the
+result, or a justified suppression when the runtime input is known.
+Spreading the chunk or mapping it with an inline callback that uses its
+element or index parameter in the returned value preserves the batch. A
+mapper can also capture a local `const` snapshot of the chunk counter, and a
+mapper-local binding can reuse the batch's name. A write to a literal array index on the input keeps a
+direct slice eligible. Reassigning the input or its slice method removes that
+proof.
+Passing the slice in an SQL parameter array, a substitution in an imported
+`sql-template-strings` tag or its immutable alias, or a spread tuple such as
+`read(...[chunk])` also counts. A batch length or an independent array-literal
+spread can accompany the batch. Calls that take a single element such as
+`chunk[0]` or `ids[i]` still report, including when the element
+comes from a local assignment, a destructuring write, or an enclosing
+variable that carries the value across iterations. A definite scalar-literal
+replacement in the variable's declaring block clears that earlier dependency.
+A `var` redeclaration with a scalar initializer directly in the loop body
+also clears it.
+An object replacement can acquire an item again through a property write, so
+the rule keeps the dependency. Queries inside a mapper or an enclosing
+open-ended per-item loop also report. Calls inside a `switch` case keep
+their findings because a case can be reached directly or through fallthrough.
+A local batch loses its proof
+after a method that may change it or after the array escapes through an earlier
+call on a possible execution path, including through an object property. These
+exemptions apply to queries. A configured single-job enqueue still reports
+when its payload is a slice. Passing a shallow copy such as `[...chunk]` preserves the
+original batch's proof. A spread of `[chunk]` still passes the batch itself.
+The rule treats direct assignments to a local batch or its members anywhere in
+the loop body as possible mutations, including assignments in another branch.
 
-A chunk size read at runtime is also accepted when it is clamped to a constant
-with the global `Math.min(runtimeValue, CAP)`, where `CAP` is a constant integer
-greater than one. The clamp may be a `const` binding or written inline in both the
-loop update and the slice end; an inline clamp must repeat the same operands.
-The rule treats the cap as the chunk bound. It does not prove the runtime value is
-above one, so keep the cap and the configured size meaningful. An unclamped runtime
-size (`i += size`), a `let` binding, `Math.max`, a cap of one or less, a shadowed
-`Math`, a direct write to global `Math` anywhere in the file (writes through `globalThis` are not tracked), a sequence or call operand,
-and an operand the loop reassigns, rebinds, or passes to another call keep the call
-reported.
+A runtime chunk size can use the global `Math.min(runtimeValue, CAP)`, with a
+constant integer cap greater than one. A `const` can store the clamp result,
+including a call operand such as `Math.min(getLimit('chunk'), CAP)`. Use the
+same binding in the loop update and slice end. An inline clamp must repeat
+the same stable operands in both places. Repeated calls can return different
+values, so bind the clamp before the loop when one operand is a call.
+
+The rule uses the cap as the upper bound and assumes the configured size is
+meaningful and above one. An unclamped runtime size (`i += size`), a `let`
+binding, `Math.max`, a cap of one or less, a shadowed `Math`, a direct write
+to global `Math` anywhere in the file, or a sequence operand keep the call
+reported. The rule tracks inline operands that the loop reassigns, rebinds,
+or passes to another call. Writes through `globalThis` are outside its scope.
 
 A `while (cursor)` keyset loop exempts only a direct awaited page call followed
 immediately by `cursor = rows.at(-1)?.id`. The cursor must be an outer `let` /
@@ -301,8 +337,11 @@ for (let i = 0; i < ids.length; i += CHUNK) {
 }
 
 const MAX_CHUNK = 500;
-const chunk = Math.min(config.chunkSize, MAX_CHUNK); // runtime value clamped to a constant
-for (let i = 0; i < ids.length; i += chunk) await read(ids.slice(i, i + chunk));
+const chunkSize = Math.min(getLimit('chunk'), MAX_CHUNK);
+for (let i = 0; i < ids.length; i += chunkSize) {
+  const chunk = ids.slice(i, i + chunkSize);
+  await read(chunk.map(id => JSON.stringify(id)));
+}
 
 type Kind = 'post' | 'comment';
 const grouped: Record<Kind, string[]> = groupByKind(items);
@@ -560,8 +599,23 @@ is unused even when another function in that file has a finding. File-only
 entries are also reported when unused. Remove obsolete entries or correct their
 selectors; see [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
 
-Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
-`ignore` omits them. See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+Repository `reportUnusedAllowEntries: report` makes these diagnostics fail.
+On upgrade, remove entries that targeted a newly recognized batch call, such
+as a query on a local slice or a tagged SQL call with mapped batch substitutions.
+`ignore` omits unused-entry diagnostics.
+See [allow-entry hygiene](../configuration/suppressions.md#allow-entry-hygiene).
+
+An upgrade can also make a source suppression unused. With
+`reportUnusedDisableDirectives: report`, `unused-disable-directive` fails
+the check. Remove the obsolete `no-mistakes-disable-next-line query-reached-per-item`
+comment above the now-exempt call. Keep directives associated with remaining
+findings.
+
+An in-scope `advisory:query-reached-per-item` baseline entry for an exempt
+call can become stale and fail the check. From the repository root, run
+`no-mistakes check --write-baseline --format json` with the same configuration
+and analysis scope as CI to prune stale entries. Review the baseline diff
+before committing it. See [check baseline ratchet](../configuration/baseline-ratchet.md).
 
 With `reportUnusedAllowEntries: report` or `advise`, `allow[].file` also
 produce `unused-allow-entry` when the literal path is absent from both the

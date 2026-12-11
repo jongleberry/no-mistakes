@@ -1,7 +1,7 @@
 pub use no_mistakes_ts_facts::extract::*;
 
 use crate::codebase::ts_source::facts::TsFactPlan;
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::Program;
 
 pub(crate) fn extract_import_facts_with_forwarders(
@@ -9,6 +9,7 @@ pub(crate) fn extract_import_facts_with_forwarders(
     source: &str,
     plan: TsFactPlan,
     forwarders: std::sync::Arc<FxHashSet<u32>>,
+    mapper_bindings: FxHashMap<u32, u32>,
 ) -> ImportFacts {
     let demands = ExtractDemands {
         resources: plan.resources,
@@ -19,7 +20,13 @@ pub(crate) fn extract_import_facts_with_forwarders(
         scoped_transaction_handles: plan.scoped_transaction_handles,
         held_client_facts: plan.held_client_facts,
     };
-    extract_import_facts_with_demands_and_forwarders(program, source, demands, forwarders)
+    extract_import_facts_with_prepared_mapper_bindings(
+        program,
+        source,
+        demands,
+        forwarders,
+        mapper_bindings,
+    )
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

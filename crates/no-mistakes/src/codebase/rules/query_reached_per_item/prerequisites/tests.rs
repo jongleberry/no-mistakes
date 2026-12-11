@@ -11,6 +11,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
     let config = crate::config::v2::load_v2_config(&root, Some(&root.join("query.yml"))).unwrap();
     let files = [
         "query-entry.ts",
+        "query-chunk.ts",
         "query-unused.ts",
         "recovered.ts",
         "query-recovered.ts",
@@ -56,6 +57,12 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         .unwrap()
         .per_item_calls
         .is_empty());
+    assert!(facts
+        .get_ts_facts(&root.join("query-chunk.ts"))
+        .unwrap()
+        .per_item_calls
+        .iter()
+        .any(|call| call.callee == "load" && call.bounded_batch));
     let sites = graph.call_sites_in_file(&root.join("query-entry.ts"));
     assert!(
         sites
@@ -82,7 +89,12 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         .as_ref()
         .unwrap()
         .ends_with("broken.ts"));
-    for file in ["query-barrel.ts", "query-star.ts", "query-recovered.ts"] {
+    for file in [
+        "query-barrel.ts",
+        "query-star.ts",
+        "query-recovered.ts",
+        "query-chunk.ts",
+    ] {
         let mut selected = config.clone();
         selected.rules[0].include = vec![file.to_string()];
         let scoped = session.scoped_checks();
@@ -111,6 +123,24 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
             .as_ref()
             .unwrap()
             .ends_with(failed));
+        if file == "query-chunk.ts" {
+            let error = super::super::check_with_graph_and_session(
+                &root,
+                &selected,
+                &graph,
+                &facts,
+                Some(&sources),
+                None,
+            )
+            .unwrap_err();
+            let failure = error
+                .downcast_ref::<crate::codebase::check_outcome::CheckInputFailure>()
+                .unwrap();
+            assert_eq!(
+                failure.file.as_deref(),
+                Some(root.join("broken.ts").as_path())
+            );
+        }
         if file == "query-recovered.ts" {
             assert!(graph
                 .call_sites_in_file(&root.join(file))
@@ -215,4 +245,51 @@ fn reachable_call_chain_reports_deep_failed_sources_and_honors_exclusions() {
     let roots: Vec<_> = entry.target_nodes().cloned().collect();
     let reached = reachable_sources(&graph, roots, &[]);
     assert!(leaf.target_nodes().all(|node| reached.contains(node)));
+}
+
+#[test]
+fn chunk_mapper_reuses_prepared_semantics_and_only_builds_on_demand() {
+    use crate::codebase::testing_analysis::reliability::SourceDemand;
+    use crate::diagnostics::{with_observer, InvocationObserver};
+
+    crate::diagnostics::ts_facts_hooks::ensure_registered();
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/query-reached-per-item/bounded-shapes/chunk-clamped"),
+    );
+    for (name, reliability, expected_counts) in [
+        ("lexical-batch.mts", true, (1, 0)),
+        ("lexical-batch.mts", false, (0, 1)),
+        ("slice-element-write.mts", false, (0, 0)),
+    ] {
+        let file = root.join(name);
+        assert!(file.is_file(), "{}", file.display());
+        let test_reliability_paths = if reliability {
+            [(file.clone(), SourceDemand { standard_tests: true, ..Default::default() })]
+                .into_iter().collect()
+        } else {
+            Default::default()
+        };
+        let observer = InvocationObserver::new(true);
+        let facts = with_observer(Some(observer.clone()), || {
+            collect_check_facts(&root, vec![file.clone()], CheckFactPlan {
+                graph: crate::codebase::ts_source::facts::TsFactPlan {
+                    function_calls: true,
+                    per_item_calls: true,
+                    ..Default::default()
+                },
+                test_reliability_paths: std::sync::Arc::new(test_reliability_paths),
+                ..Default::default()
+            })
+        });
+        let work = observer.snapshot().work;
+        let count = |metric| work.get(metric).copied().unwrap_or(0);
+        assert_eq!(
+            (count("ts_facts.prepared_semantic_builds"), count("ts_facts.chunk_mapper_semantic_builds")),
+            expected_counts,
+            "{name}, reliability={reliability}",
+        );
+        let calls = &facts.get_ts_facts(&file).unwrap().per_item_calls;
+        assert!(calls.iter().any(|call| call.callee == "read" && call.bounded_batch));
+    }
 }

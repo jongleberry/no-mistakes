@@ -10,6 +10,7 @@ pub struct PerItemCall {
     pub is_callback: bool,
     pub capped_cursor_page_read: bool,
     pub keyset_page_read: bool,
+    pub bounded_batch: bool,
 }
 
 struct PerItemRange {
@@ -61,6 +62,7 @@ impl ImportCollector {
                     construct: range.construct.clone(),
                     is_callback: false,
                     keyset_page_read: false,
+                    bounded_batch: false,
                     capped_cursor_page_read: self.capped_cursor_calls.contains(&call.offset),
                 });
             }
@@ -128,6 +130,7 @@ impl ImportCollector {
                             construct,
                             is_callback: true,
                             keyset_page_read: false,
+                            bounded_batch: false,
                             capped_cursor_page_read: false,
                         });
                     }

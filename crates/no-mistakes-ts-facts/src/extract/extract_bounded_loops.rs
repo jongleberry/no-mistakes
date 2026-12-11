@@ -6,12 +6,21 @@ impl ImportCollector {
         let Some((counter, array, step)) = chunk_loop(self, statement) else {
             return;
         };
-        let mut guards = CursorGuards::default();
+        let mut guards = CursorGuards {
+            chunk_arguments: true,
+            ..CursorGuards::default()
+        };
         guards.visit_statement(&statement.body);
+        let written_roots: FxHashSet<_> = guards
+            .writes
+            .keys()
+            .filter_map(|key| key.split('.').next())
+            .collect();
         if guards.opaque
+            || !self.chunk_tags_trusted(&statement.body, &guards, &written_roots)
             || guards.writes.contains_key(counter)
             || guards.bindings.contains(counter)
-            || guards.writes.contains_key(array)
+            || self.slice_source_written(&guards, array)
             || guards.bindings.contains(array)
             || self
                 .chunk_step_member_roots(step)
@@ -19,55 +28,73 @@ impl ImportCollector {
                 .any(|root| guards.escaped.contains(root))
             || self.chunk_step_roots(step).iter().any(|root| {
                 guards.bindings.contains(root)
-                    || guards
-                        .writes
-                        .keys()
-                        .any(|key| key.split('.').next() == Some(root.as_str()))
+                    || written_roots.contains(root.as_str())
             })
         {
             return;
         }
-        struct Calls<'b> {
-            collector: &'b ImportCollector,
-            counter: &'b str,
-            array: &'b str,
-            step: ChunkStep<'b>,
-            offsets: Vec<u32>,
-        }
-        impl<'a> Visit<'a> for Calls<'_> {
-            fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-                let mut slices = 0;
-                if call.arguments.iter().all(|arg| {
-                    arg.as_expression().is_some_and(|arg| {
-                        chunk_argument(
-                            self.collector,
-                            arg,
-                            self.counter,
-                            self.array,
-                            self.step,
-                            &mut slices,
-                        )
-                    })
-                }) && slices > 0
-                    && !cursor_plain_references(&call.callee, true).contains(self.counter)
-                {
-                    self.offsets.push(call.span.start);
-                }
-                walk::walk_call_expression(self, call);
-            }
-        }
-        let mut calls = Calls {
+        let calls = ChunkCalls {
             collector: self,
+            written_roots,
             counter,
             array,
             step,
+            body_start: statement.body.span().start,
+            values: FxHashMap::default(),
+            mutable_items: FxHashMap::default(),
+            carried_items: FxHashMap::default(),
+            shared_item_write: false,
+            item_objects: FxHashSet::default(),
+            invalidated: FxHashSet::default(),
             offsets: Vec::new(),
         };
-        calls.visit_statement(&statement.body);
-        let offsets = calls.offsets;
-        for offset in offsets {
+        for offset in calls.batch_offsets(&statement.body) {
             self.record_bounded_batch_call(offset);
         }
+    }
+
+    fn chunk_tags_trusted(
+        &self,
+        body: &Statement<'_>,
+        guards: &CursorGuards,
+        written_roots: &FxHashSet<&str>,
+    ) -> bool {
+        if guards.chunk_tags.is_empty() {
+            return true;
+        }
+        let trusted_outer = |name: &str| {
+            !guards.bindings.contains(name)
+                && !written_roots.contains(name)
+                && self.bounded_sql_tag_binding(name, self.callee_binding_scope(name))
+        };
+        let mut aliases = FxHashSet::default();
+        if let Statement::BlockStatement(block) = body {
+            for statement in &block.body {
+                let Statement::VariableDeclaration(declaration) = statement else {
+                    continue;
+                };
+                if declaration.kind != VariableDeclarationKind::Const {
+                    continue;
+                }
+                for binding in &declaration.declarations {
+                    let Some(name) = binding_identifier_name(&binding.id) else {
+                        continue;
+                    };
+                    let Some(Expression::Identifier(source)) =
+                        binding.init.as_ref().map(Expression::get_inner_expression)
+                    else {
+                        continue;
+                    };
+                    if !guards.shadowed_bindings.contains(name)
+                        && !written_roots.contains(name)
+                        && (aliases.contains(source.name.as_str()) || trusted_outer(source.name.as_str()))
+                    {
+                        aliases.insert(name);
+                    }
+                }
+            }
+        }
+        guards.chunk_tags.iter().all(|name| aliases.contains(name.as_str()) || trusted_outer(name))
     }
 
     fn inside_per_item(&self, span: oxc_span::Span) -> bool {
@@ -84,6 +111,12 @@ impl ImportCollector {
                         .is_none_or(|guard| !self.bounded_domains.guard_valid(guard))
             })
     }
+}
+
+fn array_index_property(property: &str) -> bool {
+    !property.starts_with('+')
+        && !(property.starts_with('0') && property.len() > 1)
+        && property.parse::<u32>().is_ok_and(|index| index != u32::MAX)
 }
 
 fn chunk_loop<'a>(
@@ -118,6 +151,9 @@ fn chunk_loop<'a>(
     let Expression::Identifier(array) = &length.object else {
         return None;
     };
+    if !collector.bounded_array(array.name.as_str()) {
+        return None;
+    }
     let Expression::AssignmentExpression(update) = statement.update.as_ref()? else {
         return None;
     };
@@ -127,7 +163,7 @@ fn chunk_loop<'a>(
         return None;
     }
     let exact = collector.bounded_number(&update.right);
-    let value = exact.or_else(|| collector.clamp_cap(&update.right))?;
+    let value = exact.or_else(|| collector.clamp_cap(&update.right, false))?;
     let step = ChunkStep {
         value,
         exact: exact.is_some(),

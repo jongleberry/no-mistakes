@@ -4,6 +4,8 @@ use crate::codebase::ts_source::module_facts;
 use crate::codebase::ts_symbols::{extract_symbols_from_program, is_pure_reexport_program};
 use std::{path::Path, sync::Arc};
 
+mod mapper;
+
 pub(crate) fn collect_file_facts_from_program(
     path: &Path,
     plan: TsFactPlan,
@@ -38,8 +40,13 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let needs_semantic = semantic.is_none();
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, queue_enabled, needs_semantic);
-    let queue_semantic = build_queue_semantic.then(|| super::semantic_for_program(program));
-    let semantic = semantic.or(queue_semantic.as_ref());
+    let (additional_semantic, mapper_bindings_needed) = mapper::prepare(
+        program,
+        plan.per_item_calls,
+        needs_semantic,
+        build_queue_semantic,
+    );
+    let semantic = semantic.or(additional_semantic.as_ref());
     let cross_module = super::super::cross_module::collect(plan, source, program, semantic);
     if let (Some(index), None) = (&context.fixture_reads, &parse_error) {
         index.record(path, source, program, semantic);
@@ -72,7 +79,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     };
     let import_facts = if plan.needs_import_facts() {
         crate::diagnostics::hot_files::with_file(path, || {
-            extract_import_facts_with_forwarders(program, source, plan, forwarders)
+            let mapper_bindings = mapper::binding_spans(semantic, mapper_bindings_needed);
+            extract_import_facts_with_forwarders(program, source, plan, forwarders, mapper_bindings)
         })
     } else {
         Default::default()

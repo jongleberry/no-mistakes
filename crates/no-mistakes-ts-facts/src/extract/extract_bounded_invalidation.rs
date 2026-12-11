@@ -11,6 +11,11 @@ impl ImportCollector {
                 .get_mut(scope)
                 .and_then(|values| values.get_mut(name))
             {
+                if let Some(origin) = self.bounded_domains.array_origins
+                    .get(scope).and_then(|origins| origins.get(name))
+                {
+                    self.bounded_domains.invalidated_arrays.insert(*origin);
+                }
                 if !container_only || !matches!(value, BoundedValue::Number(_) | BoundedValue::Clamped(_)) {
                     *value = BoundedValue::Unknown;
                 }
@@ -81,13 +86,32 @@ impl ImportCollector {
                 .first()
                 .and_then(Argument::as_expression)
                 .is_some_and(bounded_callback_hides_source);
-        if !iteration || !hidden_source {
+        if !(self.bounded_array_read(call) || hidden_source) {
             self.invalidate_bounded_callee(&call.callee);
         }
         if object_read {
             return;
         }
         self.invalidate_bounded_arguments(&call.arguments);
+    }
+
+    fn bounded_array_read(&self, call: &CallExpression<'_>) -> bool {
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return false;
+        };
+        let Expression::Identifier(id) = &member.object else {
+            return false;
+        };
+        let name = id.name.as_str();
+        if call.optional || member.optional || !self.bounded_array(name) {
+            return false;
+        }
+        match member.property.name.as_str() {
+            "slice" => true,
+            "includes" => matches!(self.bounded_value(name), Some(BoundedValue::FreshArray))
+                && matches!(call.arguments.as_slice(), [arg] if arg.as_expression().is_some()),
+            _ => false,
+        }
     }
 
     fn invalidate_bounded_callee(&mut self, callee: &Expression<'_>) {

@@ -1,11 +1,14 @@
 use super::*;
 use oxc_ast::ast::{AssignmentTargetMaybeDefault, AssignmentTargetProperty};
 
-pub(super) fn for_each_root(target: &AssignmentTarget<'_>, mut visit: impl FnMut(&str, u32)) {
+pub(in crate::extract) fn for_each_root<'a>(
+    target: &AssignmentTarget<'a>,
+    mut visit: impl FnMut(&'a str, u32),
+) {
     walk_roots(target, &mut visit);
 }
 
-fn walk_roots<F: FnMut(&str, u32)>(target: &AssignmentTarget<'_>, visit: &mut F) {
+fn walk_roots<'a, F: FnMut(&'a str, u32)>(target: &AssignmentTarget<'a>, visit: &mut F) {
     match target {
         AssignmentTarget::AssignmentTargetIdentifier(identifier) => {
             visit(identifier.name.as_str(), target.span().start);
@@ -43,7 +46,10 @@ fn walk_roots<F: FnMut(&str, u32)>(target: &AssignmentTarget<'_>, visit: &mut F)
     }
 }
 
-fn maybe_default<F: FnMut(&str, u32)>(target: &AssignmentTargetMaybeDefault<'_>, visit: &mut F) {
+fn maybe_default<'a, F: FnMut(&'a str, u32)>(
+    target: &AssignmentTargetMaybeDefault<'a>,
+    visit: &mut F,
+) {
     if let AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) = target {
         walk_roots(&default.binding, visit);
     } else {
@@ -51,14 +57,12 @@ fn maybe_default<F: FnMut(&str, u32)>(target: &AssignmentTargetMaybeDefault<'_>,
     }
 }
 
-fn wrapped<F: FnMut(&str, u32)>(
-    expression: &Expression<'_>,
+fn wrapped<'a, F: FnMut(&'a str, u32)>(
+    expression: &Expression<'a>,
     target: &AssignmentTarget<'_>,
     visit: &mut F,
 ) {
-    if let Expression::Identifier(identifier) =
-        crate::syntax_helpers::unwrap_ts_wrappers(expression)
-    {
+    if let Expression::Identifier(identifier) = expression.get_inner_expression() {
         visit(identifier.name.as_str(), target.span().start);
     }
 }

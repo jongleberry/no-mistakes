@@ -89,7 +89,7 @@ pub(crate) fn check_with_graph_and_session(
                 effect,
                 excluded: &excluded,
             };
-            let candidates: Vec<_> = scoped_sites
+            let mut candidates: Vec<_> = scoped_sites
                 .iter()
                 .copied()
                 .filter(|(site, position)| policy.includes(site, position))
@@ -104,14 +104,6 @@ pub(crate) fn check_with_graph_and_session(
             let arg_candidates = effect_params.collect_candidates(
                 graph, facts, &filter, &configured_sinks, effect, &excluded,
             );
-            let mut roots: Vec<_> = candidates
-                .iter()
-                .flat_map(|(site, _)| site.target_nodes().cloned())
-                .chain(arg_candidates.iter().flat_map(|c| c.effect_roots().cloned()))
-                .collect();
-            roots.sort();
-            roots.dedup();
-            roots.retain(|node| excluded.binary_search(node).is_err());
             prerequisites::require_reachable(
                 graph,
                 candidates
@@ -121,6 +113,15 @@ pub(crate) fn check_with_graph_and_session(
                 &excluded,
                 session,
             )?;
+            candidates.retain(|(_, position)| !position.bounded_batch);
+            let mut roots: Vec<_> = candidates
+                .iter()
+                .flat_map(|(site, _)| site.target_nodes().cloned())
+                .chain(arg_candidates.iter().flat_map(|c| c.effect_roots().cloned()))
+                .collect();
+            roots.sort();
+            roots.dedup();
+            roots.retain(|node| excluded.binary_search(node).is_err());
             let reachable = traces::reachable(graph, &roots, &sinks, &excluded);
             let message = application.message.as_deref().unwrap_or("per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression");
             let mut reported_offsets = BTreeSet::new();

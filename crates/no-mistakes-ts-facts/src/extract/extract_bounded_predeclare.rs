@@ -59,7 +59,10 @@ impl ImportCollector {
     }
 
     fn predeclare_bounded_type(&mut self, declaration: &TSTypeAliasDeclaration<'_>) {
-        if predeclared_literal_domain(&declaration.type_annotation) {
+        use oxc_ast::ast::TSType;
+        if matches!(array_type_inner(&declaration.type_annotation), TSType::TSArrayType(_) | TSType::TSTupleType(_))
+            || predeclared_literal_domain(&declaration.type_annotation)
+        {
             self.record_bounded_type(declaration);
         }
     }

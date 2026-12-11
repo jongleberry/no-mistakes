@@ -109,6 +109,13 @@ impl ImportCollector {
     }
 }
 
+fn cursor_result_member(expression: &Expression<'_>, result: &str) -> bool {
+    let Expression::StaticMemberExpression(member) = expression else {
+        return false;
+    };
+    matches!(&member.object, Expression::Identifier(id) if id.name == result)
+}
+
 fn cursor_plain_references(
     expression: &Expression<'_>,
     include_members: bool,

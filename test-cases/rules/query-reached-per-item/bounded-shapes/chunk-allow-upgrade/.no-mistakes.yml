@@ -1,0 +1,13 @@
+reportUnusedAllowEntries: report
+effects:
+  postgres:
+    functions: [read]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]
+      allow:
+        - file: slice-bound.mts
+          function: sliceBoundDirect
+          callee: read

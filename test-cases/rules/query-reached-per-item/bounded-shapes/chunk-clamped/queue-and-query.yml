@@ -1,0 +1,16 @@
+effects:
+  postgres:
+    functions: [read]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    include: [lexical-batch.mts, slice-element-write.mts]
+    options:
+      effects: [postgres]
+  - rule: no-single-enqueue-in-loop
+    scope: repository
+    include: [lexical-batch.mts]
+    options:
+      single:
+        - module: ./queue-target.mjs
+          export: enqueueChunk

@@ -107,24 +107,48 @@ impl ImportCollector {
         let ValueExpression::Named { name, scope, .. } = tag else {
             return false;
         };
+        self.default_sql_tag_binding(name, *scope)
+    }
+
+    pub(in crate::extract) fn bounded_sql_tag_binding(
+        &self,
+        name: &str,
+        scope: Option<usize>,
+    ) -> bool {
+        scope
+            .and_then(|scope| self.bounded_domains.sql_tag_aliases.get(&scope))
+            .is_some_and(|aliases| aliases.contains(name))
+            || self.default_sql_tag_binding(name, scope)
+    }
+
+    pub(in crate::extract) fn record_bounded_sql_tag_alias(
+        &mut self,
+        alias: &str,
+        init: &Expression<'_>,
+    ) {
+        let Expression::Identifier(tag) = crate::syntax_helpers::unwrap_ts_wrappers(init) else {
+            return;
+        };
+        let name = tag.name.as_str();
+        if self.bounded_sql_tag_binding(name, self.callee_binding_scope(name)) {
+            self.bounded_domains
+                .sql_tag_aliases
+                .entry(self.current_lexical_scope_id())
+                .or_default()
+                .insert(alias.to_string());
+        }
+    }
+
+    fn default_sql_tag_binding(&self, name: &str, scope: Option<usize>) -> bool {
+        self.bounded_domains.sql_tags.contains(name) && self.sql_tag_binding_visible(name, scope)
+    }
+
+    fn sql_tag_binding_visible(&self, name: &str, scope: Option<usize>) -> bool {
         !scope.is_some_and(|scope| scope != 0)
             && !self
-                .value_flow
-                .bindings
-                .iter()
-                .any(|binding| binding.name == *name && binding.scope == scope.unwrap_or(0))
-            && self.call_import_bindings.iter().any(|import| {
-                !import.is_type_only
-                    && import.local == *name
-                    && import.specifier == "sql-template-strings"
-                    && match import.kind {
-                        ImportedBindingKind::Default => true,
-                        ImportedBindingKind::Named => {
-                            matches!(import.imported.as_str(), "default" | "SQL")
-                        }
-                        ImportedBindingKind::Namespace => false,
-                    }
-            })
+                .value_binding_indexes
+                .get(&scope.unwrap_or(0))
+                .is_some_and(|bindings| bindings.contains_key(name))
     }
 
     pub(in super::super) fn sql_append_member_read(&self, object: &Expression<'_>) -> bool {

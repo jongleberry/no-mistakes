@@ -9,6 +9,7 @@ pub(super) fn select<'a>(
     filter: &RulePathFilter,
 ) -> Vec<(&'a ResolvedCallSite, &'a PerItemCall)> {
     let observer = crate::diagnostics::current();
+    let validate_reachable = graph.parse_errors().next().is_some();
     let mut positions_examined = 0;
     let mut sites_examined = 0;
     let mut selected = Vec::new();
@@ -26,6 +27,9 @@ pub(super) fn select<'a>(
         let sites = graph.call_sites_in_file(file);
         let mut positions = BTreeMap::new();
         for position in &ts.per_item_calls {
+            if position.bounded_batch && !validate_reachable {
+                continue;
+            }
             positions.insert(
                 (position.offset, position.caller_id, position.is_callback),
                 position,

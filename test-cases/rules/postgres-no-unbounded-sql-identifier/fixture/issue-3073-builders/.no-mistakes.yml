@@ -6,5 +6,6 @@ rules:
     options:
       include: ["src/exact.ts", "src/variants.ts"]
       importSpecifier: db
+      executorNames: [read]
       executorFactoryNames: [beginTransaction]
       executorTypeNames: [Query]

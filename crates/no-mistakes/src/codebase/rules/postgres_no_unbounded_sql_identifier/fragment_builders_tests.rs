@@ -110,7 +110,7 @@ fn exact_default_library_builder_shapes_have_parameterized_text() {
     let bindings = Bindings::new(&facts).with_graph(&graph);
     for (file_name, names, expected) in [
         ("exact.ts", vec!["SELECT_COLUMNS", "statement", "s"], true),
-        ("variants.ts", vec!["appendedStatement"], true),
+        ("variants.ts", vec!["appendedStatement", "namedStatement"], true),
         (
             "negative.ts",
             vec![

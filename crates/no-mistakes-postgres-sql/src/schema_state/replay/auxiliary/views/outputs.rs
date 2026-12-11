@@ -1,7 +1,8 @@
 use crate::idents::{ident_key, unwrap_expr};
 use crate::output_label::implicit_output_label;
 use crate::schema_state::{
-    call_arguments::count_star, SchemaColumn, SchemaProvenance, SchemaState, SqlSchemaCreateView,
+    call_arguments::count_star, ColumnTypeUncertainty, SchemaColumn, SchemaProvenance, SchemaState,
+    SqlSchemaCreateView,
 };
 use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -42,7 +43,8 @@ struct Output {
 struct OutputType {
     data_type: String,
     enum_type: Option<super::RelationKey>,
-    possible_type_schemas: Vec<String>,
+    domain_type: Option<String>,
+    type_uncertainty: Option<ColumnTypeUncertainty>,
 }
 
 impl Output {
@@ -51,7 +53,9 @@ impl Output {
             name: self.name,
             data_type: self.kind.data_type,
             enum_type: self.kind.enum_type,
-            possible_type_schemas: self.kind.possible_type_schemas,
+            domain_type: self.kind.domain_type,
+            generated_domain_casts: BTreeMap::new(),
+            type_uncertainty: self.kind.type_uncertainty,
             nullable: true,
             local_not_null: false,
             not_null_name: None,
@@ -69,6 +73,7 @@ impl Output {
             identity: None,
             comment: None,
             comment_provenance: None,
+            comment_removed_at: None,
             provenance: provenance.clone(),
         }
     }
@@ -162,6 +167,7 @@ fn output_type(
     Some(OutputType {
         data_type: scalar,
         enum_type: None,
-        possible_type_schemas: Vec::new(),
+        domain_type: None,
+        type_uncertainty: None,
     })
 }

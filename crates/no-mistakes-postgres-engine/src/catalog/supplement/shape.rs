@@ -2,6 +2,7 @@ use super::{build, coverage, CatalogSupplement, SchemaCatalog};
 mod auxiliary;
 mod column_types;
 mod reads;
+mod table_categories;
 use crate::catalog::from_state::{convert_index, format_relation_key, snapshot_from_state};
 use crate::catalog::migration_shape::UnknownColumnTypes;
 use crate::catalog::names::split_key;
@@ -64,7 +65,7 @@ pub fn migration_shape_projection(
         if let Some(observed) = observed {
             for category in resolved.get(key).into_iter().flatten().copied() {
                 if !relation.coverage.category(category).is_proven() {
-                    fill(table, observed, category);
+                    table_categories::fill(table, observed, category);
                 }
             }
             if let Some((known, supplied)) = table
@@ -182,32 +183,4 @@ pub fn migration_shape_projection(
     catalog.locations.shape.system_inventory_gaps = system_inventory_gaps;
     catalog.cache_recovered_view_queries(recovered_queries);
     Ok(catalog)
-}
-
-fn fill(target: &mut SnapshotTable, observed: &SnapshotTable, category: Category) {
-    match category {
-        Category::Columns => target.columns.clone_from(&observed.columns),
-        Category::Constraints => {
-            target.primary_key.clone_from(&observed.primary_key);
-            target.foreign_keys.clone_from(&observed.foreign_keys);
-            target
-                .check_constraints
-                .clone_from(&observed.check_constraints);
-            target
-                .unique_constraints
-                .clone_from(&observed.unique_constraints);
-        }
-        Category::Indexes => target.indexes.clone_from(&observed.indexes),
-        Category::Triggers => target.triggers.clone_from(&observed.triggers),
-        Category::Partitions => {
-            target.partition_of.clone_from(&observed.partition_of);
-            target.inherited_from.clone_from(&observed.inherited_from);
-            target.has_descendants = observed.has_descendants;
-            target.omitted_partition_leaves = observed.omitted_partition_leaves;
-            target
-                .physical_partition
-                .clone_from(&observed.physical_partition);
-        }
-        Category::Rls => {}
-    }
 }

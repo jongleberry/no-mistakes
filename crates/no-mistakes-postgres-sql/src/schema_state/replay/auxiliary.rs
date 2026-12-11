@@ -10,7 +10,9 @@ mod domains;
 mod relations;
 mod routine_gaps;
 pub(super) use routine_gaps::record_opaque_routine;
+mod routine_path;
 mod routine_rename;
+use routine_path::{arguments_use_search_path, routine_depends_on_search_path};
 mod type_columns;
 mod type_references;
 pub(super) use type_references::invalidate_view_candidates;
@@ -185,16 +187,4 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         | Event::ConditionalEnumMutation { name, .. }
         | Event::Comment { name, .. } => unqualified(name),
     }
-}
-
-fn routine_depends_on_search_path(target: &crate::schema_state::SqlSchemaFunctionRef) -> bool {
-    super::scope::unqualified(&target.name)
-        || arguments_use_search_path(target.argument_types.as_deref())
-}
-
-fn arguments_use_search_path(argument_types: Option<&[String]>) -> bool {
-    argument_types
-        .unwrap_or_default()
-        .iter()
-        .any(|ty| named::type_uses_search_path(ty))
 }

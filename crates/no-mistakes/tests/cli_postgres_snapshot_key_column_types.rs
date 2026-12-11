@@ -176,11 +176,14 @@ fn postgres_type_warning_path_is_safe_in_both_output_streams() {
 
 #[test]
 fn postgres_trigger_finding_escapes_workflow_markers_in_text_output() {
-    for format in ["human", "md"] {
+    for (format, marker) in [
+        ("human", r"audit\u{23}#[fixture]"),
+        ("md", r"audit\\u{23}\#\[fixture\]"),
+    ] {
         let output = output_in_format("trigger_output.yml", format);
         assert_eq!(output.status.code(), Some(1), "{output:?}");
         let stdout = String::from_utf8(output.stdout).unwrap();
-        assert!(stdout.contains(r"audit\u{23}#[fixture]"), "{stdout}");
+        assert!(stdout.contains(marker), "{stdout}");
         assert!(!stdout.contains("##["), "{stdout}");
     }
 }

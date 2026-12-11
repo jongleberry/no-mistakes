@@ -30,7 +30,8 @@ impl serde_json::ser::Formatter for CheckJson {
         // GitHub Actions recognizes the legacy prefix inside a log line.
         // JSON escaping keeps the prefix inert on the wire and intact when decoded.
         while let Some(index) = fragment.find(|ch| {
-            matches!(ch, '#' | '\u{FEFF}' | '\u{FFFE}' | '\u{FFFF}') || no_mistakes::text::should_escape(ch)
+            matches!(ch, '#' | '\u{FEFF}' | '\u{FFFE}' | '\u{FFFF}')
+                || no_mistakes::text::should_escape(ch)
         }) {
             let (before, rest) = fragment.split_at(index);
             writer.write_all(before.as_bytes())?;

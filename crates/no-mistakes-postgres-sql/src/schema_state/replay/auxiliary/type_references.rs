@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
 mod domain_removals;
-pub(super) use domain_removals::invalidate_domain_view_removals;
+pub(super) use domain_removals::{invalidate_domain_view_removals, view_dependents};
 
 #[derive(Default)]
 pub(super) struct ViewTypeBindings {
@@ -145,27 +145,6 @@ pub(super) fn cast_data_type(expression: &Expr) -> Option<&DataType> {
         Expr::TypedString(typed) => Some(&typed.data_type),
         _ => None,
     }
-}
-
-pub(super) fn enum_view_dependents(
-    state: &SchemaState,
-    matches: impl Fn(&(String, String)) -> bool,
-) -> Vec<(String, String)> {
-    state
-        .relations
-        .iter()
-        .filter(|(_, relation)| {
-            relation.view.as_ref().is_some_and(|view| {
-                view.type_dependencies.iter().any(&matches)
-                    || (relation.coverage.columns.is_proven()
-                        && relation
-                            .columns
-                            .iter()
-                            .any(|column| column.enum_type.as_ref().is_some_and(&matches)))
-            })
-        })
-        .map(|(key, _)| key.clone())
-        .collect()
 }
 
 pub(super) fn cast_type(expression: &Expr) -> Option<SqlQualifiedName> {

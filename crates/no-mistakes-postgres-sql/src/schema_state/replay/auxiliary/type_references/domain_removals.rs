@@ -46,3 +46,22 @@ fn matches_candidate(view: &SchemaView, candidate: &SqlQualifiedName, domain: &D
         });
     visible && super::super::named::matches_type_or_array(candidate, domain)
 }
+
+pub(in crate::schema_state::replay::auxiliary) fn view_dependents(
+    state: &SchemaState,
+    matches_type: impl Fn(&DomainKey) -> bool,
+    matches_column: impl Fn(&crate::schema_state::SchemaColumn) -> bool,
+) -> Vec<(String, String)> {
+    state
+        .relations
+        .iter()
+        .filter(|(_, relation)| {
+            relation.view.as_ref().is_some_and(|view| {
+                view.type_dependencies.iter().any(&matches_type)
+                    || (relation.coverage.columns.is_proven()
+                        && relation.columns.iter().any(&matches_column))
+            })
+        })
+        .map(|(key, _)| key.clone())
+        .collect()
+}

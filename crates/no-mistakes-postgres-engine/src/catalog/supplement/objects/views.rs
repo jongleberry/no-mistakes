@@ -84,7 +84,7 @@ pub(super) fn reconcile(
         let columns_reconciled = if let (Some(baseline), Some(candidate)) =
             (baseline.as_mut(), candidate_view.as_ref())
         {
-            merge::reconcile_view(
+            let columns_reconciled = merge::reconcile_view(
                 relation,
                 baseline,
                 candidate,
@@ -92,7 +92,17 @@ pub(super) fn reconcile(
                 state,
                 pg_catalog_relations,
                 &mut context,
-            )
+            );
+            if columns_reconciled {
+                column_type::reconcile_columns(
+                    relation,
+                    baseline,
+                    candidate,
+                    (scope, sql.schema.as_deref()),
+                    &mut context,
+                );
+            }
+            columns_reconciled
         } else {
             false
         };

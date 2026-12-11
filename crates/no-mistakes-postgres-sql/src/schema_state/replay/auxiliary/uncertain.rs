@@ -95,7 +95,9 @@ fn invalidate_enum(
         }
     }
     if cascade {
-        let views = super::type_references::enum_view_dependents(state, matches);
+        let views = super::type_references::view_dependents(state, matches, |column| {
+            column.enum_type.as_ref().is_some_and(matches)
+        });
         super::type_references::invalidate_view_candidates(state, name, at);
         let routines = state
             .functions

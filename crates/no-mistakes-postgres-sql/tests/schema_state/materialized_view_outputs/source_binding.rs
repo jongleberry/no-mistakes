@@ -7,13 +7,32 @@ fn projected_view_columns_retain_search_path_type_uncertainty() {
         &["view-output-type-shadow.sql"],
     );
     let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
-    for name in ["jobs", "job_statuses", "cached_job_statuses"] {
+    use no_mistakes_postgres_sql::schema_state::PossibleTypeSchemas;
+
+    let jobs = state.relation("public", "jobs").unwrap();
+    let status = jobs.columns[0].type_uncertainty.as_ref().unwrap();
+    assert_eq!(
+        status.possible_schemas.shadowed_enum().unwrap(),
+        ["audit", "public"]
+    );
+    let external_id = jobs.columns[1].type_uncertainty.as_ref().unwrap();
+    assert!(matches!(
+        &external_id.possible_schemas,
+        PossibleTypeSchemas::Unresolved(Some(path)) if path == &["audit", "public"]
+    ));
+    for name in ["job_statuses", "cached_job_statuses"] {
         let relation = state.relation("public", name).unwrap();
         assert!(relation.coverage.columns.is_proven(), "{name}");
-        let status = &relation.columns[0];
-        assert_eq!(status.data_type, "job_status", "{name}");
-        assert_eq!(status.enum_type, None, "{name}");
-        assert_eq!(status.possible_type_schemas, ["audit", "public"], "{name}");
+        for (projected, authored) in relation.columns.iter().zip(&jobs.columns) {
+            assert_eq!(projected.name, authored.name, "{name}");
+            assert_eq!(projected.data_type, authored.data_type, "{name}");
+            assert_eq!(projected.enum_type, None, "{name}");
+            assert_eq!(
+                projected.type_uncertainty, authored.type_uncertainty,
+                "{name}"
+            );
+        }
+        assert_eq!(relation.columns.len(), jobs.columns.len(), "{name}");
     }
 }
 

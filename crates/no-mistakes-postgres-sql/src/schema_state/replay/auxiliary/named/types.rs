@@ -83,18 +83,7 @@ pub(in crate::schema_state::replay::auxiliary) fn drop_known_type(
                 .as_deref()
                 .is_some_and(|name| domain_names.contains(name.trim_end_matches("[]")))
     };
-    let views: Vec<_> = state
-        .relations
-        .iter()
-        .filter(|(_, relation)| {
-            relation.view.as_ref().is_some_and(|view| {
-                view.type_dependencies.iter().any(removed)
-                    || (relation.coverage.columns.is_proven()
-                        && relation.columns.iter().any(matches_column))
-            })
-        })
-        .map(|(key, _)| key.clone())
-        .collect();
+    let views = super::super::type_references::view_dependents(state, removed, matches_column);
     if !views.is_empty() {
         super::super::views::cascade_relation_dependents(state, &views, at);
     }

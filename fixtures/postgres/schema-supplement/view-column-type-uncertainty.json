@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "views": {
+    "job_cache": {
+      "materialized": true,
+      "definition": "SELECT status, external_id FROM public.jobs",
+      "columns": {
+        "status": { "dataType": "audit.job_status", "ordinalPosition": 1 },
+        "external_id": { "dataType": "audit.external_id", "ordinalPosition": 2 }
+      }
+    },
+    "stale_job_cache": {
+      "materialized": true,
+      "definition": "SELECT status, external_id FROM public.jobs",
+      "columns": {
+        "status": { "dataType": "other.job_status", "ordinalPosition": 1 },
+        "external_id": { "dataType": "audit.external_id", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

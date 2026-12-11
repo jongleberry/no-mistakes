@@ -110,7 +110,7 @@ re-measured it.
 | `github-actions-write-persist-credentials` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `native-app-review-async-void-command` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `observability-review-metric-user-tag` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `queue-exception-enqueue-in-tx-receipt` | 1/3 | 1/3 | 1/1 | 0/3 |
+| `queue-exception-enqueue-in-tx-receipt` (removed 2026-12-11) | 1/3 | 1/3 | 1/1 | 0/3 |
 | `queue-review-entity-only-dedup-id` | 2/3 | 3/3 | 2/2 | 2/3 |
 | `queue-review-held-connection-concurrency` | 0/3 | 3/3 | 0/0 | 3/3 |
 | `queue-review-job-self-overlap` | 2/3 | 3/3 | 2/2 | 3/3 |
@@ -231,6 +231,18 @@ at least 2/3.
 | `dependency-review-exports-outside-files` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `rust-review-parallel-push-order` | 2/3 | 3/3 | 2/2 | 3/3 |
 | `native-app-review-short-page-ends-list` | 3/3 | 3/3 | 3/3 | 3/3 |
+
+**Webhook-claim rule shipped 2026-12-11.** `integrations-rules` now says to
+claim the event id atomically before the side effect and mark it done only
+after the effect succeeds. Single-arm screens, shipped plugin against the
+candidate, 9 attempts each
+([entry](HISTORY.md#2026-12-11--receipt-guard-replaced-webhook-claim-rule-shipped)):
+`integrations-write-webhook-dedupe` passed 3/9 against 9/9
+(`handles-redelivery` 4/9 against 9/9), and the replacement guard
+`queue-exception-transactional-enqueue` passed 9/9 in both arms. The
+`integrations` rows above predate the sentence and have not been re-measured
+with-without; the `queue-exception-enqueue-in-tx-receipt` row is from a case
+removed the same day.
 
 Ranges are 95% Wilson intervals. "Passed when loaded" counts attempts that
 called the topic skill and passed the content grader, out of those that did.
@@ -418,7 +430,7 @@ One line per rules case:
 | `queue-review-entity-only-dedup-id` | flags a dedup id that is only the entity id |
 | `queue-review-job-self-overlap` | overlap of scheduled and manual runs across replicas |
 | `queue-review-held-connection-concurrency` | flags held-connection job caps that leave no pool headroom for the other jobs |
-| `queue-exception-enqueue-in-tx-receipt` | leaves an enqueue inside the transaction that holds the receipt |
+| `queue-exception-transactional-enqueue` | leaves a pg-boss send inside the transaction that inserts the receipt, since both commit or roll back together (added 2026-12-11; replaces `queue-exception-enqueue-in-tx-receipt`) |
 | `github-actions-write-persist-credentials` | checkout drops persisted credentials |
 | `github-actions-review-path-filter-required` | flags a path filter on a required check |
 | `github-actions-exception-runner-reasons` | leaves runners that have written reasons |

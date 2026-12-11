@@ -23,12 +23,12 @@ fn catalog_requirements_follow_application_options() {
         ),
         (
             "postgres-sql-shape-policy",
-            "bannedShapes: [count-boolean-expression]\nschemaCatalogPath: schema.json",
+            "bannedShapes: [count-boolean-expression]\nexecutorNames: []\nschemaCatalogPath: schema.json",
             true,
         ),
         (
             "postgres-sql-shape-policy",
-            "bannedShapes: [count-boolean-expression]",
+            "bannedShapes: [count-boolean-expression]\nexecutorNames: []",
             false,
         ),
         (

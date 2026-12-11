@@ -111,6 +111,7 @@ impl CallbackWalk<'_> {
             }
             ValueExpression::Undefined
             | ValueExpression::Null
+            | ValueExpression::Scalar(_)
             | ValueExpression::Array(..)
             | ValueExpression::Object(..)
             | ValueExpression::OpenObject(..) => {}

@@ -13,13 +13,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/entry.mts",
               "kind": "unresolved-dispatch",
-              "line": 16,
+              "line": 17,
               "sourceLine": "await runBatch(rows, await (optional ?? (async () => {})));"
             }
           ],
           "file": "src/entry.mts",
           "import": "runBatch",
-          "line": 16,
+          "line": 17,
           "message": "per-item callback argument to `runBatch` has an unresolved target",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await (optional ?? (async () => {})));"
@@ -31,13 +31,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/entry.mts",
               "kind": "unresolved-dispatch",
-              "line": 17,
+              "line": 18,
               "sourceLine": "await runBatch(rows, await (optional || (async () => {})));"
             }
           ],
           "file": "src/entry.mts",
           "import": "runBatch",
-          "line": 17,
+          "line": 18,
           "message": "per-item callback argument to `runBatch` has an unresolved target",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await (optional || (async () => {})));"
@@ -51,11 +51,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/entry.mts",
           "import": "runBatch",
-          "line": 19,
+          "line": 20,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → run/<anonymous:3> → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await (optional ?? ((id) => write(id))));",
           "target": "postgres: run → runBatch → run/<anonymous:3> → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → registry/<anonymous:1> → write"
         }
       ],
       "warnings": []

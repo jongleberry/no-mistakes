@@ -36,7 +36,7 @@ pub(super) fn resolve_arg(
     arg: &ValueExpression,
     out: &mut ArgOutcome,
 ) -> CallbackValue {
-    if ctx.await_result && matches!(arg, ValueExpression::Named { .. } | ValueExpression::Member(..)) {
+    if ctx.await_result && matches!(arg, ValueExpression::Named { .. }) {
         return resolve_awaited_reference(ctx, arg, out);
     }
     match arg {

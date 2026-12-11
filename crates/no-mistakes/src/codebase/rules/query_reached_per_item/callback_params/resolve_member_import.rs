@@ -12,19 +12,23 @@ pub(super) fn resolve_member(
     out: &mut ArgOutcome,
 ) -> CallbackValue {
     let Some((name, scope, members)) = collect_member_chain(base, member) else {
-        out.unresolved |= rooted_in_call(base);
+        out.unresolved |= ctx.await_result || rooted_in_call(base);
         return CallbackValue::UNKNOWN;
     };
     if !matches!(scope, None | Some(0))
         || scope.is_some_and(|s| exact_local_callable(ctx.ts, name, s).is_some())
         || has_receiver_mutation(ctx.ts, name, scope)
     {
+        out.unresolved |= ctx.await_result;
         return CallbackValue::UNKNOWN;
     }
     let Some(binding) = find_import_binding(ctx.ts, name) else {
+        out.unresolved |= ctx.await_result;
         return CallbackValue::UNKNOWN;
     };
-    let outcome = if members.iter().any(|part| part.contains('.')) {
+    // Await can replace an imported callable. Use the property's value facts
+    // to filter each alternative before collecting its effect evidence.
+    let outcome = if ctx.await_result || members.iter().any(|part| part.contains('.')) {
         ImportOutcome::Unresolved
     } else {
         let tail = members.join(".");

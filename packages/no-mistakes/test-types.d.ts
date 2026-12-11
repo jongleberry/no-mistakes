@@ -216,7 +216,8 @@ export interface TestPlanGroup {
 export interface TestPlanWarning {
   /**
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
-   * `json-asset-key-fallback` when a configured JSON asset uses whole-file selection.
+   * `json-asset-key-fallback` when a configured JSON asset uses the same
+   * whole-file selection as the policy-disabled plan.
    */
   type: string;
   message: string;

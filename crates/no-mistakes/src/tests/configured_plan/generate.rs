@@ -106,7 +106,6 @@ pub(crate) fn generate_configured_plan_with_prepared(
             CandidateContext {
                 root, changed_files, graph, all_tests: &all_tests, all_test_set: &all_test_set,
                 test_filter: &test_filter, used: &native_traceable_used, hints: &coverage_hints,
-                json_assets: None,
             },
         );
         let lockfile_seed_result = (!lockfile_changed_packages.is_empty()).then(|| {
@@ -135,7 +134,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
         let selection = select_configured_groups(GroupSelectionInputs {
             framework, root, changed_files, graph, all_tests: &all_tests,
             all_test_set: &all_test_set, test_filter: &test_filter,
-            coverage_hints: &coverage_hints, json_assets, groups: &groups, target_only_group_index,
+            coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
             targeted_candidates: &targeted_candidates,
             lockfile_seed_result: lockfile_seed_result.as_ref(),
             native_semantic_candidates: &native_semantic_seeds.candidates,

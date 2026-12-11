@@ -1,0 +1,4 @@
+import catalog from '../labels/en.json';
+
+const label = (id: string) => catalog.find((entry) => entry.id === id)?.value;
+export { label };

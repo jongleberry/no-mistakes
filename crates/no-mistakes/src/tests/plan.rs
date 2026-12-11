@@ -80,7 +80,6 @@ fn generate_plan_with_prepared_inner(
                     test_filter: &test_filter,
                     root,
                     changed_files: &changed_files,
-                    json_assets,
                 },
                 trace_changed::TraceChangedState {
                     selected_map: &mut selected_map,

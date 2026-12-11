@@ -28,6 +28,12 @@ pub(crate) fn generate_plan_with_prepared(
         super::changes::apply_union(prepared, input, &mut plan)?;
     }
     crate::perf_trace::trace("tests_plan.assemble", || -> Result<()> {
+        if prepared.graph_is_initialized()
+            && crate::tests::prepared_plan::javascript_dependency_framework(args.framework)
+        {
+            let (graph, json_assets) = prepared.graph_with_json_assets()?;
+            json_assets.narrow_plan(&prepared.root, graph, &mut plan);
+        }
         // Configured framework plans apply this filter while discovering tests so
         // their groups, limits, fallback, and targets use the requested slice.
         // Keep the established post-selection behavior for generic and direct-owner

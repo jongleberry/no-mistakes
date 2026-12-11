@@ -1,0 +1,4 @@
+import { expect, test } from 'vitest';
+import { forKiln as caption } from './scoped';
+
+test('maps relative keys from an import', () => expect(['banner'].map(caption)).toEqual(['Old banner']));

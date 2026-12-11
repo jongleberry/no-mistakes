@@ -1,0 +1,3 @@
+import './labels';
+
+export const forest = label('harbor.title');

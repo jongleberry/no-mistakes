@@ -1,0 +1,9 @@
+import phrases from './phrases.json';
+
+export function caption(id: keyof typeof phrases) {
+  return phrases[id];
+}
+
+export const heading = function heading(id: keyof typeof phrases) {
+  return phrases[id];
+};

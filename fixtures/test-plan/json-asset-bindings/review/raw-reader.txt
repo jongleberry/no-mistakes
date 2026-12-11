@@ -1,0 +1,4 @@
+import { expect, test } from 'vitest';
+import phrases from './captions';
+
+test('reads a raw caption', () => expect(phrases['kiln.banner']).toBe('Old banner'));

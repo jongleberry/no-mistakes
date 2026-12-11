@@ -148,7 +148,7 @@ fn json_asset_keys_keep_direct_reads_when_a_stray_literal_matches() {
 }
 
 #[test]
-fn json_asset_keys_keep_untraced_accessor_references() {
+fn json_asset_keys_fall_back_for_untraced_accessor_references() {
     for (source, barrel, untraced) in [
         ("callback-forest.txt", None, "src/forest.ts"),
         ("aliased-forest.txt", None, "src/forest.ts"),
@@ -159,8 +159,6 @@ fn json_asset_keys_keep_untraced_accessor_references() {
     ] {
         let fixture = gitignore_fixture::materialize_saved(FIXTURE);
         let root = fixture.path();
-        // A computed catalog import gives the planner no asset edge to fall back on.
-        std::fs::copy(root.join("computed-labels.txt"), root.join("src/labels.ts")).unwrap();
         std::fs::copy(root.join(source), root.join("src/forest.ts")).unwrap();
         if let Some(barrel) = barrel {
             std::fs::copy(root.join(barrel), root.join("src/barrel.ts")).unwrap();
@@ -200,11 +198,10 @@ fn json_asset_keys_require_an_opt_in_and_a_diff() {
 }
 
 #[test]
-fn json_asset_keys_use_git_hunks_and_support_computed_catalog_imports() {
+fn json_asset_keys_use_git_hunks() {
     let fixture = gitignore_fixture::materialize_saved(FIXTURE);
     let root = fixture.path();
     git(root, &["init", "-q"]);
-    std::fs::copy(root.join("computed-labels.txt"), root.join("src/labels.ts")).unwrap();
     std::fs::copy(root.join("before-catalog.txt"), root.join("labels/en.json")).unwrap();
     git(root, &["add", "."]);
     git(root, &["commit", "-qm", "catalog before"]);
@@ -256,7 +253,7 @@ fn json_asset_keys_use_git_hunks_and_support_computed_catalog_imports() {
 }
 
 #[test]
-fn json_asset_keys_keep_computed_catalog_callers_on_fallback() {
+fn json_asset_keys_skip_computed_catalog_callers_on_fallback() {
     let fixture = gitignore_fixture::materialize_saved(FIXTURE);
     let root = fixture.path();
     std::fs::copy(root.join("computed-labels.txt"), root.join("src/labels.ts")).unwrap();
@@ -264,7 +261,7 @@ fn json_asset_keys_keep_computed_catalog_callers_on_fallback() {
     for (args, reason) in [
         (
             ["--diff", "edit.diff"],
-            "dynamic key passed to \"label\" in src/forest.ts",
+            "no static use of changed key \"harbor.title\"",
         ),
         (
             ["--changed-file", "labels/en.json"],
@@ -272,11 +269,7 @@ fn json_asset_keys_keep_computed_catalog_callers_on_fallback() {
         ),
     ] {
         let plan = plan(root, Some("vitest"), &args);
-        assert_eq!(
-            selected(&plan),
-            json!(["forest.test.ts", "harbor.test.ts"]),
-            "{plan:#}"
-        );
+        assert_eq!(selected(&plan), json!([]), "{plan:#}");
         assert_fallback(&plan, "labels/en.json", reason);
     }
 }
@@ -487,3 +480,6 @@ fn plan(root: &Path, runner: Option<&str>, options: &[&str]) -> Value {
     );
     serde_json::from_slice(&output.stdout).unwrap()
 }
+
+#[path = "cli_test_plan_json_asset_bindings.rs"]
+mod bindings;

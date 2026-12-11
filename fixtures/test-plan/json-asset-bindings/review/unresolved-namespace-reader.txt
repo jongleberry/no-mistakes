@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { caption } from './barrel';
+import { caption as readCaption } from './captions';
+
+test('reads the banner through the generated catalog facade', () => {
+  expect(caption.caption('kiln.banner')).toBe('Old banner');
+});
+test('reads the unchanged glaze directly', () => expect(readCaption('glaze')).toBe('Glaze'));

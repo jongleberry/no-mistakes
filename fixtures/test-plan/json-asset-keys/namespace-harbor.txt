@@ -1,0 +1,4 @@
+import * as labels from './labels';
+
+export const harbor = labels['label']('harbor.title');
+export const forestHeading = labels.label('forest.title');

@@ -27,7 +27,6 @@ pub(super) struct CandidateContext<'a> {
     pub(super) test_filter: &'a no_mistakes::codebase::test_filter::TestFileFilter,
     pub(super) used: &'a HashSet<String>,
     pub(super) hints: &'a CoverageHints,
-    pub(super) json_assets: Option<&'a super::json_assets::JsonAssetSelection>,
 }
 
 #[derive(Clone, Copy)]
@@ -239,31 +238,21 @@ fn graph_candidates(
         all_test_set,
         used,
         hints,
-        json_assets,
         ..
     } = context;
     let barrels = graph.barrel_reexport_index();
     let mut selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
-    let default_seeds = super::json_assets::JsonAssetSelection::default();
-    let seeds = json_assets.unwrap_or(&default_seeds);
-    for (changed, seed, keys) in changed_files.iter().flat_map(|changed| {
-        seeds
-            .seed_files(changed)
-            .map(move |(seed, keys)| (changed, seed, keys))
-    }) {
+    for changed in changed_files {
         if all_test_set.contains(changed) {
             continue;
         }
         let rel_changed = relative_path(root, changed);
-        let start_node = NodeId::file(seed);
-        let (mut reachable_tests, path_parents) = if barrels.is_empty() {
+        let start_node = NodeId::file(changed);
+        let (reachable_tests, path_parents) = if barrels.is_empty() {
             bfs_path_find_set(graph, &start_node, all_test_set)
         } else {
             graph.barrel_aware_reverse_bfs(&start_node, all_test_set, &barrels)
         };
-        if keys.is_some() && all_test_set.contains(seed) {
-            reachable_tests.push((start_node, Vec::new()));
-        }
         for (test_node, edge_path) in reachable_tests {
             let NodeId::File(test_path) = &test_node else {
                 continue;
@@ -276,7 +265,7 @@ fn graph_candidates(
             if used.contains(&rel_test) {
                 continue;
             }
-            let mut reason = reason_from_path(
+            let reason = reason_from_path(
                 &rel_changed,
                 &test_node,
                 &path_parents,
@@ -288,12 +277,7 @@ fn graph_candidates(
                     warnings_seen,
                 },
             );
-            super::json_assets::selection::describe_seed(&mut reason, keys);
-            let confidence = if keys.is_some() {
-                Confidence::Low
-            } else {
-                path_confidence(&edge_path)
-            };
+            let confidence = path_confidence(&edge_path);
             let entry = selected
                 .entry(rel_test.clone())
                 .or_insert_with(|| SelectedTest {

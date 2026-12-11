@@ -1,0 +1,247 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use super::{assert_fallback, plan, selected};
+use crate::gitignore_fixture;
+use serde_json::json;
+
+#[test]
+fn json_asset_policy_only_narrows_whole_file_selection() {
+    for (case, expected, fallback) in [
+        ("shadowing", json!(["display.test.ts"]), None),
+        (
+            "fallback",
+            json!(["opaque.test.ts"]),
+            Some("untraceable catalog access in opaque.test.ts"),
+        ),
+        (
+            "scoped",
+            json!(["display.test.ts", "scoped.test.ts"]),
+            Some("untraceable reference to accessor \"caption\" in scoped.test.ts"),
+        ),
+    ] {
+        let fixture = gitignore_fixture::materialize_saved(&format!(
+            "../test-plan/json-asset-bindings/{case}"
+        ));
+        let root = fixture.path();
+        for framework in [Some("vitest"), None] {
+            let enabled = plan(root, framework, &["--diff", "phrases.diff"]);
+            let disabled = plan(
+                root,
+                framework,
+                &[
+                    "--config",
+                    "disabled.no-mistakes.yml",
+                    "--diff",
+                    "phrases.diff",
+                ],
+            );
+            let with_policy = selected(&enabled);
+            let whole_file = selected(&disabled);
+            assert!(
+                with_policy
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|test| whole_file.as_array().unwrap().contains(test)),
+                "{case}: enabled {with_policy}, disabled {whole_file}"
+            );
+            assert_eq!(with_policy, expected, "{case}: {enabled:#}");
+            if let Some(reason) = fallback {
+                assert_fallback(&enabled, "phrases.json", reason);
+                assert_eq!(
+                    enabled["selected_tests"], disabled["selected_tests"],
+                    "{case}"
+                );
+                assert_eq!(enabled["groups"], disabled["groups"], "{case}");
+            } else {
+                assert_eq!(enabled["warnings"], json!([]), "{case}");
+                assert!(
+                    with_policy.as_array().unwrap().len() < whole_file.as_array().unwrap().len(),
+                    "{case}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn json_asset_accessor_import_resolves_to_its_own_module_binding() {
+    let fixture = gitignore_fixture::materialize_saved(super::FIXTURE);
+    let root = fixture.path();
+    for (source, target) in [
+        ("foreign-label.txt", "src/foreign.ts"),
+        ("foreign-forest.txt", "src/forest.ts"),
+        ("namespace-harbor.txt", "src/harbor.ts"),
+        ("local-label.txt", "src/labels.ts"),
+    ] {
+        std::fs::copy(root.join(source), root.join(target)).unwrap();
+    }
+    let bound = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
+    assert_eq!(selected(&bound), json!(["harbor.test.ts"]), "{bound:#}");
+    assert_eq!(bound["warnings"], json!([]));
+
+    std::fs::copy(root.join("unresolved-forest.txt"), root.join("src/forest.ts")).unwrap();
+    let unresolved = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
+    assert_eq!(selected(&unresolved), json!(["forest.test.ts", "harbor.test.ts"]));
+    assert_fallback(
+        &unresolved,
+        "labels/en.json",
+        "untraceable reference to accessor \"label\" in src/forest.ts",
+    );
+}
+
+#[test]
+fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators() {
+    for (catalog, reader, extra_files, fallback) in [
+        ("default-catalog.txt", "default-reader.txt", &[][..], None),
+        ("default-clause-catalog.txt", "default-reader.txt", &[][..], None),
+        (
+            "captions.ts",
+            "namespace-reader.txt",
+            &[][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "anonymous-catalog.txt",
+            "default-reader.txt",
+            &[][..],
+            Some("untraceable catalog access in captions.ts"),
+        ),
+        (
+            "raw-catalog.txt",
+            "raw-reader.txt",
+            &[][..],
+            Some("untraceable catalog access in captions.ts"),
+        ),
+        (
+            "default-clause-catalog.txt",
+            "lazy-reader.txt",
+            &[][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "default-clause-catalog.txt",
+            "renamed-reader.txt",
+            &[("renamed-barrel.txt", "barrel.ts")][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "default-clause-catalog.txt",
+            "renamed-reader.txt",
+            &[("star-barrel.txt", "barrel.ts"), ("renamed-barrel.txt", "renamed.ts")][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "factory-catalog.txt",
+            "factory-reader.txt",
+            &[("factory-display.txt", "display.test.ts"), ("factory-export.txt", "scoped.ts")][..],
+            Some("untraceable reference to accessor \"forKiln\" in reader.test.ts"),
+        ),
+        (
+            "factory-catalog.txt",
+            "factory-default-reader.txt",
+            &[
+                ("factory-display.txt", "display.test.ts"),
+                ("factory-default-export.txt", "scoped.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "forKiln" in reader.test.ts"#),
+        ),
+        (
+            "factory-catalog.txt",
+            "local-callback-reader.txt",
+            &[("factory-display.txt", "display.test.ts")][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
+        (
+            "factory-catalog.txt",
+            "imported-callback-reader.txt",
+            &[
+                ("factory-display.txt", "display.test.ts"),
+                ("factory-export.txt", "scoped.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
+        (
+            "function-expression-catalog.txt",
+            "function-expression-reader.txt",
+            &[("function-expression-config.txt", ".no-mistakes.yml")][..],
+            None,
+        ),
+        (
+            "default-clause-catalog.txt",
+            "star-import-reader.txt",
+            &[
+                ("star-barrel.txt", "barrel.ts"),
+                ("renamed-barrel.txt", "renamed.ts"),
+            ][..],
+            None,
+        ),
+        (
+            "default-clause-catalog.txt",
+            "star-import-reader.txt",
+            &[
+                ("ambiguous-barrel.txt", "barrel.ts"),
+                ("renamed-barrel.txt", "renamed.ts"),
+                ("alternate-reader.txt", "alternate.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
+        (
+            "default-clause-catalog.txt",
+            "star-import-reader.txt",
+            &[
+                ("cycle-barrel.txt", "barrel.ts"),
+                ("cycle-relay.txt", "cycle.ts"),
+                ("renamed-barrel.txt", "renamed.ts"),
+            ][..],
+            None,
+        ),
+        (
+            "default-clause-catalog.txt",
+            "nested-namespace-reader.txt",
+            &[
+                ("namespace-relay.txt", "barrel.ts"),
+                ("renamed-barrel.txt", "renamed.ts"),
+            ][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "captions.ts",
+            "namespace-named-reader.txt",
+            &[
+                ("namespace-named-barrel.txt", "barrel.ts"),
+                ("alternate-caption.txt", "alternate.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
+        (
+            "captions.ts",
+            "unresolved-namespace-reader.txt",
+            &[
+                ("unresolved-facade.txt", "facade.ts"),
+                ("unresolved-namespace-barrel.txt", "barrel.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
+    ] {
+        let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");
+        let root = fixture.path();
+        std::fs::copy(root.join(reader), root.join("reader.test.ts")).unwrap();
+        for (source, target) in [(catalog, "captions.ts")].into_iter().chain(extra_files.iter().copied()) {
+            if source != target {
+                std::fs::copy(root.join(source), root.join(target)).unwrap();
+            }
+        }
+        let enabled = plan(root, Some("vitest"), &["--diff", "phrases.diff"]);
+        assert_eq!(selected(&enabled), json!(["display.test.ts", "reader.test.ts"]), "{reader}: {enabled:#}");
+        if let Some(reason) = fallback {
+            assert_fallback(&enabled, "phrases.json", reason);
+            let disabled = plan(root, Some("vitest"), &[
+                "--config", "disabled.no-mistakes.yml", "--diff", "phrases.diff",
+            ]);
+            assert_eq!(enabled["selected_tests"], disabled["selected_tests"]);
+        } else {
+            assert_eq!(enabled["warnings"], json!([]), "{reader}");
+            assert_eq!(enabled["selected_tests"][1]["reasons"][0]["via_details"][0]["type"], "json-asset-key");
+        }
+    }
+}

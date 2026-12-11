@@ -1,0 +1,4 @@
+import { expect, test } from 'vitest';
+import { lookup as caption } from './barrel';
+
+test('calls a reader through a star export', () => expect(caption('kiln.banner')).toBe('Old banner'));

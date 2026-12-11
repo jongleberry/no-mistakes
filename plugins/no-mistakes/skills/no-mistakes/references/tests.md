@@ -470,27 +470,30 @@ at one diff endpoint. With Node, use
 `await testsPlan({ root, framework: "vitest", diff })`. Without hunks
 (including `--changed-file` by itself), the planner uses the whole asset.
 
-Use configured accessor names for calls with a literal first argument such
-as `translate("login.title")`, or a descriptor such as
-`formatMessage({ id: "login.title" })`. The planner searches configured
-accessor calls in the planner's TypeScript and JavaScript files so it can
-recognize uses behind a locale-dependent import. Use names dedicated to the
-catalog. Put direct imports of the catalog behind named functions listed in
-`accessors`. Matching literals near those functions can contribute key
-evidence. Object keys match a dotted path, the leaf name, and prefixes for
+Call configured accessors with a literal first argument such as
+`translate("login.title")`, or a descriptor such as
+`formatMessage({ id: "login.title" })`. The planner follows the callee's
+lexical definition or import to a function that reads the catalog. Default
+imports and static members of a namespace import follow the same binding.
+Named imports can follow unambiguous star re-exports.
+Put static imports of the catalog behind named functions listed in
+`accessors`. Object keys match a dotted path, the leaf name, and prefixes for
 callers that read the enclosing object.
 
 Inspect the `json-asset-key-fallback` warning when the planner cannot trace a
 key. Direct catalog access outside its configured functions, computed accessor
-arguments, accessors used as values (such as callbacks), and renamed
-accessor re-exports all trigger the warning. So do changed or removed keys
-with no recognized consumer and diffs or sources the planner cannot analyze.
+arguments, unresolved accessor bindings or namespace exports, opaque module loads such as dynamic
+imports of accessor modules, namespace imports used as values, and accessors
+passed as callbacks can trigger the warning. The planner also falls back
+when code calls or passes a scoped translator, or re-exports a configured
+accessor under a different name. A changed or removed key without a recognized
+consumer also causes fallback, as do diffs or sources the planner cannot analyze.
 Ambiguous checkout endpoints and
 additional local edits to a manually listed Git asset also cause fallback.
 An asset listed manually alongside an explicit diff may have edits outside
 the diff, so the planner uses fallback for that asset.
-The planner uses whole-file selection and traces configured accessor callers,
-including callers behind computed imports. A formatting-only change or an
-unused addition contributes no dependency candidates. The direct and sample groups still
-follow their configured policy. Use this policy where catalog access follows
-the supported static patterns.
+Fallback uses the same whole-file selection as disabling the policy. Key
+selection can only remove tests from that plan. The planner applies group
+limits before narrowing and keeps independent selection reasons, including
+sample reasons. A formatting-only change or an unused addition contributes
+no dependency candidates.

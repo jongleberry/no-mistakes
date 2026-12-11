@@ -265,7 +265,9 @@ can receive the matching `ids.slice(i, i + CHUNK)` batch directly or through
 a local `const` inside the loop. The input needs recognizable array
 provenance, such as a parameter with an array annotation or a local type
 alias for one, or a local array literal. A `const` alias can carry this proof
-from its source. An annotated parameter's default must be an array literal.
+from its source. A local `const` initialized with `input.toSorted(...)`
+also qualifies when the input has recognizable array provenance. An
+annotated parameter's default must be an array literal.
 A type annotation on a
 factory result gives no evidence that the factory uses the standard
 `slice` method. Use a fresh array literal, such as a spread copy of the

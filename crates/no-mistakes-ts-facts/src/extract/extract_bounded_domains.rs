@@ -99,7 +99,7 @@ impl ImportCollector {
                                 Some(BoundedValue::Tuple)
                             } else if literal_fixed_tuple(init) {
                                 Some(BoundedValue::Sequence)
-                            } else if array_alias || bounded_array_literal(init) {
+                            } else if array_alias || bounded_array_literal(init) || self.bounded_array_copy(init) {
                                 Some(if array_alias { BoundedValue::Array } else { BoundedValue::FreshArray })
                             } else {
                                 None

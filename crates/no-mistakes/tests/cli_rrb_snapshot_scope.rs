@@ -386,6 +386,11 @@ fn query_reached_per_item_chunk_clamped_check_json_snapshot() {
             rule("queue_only", dir, "queue-only.yml"),
             rule("queue_and_query", dir, "queue-and-query.yml"),
             rule(
+                "sorted_batch",
+                "query-reached-per-item/bounded-shapes/chunk-sorted",
+                ".no-mistakes.yml",
+            ),
+            rule(
                 "inline_single_enqueue",
                 "query-reached-per-item/bounded-shapes/chunk-inline-enqueue",
                 ".no-mistakes.yml",

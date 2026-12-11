@@ -8,6 +8,20 @@ impl ImportCollector {
             )
     }
 
+    fn bounded_array_copy(&self, init: &Expression<'_>) -> bool {
+        let Expression::CallExpression(call) = init.get_inner_expression() else {
+            return false;
+        };
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return false;
+        };
+        // The built-in toSorted returns a fresh ordinary array, even for a subclass.
+        !call.optional
+            && !member.optional
+            && member.property.name == "toSorted"
+            && matches!(&member.object, Expression::Identifier(source) if self.bounded_array(source.name.as_str()))
+    }
+
     fn array_origin(&self, name: &str) -> Option<u32> {
         let (scope, _) = self.bounded_value_binding(name)?;
         self.bounded_domains

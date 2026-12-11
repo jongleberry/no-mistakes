@@ -1200,6 +1200,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "sorted_batch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "batches.mts",
+          "import": "saveBatch",
+          "line": 17,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `saveBatch` reaches `postgres` via persistOneMeasurementAtATime → saveBatch",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await saveBatch([ordered[index]]);",
+          "target": "postgres: persistOneMeasurementAtATime → saveBatch"
+        },
+        {
+          "file": "batches.mts",
+          "import": "saveBatch",
+          "line": 24,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `saveBatch` reaches `postgres` via persistUnknownMethodResult → saveBatch",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await saveBatch(ordered.slice(index, index + 32));",
+          "target": "postgres: persistUnknownMethodResult → saveBatch"
+        },
+        {
+          "file": "batches.mts",
+          "import": "saveBatch",
+          "line": 32,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `saveBatch` reaches `postgres` via persistAfterEscape → saveBatch",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await saveBatch(ordered.slice(index, index + 32));",
+          "target": "postgres: persistAfterEscape → saveBatch"
+        },
+        {
+          "file": "batches.mts",
+          "import": "saveBatch",
+          "line": 40,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `saveBatch` reaches `postgres` via persistOptionalMethodResult → saveBatch",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await saveBatch(ordered.slice(index, index + 32));",
+          "target": "postgres: persistOptionalMethodResult → saveBatch"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unused_legacy_allow": {
     "exitCode": 1,
     "report": {

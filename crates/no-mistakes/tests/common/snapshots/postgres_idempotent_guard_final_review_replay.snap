@@ -87,6 +87,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.readers;",
           "target": "table:readers"
+        },
+        {
+          "file": "review-temp-alter-queries.sql",
+          "line": 3,
+          "message": "review-temp-alter-queries.sql:3: SELECT can return every row of cleaned_items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.cleaned_items;",
+          "target": "table:cleaned_items"
         }
       ],
       "warnings": [
@@ -118,6 +126,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM public.active_readers;",
           "target": "table:active_readers"
+        },
+        {
+          "file": "review-unqualified-view-drop-queries.sql",
+          "line": 3,
+          "message": "review-unqualified-view-drop-queries.sql:3: SELECT can return every row of replacement_readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.replacement_readers;",
+          "target": "table:replacement_readers"
         }
       ],
       "warnings": [

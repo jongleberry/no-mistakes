@@ -9,3 +9,5 @@ rules:
       sqlInclude: [final-ordered-create-queries.sql]
       viewBounds:
         public.optional_view: bounded
+      columnBounds:
+        public.replacement.id: {reason: fixture column bound}

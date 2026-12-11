@@ -1,2 +1,3 @@
 SELECT id FROM public.items WHERE id = $1;
 SELECT id FROM public.readers;
+SELECT id FROM public.cleaned_items;

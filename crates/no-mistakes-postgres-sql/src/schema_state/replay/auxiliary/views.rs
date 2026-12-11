@@ -167,15 +167,15 @@ pub(in crate::schema_state::replay) fn drop(
 ) {
     let kind = view_kind(materialized);
     let retire = can_retire_possible_binding && !cascade;
+    if retire {
+        drop_candidates::retire_qualified_drop(state, name, kind);
+    }
     if name.schema.is_none()
         && drop_candidates::mark_ambiguous_drop(state, name, kind, cascade, retire, at)
     {
         return;
     }
     let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
-    if retire {
-        drop_candidates::retire_single_drop(state, name, key.as_ref(), kind);
-    }
     if let Some(key) = key {
         state.relations.remove(&key);
         if cascade {

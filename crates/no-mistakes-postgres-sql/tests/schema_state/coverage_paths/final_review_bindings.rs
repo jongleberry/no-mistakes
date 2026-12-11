@@ -80,6 +80,12 @@ fn final_review_guarded_primary_key_can_target_a_conditional_temp_table() {
     let items = state.relation("public", "items").unwrap();
     assert!(items.primary_key.is_none(), "{:?}", items.primary_key);
     assert!(!items.coverage.constraints.is_proven());
+    let cleaned = state.relation("public", "cleaned_items").unwrap();
+    assert_eq!(
+        cleaned.primary_key.as_ref().unwrap().name,
+        "cleaned_items_pk"
+    );
+    assert!(cleaned.coverage.all_proven());
 }
 
 #[test]
@@ -111,11 +117,13 @@ fn final_review_qualified_conditional_view_operations_keep_scoped_evidence() {
 #[test]
 fn final_review_unqualified_view_drop_keeps_later_binding_uncertain() {
     let state = replay_review_fixture("review-unqualified-view-drop.sql");
-    for name in ["reader_view", "active_readers"] {
+    for name in ["reader_view", "active_readers", "replacement_readers"] {
         let replacement = state.relation("public", name).unwrap();
         assert!(replacement.view.is_none());
         assert!(replacement.coverage.all_proven());
     }
-    let later = state.relation("archive", "active_readers").unwrap();
-    assert!(!later.view.as_ref().unwrap().has_proven_presence());
+    for name in ["active_readers", "replacement_readers"] {
+        let later = state.relation("archive", name).unwrap();
+        assert!(!later.view.as_ref().unwrap().has_proven_presence());
+    }
 }

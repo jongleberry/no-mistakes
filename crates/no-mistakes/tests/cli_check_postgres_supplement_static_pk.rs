@@ -233,10 +233,14 @@ fn postgres_idempotent_guard_final_review_replay_check_json_snapshot() {
             .iter()
             .map(|rule| rule["target"].as_str().unwrap())
             .collect();
-        let expected: &[_] = if case == "review-unqualified-view-drop" {
-            &["table:reader_view", "table:active_readers"]
-        } else {
-            &["table:readers"]
+        let expected: &[_] = match case {
+            "review-unqualified-view-drop" => &[
+                "table:reader_view",
+                "table:active_readers",
+                "table:replacement_readers",
+            ],
+            "review-temp-alter" => &["table:readers", "table:cleaned_items"],
+            _ => &["table:readers"],
         };
         assert_eq!(targets, expected, "{case}");
     }

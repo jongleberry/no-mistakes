@@ -1,0 +1,24 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+reportUnusedAllowEntries: advise
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [uuid]
+      allow:
+        - object: constraint:accounts_2026.accounts_2026_pkey
+          reason: The key previously used a legacy type.
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      opaqueJson:
+        - object: column:accounts_2026.display_name
+          reason: This column previously stored a document.
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      plural:
+        enabled: true
+        ignorePatterns: ['^accounts_2026$', '^account_2026$']

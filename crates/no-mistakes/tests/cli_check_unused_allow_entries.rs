@@ -107,6 +107,17 @@ fn unused_allow_postgres_patterns_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_enum_allowance_audit_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/postgres-enum-allowance-audit");
+    let cases = [
+        ("table_audits", root.clone(), PathBuf::new()),
+        ("enum_naming", root.clone(), root.join("enum-naming.yml")),
+    ];
+    assert_saved_fixture("postgres_enum_allowance_audit", &cases);
+}
+
+#[test]
 fn unused_allow_postgres_names_and_sweeps_check_json_snapshot() {
     let repository = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut cases = Vec::new();

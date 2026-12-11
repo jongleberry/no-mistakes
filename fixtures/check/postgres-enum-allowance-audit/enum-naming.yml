@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+reportUnusedAllowEntries: advise
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      plural:
+        enabled: true
+        objects: [enum]
+        ignorePatterns: ['^job_status$']

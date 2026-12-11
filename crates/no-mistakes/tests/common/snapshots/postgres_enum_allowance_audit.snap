@@ -1,0 +1,64 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "enum_naming": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "table_audits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "import": "postgres-object-naming",
+          "line": 24,
+          "message": "stale postgres-object-naming plural.ignorePatterns entry `^account_2026$` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "ignorePatterns: ['^accounts_2026$', '^account_2026$']",
+          "target": "^account_2026$"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: stale postgres-key-column-types allow entry: constraint:accounts_2026.accounts_2026_pkey",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "id uuid PRIMARY KEY,",
+          "target": "constraint:accounts_2026.accounts_2026_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: stale postgres-relational-storage opaqueJson entry: column:accounts_2026.display_name",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "display_name text,",
+          "target": "column:accounts_2026.display_name"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:accounts_2026.external_value: column type external_payload is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "external_value external_payload",
+          "target": "column:accounts_2026.external_value"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

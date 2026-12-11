@@ -1,5 +1,6 @@
 //! Static PostgreSQL schema state replayed from shared migration schema facts.
 use crate::types::SqlSchemaFileFacts;
+use no_mistakes_invocation::RepoPath;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 mod auxiliary;
@@ -151,12 +152,7 @@ impl SchemaState {
     pub fn from_migration_files(files: &[&SqlSchemaFileFacts]) -> Self {
         let owned: Vec<(String, &SqlSchemaFileFacts)> = files
             .iter()
-            .map(|facts| {
-                (
-                    no_mistakes_invocation::RepoPath::slash_os_display(&facts.path),
-                    *facts,
-                )
-            })
+            .map(|&facts| (RepoPath::slash_os_display(&facts.path), facts))
             .collect();
         let pairs: Vec<(&str, &SqlSchemaFileFacts)> = owned
             .iter()

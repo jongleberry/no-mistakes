@@ -23,6 +23,7 @@ impl Positions {
             found_body = true;
             let inner = crate::parse::unicode::tokenize_raw_unicode(value);
             let mut scope = Scope::default();
+            let mut possible_commit = false;
             for (inner_ordinal, stmt) in inner
                 .split(|t| matches!(t.token, Token::SemiColon))
                 .enumerate()
@@ -42,6 +43,13 @@ impl Positions {
                         if let Some(marker) =
                             transactions::parse_do_command(&inner_code, order.clone())
                         {
+                            possible_commit &= marker.is_rollback();
+                            if possible_commit {
+                                // The order-based pass removes the events this rollback can
+                                // certainly undo. A replay rollback would also undo the
+                                // earlier events that could already have committed.
+                                self.1.insert(order.clone(), false);
+                            }
                             self.2.push(marker);
                         }
                     }
@@ -49,12 +57,16 @@ impl Positions {
                         if let Some(marker) = scope.commit_at().and_then(|at| {
                             transactions::parse_do_command(&inner_code[at..], order.clone())
                         }) {
+                            possible_commit = true;
                             self.2.push(transactions::Marker {
                                 command: transactions::Command::PossibleCommit,
                                 ..marker
                             });
                         }
-                        self.1.insert(order.clone(), true);
+                        self.1.insert(
+                            order.clone(),
+                            transactions::parse_do_command(&inner_code, order.clone()).is_none(),
+                        );
                     }
                     ExecutionState::Unreachable => {
                         self.1.insert(order.clone(), false);

@@ -2,7 +2,7 @@ use super::{Token, TokenWithSpan};
 use std::collections::BTreeSet;
 
 mod blocks;
-use blocks::{has_closing_label, Block};
+use blocks::{branch_header_end, has_closing_label, Block};
 mod rollback;
 mod transfers;
 pub(super) use rollback::mark_rollbackable;
@@ -134,10 +134,12 @@ impl Scope {
             {
                 let Some(action) =
                     crate::migration::statements::conditional_action(&code[at..], "THEN")
+                        .map(|offset| at + offset)
+                        .or_else(|| branch_header_end(code, at).map(|end| end + 1))
                 else {
                     break;
                 };
-                at += action;
+                at = action;
                 continue;
             }
             at = branch_header_end(code, at).unwrap_or(at) + 1;
@@ -182,18 +184,4 @@ fn starts_sql(token: &TokenWithSpan) -> bool {
     .into_iter()
     .any(|kind| unquoted_word(token, kind))
         || matches!(token.token, super::Token::Assignment | super::Token::Eq)
-}
-
-fn branch_header_end(code: &[&TokenWithSpan], at: usize) -> Option<usize> {
-    unquoted_word(code[at], "WHEN")
-        .then(|| {
-            crate::parse::procedural_boundary::find(
-                code.iter()
-                    .enumerate()
-                    .skip(at + 1)
-                    .map(|(at, token)| (at, &token.token)),
-                "THEN",
-            )
-        })
-        .flatten()
 }

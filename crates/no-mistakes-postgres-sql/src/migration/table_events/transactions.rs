@@ -10,6 +10,12 @@ pub(super) struct Marker {
     pub(super) command: Command,
 }
 
+impl Marker {
+    pub(super) fn is_rollback(&self) -> bool {
+        matches!(self.command, Command::Rollback | Command::RollbackAndChain)
+    }
+}
+
 #[cfg(test)]
 #[path = "transactions/tests.rs"]
 mod tests;
@@ -79,10 +85,10 @@ pub(super) fn retained_events(
         transaction.apply(&marker.command, retained);
     };
     for (index, order) in orders.iter().enumerate() {
-        while markers
-            .get(marker_at)
-            .is_some_and(|marker| marker.order.as_slice() <= *order)
-        {
+        while markers.get(marker_at).is_some_and(|marker| {
+            marker.order.as_slice() < *order
+                || marker.order.as_slice() == *order && marker.command != Command::PossibleCommit
+        }) {
             apply_marker(
                 &markers[marker_at],
                 &mut transaction,

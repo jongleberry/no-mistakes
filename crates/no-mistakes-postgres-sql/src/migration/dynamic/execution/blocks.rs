@@ -1,4 +1,4 @@
-use super::{Scope, Token, TokenWithSpan};
+use super::{unquoted_word, Scope, Token, TokenWithSpan};
 
 pub(super) struct Block {
     pub(super) kind: &'static str,
@@ -73,4 +73,20 @@ pub(super) fn has_closing_label(code: &[&TokenWithSpan]) -> bool {
         return crate::source::plpgsql_label_word(word);
     }
     false
+}
+
+pub(super) fn branch_header_end(code: &[&TokenWithSpan], at: usize) -> Option<usize> {
+    ["IF", "ELSIF", "ELSEIF", "WHEN"]
+        .iter()
+        .any(|head| unquoted_word(code[at], head))
+        .then(|| {
+            crate::parse::procedural_boundary::find(
+                code.iter()
+                    .enumerate()
+                    .skip(at + 1)
+                    .map(|(at, token)| (at, &token.token)),
+                "THEN",
+            )
+        })
+        .flatten()
 }

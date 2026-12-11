@@ -72,9 +72,15 @@ impl ImportCollector {
         preserve_nullishness: bool,
     ) -> Option<ValueExpression> {
         let value = match expressions::unwrap_value_wrappers(expression) {
-            Expression::NumericLiteral(value) => ValueExpression::Scalar(value.value != 0.0),
-            Expression::BooleanLiteral(value) => ValueExpression::Scalar(value.value),
-            Expression::StringLiteral(value) => ValueExpression::Scalar(!value.value.is_empty()),
+            Expression::NumericLiteral(value) if preserve_nullishness => {
+                ValueExpression::Scalar(value.value != 0.0)
+            }
+            Expression::BooleanLiteral(value) if preserve_nullishness => {
+                ValueExpression::Scalar(value.value)
+            }
+            Expression::StringLiteral(value) if preserve_nullishness => {
+                ValueExpression::Scalar(!value.value.is_empty())
+            }
             Expression::ConditionalExpression(value) => ValueExpression::Either(
                 self.callback_arm(&value.consequent, preserve_nullishness),
                 self.callback_arm(&value.alternate, preserve_nullishness),

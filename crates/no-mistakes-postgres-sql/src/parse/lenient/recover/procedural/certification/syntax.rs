@@ -89,6 +89,11 @@ fn loop_effects(code: &[&Token], located: &[&TokenWithSpan]) -> Effects {
 
 fn action_effects(code: &[&Token], located: &[&TokenWithSpan]) -> Effects {
     let first = code[0];
+    if let Some(at) = assignment::target_end(code) {
+        let mut terms = expressions(&located[at + 1..], true);
+        terms.add(&located[..at]);
+        return terms;
+    }
     if word(first, "PERFORM") {
         return query(parsed_perform(&located[1..]));
     }
@@ -97,11 +102,6 @@ fn action_effects(code: &[&Token], located: &[&TokenWithSpan]) -> Effects {
             opaque: true,
             ..Effects::default()
         };
-    }
-    if let Some(at) = assignment::target_end(code) {
-        let mut terms = expressions(&located[at + 1..], true);
-        terms.add(&located[..at]);
-        return terms;
     }
     if word(first, "OPEN") {
         let mut terms = values(located, false);

@@ -40,6 +40,7 @@ For PL/pgSQL `DO` blocks, expression projection and completeness checks use
 the same declaration, control-flow, and statement boundaries. A cursor query
 or other action whose relation reads are missing from the projected facts
 keeps a statement-level advisory, even when a neighboring statement parses.
+Incomplete blocks can still supply function calls from recoverable expressions.
 
 `extract_schema_facts(root, sources, sql_paths)` reads each path through the
 request `SourceStore` and runs `extract_migration_facts`, which includes

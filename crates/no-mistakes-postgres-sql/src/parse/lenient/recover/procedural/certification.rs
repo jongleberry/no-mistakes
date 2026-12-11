@@ -7,6 +7,7 @@ use super::super::LocatedStatement;
 use super::wrapper::{self, Part};
 use super::{ranges, word};
 
+mod projection;
 mod query;
 mod settings;
 mod syntax;
@@ -43,12 +44,15 @@ pub(in super::super) fn recover_do_body(sql: &str) -> (Vec<LocatedStatement>, (b
                 result.observe(syntax::effects(part, code, located), located, &coverage);
             },
         );
-    let has_set_config = result.set_config || settings::has_executed_set_config(&produced);
+    if lexed && !wrapper_complete {
+        projection::recover_incomplete_body(&tokens, &mut result.projected);
+    }
     if !result.projected.is_empty() {
         let mut projected = expression_statement();
         projected.recovered_functions = result.projected;
         produced.push(projected);
     }
+    let has_set_config = result.set_config || settings::has_executed_set_config(&produced);
     let has_leaf_failure = produced.iter().any(|item| item.recovery_failure.is_some());
     // Keep existing leaf diagnostics single-reported and retain schema-recognized wrappers.
     let recognized = lexed && ((wrapper_complete && !has_set_config) || has_leaf_failure);
@@ -95,14 +99,14 @@ fn complete_action(item: &LocatedStatement) -> Option<(Location, Location)> {
     if !item.complete || item.decoded_literal {
         return None;
     }
-    let mut code = item
+    // A guarded SQL action starts after its procedural prefix and owns the
+    // remainder of the chunk.
+    let last = item
         .chunk_tokens
         .as_deref()?
         .iter()
-        .filter(|token| !matches!(token.token, Token::Whitespace(_)));
-    let first = code.next()?;
-    let last = code.next_back().unwrap_or(first);
-    (first.span.start == item.policy_start()).then_some((first.span.start, last.span.end))
+        .rfind(|token| !matches!(token.token, Token::Whitespace(_)))?;
+    Some((item.policy_start(), last.span.end))
 }
 
 struct Coverage {
@@ -176,5 +180,7 @@ impl Certification {
     }
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod recovery_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

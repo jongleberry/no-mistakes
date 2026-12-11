@@ -4,7 +4,16 @@ use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 pub(super) fn target_end(code: &[&Token]) -> Option<usize> {
+    starts_assignment(code).then_some(())?;
     operator(code).filter(|&at| target(&code[..at]))
+}
+
+pub(super) fn starts_assignment(code: &[&Token]) -> bool {
+    matches!(
+        code,
+        [root, Token::Assignment | Token::Eq | Token::Period | Token::LBracket, ..]
+            if super::label(root)
+    )
 }
 
 pub(in super::super) fn target(code: &[&Token]) -> bool {

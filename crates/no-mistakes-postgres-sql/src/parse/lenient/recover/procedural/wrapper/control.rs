@@ -93,12 +93,21 @@ impl Part {
     }
 }
 
-pub(super) fn after_branch(
+pub(super) fn next_step(
     first: &Token,
     rest: &[&Token],
     header: &[&Token],
-    blocks: &mut [Block],
+    opening: Option<String>,
+    blocks: &mut Vec<Block>,
 ) -> Step {
+    if assignment::starts_assignment(header) {
+        return None;
+    }
+    after_branch(first, rest, header, blocks)
+        .or_else(|| after_control(first, header, opening, blocks))
+}
+
+fn after_branch(first: &Token, rest: &[&Token], header: &[&Token], blocks: &mut [Block]) -> Step {
     if word(first, "ELSE") {
         let Some(Block::If(has_else) | Block::Case { has_else, .. }) = blocks.last_mut() else {
             return Some(None);
@@ -137,7 +146,7 @@ pub(super) fn after_branch(
     }))
 }
 
-pub(super) fn after_control(
+fn after_control(
     first: &Token,
     header: &[&Token],
     opening: Option<String>,

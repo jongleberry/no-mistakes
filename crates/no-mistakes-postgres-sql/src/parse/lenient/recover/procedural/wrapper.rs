@@ -7,7 +7,7 @@ mod blocks;
 use blocks::valid_loop_control;
 pub(super) use blocks::{after_declares, ending, matches_end, single_token, transaction_begin};
 mod control;
-use control::{after_branch, after_control};
+use control::next_step;
 pub(super) use control::{
     case_header, exception_conditions, sqlstate_keyword, string_literal_at, valid_sqlstate,
     when_condition,
@@ -107,9 +107,7 @@ pub(super) fn walk(
             return false;
         } else {
             let end = header_end(code, &mut semicolon_suffix, &mut header_scanned);
-            let next = after_branch(first, rest, &code[..end], &mut blocks)
-                .or_else(|| after_control(first, &code[..end], opening.clone(), &mut blocks));
-            match next {
+            match next_step(first, rest, &code[..end], opening.clone(), &mut blocks) {
                 Some(Some((used, part)))
                     if opening.is_none() || matches!(part, Some(Part::Loop)) =>
                 {

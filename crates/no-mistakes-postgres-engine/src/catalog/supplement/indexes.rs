@@ -14,6 +14,15 @@ pub(super) fn merge(
     context: &mut Comparison<'_>,
 ) {
     let inventory_proven = relation.coverage.indexes.is_proven();
+    let column_type = |name: &str| {
+        if !relation.coverage.columns.is_proven() {
+            return None;
+        }
+        let migration = relation.columns.iter().find(|column| column.name == name)?;
+        let catalog = candidate.columns.as_ref()?.get(name)?;
+        (migration.type_uncertainty.is_none() && migration.data_type == catalog.data_type)
+            .then_some(migration.data_type.as_str())
+    };
     for (name, index) in &relation.indexes {
         let key = pg_quote_ident(name);
         if !inventory_proven && !index.proven {
@@ -33,7 +42,9 @@ pub(super) fn merge(
             index
         });
         let supplied = candidate.indexes.get(&key);
-        let Some(supplied) = supplied.filter(|supplied| equivalent(index, known, supplied)) else {
+        let Some(supplied) =
+            supplied.filter(|supplied| equivalent(index, known, supplied, &column_type))
+        else {
             context.record(
                 ("index", Some(&key)),
                 Some(Category::Indexes),
@@ -96,10 +107,11 @@ pub(super) fn merge(
     }
 }
 
-pub(super) fn equivalent(
+fn equivalent<'a>(
     index: &SchemaIndex,
     known: &SnapshotIndex,
     supplied: &SnapshotIndex,
+    column_type: &impl Fn(&str) -> Option<&'a str>,
 ) -> bool {
     known.access_method == supplied.access_method
         && known.unique == supplied.unique
@@ -112,7 +124,7 @@ pub(super) fn equivalent(
             .zip(supplied.immediate)
             .is_none_or(|(left, right)| left == right)
         && known.include_columns == supplied.include_columns
-        && predicate_matches(&known.predicate, &supplied.predicate)
+        && predicate_matches(&known.predicate, &supplied.predicate, column_type)
         && known.keys.len() == supplied.keys.len()
         && known
             .keys
@@ -139,9 +151,13 @@ pub(super) fn equivalent(
             })
 }
 
-fn predicate_matches(known: &Option<String>, supplied: &Option<String>) -> bool {
-    known.as_deref().map(normalize_predicate_expression)
-        == supplied.as_deref().map(normalize_predicate_expression)
+fn predicate_matches<'a>(
+    known: &Option<String>,
+    supplied: &Option<String>,
+    column_type: &impl Fn(&str) -> Option<&'a str>,
+) -> bool {
+    let normalize = |predicate| normalize_predicate_expression(predicate, column_type);
+    known.as_deref().map(normalize) == supplied.as_deref().map(normalize)
 }
 
 fn same_explicit_identity(known: Option<&str>, supplied: Option<&str>) -> bool {

@@ -271,46 +271,50 @@ fn normalize_expression_preserves_token_boundaries() {
     ));
 }
 
+fn normalize_test_predicate(expression: &str) -> String {
+    super::super::expressions::normalize_predicate_expression(expression, &|name| match name {
+        "state" => Some("invoice_state"),
+        "score" => Some("bigint"),
+        _ => None,
+    })
+}
+
 #[test]
 fn normalize_predicate_strips_literal_reprint_casts() {
-    use super::super::expressions::normalize_predicate_expression;
     assert_eq!(
-        normalize_predicate_expression("(state <> 'paid'::invoice_state)"),
-        normalize_predicate_expression("state <> 'paid'"),
+        normalize_test_predicate("(state <> ('paid')::invoice_state)"),
+        normalize_test_predicate("state <> 'paid'"),
     );
     assert_eq!(
-        normalize_predicate_expression("(state <> 'paid'::invoice_state)"),
-        normalize_predicate_expression("(state <> 'paid'::invoice_state)"),
+        normalize_test_predicate("'paid'::invoice_state <> state"),
+        normalize_test_predicate("'paid' <> state"),
     );
 }
 
 #[test]
 fn normalize_predicate_keeps_non_literal_casts() {
-    use super::super::expressions::normalize_predicate_expression;
     assert_ne!(
-        normalize_predicate_expression("state::text <> 'paid'"),
-        normalize_predicate_expression("state <> 'paid'"),
+        normalize_test_predicate("state::text <> 'paid'"),
+        normalize_test_predicate("state <> 'paid'"),
     );
     assert_eq!(
-        normalize_predicate_expression("state::text <> 'paid'"),
-        normalize_predicate_expression("(state::text <> 'paid')"),
+        normalize_test_predicate("state::text <> 'paid'"),
+        normalize_test_predicate("(state::text <> 'paid')"),
     );
 }
 
 #[test]
-fn normalize_predicate_strips_nested_literal_casts() {
-    use super::super::expressions::normalize_predicate_expression;
-    assert_eq!(
-        normalize_predicate_expression("score > '1'::numeric::int8"),
-        normalize_predicate_expression("score > '1'"),
+fn normalize_predicate_preserves_nested_literal_casts() {
+    assert_ne!(
+        normalize_test_predicate("score > '1'::numeric::bigint"),
+        normalize_test_predicate("score > '1'"),
     );
 }
 
 #[test]
 fn normalize_predicate_falls_back_on_unparsable_input() {
-    use super::super::expressions::normalize_predicate_expression;
     assert_eq!(
-        normalize_predicate_expression("state <> 'paid' AND"),
-        normalize_predicate_expression("state <> 'paid' AND"),
+        normalize_test_predicate("state <> 'paid' AND"),
+        "state<>'paid'and",
     );
 }

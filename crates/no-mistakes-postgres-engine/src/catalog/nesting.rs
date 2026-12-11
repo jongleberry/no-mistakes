@@ -56,7 +56,7 @@ fn strip_cast_target(expression: Expr) -> Expr {
     }
 }
 
-fn is_comparison(op: &BinaryOperator) -> bool {
+pub(super) fn is_comparison(op: &BinaryOperator) -> bool {
     matches!(
         op,
         BinaryOperator::Eq

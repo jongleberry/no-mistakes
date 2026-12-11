@@ -127,7 +127,8 @@ pub(super) fn equivalent(
                     && same_explicit_identity(left.opclass.as_deref(), right.opclass.as_deref())
                     && same_explicit_identity(left.collation.as_deref(), right.collation.as_deref())
                     // Replay cannot determine comparator support for an implicit expression, custom opclass, or collation.
-                    && (key.column.is_none()
+                    && (!known.access_method.eq_ignore_ascii_case("btree")
+                        || key.column.is_none()
                         || key.opclass.is_some()
                         || key.collation.is_some()
                         || left

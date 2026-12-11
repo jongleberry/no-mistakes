@@ -1,0 +1,48 @@
+{
+  "coverage": "complete",
+  "currentDatabase": "postgres",
+  "formatVersion": 2,
+  "schema": "public",
+  "tables": {
+    "hash_probe": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "hash_probe_id_idx": {
+          "accessMethod": "hash",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX hash_probe_id_idx ON public.hash_probe USING hash (id)",
+          "immediate": true,
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        }
+      },
+      "relationKind": "table",
+      "uniqueConstraints": {}
+    }
+  }
+}

@@ -85,3 +85,32 @@ fn membership_checks_with_different_literals_casts_or_types_still_conflict() {
         ]
     );
 }
+
+#[test]
+fn hash_index_legacy_ordering_flag_does_not_conflict() {
+    let root = fixture_root();
+    let name = "hash-index-ordering.sql";
+    let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+
+    for catalog in [
+        "hash-index-ordering-legacy.json",
+        "hash-index-ordering-fresh.json",
+    ] {
+        let result = supplement_from_file(&state, None, &root, catalog, &FsSources).unwrap();
+        assert!(
+            result.conflicts.is_empty(),
+            "{catalog}: {:?}",
+            result.conflicts
+        );
+        let projected = result.project(CatalogTreatment::Sql).unwrap();
+        let index = projected
+            .table("hash_probe")
+            .unwrap()
+            .indexes
+            .iter()
+            .find(|index| index.name == "hash_probe_id_idx")
+            .unwrap();
+        assert!(!index.keys[0].ordering_supported, "{catalog}");
+    }
+}

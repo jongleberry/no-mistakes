@@ -1,5 +1,6 @@
 mod defaults;
 mod generated;
+mod type_owner;
 
 use super::table::Comparison;
 use crate::catalog::normalize_expression;
@@ -23,13 +24,12 @@ pub(super) fn merge(
     }
     let proven_columns = baseline
         .columns
-        .as_ref()
+        .as_mut()
         .expect("proven columns have a static inventory");
     for column in &relation.columns {
         let name = pg_quote_ident(&column.name);
         let name = Some(name.as_str());
         let category = Some(Category::Columns);
-        let proven = &proven_columns[&column.name];
         let Some(supplied) = supplied_columns.get(&column.name) else {
             context.record(
                 ("column", name),
@@ -41,8 +41,12 @@ pub(super) fn merge(
             );
             continue;
         };
+        let proven = proven_columns
+            .get_mut(&column.name)
+            .expect("column is present in its replay projection");
         let provenance = &column.provenance;
-        let matching_type = equivalent_type(&proven.data_type, &supplied.data_type);
+        let matching_type = type_owner::reconcile(column, proven, supplied)
+            || equivalent_type(&proven.data_type, &supplied.data_type);
         if !matching_type {
             context.record(
                 ("column", name),
@@ -95,7 +99,8 @@ pub(super) fn merge(
             &supplied.comment,
         );
         let provenance = &column.provenance;
-        let matching_type = matching_type.then_some(proven.data_type.as_str());
+        let matching_type =
+            (matching_type && !proven.uncertain_type_owner).then_some(proven.data_type.as_str());
         if defaults::comparison_expression(&proven.default_expression, matching_type)
             != defaults::comparison_expression(&supplied.default_expression, matching_type)
         {
@@ -111,7 +116,7 @@ pub(super) fn merge(
         if !generated::equivalent_generated_expression(
             &proven.generated_expression,
             &supplied.generated_expression,
-            Some(proven.data_type.as_str()),
+            (!proven.uncertain_type_owner).then_some(proven.data_type.as_str()),
             |col| {
                 relation
                     .columns

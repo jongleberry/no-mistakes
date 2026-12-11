@@ -1,0 +1,70 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cascade": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 4,
+          "message": "01_accounts.sql: column:public.accounts.states: column is an array (audit.account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "states account_state[],",
+          "target": "column:public.accounts.states"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 7,
+          "message": "01_accounts.sql: column:public.account_history.changed: column is an array (audit.account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.account_history (added integer, changed integer);",
+          "target": "column:public.account_history.changed"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 8,
+          "message": "01_accounts.sql: column:public.account_history.states: column is an array (audit.account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "ALTER TABLE public.account_history ADD COLUMN states account_state[];",
+          "target": "column:public.account_history.states"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "migration": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

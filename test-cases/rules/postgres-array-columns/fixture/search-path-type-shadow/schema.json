@@ -1,0 +1,29 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "public.accounts": {
+      "columns": {
+        "states": {"dataType": "audit.account_state[]", "nullable": true, "ordinalPosition": 1},
+        "qualified_states": {"dataType": "public.account_state[]", "nullable": true, "ordinalPosition": 2}
+      }
+    },
+    "public.account_history": {
+      "columns": {
+        "added": {"dataType": "integer", "nullable": true, "ordinalPosition": 1},
+        "changed": {"dataType": "audit.account_state[]", "nullable": true, "ordinalPosition": 2},
+        "states": {"dataType": "audit.account_state[]", "nullable": true, "ordinalPosition": 3}
+      }
+    },
+    "public.workflows": {
+      "columns": {
+        "states": {"dataType": "audit.workflow_state[]", "nullable": true, "ordinalPosition": 1}
+      }
+    }
+  },
+  "enums": {
+    "public.account_state": {"values": ["open", "closed"]},
+    "public.workflow_state": {"values": ["queued", "done"]},
+    "audit.workflow_state": {"values": ["pending", "complete"]}
+  }
+}

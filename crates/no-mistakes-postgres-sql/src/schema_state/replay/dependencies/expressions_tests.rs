@@ -108,6 +108,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         not_null_no_inherit: false,
         not_null_name: None,
         enum_type: None,
+        possible_type_schemas: Vec::new(),
         default_expression: None,
         default_ast: None,
         default_provenance: None,

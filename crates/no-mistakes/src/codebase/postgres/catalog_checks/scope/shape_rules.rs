@@ -42,9 +42,22 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
         }
         _ => &[columns, constraints, partitions],
     };
-    if needed
-        .iter()
-        .any(|category| !catalog.shape_inventory_complete(*category))
+    let uncertain_array_exemption = rule.rule == "postgres-array-columns"
+        && rule
+            .options
+            .get("allowEnumElements")
+            .and_then(serde_yaml::Value::as_bool)
+            == Some(true)
+        && catalog.logical_tables().any(|table| {
+            table
+                .columns
+                .iter()
+                .any(|column| column.uncertain_type_owner && column.data_type.ends_with("[]"))
+        });
+    if uncertain_array_exemption
+        || needed
+            .iter()
+            .any(|category| !catalog.shape_inventory_complete(*category))
     {
         reports.warnings.insert(format!(
             "{} skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts",

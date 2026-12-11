@@ -16,7 +16,7 @@ pub(super) fn set_type(
     data_type: &str,
     type_name: Option<&SqlQualifiedName>,
 ) {
-    let enum_type = type_name.and_then(|name| super::super::auxiliary::enum_key(state, name));
+    let (enum_type, possible_type_schemas) = super::super::columns::enum_binding(state, type_name);
     for target in targets {
         let relation = state.relations.get_mut(&target).expect("ALTER target");
         let column = relation
@@ -26,6 +26,9 @@ pub(super) fn set_type(
         if let Some(column) = column {
             data_type.clone_into(&mut column.data_type);
             column.enum_type.clone_from(&enum_type);
+            column
+                .possible_type_schemas
+                .clone_from(&possible_type_schemas);
         }
     }
 }

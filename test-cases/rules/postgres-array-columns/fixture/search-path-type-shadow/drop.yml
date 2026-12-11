@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql, 02_drop.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: account
+          tablePattern: '^public\.accounts$'
+          requiredColumns: [{name: states}, {name: qualified_states}]

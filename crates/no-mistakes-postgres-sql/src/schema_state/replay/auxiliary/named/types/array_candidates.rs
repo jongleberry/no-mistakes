@@ -1,7 +1,7 @@
 use super::{resolve, Cat, SchemaProvenance, SchemaState, SqlQualifiedName};
 use crate::schema_state::replay::{alter::expressions, dependencies};
 
-const REASON: &str = "column may use the generated array type of a dropped enum";
+const REASON: &str = "column may depend on the dropped enum or its generated array type";
 
 pub(super) fn invalidate(
     state: &mut SchemaState,
@@ -15,7 +15,9 @@ pub(super) fn invalidate(
             .columns
             .iter()
             .filter(|column| {
-                column.enum_type.is_none() && matches_candidate(&column.data_type, dropped)
+                column.enum_type.is_none()
+                    && (matches_candidate(&column.data_type, dropped)
+                        || possible_binding(column, dropped))
             })
             .collect();
         if !columns.is_empty() {
@@ -66,6 +68,17 @@ pub(super) fn invalidate(
         }
     }
     super::super::super::views::invalidate_targets(state, affected, at);
+}
+
+fn possible_binding(
+    column: &crate::schema_state::SchemaColumn,
+    dropped: &SqlQualifiedName,
+) -> bool {
+    column
+        .possible_type_schemas
+        .iter()
+        .any(|schema| dropped.schema.as_ref() == Some(schema) || schema == "$user")
+        && crate::decoded_parts(column.data_type.trim_end_matches("[]")) == [dropped.name.as_str()]
 }
 
 fn matches_candidate(data_type: &str, dropped: &SqlQualifiedName) -> bool {

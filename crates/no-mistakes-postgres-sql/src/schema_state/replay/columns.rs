@@ -8,8 +8,10 @@ use crate::schema_state::SchemaState;
 
 mod context;
 mod tx;
+mod types;
 pub(super) use context::ReplayContext;
 pub(super) use tx::{sync_do_scope, TxState};
+pub(super) use types::enum_binding;
 
 pub(super) fn build_column(
     state: &SchemaState,
@@ -54,14 +56,13 @@ pub(super) fn build_column(
             None,
         )
     };
+    let (enum_type, possible_type_schemas) = enum_binding(state, col.type_name.as_ref());
     (
         SchemaColumn {
             name: col.name.clone(),
             data_type: col.data_type.clone(),
-            enum_type: col
-                .type_name
-                .as_ref()
-                .and_then(|name| super::auxiliary::enum_key(state, name)),
+            enum_type,
+            possible_type_schemas,
             nullable: col.nullable,
             local_not_null: !col.nullable,
             not_null_no_inherit: col.not_null_no_inherit,

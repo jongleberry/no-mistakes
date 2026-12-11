@@ -6,6 +6,7 @@ fn column(name: &str, data_type: &str) -> CatalogColumn {
     CatalogColumn {
         name: name.to_string(),
         data_type: data_type.to_string(),
+        uncertain_type_owner: false,
         nullable: true,
         default_expression: None,
         generated: None,

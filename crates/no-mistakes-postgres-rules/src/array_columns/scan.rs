@@ -11,18 +11,31 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
     let mut ordinary = Vec::new();
     let mut never = Vec::new();
     let mut never_types = BTreeMap::new();
+    let mut deferred_allowances = BTreeSet::new();
     for table in catalog.logical_tables() {
         for column in &table.columns {
             let Some(element) = element_type(&column.data_type) else {
                 continue;
             };
-            if skipped(element, compiled, &enums) {
+            let uncertain_exemption = compiled.allow_enums && column.uncertain_type_owner;
+            if !uncertain_exemption && skipped(element, compiled, &enums) {
                 continue;
             }
             let object = CatalogObjectRef::Column {
                 table: table.name.clone(),
                 column: column.name.clone(),
             };
+            if uncertain_exemption {
+                deferred_allowances.extend(
+                    allow
+                        .entry_objects()
+                        .zip(allow.matching_objects([&object]))
+                        .filter_map(|((_, selector), matched)| {
+                            matched.then_some(selector.to_owned())
+                        }),
+                );
+                continue;
+            }
             if Compiled::listed(&compiled.never, element) {
                 let matching = allow.matching_objects([&object]);
                 for ((_, selector), matched) in allow.entry_objects().zip(matching) {
@@ -48,10 +61,9 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
     apply_message(compiled, never.iter_mut());
     let mut findings = allow.apply_objects(path, ordinary);
     findings.retain(|finding| {
-        finding
-            .target
-            .as_deref()
-            .is_none_or(|target| !never_types.contains_key(target))
+        finding.target.as_deref().is_none_or(|target| {
+            !never_types.contains_key(target) && !deferred_allowances.contains(target)
+        })
     });
     findings.extend(never);
     findings.extend(never_types.into_iter().map(|(target, (object, element))| {

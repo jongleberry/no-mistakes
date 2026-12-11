@@ -1,7 +1,6 @@
 use super::super::{
-    CatalogCheck, CatalogColumn, CatalogForeignKey, CatalogIndexInfo, CatalogIndexKey,
-    CatalogUnique, GeneratedKind, PartitionKey, PartitionKeyElement, PartitionStrategy,
-    RelationKind, ResolvedArbiter, TriggerEvent, TriggerTiming,
+    CatalogCheck, CatalogColumn, CatalogForeignKey, CatalogUnique, GeneratedKind, RelationKind,
+    ResolvedArbiter, TriggerEvent, TriggerTiming,
 };
 use super::load_fixture;
 
@@ -105,41 +104,7 @@ fn full_snapshot_fills_the_read_only_model() {
             columns: vec!["display_name".to_string()],
         }]
     );
-    assert_eq!(
-        accounts.indexes,
-        vec![
-            index(IndexExpect {
-                name: "accounts_active_idx",
-                unique: false,
-                primary: false,
-                constraint_backed: false,
-                access_method: "btree",
-                predicate: Some("is_active"),
-                column: "is_active",
-                definition: "CREATE INDEX accounts_active_idx ON accounts USING btree (is_active) WHERE is_active",
-            }),
-            index(IndexExpect {
-                name: "accounts_display_name_hash",
-                unique: true,
-                primary: false,
-                constraint_backed: false,
-                access_method: "hash",
-                predicate: None,
-                column: "display_name",
-                definition: "CREATE UNIQUE INDEX accounts_display_name_hash ON accounts USING hash (display_name)",
-            }),
-            index(IndexExpect {
-                name: "accounts_pkey",
-                unique: true,
-                primary: true,
-                constraint_backed: true,
-                access_method: "btree",
-                predicate: None,
-                column: "id",
-                definition: "CREATE UNIQUE INDEX accounts_pkey ON accounts USING btree (id)",
-            }),
-        ]
-    );
+    super::order::assert_account_indexes(accounts);
     let trigger = &accounts.triggers[0];
     assert_eq!(trigger.name, "trigger_accounts_touch");
     assert_eq!(trigger.timing, TriggerTiming::Before);
@@ -189,7 +154,5 @@ fn full_snapshot_fills_the_read_only_model() {
         ResolvedArbiter::Unresolved
     );
 
-    assert_related_objects(&catalog);
+    super::declared_returns::assert_related_objects(&catalog);
 }
-
-include!("model_related.rs");

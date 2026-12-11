@@ -1,3 +1,4 @@
+use crate::catalog::{CatalogIndexInfo, CatalogIndexKey, CatalogTable};
 use no_mistakes_postgres_sql::order::{
     canonical_order_keys, order_by_ascending, CanonicalOrderKey,
 };
@@ -75,4 +76,77 @@ fn canonical_order_keys_reject_using_operators() {
         interpolate: None,
     };
     assert_eq!(canonical_order_keys(&using), None);
+}
+
+pub(super) fn assert_account_indexes(accounts: &CatalogTable) {
+    assert_eq!(
+        accounts.indexes,
+        vec![
+            index(IndexExpect {
+                name: "accounts_active_idx",
+                unique: false,
+                primary: false,
+                constraint_backed: false,
+                access_method: "btree",
+                predicate: Some("is_active"),
+                column: "is_active",
+                definition: "CREATE INDEX accounts_active_idx ON accounts USING btree (is_active) WHERE is_active",
+            }),
+            index(IndexExpect {
+                name: "accounts_display_name_hash",
+                unique: true,
+                primary: false,
+                constraint_backed: false,
+                access_method: "hash",
+                predicate: None,
+                column: "display_name",
+                definition: "CREATE UNIQUE INDEX accounts_display_name_hash ON accounts USING hash (display_name)",
+            }),
+            index(IndexExpect {
+                name: "accounts_pkey",
+                unique: true,
+                primary: true,
+                constraint_backed: true,
+                access_method: "btree",
+                predicate: None,
+                column: "id",
+                definition: "CREATE UNIQUE INDEX accounts_pkey ON accounts USING btree (id)",
+            }),
+        ]
+    );
+}
+
+struct IndexExpect<'a> {
+    name: &'a str,
+    unique: bool,
+    primary: bool,
+    constraint_backed: bool,
+    access_method: &'a str,
+    predicate: Option<&'a str>,
+    column: &'a str,
+    definition: &'a str,
+}
+
+fn index(expect: IndexExpect<'_>) -> CatalogIndexInfo {
+    CatalogIndexInfo {
+        state_unobserved: false,
+        static_uniqueness: false,
+        attached_partition: None,
+        immediate: true,
+        valid: true,
+        ready: true,
+        live: true,
+        name: expect.name.to_string(),
+        unique: expect.unique,
+        primary: expect.primary,
+        constraint_backed: expect.constraint_backed,
+        access_method: expect.access_method.to_string(),
+        keys: vec![CatalogIndexKey {
+            ordering_supported: expect.access_method == "btree",
+            column: Some(expect.column.to_string()),
+            expression: expect.column.to_string(),
+        }],
+        predicate: expect.predicate.map(str::to_string),
+        definition: expect.definition.to_string(),
+    }
 }

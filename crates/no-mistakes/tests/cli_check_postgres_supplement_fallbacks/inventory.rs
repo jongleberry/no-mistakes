@@ -1,11 +1,13 @@
+use super::super::check_json_snapshot;
+
 #[test]
 fn postgres_group_a_checks_known_keys_with_partial_index_or_column_evidence() {
-    let root = super::check_json_snapshot::rules_path(
+    let root = check_json_snapshot::rules_path(
         "postgres-key-column-types",
         "fixture",
         "migration-index-coverage",
     );
-    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+    let reports = check_json_snapshot::assert_saved_fixture_report(
         "postgres_group_a_key_evidence",
         &[
             ("foreign", root.clone(), root.join("foreign.yml")),
@@ -29,12 +31,12 @@ fn postgres_group_a_checks_known_keys_with_partial_index_or_column_evidence() {
 
 #[test]
 fn postgres_group_a_keeps_imported_column_inventory_unknown_when_omitted() {
-    let root = super::check_json_snapshot::rules_path(
+    let root = check_json_snapshot::rules_path(
         "postgres-table-shape",
         "fixture",
         "migration-imported-columns",
     );
-    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+    let reports = check_json_snapshot::assert_saved_fixture_report(
         "postgres_group_a_imported_columns",
         &[
             ("imported", root.clone(), root.join(".no-mistakes.yml")),

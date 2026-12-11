@@ -52,7 +52,7 @@ fn reconciliation_requires_a_compatible_qualified_owner() {
             reconcile(column, &mut replayed, &observed, scopes),
             compatible
         );
-        assert_eq!(replayed.uncertain_type_owner(), resolved.is_none());
+        assert_eq!(replayed.type_uncertainty.is_some(), resolved.is_none());
         assert_eq!(replayed.data_type, resolved.unwrap_or("account_state[]"));
     }
 }

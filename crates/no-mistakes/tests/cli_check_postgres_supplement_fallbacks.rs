@@ -181,4 +181,5 @@ fn postgres_group_a_preserves_named_objects_and_defers_incomplete_absence_claims
     }
 }
 
-include!("cli_check_postgres_supplement_fallbacks_inventory.rs");
+#[path = "cli_check_postgres_supplement_fallbacks/inventory.rs"]
+mod inventory;

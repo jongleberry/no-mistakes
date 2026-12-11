@@ -91,15 +91,6 @@ pub(super) struct SnapshotColumn {
     pub(super) ordinal_position: u32,
 }
 
-impl SnapshotColumn {
-    #[cfg(test)]
-    pub(super) fn uncertain_type_owner(&self) -> bool {
-        self.type_uncertainty
-            .as_ref()
-            .is_some_and(|uncertainty| uncertainty.possible_schemas.shadowed_enum().is_some())
-    }
-}
-
 #[derive(Debug, Clone)]
 pub(super) struct ObservedColumnType {
     pub(super) data_type: String,

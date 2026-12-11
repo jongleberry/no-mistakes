@@ -145,4 +145,5 @@ fn playwright_test_flow_json_matches_snapshot() {
     );
 }
 
-include!("cli_rrb_snapshot_playwright_diagnostics.rs");
+#[path = "cli_rrb_snapshot_playwright/diagnostics.rs"]
+mod diagnostics;

@@ -1,3 +1,5 @@
+use super::c;
+
 #[test]
 fn playwright_test_flow_stderr_keeps_incomplete_diagnostics_on_one_line() {
     let (_, root, config) = c("stderr", "playwright-test-flow/stderr", ".no-mistakes.yml");

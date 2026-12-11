@@ -14,36 +14,46 @@ pub(super) fn rewrite(tokens: &mut [TokenWithSpan]) {
         .filter(|(_, token)| !matches!(token.token, Token::Whitespace(_)))
         .map(|(at, _)| at)
         .collect();
-    if code.is_empty() {
+    let Some(&head) = code.first() else {
         return;
-    }
-    let insert = word(&tokens[code[0]].token, "INSERT");
-    let update = word(&tokens[code[0]].token, "UPDATE");
-    if !insert && !update {
+    };
+    let insert = word(&tokens[head].token, "INSERT");
+    if !insert && !word(&tokens[head].token, "UPDATE") {
         return;
     }
     let original = tokens.to_vec();
     if insert {
-        for position in 2..code.len().saturating_sub(3) {
-            if word(&tokens[code[position]].token, "OVERRIDING")
-                && (word(&tokens[code[position + 1]].token, "USER")
-                    || word(&tokens[code[position + 1]].token, "SYSTEM"))
-                && word(&tokens[code[position + 2]].token, "VALUE")
-                && word(&tokens[code[position + 3]].token, "VALUES")
-            {
-                for at in &code[position..position + 3] {
-                    tokens[*at].token = Token::Whitespace(Whitespace::Space);
-                }
-                break;
+        hide_insert_override(tokens, &code);
+    }
+    hide_target_selectors(tokens, &code, insert);
+    if tokens != original.as_slice() && !valid_statement(tokens) {
+        tokens.clone_from_slice(&original);
+    }
+}
+
+fn hide_insert_override(tokens: &mut [TokenWithSpan], code: &[usize]) {
+    for position in 2..code.len().saturating_sub(3) {
+        if word(&tokens[code[position]].token, "OVERRIDING")
+            && (word(&tokens[code[position + 1]].token, "USER")
+                || word(&tokens[code[position + 1]].token, "SYSTEM"))
+            && word(&tokens[code[position + 2]].token, "VALUE")
+            && word(&tokens[code[position + 3]].token, "VALUES")
+        {
+            for at in &code[position..position + 3] {
+                tokens[*at].token = Token::Whitespace(Whitespace::Space);
             }
+            break;
         }
     }
+}
+
+fn hide_target_selectors(tokens: &mut [TokenWithSpan], code: &[usize], insert: bool) {
     let insert_targets = if insert {
-        insert_targets(tokens, &code)
+        insert_targets(tokens, code)
     } else {
         Vec::new()
     };
-    let assignment_targets = assignment_targets(tokens, &code);
+    let assignment_targets = assignment_targets(tokens, code);
     let mut clear = Vec::new();
     for (pos, at) in code.iter().copied().enumerate() {
         if tokens[at].token != Token::LBracket || pos == 0 {
@@ -54,37 +64,14 @@ pub(super) fn rewrite(tokens: &mut [TokenWithSpan]) {
         if !in_insert_columns && !in_assignment {
             continue;
         }
-        let Some(end) = bracket_end(tokens, &code, pos) else {
+        let Some(tail) = selector_tail(tokens, code, pos) else {
             continue;
         };
-        let Some(Token::Word(_)) = code.get(pos - 1).map(|at| &tokens[*at].token) else {
-            continue;
-        };
-        if !valid_subscript(tokens, &code, pos - 1, end) {
+        let after_selector = code.get(tail).map(|at| &tokens[*at].token);
+        if in_assignment && after_selector != Some(&Token::Eq) {
             continue;
         }
-        let mut tail = end + 1;
-        if code
-            .get(tail)
-            .is_some_and(|at| tokens[*at].token == Token::Period)
-            && code
-                .get(tail + 1)
-                .is_some_and(|at| matches!(tokens[*at].token, Token::Word(_)))
-        {
-            tail += 2;
-        }
-        if in_assignment
-            && !code
-                .get(tail)
-                .is_some_and(|at| tokens[*at].token == Token::Eq)
-        {
-            continue;
-        }
-        if in_insert_columns
-            && !code
-                .get(tail)
-                .is_some_and(|at| matches!(tokens[*at].token, Token::Comma | Token::RParen))
-        {
+        if in_insert_columns && !matches!(after_selector, Some(Token::Comma | Token::RParen)) {
             continue;
         }
         clear.extend(code[pos..tail].iter().copied());
@@ -92,17 +79,34 @@ pub(super) fn rewrite(tokens: &mut [TokenWithSpan]) {
     for at in clear {
         tokens[at].token = Token::Whitespace(Whitespace::Space);
     }
-    if tokens != original.as_slice() {
-        let mut parser =
-            Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
-        if !(parser
-            .parse_statement()
-            .is_ok_and(|statement| super::pg_ast::valid(&statement))
-            && parser.peek_token().token == Token::EOF)
-        {
-            tokens.clone_from_slice(&original);
-        }
+}
+
+fn selector_tail(tokens: &[TokenWithSpan], code: &[usize], open: usize) -> Option<usize> {
+    let end = bracket_end(tokens, code, open)?;
+    if !matches!(tokens[code[open - 1]].token, Token::Word(_))
+        || !valid_subscript(tokens, code, open - 1, end)
+    {
+        return None;
     }
+    let tail = end + 1;
+    if code
+        .get(tail)
+        .is_some_and(|at| tokens[*at].token == Token::Period)
+        && code
+            .get(tail + 1)
+            .is_some_and(|at| matches!(tokens[*at].token, Token::Word(_)))
+    {
+        return Some(tail + 2);
+    }
+    Some(tail)
+}
+
+fn valid_statement(tokens: &[TokenWithSpan]) -> bool {
+    let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
+    parser
+        .parse_statement()
+        .is_ok_and(|statement| super::pg_ast::valid(&statement))
+        && parser.peek_token().token == Token::EOF
 }
 
 fn bracket_end(tokens: &[TokenWithSpan], code: &[usize], open: usize) -> Option<usize> {

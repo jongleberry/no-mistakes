@@ -123,20 +123,13 @@ pub(super) fn collect(
         if new_callee.is_some_and(|c| instance_properties::is_call_derived_construct(semantic, c)) {
             provenance.call_derived_constructs.insert(offset);
         }
-        let glob_options = if spread_from.is_some_and(|index| index <= 1) {
-            Some(&ArgumentValue::Unknown)
-        } else {
-            values.get(1)
+        let mut arguments = ArgumentValues {
+            values,
+            spread_from,
+            path: None,
         };
-        let path = callee.and_then(|call| projector.call_path(call, &imported, glob_options));
-        result.insert(
-            offset,
-            ArgumentValues {
-                values,
-                spread_from,
-                path,
-            },
-        );
+        arguments.path = callee.and_then(|call| projector.call_path(call, &imported, &arguments));
+        result.insert(offset, arguments);
     }
     if dynamic_scope {
         provenance.dynamic_scope = true;

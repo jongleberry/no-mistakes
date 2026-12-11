@@ -11,6 +11,7 @@ rules:
         - file: runner-cwd.test.mjs
         - file: asset-symlink.test.mjs
         - file: vite-base.test.mjs
+        - file: vite-alias.test.mjs
         - file: replaced-url.test.mjs
       runtimeAssets:
         - root: assets/migrations

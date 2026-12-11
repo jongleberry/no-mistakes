@@ -886,6 +886,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unresolved root"
         },
         {
+          "file": "vite-alias.test.mjs",
+          "import": "import.meta.glob",
+          "line": 1,
+          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export const matches = import.meta.glob(\"assets/migrations/*.sql\", {",
+          "target": "unresolved root"
+        },
+        {
           "file": "vite-base.test.mjs",
           "import": "import.meta.glob",
           "line": 5,

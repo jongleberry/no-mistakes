@@ -1,5 +1,5 @@
 //! Path arguments for imported calls and the exact import.meta glob API.
-use super::super::ArgumentValue;
+use super::super::{ArgumentValue, ArgumentValues};
 use super::composite::callee_root;
 use super::{PathAnchor, PathOrigin, Projector};
 use crate::fx::FxHashSet;
@@ -32,7 +32,7 @@ impl<'a> Projector<'a, '_> {
         &mut self,
         call: &CallExpression<'a>,
         imported: &FxHashSet<&str>,
-        glob_options: Option<&ArgumentValue>,
+        arguments: &ArgumentValues,
     ) -> Option<PathOrigin> {
         let meta_glob = is_import_meta_glob(&call.callee);
         if !meta_glob && !self.imported_callee(&call.callee, imported, 0) {
@@ -40,7 +40,7 @@ impl<'a> Projector<'a, '_> {
         }
         let mut origin = self.argument_origin(call, 0)?;
         if meta_glob {
-            return Some(vite_glob_path(origin, glob_options));
+            return Some(vite_glob_path(origin, arguments));
         }
         // `glob(pattern, { cwd })` resolves the pattern against `cwd`; options this
         // pass cannot read leave a relative pattern with an unknown base.
@@ -86,16 +86,25 @@ impl<'a> Projector<'a, '_> {
     }
 }
 
-fn vite_glob_path(pattern: PathOrigin, options: Option<&ArgumentValue>) -> PathOrigin {
-    // Vite's leading slash denotes its project root, which can differ from the invocation root.
-    if pattern.anchor == PathAnchor::Absolute {
+fn vite_glob_path(mut pattern: PathOrigin, arguments: &ArgumentValues) -> PathOrigin {
+    if arguments.spread_from.is_some_and(|index| index <= 1) {
         return PathOrigin::unknown();
     }
-    if pattern.anchor != PathAnchor::Relative {
+    let Some(ArgumentValue::Scalar(serde_json::Value::String(text))) = arguments.values.first()
+    else {
+        pattern.mark_inexact();
         return pattern;
+    };
+    let mut directory = PathOrigin::anchored(PathAnchor::Module);
+    if text.starts_with("**") {
+        directory.mark_inexact();
+        return directory;
     }
-    let directory = PathOrigin::anchored(PathAnchor::Module);
-    let options = match options {
+    // Leading slashes and bare aliases resolve through Vite's project configuration.
+    if !text.starts_with("./") && !text.starts_with("../") {
+        return PathOrigin::unknown();
+    }
+    let options = match arguments.values.get(1) {
         None => return directory.append(pattern),
         Some(ArgumentValue::Object(options)) => options,
         _ => return PathOrigin::unknown(),

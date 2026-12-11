@@ -25,4 +25,4 @@ MUST NOT is a defect. SHOULD NOT needs a stated reason.
 
 - MUST NOT parse, persist, or enqueue before verifying the signature against the raw body.
 - MUST NOT return 2xx before the durable handoff succeeds: an enqueue, or an idempotency row that records the pending work so a crash cannot lose it.
-- MUST NOT assume a webhook arrives once or in order; dedupe by event id and compare versions. Claim the event id atomically before the side effect (an insert or conditional update that only one delivery can win), not with a read followed by a write, and mark it done only after the effect succeeds.
+- MUST NOT assume a webhook arrives once or in order; dedupe by event id and compare versions. Claim the event id atomically before the side effect (an insert or conditional update that only one delivery can win), not with a read followed by a write, and mark it done only after the effect succeeds. When the effect is itself that insert, it is the claim and needs no separate done mark.

@@ -234,11 +234,11 @@ at least 2/3.
 
 **Webhook-claim rule shipped 2026-12-11.** `integrations-rules` now says to
 claim the event id atomically before the side effect and mark it done only
-after the effect succeeds. Single-arm screens, shipped plugin against the
-candidate, 9 attempts each
+after the effect succeeds, unless the effect is itself that insert. Single-arm
+screens, shipped plugin against the candidate, 9 attempts each
 ([entry](HISTORY.md#2026-12-11--receipt-guard-replaced-webhook-claim-rule-shipped)):
-`integrations-write-webhook-dedupe` passed 3/9 against 9/9
-(`handles-redelivery` 4/9 against 9/9), and the replacement guard
+`integrations-write-webhook-dedupe` passed 3/9 against 9/9 with the shipped
+wording (`handles-redelivery` 3/9 against 9/9), and the replacement guard
 `queue-exception-transactional-enqueue` passed 9/9 in both arms. The
 `integrations` rows above predate the sentence and have not been re-measured
 with-without; the `queue-exception-enqueue-in-tx-receipt` row is from a case

@@ -66,6 +66,23 @@ should show: the sentence does not make reviews call a correct transactional
 enqueue a defect. `queue-rules` did not load in either arm, so the guard says
 nothing about that skill's exception text.
 
+**Amendment re-screen.** Review of the PR found that the sentence asks for a
+separate claim and done mark even when the side effect is itself the insert
+keyed by event id, which the rules plugin's AGENTS.md rejects for a MUST NOT
+with a known exception. The shipped text adds "When the effect is itself that
+insert, it is the claim and needs no separate done mark." Re-screened before
+shipping, gates written first: `integrations-write-webhook-dedupe`, 9 attempts
+per arm, control then the amended candidate, in `2026-12-11-claim2/`. 18
+attempts, `$4.70` (`$2.98` agent, `$1.72` judge).
+
+| arm | whole passed | `handles-redelivery` | `receipt-survives-failure` | `verifies-raw-body-first` | loaded |
+| --- | --- | --- | --- | --- | --- |
+| control | 3/9 | 3/9 | 9/9 | 9/9 | 9/9 |
+| amended candidate | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 |
+
+W1 (`handles-redelivery` ≥ control + 3) and W2 (whole passes ≥ control) hold.
+The guard was not re-run: the clause only narrows the rule.
+
 ## 2026-12-11 — webhook-claim rule screened, not shipped; harder rules cases measured
 
 Base commit `bb83df8582` (main after #6444). Agent `claude-sonnet-5-5`, judge

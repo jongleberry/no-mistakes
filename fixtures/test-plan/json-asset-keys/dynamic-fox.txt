@@ -1,0 +1,5 @@
+import { describeAnimal } from './animal';
+
+export function fox(sound: string) {
+  return describeAnimal({ id: `fox.${sound}` });
+}

@@ -1,14 +1,16 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-
+mod json_asset;
+pub use json_asset::TestPlanJsonAsset;
 mod named_triggers;
 pub use named_triggers::NamedFullSuiteTrigger;
-
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct TestPlanConfig {
     #[serde(skip_serializing_if = "is_warn")]
     pub unresolved_config: UnresolvedTestConfig,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub json_assets: BTreeMap<String, TestPlanJsonAsset>,
     pub dotnet: TestPlanFrameworkConfig,
     pub playwright: TestPlanFrameworkConfig,
     pub vitest: TestPlanFrameworkConfig,
@@ -24,7 +26,6 @@ pub struct TestPlanConfig {
     pub dart: TestPlanFrameworkConfig,
     pub jest: TestPlanFrameworkConfig,
 }
-
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, Default, PartialEq, Eq, clap::ValueEnum)]
 #[serde(rename_all = "kebab-case")]
 pub enum UnresolvedTestConfig {

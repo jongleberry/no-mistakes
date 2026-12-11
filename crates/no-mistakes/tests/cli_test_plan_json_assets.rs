@@ -1,0 +1,266 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use crate::gitignore_fixture;
+use serde_json::{json, Value};
+use std::path::Path;
+use std::process::Command;
+
+const FIXTURE: &str = "../test-plan/json-asset-keys";
+
+#[test]
+fn json_asset_keys_select_only_affected_tests_in_each_runner() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    for (runner, expected) in [
+        ("vitest", json!(["harbor.test.ts"])),
+        ("playwright", json!(["harbor.spec.ts"])),
+    ] {
+        let plan = plan(fixture.path(), Some(runner), &["--diff", "edit.diff"]);
+        assert_eq!(selected(&plan), expected, "{plan:#}");
+        assert_eq!(plan["changed_files"], json!(["labels/en.json"]));
+        assert_eq!(plan["warnings"], json!([]));
+        let reason = &plan["selected_tests"][0]["reasons"][0];
+        assert_eq!(reason["path"][0], "labels/en.json");
+        assert_eq!(reason["path"][1], "src/harbor.ts");
+        assert_eq!(
+            reason["via_details"][0],
+            json!({
+                "type": "json-asset-key", "keys": ["harbor.title"]
+            })
+        );
+    }
+    let union = plan(fixture.path(), None, &["--diff", "edit.diff"]);
+    assert_eq!(
+        selected(&union),
+        json!(["harbor.spec.ts", "harbor.test.ts"])
+    );
+}
+
+#[test]
+fn json_asset_keys_support_nested_objects_and_record_key_overrides() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let union = plan(fixture.path(), None, &["--diff", "record-key.diff"]);
+    assert_eq!(selected(&union), json!(["owl.test.ts"]), "{union:#}");
+    for (diff, test, key) in [
+        ("nested.diff", "amber.test.ts", "colors.amber"),
+        ("record-key.diff", "owl.test.ts", "owl"),
+    ] {
+        let plan = plan(fixture.path(), Some("vitest"), &["--diff", diff]);
+        assert_eq!(selected(&plan), json!([test]), "{plan:#}");
+        assert_eq!(plan["warnings"], json!([]));
+        assert_eq!(
+            plan["selected_tests"][0]["reasons"][0]["via_details"][0]["keys"],
+            json!([key])
+        );
+    }
+}
+
+#[test]
+fn json_asset_keys_ignore_unused_additions_and_formatting_edits() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    for diff in ["add-unused.diff", "format.diff", "add-zero-context.diff"] {
+        let plan = plan(fixture.path(), Some("vitest"), &["--diff", diff]);
+        assert_eq!(selected(&plan), json!([]), "{plan:#}");
+        assert_eq!(plan["warnings"], json!([]));
+    }
+}
+
+#[test]
+fn json_asset_keys_fall_back_for_unknown_removed_keys_and_invalid_bases() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    for (diff, reason) in [
+        (
+            "remove-unused.diff",
+            "no static use of changed key \"meadow.title\"",
+        ),
+        ("malformed.diff", "invalid JSON before the edit"),
+    ] {
+        let plan = plan(fixture.path(), Some("vitest"), &["--diff", diff]);
+        assert_eq!(
+            selected(&plan),
+            json!(["forest.test.ts", "harbor.test.ts"]),
+            "{plan:#}"
+        );
+        assert_fallback(&plan, "labels/en.json", reason);
+    }
+}
+
+#[test]
+fn json_asset_keys_fall_back_for_dynamic_keys_and_unparseable_consumers() {
+    for (source, target, reason) in [
+        (
+            "dynamic-fox.txt",
+            "src/fox.ts",
+            "dynamic key passed to \"describeAnimal\" in src/fox.ts",
+        ),
+        (
+            "unparseable-fox.txt",
+            "src/unparseable.ts",
+            "cannot analyze key uses in src/unparseable.ts",
+        ),
+    ] {
+        let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+        std::fs::copy(fixture.path().join(source), fixture.path().join(target)).unwrap();
+        let plan = plan(
+            fixture.path(),
+            Some("vitest"),
+            &["--diff", "record-key.diff"],
+        );
+        assert_eq!(
+            selected(&plan),
+            json!(["fox.test.ts", "owl.test.ts"]),
+            "{plan:#}"
+        );
+        assert_fallback(&plan, "labels/computed.json", reason);
+    }
+}
+
+#[test]
+fn json_asset_keys_require_an_opt_in_and_a_diff() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    let disabled = plan(
+        root,
+        Some("vitest"),
+        &[
+            "--config",
+            "disabled.no-mistakes.yml",
+            "--diff",
+            "edit.diff",
+        ],
+    );
+    assert_eq!(
+        selected(&disabled),
+        json!(["forest.test.ts", "harbor.test.ts"])
+    );
+    assert_eq!(disabled["warnings"], json!([]));
+    let missing = plan(root, Some("vitest"), &["--changed-file", "labels/en.json"]);
+    assert_eq!(selected(&missing), selected(&disabled));
+    assert_fallback(&missing, "labels/en.json", "no unified diff for the asset");
+}
+
+#[test]
+fn json_asset_keys_use_git_hunks_and_support_computed_catalog_imports() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    git(root, &["init", "-q"]);
+    std::fs::copy(root.join("computed-labels.txt"), root.join("src/labels.ts")).unwrap();
+    std::fs::copy(root.join("before-catalog.txt"), root.join("labels/en.json")).unwrap();
+    git(root, &["add", "."]);
+    git(root, &["commit", "-qm", "catalog before"]);
+    git(root, &["apply", "edit.diff"]);
+    git(root, &["add", "labels/en.json"]);
+    git(root, &["commit", "-qm", "catalog after"]);
+    for args in [["--from-git-diff", "HEAD~1...HEAD"], ["--base", "HEAD~1"]] {
+        let plan = plan(root, Some("vitest"), &args);
+        assert_eq!(selected(&plan), json!(["harbor.test.ts"]), "{plan:#}");
+        assert_eq!(plan["warnings"], json!([]));
+    }
+}
+
+fn git(root: &Path, args: &[&str]) {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args([
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "commit.gpgsign=false",
+        ])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn json_asset_keys_are_visible_in_plan_explanations() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    for args in [
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--diff",
+            "edit.diff",
+            "--format",
+            "explain",
+        ][..],
+        &[
+            "tests",
+            "why",
+            "harbor.test.ts",
+            "--plan",
+            "reason-plan.json",
+        ],
+        &["tests", "graph", "reason-plan.json"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(fixture.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report = String::from_utf8(output.stdout).unwrap();
+        assert!(
+            report.contains("asset (harbor.title)"),
+            "{args:?}: {report}"
+        );
+    }
+}
+
+fn assert_fallback(plan: &Value, file: &str, reason: &str) {
+    let warning = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|warning| warning["type"] == "json-asset-key-fallback")
+        .unwrap_or_else(|| panic!("{plan:#}"));
+    assert_eq!(warning["file"], file);
+    assert!(
+        warning["message"].as_str().unwrap().contains(reason),
+        "{plan:#}"
+    );
+    assert_eq!(plan["fallback_triggered"], false);
+}
+
+fn selected(plan: &Value) -> Value {
+    Value::Array(
+        plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].clone())
+            .collect(),
+    )
+}
+
+fn plan(root: &Path, runner: Option<&str>, options: &[&str]) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(root)
+        .args(["tests", "plan"])
+        .args(runner)
+        .arg("--root")
+        .arg(root)
+        .args(["--format", "json"])
+        .args(options)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}

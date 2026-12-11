@@ -311,3 +311,13 @@ discovered tests and sets `fallback_triggered`/`fallback_reason`.
 Semantic reports can replace configured broad path triggers through
 [`changes.categories` and `supersededByChanges`](changes.md). Without a report,
 existing trigger and lockfile routing behavior is unchanged.
+
+### JSON assets
+
+An opt-in `testPlan.jsonAssets` policy identifies JSON files whose consumers
+look up individual keys. Vitest, Playwright, Jest, and combined test plans use
+the change diff to follow those lookups into affected tests. A translation
+catalog edit can select the test for the screen that displays the edited
+string while leaving other screens outside the plan. See the bundled
+[test planning reference](../../plugins/no-mistakes/skills/no-mistakes/references/tests.md#json-asset-keys)
+for the policy and fallback behavior.

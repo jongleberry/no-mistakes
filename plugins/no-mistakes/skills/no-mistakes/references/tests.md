@@ -449,3 +449,40 @@ fields and keeps any test with uncertain reads or loader uses. A trusted report
 can supersede a path trigger marked `supersededByChanges`; without the flag that
 trigger is unchanged. See [the shared changes schema](docs/configuration/changes.md) for the shared schema.
 The async APIs are `changesDiff(options)` and `testsPlan({ changes, ...options })`.
+
+## JSON asset keys
+
+Opt in for each repository-relative JSON path whose consumers use keys
+independently. Object keys can be nested. Arrays of records use a unique
+string field to identify each record, with `id` as the default.
+
+```yaml
+testPlan:
+  jsonAssets:
+    messages/en.json:
+      recordKey: id
+      accessors: [translate, formatMessage]
+```
+
+Pass hunks with `--diff`, `--diff-stdin`, `--diff-command`, or a Git
+comparison such as `--from-git-diff`. For explicit diffs, keep the checkout
+at one diff endpoint. With Node, use
+`await testsPlan({ root, framework: "vitest", diff })`. Without hunks
+(including `--changed-file` by itself), the planner uses the whole asset.
+
+Use configured accessor names for calls with a literal first argument such
+as `translate("login.title")`, or a descriptor such as
+`formatMessage({ id: "login.title" })`. The planner searches configured
+accessor calls in the planner's TypeScript and JavaScript files so it can
+recognize uses behind a locale-dependent import. Use names dedicated to the
+catalog. It also recognizes matching string literals in files that directly
+import the asset or one of its consumer modules. Object keys match a dotted
+path, the leaf name, and prefixes for callers that read the enclosing object.
+
+For a changed or removed key with no recognized consumer, a computed
+accessor argument, or a diff or source the planner cannot analyze, inspect
+the `json-asset-key-fallback` warning. The planner uses the usual whole-file
+selection in those cases. A formatting-only change or an unused addition
+contributes no dependency candidates. The direct and sample groups still
+follow their configured policy. Use this policy where catalog access follows
+the supported static patterns.

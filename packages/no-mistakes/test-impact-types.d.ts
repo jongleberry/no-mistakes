@@ -1,0 +1,44 @@
+export interface ImpactReason {
+  changedFile: string;
+  /** Dependency path. Export-level barrel hops use `file#export`. */
+  path: string[];
+  via: string[];
+  /** When present, aligns index-for-index with `via`. */
+  viaDetails?: Array<ImpactEdgeDetail | null>;
+}
+
+export type ImpactEdgeDetail =
+  | ResourceImpactEdgeDetail
+  | VitestSetupImpactEdgeDetail
+  | JsonAssetKeyImpactEdgeDetail;
+
+export interface JsonAssetKeyImpactEdgeDetail {
+  type: "json-asset-key";
+  /** Changed JSON keys used by the next file in the reason path. */
+  keys: string[];
+}
+
+export interface ResourceImpactEdgeDetail {
+  type: "resource";
+  consumerFile: string;
+  callSites: ResourceCallSite[];
+}
+
+export interface VitestSetupImpactEdgeDetail {
+  type: "vitest-setup";
+  field: "setupFiles" | "globalSetup";
+}
+
+export interface ResourceCallSite {
+  callKind: ResourceCallKind;
+  line: number;
+}
+
+/** Static runtime filesystem API that created a resource dependency edge. */
+export type ResourceCallKind =
+  | "read-file"
+  | "read-file-sync"
+  | "read-directory"
+  | "read-directory-sync"
+  | "glob"
+  | "glob-sync";

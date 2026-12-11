@@ -85,6 +85,14 @@ impl PreparedTestPlanInputs {
             let sources = visible_paths.source_store_for(root);
             let revisions = RevisionSources::prepare(root, args, Arc::clone(&sources));
             let changed_files = existing_changed_files(collected);
+            let json_assets = JsonAssetChanges::prepare(
+                args,
+                root,
+                &config.test_plan.json_assets,
+                collected,
+                &sources,
+                &revisions,
+            );
             let workspace_map =
                 no_mistakes::codebase::workspaces::load_from_source_store(root, &sources)
                     .unwrap_or_default();
@@ -117,6 +125,7 @@ impl PreparedTestPlanInputs {
                 tsconfig,
                 sources,
                 changed_files,
+                json_assets,
                 workspace_map,
                 package_manifest_analysis,
                 lockfile_analysis,
@@ -136,7 +145,12 @@ impl PreparedTestPlanInputs {
             prepared_graph_config,
             prepared_test_projects,
             test_filter,
-        } = self.prepare_graph(&deps.tsconfig, &deps.sources, &deps.workspace_map)?;
+        } = self.prepare_graph(
+            &deps.tsconfig,
+            &deps.sources,
+            &deps.workspace_map,
+            &deps.json_assets,
+        )?;
         let Self {
             args,
             root,
@@ -147,7 +161,6 @@ impl PreparedTestPlanInputs {
             collected,
             changes_input,
         } = self;
-
         Ok(PreparedTestPlanRequest {
             args,
             root,
@@ -160,6 +173,7 @@ impl PreparedTestPlanInputs {
             tsconfig_catalog,
             collected,
             changed_files: deps.changed_files,
+            json_assets: deps.json_assets,
             package_manifest_analysis: deps.package_manifest_analysis,
             lockfile_analysis: deps.lockfile_analysis,
             swift_resolved_analysis: deps.swift_resolved_analysis,

@@ -184,6 +184,7 @@ fn display_via(via: &str, detail: Option<&ImpactEdgeDetail>) -> String {
         Some(ImpactEdgeDetail::Resource { consumer_file, .. }) => {
             format!("{via} ({consumer_file})")
         }
+        Some(ImpactEdgeDetail::JsonAssetKey { keys }) => format!("{via} ({})", keys.join(", ")),
         None => via.to_string(),
     }
 }

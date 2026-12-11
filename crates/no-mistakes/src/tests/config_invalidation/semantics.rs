@@ -13,7 +13,9 @@ pub(super) fn framework_semantics_changed(
     after: &NoMistakesConfig,
     framework: TestFramework,
 ) -> bool {
-    framework_test_plan(before, framework) != framework_test_plan(after, framework)
+    (super::super::prepared_plan::javascript_dependency_framework(Some(framework))
+        && before.test_plan.json_assets != after.test_plan.json_assets)
+        || framework_test_plan(before, framework) != framework_test_plan(after, framework)
         || framework_tests(before, framework) != framework_tests(after, framework)
         || framework_trigger_projects(before, framework)
             != framework_trigger_projects(after, framework)

@@ -1,0 +1,110 @@
+// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
+use anyhow::{bail, Context, Result};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(super) struct ChangedKey {
+    pub(super) name: String,
+    pub(super) spellings: BTreeSet<String>,
+    pub(super) added: bool,
+}
+
+pub(super) fn changed_keys(before: &str, after: &str, record_key: &str) -> Result<Vec<ChangedKey>> {
+    let before: Value = serde_json::from_str(before).context("invalid JSON before the edit")?;
+    let after: Value = serde_json::from_str(after).context("invalid JSON after the edit")?;
+    let mut changed = Vec::new();
+    compare(Some(&before), Some(&after), record_key, &[], &mut changed)?;
+    Ok(changed)
+}
+
+fn compare(
+    before: Option<&Value>,
+    after: Option<&Value>,
+    record_key: &str,
+    path: &[&str],
+    changed: &mut Vec<ChangedKey>,
+) -> Result<()> {
+    if before == after {
+        return Ok(());
+    }
+    match (before, after) {
+        (Some(Value::Object(_)), Some(Value::Object(_)) | None)
+        | (None, Some(Value::Object(_))) => {
+            let old = before.and_then(Value::as_object);
+            let new = after.and_then(Value::as_object);
+            let keys: BTreeSet<_> = old
+                .into_iter()
+                .chain(new)
+                .flat_map(|map| map.keys())
+                .collect();
+            let previous_count = changed.len();
+            for key in keys {
+                let mut child = path.to_vec();
+                child.push(key);
+                compare(
+                    old.and_then(|map| map.get(key)),
+                    new.and_then(|map| map.get(key)),
+                    record_key,
+                    &child,
+                    changed,
+                )?;
+            }
+            if !path.is_empty() && previous_count == changed.len() {
+                push_key(path, before.is_none(), changed);
+            }
+        }
+        _ if record_array(before) || record_array(after) => {
+            let old = records(before, record_key)?;
+            let new = records(after, record_key)?;
+            let keys: BTreeSet<_> = old.keys().chain(new.keys()).copied().collect();
+            for key in keys {
+                if old.get(key) != new.get(key) {
+                    let mut child = path.to_vec();
+                    child.push(key);
+                    push_key(&child, !old.contains_key(key), changed);
+                }
+            }
+        }
+        _ if path.is_empty() => bail!("JSON root does not contain identifiable keys"),
+        _ => push_key(path, before.is_none(), changed),
+    }
+    Ok(())
+}
+
+fn push_key(path: &[&str], added: bool, changed: &mut Vec<ChangedKey>) {
+    let name = path.join(".");
+    let spellings = (1..=path.len())
+        .map(|depth| path[..depth].join("."))
+        .chain(path.last().map(|key| (*key).to_string()))
+        .collect();
+    changed.push(ChangedKey {
+        name,
+        spellings,
+        added,
+    });
+}
+
+fn record_array(value: Option<&Value>) -> bool {
+    value
+        .and_then(Value::as_array)
+        .is_some_and(|entries| entries.iter().any(Value::is_object))
+}
+
+fn records<'a>(value: Option<&'a Value>, field: &str) -> Result<BTreeMap<&'a str, &'a Value>> {
+    let mut records = BTreeMap::new();
+    if let Some(value) = value {
+        let entries = value
+            .as_array()
+            .context("record array changed its JSON type")?;
+        for entry in entries {
+            let key = entry
+                .get(field)
+                .and_then(Value::as_str)
+                .with_context(|| format!("JSON record is missing a string {field:?} field"))?;
+            if records.insert(key, entry).is_some() {
+                bail!("JSON record key {key:?} is duplicated");
+            }
+        }
+    }
+    Ok(records)
+}

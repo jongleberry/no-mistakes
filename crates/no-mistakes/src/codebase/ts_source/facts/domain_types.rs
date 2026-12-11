@@ -1,9 +1,8 @@
-use crate::codebase::ts_source::FixtureReadIndex;
+use crate::codebase::ts_source::{json_key_uses::JsonKeyUseIndex, FixtureReadIndex};
 use globset::GlobSet;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
 #[derive(Debug, Clone)]
 pub struct TsFactContext {
     pub root: PathBuf,
@@ -20,6 +19,8 @@ pub struct TsFactContext {
     pub(crate) server_route_filter: Option<ServerRouteFactFilter>,
     pub trpc_router_glob: Option<GlobSet>,
     pub fixture_reads: Option<Arc<FixtureReadIndex>>,
+    #[doc(hidden)]
+    pub json_key_uses: Option<Arc<JsonKeyUseIndex>>,
 }
 
 #[derive(Debug, Clone)]
@@ -135,6 +136,7 @@ impl TsFactContext {
             .or(other.server_route_filter);
         self.trpc_router_glob = self.trpc_router_glob.take().or(other.trpc_router_glob);
         self.fixture_reads = self.fixture_reads.take().or(other.fixture_reads);
+        self.json_key_uses = self.json_key_uses.take().or(other.json_key_uses);
         let mut visible = self
             .visible_files
             .take()
@@ -191,8 +193,8 @@ impl Default for TsFactContext {
             server_route_filter: None,
             trpc_router_glob: None,
             fixture_reads: None,
+            json_key_uses: None,
         }
     }
 }
-
 include!("domain_visible.rs");

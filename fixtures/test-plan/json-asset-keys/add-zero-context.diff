@@ -1,0 +1,5 @@
+diff --git a/labels/details.json b/labels/details.json
+--- a/labels/details.json
++++ b/labels/details.json
+@@ -1,0 +2 @@
++  "shape": "Round",

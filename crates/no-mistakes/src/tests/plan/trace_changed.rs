@@ -5,6 +5,7 @@ pub(super) struct TraceChangedContext<'a> {
     pub graph: &'a DepGraph,
     pub test_filter: &'a TestFileFilter,
     pub root: &'a Path,
+    pub json_assets: &'a crate::tests::json_assets::JsonAssetSelection,
     pub changed_files: &'a [PathBuf],
 }
 
@@ -21,6 +22,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
         test_filter,
         root,
         changed_files,
+        json_assets,
     } = context;
     let TraceChangedState {
         selected_map,
@@ -66,11 +68,22 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
         }
 
         // Otherwise, run BFS path finder in reverse direction
-        let start_nodes = changed_start_nodes(graph, changed, args.include_symbols);
+        let starts = json_assets.seed_files(changed).flat_map(|(seed, keys)| {
+            changed_start_nodes(graph, seed, args.include_symbols && keys.is_none())
+                .into_iter()
+                .map(move |start| (start, keys))
+        });
 
-        for start_node in start_nodes {
-            let (reachable_tests, path_parents) =
+        for (start_node, keys) in starts {
+            let (mut reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);
+            if keys.is_some()
+                && start_node
+                    .as_file()
+                    .is_some_and(|path| test_filter.is_match(root, path))
+            {
+                reachable_tests.push((start_node, Vec::new()));
+            }
 
             for (test_node, edge_path) in reachable_tests {
                 let test_path = match &test_node {
@@ -80,7 +93,11 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                 let rel_test = relative_path(root, &test_path);
 
                 // Compute confidence of the path
-                let path_conf = path_confidence(&edge_path);
+                let path_conf = if keys.is_some() {
+                    Confidence::Low
+                } else {
+                    path_confidence(&edge_path)
+                };
 
                 // Reconstruct path node chain and collect warnings in a single pass
                 let mut node_chain = Vec::new();
@@ -116,13 +133,14 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                     .map(|k| impact_reason_label(*k).to_string())
                     .collect();
 
-                let reason = ImpactReason {
+                let mut reason = ImpactReason {
                     changed_file: rel_changed.clone(),
                     path: node_chain,
                     via: via_strings,
                     via_details: reverse_details,
                 };
 
+                crate::tests::json_assets::selection::describe_seed(&mut reason, keys);
                 let entry = selected_map
                     .entry(test_path)
                     .or_insert_with(|| SelectedTest {

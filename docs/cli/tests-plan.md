@@ -571,3 +571,14 @@ report. Without the flag, existing path-trigger behavior is unchanged. Unmatched
 IDs use the category's named trigger, or full-suite fallback. Matching reuses the
 session's prepared sources. Node uses `testsPlan({ root, changes: "changes.json" })`;
 the direct-test-owner mode cannot be combined with `changes`.
+
+### JSON asset changes
+
+Configured JSON assets can use a unified diff to select tests for individual
+keys. In a selected test's reason, the `asset` hop includes a
+`json-asset-key` detail listing the changed keys and leads to the file that
+uses them. When the planner cannot narrow an asset safely, the
+`json-asset-key-fallback` warning states why the planner traced the whole
+file. The changed-file inventory continues to list the original JSON path.
+This works with the configured Vitest, Playwright, and Jest plans and the
+combined plan. See [JSON asset configuration](../configuration/test-plan.md#json-assets).

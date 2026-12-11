@@ -14,6 +14,8 @@ mod file_id_map;
 mod file_inventory;
 mod fixture_read_index;
 #[doc(hidden)]
+pub mod json_key_uses;
+#[doc(hidden)]
 pub use fixture_read_index::{FixtureReadIndex, FixtureReadScope};
 pub(crate) use no_mistakes_ts_facts::fixture_reads;
 mod path_order;

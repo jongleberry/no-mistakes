@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 mod endpoints;
 mod paths;
 mod reconstruction;
+pub(super) use reconstruction::{apply_unified_hunks, reconstruct_modified_sources};
 mod semantics;
 #[cfg(test)]
 use endpoints::{diff_side_source, DiffSide};
@@ -22,7 +23,7 @@ use paths::*;
 pub(crate) use paths::{automatic_input, changed_config_path};
 
 #[cfg(test)]
-use reconstruction::{apply_unified_hunks, reconstruct_diff_sources};
+use reconstruction::reconstruct_diff_sources;
 
 pub(crate) struct ConfigInvalidation {
     comparisons: Vec<ConfigComparison>,

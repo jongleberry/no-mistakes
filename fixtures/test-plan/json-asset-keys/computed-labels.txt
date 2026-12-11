@@ -1,0 +1,4 @@
+export async function label(id: string, locale = 'en') {
+  const { default: catalog } = await import(`../labels/${locale}.json`);
+  return catalog.find((entry) => entry.id === id)?.value;
+}

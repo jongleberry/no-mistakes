@@ -1,3 +1,4 @@
+include!("tests_planning/json_asset_keys.rs");
 // Included into `napi_api::tests`; shares its fixture helpers and imports.
 
 include!("tests_planning/vitest_config_extends.rs");

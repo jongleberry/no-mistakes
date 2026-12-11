@@ -7,6 +7,7 @@ impl PreparedTestPlanInputs {
         tsconfig: &TsConfig,
         sources: &Arc<SourceStore>,
         workspace_map: &WorkspaceMap,
+        json_assets: &JsonAssetChanges,
     ) -> Result<GraphInputs> {
         let Self {
             args,
@@ -92,6 +93,7 @@ impl PreparedTestPlanInputs {
                     .as_ref()
                     .and_then(super::super::plan::changes::ChangesInput::fixture_reads),
             );
+            runner_graph_context.json_key_uses = json_assets.uses.clone();
             let playwright_fact_plan =
                 if no_mistakes::playwright::integration_routes::configured(config) {
                     preliminary_graph_config.playwright_fact_plan(root, tsconfig, visible_paths)?

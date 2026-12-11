@@ -53,6 +53,10 @@ impl PreparedTestPlanRequest {
         self.prepared_graph().map(|prepared| &prepared.graph)
     }
 
+    pub(in crate::tests) fn json_asset_selection(&self) -> Result<&JsonAssetSelection> {
+        self.prepared_graph().map(|prepared| &prepared.json_assets)
+    }
+
     pub(crate) fn server_route_closures(
         &self,
     ) -> Option<&crate::fx::FxHashMap<String, crate::fx::PathSet>> {

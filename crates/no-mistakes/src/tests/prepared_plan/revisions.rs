@@ -19,6 +19,15 @@ pub(crate) enum RevisionRead {
     Failed,
 }
 
+impl RevisionRead {
+    fn into_source(self) -> Option<Arc<str>> {
+        match self {
+            Self::Present(source) => Some(source),
+            Self::Absent | Self::MissingRef | Self::Failed => None,
+        }
+    }
+}
+
 /// Request-scoped projection of the working tree and requested Git revisions.
 ///
 /// Semantic dependency analyzers borrow this projection instead of independently
@@ -58,10 +67,7 @@ impl RevisionSources {
     }
 
     pub(crate) fn read_base(&self, path: &Path) -> Option<Arc<str>> {
-        match self.read_base_state(path) {
-            RevisionRead::Present(source) => Some(source),
-            RevisionRead::Absent | RevisionRead::MissingRef | RevisionRead::Failed => None,
-        }
+        self.read_base_state(path).into_source()
     }
 
     pub(crate) fn read_base_state(&self, path: &Path) -> RevisionRead {
@@ -72,11 +78,13 @@ impl RevisionSources {
             })
     }
 
+    pub(in crate::tests) fn read_git_diff_head(&self, path: &Path) -> Option<Arc<str>> {
+        self.read_revision_state(self.head.as_deref().unwrap_or("HEAD"), path)
+            .into_source()
+    }
+
     pub(crate) fn read_after(&self, path: &Path) -> Option<Arc<str>> {
-        match self.read_after_state(path) {
-            RevisionRead::Present(source) => Some(source),
-            RevisionRead::Absent | RevisionRead::MissingRef | RevisionRead::Failed => None,
-        }
+        self.read_after_state(path).into_source()
     }
 
     pub(crate) fn read_after_state(&self, path: &Path) -> RevisionRead {

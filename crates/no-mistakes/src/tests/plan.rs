@@ -52,6 +52,7 @@ fn generate_plan_with_prepared_inner(
 
     // 3. Build graph and test filter
     let graph = prepared.graph()?;
+    let json_assets = prepared.json_asset_selection()?;
     let (test_filter, all_test_files, native_test_set) =
         crate::perf_trace::trace("tests_plan.discovery", || -> Result<_> {
             let test_filter = prepared.test_filter().clone();
@@ -70,6 +71,7 @@ fn generate_plan_with_prepared_inner(
                 );
             let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
             let mut warnings = prepared.tsconfig_warnings();
+            warnings.extend_from_slice(&json_assets.warnings);
             let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
 
             trace_changed::trace_changed_files(
@@ -79,6 +81,7 @@ fn generate_plan_with_prepared_inner(
                     test_filter: &test_filter,
                     root,
                     changed_files: &changed_files,
+                    json_assets,
                 },
                 trace_changed::TraceChangedState {
                     selected_map: &mut selected_map,

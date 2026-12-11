@@ -118,7 +118,9 @@ fn migration_diagnostics_escape_ci_delimiters_in_cli_output() {
         let stderr = String::from_utf8(output.stderr).unwrap();
         for stream in [&stdout, &stderr] {
             assert!(
-                !stream.lines().any(|line| line.trim_start().starts_with("::")),
+                !stream
+                    .lines()
+                    .any(|line| line.trim_start().starts_with("::")),
                 "{format}: {stream}"
             );
             assert!(!stream.contains("##["), "{format}: {stream}");

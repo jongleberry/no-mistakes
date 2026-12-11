@@ -1,6 +1,18 @@
 use super::{c, duplicate_bodies_cli};
 
 #[test]
+fn test_no_duplicate_bodies_keeps_paths_with_shared_directory_prefixes() {
+    super::assert_saved_fixture(
+        "test_no_duplicate_bodies_path_order",
+        &[c(
+            "shared directory prefix",
+            "test-no-duplicate-bodies/path-order",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn test_no_duplicate_bodies_selects_each_application_once() {
     let (_, root, config) = c(
         "separate applications",

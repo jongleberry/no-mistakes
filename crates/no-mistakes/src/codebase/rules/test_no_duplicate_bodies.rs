@@ -1,5 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
+use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan, PathMembership};
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
@@ -16,6 +16,8 @@ mod groups;
 pub(crate) mod project_paths;
 mod registrations;
 mod selection;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;
 #[doc(hidden)]
 pub use selection::TestBodySelection;
 pub(crate) use extract::{collect, TestBody};
@@ -63,6 +65,8 @@ pub(super) fn check_prepared(
     let mut applications = facts
         .and_then(|facts| facts.test_body_selection.as_ref())
         .map(|selection| selection.applications.iter());
+    // Dispatch candidates and the source inventory can use different path orders.
+    let candidate_paths = PathMembership::new(files);
     super::run_rule_applications(config, RULE_ID, |rule| {
         let fallback;
         let selected = if let Some(selected) = applications.as_mut().and_then(Iterator::next) {
@@ -71,8 +75,7 @@ pub(super) fn check_prepared(
             fallback = selection::selected(root, config, rule, files, sources)?;
             &fallback
         };
-        // Filesystem dispatch may narrow the original inventory for this rule.
-        let files = selected.iter().filter(|path| files.binary_search(path).is_ok());
+        let files = selected.iter().filter(|path| candidate_paths.contains(path));
         let project_paths = project_paths::ProjectPaths::for_applications(root, config, [rule]);
         let mut members = Vec::new();
         let mut incomplete = false;

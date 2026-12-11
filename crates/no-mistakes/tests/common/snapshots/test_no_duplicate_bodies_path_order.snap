@@ -1,0 +1,25 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "shared directory prefix": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "a-b/second.test.js",
+          "line": 1,
+          "message": "Identical test bodies: \"second catalog case\" at a-b/second.test.js:1, \"first catalog case\" at a/first.test.js:1. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test(\"second catalog case\", () => loadCatalog());"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -435,6 +435,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partial-vitest-inherited-excludes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "vitest-project-policy",
+          "file": "excludes.config.ts",
+          "message": "Vitest project #1 is incomplete: test is not statically known; replace dynamic configuration with literal properties in the config or declared helpers",
+          "property": "test"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "exclusions.ts",
+          "line": 1,
+          "message": "directive for `vitest-project-policy` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file vitest-project-policy: use the repository exclusions",
+          "target": "vitest-project-policy"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "partial-vitest-parity": {
     "exitCode": 0,
     "report": {

@@ -1,0 +1,8 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: vitest-project-policy
+    scope: repository
+    options:
+      config: excludes.config.ts
+      helpers: [exclusions.ts]
+      requiredExcludeGlobs: ['**/node_modules/**']

@@ -217,6 +217,7 @@ fn check_json_snapshot_partial_prerequisites() {
         "partial-playwright-selector",
         "partial-vitest-assertions",
         "partial-vitest-exclude",
+        "partial-vitest-inherited-excludes",
         "partial-vitest-parity",
         "partial-vitest-projects",
         "partial-vitest-test-object",

@@ -117,11 +117,11 @@ fn record_inherited_policy_gaps(
             .is_some_and(|actual| assertions::literals_equal(actual, expected));
         (!matches).then_some(name)
     });
+    // The root exclude check already evaluates the value an inheriting project would use.
     let policy_properties = required
         .chain(&options.forbidden)
         .chain(options.parity.iter().flat_map(|pair| &pair.properties))
-        .map(String::as_str)
-        .chain(options.checks_exclude_globs().then_some("exclude"));
+        .map(String::as_str);
     affected.extend(
         policy_properties
             .filter(|name| can_inherit_property(name))

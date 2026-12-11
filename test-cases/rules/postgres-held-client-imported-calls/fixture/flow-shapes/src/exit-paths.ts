@@ -1,4 +1,4 @@
-import { pool } from "./db";
+import { auditPool, pool } from "./db";
 
 export async function releaseOnEitherBranch(flag: boolean, url: string) {
   const client = await pool.connect();
@@ -111,4 +111,30 @@ export async function replacedHelperLeavesCheckoutOpen(url: string) {
   await finish();
   await fetch(url);
   client.release();
+}
+
+export async function queryInVarInitializer() {
+  const client = await pool.connect();
+  try {
+    var result = await pool.query("select 1");
+  } finally {
+    client.release();
+  }
+  return result;
+}
+
+export async function checkoutCarriesIntoNextJob(jobs: string[], cancelled: boolean) {
+  const audit = await auditPool.connect();
+  const clients = [];
+  for (const job of jobs) {
+    if (cancelled) {
+      audit.release();
+      return;
+    }
+    await pool.query("select id from jobs where id = $1", [job]);
+    const client = await pool.connect();
+    clients.push(client);
+  }
+  for (const client of clients) client.release();
+  audit.release();
 }

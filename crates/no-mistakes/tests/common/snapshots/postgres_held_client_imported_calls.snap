@@ -142,6 +142,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "external-call"
         },
         {
+          "file": "src/exit-paths.ts",
+          "import": "pool.connect",
+          "line": 135,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "const client = await pool.connect();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "import": "pool.query",
+          "line": 119,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "var result = await pool.query(\"select 1\");",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/exit-paths.ts",
+          "import": "pool.query",
+          "line": 134,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select id from jobs where id = $1\", [job]);",
+          "target": "held-pool-query"
+        },
+        {
           "file": "src/orders.ts",
           "import": "fetch",
           "line": 189,

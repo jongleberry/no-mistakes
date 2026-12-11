@@ -80,6 +80,10 @@ impl Flow<'_> {
                 body.span().end,
             )
         });
+        let repeats = completed || continued || continued_label;
+        if repeats {
+            self.revisit_loop(body, active, &next);
+        }
         if let Statement::DoWhileStatement(stmt) = stmt {
             next = reset_at(next, stmt.test.span().start);
             self.cover_until(&mut next, stmt.test.span().end);
@@ -90,7 +94,25 @@ impl Flow<'_> {
         let broke = take_join(&mut next, &mut paths, Exit::Break(None), end);
         exits.append(paths, end);
         *active = reset_at(next, end);
-        !always_enters || completed || continued || continued_label || broke
+        !always_enters || repeats || broke
+    }
+
+    fn revisit_loop(&mut self, body: &Statement<'_>, entry: &[Hold], back_edge: &[Hold]) {
+        if self.replaying_loop
+            || !back_edge.iter().any(|hold| {
+                entry
+                    .iter()
+                    .all(|prior| prior.connect_call_start != hold.connect_call_start)
+            })
+        {
+            return;
+        }
+        // Only check sites reached on another iteration. Do not replay loops
+        // recursively or carry those extra paths into the enclosing flow.
+        self.replaying_loop = true;
+        let mut holds = clone_at(back_edge, body.span().start);
+        self.one(body, &mut holds, &mut Exits::default());
+        self.replaying_loop = false;
     }
 
     fn cover_switch(

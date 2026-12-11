@@ -121,8 +121,12 @@ function assignmentName(stmt) {
 function scanFunction(fn, pools, ctx) {
   const body = fn.body;
   if (!body) return;
-  if (body.type === "BlockStatement") scanList(body.body, pools, ctx);
-  else scanList([{ type: "ExpressionStatement", expression: body }], pools, ctx);
+  const visiblePools = new Map(pools);
+  for (const variable of ctx.context.sourceCode.getScope(fn).variables) {
+    visiblePools.delete(variable.name);
+  }
+  if (body.type === "BlockStatement") scanList(body.body, visiblePools, ctx);
+  else scanList([{ type: "ExpressionStatement", expression: body }], visiblePools, ctx);
 }
 
 function scanClass(node, pools, ctx) {

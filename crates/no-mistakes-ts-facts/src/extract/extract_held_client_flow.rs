@@ -14,6 +14,7 @@ pub(super) struct Flow<'a> {
     pub(super) out: &'a mut Vec<HeldClientCheckout>,
     pub(super) seen: &'a mut FxHashSet<usize>,
     pub(super) track_throws: bool,
+    pub(super) replaying_loop: bool,
 }
 
 impl Flow<'_> {
@@ -82,6 +83,8 @@ impl Flow<'_> {
                             take_checkout(active, ident.name.as_str(), init, end);
                         }
                     }
+                } else {
+                    extend(active, stmt.span().end);
                 }
             }
             Statement::ExpressionStatement(_) => {

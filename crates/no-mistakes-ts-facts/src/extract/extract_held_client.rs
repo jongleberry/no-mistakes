@@ -122,6 +122,7 @@ impl ImportCollector {
             out: &mut self.value_flow.held_client.checkouts,
             seen: &mut self.held_client_covered,
             track_throws: false,
+            replaying_loop: false,
         }
         .list(statements, &mut Vec::new(), &mut Exits::default());
     }

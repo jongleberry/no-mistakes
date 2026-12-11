@@ -13,3 +13,9 @@ export default async () => {
   await pool.query("select 2");
   client.release();
 };
+
+export const runWithAdapter = async (pool) => {
+  const client = await pool.connect();
+  await pool.query("select 3");
+  client.release();
+};

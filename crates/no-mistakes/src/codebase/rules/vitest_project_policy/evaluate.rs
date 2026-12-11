@@ -30,7 +30,7 @@ pub(super) fn check(
     let mut baselines = vec![None; options.parity.len()];
     let enforce = options.enforces_project_literals();
     for (index, project) in projects.iter().enumerate() {
-        let test = project_test(root, project, &root_test, index, &mut output);
+        let (test, inherits_root) = project_test(root, project, &root_test, index, &mut output);
         let name = test
             .property("name")
             .and_then(|value| {
@@ -42,11 +42,11 @@ pub(super) fn check(
             .unwrap_or_else(|| format!("#{}", index + 1));
         if !matches!(test.kind, Kind::Object(_, _)) {
             let failure = incomplete(root, project, "test", &name);
-            output
-                .analysis_gaps
-                .entry(failure.clone())
-                .or_default()
-                .insert(test.file.clone());
+            let affected = output.analysis_gaps.entry(failure.clone()).or_default();
+            affected.insert(test.file.clone());
+            if inherits_root {
+                record_inherited_policy_gaps(options, &root_test, affected);
+            }
             output.incomplete.push(failure);
             continue;
         }
@@ -102,19 +102,44 @@ fn record_unresolved_projects(
     output.incomplete.push(failure);
 }
 
+fn record_inherited_policy_gaps(
+    options: &Options,
+    root_test: &Value,
+    affected: &mut BTreeSet<PathBuf>,
+) {
+    let Kind::Object(fields, _) = &root_test.kind else {
+        return;
+    };
+    let policy_properties = options
+        .required
+        .keys()
+        .chain(&options.forbidden)
+        .chain(options.parity.iter().flat_map(|pair| &pair.properties))
+        .map(String::as_str)
+        .chain(options.checks_exclude_globs().then_some("exclude"));
+    affected.extend(
+        policy_properties
+            .filter(|name| can_inherit_property(name))
+            .filter_map(|name| fields.get(name))
+            .map(|value| value.file.clone()),
+    );
+}
+
 fn project_test(
     root: &Path,
     project: &Value,
     root_test: &Value,
     index: usize,
     output: &mut Diagnostics,
-) -> Value {
+) -> (Value, bool) {
     let mut test = project.property("test").unwrap_or_else(|| Value {
         kind: Kind::Object(BTreeMap::new(), false),
         ..project.clone()
     });
     match project.property("extends") {
-        Some(value) if value.literal() == Some(&true.into()) => test = inherit(root_test, &test),
+        Some(value) if value.literal() == Some(&true.into()) => {
+            return (inherit(root_test, &test), true);
+        }
         Some(value) if value.literal() != Some(&false.into()) => {
             output.incomplete.push(incomplete(
                 root,
@@ -128,8 +153,13 @@ fn project_test(
         }
         _ => {}
     }
-    test
+    (test, false)
 }
+
+fn can_inherit_property(name: &str) -> bool {
+    !matches!(name, "name" | "projects" | "globalSetup")
+}
+
 fn inherit(root: &Value, project: &Value) -> Value {
     match (&root.kind, &project.kind) {
         (Kind::Object(base, base_unknown), Kind::Object(fields, unknown)) => {
@@ -137,9 +167,7 @@ fn inherit(root: &Value, project: &Value) -> Value {
                 BTreeMap::new()
             } else {
                 base.iter()
-                    .filter(|(name, _)| {
-                        !matches!(name.as_str(), "name" | "projects" | "globalSetup")
-                    })
+                    .filter(|(name, _)| can_inherit_property(name))
                     .map(|(name, value)| (name.clone(), value.clone()))
                     .collect()
             };

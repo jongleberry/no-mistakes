@@ -4,6 +4,6 @@ rules:
     scope: repository
     options:
       config: vitest.config.ts
-      helpers: [settings.ts]
+      helpers: [inherited.ts, settings.ts]
       required:
         fileParallelism: false

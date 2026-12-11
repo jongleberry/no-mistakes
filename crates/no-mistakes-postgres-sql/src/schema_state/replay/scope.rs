@@ -45,19 +45,6 @@ pub(super) fn opaque_alter(
         unreachable!("only opaque ALTER events");
     };
     let key = relation_key(state, table);
-    if let Some(new_name) = rename_target {
-        super::apply_table::handle_opaque_rename(state, table, key.as_ref(), *if_exists, new_name);
-        if key.as_ref().is_some_and(|old| {
-            partition_rename::retain_candidates(
-                state,
-                old,
-                (old.0.clone(), new_name.clone()),
-                provenance,
-            )
-        }) {
-            return;
-        }
-    }
     if *if_exists
         && key.is_none()
         && super::possible_tables::bindings(state, table)

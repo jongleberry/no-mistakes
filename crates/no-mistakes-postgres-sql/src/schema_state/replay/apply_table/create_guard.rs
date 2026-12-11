@@ -39,8 +39,9 @@ fn record_same_name_replacement(
         .get_mut(key)
         .expect("possibly removed relation");
     // A definite CREATE IF NOT EXISTS establishes the name on every path.
-    if !create.conditional {
+    if !create.conditional && create.catalog_guard.is_none() {
         relation.possibly_absent = false;
+        state.possibly_removed_tables.remove(key);
     }
     if !relation.possible_replacements.contains(&replacement) {
         relation.possible_replacements.push(replacement);
@@ -65,7 +66,14 @@ pub(super) fn skip_conditional_create(
         && (state.possibly_removed_tables.contains(key)
             || (create.catalog_guard.is_some()
                 && !guards::proven_occupied_name(state, schema, &key.1)));
-    if occupied && !uncertain_occupant && (create.if_not_exists || !shadowed_guard) {
+    let typed_replacement = (create.if_not_exists || create.conditional)
+        && state
+            .relations
+            .get(key)
+            .is_some_and(|relation| relation.possibly_absent);
+    if typed_replacement
+        || (occupied && !uncertain_occupant && (create.if_not_exists || !shadowed_guard))
+    {
         record_same_name_replacement(state, key, create);
         return true;
     }

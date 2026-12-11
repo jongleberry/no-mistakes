@@ -159,6 +159,7 @@ fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
     let cases = [
         "review-guard-user",
         "review-drop-exception",
+        "review-conditional-partition",
         "review-drop-uncaught",
         "review-omitted-json",
     ]
@@ -169,7 +170,11 @@ fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
         &[],
         &[],
     );
-    for case in ["review-guard-user", "review-drop-exception"] {
+    for case in [
+        "review-guard-user",
+        "review-drop-exception",
+        "review-conditional-partition",
+    ] {
         let report = &result[case]["report"];
         assert_eq!(
             report["rules"].as_array().unwrap().len(),

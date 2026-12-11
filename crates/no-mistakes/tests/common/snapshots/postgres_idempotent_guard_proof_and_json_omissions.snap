@@ -2,6 +2,29 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "review-conditional-partition": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-conditional-partition-queries.sql",
+          "line": 2,
+          "message": "review-conditional-partition-queries.sql:2: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
+  },
   "review-drop-exception": {
     "exitCode": 1,
     "report": {

@@ -145,11 +145,18 @@ fn invalidate_known_target(
 pub(super) fn opaque_alter(state: &mut SchemaState, event: &Kind, provenance: &SchemaProvenance) {
     if let Kind::OpaqueAlter {
         table,
+        if_exists,
         rename_target: Some(new),
         ..
     } = event
     {
-        if let Some(key) = resolve::relation_key(state, table) {
+        let key = resolve::relation_key(state, table);
+        super::apply_table::handle_opaque_rename(state, table, key.as_ref(), *if_exists, new);
+        if let Some(key) = key {
+            let destination = (key.0.clone(), new.clone());
+            if scope::partition_rename::retain_candidates(state, &key, destination, provenance) {
+                return;
+            }
             record_rename(state, [key], new, provenance);
         }
     }

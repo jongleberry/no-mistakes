@@ -36,7 +36,7 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
             relation.mark_unknown(category, reason, provenance);
         }
         if !foreign {
-            resolve::record_resolved_gap(state, key.clone(), &Cat::ALL, reason, provenance);
+            resolve::record_query_catalog_gap(state, key.clone(), &Cat::ALL, reason, provenance);
         }
     }
     if cascade {

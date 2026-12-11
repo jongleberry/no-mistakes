@@ -13,20 +13,32 @@ pub(in crate::schema_state::replay) fn mark_resolved_gap(
     for category in categories {
         relation.mark_unknown(*category, reason, provenance);
     }
-    record_resolved_gap(state, key, categories, reason, provenance);
+    record_gap(state, key, categories, reason, provenance, false);
 }
 
-pub(in crate::schema_state::replay) fn record_resolved_gap(
+pub(in crate::schema_state::replay) fn record_query_catalog_gap(
     state: &mut SchemaState,
     key: (String, String),
     categories: &[SchemaCoverageCategory],
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
+    record_gap(state, key, categories, reason, provenance, true);
+}
+
+pub(super) fn record_gap(
+    state: &mut SchemaState,
+    key: (String, String),
+    categories: &[SchemaCoverageCategory],
+    reason: &str,
+    provenance: &SchemaProvenance,
+    query_catalog_only: bool,
+) {
     state.opaque_statements.push(OpaqueSchemaStatement {
         file: provenance.file.clone(),
         line: provenance.line,
         replay_step: provenance.replay_step,
+        query_catalog_only,
         preserves_namespace: provenance.preserves_namespace,
         reason: reason.to_string(),
         target: Some(key),

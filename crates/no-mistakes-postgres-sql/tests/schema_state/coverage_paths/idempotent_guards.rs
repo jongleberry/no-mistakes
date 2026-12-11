@@ -437,3 +437,19 @@ fn postgres_replay_keeps_routine_scope_when_an_earlier_table_gap_is_retired() {
 
 #[path = "final_review_bindings.rs"]
 mod final_review_bindings;
+
+#[test]
+fn conditional_partition_keeps_fallback_constraint_drop_feasible() {
+    let state = replay_review_fixture("review-conditional-partition.sql");
+    assert!(!state
+        .relation("public", "items")
+        .unwrap()
+        .coverage
+        .constraints
+        .is_proven());
+    assert!(state
+        .relation("public", "readers")
+        .unwrap()
+        .coverage
+        .all_proven());
+}

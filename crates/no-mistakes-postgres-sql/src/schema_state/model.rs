@@ -84,6 +84,9 @@ pub struct OpaqueSchemaStatement {
     pub categories: Vec<SchemaCoverageCategory>,
     #[serde(skip)]
     pub replay_step: Option<usize>,
+    /// The typed relation coverage already describes evidence for the other catalog checks.
+    #[serde(skip)]
+    pub query_catalog_only: bool,
     #[serde(skip)]
     pub(crate) preserves_namespace: bool,
 }

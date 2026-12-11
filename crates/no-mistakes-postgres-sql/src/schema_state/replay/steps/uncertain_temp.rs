@@ -52,6 +52,7 @@ pub(in crate::schema_state::replay) fn invalidate_uncertain_temp_shadow(
                     file: provenance.file.clone(),
                     line: provenance.line,
                     replay_step: provenance.replay_step,
+                    query_catalog_only: false,
                     preserves_namespace: provenance.preserves_namespace,
                     reason: "view definition may depend on temporary relation removed by conditional DISCARD TEMP".to_string(),
                     target: Some((schema, view.name.name.clone())),

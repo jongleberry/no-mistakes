@@ -107,6 +107,7 @@ pub(super) fn create_table(
         }
     }
     if create.conditional {
+        state.possibly_removed_tables.insert(key.clone());
         if let Some(parent_key) = &partition_of {
             let parent = state
                 .relations
@@ -116,7 +117,7 @@ pub(super) fn create_table(
             parent
                 .coverage
                 .mark_possible_new_partition(reason, provenance);
-            resolve::record_resolved_gap(
+            resolve::record_query_catalog_gap(
                 state,
                 parent_key.clone(),
                 &[SchemaCoverageCategory::Partitions],
@@ -133,7 +134,7 @@ pub(super) fn create_table(
         {
             relation.mark_unknown(category, reason, provenance);
         }
-        resolve::record_resolved_gap(
+        resolve::record_query_catalog_gap(
             state,
             key.clone(),
             &SchemaCoverageCategory::ALL,

@@ -7,7 +7,7 @@ use crate::schema_state::objects::{SchemaColumn, SchemaRelation};
 use crate::schema_state::SchemaState;
 use crate::types::SqlUnanalyzableStatement;
 pub(in crate::schema_state::replay) use catalog::regclass_relation_key;
-pub(super) use gaps::{mark_resolved_gap, record_resolved_gap};
+pub(super) use gaps::{mark_resolved_gap, record_query_catalog_gap};
 pub(in crate::schema_state::replay) use inheritance_order::{
     descendant_closure, drop_descendant_closure, inheritance_order,
 };
@@ -65,15 +65,14 @@ pub(super) fn apply_scoped_opaque(
         apply_opaque(state, Some(target), categories, reason, provenance);
     } else {
         let schema = creation_schema(state, target.schema.as_deref());
-        state.opaque_statements.push(OpaqueSchemaStatement {
-            file: provenance.file.clone(),
-            line: provenance.line,
-            replay_step: provenance.replay_step,
-            preserves_namespace: provenance.preserves_namespace,
-            reason: reason.to_string(),
-            target: Some((schema, target.name.clone())),
-            categories: categories.to_vec(),
-        });
+        gaps::record_gap(
+            state,
+            (schema, target.name.clone()),
+            categories,
+            reason,
+            provenance,
+            false,
+        );
     }
 }
 
@@ -87,15 +86,14 @@ pub(super) fn apply_additive_index_opaque(
     relation
         .coverage
         .mark_unknown(SchemaCoverageCategory::Indexes, reason, provenance);
-    state.opaque_statements.push(OpaqueSchemaStatement {
-        file: provenance.file.clone(),
-        line: provenance.line,
-        replay_step: provenance.replay_step,
-        preserves_namespace: provenance.preserves_namespace,
-        reason: reason.to_string(),
-        target: Some(key),
-        categories: vec![SchemaCoverageCategory::Indexes],
-    });
+    gaps::record_gap(
+        state,
+        key,
+        &[SchemaCoverageCategory::Indexes],
+        reason,
+        provenance,
+        false,
+    );
 }
 
 pub(super) fn poison_all_defined(
@@ -115,6 +113,7 @@ pub(super) fn poison_all_defined(
         file: provenance.file.clone(),
         line: provenance.line,
         replay_step: provenance.replay_step,
+        query_catalog_only: false,
         preserves_namespace: provenance.preserves_namespace,
         reason: reason.to_string(),
         target: None,

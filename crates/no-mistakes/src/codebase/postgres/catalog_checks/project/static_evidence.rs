@@ -47,6 +47,7 @@ fn static_category_complete(state: &SchemaState, category: Category) -> bool {
         let coverage = relation.coverage.category(category);
         // Losing a leaf edge can withhold the exemption while leaving all keys known.
         coverage.is_proven()
+            || (category == Category::Partitions && coverage.has_proven_partition_links())
             || (category == Category::Partitions
                 && relation.kind
                     != no_mistakes_postgres_engine::SchemaRelationKind::PartitionedTable
@@ -54,7 +55,7 @@ fn static_category_complete(state: &SchemaState, category: Category) -> bool {
     }) && state
         .opaque_statements
         .iter()
-        .all(|statement| !statement.categories.contains(&category))
+        .all(|statement| statement.query_catalog_only || !statement.categories.contains(&category))
 }
 
 /// Check unaffected relations when replay can identify every relevant gap.

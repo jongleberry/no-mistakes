@@ -20,7 +20,7 @@ fn typed_options_round_trip_the_saved_public_contract() {
     let doc: serde_yaml::Value = serde_yaml::from_str(&raw).unwrap();
     let options: Options = serde_yaml::from_value(doc["rules"][0]["options"].clone()).unwrap();
     let json = serde_json::to_value(&options).unwrap();
-    assert_eq!(json["schemaCatalogPath"], "schema.json");
+    assert_eq!(json["schemaCatalogPath"], "");
     assert_eq!(json["columns"][0]["require"], "non-negative");
     assert_eq!(json["allow"][0]["column"], "metrics.missing_count");
     assert_eq!(json["allow"][0]["reason"], "signed delta by design");

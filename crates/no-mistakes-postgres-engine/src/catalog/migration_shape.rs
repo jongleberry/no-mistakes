@@ -126,6 +126,12 @@ impl SchemaCatalog {
         self.migration_anchor().is_none() || self.coverage == super::CatalogCoverage::Complete
     }
 
+    /// Whether replay has complete relation facts for allowances independent of enum facts.
+    pub fn can_audit_relation_allowances(&self) -> bool {
+        self.migration_anchor().is_none()
+            || self.relation_coverage == super::CatalogCoverage::Complete
+    }
+
     /// Whether column types and relation shape can prove that a column allowance is unused.
     pub fn can_audit_column_allowances(&self) -> bool {
         self.can_audit_shape_allowances() || self.column_allowances_proven

@@ -107,6 +107,10 @@ impl Options {
         self.plural.enabled
     }
 
+    pub fn plural_checks_enums(&self) -> bool {
+        self.plural.objects.iter().any(|object| object == "enum")
+    }
+
     pub fn plural_ignore_patterns(&self) -> &[String] {
         &self.plural.ignore_patterns
     }

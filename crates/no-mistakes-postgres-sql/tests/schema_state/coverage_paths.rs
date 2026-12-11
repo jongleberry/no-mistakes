@@ -460,6 +460,8 @@ fn enum_label_renames_preserve_order_and_track_path_uncertainty() {
         &["review_enum_label_rename.sql"],
     );
     let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
+    assert!(state.has_relation_opacity());
+    assert!(!state.has_relation_audit_opacity());
     let enum_type = |schema: &str, name: &str| &state.enums[&(schema.into(), name.into())];
     let public_status = enum_type("public", "Status");
     assert!(public_status.has_proven_values());

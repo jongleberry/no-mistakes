@@ -43,10 +43,15 @@ pub(crate) fn check_with_files_sources_and_facts(
         findings.extend(super::catalog_rule::locate_shape_findings(
             root, config, rule, catalog, path, evaluation.findings,
         )?);
+        let coverage = if options.plural_checks_enums() {
+            catalog.coverage()
+        } else {
+            catalog.relation_coverage()
+        };
         findings.extend(audit.finish(
             |_| {
                 options.plural_enabled()
-                    && catalog.coverage() == CatalogCoverage::Complete
+                    && coverage == CatalogCoverage::Complete
                     && catalog.skipped().is_empty()
             },
             |index| ignore_patterns[index].clone(),

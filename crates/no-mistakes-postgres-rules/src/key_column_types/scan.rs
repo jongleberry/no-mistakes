@@ -74,10 +74,16 @@ pub fn evaluate(
         }
     }
     sort_findings(&mut findings);
+    let audit_unused = if compiled.allow_enum_types {
+        catalog.can_audit_shape_allowances()
+    } else {
+        catalog.can_audit_relation_allowances()
+    };
     let mut findings = compiled
         .allow
         .clone()
         .bind_catalog_columns(catalog)
+        .with_unused_audit(audit_unused)
         .apply(path, findings);
     sort_findings(&mut findings);
     Ok(findings)

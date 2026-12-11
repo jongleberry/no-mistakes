@@ -120,6 +120,11 @@ pub struct AllowList {
 }
 
 impl AllowList {
+    pub fn with_unused_audit(mut self, enabled: bool) -> Self {
+        self.audit_unused = enabled;
+        self
+    }
+
     pub fn contains(&self, object: &str) -> bool {
         self.matching_entries([object]).any(|matched| matched)
     }

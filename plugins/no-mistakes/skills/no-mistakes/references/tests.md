@@ -475,6 +475,7 @@ Call configured accessors with a literal first argument such as
 `formatMessage({ id: "login.title" })`. The planner follows the callee's
 lexical definition or import to a function that reads the catalog. Default
 imports and static members of a namespace import follow the same binding.
+Named imports can follow unambiguous star re-exports.
 Put static imports of the catalog behind named functions listed in
 `accessors`. Object keys match a dotted path, the leaf name, and prefixes for
 callers that read the enclosing object.
@@ -482,11 +483,11 @@ callers that read the enclosing object.
 Inspect the `json-asset-key-fallback` warning when the planner cannot trace a
 key. Direct catalog access outside its configured functions, computed accessor
 arguments, unresolved accessor bindings, opaque module loads such as dynamic
-imports of accessor modules, namespace imports used as values,
-scoped or derived translator calls (including exported translators),
-accessors used as values (such as callbacks), and renamed accessor re-exports
-all trigger the warning. So do changed or removed keys
-with no recognized consumer and diffs or sources the planner cannot analyze.
+imports of accessor modules, namespace imports used as values, and accessors
+passed as callbacks can trigger the warning. The planner also falls back
+when code calls or passes a scoped translator, or re-exports a configured
+accessor under a different name. A changed or removed key without a recognized
+consumer also causes fallback, as do diffs or sources the planner cannot analyze.
 Ambiguous checkout endpoints and
 additional local edits to a manually listed Git asset also cause fallback.
 An asset listed manually alongside an explicit diff may have edits outside

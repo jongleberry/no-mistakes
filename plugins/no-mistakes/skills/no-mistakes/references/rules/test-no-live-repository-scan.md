@@ -709,9 +709,12 @@ before importing the capturing module. Import cycles keep the finding.
 The proof applies at the capture, so a test body or `beforeAll`/`beforeEach`
 write after a static import does not establish ownership. A setup module that
 imports the capturing module before its write also retains the finding.
-Function-local captures, captured env aliases passed as helper arguments, direct
-env values stored inside const object properties, and hooks registered inside
-branches remain unresolved. If any configured setup or selected runner configuration
+A zero-argument function can start with a single local declaration that captures
+`process.env.X` or Node's `os.tmpdir()`, then enumerate the value in that same
+function. All reachable test entries still need to prove an owned root.
+Captures in later statements, captured env aliases passed as helper arguments,
+direct env values stored inside const object properties, and hooks registered
+inside branches remain unresolved. If any configured setup or selected runner configuration
 loads the capturing module, the setup proof stays unresolved even when another
 setup writes an owned root. Keep root setup independent of the module under test.
 Naming an environment variable or fallback in a diagnostic does not establish
@@ -1229,10 +1232,11 @@ selectors. Absolute, unknown, and climbing suffixes keep the finding. Rewrite
 them to literal relative paths or pass an owned root explicitly.
 A parent lookup can use a file path supplied by the test, such as
 `listParent(join(root, "notes.txt"))` followed by `readdir(dirname(file))`.
-Import `dirname` by name from Node's native path module and pass a known child of
-an owned temporary root from each direct caller. For `glob(pattern, { cwd })`
-with caller-supplied arguments, pass an owned `cwd` and a simple relative
-pattern such as `**/*.txt` from every reachable caller.
+Use Node's native `dirname`, including a direct member call on an unmodified
+Node path import. Every direct caller must supply a known child of an owned
+temporary root. For `glob(pattern, { cwd })` or `glob([pattern], { cwd })` with
+caller-supplied arguments, pass an owned `cwd` and a simple relative pattern
+such as `**/*.txt` from every reachable caller.
 A relative suffix that climbs above the owned directory, or `dirname` of the
 owned directory itself, does not remain owned. Accessor-bearing objects and
 object literals that set `__proto__` remain opaque to property/default proofs.

@@ -1,12 +1,17 @@
 use super::super::{line_in, ArgumentValue, PathProvenance, Projector, RouteKind, RouteSite};
+use crate::module_facts::modules::imports_namespace::{receiver_use, writes_member};
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
 
-fn namespace_selectors(semantic: &Semantic<'_>, local: &str) -> Option<Vec<String>> {
+fn namespace_selectors(
+    semantic: &Semantic<'_>,
+    local: &str,
+) -> Option<(Vec<String>, crate::fx::FxHashSet<String>)> {
     let scoping = semantic.scoping();
     let symbol = scoping.get_binding(scoping.root_scope_id(), local.into())?;
     let mut names = Vec::new();
+    let mut receiver_calls = crate::fx::FxHashSet::default();
     let mut selected = crate::fx::FxHashSet::default();
     for reference in scoping.get_resolved_references(symbol) {
         if !reference.flags().is_value() || reference.flags().is_value_as_type() {
@@ -24,8 +29,15 @@ fn namespace_selectors(semantic: &Semantic<'_>, local: &str) -> Option<Vec<Strin
         if selected.insert(name) {
             names.push(name.to_owned());
         }
+        let access = nodes.parent_id(node);
+        if writes_member(nodes, access) {
+            return None;
+        }
+        if receiver_use(nodes, access) {
+            receiver_calls.insert(name.to_owned());
+        }
     }
-    Some(names)
+    Some((names, receiver_calls))
 }
 
 const LOADERS: [&str; 8] = [

@@ -38,27 +38,46 @@ impl<'a> Projector<'a, '_> {
         if !meta_glob && !self.imported_callee(&call.callee, imported, 0) {
             return None;
         }
-        let mut origin = self.argument_origin(call, 0)?;
         if meta_glob {
-            return Some(vite_glob_path(origin, arguments));
+            return Some(vite_glob_path(self.argument_origin(call, 0)?, arguments));
         }
-        // `glob(pattern, { cwd })` resolves the pattern against `cwd`; options this
-        // pass cannot read leave a relative pattern with an unknown base.
+        if let Some(Expression::ArrayExpression(array)) = self
+            .argument_expression(call, 0)
+            .map(Expression::get_inner_expression)
+        {
+            if array.elements.is_empty() || array.elements.len() > 16 {
+                return Some(PathOrigin::unknown());
+            }
+            let cwd = self.glob_cwd(call);
+            let elements = array
+                .elements
+                .iter()
+                .map(|element| {
+                    let origin = self.path_of(element.as_expression()?);
+                    Some(apply_glob_cwd(origin, cwd.clone()))
+                })
+                .collect::<Option<Vec<_>>>();
+            return Some(elements.map_or_else(PathOrigin::unknown, PathOrigin::alternatives));
+        }
+        let origin = self.argument_origin(call, 0)?;
         if origin.anchor != PathAnchor::Relative {
             return Some(origin);
         }
+        Some(apply_glob_cwd(origin, self.glob_cwd(call)))
+    }
+
+    fn glob_cwd(&mut self, call: &CallExpression<'a>) -> Result<Option<PathOrigin>, CwdError> {
+        // `glob(pattern, { cwd })` resolves the pattern against `cwd`; options this
+        // pass cannot read leave a relative pattern with an unknown base.
         let options = match self.expanded_argument(call, 1) {
             Some(Some(options)) => options,
-            Some(None) => return Some(origin),
-            None => {
-                origin.mark_inexact();
-                return Some(origin);
-            }
+            Some(None) => return Ok(None),
+            None => return Err(CwdError::Inexact),
         };
         if matches!(options.get_inner_expression(), Expression::Identifier(id)
             if id.name == "undefined" && self.binding_symbol(id).is_none())
         {
-            return Some(origin);
+            return Ok(None);
         }
         let kind = match options.get_inner_expression() {
             Expression::Identifier(id) => self
@@ -71,18 +90,41 @@ impl<'a> Projector<'a, '_> {
             kind,
             Expression::ObjectExpression(_) | Expression::Identifier(_)
         ) {
-            origin.mark_inexact();
-            return Some(origin);
+            return Err(CwdError::Inexact);
         }
         let (mut paths, unknown) = self.object_shape(options, 0);
-        Some(match paths.remove("cwd") {
+        match paths.remove("cwd") {
             Some(mut cwd) => {
                 cwd.clear_glob_syntax();
-                cwd.append(origin)
+                Ok(Some(cwd))
             }
-            None if unknown => PathOrigin::unknown(),
-            None => origin,
-        })
+            None if unknown => Err(CwdError::Unknown),
+            None => Ok(None),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum CwdError {
+    Inexact,
+    Unknown,
+}
+
+fn apply_glob_cwd(
+    mut pattern: PathOrigin,
+    cwd: Result<Option<PathOrigin>, CwdError>,
+) -> PathOrigin {
+    if pattern.anchor != PathAnchor::Relative {
+        return pattern;
+    }
+    match cwd {
+        Ok(Some(cwd)) => cwd.append(pattern),
+        Err(CwdError::Inexact) => {
+            pattern.mark_inexact();
+            pattern
+        }
+        Err(CwdError::Unknown) => PathOrigin::unknown(),
+        Ok(None) => pattern,
     }
 }
 

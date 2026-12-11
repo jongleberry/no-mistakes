@@ -28,25 +28,35 @@ impl<'a> Projector<'a, '_> {
                             .atoms()
                             .iter()
                             .any(|atom| atom.environment().is_some() || atom.getter.is_some()))
-                    || (origin.anchor == PathAnchor::SharedTemp && origin.environment().is_some())
+                    || (origin.anchor == PathAnchor::SharedTemp && origin.captured_env.is_some())
                 {
                     return captured_unknown(&origin);
                 }
                 if origin.env.is_some() && origin.captured_env.is_none() {
                     let symbol = self.binding_symbol(id).unwrap();
                     let node = self.semantic.scoping().symbol_declaration(symbol);
-                    if self.semantic.nodes().ancestors(node).any(|node| {
+                    let nodes = self.semantic.nodes();
+                    let entry = if nodes.ancestors(node).any(|node| {
                         matches!(
                             node.kind(),
                             AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
                         )
                     }) {
-                        return captured_unknown(&origin);
-                    }
+                        let Some(entry) = self.entry_capture(node) else {
+                            return captured_unknown(&origin);
+                        };
+                        Some(entry)
+                    } else {
+                        if origin.anchor == PathAnchor::SharedTemp {
+                            return captured_unknown(&origin);
+                        }
+                        None
+                    };
                     origin.captured_env = origin.env.take().map(|name| {
                         Box::new(super::super::CapturedEnv {
                             name,
                             offset: init.span().start,
+                            entry,
                         })
                     });
                     if let Some(hint) = &mut origin.env_diagnostic {
@@ -71,6 +81,28 @@ impl<'a> Projector<'a, '_> {
                 self.value_requirement(id, origin)
             }
         }
+    }
+
+    fn entry_capture(&self, declaration: oxc_syntax::node::NodeId) -> Option<u32> {
+        let nodes = self.semantic.nodes();
+        let statement = nodes.parent_id(declaration);
+        let AstKind::VariableDeclaration(variable) = nodes.kind(statement) else {
+            return None;
+        };
+        let body = nodes.parent_id(statement);
+        let AstKind::FunctionBody(statements) = nodes.kind(body) else {
+            return None;
+        };
+        let AstKind::Function(function) = nodes.parent_kind(body) else {
+            return None;
+        };
+        (function.is_declaration()
+            && !function.generator
+            && function.params.items.is_empty()
+            && function.params.rest.is_none()
+            && variable.declarations.len() == 1
+            && statements.statements.first()?.span() == variable.span)
+            .then_some(function.span.start)
     }
 }
 

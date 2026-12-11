@@ -38,6 +38,7 @@ fn proof_fields_remain_distinct() {
     captured.captured_env = Some(Box::new(super::super::CapturedEnv {
         name: "SCAN_ROOT".to_owned(),
         offset: 42,
+        entry: None,
     }));
     assert_ne!(environment, captured);
     let mut later_capture = captured.clone();

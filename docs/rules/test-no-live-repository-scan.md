@@ -120,13 +120,34 @@ selectors. Absolute, unknown, and climbing suffixes keep the finding. Rewrite
 them to literal relative paths or pass an owned root explicitly.
 A parent lookup can use a file path supplied by the test, such as
 `listParent(join(root, "notes.txt"))` followed by `readdir(dirname(file))`.
-Import `dirname` by name from Node's native path module and pass a known child of
-an owned temporary root from each direct caller. For `glob(pattern, { cwd })`
-with caller-supplied arguments, pass an owned `cwd` and a simple relative
-pattern such as `**/*.txt` from every reachable caller.
+Use Node's native `dirname`, including a direct member call on an unmodified
+Node path import. Every direct caller must supply a known child of an owned
+temporary root. A root assigned in `beforeEach` can supply that child.
+For `glob(pattern, { cwd })` or `glob([pattern], { cwd })` with caller-supplied
+arguments, pass an owned `cwd` and a simple relative pattern such as
+`**/*.txt` from every reachable caller.
 A relative suffix that climbs above the owned directory, or `dirname` of the
 owned directory itself, does not remain owned. Accessor-bearing objects and
 object literals that set `__proto__` remain opaque to property/default proofs.
+
+A zero-argument function can save `process.env.NAME` or Node's `os.tmpdir()`
+in a single variable declaration as its first statement and enumerate that
+value in the same function.
+Every proven test entry must establish the owned directory before invoking the
+function. Direct assignments such as `process.env.TMPDIR = root` count as
+writes. For `os.tmpdir()`, assign `TMPDIR` on POSIX and `TEMP` on Windows.
+
+## Static rewrites for mocks and cleanup
+
+For a delegating `readdir` mock, give the original enumerator an explicit owned
+first argument. Destructure the incoming path and options, reject paths the mock
+didn't expect, and call `original(replicaRoot, options)`. A rest array can
+carry an unmodified incoming path to the enumerator on some branches.
+
+For session cleanup, save the session directory when setup creates it from an
+owned `mkdtemp` root. Enumerate that saved path in `afterEach`, with a guard
+if creation can fail. Read the saved path directly instead of recomputing it
+from `os.tmpdir()` and a mutable session ID after a `vi.stubEnv("TMPDIR", …)`.
 
 ## Counterexample
 

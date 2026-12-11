@@ -160,7 +160,7 @@ pub struct PathProvenance {
     pub arg_unproven: FxHashMap<u32, Vec<(usize, PathOrigin)>>,
     /// Imports and references that can make a callee's callers unknowable.
     pub route_sites: Vec<RouteSite>,
-    pub namespace_selectors: FxHashMap<u32, Vec<String>>,
+    pub namespace_selectors: FxHashMap<u32, (Vec<String>, crate::fx::FxHashSet<String>)>,
     pub registry_dispatches: Vec<(u32, String, Option<String>, String)>,
     pub absent_or_non_finite_args: FxHashMap<u32, Vec<(usize, Option<String>)>>,
     pub instance_properties: FxHashMap<u32, super::instance_properties::InstancePropertyEvidence>,

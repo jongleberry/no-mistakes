@@ -59,6 +59,10 @@ impl Owners<'_> {
         };
         !root.segments.iter().any(|part| part == "..")
             && root
+                .captured_env
+                .as_ref()
+                .is_none_or(|capture| capture.entry.is_none())
+            && root
                 .environment()
                 .is_some_and(|(name, capture)| self.env_owned(name, capture, site, facts))
     }

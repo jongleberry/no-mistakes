@@ -4,6 +4,8 @@ use super::PathOrigin;
 pub struct CapturedEnv {
     pub name: String,
     pub offset: u32,
+    /// Function declaration whose first statement captured the root.
+    pub entry: Option<u32>,
 }
 
 impl PathOrigin {

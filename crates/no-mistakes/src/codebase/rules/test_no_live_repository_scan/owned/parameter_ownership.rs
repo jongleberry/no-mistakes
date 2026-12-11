@@ -87,12 +87,12 @@ impl Owners<'_> {
             };
         }
         match (origin.environment(), origin.param) {
-            (Some((name, capture)), _) => {
+            (Some(_), _) => {
                 if origin
                     .root_tails
                     .iter()
                     .all(|tail| self.safe_suffix(tail, site, facts, 0))
-                    && self.env_owned(name, capture, site, facts)
+                    && self.env_path_owned(origin, site, facts)
                 {
                     Ownership::Yes
                 } else {
@@ -102,11 +102,12 @@ impl Owners<'_> {
             (None, Some(index)) if self.glob_owned(index, origin, site, facts, fixture_dirs) => {
                 Ownership::Yes
             }
-            (None, Some(index)) => match self.param_cause(index, origin, site, facts, fixture_dirs, false)
-            {
-                Ok(()) => Ownership::Yes,
-                Err(cause) => Ownership::Parameter(cause),
-            },
+            (None, Some(index)) => {
+                match self.param_cause(index, origin, site, facts, fixture_dirs, false) {
+                    Ok(()) => Ownership::Yes,
+                    Err(cause) => Ownership::Parameter(cause),
+                }
+            }
             (None, None) => origin.reassigned_at.map_or(Ownership::No, |line| {
                 Ownership::Parameter(Cause::new(
                     CauseKind::ReassignedParameter,

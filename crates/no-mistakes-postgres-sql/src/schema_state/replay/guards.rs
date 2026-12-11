@@ -1,12 +1,11 @@
 mod targets;
-pub(super) use targets::{
-    record_unresolved_index, skip_opaque_table_creation, unresolved_column_target,
-};
-
 use super::{apply_constraints, resolve, scope};
 use crate::schema_state::SqlSchemaEventKind as Kind;
 use crate::schema_state::{
     CatalogGuardBinding, SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState,
+};
+pub(super) use targets::{
+    record_unresolved_index, skip_opaque_table_creation, unresolved_column_target,
 };
 
 pub(super) fn skip_event(
@@ -122,7 +121,11 @@ pub(super) fn constraint_missing(
         return false;
     }
     // Global pg_constraint lookups also see domain and other non-table constraints.
-    if same_lookup && guard.relation.is_some() && can_prove_absent(target, name) {
+    if same_lookup
+        && guard.relation.is_some()
+        && can_prove_absent(target, name)
+        && !targets::temporary_may_shadow(state, table, &key.0)
+    {
         return true;
     }
     scope::mark_table_change(

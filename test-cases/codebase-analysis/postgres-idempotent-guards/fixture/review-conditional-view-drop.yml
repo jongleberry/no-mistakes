@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-conditional-view-drop.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-ordered-create-queries.sql]
+      viewBounds:
+        public.optional_view: bounded

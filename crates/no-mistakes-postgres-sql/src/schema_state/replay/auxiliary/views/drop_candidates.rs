@@ -5,6 +5,7 @@ pub(super) fn mark_ambiguous_drop(
     name: &SqlQualifiedName,
     kind: SchemaRelationKind,
     cascade: bool,
+    retire: bool,
     at: &SchemaProvenance,
 ) -> bool {
     use super::super::super::possible_tables::{bindings, earlier_untracked_binding};
@@ -21,6 +22,9 @@ pub(super) fn mark_ambiguous_drop(
     let mut remaining = candidates.into_iter();
     if drop_first {
         let first = remaining.next().expect("first candidate was present");
+        if retire {
+            retire_view_binding(state, &first, kind);
+        }
         state.relations.remove(&first);
         if cascade {
             super::cascade_relation_dependents(state, &[first], at);
@@ -44,26 +48,35 @@ pub(super) fn mark_ambiguous_drop(
     true
 }
 
-pub(super) fn retire_possible_qualified_view(
+pub(super) fn retire_single_drop(
     state: &mut SchemaState,
     name: &SqlQualifiedName,
+    resolved: Option<&(String, String)>,
     kind: SchemaRelationKind,
 ) {
-    let Some(schema) = &name.schema else {
-        return;
-    };
-    let key = (schema.clone(), name.name.clone());
-    let retained = state.relations.get(&key);
-    let possible = state.possible_tables.contains_key(&key);
-    let possible_kinds = state.possible_creation_kinds.get(&key).map(Vec::as_slice);
+    use super::super::super::possible_tables::earlier_untracked_binding;
+
+    if let Some(schema) = &name.schema {
+        retire_view_binding(state, &(schema.clone(), name.name.clone()), kind);
+    } else if let Some(key) =
+        resolved.filter(|key| !earlier_untracked_binding(state, &key.0, &key.1))
+    {
+        retire_view_binding(state, key, kind);
+    }
+}
+
+fn retire_view_binding(state: &mut SchemaState, key: &(String, String), kind: SchemaRelationKind) {
+    let retained = state.relations.get(key);
+    let possible = state.possible_tables.contains_key(key);
+    let possible_kinds = state.possible_creation_kinds.get(key).map(Vec::as_slice);
     if (retained.is_some() || possible)
         && retained.is_none_or(|relation| relation.kind == kind)
         && (!possible || possible_kinds == Some(&[kind]))
     {
-        state.possible_tables.remove(&key);
-        state.possible_creation_kinds.remove(&key);
-        state.possible_moved_indexes.remove(&key);
-        state.retain_opaque_statements(|gap| gap.target.as_ref() != Some(&key));
+        state.possible_tables.remove(key);
+        state.possible_creation_kinds.remove(key);
+        state.possible_moved_indexes.remove(key);
+        state.retain_opaque_statements(|gap| gap.target.as_ref() != Some(key));
     }
 }
 

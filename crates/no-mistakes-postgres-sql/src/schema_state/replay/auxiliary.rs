@@ -51,7 +51,7 @@ pub(super) fn apply(
 ) {
     match event {
         Event::CreateView(view) if view.conditional => {
-            conditional_view(state, event, &view.name, at)
+            views::conditional_view(state, event, &view.name, at)
         }
         Event::CreateView(view) => views::create(state, view, at),
         Event::RenameFunction {
@@ -65,7 +65,7 @@ pub(super) fn apply(
             name,
             conditional: true,
             ..
-        } => conditional_view(state, event, name, at),
+        } => views::conditional_view(state, event, name, at),
         Event::DropView {
             name,
             materialized,
@@ -119,22 +119,6 @@ pub(super) fn apply(
         }
         event => named::apply(state, event, at),
     }
-}
-
-fn conditional_view(
-    state: &mut SchemaState,
-    event: &Event,
-    name: &crate::schema_state::SqlQualifiedName,
-    at: &SchemaProvenance,
-) {
-    views::invalidate_view_mutation(state, event, true, at);
-    resolve::apply_opaque(
-        state,
-        Some(name),
-        &event.affected_categories(),
-        "conditional view statement may execute",
-        at,
-    );
 }
 
 pub(super) fn depends_on_search_path(event: &Event) -> bool {

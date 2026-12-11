@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-temp-alter.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-temp-alter-queries.sql]

@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-table-rename-kind.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [final-ordered-create-queries.sql]
+      completeSetWrites:
+        public.archived_entries: parent_id

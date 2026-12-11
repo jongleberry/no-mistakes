@@ -27,7 +27,13 @@ pub(super) fn record_rename(
             continue;
         }
         let mut parents = state.possible_tables.get(&key).cloned().unwrap_or_default();
+        let mut kinds = state
+            .possible_creation_kinds
+            .get(&key)
+            .cloned()
+            .unwrap_or_default();
         if let Some(relation) = state.relations.get(&key) {
+            kinds.push(relation.kind);
             parents.extend(
                 relation
                     .inherited_from
@@ -38,9 +44,13 @@ pub(super) fn record_rename(
             state.possibly_removed_tables.insert(key.clone());
         }
         super::super::apply_table::invalidate_dropped_name(state, Some(&key.0), new);
+        let destination = (key.0.clone(), new.to_owned());
+        for kind in kinds {
+            state.record_possible_creation_kind(destination.clone(), kind);
+        }
         state
             .possible_tables
-            .entry((key.0.clone(), new.to_owned()))
+            .entry(destination)
             .or_default()
             .extend(parents);
         let name = SqlQualifiedName {

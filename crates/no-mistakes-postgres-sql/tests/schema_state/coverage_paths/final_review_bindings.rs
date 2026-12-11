@@ -17,6 +17,7 @@ fn final_review_conditional_index_creation_can_shadow_a_later_drop() {
 #[test]
 fn final_review_generated_index_name_can_redirect_a_later_drop() {
     let state = replay_review_fixture("final-review-index-generated.sql");
+    eprintln!("{:?}", state.opaque_statements);
     let items = state.relation("public", "items").unwrap();
     assert!(!items.indexes["items_id_idx"].proven);
 }
@@ -71,4 +72,50 @@ fn final_review_definite_view_drop_retires_only_the_source_gap() {
         .collect();
     assert!(!targets.contains(&"reader_view"), "{targets:?}");
     assert!(targets.contains(&"former_reader_view"), "{targets:?}");
+}
+
+#[test]
+fn final_review_guarded_primary_key_can_target_a_conditional_temp_table() {
+    let state = replay_review_fixture("review-temp-alter.sql");
+    let items = state.relation("public", "items").unwrap();
+    assert!(items.primary_key.is_none(), "{:?}", items.primary_key);
+    assert!(!items.coverage.constraints.is_proven());
+}
+
+#[test]
+fn final_review_qualified_conditional_view_operations_keep_scoped_evidence() {
+    use no_mistakes_postgres_sql::SchemaRelationKind;
+
+    for fixture in [
+        "review-conditional-view-create.sql",
+        "review-conditional-view-drop.sql",
+    ] {
+        let state = replay_review_fixture(fixture);
+        let view = ("public".to_owned(), "optional_view".to_owned());
+        assert_eq!(
+            state.omitted_relation_kind(&view),
+            Some(SchemaRelationKind::View)
+        );
+        assert!(state
+            .opaque_statements
+            .iter()
+            .all(|gap| gap.target.is_some()));
+        assert!(state
+            .relation("public", "readers")
+            .unwrap()
+            .coverage
+            .all_proven());
+    }
+}
+
+#[test]
+fn final_review_unqualified_view_drop_keeps_later_binding_uncertain() {
+    let state = replay_review_fixture("review-unqualified-view-drop.sql");
+    for name in ["reader_view", "active_readers"] {
+        let replacement = state.relation("public", name).unwrap();
+        assert!(replacement.view.is_none());
+        assert!(replacement.coverage.all_proven());
+    }
+    let later = state.relation("archive", "active_readers").unwrap();
+    assert!(!later.view.as_ref().unwrap().has_proven_presence());
 }

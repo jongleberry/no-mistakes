@@ -5,7 +5,6 @@ use crate::schema_state::{
     SchemaRelationKind, SchemaState, SchemaView, SqlQualifiedName, SqlSchemaCreateView,
 };
 use std::collections::{BTreeMap, BTreeSet};
-
 mod binding;
 mod columns;
 mod dependents;
@@ -25,9 +24,8 @@ pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
 pub(in crate::schema_state::replay::auxiliary) use skipped::{
-    invalidate_targets, invalidate_view_mutation, rename, set_schema,
+    conditional_view, invalidate_targets, invalidate_view_mutation, rename, set_schema,
 };
-
 type RelationKey = (String, String);
 pub(in crate::schema_state::replay) fn create(
     state: &mut SchemaState,
@@ -168,14 +166,16 @@ pub(in crate::schema_state::replay) fn drop(
     can_retire_possible_binding: bool,
 ) {
     let kind = view_kind(materialized);
-    if can_retire_possible_binding && !cascade {
-        drop_candidates::retire_possible_qualified_view(state, name, kind);
-    }
-    if name.schema.is_none() && drop_candidates::mark_ambiguous_drop(state, name, kind, cascade, at)
+    let retire = can_retire_possible_binding && !cascade;
+    if name.schema.is_none()
+        && drop_candidates::mark_ambiguous_drop(state, name, kind, cascade, retire, at)
     {
         return;
     }
     let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
+    if retire {
+        drop_candidates::retire_single_drop(state, name, key.as_ref(), kind);
+    }
     if let Some(key) = key {
         state.relations.remove(&key);
         if cascade {

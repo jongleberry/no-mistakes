@@ -211,6 +211,38 @@ fn postgres_idempotent_guard_final_review_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_idempotent_guard_final_review_replay_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "review-conditional-view-create",
+        "review-conditional-view-drop",
+        "review-table-rename-kind",
+        "review-temp-alter",
+        "review-unqualified-view-drop",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_final_review_replay",
+        &cases,
+        &[],
+        &[],
+    );
+    for (case, _, _) in cases {
+        let rules = report[case]["report"]["rules"].as_array().unwrap();
+        let targets: Vec<_> = rules
+            .iter()
+            .map(|rule| rule["target"].as_str().unwrap())
+            .collect();
+        let expected: &[_] = if case == "review-unqualified-view-drop" {
+            &["table:reader_view", "table:active_readers"]
+        } else {
+            &["table:readers"]
+        };
+        assert_eq!(targets, expected, "{case}");
+    }
+}
+
+#[test]
 fn postgres_idempotent_guard_conditional_bindings_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let cases = [

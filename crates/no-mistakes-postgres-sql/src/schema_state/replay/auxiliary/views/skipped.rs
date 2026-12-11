@@ -58,6 +58,38 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
 
 pub(in crate::schema_state::replay::auxiliary) use super::schema_move::set_schema;
 
+pub(in crate::schema_state::replay::auxiliary) fn conditional_view(
+    state: &mut SchemaState,
+    event: &Event,
+    name: &super::SqlQualifiedName,
+    at: &SchemaProvenance,
+) {
+    invalidate_view_mutation(state, event, true, at);
+    let categories = event.affected_categories();
+    let reason = "conditional view statement may execute";
+    if let Some(schema) = &name.schema {
+        let key = (schema.clone(), name.name.clone());
+        if let Event::CreateView(view) = event {
+            super::super::super::apply_table::invalidate_dropped_name(
+                state,
+                Some(schema),
+                &name.name,
+            );
+            state.record_possible_creation_kind(key.clone(), view_kind(view.materialized));
+            state.possible_tables.entry(key).or_default();
+            resolve::apply_scoped_opaque(state, name, &categories, reason, at);
+            return;
+        }
+        if matches!(event, Event::DropView { cascade: false, materialized, .. }
+            if state.possible_creation_kinds.get(&key).is_some_and(|kinds| kinds.contains(&view_kind(*materialized))))
+        {
+            resolve::apply_scoped_opaque(state, name, &categories, reason, at);
+            return;
+        }
+    }
+    resolve::apply_opaque(state, Some(name), &categories, reason, at);
+}
+
 pub(in crate::schema_state::replay::auxiliary) fn invalidate_view_mutation(
     state: &mut SchemaState,
     event: &Event,

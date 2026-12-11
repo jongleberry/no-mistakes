@@ -38,7 +38,7 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
     let mut views = BTreeMap::new();
     let (functions, routines_proven) = auxiliary::functions(state, schema);
     let (enums, enums_proven) = auxiliary::enums(state, schema);
-    let mut relations_proven = !state.has_relation_opacity();
+    let mut relation_facts_proven = true;
     for ((rel_schema, rel_name), rel) in &state.relations {
         if rel.temporary
             || rel.kind == SchemaRelationKind::ForeignTable
@@ -52,16 +52,18 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
             rel.kind,
             SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
         ) {
-            relations_proven &= rel.coverage.all_proven();
+            relation_facts_proven &= rel.coverage.all_proven();
             tables.insert(key, convert_table(&partitions, rel, schema));
         } else if let Some(view) = auxiliary::view(rel) {
-            relations_proven &= !view.definition.is_empty()
+            relation_facts_proven &= !view.definition.is_empty()
                 && (!view.materialized || rel.coverage.indexes.is_proven());
             views.insert(key, view);
         } else {
-            relations_proven = false;
+            relation_facts_proven = false;
         }
     }
+    let relations_proven = relation_facts_proven && !state.has_relation_opacity();
+    let audit_relations = relation_facts_proven && !state.has_relation_audit_opacity();
     Snapshot {
         coverage: if relations_proven
             && state.opaque_statements.is_empty()
@@ -72,7 +74,7 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
         } else {
             CatalogCoverage::Partial
         },
-        relation_coverage: Some(if relations_proven {
+        relation_coverage: Some(if audit_relations {
             CatalogCoverage::Complete
         } else {
             CatalogCoverage::Partial

@@ -10,6 +10,21 @@ fn catalog() -> PathBuf {
 }
 
 #[test]
+fn postgres_replay_column_types_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "replay-column-types");
+    assert_saved_fixture(
+        "postgres_replay_column_types",
+        &[
+            ("omitted", root.clone(), root.join("omitted.yml")),
+            ("supplied", root.clone(), root.join("supplied.yml")),
+            ("canonical", root.clone(), root.join("canonical.yml")),
+            ("shadowed", root.clone(), root.join("shadowed.yml")),
+            ("shadowed-unrelated", root.clone(), root.join("shadowed-unrelated.yml")),
+        ],
+    );
+}
+
+#[test]
 fn postgres_status_with_lifecycle_timestamps_check_json_snapshot() {
     let rule = "postgres-status-with-lifecycle-timestamps";
     let root = catalog();

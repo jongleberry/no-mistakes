@@ -18,6 +18,9 @@ composite foreign key does not remove the column. `skipGeneratedColumns`
 skips columns whose `generated` field is set. Tables matching
 `ignoreTablePatterns` are not checked.
 
+When an unresolved type could make a column eligible for a finding, the
+rule warns and leaves that column out of findings and peer groups.
+
 A validated check pins a column when every `OR` branch pins it, or when an
 `AND` has at least one pinning conjunct. `c = 'x'`, `'x' = c`, `c IN (...)`,
 and `c = ANY (ARRAY[...])` pin string literals. `c IS NULL` pins an empty list

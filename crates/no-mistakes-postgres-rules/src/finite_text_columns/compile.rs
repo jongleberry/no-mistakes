@@ -1,6 +1,9 @@
 use super::Options;
 use anyhow::{bail, Result};
-use no_mistakes_postgres_engine::{require_catalog_path, AllowList, CatalogObjectRef};
+use no_mistakes_postgres_engine::{
+    require_catalog_path, AllowList, CatalogColumn, CatalogObjectRef,
+};
+use no_mistakes_postgres_sql::{decoded_parts, may_name_generated_array};
 use regex::Regex;
 
 pub struct Compiled {
@@ -21,6 +24,18 @@ impl Compiled {
         })
     }
 
+    pub(super) fn type_may_match(&self, column: &CatalogColumn) -> bool {
+        let possible_schemas = column
+            .type_uncertainty
+            .as_ref()
+            .and_then(|uncertainty| uncertainty.possible_schemas.shadowed_enum());
+        self.type_matches(&column.data_type)
+            || self
+                .types
+                .iter()
+                .any(|candidate| may_match_type(&column.data_type, candidate, possible_schemas))
+    }
+
     pub(super) fn matching_pattern(&self, name: &str) -> Option<&str> {
         self.names
             .iter()
@@ -31,6 +46,39 @@ impl Compiled {
 
     pub(super) fn ignores(&self, table: &str) -> bool {
         self.ignore.iter().any(|pattern| pattern.is_match(table))
+    }
+}
+
+fn may_match_type(authored: &str, configured: &str, possible_schemas: Option<&[String]>) -> bool {
+    let authored_array = authored.strip_suffix("[]");
+    let configured_array = configured.strip_suffix("[]");
+    let mut authored = decoded_parts(authored_array.unwrap_or(authored));
+    let mut configured = decoded_parts(configured_array.unwrap_or(configured));
+    let authored_name = authored.pop().unwrap_or_default();
+    let configured_name = configured.pop().unwrap_or_default();
+    let possible_schemas = possible_schemas.map(|schemas| {
+        if authored_array.is_none() && configured_array.is_some() {
+            // The final schema already owns the authored name as a scalar enum.
+            schemas.split_last().map_or(&[][..], |(_, earlier)| earlier)
+        } else {
+            schemas
+        }
+    });
+    let owner_matches = match (possible_schemas, configured.as_slice()) {
+        (Some(schemas), [owner]) => schemas
+            .iter()
+            .any(|schema| schema == "$user" || schema.eq_ignore_ascii_case(owner)),
+        (Some(schemas), []) => !schemas.is_empty(),
+        (Some(_), _) => false,
+        (None, _) => authored.is_empty() || configured.is_empty() || authored == configured,
+    };
+    if !owner_matches {
+        return false;
+    }
+    match (authored_array, configured_array) {
+        (None, Some(_)) => may_name_generated_array(&authored_name, &configured_name),
+        (Some(_), None) => may_name_generated_array(&configured_name, &authored_name),
+        _ => authored_name.eq_ignore_ascii_case(&configured_name),
     }
 }
 

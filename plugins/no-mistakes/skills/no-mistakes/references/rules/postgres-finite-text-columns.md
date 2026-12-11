@@ -164,7 +164,11 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 
 ### Unanalyzable inputs
 
-When replay leaves facts unknown, the rule skips the checks that depend on them and reports a warning. A saved catalog or live connection can supply those facts.
+When an unresolved type could match `columnTypes` and produce a finding, the
+rule warns and excludes the column from findings and peer suggestions. Include
+its declaration in `sqlInclude` or supply a saved catalog or live connection
+that resolves its type. An ignore pattern covering a potential finding stays
+out of the unused-entry report while the type remains unresolved.
 
 ## Suppression
 

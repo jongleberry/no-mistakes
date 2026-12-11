@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 mod scan;
 
-pub use scan::evaluate;
+pub use scan::{evaluate, first_unknown_type};
 
 pub const RULE_ID: &str = "postgres-status-with-lifecycle-timestamps";
 

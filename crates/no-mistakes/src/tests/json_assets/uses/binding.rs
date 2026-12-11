@@ -1,7 +1,7 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::ts_source::json_key_uses::{Binding, JsonKeyUseIndex};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -13,24 +13,15 @@ pub(super) enum ReadBinding {
     Unknown,
 }
 
-impl ReadBinding {
-    fn is_reader(&self) -> bool {
-        matches!(
-            self,
-            Self::Ordinary | Self::Derived { .. } | Self::OpaqueReader
-        )
-    }
-}
-
 /// An escaped module namespace makes every value export relevant, including
 /// renamed readers and readers exposed via a star re-export.
-pub(super) fn module_exposes_reader(
+pub(super) fn module_may_expose_reader(
     graph: &DepGraph,
     index: &JsonKeyUseIndex,
     asset: &Path,
     target: &Path,
 ) -> bool {
-    read_bindings(graph, index, asset, Pending::Namespace(target)).is_reader()
+    read_bindings(graph, index, asset, Pending::Namespace(target)) != ReadBinding::Other
 }
 
 /// Search only unshadowed named exports. A plain star cannot supply default
@@ -40,27 +31,51 @@ fn export_candidates<'a>(
     index: &JsonKeyUseIndex,
     target: &'a Path,
     name: &str,
-) -> Vec<(&'a Path, Binding)> {
+) -> (Vec<(&'a Path, Binding)>, bool) {
     let mut candidates = Vec::new();
     let mut pending = vec![target];
     let mut seen = HashSet::new();
+    let mut complete = true;
     while let Some(file) = pending.pop() {
         if !seen.insert(file) {
             continue;
         }
-        index.with_uses(file, |uses| {
-            if let Some(binding) = uses.exports.get(name) {
-                candidates.push((file, binding.clone()));
-            } else if name != "default" {
-                pending.extend(
-                    uses.star_exports
-                        .iter()
-                        .filter_map(|source| graph.resolved_import_file(file, source)),
-                );
-            }
-        });
+        complete &= index
+            .with_uses(file, |uses| {
+                if let Some(binding) = uses.exports.get(name) {
+                    candidates.push((file, binding.clone()));
+                } else if name != "default" {
+                    return extend_stars(
+                        graph,
+                        file,
+                        &uses.star_exports,
+                        &mut pending,
+                        std::convert::identity,
+                    );
+                }
+                true
+            })
+            .unwrap_or(false);
     }
-    candidates
+    (candidates, complete)
+}
+
+fn extend_stars<'a, T>(
+    graph: &'a DepGraph,
+    file: &Path,
+    sources: &BTreeSet<String>,
+    pending: &mut Vec<T>,
+    project: impl Fn(&'a Path) -> T,
+) -> bool {
+    let mut complete = true;
+    for source in sources {
+        if let Some(target) = graph.resolved_import_file(file, source) {
+            pending.push(project(target));
+        } else {
+            complete = false;
+        }
+    }
+    complete
 }
 
 enum Pending<'a> {
@@ -100,16 +115,20 @@ fn read_bindings<'a>(
             Pending::Export(file, binding, reader) => (file, binding, reader),
             Pending::Namespace(file) => {
                 if seen_namespaces.insert(file) {
-                    index.with_uses(file, |uses| {
-                        pending.extend(uses.star_exports.iter().filter_map(|source| {
-                            graph
-                                .resolved_import_file(file, source)
-                                .map(Pending::Namespace)
-                        }));
-                        pending.extend(uses.exports.values().cloned().map(|binding| {
-                            Pending::Export(file, binding, ReadBinding::OpaqueReader)
-                        }));
-                    });
+                    reliable &= index
+                        .with_uses(file, |uses| {
+                            pending.extend(uses.exports.values().cloned().map(|binding| {
+                                Pending::Export(file, binding, ReadBinding::OpaqueReader)
+                            }));
+                            extend_stars(
+                                graph,
+                                file,
+                                &uses.star_exports,
+                                &mut pending,
+                                Pending::Namespace,
+                            )
+                        })
+                        .unwrap_or(false);
                 }
                 continue;
             }
@@ -131,11 +150,9 @@ fn read_bindings<'a>(
                     reliable = false;
                     continue;
                 }
-                let candidates = export_candidates(graph, index, target, &name);
-                if candidates.is_empty() {
-                    reliable = false;
-                }
-                let next = if candidates.len() > 1 {
+                let (candidates, complete) = export_candidates(graph, index, target, &name);
+                reliable &= complete && !candidates.is_empty();
+                let next = if candidates.len() > 1 || !complete {
                     ReadBinding::OpaqueReader
                 } else {
                     reader

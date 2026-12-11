@@ -213,6 +213,15 @@ fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators()
             ][..],
             Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
         ),
+        (
+            "captions.ts",
+            "unresolved-namespace-reader.txt",
+            &[
+                ("unresolved-facade.txt", "facade.ts"),
+                ("unresolved-namespace-barrel.txt", "barrel.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
     ] {
         let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");
         let root = fixture.path();

@@ -482,7 +482,7 @@ callers that read the enclosing object.
 
 Inspect the `json-asset-key-fallback` warning when the planner cannot trace a
 key. Direct catalog access outside its configured functions, computed accessor
-arguments, unresolved accessor bindings, opaque module loads such as dynamic
+arguments, unresolved accessor bindings or namespace exports, opaque module loads such as dynamic
 imports of accessor modules, namespace imports used as values, and accessors
 passed as callbacks can trigger the warning. The planner also falls back
 when code calls or passes a scoped translator, or re-exports a configured

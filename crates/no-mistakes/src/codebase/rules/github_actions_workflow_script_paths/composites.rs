@@ -1,5 +1,6 @@
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::FxHashSet;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rules_actions::workflow_script_paths::{
     scripts::{self, ScriptHit, ScriptHitKind, WorkingDir},
     working_dir::parse_working_dir,
@@ -175,7 +176,7 @@ fn read_action(
         } else {
             format!("{rel_dir}/{filename}")
         };
-        let full = root.join(&rel);
+        let full = RepoPath::resolve_native_path(root, Path::new(&rel));
         if let Ok(source) = sources.read_path(&full) {
             return Some((rel, full, source.to_string()));
         }

@@ -1,8 +1,10 @@
+use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{
     has_disable_file_comment, relative_slash_path, SourceStore,
 };
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(crate) use no_mistakes_rules_actions::job_timeouts::Options;
 use no_mistakes_rules_actions::job_timeouts::{check_parsed, compile_options, CompiledOptions};
@@ -61,9 +63,8 @@ pub fn check_with_files_and_sources_deferred(
             "allow",
             raw.allow.iter().map(|entry| {
                 let file = entry.job.rsplit_once('#').map_or("", |(file, _)| file);
-                let file = if matcher.is_match(&crate::codebase::ts_resolver::normalize_path(
-                    &root.join(file),
-                )) {
+                let path = RepoPath::resolve_native_path(root, Path::new(file));
+                let file = if matcher.is_match(&normalize_path(&path)) {
                     file.to_string()
                 } else {
                     String::new()

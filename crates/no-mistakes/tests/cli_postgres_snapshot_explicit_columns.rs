@@ -170,11 +170,18 @@ fn postgres_explicit_columns_narrowed_projections_check_json_snapshot() {
     let rule = "postgres-explicit-columns";
     assert_saved_fixture(
         "postgres_explicit_columns_narrowed_projections",
-        &[(
-            "narrowed_projections",
-            rules_path(rule, "fixture", "narrowed-projections"),
-            rules_path(rule, "configs", "narrowed-projections.yml"),
-        )],
+        &[
+            (
+                "narrowed_projections",
+                rules_path(rule, "fixture", "narrowed-projections"),
+                rules_path(rule, "configs", "narrowed-projections.yml"),
+            ),
+            (
+                "cte_chain_scope",
+                rules_path(rule, "fixture", "cte-chain-scope"),
+                rules_path(rule, "configs", "cte-chain-scope.yml"),
+            ),
+        ],
     );
 }
 

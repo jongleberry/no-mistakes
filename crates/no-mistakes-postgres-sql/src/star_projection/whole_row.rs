@@ -4,7 +4,7 @@ use crate::{erased_visit::VisitErased, fx::FxHashSet};
 use sqlparser::ast::{
     AccessExpr, Expr, FunctionArg, FunctionArgExpr, FunctionArguments, JoinConstraint,
     JoinOperator, OrderByExpr, Query, Select, SelectItem, SelectItemQualifiedWildcardKind,
-    TableFactor, Visitor,
+    TableFactor, TableWithJoins, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -58,14 +58,7 @@ impl WholeRowUses {
         for expression in order {
             let _ = expression.visit_erased(&mut uses);
         }
-        for table in &select.from {
-            uses.visit_factor(&table.relation);
-            for join in &table.joins {
-                uses.visit_factor(&join.relation);
-                let _ = join.join_operator.visit_erased(&mut uses);
-                uses.all |= is_natural(&join.join_operator);
-            }
-        }
+        uses.visit_from(&select.from);
         uses
     }
 
@@ -78,19 +71,23 @@ impl WholeRowUses {
     }
 
     fn visit_factor(&mut self, factor: &TableFactor) {
-        match factor {
-            TableFactor::Derived { lateral: false, .. } => {}
-            TableFactor::NestedJoin {
-                table_with_joins, ..
-            } => {
-                self.visit_factor(&table_with_joins.relation);
-                for join in &table_with_joins.joins {
-                    self.visit_factor(&join.relation);
-                    let _ = join.join_operator.visit_erased(self);
-                }
-            }
-            other => {
-                let _ = other.visit_erased(self);
+        if let TableFactor::NestedJoin {
+            table_with_joins, ..
+        } = factor
+        {
+            self.visit_from(std::slice::from_ref(table_with_joins));
+        } else if !matches!(factor, TableFactor::Derived { lateral: false, .. }) {
+            let _ = factor.visit_erased(self);
+        }
+    }
+
+    fn visit_from(&mut self, from: &[TableWithJoins]) {
+        for table in from {
+            self.visit_factor(&table.relation);
+            for join in &table.joins {
+                self.visit_factor(&join.relation);
+                let _ = join.join_operator.visit_erased(self);
+                self.all |= is_natural(&join.join_operator);
             }
         }
     }

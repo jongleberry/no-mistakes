@@ -2,6 +2,83 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "cte_chain_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/boundaries.ts",
+          "line": 11,
+          "message": "src/boundaries.ts:11: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets),",
+          "target": "widgets"
+        },
+        {
+          "file": "src/boundaries.ts",
+          "line": 15,
+          "message": "src/boundaries.ts:15: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets),",
+          "target": "widgets"
+        },
+        {
+          "file": "src/boundaries.ts",
+          "line": 19,
+          "message": "src/boundaries.ts:19: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets)",
+          "target": "widgets"
+        },
+        {
+          "file": "src/boundaries.ts",
+          "line": 32,
+          "message": "src/boundaries.ts:32: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets)",
+          "target": "widgets"
+        },
+        {
+          "file": "src/boundaries.ts",
+          "line": 7,
+          "message": "src/boundaries.ts:7: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets),",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 11,
+          "message": "src/queries.ts:11: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets),",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 18,
+          "message": "src/queries.ts:18: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH widgets AS (SELECT * FROM widgets)",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 7,
+          "message": "src/queries.ts:7: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH seed AS (SELECT * FROM widgets),",
+          "target": "widgets"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "narrowed_projections": {
     "exitCode": 1,
     "report": {

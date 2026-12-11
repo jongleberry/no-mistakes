@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "widgets": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "label": { "dataType": "text", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

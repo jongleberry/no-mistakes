@@ -82,7 +82,7 @@ fn collect_query_projection(
             }
         }
         let narrowed_ctes = if scope.narrow {
-            narrowed_ctes(query)
+            narrowed_ctes(query, narrowed, outer_order)
         } else {
             Default::default()
         };

@@ -29,6 +29,55 @@ fn missing_prepared_inputs_are_a_failure_in_both_check_modes() {
 }
 
 #[test]
+fn missing_prepared_spec_facts_report_the_relative_file() {
+    use crate::codebase::check_outcome::CheckFailure;
+    use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
+    use crate::codebase::ts_resolver::TsConfig;
+    use crate::codebase::ts_source::VisiblePathSnapshot;
+
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/batch");
+    let fixture = crate::test_support::materialize_saved_fixture(&fixture);
+    let root = fixture.path().canonicalize().unwrap();
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let prepared = crate::playwright::rules::prepare(&root, None, &config)
+        .unwrap()
+        .unwrap();
+    let tsconfig = TsConfig {
+        dir: root.clone(),
+        paths_dir: root.clone(),
+        ..Default::default()
+    };
+    let graph =
+        DepGraph::build_with_plan(&root, &tsconfig, GraphBuildPlan::imports_and_workspace())
+            .unwrap();
+    let session = AnalysisSession::new(None);
+    session.enable_partial_checks();
+    let sources = VisiblePathSnapshot::new(&root).source_store_for(&root);
+
+    let findings = check_prepared(
+        &root,
+        &config,
+        &CheckFactMap::default(),
+        Some(&prepared),
+        Some(&graph),
+        &session,
+        &sources,
+    )
+    .unwrap();
+    assert!(findings.is_empty());
+    assert_eq!(
+        session.check_failures(),
+        [CheckFailure {
+            consumer: super::RULE_ID.into(),
+            file: Some("e2e/scoped.spec.ts".into()),
+            property: None,
+            message: "prepared Playwright spec facts are unavailable".into(),
+        }]
+    );
+}
+
+#[test]
 fn flow_and_graph_share_the_prepared_selection_and_limit_semantics_to_its_dependencies() {
     use crate::codebase::check_facts::{
         collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,

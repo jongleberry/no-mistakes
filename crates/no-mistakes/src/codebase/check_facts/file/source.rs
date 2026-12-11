@@ -77,6 +77,9 @@ fn collect_file_facts_from_source(
                                 )
                             });
                         return CheckFileFacts {
+                            duplicate_body_directives: duplicate_body_directives(
+                                plan, path, parsed_source, program, fatal_parse_error,
+                            ),
                             lint_suppressions: plan.collect_lint_suppressions(
                                 path,
                                 program,

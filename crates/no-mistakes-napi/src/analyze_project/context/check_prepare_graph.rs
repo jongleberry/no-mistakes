@@ -44,12 +44,13 @@ fn prepare_disable_directives(
     files: &[PathBuf],
     prepared: &no_mistakes::check_runner::prepared::PreparedCheckInputs,
 ) -> Result<no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives> {
-    no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare_with_session(
+    no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives::prepare_with_deferred_duplicate_bodies(
         root,
         config,
         files,
         &prepared.visible_paths.paths_for(root),
         &prepared.visible_paths.source_store_for(root),
         Some(session),
+        &prepared.test_body_selection.paths,
     )
 }

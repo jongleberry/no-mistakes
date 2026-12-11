@@ -166,3 +166,5 @@ fn duplicate_test_bodies_audit_jsx_comments_without_reparsing() {
         assert_eq!(counts.get(&jsx), Some(&1), "{counts:?}");
     }
 }
+
+mod worker_ownership;

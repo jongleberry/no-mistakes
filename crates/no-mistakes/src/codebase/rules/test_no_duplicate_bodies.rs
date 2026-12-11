@@ -36,7 +36,6 @@ pub fn check_with_files(
     let selected_paths = selection.paths.iter().cloned().collect::<Vec<_>>();
     crate::ast::with_request_parse_cache(|| {
         crate::ast::with_token_paths(Arc::clone(&selection.paths), || {
-            sources.prepare_duplicate_body_suppressions(selection.paths.iter(), None);
             let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
                 root,
                 selected_paths.clone(),

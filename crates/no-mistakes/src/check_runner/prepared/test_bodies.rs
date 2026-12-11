@@ -9,7 +9,6 @@ pub fn prepare_test_body_selection(
     root: &Path,
     config: &NoMistakesConfig,
     snapshot: &VisiblePathSnapshot,
-    session: &no_mistakes::codebase::analysis_session::AnalysisSession,
 ) -> Result<Arc<TestBodySelection>> {
     if !config.rule_configured(RULE_ID) {
         return Ok(Default::default());
@@ -22,9 +21,5 @@ pub fn prepare_test_body_selection(
         snapshot,
     );
     let sources = snapshot.source_store_for(root);
-    let selection = TestBodySelection::prepare(root, config, &views.filesystem, &sources)?;
-    no_mistakes::ast::with_token_paths(Arc::clone(&selection.paths), || {
-        sources.prepare_duplicate_body_suppressions(selection.paths.iter(), Some(session));
-    });
-    Ok(selection)
+    TestBodySelection::prepare(root, config, &views.filesystem, &sources)
 }

@@ -17,7 +17,6 @@ pub(super) fn collect(
     };
     crate::ast::with_request_parse_cache(|| {
         crate::ast::with_token_paths(Arc::clone(&plan.test_body_paths), || {
-            sources.prepare_duplicate_body_suppressions(plan.test_body_paths.iter(), Some(session));
             collect_check_facts_with_graph_files_playwright_sources_and_session(
                 session,
                 root,

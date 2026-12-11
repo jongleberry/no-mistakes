@@ -33,7 +33,7 @@ pub(super) fn prepare_with_session(
         root,
         effective_config_path.as_deref(),
         tsconfig_path,
-        (visible_paths, session),
+        visible_paths,
         config,
         tsconfig.as_ref().clone(),
         workspace,

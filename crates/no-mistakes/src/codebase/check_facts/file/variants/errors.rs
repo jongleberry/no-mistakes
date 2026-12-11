@@ -110,6 +110,13 @@ pub(super) fn recovered_error_facts(
                 path,
                 plan,
             ),
+        duplicate_body_directives: super::super::duplicate_body_directives(
+            plan,
+            path,
+            parsed_source,
+            program,
+            recovery.fatal_parse_error,
+        ),
         lint_suppressions: plan.collect_lint_suppressions(path, program, parsed_source),
         ts: Arc::new(ts),
         source: stored_source,

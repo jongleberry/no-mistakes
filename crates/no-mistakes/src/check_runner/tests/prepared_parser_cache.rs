@@ -182,3 +182,41 @@ fn filesystem_only_check_matches_standalone_filesystem_findings() {
         aggregate.rules
     );
 }
+
+#[test]
+fn duplicate_body_scope_preparation_keeps_test_programs_off_the_preparing_thread() {
+    let source = crate::test_support::rule_fixture_root("test-no-duplicate-bodies")
+        .with_file_name("review")
+        .join("worker-ownership");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let fixture_root = fixture.path().canonicalize().unwrap();
+    let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(None);
+
+    no_mistakes::ast::with_owned_request_parse_cache(|| {
+        let prepared = prepare_default(&session, &fixture_root, false).unwrap();
+        let cache = no_mistakes::ast::current_request_parse_cache().unwrap();
+        for name in ["circle.test.ts", "triangle.test.js"] {
+            let path = fixture_root.join(name);
+            assert!(prepared.test_body_selection.paths.contains(&path));
+            assert!(
+                !cache.contains_path(&path),
+                "{name} was parsed during scope preparation"
+            );
+        }
+    });
+
+    no_mistakes::ast::begin_parse_count(&fixture_root);
+    let report = run_all(fixture_root.clone(), None, None).unwrap();
+    let counts = no_mistakes::ast::finish_parse_count(&fixture_root);
+    assert!(report.incomplete.is_empty(), "{:?}", report.incomplete);
+    assert_eq!(report.rules.len(), 1, "{:?}", report.rules);
+    for name in [
+        "circle.test.ts",
+        "triangle.test.js",
+        "settings.test.ts",
+        "vitest.config.ts",
+    ] {
+        let path = fixture_root.join(name);
+        assert_eq!(counts.get(&path), Some(&1), "{counts:?}");
+    }
+}

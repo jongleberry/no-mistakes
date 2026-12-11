@@ -1,7 +1,5 @@
 use super::super::CheckFileFacts;
-use super::plan::ts_extract_plan;
-use super::should_store_source;
-use super::CheckFactVariant;
+use super::{plan::ts_extract_plan, should_store_source, CheckFactVariant};
 use crate::codebase::playwright_hooks;
 use crate::codebase::ts_source::facts::react_analysis::{self, component::FileAnalysis};
 use std::path::Path;
@@ -150,6 +148,9 @@ pub(crate) fn collect_with_postgres(
             .then(|| (react_analysis::hooks().extract_nested_controls)(source, program)),
         fact_extraction_panicked: false,
         test_reliability: prepared.test_reliability,
+        duplicate_body_directives: super::duplicate_body_directives(
+            plan, path, source, program, false,
+        ),
         test_bodies: prepared.semantic.as_ref().and_then(|semantic| {
             plan.test_body_paths.contains(path).then_some(())?;
             crate::ast::with_cached_tokens(path, program, |tokens| {

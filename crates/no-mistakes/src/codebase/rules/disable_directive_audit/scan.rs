@@ -1,3 +1,4 @@
+use super::deferred::DeferredDuplicateBodyAudit;
 use super::known_rules::known_rule;
 use super::scopes::FileCommentScope;
 use super::selector_exclusions::SelectorExclusions;
@@ -9,7 +10,7 @@ use crate::codebase::ts_source::{
 };
 use crate::codebase::{analysis_session::AnalysisSession, rules::test_no_duplicate_bodies};
 use rayon::prelude::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(super) const UNUSED_DISABLE_DIRECTIVE: &str = "unused-disable-directive";
@@ -29,6 +30,12 @@ pub(super) enum DirectiveStatus {
     IneffectivePlacement,
 }
 
+pub(super) struct ScanResult {
+    pub(super) comments: Vec<PreparedComment>,
+    pub(super) read_failures: Vec<RuleFinding>,
+    pub(super) deferred_duplicate_bodies: Vec<DeferredDuplicateBodyAudit>,
+}
+
 pub(super) fn scan_scopes(
     root: &Path,
     exclusions: &SelectorExclusions<'_>,
@@ -36,7 +43,8 @@ pub(super) fn scan_scopes(
     sources: &SourceStore,
     audit_hygiene: bool,
     session: Option<&AnalysisSession>,
-) -> (Vec<PreparedComment>, Vec<RuleFinding>) {
+    duplicate_body_paths: &BTreeSet<PathBuf>,
+) -> ScanResult {
     let rule = test_no_duplicate_bodies::RULE_ID;
     let audits_duplicate_body = |scope: &FileCommentScope<'_>| {
         audit_hygiene
@@ -44,10 +52,12 @@ pub(super) fn scan_scopes(
             && !exclusions.rules.contains(rule)
             && (!scope.selector_skipped.contains(rule) || scope.enabled.contains(rule))
     };
-    sources.prepare_duplicate_body_suppressions(
+    sources.prepare_audit_duplicate_body_suppressions(
         scopes
             .iter()
-            .filter(|(_, scope)| audits_duplicate_body(scope))
+            .filter(|(path, scope)| {
+                !duplicate_body_paths.contains(*path) && audits_duplicate_body(scope)
+            })
             .map(|(path, _)| path),
         session,
     );
@@ -57,13 +67,14 @@ pub(super) fn scan_scopes(
             if sources.workflow_is_guarded(path) {
                 match sources.workflow_in_root(root, path) {
                     Ok(true) => {}
-                    Ok(false) => return (Vec::new(), None),
+                    Ok(false) => return (Vec::new(), None, None),
                     Err(error) => {
                         return (
                             Vec::new(),
                             audit_hygiene.then(|| {
                                 read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, &error)
                             }),
+                            None,
                         )
                     }
                 }
@@ -75,16 +86,33 @@ pub(super) fn scan_scopes(
                         Vec::new(),
                         audit_hygiene
                             .then(|| read_failure(root, path, UNUSED_DISABLE_DIRECTIVE, &error)),
+                        None,
                     );
                 }
             };
             let file = relative_slash_path(root, path);
-            let javascript = audits_duplicate_body(scope)
-                .then(|| sources.duplicate_body_directive_source(path))
+            let defer_duplicate_body =
+                duplicate_body_paths.contains(path) && audits_duplicate_body(scope);
+            let deferred = (defer_duplicate_body
+                && !scope.selector_skipped.contains(rule)
+                && !scope.skipped.contains(rule)
+                && sources
+                    .suppressions_for_path(path)
+                    .is_some_and(|comments| comments.has_javascript_directive()))
+            .then(|| DeferredDuplicateBodyAudit {
+                path: path.clone(),
+                file: file.clone(),
+                enabled: scope.enabled.contains(rule),
+            });
+            let javascript = (audits_duplicate_body(scope) && !defer_duplicate_body)
+                .then(|| sources.duplicate_body_directive_source(path, session))
                 .flatten();
             let comments = audit_directives_for_path(&source, path, javascript.as_deref())
                 .into_iter()
                 .filter_map(|(named, ineffective)| {
+                    if defer_duplicate_body && named.rule == rule {
+                        return None;
+                    }
                     let omitted_integration = exclusions.omits_integration
                         && named.rule == "integration-test-no-mocks"
                         && !scope.enabled.contains(named.rule.as_str());
@@ -123,18 +151,22 @@ pub(super) fn scan_scopes(
                     })
                 })
                 .collect();
-            (comments, None)
+            (comments, None, deferred)
         })
         .collect();
     let mut comments = Vec::new();
     let mut read_failures = Vec::new();
-    for (file_comments, failure) in per_file {
+    let mut deferred_duplicate_bodies = Vec::new();
+    for (file_comments, failure, deferred) in per_file {
         comments.extend(file_comments);
-        if let Some(failure) = failure {
-            read_failures.push(failure);
-        }
+        read_failures.extend(failure);
+        deferred_duplicate_bodies.extend(deferred);
     }
-    (comments, read_failures)
+    ScanResult {
+        comments,
+        read_failures,
+        deferred_duplicate_bodies,
+    }
 }
 
 pub(super) fn project(directive: DisableDirective) -> SuppressionDirective {

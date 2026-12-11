@@ -19,6 +19,10 @@ impl PreparedScopePlan {
         symbol_facts: no_mistakes::codebase::check_facts::CheckFactMap,
         call_site_facts: no_mistakes::codebase::check_facts::CheckFactMap,
     ) -> Result<PreparedScope> {
+        if let Some(check) = &mut self.check {
+            let sources = check.prepared.visible_paths.source_store_for(&self.root);
+            check.disable_directives.complete_duplicate_body_audit(&sources, &check.session)?;
+        }
         let graph_facts = facts.graph_view_with_supplemental(&symbol_facts);
         let check_facts = facts.fact_view_filling_missing(&call_site_facts);
         self.traversal.use_check_facts(&graph_facts);

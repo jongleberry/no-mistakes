@@ -918,8 +918,21 @@ binding (an index write, `splice`, `push`, `length = ...`, or a nested closure),
 
 Ordinary root provenance can independently prove a rewritten argument. For example,
 an unconditional `args[0] = ownedRoot` before forwarding passes when `ownedRoot`
-is a fixture path or owned temporary root. You can also call
-`originalReaddir(ownedRoot, options)` with explicit arguments in the mock.
+is a fixture path or owned temporary root. A guarded remap also passes when
+the assignment and the direct forwarding call are in the same branch:
+
+```ts
+vi.spyOn(fs, "readdir").mockImplementation((...args) => {
+  if (args[0] === migrations) {
+    args[0] = ownedRoot;
+    return originalReaddir(...args);
+  }
+  throw new Error("Unexpected directory");
+});
+```
+
+Calling `originalReaddir(ownedRoot, options)` with explicit arguments also
+makes the ownership visible.
 
 A conditional rewrite such as `if (args[0] === migrations) args[0] = root`
 before `original(...args)` remains unresolved. This is no longer identity
@@ -935,7 +948,9 @@ directly to cleanup. Derive it from the `mkdtemp` result while creating the
 session, save that path, and have `afterEach` enumerate it directly. Use
 `mkdtemp` for the session directory when the suffix would otherwise be
 dynamic. This keeps the scan independent of which test set or restored
-`TMPDIR` and avoids rebuilding the path from a mutable session ID.
+`TMPDIR` and avoids rebuilding the path from a mutable session ID. A cleanup
+hook can run after setup fails before the test body assigns `TMPDIR`. The
+session ID alone leaves the containment of the rebuilt path unproven.
 
 ## Runtime assets
 

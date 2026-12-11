@@ -79,6 +79,7 @@ fn issue_6346_owned_roots_check_json_snapshot() {
     let cases = [
         "issue-6346",
         "issue-6346-controls",
+        "issue-6346-followup",
         "issue-6346-strict",
         "issue-6346-asset-anchors",
         "issue-6346-fixture-globs",

@@ -1,5 +1,20 @@
 use super::{unquoted_word, Scope, Token, TokenWithSpan};
 
+pub(in crate::migration) fn has_exception_handler(tokens: &[TokenWithSpan]) -> bool {
+    let mut code = tokens
+        .iter()
+        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
+        .peekable();
+    while let Some(token) = code.next() {
+        if unquoted_word(token, "EXCEPTION")
+            && code.peek().is_some_and(|next| unquoted_word(next, "WHEN"))
+        {
+            return true;
+        }
+    }
+    false
+}
+
 pub(super) struct Block {
     pub(super) kind: &'static str,
     pub(super) label: Option<String>,

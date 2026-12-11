@@ -10,10 +10,9 @@ pub(super) struct InventoryGapIndex {
 
 impl InventoryGapIndex {
     fn insert(&mut self, index: usize, schemas: Option<&BTreeSet<String>>) {
-        if let Some(schemas) = &schemas {
+        if let Some(schemas) = schemas {
             for schema in schemas {
-                self
-                    .by_schema
+                self.by_schema
                     .entry(schema.clone())
                     .or_default()
                     .push(index);
@@ -90,14 +89,18 @@ impl SchemaState {
             .into_iter()
             .peekable();
         self.routine_gap_index = InventoryGapIndex::default();
+        let mut moved_inventory_gaps = BTreeMap::new();
         let mut old_index = 0;
         let mut new_index = 0;
         self.opaque_statements.retain(|statement| {
             let routine = scopes.next_if(|(index, _)| *index == old_index);
             old_index += 1;
-            if let Some((_, scope)) = routine {
+            if let Some((previous_index, scope)) = routine {
                 if let OpaqueRoutineScope::InventoryDrop { schemas, .. } = &scope {
                     self.routine_gap_index.insert(new_index, schemas.as_ref());
+                    if new_index != previous_index {
+                        moved_inventory_gaps.insert(previous_index, new_index);
+                    }
                 }
                 self.opaque_routine_statements.insert(new_index, scope);
             } else if !keep(statement) {
@@ -106,5 +109,13 @@ impl SchemaState {
             new_index += 1;
             true
         });
+        if !moved_inventory_gaps.is_empty() {
+            for gaps in self.routine_inventory_imports.values_mut() {
+                *gaps = gaps
+                    .iter()
+                    .map(|index| moved_inventory_gaps.get(index).copied().unwrap_or(*index))
+                    .collect();
+            }
+        }
     }
 }

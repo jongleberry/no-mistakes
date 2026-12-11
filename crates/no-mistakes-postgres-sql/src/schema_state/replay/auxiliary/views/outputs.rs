@@ -62,6 +62,7 @@ impl Output {
             not_null_no_inherit: false,
             default_expression: None,
             default_ast: None,
+            default_domain_casts: BTreeMap::new(),
             default_provenance: None,
             default_sequence: None,
             generated: None,

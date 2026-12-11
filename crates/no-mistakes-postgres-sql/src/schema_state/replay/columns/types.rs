@@ -133,9 +133,9 @@ fn unqualified_array_can_shadow_catalog(state: &SchemaState, name: &SqlQualified
             })
 }
 
-pub(super) fn generated_domain_casts(
+pub(in crate::schema_state::replay) fn domain_casts<'a>(
     state: &SchemaState,
-    expression: Option<&sqlparser::ast::Expr>,
+    expressions: impl IntoIterator<Item = &'a sqlparser::ast::Expr>,
     unknown_path: bool,
 ) -> std::collections::BTreeMap<String, String> {
     use crate::schema_state::pg_type::{format_type_reference, lookup_name};
@@ -144,7 +144,10 @@ pub(super) fn generated_domain_casts(
     use std::ops::ControlFlow;
 
     let mut bindings = BTreeMap::new();
-    if let Some(expression) = expression.filter(|_| !state.domains.is_empty()) {
+    if state.domains.is_empty() {
+        return bindings;
+    }
+    for expression in expressions {
         let _ = crate::erased_visit_fn::visit_expressions(expression, |node| {
             let data_type = match node {
                 Expr::Cast { data_type, .. } => data_type,

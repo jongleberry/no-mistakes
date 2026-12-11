@@ -58,20 +58,20 @@ impl Inspection<'_> {
                 )
         });
         relation.check_constraints.retain(|_, check| {
-            !self.depends_on(
+            !self.depends_with_routine_casts(
                 check.expression.iter().map(Box::as_ref),
                 &[Cat::Constraints],
                 Some(check.binding_provenance()),
+                &check.domain_casts,
             )
         });
         relation.indexes.retain(|name, index| {
             let dependent = index.ast.as_ref().is_some_and(|ast| {
-                self.depends_on(
-                    ast.predicate
-                        .iter()
-                        .chain(ast.columns.iter().map(|key| &key.column.expr)),
+                self.depends_with_routine_casts(
+                    crate::schema_state::replay::indexes_sequences::index_expressions(ast),
                     &[Cat::Indexes],
                     Some(&index.provenance),
+                    &index.domain_casts,
                 )
             });
             if dependent {
@@ -80,12 +80,14 @@ impl Inspection<'_> {
             !dependent
         });
         for column in &mut relation.columns {
-            if self.depends_on(
+            if self.depends_with_routine_casts(
                 column.default_ast.iter().map(Box::as_ref),
                 &[Cat::Columns],
                 column.default_provenance.as_ref(),
+                &column.default_domain_casts,
             ) {
                 column.default_ast = None;
+                column.default_domain_casts.clear();
                 column.default_expression = None;
                 column.default_provenance = None;
                 column.default_sequence = None;
@@ -108,6 +110,20 @@ impl Inspection<'_> {
         established: Option<&SchemaProvenance>,
     ) -> bool {
         self.depends_with_cast_types(exprs, categories, established, &BTreeMap::new())
+    }
+
+    fn depends_with_routine_casts<'a>(
+        &mut self,
+        exprs: impl IntoIterator<Item = &'a Expr>,
+        categories: &[Cat],
+        established: Option<&SchemaProvenance>,
+        cast_types: &BTreeMap<String, String>,
+    ) -> bool {
+        if matches!(self.object, DroppedObject::Function { .. }) {
+            self.depends_with_cast_types(exprs, categories, established, cast_types)
+        } else {
+            self.depends_on(exprs, categories, established)
+        }
     }
 
     fn depends_with_cast_types<'a>(

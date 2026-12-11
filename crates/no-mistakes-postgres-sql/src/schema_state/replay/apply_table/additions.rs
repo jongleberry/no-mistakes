@@ -74,13 +74,16 @@ pub(in crate::schema_state::replay) fn add_constraint(
     only: bool,
     constraint: &SqlSchemaConstraintDef,
     provenance: &SchemaProvenance,
+    unknown_path: bool,
 ) {
     let Some(key) = resolve::relation_key(state, table) else {
         return;
     };
     let merging_check = matches!(constraint, SqlSchemaConstraintDef::Check { name: Some(name), .. }
         if state.relations[&key].check_constraints.contains_key(name));
-    let Some(name) = apply_constraints::apply_to_key(state, &key, constraint, provenance) else {
+    let Some(name) =
+        apply_constraints::apply_to_key(state, &key, constraint, provenance, unknown_path)
+    else {
         if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. })
             && state.relations[&key].kind == SchemaRelationKind::PartitionedTable
         {

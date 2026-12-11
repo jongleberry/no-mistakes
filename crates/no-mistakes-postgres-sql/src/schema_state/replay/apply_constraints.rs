@@ -19,6 +19,7 @@ pub(super) fn apply_to_key(
     key: &(String, String),
     constraint: &SqlSchemaConstraintDef,
     fallback: &SchemaProvenance,
+    unknown_path: bool,
 ) -> Option<String> {
     use sqlparser::ast::ConstraintReferenceMatchKind as MatchKind;
     match constraint {
@@ -130,6 +131,8 @@ pub(super) fn apply_to_key(
         } => {
             let prov = SchemaProvenance::new(fallback.file.clone(), *line);
             {
+                let domain_casts =
+                    super::columns::domain_casts(state, [expression.as_ref()], unknown_path);
                 let rel = state.relations.get_mut(key).expect("known table");
                 let cname = name.clone().unwrap_or_else(|| {
                     super::names::allocate_generated_name(
@@ -151,6 +154,7 @@ pub(super) fn apply_to_key(
                         validated: *validated,
                         provenance: prov,
                         expression_provenance: None,
+                        domain_casts,
                     },
                 );
                 Some(cname)

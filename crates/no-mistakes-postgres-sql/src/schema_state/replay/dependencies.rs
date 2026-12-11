@@ -84,6 +84,7 @@ pub(super) fn invalidate_dropped_relation_expressions(
             {
                 col.default_expression = None;
                 col.default_ast = None;
+                col.default_domain_casts.clear();
                 col.default_provenance = None;
                 col.default_sequence = None;
             }

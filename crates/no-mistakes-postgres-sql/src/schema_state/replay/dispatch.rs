@@ -8,6 +8,7 @@ pub(super) fn apply_object_event(
     event: &SqlSchemaEvent,
     ctx: &super::columns::ReplayContext,
     provenance: &SchemaProvenance,
+    unknown_path: bool,
 ) {
     let kind = &event.kind;
     match kind {
@@ -25,9 +26,12 @@ pub(super) fn apply_object_event(
             only,
             default_expression,
         } => {
+            let domain_casts =
+                columns::domain_casts(state, default_expression.as_deref(), unknown_path);
             columns::mutate_columns(state, table, column, *only, |column| {
                 column.default_expression = default_expression.as_ref().map(ToString::to_string);
                 column.default_ast.clone_from(default_expression);
+                column.default_domain_casts.clone_from(&domain_casts);
                 column.default_provenance = default_expression.as_ref().map(|_| provenance.clone());
                 column.default_sequence = None;
             });
@@ -74,7 +78,7 @@ pub(super) fn apply_object_event(
             change,
             conditional,
         } => super::foreign_servers::apply(state, change, *conditional, provenance),
-        Kind::CreateIndex(i) => indexes_sequences::create_index(state, i, provenance),
+        Kind::CreateIndex(i) => indexes_sequences::create_index(state, i, provenance, unknown_path),
         Kind::RenameIndex(index) => alter::rename_index(state, index, provenance),
         Kind::AttachIndex(index) => alter::partition::attach_index(state, index, provenance),
         Kind::DropIndex {

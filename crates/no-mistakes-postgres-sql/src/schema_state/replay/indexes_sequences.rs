@@ -19,6 +19,7 @@ pub(super) fn create_index(
     state: &mut SchemaState,
     index: &SqlSchemaCreateIndex,
     provenance: &SchemaProvenance,
+    unknown_path: bool,
 ) {
     let Some(key) = resolve::relation_key(state, &index.table) else {
         super::guards::record_unresolved_index(state, index, provenance);
@@ -91,6 +92,8 @@ pub(super) fn create_index(
     let (schema_indexes_proven, needs_explicit_validation) =
         index_coverage::for_create(state, &key, partitioned && index.only);
     prepare_created_index(state, &key, &name, index.only, needs_explicit_validation);
+    let domain_casts =
+        super::columns::domain_casts(state, index_expressions(&index.ast), unknown_path);
     let rel = state.relations.get_mut(&key).expect("resolved index owner");
     let keys = index
         .keys
@@ -128,6 +131,7 @@ pub(super) fn create_index(
             predicate: index.predicate.clone(),
             definition: index.ast.to_string(),
             ast: Some(index.ast.clone()),
+            domain_casts,
             partition_of: None,
             proven: (index.name.is_some() && !conditional) || schema_indexes_proven,
             provenance: provenance.clone(),
@@ -137,6 +141,14 @@ pub(super) fn create_index(
         super::alter::partition::propagate_index(state, &key, &name, provenance);
     }
 }
+pub(super) fn index_expressions(
+    ast: &sqlparser::ast::CreateIndex,
+) -> impl Iterator<Item = &sqlparser::ast::Expr> {
+    ast.predicate
+        .iter()
+        .chain(ast.columns.iter().map(|key| &key.column.expr))
+}
+
 pub(super) fn create_sequence(
     state: &mut SchemaState,
     name: &SqlQualifiedName,

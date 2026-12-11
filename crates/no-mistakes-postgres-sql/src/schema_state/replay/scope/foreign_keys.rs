@@ -55,7 +55,7 @@ impl<'a> PendingForeignKeys<'a> {
                 self.items
                     .push((table, constraint, only, provenance.clone()));
             } else {
-                add_constraint(state, table, only, constraint, provenance);
+                add_constraint(state, table, only, constraint, provenance, unknown_path);
             }
         }
     }
@@ -74,7 +74,14 @@ impl<'a> PendingForeignKeys<'a> {
         state: &mut crate::schema_state::SchemaState,
     ) {
         for (table, constraint, only, provenance) in self.items.drain(..) {
-            super::super::apply_table::add_constraint(state, table, only, constraint, &provenance);
+            super::super::apply_table::add_constraint(
+                state,
+                table,
+                only,
+                constraint,
+                &provenance,
+                false,
+            );
         }
         for (table, name, only) in self.validations.drain(..) {
             super::super::apply_constraints::validate(state, table, name, only);

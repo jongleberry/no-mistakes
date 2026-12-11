@@ -113,6 +113,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
         type_uncertainty: None,
         default_expression: None,
         default_ast: None,
+        default_domain_casts: Default::default(),
         default_provenance: None,
         default_sequence: None,
         generated: Some(crate::schema_state::SchemaGeneratedKind::Stored),
@@ -139,6 +140,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
             validated: true,
             provenance: prov.clone(),
             expression_provenance: None,
+            domain_casts: Default::default(),
         },
     );
     let Statement::CreateIndex(idx_ast) = parse_postgres_sql(
@@ -153,6 +155,7 @@ fn invalidate_relation_marks_generated_constraints_and_indexes_unknown() {
     rel.indexes.insert(
         "idx".into(),
         SchemaIndex {
+            domain_casts: Default::default(),
             needs_explicit_validation: false,
             name_uncertain: false,
             creation_order: 1,

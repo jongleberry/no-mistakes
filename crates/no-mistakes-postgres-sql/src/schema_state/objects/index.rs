@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaIndex {
@@ -25,6 +26,8 @@ pub struct SchemaIndex {
     pub comment_provenance: Option<super::SchemaProvenance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ast: Option<Box<sqlparser::ast::CreateIndex>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) domain_casts: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub partition_of: Option<(String, String, String)>,
     #[serde(default = "super::locally_defined")]

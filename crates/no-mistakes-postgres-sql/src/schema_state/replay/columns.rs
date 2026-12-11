@@ -8,7 +8,7 @@ use crate::schema_state::SchemaState;
 
 mod context;
 mod types;
-pub(super) use types::{bind_type, unresolved_type_search_path};
+pub(super) use types::{bind_type, domain_casts, unresolved_type_search_path};
 mod tx;
 pub(super) use context::ReplayContext;
 pub(super) use tx::{sync_do_scope, TxState};
@@ -71,6 +71,11 @@ pub(super) fn build_column(
             not_null_name: col.not_null_name.clone(),
             default_expression,
             default_ast: col.default_expression.clone(),
+            default_domain_casts: domain_casts(
+                state,
+                col.default_expression.as_deref(),
+                unknown_path,
+            ),
             default_provenance: col.default_expression.as_ref().map(|_| col_prov.clone()),
             default_sequence: seq
                 .as_ref()
@@ -78,7 +83,7 @@ pub(super) fn build_column(
             generated: col.generated,
             generated_expression: col.generated_expression.as_ref().map(ToString::to_string),
             generated_ast: col.generated_expression.clone(),
-            generated_domain_casts: types::generated_domain_casts(
+            generated_domain_casts: domain_casts(
                 state,
                 col.generated_expression.as_deref(),
                 unknown_path,

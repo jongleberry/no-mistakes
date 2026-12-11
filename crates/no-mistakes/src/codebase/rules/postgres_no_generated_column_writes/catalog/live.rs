@@ -1,6 +1,6 @@
 use crate::codebase::postgres::{SqlColumnMetadata, SqlSchemaFileFacts};
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -49,7 +49,9 @@ pub(crate) struct LiveTable<'a> {
     pub(super) complete: bool,
     pub(super) ordered: bool,
     pub(super) catalog_order: Option<Arc<BTreeMap<&'a str, usize>>>,
-    pub(super) unreplayed_drops: BTreeSet<String>,
+    // Before these drops replay, a guarded re-add can leave the old column's
+    // generated status unknown without supplying its definition or position.
+    pub(super) unreplayed_drops: BTreeMap<&'a str, bool>,
     pub(super) temporary: bool,
     pub(super) on_commit_drop: bool,
     pub(super) can_qualify: bool,

@@ -242,6 +242,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "derived"
         },
         {
+          "file": "guarded-column-lifetime.sql",
+          "line": 2,
+          "message": "guarded-column-lifetime.sql:2: write to `ordered_items` cannot be checked because a later ADD COLUMN IF NOT EXISTS leaves whether the column is already generated uncertain; remove the guard or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE ordered_items SET derived = 1;",
+          "target": "unanalyzable"
+        },
+        {
           "file": "permanent-create.sql",
           "import": "pg_temp.explicit_temp.derived",
           "line": 10,

@@ -73,7 +73,7 @@ pub(crate) fn before_migrations<'a>(
             complete: true,
             ordered,
             catalog_order,
-            unreplayed_drops: BTreeSet::new(),
+            unreplayed_drops: Default::default(),
             temporary: false,
             on_commit_drop: false,
             can_qualify: false,

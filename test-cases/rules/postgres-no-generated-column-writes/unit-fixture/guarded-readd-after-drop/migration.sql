@@ -1,0 +1,9 @@
+UPDATE public.samples SET derived = 2;
+UPDATE public.samples SET id = 1;
+INSERT INTO public.samples DEFAULT VALUES;
+ALTER TABLE public.samples DROP COLUMN derived;
+ALTER TABLE public.samples ADD COLUMN derived integer;
+UPDATE public.samples SET derived = 2;
+ALTER TABLE public.samples DROP COLUMN derived;
+ALTER TABLE public.samples ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE public.samples SET derived = 2;

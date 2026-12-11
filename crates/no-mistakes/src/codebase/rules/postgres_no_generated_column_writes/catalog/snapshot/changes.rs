@@ -87,7 +87,10 @@ impl<'a> MigrationChanges<'a> {
         }
         let bare = relation_suffix_key(key);
         namespace.is_some_and(|ns| bare != key && key == format!("{ns}.{bare}"))
-            && self.exact.get(bare).is_some_and(|table| table.table_dropped)
+            && self
+                .exact
+                .get(bare)
+                .is_some_and(|table| table.table_dropped)
     }
 
     pub(super) fn qualified_keys(&self) -> impl Iterator<Item = &str> + '_ {
@@ -171,16 +174,17 @@ impl<'a> TableChanges<'a> {
                 map.remove(name);
             }
         }
-        table.unreplayed_drops.extend(
-            self.dropped_preexisting
-                .iter()
-                .map(|name| (*name).to_owned()),
-        );
+        for &name in &self.dropped_preexisting {
+            table.unreplayed_drops.entry(name).or_default();
+        }
         table.columns.retain_mut(|column| {
             let Some(addition) = self.added.get(column.name) else {
                 return true;
             };
             if *addition == Addition::Required || self.dropped.contains(column.name) {
+                if let Some(pending) = table.unreplayed_drops.get_mut(column.name) {
+                    *pending |= *addition == Addition::GuardedGenerated && column.generated;
+                }
                 return false;
             }
             if column.generated_after_guard.is_none()

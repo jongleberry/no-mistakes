@@ -18,6 +18,9 @@ generated-column message.
 Catalogs use the final CREATE/ALTER/DROP table state in migration-file and
 statement order, including statically recovered routine DDL. Dropping and
 recreating a table replaces its generated status and positional column order.
+When a catalog shows a generated column added back by a guarded migration, the
+rule also checks named writes before the earlier drop. The final catalog can
+identify the column while leaving its earlier generated status uncertain.
 Quoted column names retain their case: `normalized` and `"Normalized"` can be
 distinct columns of one table.
 Configured `triggerMaintainedColumns` names still match case-insensitively;

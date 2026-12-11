@@ -20,22 +20,11 @@ fn record_same_name_replacement(
         .partition_of
         .as_ref()
         .and_then(|parent| resolve::relation_key(state, parent));
-    let inherited_from = create
+    let inheritance_parent_candidates = create
         .inherits
         .iter()
-        .filter_map(|parent| {
-            let candidates = possible_tables::bindings(state, parent);
-            if candidates.len() > 1 {
-                state
-                    .possible_tables
-                    .entry(key.clone())
-                    .or_default()
-                    .extend(candidates);
-                None
-            } else {
-                possible_tables::inheritance_parent(state, key, parent, true)
-            }
-        })
+        .map(|parent| possible_tables::bindings(state, parent))
+        .filter(|parents| !parents.is_empty())
         .collect();
     let replacement = PossibleTableReplacement {
         kind: create.kind,
@@ -44,7 +33,7 @@ fn record_same_name_replacement(
             .then(|| create.partition_of.clone())
             .flatten(),
         partition_of,
-        inherited_from,
+        inheritance_parent_candidates,
         foreign_server: create.foreign_server.clone(),
     };
     let relation = state

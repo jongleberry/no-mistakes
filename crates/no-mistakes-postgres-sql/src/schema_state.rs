@@ -2,7 +2,6 @@
 use crate::types::SqlSchemaFileFacts;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-
 mod auxiliary;
 pub(crate) mod call_arguments;
 mod events;

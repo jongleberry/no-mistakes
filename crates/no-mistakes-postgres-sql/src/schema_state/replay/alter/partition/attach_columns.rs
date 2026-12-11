@@ -82,7 +82,11 @@ pub(super) fn mark_possible_attachment(
             partition_of: Some(parent),
             unresolved_partition_parent: None,
             kind: child.kind,
-            inherited_from: child.inherited_from.clone(),
+            inheritance_parent_candidates: child
+                .inherited_from
+                .iter()
+                .map(|parent| vec![parent.clone()])
+                .collect(),
             foreign_server: child.foreign_server.clone(),
         };
         if !child.possible_replacements.contains(&candidate) {

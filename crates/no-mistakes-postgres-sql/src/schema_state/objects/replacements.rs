@@ -1,5 +1,6 @@
 use super::{SchemaProvenance, SchemaRelation, SchemaRelationKind};
 use crate::schema_state::SqlQualifiedName;
+use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PartitionParent<'a> {
@@ -14,13 +15,44 @@ pub(crate) struct PossibleTableReplacement {
     pub(crate) partition_of: Option<RelationKey>,
     pub(crate) unresolved_partition_parent: Option<SqlQualifiedName>,
     pub(crate) kind: SchemaRelationKind,
-    pub(crate) inherited_from: Vec<RelationKey>,
+    /// Each group contains the feasible bindings of one authored inheritance parent.
+    pub(crate) inheritance_parent_candidates: Vec<Vec<RelationKey>>,
     pub(crate) foreign_server: Option<String>,
 }
 
 impl PossibleTableReplacement {
     fn parents(&self) -> impl Iterator<Item = &RelationKey> {
-        self.partition_of.iter().chain(&self.inherited_from)
+        self.partition_of.iter().chain(self.inheritance_parents())
+    }
+
+    fn inheritance_parents(&self) -> impl Iterator<Item = &RelationKey> {
+        self.inheritance_parent_candidates.iter().flatten()
+    }
+
+    pub(crate) fn retain_after_parent_drop(
+        &mut self,
+        dropped: &BTreeSet<RelationKey>,
+        cascade: bool,
+        changed: &mut bool,
+    ) -> bool {
+        if self
+            .partition_of
+            .as_ref()
+            .is_some_and(|parent| dropped.contains(parent))
+        {
+            *changed = true;
+            return false;
+        }
+        !cascade
+            || self
+                .inheritance_parent_candidates
+                .iter_mut()
+                .all(|parents| {
+                    let before = parents.len();
+                    parents.retain(|parent| !dropped.contains(parent));
+                    *changed |= parents.len() != before;
+                    !parents.is_empty()
+                })
     }
 }
 
@@ -57,7 +89,7 @@ impl SchemaRelation {
     pub(crate) fn possible_inheritance_parents(&self) -> impl Iterator<Item = &RelationKey> {
         self.possible_replacements
             .iter()
-            .flat_map(|replacement| &replacement.inherited_from)
+            .flat_map(PossibleTableReplacement::inheritance_parents)
             .chain(
                 self.inherited_from
                     .iter()
@@ -82,11 +114,12 @@ impl SchemaRelation {
 
     pub(crate) fn rename_replacement_parent(&mut self, old: &RelationKey, new: &RelationKey) {
         for replacement in &mut self.possible_replacements {
-            for parent in replacement
-                .partition_of
-                .iter_mut()
-                .chain(&mut replacement.inherited_from)
-            {
+            for parent in replacement.partition_of.iter_mut().chain(
+                replacement
+                    .inheritance_parent_candidates
+                    .iter_mut()
+                    .flatten(),
+            ) {
                 if parent == old {
                     parent.clone_from(new);
                 }

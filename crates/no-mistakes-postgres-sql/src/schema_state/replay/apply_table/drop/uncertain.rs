@@ -53,19 +53,11 @@ pub(super) fn remove_replacements_of_dropped_parents(
 ) -> Vec<(String, String)> {
     let mut exhausted = Vec::new();
     for (key, relation) in &mut state.relations {
-        let before = relation.possible_replacements.len();
-        relation.possible_replacements.retain(|replacement| {
-            replacement
-                .partition_of
-                .as_ref()
-                .is_none_or(|parent| !dropped.contains(parent))
-                && (!cascade
-                    || !replacement
-                        .inherited_from
-                        .iter()
-                        .any(|parent| dropped.contains(parent)))
+        let mut changed = false;
+        relation.possible_replacements.retain_mut(|replacement| {
+            replacement.retain_after_parent_drop(dropped, cascade, &mut changed)
         });
-        if relation.possible_replacements.len() != before {
+        if changed {
             relation.refresh_replacement_parents();
             if relation.replacement_only && relation.possible_replacements.is_empty() {
                 exhausted.push(key.clone());

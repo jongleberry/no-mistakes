@@ -469,3 +469,18 @@ fn partition_replacements_record_proven_and_feasible_inheritance_parents() {
         );
     }
 }
+
+#[test]
+fn foreign_replacement_cascades_retire_only_exhausted_parent_bindings() {
+    let state = replay_review_fixture("review-foreign-replacement-inherits.sql");
+    let events = state.relation("public", "events").unwrap();
+    assert!(events.coverage.all_proven());
+    assert_eq!(events.columns[0].name, "replacement_id");
+
+    let fallback = state.relation("public", "fallback_events").unwrap();
+    assert!(fallback.may_be_absent());
+    assert_eq!(
+        fallback.possible_replacement_parents,
+        [("public".into(), "shadow_parent".into())].into(),
+    );
+}

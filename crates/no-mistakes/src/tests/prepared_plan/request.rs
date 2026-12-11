@@ -53,8 +53,11 @@ impl PreparedTestPlanRequest {
         self.prepared_graph().map(|prepared| &prepared.graph)
     }
 
-    pub(in crate::tests) fn json_asset_selection(&self) -> Result<&JsonAssetSelection> {
-        self.prepared_graph().map(|prepared| &prepared.json_assets)
+    pub(in crate::tests) fn graph_with_json_assets(
+        &self,
+    ) -> Result<(&DepGraph, &JsonAssetSelection)> {
+        self.prepared_graph()
+            .map(|prepared| (&prepared.graph, &prepared.json_assets))
     }
 
     pub(crate) fn server_route_closures(

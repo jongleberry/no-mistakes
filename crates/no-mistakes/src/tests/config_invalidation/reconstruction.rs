@@ -55,10 +55,7 @@ fn patch_side_matches(checkout: &str, expected: &str) -> bool {
         || expected.strip_suffix('\n') == Some(checkout.as_str())
 }
 
-pub(in crate::tests) fn reconstruct_modified_sources(
-    checkout: &str,
-    diff: &DiffFile,
-) -> Result<(String, String)> {
+fn reconstruct_modified_sources(checkout: &str, diff: &DiffFile) -> Result<(String, String)> {
     match apply_unified_hunks(checkout, diff, true) {
         Ok(before) => Ok((before, checkout.to_string())),
         Err(reverse_error) => match apply_unified_hunks(checkout, diff, false) {

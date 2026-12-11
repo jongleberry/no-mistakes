@@ -1,13 +1,13 @@
 use dashmap::DashMap;
 use oxc_ast::ast::*;
 use oxc_ast_visit::{walk, Visit};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Default)]
 pub struct JsonKeyUses {
     pub literals: BTreeSet<String>,
-    pub calls: BTreeSet<(String, String)>,
+    pub calls: BTreeMap<String, BTreeSet<String>>,
     pub dynamic: BTreeSet<String>,
 }
 
@@ -94,12 +94,10 @@ impl<'a> Visit<'a> for KeyVisitor<'a> {
                     .and_then(Argument::as_expression)
                     .and_then(key_argument)
                 {
-                    Some(key) if self.index.keys.contains(key) => {
-                        self.uses
-                            .calls
-                            .insert((accessor.to_string(), key.to_string()));
+                    Some(key) => {
+                        let keys = self.uses.calls.entry(accessor.to_string()).or_default();
+                        keys.extend(self.index.keys.contains(key).then(|| key.to_string()));
                     }
-                    Some(_) => {}
                     None => {
                         self.uses.dynamic.insert(accessor.to_string());
                     }

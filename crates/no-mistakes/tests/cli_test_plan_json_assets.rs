@@ -72,6 +72,14 @@ fn json_asset_keys_fall_back_for_unknown_removed_keys_and_invalid_bases() {
             "no static use of changed key \"meadow.title\"",
         ),
         ("malformed.diff", "invalid JSON before the edit"),
+        (
+            "duplicate.diff",
+            "multiple unified diff entries for the asset",
+        ),
+        (
+            "added-asset.diff",
+            "asset path was added, removed, renamed, or copied",
+        ),
     ] {
         let plan = plan(fixture.path(), Some("vitest"), &["--diff", diff]);
         assert_eq!(
@@ -154,6 +162,131 @@ fn json_asset_keys_use_git_hunks_and_support_computed_catalog_imports() {
         assert_eq!(selected(&plan), json!(["harbor.test.ts"]), "{plan:#}");
         assert_eq!(plan["warnings"], json!([]));
     }
+    let same_checkout = plan(
+        root,
+        Some("vitest"),
+        &["--base", "HEAD~1", "--changed-file", "labels/en.json"],
+    );
+    assert_eq!(
+        selected(&same_checkout),
+        json!(["harbor.test.ts"]),
+        "{same_checkout:#}"
+    );
+    let overlapping = plan(
+        root,
+        Some("vitest"),
+        &["--base", "HEAD~1", "--diff", "edit.diff"],
+    );
+    assert_fallback(
+        &overlapping,
+        "labels/en.json",
+        "asset occurs in both Git and explicit diff inputs",
+    );
+
+    std::fs::copy(root.join("dirty-catalog.txt"), root.join("labels/en.json")).unwrap();
+    let dirty = plan(
+        root,
+        Some("vitest"),
+        &["--base", "HEAD~1", "--changed-file", "labels/en.json"],
+    );
+    assert_eq!(
+        selected(&dirty),
+        json!(["forest.test.ts", "harbor.test.ts"]),
+        "{dirty:#}"
+    );
+    assert_fallback(
+        &dirty,
+        "labels/en.json",
+        "manually listed asset differs from the Git diff endpoint",
+    );
+}
+
+#[test]
+fn json_asset_keys_keep_computed_catalog_callers_on_fallback() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    std::fs::copy(root.join("computed-labels.txt"), root.join("src/labels.ts")).unwrap();
+    std::fs::copy(root.join("dynamic-forest.txt"), root.join("src/forest.ts")).unwrap();
+    for (args, reason) in [
+        (
+            ["--diff", "edit.diff"],
+            "dynamic key passed to \"label\" in src/forest.ts",
+        ),
+        (
+            ["--changed-file", "labels/en.json"],
+            "no unified diff for the asset",
+        ),
+    ] {
+        let plan = plan(root, Some("vitest"), &args);
+        assert_eq!(
+            selected(&plan),
+            json!(["forest.test.ts", "harbor.test.ts"]),
+            "{plan:#}"
+        );
+        assert_fallback(&plan, "labels/en.json", reason);
+    }
+}
+
+#[test]
+fn json_asset_keys_handle_both_checkouts_of_a_zero_context_deletion() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    let plan_for_diff = || {
+        plan(
+            root,
+            Some("vitest"),
+            &["--diff", "delete-zero-context.diff"],
+        )
+    };
+    let before = plan_for_diff();
+    assert_eq!(
+        selected(&before),
+        json!(["amber.test.ts", "cyan.test.ts"]),
+        "{before:#}"
+    );
+    assert_fallback(&before, "labels/details.json", "ambiguous changed keys");
+
+    std::fs::copy(
+        root.join("after-deletion.txt"),
+        root.join("labels/details.json"),
+    )
+    .unwrap();
+    let after = plan_for_diff();
+    assert_eq!(selected(&after), json!(["amber.test.ts"]), "{after:#}");
+    assert_eq!(after["warnings"], json!([]));
+}
+
+#[test]
+fn json_asset_keys_match_diff_hunks_on_crlf_checkouts() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    let crlf = root.join("crlf-catalog.txt");
+    assert!(std::fs::read(&crlf)
+        .unwrap()
+        .windows(2)
+        .any(|pair| pair == b"\r\n"));
+    std::fs::copy(crlf, root.join("labels/en.json")).unwrap();
+    let plan = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
+    assert_eq!(selected(&plan), json!(["harbor.test.ts"]), "{plan:#}");
+    assert_eq!(plan["warnings"], json!([]));
+}
+
+#[test]
+fn json_asset_keys_fall_back_when_an_explicit_diff_matches_neither_checkout_side() {
+    let fixture = gitignore_fixture::materialize_saved(FIXTURE);
+    let root = fixture.path();
+    std::fs::copy(root.join("dirty-catalog.txt"), root.join("labels/en.json")).unwrap();
+    let plan = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
+    assert_eq!(
+        selected(&plan),
+        json!(["forest.test.ts", "harbor.test.ts"]),
+        "{plan:#}"
+    );
+    assert_fallback(
+        &plan,
+        "labels/en.json",
+        "unified diff applies to neither checkout side",
+    );
 }
 
 fn git(root: &Path, args: &[&str]) {

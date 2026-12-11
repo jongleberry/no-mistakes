@@ -51,8 +51,7 @@ fn generate_plan_with_prepared_inner(
     }
 
     // 3. Build graph and test filter
-    let graph = prepared.graph()?;
-    let json_assets = prepared.json_asset_selection()?;
+    let (graph, json_assets) = prepared.graph_with_json_assets()?;
     let (test_filter, all_test_files, native_test_set) =
         crate::perf_trace::trace("tests_plan.discovery", || -> Result<_> {
             let test_filter = prepared.test_filter().clone();

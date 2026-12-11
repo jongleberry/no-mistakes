@@ -71,7 +71,7 @@ pub(crate) fn generate_configured_plan_with_prepared(
         Err(state) => state,
     };
 
-    let graph = graph::prepared_graph(prepared, timing)?;
+    let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
     let (
         native_traceable_changed_files, native_semantic_seeds, lockfile_seed_result,
         vitest_setup_fallback, selection,
@@ -80,12 +80,9 @@ pub(crate) fn generate_configured_plan_with_prepared(
         let coverage_hints =
             build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests);
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
-            .then(|| prepared.json_asset_selection())
-            .transpose()?;
+            .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings();
-        if let Some(assets) = json_assets {
-            warnings.extend_from_slice(&assets.warnings);
-        }
+        warnings.extend(json_assets.into_iter().flat_map(|assets| assets.warnings.iter().cloned()));
         if framework == TestFramework::Playwright {
             warnings.extend(playwright_coverage_warnings::for_plan(
                 root,

@@ -1,0 +1,13 @@
+diff --git a/labels/en.json b/labels/en.json
+--- a/labels/en.json
++++ b/labels/en.json
+@@ -1,4 +1,4 @@
+ [
+-  {"id": "harbor.title", "value": "Harbor"},
++  {"id": "harbor.title", "value": "The harbor"},
+   {"id": "forest.title", "value": "The forest"}
+ ]
+diff --git a/labels/en.json b/labels/alternate.json
+similarity index 100%
+rename from labels/en.json
+rename to labels/alternate.json

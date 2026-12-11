@@ -481,8 +481,10 @@ path, the leaf name, and prefixes for callers that read the enclosing object.
 
 For a changed or removed key with no recognized consumer, a computed
 accessor argument, or a diff or source the planner cannot analyze, inspect
-the `json-asset-key-fallback` warning. The planner uses the usual whole-file
-selection in those cases. A formatting-only change or an unused addition
-contributes no dependency candidates. The direct and sample groups still
+the `json-asset-key-fallback` warning. Ambiguous checkout endpoints and
+additional local edits to a manually listed Git asset also cause fallback.
+The planner uses whole-file selection and traces configured accessor callers,
+including callers behind computed imports. A formatting-only change or an
+unused addition contributes no dependency candidates. The direct and sample groups still
 follow their configured policy. Use this policy where catalog access follows
 the supported static patterns.

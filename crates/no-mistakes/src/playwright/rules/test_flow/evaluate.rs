@@ -1,7 +1,5 @@
 use super::{finding, module::Modules, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::FxHashMap;
@@ -62,16 +60,16 @@ struct Frame<'a> {
     depth: u8,
 }
 
-pub(super) fn check_file(
+pub(super) fn check_file<'a>(
     root: &Path,
-    file: &Path,
-    facts: &CheckFactMap,
-    graph: &DepGraph,
+    file: &'a Path,
+    modules: &Modules<'a>,
     session: &AnalysisSession,
     sources: &SourceStore,
 ) -> Vec<RuleFinding> {
-    let Some(prepared) = facts.ts.get(file) else {
+    let Some(prepared) = modules.facts.ts.get(file) else {
         report_source_failure(
+            root,
             session,
             sources,
             file,
@@ -81,11 +79,10 @@ pub(super) fn check_file(
     };
     let Some(module) = prepared.playwright_test_flow.as_ref() else {
         if let Some(error) = prepared.parse_error.as_deref() {
-            report_source_failure(session, sources, file, error);
+            report_source_failure(root, session, sources, file, error);
         }
         return Vec::new();
     };
-    let modules = Modules { facts, graph };
     let mut findings = Vec::new();
     for test in &module.tests {
         let registrar = if test.registrar_factory {
@@ -146,7 +143,7 @@ pub(super) fn check_file(
         if let Some(context) = test.context {
             frame.bindings.insert(context, Runtime::Context);
         }
-        let result = frame.run(body, &modules, &mut effects);
+        let result = frame.run(body, modules, &mut effects);
         if effects.cross_file {
             let settled = effects
                 .unchecked

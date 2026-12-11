@@ -267,7 +267,8 @@ rule remains enabled when `tests.playwright.selectors.htmlIds` is `false`. See
 [the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-unique-html-ids.md#effort).
 Enable [playwright-test-flow](../rules/playwright-test-flow.md) to check navigation
 and interaction through shared fixtures and imported page objects in a configured
-Playwright project.
+Playwright project. Syntax failures in selected specs use the project-relative
+file in `incomplete` and carry the parser detail in the message.
 `check` can follow TypeScript type re-exports and JSX component prop spreads through the shared import graph. [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../rules/playwright-consistent-component-attribute.md)
 
 Enable [`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.

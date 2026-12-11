@@ -26,6 +26,7 @@ export interface CheckTiming {
 export interface CheckFailure {
   /** Identifier of the requested rule, configured trait, or check domain. */
   consumer: string;
+  /** Location of the failed input, project-relative for Playwright test-flow spec syntax errors. */
   file?: string;
   property?: string;
   message: string;

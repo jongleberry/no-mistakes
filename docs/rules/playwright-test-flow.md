@@ -13,6 +13,8 @@ suite.
 
 The check follows named imports and re-exports of a shared registrar derived
 from `@playwright/test`, such as a fixture module exporting `base.extend({})`.
+Registrations that resolve to the same module and export share a proof within
+the check's resolver projection.
 For imported page-object classes, it follows explicitly supplied constructor
 arguments, statically initialized locator fields, and awaited zero-argument methods whose
 bodies use or return those fields. The check follows returned navigation
@@ -26,7 +28,12 @@ registrar for a callback with a `page` or `context` fixture cannot be resolved,
 or when the evaluator cannot follow a statement in a Playwright test. This includes ambiguous re-exports, unsupported fixture wrappers or page-object
 constructors, and calls that pass a page to an unknown helper. Analysis is
 also incomplete if a test needs more than 256 page-object method or field
-evaluations.
+evaluations. A spec that fails to parse reports its project-relative file
+and keeps the parser diagnostic detail in the message.
+
+A click with a runtime-dependent `trial` option cannot establish interaction
+on its own. A later action with known non-trial options satisfies the
+interaction requirement.
 
 ## Counterexample
 

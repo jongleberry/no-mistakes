@@ -190,6 +190,46 @@ fn mixed_schema_preserves_scalar_and_array_local_enum_column_types_without_confl
 }
 
 #[test]
+fn quote_all_identifier_spellings_reconcile_enum_inventory_and_column_types() {
+    let root = fixture_root();
+    let migration = "quote-all-enums.sql";
+    let sql = std::fs::read_to_string(root.join(migration)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(migration, &facts)]);
+
+    for catalog in [
+        "quote-all-enums-catalog-quoted.json",
+        "quote-all-enums-catalog.json",
+    ] {
+        let result = supplement_from_file(&state, None, &root, catalog, &FsSources).unwrap();
+        assert!(
+            result.conflicts.is_empty(),
+            "{catalog}: {:?}",
+            result.conflicts
+        );
+        let projected = result.project(CatalogTreatment::Sql).unwrap();
+        let table = projected.table("public.\"QuoteAllProbe\"").unwrap();
+        let types = table
+            .columns
+            .iter()
+            .map(|column| column.data_type.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            types,
+            [
+                "bigint",
+                "public.row_state",
+                "public.row_state[]",
+                "public.\"bigint\""
+            ],
+            "{catalog}"
+        );
+        assert!(projected.enum_type("public.row_state").is_some());
+        assert!(projected.enum_type("public.bigint").is_some());
+    }
+}
+
+#[test]
 fn scoped_database_coverage_ignores_excluded_schema_table_with_same_bare_name() {
     let sql = "
         CREATE SCHEMA audit;

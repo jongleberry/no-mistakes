@@ -26,9 +26,12 @@ pub(super) fn prepare(
             && schema.is_none_or(|expected| source.schema.as_deref() == Some(expected)),
         "schema catalog {reference} has incompatible coverage or schema scope; regenerate it with `no-mistakes postgres catalog`"
     );
+    let scope = source.schema.clone();
+    if let Some(observed) = scope.as_deref() {
+        super::qualify::normalize_enum_type_spellings(&mut source, observed);
+    }
     // Validate the entire supplied projection before a conflict policy can hide any row.
     build::from_snapshot(reference, source.clone())?;
-    let scope = source.schema.clone();
     let schema = schema.map(str::to_owned).or_else(|| {
         scope
             .as_deref()

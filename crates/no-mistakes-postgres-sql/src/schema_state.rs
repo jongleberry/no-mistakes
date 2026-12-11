@@ -127,8 +127,7 @@ impl SchemaState {
         self.possible_tables.values().flatten().chain(
             self.relations
                 .values()
-                .filter(|relation| !relation.coverage.partitions.has_proven_partition_links())
-                .flat_map(|relation| relation.inherited_from.iter().chain(&relation.partition_of)),
+                .flat_map(SchemaRelation::possible_inheritance_parents),
         )
     }
 

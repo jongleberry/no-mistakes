@@ -453,3 +453,19 @@ fn conditional_partition_keeps_fallback_constraint_drop_feasible() {
         .coverage
         .all_proven());
 }
+
+#[test]
+fn partition_replacements_record_proven_and_feasible_inheritance_parents() {
+    let state = replay_review_fixture("review-partition-rename-inherits.sql");
+    let parents: std::collections::BTreeSet<_> = state.possible_inheritance_parents().collect();
+    for (schema, name) in [
+        ("public", "accounts"),
+        ("public", "readers"),
+        ("staging", "readers"),
+    ] {
+        assert!(
+            parents.contains(&(schema.into(), name.into())),
+            "{parents:?}"
+        );
+    }
+}

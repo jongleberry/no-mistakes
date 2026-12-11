@@ -54,6 +54,18 @@ impl SchemaRelation {
                 .any(|replacement| replacement.kind == SchemaRelationKind::ForeignTable)
     }
 
+    pub(crate) fn possible_inheritance_parents(&self) -> impl Iterator<Item = &RelationKey> {
+        self.possible_replacements
+            .iter()
+            .flat_map(|replacement| &replacement.inherited_from)
+            .chain(
+                self.inherited_from
+                    .iter()
+                    .chain(&self.partition_of)
+                    .filter(|_| !self.coverage.partitions.has_proven_partition_links()),
+            )
+    }
+
     pub(crate) fn mark_possible_removal(&mut self, reason: &str, provenance: &SchemaProvenance) {
         self.possibly_absent = true;
         self.mark_possible_detachment(reason, provenance);

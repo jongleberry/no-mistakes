@@ -114,5 +114,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "postgres-json-relation-ids checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
       ]
     }
+  },
+  "review-partition-rename-inherits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review-partition-rename-inherits-queries.sql",
+          "line": 1,
+          "message": "review-partition-rename-inherits-queries.sql:1: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.accounts WHERE id = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "review-partition-rename-inherits-queries.sql",
+          "line": 3,
+          "message": "review-partition-rename-inherits-queries.sql:3: SELECT can return every row of readers; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.readers WHERE id = $1;",
+          "target": "table:readers"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+      ]
+    }
   }
 }

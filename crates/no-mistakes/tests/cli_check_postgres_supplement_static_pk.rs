@@ -160,6 +160,7 @@ fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
         "review-guard-user",
         "review-drop-exception",
         "review-conditional-partition",
+        "review-partition-rename-inherits",
         "review-drop-uncaught",
         "review-omitted-json",
     ]
@@ -188,6 +189,11 @@ fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
             "{case}: {report}"
         );
     }
+    let report = &result["review-partition-rename-inherits"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2, "{report}");
+    assert_eq!(rules[0]["line"], 1, "{report}");
+    assert_eq!(rules[1]["line"], 3, "{report}");
     let report = &result["review-omitted-json"]["report"];
     assert_eq!(
         report["advisories"].as_array().unwrap().len(),

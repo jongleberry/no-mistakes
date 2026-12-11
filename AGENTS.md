@@ -72,6 +72,7 @@ graph. Details:
 
 ## Development
 
+- Leave skill index `version` hashes to the [bot](CONTRIBUTING.md#opencode-skills-indexes).
 - General engineering rules (regression tests, comments, renames, diff re-reads, shared-machine builds) live in the ratchet-stack skills: ratchet-workflows (debugging, implementing-changes, documentation) and ratchet-code:rust-authoring. Explain why and goals in `docs/*`; for shared machines see [Contributing](CONTRIBUTING.md#shared-machines-and-memory).
 - Keep Rust source files within 200 physical lines and test files within 500.
   Audit with `wc -l`; `rust-max-lines-per-file` counts code lines, so passing it

@@ -1,0 +1,9 @@
+{
+  "skills": [
+    {
+      "name": "analysis",
+      "files": ["SKILL.md", "references/usage.md"],
+      "version": "0000000000000000"
+    }
+  ]
+}

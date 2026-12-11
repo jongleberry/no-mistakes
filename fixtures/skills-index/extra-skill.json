@@ -1,0 +1,10 @@
+{
+  "skills": [
+    {
+      "name": "analysis",
+      "files": ["SKILL.md", "references/usage.md"],
+      "version": "1111111111111111"
+    },
+    { "name": "testing", "files": ["SKILL.md"], "version": "2222222222222222" }
+  ]
+}

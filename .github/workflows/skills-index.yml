@@ -1,0 +1,34 @@
+name: Refresh OpenCode skills indexes
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skills-index-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh OpenCode skills indexes
+    if: github.repository == 'jongleberry/no-mistakes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout latest main
+        timeout-minutes: 2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Regenerate both indexes
+        timeout-minutes: 2
+        run: bash .github/scripts/skills-index.sh --write
+      - name: Publish the index pull request
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: bash .github/scripts/publish-skills-index.sh

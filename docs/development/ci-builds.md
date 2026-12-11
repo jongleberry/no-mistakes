@@ -1492,6 +1492,15 @@ and GitHub keeps only the newest waiting run, so a main push superseded while
 waiting gets no run. Cancelling the run in progress would stop caches from
 being saved while merges land steadily.
 
+JavaScript policy checks the [OpenCode skills indexes](../../CONTRIBUTING.md#opencode-skills-indexes)
+on pull requests and merge groups. It compares every field except each skill's
+`version` hash. On pushes to main, a
+[separate workflow](../../.github/workflows/skills-index.yml) refreshes both indexes
+with the pinned generator. When the indexes change, it opens or updates the
+`bot/skills-index` pull request using the organization’s `RELEASE_TOKEN` so that
+the bot pull request runs CI and goes through the normal review and merge queue.
+The published hash reflects skill changes once that pull request merges.
+
 A merge group selects Rust test targets the way a pull request does. The
 `changes` job diffs the queue's base commit (`github.event.merge_group.base_sha`)
 against the merge-group commit through `push-diff-base.mts --merge-group-base`.

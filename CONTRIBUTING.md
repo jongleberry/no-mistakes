@@ -216,6 +216,21 @@ features. CI runs `cargo check --locked --tests --no-default-features -p no-mist
 to prevent integration tests from importing feature-disabled APIs. Default-feature
 Clippy and all-feature validation retain the Mermaid fixture and snapshot tests.
 
+### OpenCode skills indexes
+
+Each plugin's `skills/index.json` tells OpenCode which files to download and
+uses a per-skill `version` hash to signal that the content changed. The
+[`bot/skills-index` workflow](.github/workflows/skills-index.yml) refreshes
+those hashes after changes reach main. Keeping hashes out of ordinary pull
+requests prevents conflicts between concurrent edits to the same skill.
+
+When adding, removing, or renaming a skill or one of its files, update the
+affected skill entries and file lists. Leave existing `version` values as
+they are and let the workflow populate the hash for new skills. Edits to the
+contents of existing skill files need no index changes. From the checkout root,
+run `bash .github/scripts/skills-index.sh --check` to verify the index metadata
+with the same pinned generator as CI.
+
 ### Checkout-built validation
 
 Use the checkout-built CLI to plan and check this repository. The root configuration uses `supersedes`, which requires parser

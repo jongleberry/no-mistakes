@@ -573,11 +573,8 @@ jobs:
         timeout-minutes: 3
         run: pnpm run lint:spell
       - name: Check OpenCode skills indexes
-        timeout-minutes: 1
-        # no-mistakes-disable-next-line github-actions-pinned-hash -- #6329 pins an unreleased upstream commit.
-        uses: jongleberry/ratchet-stack/.github/actions/skills-index@d5082ac464997bb8e64488faa3bff28567e8153d # unreleased
-        with:
-          dirs: plugins/no-mistakes/skills plugins/no-mistakes-rules/skills
+        timeout-minutes: 2
+        run: bash .github/scripts/skills-index.sh --check
   quality-links:
     name: Documentation links
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}

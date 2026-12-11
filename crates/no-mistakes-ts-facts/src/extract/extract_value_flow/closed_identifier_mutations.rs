@@ -176,7 +176,11 @@ fn member_write_receiver(target: &AssignmentTarget<'_>) -> Option<String> {
     let object = match target {
         AssignmentTarget::StaticMemberExpression(member) => &member.object,
         AssignmentTarget::ComputedMemberExpression(member) => &member.object,
-        _ => return None,
+        _ => target
+            .get_expression()?
+            .get_inner_expression()
+            .as_member_expression()?
+            .object(),
     };
     identifier_name(object)
 }

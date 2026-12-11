@@ -445,6 +445,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "detail": "maxNodes=1; last module projected-table-cutoff.mts#assertedContractForward",
+              "file": "projected-table-cutoff.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "projected-table-cutoff.mts",
+          "line": 38,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module projected-table-cutoff.mts#assertedContractForward; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: projected-table-cutoff.mts#assertedContractForward",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedContractForward() {",
+          "target": "assertedContractForward"
+        },
+        {
+          "causes": [
+            {
               "detail": "maxNodes=1; last module projected-table-cutoff.mts#assertedForward",
               "file": "projected-table-cutoff.mts",
               "kind": "traversal-limit"

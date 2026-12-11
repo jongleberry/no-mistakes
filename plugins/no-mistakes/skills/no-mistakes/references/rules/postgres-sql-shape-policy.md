@@ -297,7 +297,9 @@ a boolean column. The same check recognizes a table-qualified column or a
 column qualified by the table alias. Joins, CTE references, derived tables,
 column-renaming aliases, and `COUNT(DISTINCT ...)` are outside this check.
 Without catalog evidence, the rule uses syntactic type evidence such as a
-comparison or an explicit boolean cast.
+comparison or an explicit boolean cast. When catalog-backed checks are split
+from static checks, an application that enables this shape and sets
+`schemaCatalogPath` matches `requires:schemaCatalogPath`.
 
 The finding target is taken from the enabled `bannedShapes`.
 

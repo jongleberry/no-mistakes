@@ -32,9 +32,7 @@ impl<'a> Checks<'a> {
         root: &'a Path,
         sources: &'a SourceStore,
     ) -> anyhow::Result<Option<Self>> {
-        if opts.schema_catalog_path.trim().is_empty()
-            || !(opts.shapes.requires_schema_catalog() || opts.shapes.count_boolean_expression)
-        {
+        if !opts.shapes.uses_configured_catalog() || opts.schema_catalog_path.trim().is_empty() {
             return Ok(None);
         }
         let catalog = facts

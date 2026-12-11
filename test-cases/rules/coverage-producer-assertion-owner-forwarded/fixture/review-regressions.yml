@@ -15,6 +15,7 @@ rules:
         - { file: review-regressions.mts, symbol: deleteWithGetterKey }
         - { file: review-regressions.mts, symbol: numericGetter }
         - { file: review-regressions.mts, symbol: numericRead }
+        - { file: review-regressions.mts, symbol: negativeKeyDataRead }
         - { file: review-regressions.mts, symbol: factoryTable }
         - { file: review-regressions.mts, symbol: inheritedCallback }
       assertions: [{ module: 'node:assert/strict', export: equal }]

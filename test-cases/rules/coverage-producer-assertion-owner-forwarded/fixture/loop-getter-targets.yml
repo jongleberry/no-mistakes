@@ -23,4 +23,6 @@ rules:
         - { file: loop-getter-targets.mts, symbol: readTargetKey }
         - { file: loop-getter-targets.mts, symbol: readTargetReceiver }
         - { file: loop-getter-targets.mts, symbol: updateValue }
+        - { file: loop-getter-targets.mts, symbol: wrappedPlainAssignment }
+        - { file: loop-getter-targets.mts, symbol: spreadOverwritesSetter }
       assertions: [{ module: 'node:assert/strict', export: equal }]

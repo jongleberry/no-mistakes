@@ -16,7 +16,12 @@ pub(in super::super) struct Entry<'a> {
 }
 
 impl<'a> Entry<'a> {
-    pub(super) fn reaches_runner_table(&self, table_paths: &FxHashSet<NodeId>) -> bool {
+    pub(super) fn reaches_runner_table(
+        &self,
+        table_paths: &FxHashSet<NodeId>,
+        target: &NodeId,
+        contracts: &[ownership::Contract],
+    ) -> bool {
         // A callback supplied by this caller can reach a table even when
         // other callers prevent a canonical edge from the shared helper.
         self.key.projections.iter().any(|projection| {
@@ -25,6 +30,11 @@ impl<'a> Entry<'a> {
                     .site
                     .target_nodes()
                     .any(|target| table_paths.contains(target))
+                || contracts.iter().any(|contract| {
+                    contract.from == *target
+                        && contract.via.matches(&projection.site)
+                        && table_paths.contains(&contract.to)
+                })
         })
     }
 

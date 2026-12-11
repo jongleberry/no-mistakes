@@ -9,6 +9,7 @@ fn record_inline_computed_accessor(
         match unwrap_ts_wrappers(&member.expression) {
             Expression::StringLiteral(key) => Some(ast::js_literal(key)),
             Expression::NumericLiteral(key) => Some(key.value.to_js_string().into()),
+            Expression::UnaryExpression(key) => negative_numeric_key(key),
             Expression::TemplateLiteral(key) if key.expressions.is_empty() => {
                 let quasi = key.quasis.first()?;
                 quasi.value.cooked?;
@@ -90,6 +91,12 @@ fn could_invoke_inline_accessor<'a>(
                 }
                 return None;
             }
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                if name.is_some_and(|name| static_spread_has_key(&spread.argument, name)) {
+                    return Some(false);
+                }
+                return None;
+            }
             _ => return None,
         };
         if let Some(read) = name {
@@ -128,6 +135,34 @@ fn prototype_may_supply_setter<'a>(
     }
 }
 
+fn static_spread_has_key(argument: &Expression<'_>, name: &str) -> bool {
+    let Expression::ObjectExpression(object) = argument.get_inner_expression() else {
+        return false;
+    };
+    object.properties.iter().any(|property| match property {
+        ObjectPropertyKind::ObjectProperty(property) => {
+            inline_accessor_key(&property.key).as_deref() == Some(name)
+        }
+        ObjectPropertyKind::MethodProperty(method) => {
+            inline_accessor_key(&method.key).as_deref() == Some(name)
+        }
+        ObjectPropertyKind::SpreadProperty(spread) => static_spread_has_key(&spread.argument, name),
+    })
+}
+
+fn negative_numeric_key<'a>(
+    unary: &oxc_ast::ast::UnaryExpression<'_>,
+) -> Option<std::borrow::Cow<'a, str>> {
+    use oxc_syntax::number::ToJsString;
+    if unary.operator != oxc_ast::ast::UnaryOperator::UnaryNegation {
+        return None;
+    }
+    let Expression::NumericLiteral(key) = unary.argument.get_inner_expression() else {
+        return None;
+    };
+    Some((-key.value).to_js_string().into())
+}
+
 fn inline_accessor_key<'a>(key: &oxc_ast::ast::PropertyKey<'a>) -> Option<std::borrow::Cow<'a, str>> {
     use oxc_ast::ast::PropertyKey;
     use oxc_syntax::number::ToJsString;
@@ -135,6 +170,7 @@ fn inline_accessor_key<'a>(key: &oxc_ast::ast::PropertyKey<'a>) -> Option<std::b
         PropertyKey::NumericLiteral(key) | PropertyKey::StaticNumericLiteral(key) => {
             Some(key.value.to_js_string().into())
         }
+        PropertyKey::UnaryExpression(key) => negative_numeric_key(key),
         key => crate::ast::property_key_name(key),
     }
 }

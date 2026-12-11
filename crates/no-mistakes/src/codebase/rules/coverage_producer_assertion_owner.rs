@@ -14,6 +14,7 @@ mod builtin_tables;
 mod builtins;
 pub(in crate::codebase::rules) mod config;
 mod external;
+mod occurrences;
 mod ownership;
 mod producer_selection;
 mod source_failures;
@@ -21,6 +22,7 @@ mod table_paths;
 mod traversal;
 mod uncertainty;
 use config::Options;
+use occurrences::{eligible, failed, generator, source, unavailable};
 pub(crate) use ownership::ownership_edges;
 pub const RULE_ID: &str = "coverage-producer-assertion-owner";
 
@@ -71,17 +73,30 @@ pub(crate) fn check(
         sites.entry(caller).or_default().push(site);
     }
     let call_index = builtins::CallIndex::new(&sites, facts);
-    let table_paths = table_paths::executable_dependents(graph, facts, table_roots, |caller| {
-        let occurrences = sites.get(caller).map_or(&[][..], Vec::as_slice);
-        table_paths::executable_targets(facts, occurrences, &call_index)
-    })?;
+    let mut applications = Vec::new();
+    let mut producer_roots = Vec::new();
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
+        let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;
+        let producers = producer_selection::resolve(&options, &root, graph, facts, &filter);
+        producer_roots.extend(producers.iter().filter_map(|(_, node)| node.as_ref().ok()).cloned());
+        applications.push((application, options, producers));
+    }
+    let producer_scope = table_paths::producer_scope(graph, &producer_roots)?;
+    let table_paths = table_paths::executable_dependents(
+        graph,
+        facts,
+        table_roots,
+        &producer_scope,
+        |caller| {
+            let occurrences = sites.get(caller).map_or(&[][..], Vec::as_slice);
+            table_paths::executable_targets(facts, occurrences, &call_index)
+        },
+    )?;
+    for (application, options, producers) in applications {
         options.validate()?;
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let contracts = ownership::resolve(&root, &options, graph, facts)?;
-        let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;
-        let producers = producer_selection::resolve(&options, &root, graph, facts, &filter);
         let declaration_files = producer_selection::declaration_files(&producers);
         for (producer, node) in producers {
             let node = node?;
@@ -135,39 +150,6 @@ pub(crate) fn check(
     }
     Ok(diagnostics)
 }
-pub(super) fn source(site: &ResolvedCallSite) -> NodeId {
-    match (site.caller.as_deref(), site.caller_id) {
-        (None, _) => NodeId::file(&site.file),
-        (Some(symbol), Some(id)) => NodeId::callable(&site.file, symbol, id),
-        (Some(symbol), None) => NodeId::symbol(&site.file, symbol),
-    }
-}
-pub(super) fn eligible(site: &ResolvedCallSite, facts: &dyn TsFactLookup) -> bool {
-    // Canonical collection verifies class ownership for constructor membership;
-    // its bridge executes on construction, unlike reference-only callbacks/members.
-    let bridge = crate::codebase::dependencies::graph::is_constructor_bridge(
-        site.invocation,
-        &site.source_callee,
-    );
-    if !bridge
-        && !site.is_unresolved_inline_accessor()
-        && !matches!(
-            site.invocation,
-            crate::codebase::dependencies::extract::InvocationKind::Call
-                | crate::codebase::dependencies::extract::InvocationKind::Construct
-        )
-    {
-        return false;
-    }
-    facts
-        .get_ts_facts(&site.file)
-        .is_some_and(|facts| !failed(facts) && (bridge || site.is_reachable(facts)))
-}
-
-pub(super) fn generator(node: &NodeId, facts: &dyn TsFactLookup) -> bool {
-    matches!(node, NodeId::Symbol { file, callable_id: Some(id), .. }
-        if facts.get_ts_facts(file).is_some_and(|file| file.value_flow.generator_callables.contains(id)))
-}
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
@@ -190,11 +172,4 @@ fn declaration_line(node: &NodeId, sources: &crate::codebase::ts_source::SourceS
                 + 1
         })
         .unwrap_or(1)
-}
-
-pub(super) fn failed(facts: &crate::codebase::ts_source::facts::TsFileFacts) -> bool {
-    facts.parse_error.is_some() || facts.operational_error.is_some() || facts.fatal_parse_error
-}
-pub(super) fn unavailable(file: &Path, facts: &dyn TsFactLookup) -> bool {
-    facts.get_ts_facts(file).is_none_or(failed)
 }

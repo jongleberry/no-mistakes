@@ -171,7 +171,10 @@ fn mixed_known_unknown_assertion_target_cannot_pass() {
             && finding.message.contains("unanalyzable")),
         "{mixed:#?}"
     );
+}
 
+#[test]
+fn distinct_known_callbacks_each_prove_their_own_caller() {
     let distinct_calls = run("ambiguous-callback.yml");
     assert!(distinct_calls.is_empty(), "{distinct_calls:#?}");
 }

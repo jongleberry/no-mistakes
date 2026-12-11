@@ -8,3 +8,5 @@ export function identity(runner: typeof invoke) { return runner }
 export const importedRunner = identity(invoke.bind(null, noop))
 function assertionFactory(callback: () => void) { return callback }
 export const configuredAssertion = assertionFactory(verify)
+function* verifyGenerator() { equal(1, 1) }
+export const configuredGenerator = assertionFactory(verifyGenerator)

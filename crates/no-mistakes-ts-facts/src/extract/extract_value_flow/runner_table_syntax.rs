@@ -61,7 +61,7 @@ impl ImportCollector {
         else {
             return None;
         };
-        if array.elements.is_empty() || array.elements.len() > 32 {
+        if array.elements.len() > 32 {
             return None;
         }
         array

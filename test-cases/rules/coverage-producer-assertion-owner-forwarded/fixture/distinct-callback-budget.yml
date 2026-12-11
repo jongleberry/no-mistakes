@@ -1,0 +1,9 @@
+version: 2
+unanalyzable: report
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 3
+      producers: [{ file: distinct-callback-budget.mts, symbol: distinctCallbackBindings }]
+      assertions: [{ module: 'node:assert/strict', export: ok }]

@@ -69,6 +69,10 @@ export function numericRead() {
   ({ get '1e+21'() { verify() } })[1e21]
 }
 
+export function negativeKeyDataRead() {
+  ({ get value() { verify() }, [-1]: 0 })[-1]
+}
+
 const returned = makeUnownedRunner()
 const factories = { returned: [returned] } as const
 export function factoryTable(key: keyof typeof factories) {

@@ -2,6 +2,54 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "distinct-callback-budget": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "external call has no ownership model",
+              "file": "distinct-callback-budget.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "callback()"
+            },
+            {
+              "detail": "maxNodes=3; last module distinct-callback-budget.mts#invokeThenAssert",
+              "file": "distinct-callback-budget.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "distinct-callback-budget.mts",
+          "line": 9,
+          "message": "unanalyzable coverage producer: unresolved dispatch at distinct-callback-budget.mts:5 callee `callback` (external call has no ownership model); traversal limit maxNodes=3; last module distinct-callback-budget.mts#invokeThenAssert; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: distinct-callback-budget.mts#distinctCallbackBindings",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function distinctCallbackBindings() {",
+          "target": "distinctCallbackBindings"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "distinct-callback-pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "factory-bound": {
     "exitCode": 1,
     "report": {
@@ -67,11 +115,29 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "factory-bound-entry.mts",
-          "line": 21,
+          "line": 22,
           "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-support.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#wrappedFactory",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function wrappedFactory() { getRunner()() }",
           "target": "wrappedFactory"
+        },
+        {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "generator body execution is not modeled",
+              "file": "factory-bound-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "function invoke(callback: () => void) { callback() }"
+            }
+          ],
+          "file": "factory-bound-entry.mts",
+          "line": 21,
+          "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-entry.mts:6 callee `callback` (generator body execution is not modeled); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#configuredGeneratorCallback",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function configuredGeneratorCallback() { invoke(configuredGenerator) }",
+          "target": "configuredGeneratorCallback"
         },
         {
           "file": "factory-bound-entry.mts",
@@ -318,6 +384,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function writeKey(key: \"slot\", source: Record<string, unknown>) {",
           "target": "writeKey"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 77,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#wrappedPlainAssignment",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedPlainAssignment(key: \"slot\") {",
+          "target": "wrappedPlainAssignment"
+        },
+        {
+          "file": "loop-getter-targets.mts",
+          "line": 81,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: loop-getter-targets.mts#spreadOverwritesSetter",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function spreadOverwritesSetter() {",
+          "target": "spreadOverwritesSetter"
         }
       ],
       "warnings": []
@@ -330,13 +412,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "detail": "maxNodes=1; last module projected-table-cutoff.mts#assertedContractForward",
+              "file": "projected-table-cutoff.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "projected-table-cutoff.mts",
+          "line": 35,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module projected-table-cutoff.mts#assertedContractForward; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: projected-table-cutoff.mts#assertedContractForward",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedContractForward() {",
+          "target": "assertedContractForward"
+        },
+        {
+          "causes": [
+            {
               "detail": "maxNodes=1; last module projected-table-cutoff.mts#assertedForward",
               "file": "projected-table-cutoff.mts",
               "kind": "traversal-limit"
             }
           ],
           "file": "projected-table-cutoff.mts",
-          "line": 18,
+          "line": 19,
           "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module projected-table-cutoff.mts#assertedForward; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: projected-table-cutoff.mts#assertedForward",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function assertedForward() {",
@@ -350,11 +447,40 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "projected-table-cutoff.mts",
-          "line": 18,
+          "line": 19,
           "message": "runner table members have no reachable assertion owner (projected-table-cutoff.mts#noop); call an assertion-bearing helper from each member: projected-table-cutoff.mts#assertedForward",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function assertedForward() {",
           "target": "assertedForward"
+        },
+        {
+          "file": "projected-table-cutoff.mts",
+          "line": 35,
+          "message": "runner table members have no reachable assertion owner (projected-table-cutoff.mts#noop); call an assertion-bearing helper from each member: projected-table-cutoff.mts#assertedContractForward",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function assertedContractForward() {",
+          "target": "assertedContractForward"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unowned-argument": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "boundaries.mts",
+          "line": 27,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: boundaries.mts#unownedArgument",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export async function unownedArgument() {",
+          "target": "unownedArgument"
         }
       ],
       "warnings": []

@@ -28,7 +28,8 @@ export async function unownedArgument() {
   await runStep(unowned.name, unowned)
 }
 
-declare const externalRunner: () => Promise<void>
+Reflect.set(globalThis, '__noMistakesOpaqueRunner', async () => {})
+const externalRunner = Reflect.get(globalThis, '__noMistakesOpaqueRunner') as () => Promise<void>
 const opaque = { ordinary: [scenario], external: [externalRunner] } as const
 
 export async function opaqueMember(name: keyof typeof opaque) {

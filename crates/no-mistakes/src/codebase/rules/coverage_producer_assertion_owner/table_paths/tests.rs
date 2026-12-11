@@ -46,7 +46,8 @@ fn dead_table_fanout_indexes_the_caller_once() {
     let by_caller: FxHashMap<_, _> = [(caller.clone(), sites)].into_iter().collect();
     let calls = builtins::CallIndex::new(&by_caller, &facts);
     let mut projections = 0;
-    let paths = executable_dependents(&graph, &facts, table_roots, |node| {
+    let scope = producer_scope(&graph, &[caller.clone()]).unwrap();
+    let paths = executable_dependents(&graph, &facts, table_roots, &scope, |node| {
         let Some(sites) = by_caller.get(node) else {
             return FxHashSet::default();
         };
@@ -56,4 +57,68 @@ fn dead_table_fanout_indexes_the_caller_once() {
     .unwrap();
     assert!(!paths.contains(&caller));
     assert_eq!(projections, 1);
+}
+
+
+#[test]
+fn reverse_walk_skips_callers_outside_selected_producer_scope() {
+    let root = normalize_path(&crate::test_support::rule_fixture_root(
+        "coverage-producer-assertion-owner-forwarded",
+    ));
+    let files = GraphFiles::discover(&root);
+    let plan = GraphBuildPlan {
+        calls: true,
+        imports: true,
+        assertion_owners: true,
+        ..GraphBuildPlan::default()
+    };
+    let facts = collect_ts_facts(files.indexable(), plan.ts_fact_plan());
+    let tsconfig = TsConfig {
+        dir: root.clone(),
+        paths: vec![],
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let graph = DepGraph::build_with_plan_files_config_and_facts(
+        &root,
+        &tsconfig,
+        plan,
+        &files,
+        None,
+        Some(&facts),
+    )
+    .unwrap();
+    let owner = |name| {
+        graph
+            .resolved_call_sites()
+            .iter()
+            .find(|site| site.caller.as_deref() == Some(name))
+            .map(source)
+            .unwrap()
+    };
+    let dispatch = owner("scopedDispatch");
+    let middle = owner("scopedMiddle");
+    let producer = owner("scopedProducer");
+    let disconnected_middle = owner("disconnectedMiddle");
+    let scope = producer_scope(&graph, &[producer.clone()]).unwrap();
+    assert!(scope.contains(&middle));
+    assert!(!scope.contains(&disconnected_middle));
+
+    let mut by_caller: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
+    for site in graph.resolved_call_sites() {
+        by_caller.entry(source(site)).or_default().push(site);
+    }
+    let calls = builtins::CallIndex::new(&by_caller, &facts);
+    let mut projected = FxHashSet::default();
+    executable_dependents(&graph, &facts, vec![dispatch], &scope, |node| {
+        projected.insert(node.clone());
+        let Some(sites) = by_caller.get(node) else {
+            return FxHashSet::default();
+        };
+        executable_targets(&facts, sites, &calls)
+    })
+    .unwrap();
+    assert!(projected.contains(&middle));
+    assert!(projected.contains(&producer));
+    assert!(!projected.contains(&disconnected_middle));
 }

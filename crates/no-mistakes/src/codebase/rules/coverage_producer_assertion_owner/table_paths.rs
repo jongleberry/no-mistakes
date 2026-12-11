@@ -3,10 +3,25 @@ use super::*;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
+pub(super) fn producer_scope(graph: &DepGraph, producers: &[NodeId]) -> Result<FxHashSet<NodeId>> {
+    let mut scope: FxHashSet<_> = producers.iter().cloned().collect();
+    let mut pending = producers.to_vec();
+    while let Some(target) = pending.pop() {
+        crate::invocation::check_timeout()?;
+        for (dependency, kind) in graph.dependencies_of_node(&target).into_iter().flatten() {
+            if matches!(kind, EdgeKind::Call | EdgeKind::AssertionOwner) && scope.insert(dependency.clone()) {
+                pending.push(dependency.clone());
+            }
+        }
+    }
+    Ok(scope)
+}
+
 pub(super) fn executable_dependents<'a>(
     graph: &DepGraph,
     facts: &dyn TsFactLookup,
     table_roots: Vec<NodeId>,
+    producer_scope: &FxHashSet<NodeId>,
     mut project: impl FnMut(&NodeId) -> FxHashSet<&'a NodeId>,
 ) -> Result<FxHashSet<NodeId>> {
     let mut executable = FxHashMap::default();
@@ -15,7 +30,7 @@ pub(super) fn executable_dependents<'a>(
     while let Some(target) = pending.pop() {
         crate::invocation::check_timeout()?;
         for (caller, kind) in graph.dependents_of_node(&target).into_iter().flatten() {
-            if paths.contains(caller) || generator(caller, facts) {
+            if paths.contains(caller) || !producer_scope.contains(caller) || generator(caller, facts) {
                 continue;
             }
             // Call edges also represent dead branches and callback references.

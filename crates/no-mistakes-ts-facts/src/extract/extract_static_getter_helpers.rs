@@ -172,7 +172,23 @@ fn walk_assignment_lhs_without_written_getter<'a>(
     target: &AssignmentTarget<'a>,
 ) {
     let previous = std::mem::replace(&mut collector.metadata_rows.writing, true);
-    if let AssignmentTarget::StaticMemberExpression(member) = target {
+    let wrapped = match target {
+        AssignmentTarget::TSAsExpression(value) => Some(&value.expression),
+        AssignmentTarget::TSSatisfiesExpression(value) => Some(&value.expression),
+        AssignmentTarget::TSNonNullExpression(value) => Some(&value.expression),
+        AssignmentTarget::TSTypeAssertion(value) => Some(&value.expression),
+        _ => None,
+    };
+    if let Some(expression) = wrapped {
+        match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
+            Expression::StaticMemberExpression(member) => collector.visit_expression(&member.object),
+            Expression::ComputedMemberExpression(member) => {
+                collector.visit_expression(&member.object);
+                collector.visit_expression(&member.expression);
+            }
+            _ => walk::walk_assignment_target(collector, target),
+        }
+    } else if let AssignmentTarget::StaticMemberExpression(member) = target {
         collector.visit_expression(&member.object);
     } else if let AssignmentTarget::ComputedMemberExpression(member) = target {
         collector.visit_expression(&member.object);

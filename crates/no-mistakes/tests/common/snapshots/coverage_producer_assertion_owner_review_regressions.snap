@@ -181,7 +181,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "review-regressions.mts",
-          "line": 74,
+          "line": 72,
+          "message": "coverage producer has no reachable assertion owner; executing code alone does not validate behavior; call an assertion-bearing helper or configure a genuine ownership contract: review-regressions.mts#negativeKeyDataRead",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function negativeKeyDataRead() {",
+          "target": "negativeKeyDataRead"
+        },
+        {
+          "file": "review-regressions.mts",
+          "line": 78,
           "message": "runner table members have no reachable assertion owner (runner-factory.mts#runWithDefault); call an assertion-bearing helper from each member: review-regressions.mts#factoryTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function factoryTable(key: keyof typeof factories) {",
@@ -207,7 +215,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "review-table-proofs.mts",
-          "line": 130,
+          "line": 140,
           "message": "unanalyzable coverage producer: unresolved dispatch at runner-factory.mts:3 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: review-table-proofs.mts#unknownFactoryBinding",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function unknownFactoryBinding() {",
@@ -290,6 +298,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function quotedLookup() {",
           "target": "quotedLookup"
+        },
+        {
+          "file": "review-table-proofs.mts",
+          "line": 135,
+          "message": "runner table members have no reachable assertion owner (review-table-proofs.mts#noop); call an assertion-bearing helper from each member: review-table-proofs.mts#dynamicMixedRows",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function dynamicMixedRows(key: keyof typeof emptySiblingRows) {",
+          "target": "dynamicMixedRows"
         },
         {
           "file": "review-table-proofs.mts",

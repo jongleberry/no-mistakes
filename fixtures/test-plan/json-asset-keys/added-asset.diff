@@ -1,0 +1,9 @@
+diff --git a/labels/en.json b/labels/en.json
+new file mode 100644
+--- /dev/null
++++ b/labels/en.json
+@@ -0,0 +1,4 @@
++[
++  {"id": "harbor.title", "value": "The harbor"},
++  {"id": "forest.title", "value": "The forest"}
++]

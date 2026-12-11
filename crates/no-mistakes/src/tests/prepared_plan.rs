@@ -17,6 +17,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, Mutex, OnceLock};
 
+use super::json_assets::{JsonAssetChanges, JsonAssetSelection};
+
 mod closure;
 mod closure_edges;
 #[path = "../prepared_plan/closure_facts.rs"]
@@ -76,6 +78,7 @@ pub(super) struct PreparedDependencies {
     pub(super) tsconfig: TsConfig,
     pub(super) sources: Arc<SourceStore>,
     pub(super) changed_files: Vec<PathBuf>,
+    pub(super) json_assets: JsonAssetChanges,
     pub(super) workspace_map: WorkspaceMap,
     pub(super) package_manifest_analysis: PackageManifestAnalysis,
     pub(super) lockfile_analysis: LockfileAnalysis,
@@ -118,6 +121,7 @@ pub(crate) struct PreparedTestPlanRequest {
     tsconfig_catalog: Arc<no_mistakes::codebase::ts_resolver::TsConfigCatalog>,
     pub(crate) collected: ChangedFiles,
     pub(crate) changed_files: Vec<PathBuf>,
+    json_assets: JsonAssetChanges,
     pub(crate) package_manifest_analysis: PackageManifestAnalysis,
     pub(crate) lockfile_analysis: LockfileAnalysis,
     pub(crate) swift_resolved_analysis: SwiftResolvedAnalysis,

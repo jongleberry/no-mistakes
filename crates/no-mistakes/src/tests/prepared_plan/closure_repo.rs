@@ -73,6 +73,9 @@ pub(super) fn build_repository_graph(
         None,
     )?;
     Ok(PreparedGraph {
+        json_assets: request
+            .json_assets
+            .select(&request.root, &graph, &graph_files),
         graph,
         graph_files,
         inventory: request.seed_inventory.inventory.clone(),

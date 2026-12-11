@@ -1,0 +1,20 @@
+{
+  "changed_files": ["labels/en.json"],
+  "selected_tests": [
+    {
+      "test_file": "harbor.test.ts",
+      "confidence": "low",
+      "reasons": [
+        {
+          "changed_file": "labels/en.json",
+          "path": ["labels/en.json", "src/harbor.ts", "harbor.test.ts"],
+          "via": ["asset", "dependency"],
+          "via_details": [{"type": "json-asset-key", "keys": ["harbor.title"]}, null]
+        }
+      ]
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": false,
+  "fallback_reason": null
+}

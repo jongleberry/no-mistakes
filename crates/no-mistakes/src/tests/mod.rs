@@ -18,6 +18,7 @@ mod impact_graph;
 // .ast-grep/rules/no-aggregate-standalone-analysis.yml (ignores **/tests/**) keeps covering them.
 #[path = "../impacted_checks/mod.rs"]
 pub mod impacted_checks;
+mod json_assets;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
 pub mod plan;

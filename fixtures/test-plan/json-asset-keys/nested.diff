@@ -1,0 +1,6 @@
+diff --git a/labels/details.json b/labels/details.json
+--- a/labels/details.json
++++ b/labels/details.json
+@@ -3 +3 @@
+-    "amber": "Hot",
++    "amber": "Warm",

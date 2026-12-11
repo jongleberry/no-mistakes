@@ -224,6 +224,7 @@
   "InvocationOptions",
   "InvocationResultMetadata",
   "JobsPoolWarning",
+  "JsonAssetKeyImpactEdgeDetail",
   "JsonScalar",
   "JsonValue",
   "KeyChanges",

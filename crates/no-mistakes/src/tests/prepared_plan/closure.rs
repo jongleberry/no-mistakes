@@ -3,7 +3,7 @@ use super::closure_edges::initial_frontier;
 use super::closure_playwright::collect_playwright_closure;
 use super::closure_repo::{build_dep_graph, build_final_graph_files, build_repository_graph};
 use super::closure_server::collect_server_route_closures;
-use super::PreparedTestPlanRequest;
+use super::{JsonAssetSelection, PreparedTestPlanRequest};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::{
     ts_fact_plan_and_context_for_plan_with_prepared, DepGraph, GraphFiles, TsFactLookup,
@@ -22,6 +22,7 @@ struct ScopedFacts {
 
 pub(crate) struct PreparedGraph {
     pub(super) graph: DepGraph,
+    pub(super) json_assets: JsonAssetSelection,
     pub(super) graph_files: GraphFiles,
     pub(super) inventory: PlanInventory,
     pub(super) server_route_closures: FxHashMap<String, PathSet>,
@@ -41,6 +42,7 @@ pub(super) fn build_prepared_graph(
             .as_ref()
             .and_then(super::super::plan::changes::ChangesInput::fixture_reads),
     );
+    fact_context.json_key_uses = request.json_assets.uses.clone();
     if !request.seed_inventory.needs_import_closure {
         return build_repository_graph(request, fact_plan, fact_context);
     }
@@ -164,6 +166,9 @@ fn build_scoped_graph(
     inventory.sources.imports = closure_count;
     inventory.total_files = final_graph_files.all().len();
     Ok(PreparedGraph {
+        json_assets: request
+            .json_assets
+            .select(&request.root, &graph, &final_graph_files),
         graph,
         graph_files: final_graph_files,
         inventory,

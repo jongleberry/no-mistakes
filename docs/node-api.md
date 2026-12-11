@@ -1546,3 +1546,13 @@ that caused `vitest-default-excludes` to abstain, the finding's
 analyzer ID.
 
 The [`test-correspondence`](rules/test-correspondence.md) rule reads its YAML configuration via async `check()` (`checkJson`) and `analyzeProject()` check queries. The exported `TestCorrespondenceOptions` type describes the options under the YAML rule application. The YAML `baselineFile` option is applied by both check entry points.
+
+### JSON asset key selection
+
+The async `testsPlan(options)` API applies the same JSON asset policy as
+`tests plan`. It accepts a unified diff in `diff`. The `viaDetails` entry
+with type `json-asset-key` has the exported type
+`JsonAssetKeyImpactEdgeDetail` and lists the changed keys used by the next
+file in the reason path. A `json-asset-key-fallback` warning explains when
+selection used the whole asset. See
+[JSON asset configuration](configuration/test-plan.md#json-assets).

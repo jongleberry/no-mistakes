@@ -65,6 +65,7 @@ pub fn run(args: WhyArgs) -> Result<ExitCode> {
 fn display_via(via: &str, detail: Option<&ImpactEdgeDetail>) -> String {
     match detail {
         Some(ImpactEdgeDetail::VitestSetup { field }) => format!("{via} ({field})"),
+        Some(ImpactEdgeDetail::JsonAssetKey { keys }) => format!("{via} ({})", keys.join(", ")),
         Some(ImpactEdgeDetail::Resource { .. }) | None => via.to_string(),
     }
 }

@@ -1,0 +1,6 @@
+diff --git a/labels/computed.json b/labels/computed.json
+--- a/labels/computed.json
++++ b/labels/computed.json
+@@ -2 +2 @@
+-  {"key": "owl", "value": "Screech"},
++  {"key": "owl", "value": "Hoot"},

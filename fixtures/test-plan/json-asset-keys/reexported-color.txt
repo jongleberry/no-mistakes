@@ -1,0 +1,8 @@
+import catalog from '../labels/details.json';
+
+function color(name: keyof typeof catalog.colors) {
+  return catalog.colors[name];
+}
+
+export { color };
+export * as palette from '../labels/details.json';

@@ -50,6 +50,21 @@ impl TsFactContext {
 }
 
 impl TsFactContext {
+    pub(crate) fn record_plan_observations(
+        &self,
+        path: &Path,
+        source: &str,
+        program: &oxc_ast::ast::Program<'_>,
+        semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
+    ) {
+        if let Some(index) = &self.fixture_reads {
+            index.record(path, source, program, semantic);
+        }
+        if let Some(index) = &self.json_key_uses {
+            index.record(path, program);
+        }
+    }
+
     #[doc(hidden)]
     pub fn set_fixture_reads(&mut self, reads: Option<&Arc<FixtureReadIndex>>) {
         self.fixture_reads = reads.cloned();

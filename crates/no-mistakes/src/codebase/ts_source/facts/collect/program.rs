@@ -32,8 +32,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     );
     let semantic = semantic.or(additional_semantic.as_ref());
     let cross_module = super::super::cross_module::collect(plan, source, program, semantic);
-    if let (Some(index), None) = (&context.fixture_reads, &parse_error) {
-        index.record(path, source, program, semantic);
+    if parse_error.is_none() {
+        context.record_plan_observations(path, source, program, semantic);
     }
     let module_bindings = (plan.module_bindings || plan.call_arguments).then(|| {
         Arc::new(match semantic {

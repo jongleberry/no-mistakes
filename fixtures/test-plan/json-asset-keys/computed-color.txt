@@ -1,0 +1,4 @@
+import catalog from '../labels/details.json';
+
+const name = 'amber';
+export const cyan = catalog.colors[name];

@@ -107,6 +107,9 @@ pub enum ImpactEdgeDetail {
     VitestSetup {
         field: String,
     },
+    JsonAssetKey {
+        keys: Vec<String>,
+    },
 }
 
 /// One static resource API call that contributed to a resource graph edge.

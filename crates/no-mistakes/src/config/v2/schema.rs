@@ -2,7 +2,7 @@ mod postgres_catalog;
 pub use super::test_plan::{
     NamedFullSuiteTrigger, TestPlanConfig, TestPlanDependencies, TestPlanEnvironment,
     TestPlanFrameworkConfig, TestPlanGroup, TestPlanGroupType,
-    TestPlanIgnoredChangedTestsFramework, TestPlanLimit, TestPlanPercent,
+    TestPlanIgnoredChangedTestsFramework, TestPlanJsonAsset, TestPlanLimit, TestPlanPercent,
     TestPlanProjectDependency, TestPlanTargetedProjectDependency, UnresolvedTestConfig,
 };
 pub use crate::changes::config::{ChangeCategory, ChangeRule, ChangesConfig, IdRule, KeysOf};

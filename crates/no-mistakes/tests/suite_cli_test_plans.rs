@@ -14,6 +14,8 @@ mod cli_test_plan_direct_import;
 mod cli_test_plan_dotnet;
 #[path = "cli_test_plan_fallback.rs"]
 mod cli_test_plan_fallback;
+#[path = "cli_test_plan_json_assets.rs"]
+mod cli_test_plan_json_assets;
 #[path = "cli_test_plan_lang.rs"]
 mod cli_test_plan_lang;
 #[path = "cli_test_plan_project_discovery.rs"]

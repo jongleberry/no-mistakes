@@ -140,3 +140,15 @@ test("the no-mistakes package entry compiles with declaration checking enabled",
     [],
   );
 });
+
+test("JSON asset key reasons expose a named impact detail", () => {
+  const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export interface JsonAssetKeyImpactEdgeDetail \{\s+type: "json-asset-key";[\s\S]*?keys: string\[\];/,
+  );
+  assert.match(declarations, /\| JsonAssetKeyImpactEdgeDetail;/);
+  const plan = readFileSync(join(packageRoot, "test-types.d.ts"), "utf8");
+  assert.match(plan, /export \* from "\.\/test-impact-types"/);
+  assert.match(plan, /json-asset-key-fallback/);
+});

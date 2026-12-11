@@ -118,7 +118,11 @@ fn read_optional(path: &Path) -> Result<Option<String>> {
     }
 }
 
-pub(super) fn apply_unified_hunks(source: &str, diff: &DiffFile, reverse: bool) -> Result<String> {
+pub(in crate::tests) fn apply_unified_hunks(
+    source: &str,
+    diff: &DiffFile,
+    reverse: bool,
+) -> Result<String> {
     if diff.hunks.is_empty() {
         if matches!(
             diff.status,
@@ -147,7 +151,9 @@ pub(super) fn apply_unified_hunks(source: &str, diff: &DiffFile, reverse: bool) 
         } else {
             (hunk.old_start, hunk.old_count, hunk.new_count)
         };
-        let start = start.saturating_sub(1) as isize + offset;
+        // An empty range starts after the named line.
+        let one_based = usize::from(expected_count != 0);
+        let start = start.saturating_sub(one_based) as isize + offset;
         let start = usize::try_from(start).context("unified diff hunk starts before file")?;
         let expected = hunk
             .lines

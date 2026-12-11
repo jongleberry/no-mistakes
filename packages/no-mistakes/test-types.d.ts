@@ -1,3 +1,4 @@
+import type { ImpactReason } from "./test-impact-types";
 import type { SymbolEntrypoint } from "./traversal-types";
 
 /** A named project under `.no-mistakes.yml` `tests.vitest.projects`. */
@@ -50,7 +51,7 @@ export interface TestsPlanOptionsBase {
   changedFilesFile?: string;
   /** Path to a schemaVersion 1 changes diff report. Invalid or incomplete reports select the full suite. */
   changes?: string;
-  /** Inline unified diff content to extract changed files from. */
+  /** Inline unified diff. Configured JSON assets can use hunks for key-level selection. */
   diff?: string;
   /** Entrypoints to trace impact from: strings may use file#export, or pass { file, symbol }. */
   entrypoints?: Array<string | SymbolEntrypoint>;
@@ -205,42 +206,6 @@ export interface TestExecutionTarget {
   runnerArgs: string[];
 }
 
-export interface ImpactReason {
-  changedFile: string;
-  /** Dependency path. Export-level barrel hops use `file#export`. */
-  path: string[];
-  via: string[];
-  /** When present, aligns index-for-index with `via`. */
-  viaDetails?: Array<ImpactEdgeDetail | null>;
-}
-
-export type ImpactEdgeDetail = ResourceImpactEdgeDetail | VitestSetupImpactEdgeDetail;
-
-export interface ResourceImpactEdgeDetail {
-  type: "resource";
-  consumerFile: string;
-  callSites: ResourceCallSite[];
-}
-
-export interface VitestSetupImpactEdgeDetail {
-  type: "vitest-setup";
-  field: "setupFiles" | "globalSetup";
-}
-
-export interface ResourceCallSite {
-  callKind: ResourceCallKind;
-  line: number;
-}
-
-/** Static runtime filesystem API that created a resource dependency edge. */
-export type ResourceCallKind =
-  | "read-file"
-  | "read-file-sync"
-  | "read-directory"
-  | "read-directory-sync"
-  | "glob"
-  | "glob-sync";
-
 export interface TestPlanGroup {
   type: string;
   selected: string[];
@@ -249,7 +214,10 @@ export interface TestPlanGroup {
 }
 
 export interface TestPlanWarning {
-  /** Includes cargo-target-unresolved when a Rust test has no unambiguous enabled Cargo target. */
+  /**
+   * Includes `cargo-target-unresolved` for ambiguous Rust targets and
+   * `json-asset-key-fallback` when a configured JSON asset uses whole-file selection.
+   */
   type: string;
   message: string;
   file: string;
@@ -276,3 +244,4 @@ export interface TestTargetWarning {
 
 export * from "./lockfile-diff-types";
 export * from "./test-plan-document-types";
+export * from "./test-impact-types";

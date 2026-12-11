@@ -236,6 +236,7 @@ fn render_mermaid(
 fn edge_label(via: &str, detail: Option<&ImpactEdgeDetail>) -> String {
     match detail {
         Some(ImpactEdgeDetail::VitestSetup { field }) => format!("{} ({})", via, field),
+        Some(ImpactEdgeDetail::JsonAssetKey { keys }) => format!("{via} ({})", keys.join(", ")),
         Some(ImpactEdgeDetail::Resource { .. }) => via.to_string(),
         None => via.to_string(),
     }

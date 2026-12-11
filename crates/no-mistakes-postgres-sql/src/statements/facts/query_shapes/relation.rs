@@ -1,5 +1,5 @@
 use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
-use crate::statement_facts::SqlQueryShape;
+use crate::statement_facts::{SqlPossibleTemporary, SqlQueryShape};
 use crate::statements::{
     bounds::TemporaryRelations, predicates::base_table, select::uses::columns::bare,
     value::PlaceholderPositions,
@@ -10,6 +10,7 @@ use sqlparser::ast::{Expr, Select, TableFactor};
 pub(super) struct Relation {
     table: String,
     alias: Option<String>,
+    possible_temporary: Option<SqlPossibleTemporary>,
 }
 
 impl Relation {
@@ -40,10 +41,8 @@ impl Relation {
         }
         base_table(name, ctes)?;
         let table = object_name_identity(name);
-        if temporary.may_shadow(&table) {
-            return None;
-        }
         Some(Self {
+            possible_temporary: temporary.possible_temporary(&table),
             table,
             alias: alias
                 .as_ref()
@@ -68,6 +67,7 @@ impl Relation {
         Some(SqlQueryShape::CountColumn {
             table: self.table.clone(),
             column,
+            possible_temporary: self.possible_temporary.clone(),
         })
     }
 }

@@ -26,7 +26,8 @@ impl<'a> Scope<'a> {
 
     pub(super) fn enter_query(&mut self, query: &Query) {
         self.ctes.enter(query);
-        self.orders.push(self.query_order(query));
+        let order = self.query_order(query);
+        self.orders.push(order);
         // A nested query starts with its own input regardless of where it occurs.
         self.inputs.push(None);
     }
@@ -65,15 +66,25 @@ impl<'a> Scope<'a> {
         Relation::from_select(select, self.ctes.visible(), self.temporary?)
     }
 
-    fn query_order(&self, query: &Query) -> Option<QueryOrder> {
+    fn query_order(&mut self, query: &Query) -> Option<QueryOrder> {
         let order = query.order_by.as_ref()?;
-        let SetExpr::Select(select) = &*query.body else {
-            return None;
-        };
         Some(QueryOrder {
             clause: std::ptr::from_ref(order).addr(),
-            relation: self.relation(select)?,
+            relation: self.order_input(&query.body)?,
         })
+    }
+
+    fn order_input(&mut self, body: &SetExpr) -> Option<Relation> {
+        match body {
+            SetExpr::Select(select) => self.relation(select),
+            SetExpr::Query(query) => {
+                self.ctes.enter(query);
+                let input = self.order_input(&query.body);
+                self.ctes.exit();
+                input
+            }
+            _ => None,
+        }
     }
 
     fn order_scope(&self, order: &OrderBy) -> Option<&QueryOrder> {

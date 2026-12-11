@@ -1,9 +1,16 @@
 use super::{view_relations, SqlBoundQuery, SqlViewReads, TemporaryRelations};
+use crate::statement_facts::SqlPossibleTemporary;
 use sqlparser::ast::Statement;
 
 impl TemporaryRelations {
-    pub(in crate::statements) fn may_shadow(&self, name: &str) -> bool {
-        !self.state.relations.is_empty() && self.state.possible_temporary(name).is_some()
+    pub(in crate::statements) fn possible_temporary(
+        &self,
+        name: &str,
+    ) -> Option<SqlPossibleTemporary> {
+        if self.state.relations.is_empty() {
+            return None;
+        }
+        self.state.possible_temporary(name)
     }
 
     /// Relation names are enough to track temporary view lifetimes without a row-bound projection.

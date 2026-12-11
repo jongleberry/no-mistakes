@@ -2,10 +2,18 @@
 use super::super::super::items;
 use super::super::TemporaryRelations;
 use sqlparser::ast::{
-    AlterTableOperation, Expr, ObjectName, ObjectNamePart, Partition, RenameTableNameKind,
+    AlterTableOperation, AlterView, AlterViewOperation, Expr, ObjectName, ObjectNamePart,
+    Partition, RenameTableNameKind,
 };
 
 impl TemporaryRelations {
+    pub(super) fn alter_view(&mut self, view: &AlterView) {
+        if let AlterViewOperation::RenameTo { new_name } = &view.operation {
+            self.state
+                .rename(&items::sql_name(&view.name), &items::sql_name(new_name));
+        }
+    }
+
     pub(super) fn alter_table(
         &mut self,
         table: &sqlparser::ast::AlterTable,

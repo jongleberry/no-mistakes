@@ -100,6 +100,7 @@ impl TemporaryRelations {
             }
             Statement::AlterSchema(schema) => self.alter_schema(schema),
             Statement::AlterTable(table) => self.alter_table(table, catalog),
+            Statement::AlterView(view) if !view.materialized => self.alter_view(view),
             Statement::Set(Set::SingleAssignment {
                 variable,
                 values,

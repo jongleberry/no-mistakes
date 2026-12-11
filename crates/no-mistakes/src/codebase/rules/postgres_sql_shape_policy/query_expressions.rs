@@ -1,6 +1,10 @@
 use super::{scan::finding, BannedShapes, CONSTANT_MATERIALIZED_CTE, COUNT_BOOLEAN_EXPRESSION};
-use crate::codebase::postgres::{statements::SqlFactSite, SchemaCatalog, SqlStatementFileFacts};
-use no_mistakes_postgres_sql::statement_facts::SqlQueryShape;
+use crate::codebase::postgres::{
+    statements::SqlFactSite, CatalogTable, SchemaCatalog, SqlStatementFileFacts,
+};
+use no_mistakes_postgres_sql::idents::{relation_part_key, relation_suffix_key};
+use no_mistakes_postgres_sql::statement_facts::{SqlPossibleTemporary, SqlQueryShape};
+use no_mistakes_postgres_sql::SearchPathResolution;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn located_findings<'a>(
@@ -29,8 +33,12 @@ pub(super) fn located_findings<'a>(
 fn boolean_count(shape: &SqlQueryShape, catalog: Option<&SchemaCatalog>) -> bool {
     match shape {
         SqlQueryShape::CountBooleanExpression => true,
-        SqlQueryShape::CountColumn { table, column } => catalog
-            .and_then(|catalog| catalog.bounded_relation(table))
+        SqlQueryShape::CountColumn {
+            table,
+            column,
+            possible_temporary,
+        } => catalog
+            .and_then(|catalog| count_input(catalog, table, possible_temporary.as_ref()))
             .is_some_and(|table| {
                 table.columns.iter().any(|candidate| {
                     candidate.name == *column
@@ -40,4 +48,26 @@ fn boolean_count(shape: &SqlQueryShape, catalog: Option<&SchemaCatalog>) -> bool
             }),
         SqlQueryShape::ConstantMaterializedCte => false,
     }
+}
+
+fn count_input<'a>(
+    catalog: &'a SchemaCatalog,
+    table: &str,
+    temporary: Option<&SqlPossibleTemporary>,
+) -> Option<&'a CatalogTable> {
+    let Some(temporary) = temporary else {
+        return catalog.bounded_relation(table);
+    };
+    let SearchPathResolution::Physical(schema) =
+        catalog.resolve_before_temp(&temporary.earlier_schemas, table)
+    else {
+        return None;
+    };
+    // Only the relation proved to precede pg_temp can supply the argument's type.
+    let name = format!(
+        "{}.{}",
+        relation_part_key(&schema),
+        relation_suffix_key(table)
+    );
+    catalog.bounded_relation(&name)
 }

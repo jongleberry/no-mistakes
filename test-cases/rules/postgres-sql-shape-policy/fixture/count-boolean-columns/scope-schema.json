@@ -1,0 +1,21 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "searchPathEvidence": { "public": ["sampled_values", "sensor_readings"], "pg_catalog": [] },
+  "tables": {
+    "sensor_readings": {
+      "relationKind": "table",
+      "columns": {
+        "is_calibrated": { "dataType": "boolean", "ordinalPosition": 1 },
+        "sample_size": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    },
+    "sampled_values": {
+      "relationKind": "table",
+      "columns": {
+        "is_calibrated": { "dataType": "boolean", "ordinalPosition": 1 }
+      }
+    }
+  }
+}

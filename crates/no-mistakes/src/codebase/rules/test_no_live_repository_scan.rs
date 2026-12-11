@@ -106,7 +106,12 @@ pub(crate) fn check_with_graph(
                 {
                     continue;
                 }
-                let origin = ts.and_then(|ts| provenance::scan_origin(ts, site));
+                let std::ops::ControlFlow::Continue(origin) =
+                    asset_paths.scan_origin(ts, site, &options, &fixture_dirs)
+                else {
+                    continue;
+                };
+                let origin = origin.as_deref();
                 let verdict = match scan {
                     Scan::Unresolved => {
                         Verdict::Unresolved("the receiver of this call is not resolved")

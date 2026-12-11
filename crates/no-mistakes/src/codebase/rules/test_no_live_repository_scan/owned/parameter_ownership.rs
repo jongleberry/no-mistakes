@@ -1,7 +1,9 @@
 use super::super::cause::{Cause, CauseKind, Ownership};
 use super::super::Owners;
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
-use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin, PathValueKind};
+use crate::codebase::ts_source::module_facts::arguments::{
+    GlobArrayPattern, PathAnchor, PathOrigin, PathValueKind,
+};
 
 impl Owners<'_> {
     pub(in super::super::super) fn ownership(
@@ -52,7 +54,10 @@ impl Owners<'_> {
                 Ownership::No
             };
         }
-        if let Some(index) = origin.param.filter(|_| origin.glob_pattern_parameter) {
+        if let Some(index) = origin
+            .param
+            .filter(|_| origin.glob_array_pattern == GlobArrayPattern::Parameter)
+        {
             return if self.glob_owned(index, origin, site, facts, fixture_dirs) {
                 Ownership::Yes
             } else {

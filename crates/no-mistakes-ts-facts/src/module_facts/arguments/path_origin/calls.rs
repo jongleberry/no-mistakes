@@ -1,6 +1,7 @@
 //! Path arguments for imported calls and the exact import.meta glob API.
 use super::super::{ArgumentValue, ArgumentValues};
 use super::composite::callee_root;
+use super::glob_evidence::{apply_glob_cwd, CwdError};
 use super::{PathAnchor, PathOrigin, Projector};
 use crate::fx::FxHashSet;
 use oxc_ast::ast::*;
@@ -48,13 +49,12 @@ impl<'a> Projector<'a, '_> {
             if array.elements.is_empty() || array.elements.len() > 16 {
                 return Some(PathOrigin::unknown());
             }
-            let cwd = self.glob_cwd(call);
+            let cwd = self.glob_cwd(call, true);
             let elements = array
                 .elements
                 .iter()
                 .map(|element| {
-                    let origin = self.array_glob_pattern(element.as_expression());
-                    apply_glob_cwd(origin, cwd.clone())
+                    self.project_glob_array_element(element.as_expression(), cwd.clone())
                 })
                 .collect();
             return Some(PathOrigin::alternatives(elements));
@@ -63,10 +63,14 @@ impl<'a> Projector<'a, '_> {
         if origin.anchor != PathAnchor::Relative {
             return Some(origin);
         }
-        Some(apply_glob_cwd(origin, self.glob_cwd(call)))
+        Some(apply_glob_cwd(origin, self.glob_cwd(call, false)))
     }
 
-    fn glob_cwd(&mut self, call: &CallExpression<'a>) -> Result<Option<PathOrigin>, CwdError> {
+    fn glob_cwd(
+        &mut self,
+        call: &CallExpression<'a>,
+        array: bool,
+    ) -> Result<Option<PathOrigin>, CwdError> {
         // `glob(pattern, { cwd })` resolves the pattern against `cwd`; options this
         // pass cannot read leave a relative pattern with an unknown base.
         let options = match self.expanded_argument(call, 1) {
@@ -94,6 +98,7 @@ impl<'a> Projector<'a, '_> {
         }
         let (mut paths, unknown) = self.object_shape(options, 0);
         match paths.remove("cwd") {
+            Some(ref cwd) if array && !self.array_cwd(options, cwd) => Err(CwdError::Unknown),
             Some(mut cwd) => {
                 cwd.clear_glob_syntax();
                 Ok(Some(cwd))
@@ -101,30 +106,6 @@ impl<'a> Projector<'a, '_> {
             None if unknown => Err(CwdError::Unknown),
             None => Ok(None),
         }
-    }
-}
-
-#[derive(Clone, Copy)]
-enum CwdError {
-    Inexact,
-    Unknown,
-}
-
-fn apply_glob_cwd(
-    mut pattern: PathOrigin,
-    cwd: Result<Option<PathOrigin>, CwdError>,
-) -> PathOrigin {
-    if pattern.anchor != PathAnchor::Relative {
-        return pattern;
-    }
-    match cwd {
-        Ok(Some(cwd)) => cwd.append(pattern),
-        Err(CwdError::Inexact) => {
-            pattern.mark_inexact();
-            pattern
-        }
-        Err(CwdError::Unknown) => PathOrigin::unknown(),
-        Ok(None) => pattern,
     }
 }
 

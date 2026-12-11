@@ -22,6 +22,8 @@ mod captured_env;
 pub use captured_env::CapturedEnv;
 mod conditional_place;
 pub use conditional_place::ConditionalPlace;
+mod glob_array_pattern;
+pub use glob_array_pattern::GlobArrayPattern;
 mod env_diagnostic;
 pub use env_diagnostic::EnvDiagnostic;
 mod types;

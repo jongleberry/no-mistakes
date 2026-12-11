@@ -1,4 +1,7 @@
 //! Match a live enumeration root against the configured runtime-asset roots.
+#[path = "assets/array.rs"]
+mod array;
+
 use super::config::RuntimeAsset;
 use super::enumerators::{has_flat_traversal, is_glob, uses_glob_root, uses_node_glob_syntax};
 use super::owned::path_provenance;
@@ -109,23 +112,21 @@ impl<'a> AssetPaths<'a> {
             return false;
         }
         let node_glob = glob && uses_node_glob_syntax(site);
+        let Some(base) = scan_base(origin, self.root, &site.file, glob, node_glob) else {
+            return false;
+        };
         if glob
             && uses_glob_root(site)
             && !facts.is_some_and(|facts| preserves_glob_root(facts, site.offset))
         {
             return false;
         }
-        origin.atoms().iter().all(|pattern| {
-            let Some(base) = scan_base(pattern, self.root, &site.file, glob, node_glob) else {
-                return false;
-            };
-            assets.iter().any(|asset| {
-                contains(&asset.root, &base)
-                    && (!glob || !asset.root.contains(['*', '?']))
-                    && self
-                        .resolved_base(&base)
-                        .is_some_and(|real| contains(&asset.root, real))
-            })
+        assets.iter().any(|asset| {
+            contains(&asset.root, &base)
+                && (!glob || !asset.root.contains(['*', '?']))
+                && self
+                    .resolved_base(&base)
+                    .is_some_and(|real| contains(&asset.root, real))
         })
     }
 

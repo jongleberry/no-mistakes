@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/duplication.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `duplication`
 
 ## Why and when
@@ -16,7 +14,7 @@ literal text distinguish otherwise similar blocks. The similarity of a clone
 joined across unmatched lines is the ratio of matched tokens to tokens in the
 longer joined span.
 
-## Options
+## Options and defaults
 
 ```yaml
 version: 2
@@ -101,10 +99,16 @@ lines split the token input before detection. With `check --include-suppressed`,
 the report identifies the directive on either fragment when it hides an
 otherwise reportable clone.
 
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
 ## Related rules
 
-`complexity` evaluates branching within a function.
-`crap` combines that complexity with line coverage.
+[`complexity`](complexity.md) evaluates branching within a function.
+[`crap`](crap.md) combines that complexity with line coverage.
 
 The rule runs through CLI `check`, async Node `check()`, and
 `analyzeProject()`.

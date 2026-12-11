@@ -31,29 +31,6 @@ When enabled, `docker-build-secrets` scans:
 Secrets written to temporary files and copied via `COPY` are outside this
 check's scope.
 
-## Options
-
-The rule is off unless enabled. With empty `secretNames` and
-`reportSecretExpressions: false`, it reports nothing; when `secretNames` is
-empty and `reportSecretExpressions: true`, Dockerfile `ARG`/`ENV` checks are
-skipped while `${{ secrets.* }}` build args in workflows and scripts are still
-checked.
-
-- `options.secretNames` (default: `[]`): list of variable names (`[A-Za-z_][A-Za-z0-9_]*`) considered build-time secrets across Dockerfiles (`ARG`/`ENV`), `build-args:`, and `--build-arg`.
-- `options.reportSecretExpressions` (default: `true`): report any `${{ secrets.* }}` expression in `build-args:` or `--build-arg`, even if the target build-arg name is not listed in `secretNames`.
-- `options.buildPushActions` (default: `["docker/build-push-action"]`): action repository names (`owner/repo`, without `@ref`) whose `with.build-args` input is inspected.
-- `options.dockerfileGlobs` (default: `["**/Dockerfile", "**/Dockerfile.*"]`): repository globs selecting Dockerfiles to inspect for configured `secretNames`.
-- `options.excludePaths` (default: `[]`): repository globs excluded from scanning.
-
-```yaml
-rules:
-  - rule: docker-build-secrets
-    scope: repository
-    options:
-      secretNames:
-        - SENTRY_AUTH_TOKEN
-```
-
 ## Valid example
 
 Pass build secrets through BuildKit secret mounts (`with.secrets:` on
@@ -104,49 +81,4 @@ jobs:
       - run: docker buildx build --build-arg SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }} .
 ```
 
-## Fix
-
-Replace leaked build arguments with BuildKit secret mounts:
-
-- In CLI commands, bind `NAME: ${{ secrets.NAME }}` in the step's `env:` and
-  replace `--build-arg NAME=...` with `--secret id=NAME,env=NAME`.
-- On `docker/build-push-action`, move the entry from `with.build-args` to
-  `with.secrets` (and bind `env:` too when the step itself needs the secret).
-- In Dockerfiles, remove `ARG NAME` / `ENV NAME` and read `/run/secrets/NAME`
-  inside `RUN --mount=type=secret,id=NAME`.
-
-## Analysis and uncertainty
-
-Direct workflow and shell script inspection covers POSIX shells only (non-POSIX
-shells such as `pwsh` are skipped). Only configured `options.secretNames` are
-reported in Dockerfiles and in CLI arguments that do not use `${{ secrets.* }}`;
-unlisted names without a `${{ secrets.* }}` expression are not reported.
-Malformed YAML, syntax errors in shell scripts or Dockerfiles, unsupported
-Dockerfile `escape` directives, unreadable workflow/script/Dockerfile files, and
-unclosed `${{` expressions follow the shared `options.unanalyzable` policy
-(`report` by default, or `advise` / `ignore`).
-
-## Suppression
-
-Use `no-mistakes-disable-file docker-build-secrets` at the top of a workflow,
-composite action, shell script, or Dockerfile, or `no-mistakes-disable-line` /
-`no-mistakes-disable-next-line` above the offending entry:
-
-```yaml
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          # no-mistakes-disable-next-line docker-build-secrets
-          docker build --build-arg SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }} .
-```
-
-## Related rules
-
-- [`container-image-policy`](container-image-policy.md) enforces allowed
-  container registries and digest pinning across Dockerfiles and workflows.
-- [`github-actions-env-policy`](github-actions-env-policy.md) governs
-  `env:` variables declared inside GitHub Actions workflows.
-- [`github-actions-docker-host-ports`](github-actions-docker-host-ports.md)
-  flags `docker run` commands in steps that pin literal host ports.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/docker-build-secrets.md).

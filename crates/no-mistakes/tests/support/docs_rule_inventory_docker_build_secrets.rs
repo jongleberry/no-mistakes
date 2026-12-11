@@ -6,7 +6,7 @@ fn docker_build_secrets_is_documented() {
     assert_eq!(rule, "docker-build-secrets");
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let body = read(&root.join(format!("docs/rules/{rule}.md")));
+    let body = read(&crate::docs_rule_pages::reference_path(&root, rule));
     for phrase in [
         "secretNames",
         "reportSecretExpressions",

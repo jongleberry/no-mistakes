@@ -9,42 +9,6 @@ configured Dockerfiles. Enable it when repositories must pull container images
 only from approved registries and pin immutable digests across both CI and
 container builds.
 
-## Configuration
-
-The rule is opt-in (off by default) and configured under `rules:` in
-`.no-mistakes.yml`:
-
-```yaml
-rules:
-  - rule: container-image-policy
-    scope: repository
-    options:
-      allowedRegistries:
-        - ghcr.io/acme/
-        - gcr.io/distroless/
-      requireDigest: true
-      allowedExpressions:
-        - "${{ matrix.approved_image }}"
-      excludePaths:
-        - "docker/excluded/**"
-```
-
-### Options
-
-| Option | Type | Meaning |
-| --- | --- | --- |
-| `allowedRegistries` | `string[]` (required) | Non-empty list of allowed registry or repository prefixes (for example `ghcr.io/`, `ghcr.io/acme/`, `gcr.io/distroless/`, or `docker.io`). Matching respects path and host boundaries so `ghcr.io` never matches `ghcr.io.evil.com/...`. Docker Hub shorthand without an explicit host is canonicalized to `docker.io/library/<image>` (single segment) or `docker.io/<org>/<repo>` (multiple segments without a registry host), and `index.docker.io` is normalized to `docker.io`. |
-| `requireDigest` | `boolean` (default `false`) | When `true`, every checked image reference must include an `@sha256:<64-hex>` digest. |
-| `allowedExpressions` | `string[]` (default `[]`) | Exact `${{ ... }}` workflow image expressions allowed without static registry or digest verification. Any other `${{ ... }}` image expression follows `options.unanalyzable`. |
-| `dockerfileGlobs` | `string[]` (default `["**/Dockerfile", "**/Dockerfile.*"]`) | Repository-relative globs selecting discovered Dockerfiles to parse and check. The default selection skips companion `.dockerignore` files. A leading `./` is optional. Pass `[]` to skip Dockerfiles. |
-| `excludePaths` | `string[]` (default `[]`) | Repository-relative globs excluded from container image policy checks. |
-
-Omit `dockerfileGlobs` to use the default Dockerfile discovery, which skips
-companion `.dockerignore` files. Set it only when you need a custom selection.
-
-The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
-(`report` | `advise` | `ignore`, default `report`) settings also apply.
-
 ## What it catches
 
 - GitHub Actions workflow (`.github/workflows/*.{yml,yaml}`:
@@ -136,30 +100,4 @@ FROM scratch AS final
 COPY --from=builder /app /app
 ```
 
-## Fix
-
-- Switch disallowed image references to a repository matching
-  `allowedRegistries`.
-- Pin mutable tags with their immutable `@sha256:<64-hex>` digest when
-  `requireDigest: true`.
-- Give Dockerfile `ARG` variables static defaults (or pass an explicit image
-  reference) and allowlist approved `${{ ... }}` workflow expressions in
-  `allowedExpressions`.
-
-## Suppression
-
-Use `no-mistakes-disable-file container-image-policy` for a workflow, composite
-action, or Dockerfile, or `no-mistakes-disable-line` /
-`no-mistakes-disable-next-line` on the offending line:
-
-```dockerfile
-# no-mistakes-disable-next-line container-image-policy: approved exception
-FROM ubuntu:24.04
-```
-
-CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
-
-## Related rules
-
-- [`github-actions-pinned-hash`](github-actions-pinned-hash.md)
-- [`github-actions-docker-host-ports`](github-actions-docker-host-ports.md)
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/container-image-policy.md).

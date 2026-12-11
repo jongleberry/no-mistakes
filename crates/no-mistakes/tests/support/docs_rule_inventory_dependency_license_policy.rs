@@ -6,7 +6,7 @@ fn dependency_license_policy_is_in_the_public_rule_inventory() {
     assert_eq!(rule, "dependency-license-policy");
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let body = read(&root.join(format!("docs/rules/{rule}.md")));
+    let body = read(&crate::docs_rule_pages::reference_path(&root, rule));
     for phrase in [
         "inputPath",
         "deniedLicenseIds",

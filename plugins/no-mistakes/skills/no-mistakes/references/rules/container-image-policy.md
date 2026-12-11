@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/container-image-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `container-image-policy`
 
 ## Why and when
@@ -31,7 +29,7 @@ rules:
         - "docker/excluded/**"
 ```
 
-### Options
+### Options and defaults
 
 | Option | Type | Meaning |
 | --- | --- | --- |
@@ -161,6 +159,13 @@ FROM ubuntu:24.04
 
 CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
 
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
 ## Related rules
 
 - [`github-actions-pinned-hash`](github-actions-pinned-hash.md)
+- `github-actions-docker-host-ports`

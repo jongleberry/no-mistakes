@@ -8,21 +8,6 @@ Enable `csp-allowed-origins` when your repository declares static CSP directives
 
 The rule is **opt-in** (disabled by default) and requires explicit `options.cspFiles`.
 
-```yaml
-version: 2
-rules:
-  - rule: csp-allowed-origins
-    scope: repository
-    include:
-      - src/**/*.{ts,tsx}
-    options:
-      cspFiles:
-        - src/csp.ts
-      selfOrigins:
-        - https://app.example.com
-      unanalyzable: report
-```
-
 ## What it catches
 
 For each indexable JS/TS/JSX/TSX file matched by the rule's `include`/`exclude` filters (excluding `options.cspFiles` themselves), `csp-allowed-origins` inspects network URLs (`http://`, `https://`, `ws://`, `wss://`, protocol-relative `//host`, and bracketed IPv6 literals such as `http://[::1]:3000` or `https://[2001:db8::1]`) in:
@@ -46,14 +31,6 @@ Policy parsing follows browser CSP3 semantics:
 - Unquoted non-JS CSP lines (such as YAML block scalars containing `img-src https://cdn.example.com;`) keep directive names intact and strip a `Header:` / key prefix only when the prefix before `:` has no whitespace, is not a URL scheme, and is not followed by `//`.
 
 Dynamic URLs whose origin cannot be statically determined (for example `fetch(url)`, `` fetch(`https://${host}/x`) ``, `<img src={src} />`, or JSX spread attributes such as `<img {...props} />` without a later overriding static `src`/`href`), malformed network URLs, dynamic `<link rel={rel}>` / `as={kind}` attributes, target files that fail to parse, and unresolvable dynamic CSP policy expressions in `options.cspFiles` are routed through `options.unanalyzable` (default `report`).
-
-## Options
-
-The configuration loader rejects unknown option names before scanning any files.
-
-- `cspFiles` (`string[]`, **required**): Non-empty list of repository-relative paths declaring static CSP directives. Supports JS/TS/JSX/TSX modules (read from static string/template literals, `+` concatenations, `[...].join(...)` expressions, and module-level `const` string arrays joined or spread in the prepared AST, including a named import of such an array from a module the check parses) as well as non-JS/TS files such as JSON, HTML, YAML, and `_headers`. Missing, unreadable, or directive-free files are reported as incomplete check inputs.
-- `selfOrigins` (`string[]`, optional, default: `[]`): First-party origins (for example `https://app.example.com`) that satisfy `'self'` in the parsed CSP.
-- `unanalyzable` (`"report" | "advise" | "ignore"`, optional, default: `"report"`): Controls how dynamic URLs, malformed network URLs, dynamic `<link>` `rel`/`as` attributes, target files with parse errors, and unresolvable dynamic CSP policy expressions are handled. `report` emits failing findings, `advise` emits non-failing advisories, and `ignore` omits unanalyzable diagnostics. Definite origin violations remain failing findings when all configured policies are statically resolved.
 
 ## Valid example
 
@@ -114,32 +91,4 @@ export function Page(url: string) {
 }
 ```
 
-## Fix
-
-Add the third-party origin to the matching CSP directive in every enforced policy listed in `options.cspFiles`, or remove the third-party origin and serve the asset from `'self'`. For dynamic URLs, rewrite them to a static origin literal or static origin prefix (such as `` `https://api.example.com/${path}` ``), or set `options.unanalyzable` to `advise` or `ignore`:
-
-```ts
-// src/csp.ts
-export const contentSecurityPolicy = [
-  "default-src 'self'",
-  "img-src 'self' https://cdn.example.com https://unlisted-cdn.example.net",
-].join("; ");
-```
-
-## Suppression
-
-Use `// no-mistakes-disable-file csp-allowed-origins` at the top of a file, `// no-mistakes-disable-line csp-allowed-origins` on the reported line, or `// no-mistakes-disable-next-line csp-allowed-origins` directly above it:
-
-```ts
-// no-mistakes-disable-next-line csp-allowed-origins
-void fetch("https://preview-api.example.net/health");
-```
-
-## Node API
-
-The same configured rule runs through async `check()` and `analyzeProject()` check reports. `CspAllowedOriginsOptions` is exported from `no-mistakes` for rule configuration (`cspFiles`, `selfOrigins`, and `unanalyzable`).
-
-## Related rules
-
-- [`nextjs-redirect-destinations`](nextjs-redirect-destinations.md) — validate Next.js redirect destinations against configured routes and allowed hosts.
-- [`config-path-references`](config-path-references.md) — validate static path references inside structured config files.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/csp-allowed-origins.md).

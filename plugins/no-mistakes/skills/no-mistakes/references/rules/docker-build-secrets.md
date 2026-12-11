@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/docker-build-secrets.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `docker-build-secrets`
 
 ## Why and when
@@ -33,7 +31,7 @@ When enabled, `docker-build-secrets` scans:
 Secrets written to temporary files and copied via `COPY` are outside this
 check's scope.
 
-## Options
+## Options and defaults
 
 The rule is off unless enabled. With empty `secretNames` and
 `reportSecretExpressions: false`, it reports nothing; when `secretNames` is
@@ -119,6 +117,10 @@ Replace leaked build arguments with BuildKit secret mounts:
 
 ## Analysis and uncertainty
 
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
 Direct workflow and shell script inspection covers POSIX shells only (non-POSIX
 shells such as `pwsh` are skipped). Only configured `options.secretNames` are
 reported in Dockerfiles and in CLI arguments that do not use `${{ secrets.* }}`;
@@ -150,4 +152,5 @@ jobs:
   container registries and digest pinning across Dockerfiles and workflows.
 - `github-actions-env-policy` governs
   `env:` variables declared inside GitHub Actions workflows.
+- `github-actions-docker-host-ports`
   flags `docker run` commands in steps that pin literal host ports.

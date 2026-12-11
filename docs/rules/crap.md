@@ -17,72 +17,6 @@ score = CC² × (1 − coverage)³ + CC
 A function with complexity 6 scores 42 with zero coverage, 10.5 with half
 coverage, and 6 with full coverage. The rule compares the unrounded score.
 
-## Options
-
-```yaml
-version: 2
-rules:
-  - rule: crap
-    scope: repository
-    include: ["src/**"]
-    options:
-      lcovFiles: ["coverage/lcov.info"]
-      max: 2
-      thresholds:
-        - paths: ["src/payments/**"]
-          max: 20
-```
-
-Pass repository-relative LCOV paths in `lcovFiles`. The rule merges shards
-before scoring. A `DA` record counts as one executable line, and a positive hit
-count marks it covered. Missing or unusable data follows the configured
-`analysis.unanalyzable` policy. A function in a file with no LCOV record has
-unknown coverage. Set `options.unknownCoverage: complexity` to score such a
-function as fully covered instead, so its CRAP score equals its complexity and
-it fails only when complexity alone exceeds its ceiling. The fallback applies
-only when the merged LCOV has no record for the function's file: a recorded file
-whose function span has no executable lines, and unusable LCOV, still follow the
-policy, and an assumed score never marks a saved exception stale. The default,
-`unanalyzable`, follows the policy above. A function with zero hits has zero coverage. When an LCOV
-parse diagnostic has no source path, coverage is unusable for every function
-selected by the rule.
-
-Use `options.scope: { kind: project }` (the default) to score all selected files,
-`{ kind: file, paths: ["src/file.ts"] }` to score selected files by exact
-repository-relative path, or `{ kind: diff, base: origin/main }` to score
-functions that intersect worktree changes since the merge base. Deletion-only
-hunks use the preceding surviving line. A deletion before the first surviving
-line selects no function. Diff scope works from a repository or nested project
-root and scores each selected function's full span. A file-scope path that
-matches no eligible source follows the rule's unanalyzable policy.
-
-Use positive integer ceilings for the default `max` (30), folder thresholds
-(first match wins), and per-symbol entries in the shared version 1 baseline.
-Set `baselineFile` to a repository-relative path such as
-`.crap-baseline.json`. An unreadable or invalid baseline produces a
-finding on that file. Evaluation continues with the configured thresholds and
-inline exceptions. The `exceptions` option uses the same `file`, `symbol`,
-`max`, and optional `reason` format. Use `countOptionalChaining: true` to count
-optional chaining as a decision point, as with [complexity](complexity.md).
-
-A baseline `max` limits the CRAP score, which falls as coverage rises, so it does
-not stop a covered function from growing more complex. A baseline file entry
-(not an inline `exceptions` entry) may also set `maxComplexity`, a positive
-complexity ceiling. A selected function fails when its complexity exceeds its
-`maxComplexity`, whatever its coverage and CRAP limit, so an entry with `max` set
-to the function's measured CRAP score (rounded up) and `maxComplexity` set to its
-current complexity fails when coverage drops or complexity grows. Other rules' baselines reject `maxComplexity`. Keep the baseline file
-outside `.no-mistakes/`, which only accepts config fragments. Closure symbols
-such as `parse::closure#2` are numbered by position, so an entry for one can
-move to a different closure when another is added before it (tracked in
-[#5805](https://github.com/jongleberry/no-mistakes/issues/5805)).
-Project and file scopes
-report baseline entries whose symbols disappeared from fully analyzed files.
-In diff scope, Rust opaque-macro diagnostics follow their enclosing callable.
-Macros with no known enclosing callable remain eligible for diagnostics.
-In diff scope, the rule reports a shared baseline entry as stale only when
-the diff selects every function with that key and each is within the threshold.
-
 ## Valid example
 
 With the example ceiling of 2, this function passes when both executable lines are hit.
@@ -123,18 +57,4 @@ DA:4,0
 end_of_record
 ```
 
-## Fix
-
-Add tests for uncovered branches or split the control flow into simpler
-functions.
-
-## Suppression
-
-The rule honors `no-mistakes-disable-file crap`, `no-mistakes-disable-line crap`,
-and `no-mistakes-disable-next-line crap`. Place line suppressions on or directly
-before the function declaration. The rule runs through `check` and async Node
-`check()` and `analyzeProject()`.
-
-## Related rules
-
-Use [`complexity`](complexity.md) for a branching limit without LCOV inputs.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/crap.md).

@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/dependency-license-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `dependency-license-policy`
 
 ## Why and when
@@ -43,7 +41,7 @@ rules:
       reportStaleExceptions: true
 ```
 
-### Options
+### Options and defaults
 
 | Option | Type | Meaning |
 | --- | --- | --- |
@@ -154,4 +152,14 @@ present in the input file).
 
 CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
 
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
 ## Related rules
+
+- `lockfile-allowlist`
+- `pnpm-release-age-policy`
+- `package-json-registry-only`

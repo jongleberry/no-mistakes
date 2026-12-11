@@ -438,7 +438,7 @@ warning in the suppression ledger. Standalone `queues check` and Node
 Node API: `queueCheck(options)`.
 
 For explicitly declared JSON payload schemas, configure
-declared-payload-compatibility and
+[declared-payload-compatibility](../../rules/declared-payload-compatibility.md) and
 run `no-mistakes check`. Declaration compatibility is a separate opt-in check.
 
 Queue producer and worker arrays are sorted by file and line in both standalone

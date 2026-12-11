@@ -143,12 +143,12 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-array-c
 `-- no-mistakes-disable-next-line postgres-array-columns`. A file-level directive
 suppresses findings anchored to that migration.
 
-Snapshot findings are line 1, so SQL comments cannot suppress them. Add
-`allow: [{object, reason}]` with object ref `column:<table>.<column>`. An
-entry that matches no finding is reported as
-`stale postgres-array-columns allow entry: <object>`. An entry that names a
-never-allowed array is reported with the "cannot excuse" text instead of a
-stale finding, and the column finding stays.
+Findings from a saved catalog or a live connection are reported at line 1, so
+SQL comments cannot suppress those. Use `allow: [{object, reason}]` with object
+ref `column:<table>.<column>` for those findings. An entry that matches no
+finding is reported as `stale postgres-array-columns allow entry: <object>`.
+An entry that names a never-allowed array is reported with the "cannot excuse"
+text instead of a stale finding, and the column finding stays.
 
 ## Related rules
 

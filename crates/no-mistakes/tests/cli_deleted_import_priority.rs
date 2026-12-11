@@ -44,6 +44,18 @@ fn impacted_checks_deleted_imports_include_reachable_vitest_loads() {
     );
 }
 
+#[test]
+fn impacted_checks_deleted_workspace_subpaths_follow_resolution_priority() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/impacted-checks/deleted-workspace-subpath");
+    assert_deletion_selection(
+        &root,
+        "deleted-preferred.diff",
+        &[("verify-forecast", "packages/catalog/forecast/index.ts")],
+    );
+    assert_deletion_selection(&root, "deleted-unused.diff", &[]);
+}
+
 fn assert_deletion_selection(root: &Path, diff: &str, expected: &[(&str, &str)]) {
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["impacted-checks", "--root"])

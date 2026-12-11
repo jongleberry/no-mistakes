@@ -98,14 +98,20 @@ impl PreparedTestPlanRequest {
             ScopedImportResolver::from_visible(&self.tsconfig_catalog, &prepared.graph_files);
         let mut importers: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
         for (importer, imports) in prepared.graph.local_import_resolutions() {
-            resolver.visit_candidates_before_targets(importer, imports, |candidate| {
-                if deleted.contains(candidate) {
-                    importers
-                        .entry(candidate.to_path_buf())
-                        .or_default()
-                        .insert(importer.to_path_buf());
-                }
-            });
+            resolver.visit_candidates_before_targets(
+                importer,
+                imports,
+                self.prepared_graph_config.workspace(),
+                &prepared.graph_files,
+                |candidate| {
+                    if deleted.contains(candidate) {
+                        importers
+                            .entry(candidate.to_path_buf())
+                            .or_default()
+                            .insert(importer.to_path_buf());
+                    }
+                },
+            );
         }
         Ok(importers)
     }

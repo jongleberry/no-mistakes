@@ -2,10 +2,7 @@ pub fn try_resolve(path: &Path) -> Option<PathBuf> {
     try_resolve_inner(path, None)
 }
 
-fn try_resolve_from_visible(
-    path: &Path,
-    visible_files: &dyn VisiblePathLookup,
-) -> Option<PathBuf> {
+fn try_resolve_from_visible(path: &Path, visible_files: &dyn VisiblePathLookup) -> Option<PathBuf> {
     try_resolve_inner(path, Some(visible_files))
 }
 
@@ -13,8 +10,20 @@ fn try_resolve_inner(
     path: &Path,
     visible_files: Option<&dyn VisiblePathLookup>,
 ) -> Option<PathBuf> {
+    try_resolve_matching(
+        path,
+        |path| visible_files.is_some() || path.is_dir(),
+        |candidate| workspace_path_is_file(candidate, visible_files),
+    )
+}
+
+fn try_resolve_matching(
+    path: &Path,
+    check_index: impl FnOnce(&Path) -> bool,
+    mut accepts: impl FnMut(&Path) -> bool,
+) -> Option<PathBuf> {
     let path = normalize_path(path);
-    if workspace_path_is_file(&path, visible_files) {
+    if accepts(&path) {
         return Some(path);
     }
     // Try appending TS extensions if no extension present.
@@ -22,11 +31,11 @@ fn try_resolve_inner(
         let mut candidate = path.as_os_str().to_os_string();
         candidate.push(ext);
         let candidate = PathBuf::from(candidate);
-        if workspace_path_is_file(&candidate, visible_files) {
+        if accepts(&candidate) {
             return Some(candidate);
         }
     }
-    if visible_files.is_some() || path.is_dir() {
+    if check_index(&path) {
         for name in &[
             "index.mts",
             "index.ts",
@@ -36,7 +45,7 @@ fn try_resolve_inner(
             "index.jsx",
         ] {
             let candidate = path.join(name);
-            if workspace_path_is_file(&candidate, visible_files) {
+            if accepts(&candidate) {
                 return Some(candidate);
             }
         }
@@ -44,10 +53,7 @@ fn try_resolve_inner(
     None
 }
 
-pub fn workspace_path_is_file(
-    path: &Path,
-    visible_files: Option<&dyn VisiblePathLookup>,
-) -> bool {
+pub fn workspace_path_is_file(path: &Path, visible_files: Option<&dyn VisiblePathLookup>) -> bool {
     visible_files.map_or_else(
         || path.is_file(),
         |visible| visible.contains_visible(&normalize_path(path)),

@@ -46,25 +46,38 @@ impl<'a> ImportResolver<'a> {
 
 impl ScopedImportResolver<'_> {
     /// Visit candidates above the first surviving local resolution, including
-    /// deleted files. An unresolved import has no surviving resolution to stop at.
+    /// workspace subpaths and package imports when the TypeScript paths fail.
+    /// Unresolved imports retain the TypeScript candidate scan.
     #[doc(hidden)]
     pub fn visit_candidates_before_targets<'a>(
         &self,
         importer: &Path,
         imports: impl IntoIterator<Item = (&'a str, Option<&'a Path>)>,
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        visible_files: &dyn VisiblePathLookup,
         mut visit: impl FnMut(&Path),
     ) {
         let visit_with = |resolver: &ImportResolver<'_>| {
             for (specifier, current) in imports {
-                resolver.resolve_matching(specifier, importer, &mut |candidate, kind| {
-                    if current.is_some_and(|target| {
-                        candidate == target || kind.matches(resolver, candidate)
-                    }) {
-                        return true;
-                    }
-                    visit(candidate);
-                    false
-                });
+                let resolved =
+                    resolver.resolve_matching(specifier, importer, &mut |candidate, kind| {
+                        if current.is_some_and(|target| {
+                            candidate == target || kind.matches(resolver, candidate)
+                        }) {
+                            return true;
+                        }
+                        visit(candidate);
+                        false
+                    });
+                if let (None, Some(target)) = (resolved, current) {
+                    workspace.visit_candidates_before_target(
+                        specifier,
+                        importer,
+                        target,
+                        visible_files,
+                        &mut visit,
+                    );
+                }
             }
         };
         if let Some(resolver) = self.fixed_resolver_for(importer) {

@@ -3,13 +3,31 @@ use super::resolve_import::find_import_binding;
 use super::resolve_member::has_receiver_mutation;
 use super::{exact_local_callable, is_reassigned_local};
 use crate::codebase::dependencies::extract::ValueExpression;
+use crate::codebase::dependencies::graph::EdgeKind;
 use crate::codebase::ts_source::facts::TsFileFacts;
+use std::collections::{BTreeSet, HashSet};
+use std::path::{Path, PathBuf};
+
+pub(super) fn promise_override_importers(graph: &DepGraph, writers: Vec<NodeId>) -> BTreeSet<PathBuf> {
+    if writers.is_empty() {
+        return BTreeSet::new();
+    }
+    let runtime = HashSet::from([EdgeKind::Import, EdgeKind::Require, EdgeKind::WorkspaceImport]);
+    let importers = graph.dependents_of(&writers, None, Some(&runtime));
+    writers
+        .iter()
+        .chain(importers.iter().map(|entry| &entry.node))
+        .filter_map(NodeId::as_file)
+        .map(Path::to_path_buf)
+        .collect()
+}
 
 pub(super) fn is_native_promise_resolve(ctx: &ResolveContext<'_>, start: u32, end: u32) -> bool {
     let Some(call) = ctx.calls.call_at(ctx.file, ctx.ts, start, "Promise.resolve") else {
         return false;
     };
-    !ctx.calls.writes_promise_resolve
+    !ctx.calls.promise_override_importers.contains(ctx.entry)
+        && !ctx.calls.promise_override_importers.contains(ctx.file)
         && call.end == end
         && matches!(&call.callee, ValueExpression::Member(base, method)
             if method == "resolve" && matches!(base.as_ref(),
@@ -145,3 +163,4 @@ impl CallbackValue {
         }
     }
 }
+use super::super::{DepGraph, NodeId};

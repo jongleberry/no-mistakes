@@ -21,6 +21,7 @@ pub(super) struct ResolveContext<'a> {
     pub graph: &'a DepGraph,
     pub facts: &'a CheckFactMap,
     pub(super) calls: &'a PerItemParamIndex,
+    pub(super) entry: &'a Path,
     pub ts: &'a TsFileFacts,
     pub file: &'a Path,
     pub sinks: CallbackSinks<'a>,

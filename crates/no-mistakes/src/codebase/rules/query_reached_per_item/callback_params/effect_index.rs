@@ -92,6 +92,7 @@ impl EffectParamIndex<'_> {
                 graph,
                 facts,
                 calls: self.shared,
+                entry: &site.file,
                 ts,
                 file: &site.file,
                 sinks,

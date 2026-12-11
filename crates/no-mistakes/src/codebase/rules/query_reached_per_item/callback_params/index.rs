@@ -1,4 +1,4 @@
-use super::super::{CheckFactMap, DepGraph};
+use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::eager::{collect_file_iterators, push_eager_edge, IterCallbackInvocations};
 use super::{
     direct_param_at, node_callable_key, usable_ts, DirectParamSite, PerItemParamIndex,
@@ -34,7 +34,7 @@ impl PerItemParamIndex {
         let mut file_eager: FileEagerParents = BTreeMap::new();
         let mut file_iter_invocations: BTreeMap<PathBuf, IterCallbackInvocations> = BTreeMap::new();
         let mut resolved_custom_methods = BTreeSet::new();
-        let mut writes_promise_resolve = false;
+        let mut promise_override_writers = Vec::new();
         let mut callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>> = BTreeMap::new();
         for site in graph.resolved_call_sites() {
             if !site.targets().is_empty() {
@@ -71,7 +71,9 @@ impl PerItemParamIndex {
             let Some(ts) = usable_ts(facts, file) else {
                 continue;
             };
-            writes_promise_resolve |= ts.value_flow.callbacks.writes_promise_resolve;
+            if ts.value_flow.callbacks.writes_promise_resolve {
+                promise_override_writers.push(NodeId::file(file));
+            }
             let call_indices: FxHashMap<(u32, String), usize> = ts
                 .value_flow
                 .calls
@@ -161,7 +163,10 @@ impl PerItemParamIndex {
             param_defaults,
             callers_by_target,
             file_call_indices,
-            writes_promise_resolve,
+            promise_override_importers: super::value_proof::promise_override_importers(
+                graph,
+                promise_override_writers,
+            ),
             file_eager,
             mutated_exported_objects: super::resolve_member::collect_mutated_exported_objects(
                 graph, facts,

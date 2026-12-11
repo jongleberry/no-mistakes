@@ -141,7 +141,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "promise_override": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/isolated-entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 12,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "src/isolated-entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

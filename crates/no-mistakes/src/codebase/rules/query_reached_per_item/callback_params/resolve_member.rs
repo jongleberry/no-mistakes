@@ -128,53 +128,42 @@ pub(super) fn resolve_exported_object_member(
     binding: &ImportedBinding,
     members: &[&str],
     out: &mut ArgOutcome,
-) {
+) -> Option<()> {
     let Some(ImportTarget::File(target_file)) =
         ctx.graph.import_target(ctx.file, &binding.specifier)
     else {
-        return;
+        return None;
     };
     let (root_export, tail) = match binding.kind {
         ImportedBindingKind::Named => (binding.imported.as_str(), members),
         ImportedBindingKind::Default => ("default", members),
         ImportedBindingKind::Namespace => match members.split_first() {
             Some((first, rest)) if !rest.is_empty() => (*first, rest),
-            _ => return,
+            _ => return None,
         },
     };
-    let Some((def_file, local_name)) =
-        resolve_exported_value(ctx.graph, ctx.facts, target_file, root_export, 0)
-    else {
-        return;
-    };
-    let Some(def_ts) = usable_ts(ctx.facts, &def_file) else {
-        return;
-    };
+    let (def_file, local_name) =
+        resolve_exported_value(ctx.graph, ctx.facts, target_file, root_export, 0)?;
+    let def_ts = usable_ts(ctx.facts, &def_file)?;
     if ctx
         .mutated_exported_objects
         .contains(&(def_file.clone(), local_name.clone()))
         || has_receiver_mutation(def_ts, &local_name, Some(0))
     {
-        return;
+        return None;
     }
-    let Some(value_binding) = def_ts
+    let value_binding = def_ts
         .value_flow
         .bindings
         .iter()
-        .find(|b| b.scope == 0 && b.name == local_name && b.invalidated_at.is_none())
-    else {
-        return;
-    };
+        .find(|b| b.scope == 0 && b.name == local_name && b.invalidated_at.is_none())?;
     let mut current = &value_binding.value;
     for seg in tail {
         match current {
             ValueExpression::Object(props, _) | ValueExpression::OpenObject(props, _, _) => {
-                let Some(next) = props.get(*seg) else {
-                    return;
-                };
-                current = next;
+                current = props.get(*seg)?;
             }
-            _ => return,
+            _ => return None,
         }
     }
     let next_ctx = ResolveContext {
@@ -184,4 +173,5 @@ pub(super) fn resolve_exported_object_member(
         ..*ctx
     };
     resolve_arg(&next_ctx, current, out);
+    Some(())
 }

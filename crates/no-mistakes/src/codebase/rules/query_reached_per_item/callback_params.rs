@@ -19,6 +19,7 @@ mod resolve_member;
 
 use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
+pub(super) use resolve_import::{known_imports, CallbackSinks};
 
 pub(super) struct DirectParamSite {
     pub file: PathBuf,

@@ -50,6 +50,10 @@ fn callback_param_edge_cases_handle_defaults_members_mutations_and_exemptions() 
                 Some("postgres: runNamespaceMember → forEachWithDefault → writeRow")
             ),
             (
+                "src/barrel_entry.mjs", 63,
+                Some("postgres: runNullishDefault → forEachWithDefault → writeRow")
+            ),
+            (
                 "src/barrel_entry.mjs",
                 75,
                 Some("postgres: runDefaultImportMember → forEachWithDefault → writeRow")

@@ -1,8 +1,9 @@
-use super::super::config::{exempt, sink, Sinks};
+use super::super::config::{exempt, sink};
 use super::super::traces::source_node;
 use super::super::{CheckFactMap, DepGraph, NodeId, ResolvedCallSite};
 use super::{
-    node_callable_key, resolve, usable_ts, CallbackArgCandidate, EffectParamIndex, ParamIndices,
+    node_callable_key, resolve, usable_ts, CallbackArgCandidate, CallbackSinks, EffectParamIndex,
+    ParamIndices,
 };
 use crate::codebase::dependencies::extract::{CallableId, ValueCall};
 use crate::codebase::rules::path_filter::RulePathFilter;
@@ -57,7 +58,7 @@ impl EffectParamIndex<'_> {
         graph: &'a DepGraph,
         facts: &CheckFactMap,
         filter: &RulePathFilter,
-        sinks: &Sinks<'_>,
+        sinks: CallbackSinks<'_>,
         effect: &EffectKindConfig,
         excluded: &[NodeId],
     ) -> Vec<CallbackArgCandidate<'a>> {

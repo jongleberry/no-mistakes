@@ -1,8 +1,9 @@
-use super::super::config::Sinks;
 use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::resolve_import::{check_imported, find_import_binding};
 use super::resolve_member::{has_receiver_mutation, resolve_exported_object_member};
-use super::{exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome};
+use super::{
+    exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome, CallbackSinks,
+};
 use crate::codebase::dependencies::extract::{ImportedBindingKind, InvocationKind, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::schema::EffectKindConfig;
@@ -15,7 +16,7 @@ pub(super) struct ResolveContext<'a> {
     pub facts: &'a CheckFactMap,
     pub ts: &'a TsFileFacts,
     pub file: &'a Path,
-    pub sinks: &'a Sinks<'a>,
+    pub sinks: CallbackSinks<'a>,
     pub effect: &'a EffectKindConfig,
     pub excluded: &'a [NodeId],
     pub mutated_exported_objects: &'a BTreeSet<(PathBuf, String)>,
@@ -41,7 +42,7 @@ pub(super) fn resolve_arg(ctx: &ResolveContext<'_>, arg: &ValueExpression, out: 
                     && cb_site.invocation == InvocationKind::Callback
                     && cb_site.source_callee == *name
                 {
-                    if let Some(tx) = ctx.sinks.match_site(cb_site) {
+                    if let Some(tx) = ctx.sinks.current.match_site(cb_site) {
                         matched = true;
                         out.merge_direct(name, tx);
                     }
@@ -68,9 +69,29 @@ pub(super) fn resolve_arg(ctx: &ResolveContext<'_>, arg: &ValueExpression, out: 
             resolve_arg(ctx, left, out);
             resolve_arg(ctx, right, out);
         }
+        ValueExpression::Nullish(left, right) => {
+            resolve_arg(ctx, left, out);
+            if !definitely_non_nullish(ctx.ts, left) {
+                resolve_arg(ctx, right, out);
+            }
+        }
         ValueExpression::Awaited(inner) => resolve_arg(ctx, inner, out),
         ValueExpression::Call(..) => out.unresolved = true,
         _ => {}
+    }
+}
+
+fn definitely_non_nullish(ts: &TsFileFacts, arg: &ValueExpression) -> bool {
+    match arg {
+        ValueExpression::Callable(..)
+        | ValueExpression::Object(..)
+        | ValueExpression::OpenObject(..)
+        | ValueExpression::Array(..) => true,
+        ValueExpression::Named { name, scope: Some(scope), .. } => {
+            exact_local_callable(ts, name, *scope).is_some()
+                && !is_reassigned_local(ts, name, *scope)
+        }
+        _ => false,
     }
 }
 
@@ -154,8 +175,10 @@ fn resolve_member(
         ImportedBindingKind::Default => format!("default.{tail}"),
     };
     let display = format!("{name}.{tail}");
-    check_imported(ctx, &display, &binding.specifier, &export_path, out);
-    if ctx.depth < 4 {
-        resolve_exported_object_member(ctx, binding, members, out);
+    let matched = check_imported(ctx, &display, &binding.specifier, &export_path, out);
+    let member_found =
+        ctx.depth < 4 && resolve_exported_object_member(ctx, binding, members, out).is_some();
+    if !matched && !member_found {
+        out.unresolved = true;
     }
 }

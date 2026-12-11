@@ -53,11 +53,11 @@ impl<'a> Projector<'a, '_> {
                 .elements
                 .iter()
                 .map(|element| {
-                    self.array_glob_pattern(element.as_expression()?)
-                        .map(|origin| apply_glob_cwd(origin, cwd.clone()))
+                    let origin = self.array_glob_pattern(element.as_expression());
+                    apply_glob_cwd(origin, cwd.clone())
                 })
-                .collect::<Option<Vec<_>>>();
-            return Some(elements.map_or_else(PathOrigin::unknown, PathOrigin::alternatives));
+                .collect();
+            return Some(PathOrigin::alternatives(elements));
         }
         let origin = self.argument_origin(call, 0)?;
         if origin.anchor != PathAnchor::Relative {

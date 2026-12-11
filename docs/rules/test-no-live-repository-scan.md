@@ -133,6 +133,7 @@ object literals that set `__proto__` remain opaque to property/default proofs.
 A zero-argument function can save `process.env.NAME` or the result of Node's
 `tmpdir()` in its first statement and enumerate the value in that same function.
 Use a single variable declaration and a named or namespace import for `tmpdir()`.
+A native `join(tmpdir(), "logs")` can select a fixed child directory.
 Every proven test entry must establish the owned directory before invoking the
 function. Direct assignments such as `process.env.TMPDIR = root` count as
 writes. For `os.tmpdir()`, assign `TMPDIR` on POSIX and `TEMP` on Windows.

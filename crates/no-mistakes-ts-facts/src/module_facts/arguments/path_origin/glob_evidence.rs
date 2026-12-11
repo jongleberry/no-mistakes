@@ -3,15 +3,37 @@ use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::ast::Expression;
 
 impl<'a> Projector<'a, '_> {
-    pub(super) fn array_glob_pattern(&mut self, expression: &Expression<'a>) -> Option<PathOrigin> {
+    pub(super) fn array_glob_pattern(&mut self, expression: Option<&Expression<'a>>) -> PathOrigin {
+        let Some(expression) = expression else {
+            return PathOrigin::unknown();
+        };
         let origin = self.path_of(expression);
-        // A suffix with a runtime value needs a separate proof about its glob syntax.
-        origin
-            .atoms()
-            .iter()
-            .all(|pattern| !pattern.inexact_components && pattern.root_tails.is_empty())
-            .then_some(origin)
+        if origin.alternatives.is_empty() {
+            return array_pattern_atom(origin);
+        }
+        PathOrigin::alternatives(
+            origin
+                .alternatives
+                .into_iter()
+                .map(array_pattern_atom)
+                .collect(),
+        )
     }
+}
+
+fn array_pattern_atom(mut pattern: PathOrigin) -> PathOrigin {
+    // An inexact expression or a runtime suffix needs its own glob syntax proof.
+    if pattern.inexact_components || !pattern.root_tails.is_empty() {
+        return PathOrigin::unknown();
+    }
+    if pattern.param.is_some() {
+        if !pattern.segments.is_empty() || pattern.parameter_parent {
+            return PathOrigin::unknown();
+        }
+        // Mark the pattern before applying cwd, which can have its own parameter.
+        pattern.glob_pattern_parameter = true;
+    }
+    pattern
 }
 
 impl PathOrigin {

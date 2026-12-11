@@ -52,10 +52,7 @@ impl Owners<'_> {
                 Ownership::No
             };
         }
-        if let Some(index) = origin
-            .param
-            .filter(|_| glob_pattern::is_pattern_array(site, facts))
-        {
+        if let Some(index) = origin.param.filter(|_| origin.glob_pattern_parameter) {
             return if self.glob_owned(index, origin, site, facts, fixture_dirs) {
                 Ownership::Yes
             } else {

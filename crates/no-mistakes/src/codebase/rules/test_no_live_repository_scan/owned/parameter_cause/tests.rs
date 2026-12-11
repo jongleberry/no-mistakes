@@ -28,6 +28,7 @@ fn parameter_origin(owner: u32) -> PathOrigin {
         inexact_components: false,
         known_join_suffix: 0,
         parameter_parent: false,
+        glob_pattern_parameter: false,
         captured_env: None,
         param: Some(0),
         param_member: None,

@@ -61,6 +61,7 @@ pub struct PathOrigin {
     pub inexact_components: bool,
     /// Native dirname of a caller-supplied parameter whose parent is still unknown.
     pub parameter_parent: bool,
+    pub glob_pattern_parameter: bool,
     /// The `process.env` variable the leading component reads, if any.
     pub env: Option<String>,
     pub env_diagnostic: Option<Box<super::EnvDiagnostic>>,

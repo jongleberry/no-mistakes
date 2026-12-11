@@ -15,3 +15,10 @@ function scanChild(pattern: string) {
 }
 
 scanChild("{../src,local}/*.txt");
+
+function scanMixed(pattern: string) {
+  const root = mkdtempSync(join(tmpdir(), "glob-"));
+  return globSync([join(root, pattern), "src/*.ts"]);
+}
+
+scanMixed("{../src,local}/*.txt");

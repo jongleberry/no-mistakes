@@ -19,6 +19,7 @@ fn origin(anchor: PathAnchor, segments: &[&str]) -> PathOrigin {
         inexact_components: false,
         known_join_suffix: 0,
         parameter_parent: false,
+        glob_pattern_parameter: false,
         captured_env: None,
         param: None,
         param_member: None,

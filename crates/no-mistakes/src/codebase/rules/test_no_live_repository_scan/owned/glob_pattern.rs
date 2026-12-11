@@ -8,15 +8,6 @@ use crate::codebase::rules::test_no_live_repository_scan::enumerators::{
 };
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, PathAnchor, PathOrigin};
 
-// Lexical fixture ownership cannot bound the expansion of a caller's glob.
-pub(super) fn is_pattern_array(site: &ResolvedCallSite, facts: &dyn TsFactLookup) -> bool {
-    uses_glob_cwd(site)
-        && facts
-            .get_ts_facts(&site.file)
-            .and_then(|ts| call_argument_values(ts, site.offset))
-            .is_some_and(|args| matches!(args.values.first(), Some(ArgumentValue::Array(_))))
-}
-
 impl Owners<'_> {
     pub(super) fn glob_owned(
         &self,

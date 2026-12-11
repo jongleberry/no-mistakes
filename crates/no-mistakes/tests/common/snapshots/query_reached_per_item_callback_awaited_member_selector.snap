@@ -137,5 +137,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "promise_override": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → registry/<anonymous:1> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);",
+          "target": "postgres: run → runBatch → registry/<anonymous:1> → write"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

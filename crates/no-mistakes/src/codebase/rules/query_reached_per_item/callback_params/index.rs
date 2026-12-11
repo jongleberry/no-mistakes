@@ -34,6 +34,7 @@ impl PerItemParamIndex {
         let mut file_eager: FileEagerParents = BTreeMap::new();
         let mut file_iter_invocations: BTreeMap<PathBuf, IterCallbackInvocations> = BTreeMap::new();
         let mut resolved_custom_methods = BTreeSet::new();
+        let mut writes_promise_resolve = false;
         let mut callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>> = BTreeMap::new();
         for site in graph.resolved_call_sites() {
             if !site.targets().is_empty() {
@@ -70,6 +71,7 @@ impl PerItemParamIndex {
             let Some(ts) = usable_ts(facts, file) else {
                 continue;
             };
+            writes_promise_resolve |= ts.value_flow.callbacks.writes_promise_resolve;
             let call_indices: FxHashMap<(u32, String), usize> = ts
                 .value_flow
                 .calls
@@ -159,6 +161,7 @@ impl PerItemParamIndex {
             param_defaults,
             callers_by_target,
             file_call_indices,
+            writes_promise_resolve,
             file_eager,
             mutated_exported_objects: super::resolve_member::collect_mutated_exported_objects(
                 graph, facts,

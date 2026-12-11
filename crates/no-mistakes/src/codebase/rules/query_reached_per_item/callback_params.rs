@@ -41,6 +41,7 @@ pub(super) struct PerItemParamIndex {
     param_defaults: BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
     callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>>,
     file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
+    writes_promise_resolve: bool,
     file_eager: index::FileEagerParents,
     mutated_exported_objects: BTreeSet<(PathBuf, String)>,
 }

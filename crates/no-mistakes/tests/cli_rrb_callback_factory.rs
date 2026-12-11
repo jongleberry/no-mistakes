@@ -95,11 +95,13 @@ fn query_reached_per_item_callback_awaited_dispatch_check_json_snapshot() {
 fn query_reached_per_item_callback_awaited_member_selector_check_json_snapshot() {
     let fixture = "query-reached-per-item/callback-awaited-member-selector";
     let promise = "query-reached-per-item/callback-awaited-promise-fallback";
+    let override_fixture = "query-reached-per-item/callback-await-promise-override";
     assert_saved_fixture(
         "query_reached_per_item_callback_awaited_member_selector",
         &[
             rule("callbacks", fixture, ".no-mistakes.yml"),
             rule("promise_fallback", promise, ".no-mistakes.yml"),
+            rule("promise_override", override_fixture, ".no-mistakes.yml"),
         ],
     );
 }

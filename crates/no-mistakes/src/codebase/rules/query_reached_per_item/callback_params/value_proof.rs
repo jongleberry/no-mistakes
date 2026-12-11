@@ -9,7 +9,8 @@ pub(super) fn is_native_promise_resolve(ctx: &ResolveContext<'_>, start: u32, en
     let Some(call) = ctx.calls.call_at(ctx.file, ctx.ts, start, "Promise.resolve") else {
         return false;
     };
-    call.end == end
+    !ctx.calls.writes_promise_resolve
+        && call.end == end
         && matches!(&call.callee, ValueExpression::Member(base, method)
             if method == "resolve" && matches!(base.as_ref(),
                 ValueExpression::Named { name, scope: None, .. } if name == "Promise"))

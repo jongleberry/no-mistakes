@@ -168,6 +168,14 @@ impl ImportCollector {
                     || self.predeclared_imported_bindings.contains(binding_name))
             {
                 self.invalidate_value_write_with_path(0, name, offset, path, completed_at);
+            } else if self.collect_value_flow
+                && (binding_name == "Promise"
+                    && path.and_then(|parts| parts.first()).is_none_or(|member| {
+                        member.as_deref().is_none_or(|member| member == "resolve")
+                    })
+                    || matches!(name, "globalThis.Promise" | "globalThis.Promise.resolve"))
+            {
+                self.value_flow.callbacks.writes_promise_resolve = true;
             }
             return;
         };

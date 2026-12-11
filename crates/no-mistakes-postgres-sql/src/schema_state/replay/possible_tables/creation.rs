@@ -64,7 +64,7 @@ pub(in crate::schema_state::replay) fn replacement_parent_bindings(
     parent: &SqlQualifiedName,
 ) -> InheritanceParentCandidates {
     let (mut keys, untracked) = collect_bindings(state, parent, false);
-    if untracked {
+    if untracked.role_schema {
         let mut possible: BTreeSet<_> = keys.into_iter().collect();
         possible.extend(
             state
@@ -77,22 +77,34 @@ pub(in crate::schema_state::replay) fn replacement_parent_bindings(
     }
     InheritanceParentCandidates {
         keys,
-        may_survive_without_known_parent: untracked,
+        may_survive_without_known_parent: untracked.role_schema || untracked.temporary_schema,
     }
+}
+
+#[derive(Default)]
+struct UntrackedBindings {
+    role_schema: bool,
+    temporary_schema: bool,
 }
 
 fn collect_bindings(
     state: &SchemaState,
     parent: &SqlQualifiedName,
     temporary_may_be_absent: bool,
-) -> (Vec<(String, String)>, bool) {
+) -> (Vec<(String, String)>, UntrackedBindings) {
     if let Some(schema) = &parent.schema {
-        return (vec![(schema.clone(), parent.name.clone())], false);
+        return (
+            vec![(schema.clone(), parent.name.clone())],
+            UntrackedBindings::default(),
+        );
     }
     let mut candidates = Vec::new();
-    let mut untracked = false;
+    let mut untracked = UntrackedBindings::default();
     for schema in resolve::effective_search_path(state) {
-        untracked |= may_have_untracked_binding(state, &schema, &parent.name);
+        if may_have_untracked_binding(state, &schema, &parent.name) {
+            untracked.role_schema |= schema == "$user";
+            untracked.temporary_schema |= schema == "pg_temp";
+        }
         let key = (schema, parent.name.clone());
         if state.relations.contains_key(&key) {
             let definite = !(temporary_may_be_absent && key.0 == "pg_temp")

@@ -55,6 +55,22 @@ pub(super) fn invalidate_shadowed_target(
     if state.relations.contains_key(first) && !state.possibly_removed_tables.contains(first) {
         return false;
     }
+    let can_clear_first = !earlier_untracked_binding(state, &first.0, name);
+    if definite_rename
+        && candidates.len() == 1
+        && can_clear_first
+        && state
+            .relations
+            .get(first)
+            .is_some_and(|relation| relation.replacement_only)
+        && rename.is_some_and(|(_, new)| {
+            !resolve::schema_name_taken(state, &first.0, new)
+                && !super::names::possibly_occupied(state, &first.0, new)
+        })
+    {
+        // Move the sole modeled source, including its possible absence, to the new name.
+        return false;
+    }
     let drops_binding = matches!(
         event,
         Kind::DropTable {
@@ -71,7 +87,6 @@ pub(super) fn invalidate_shadowed_target(
     if !has_retained_target && rename.is_none() {
         return false;
     }
-    let can_clear_first = !earlier_untracked_binding(state, &first.0, name);
     let mut range = candidates.into_iter();
     if can_clear_first && drops_binding {
         let first = range.next().expect("first candidate was present");

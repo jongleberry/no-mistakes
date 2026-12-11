@@ -1,18 +1,22 @@
 use super::{Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName};
+use crate::schema_state::objects::InheritanceParentCandidates;
 
 pub(in crate::schema_state::replay::alter) fn set_inheritance(
     state: &mut SchemaState,
     child: RelationKey,
-    parent: &SqlQualifiedName,
+    parent_name: &SqlQualifiedName,
     inherit: bool,
     provenance: &SchemaProvenance,
 ) {
     if !inherit {
-        super::super::super::scope::allow_detached_replacement(state, &child, parent);
+        super::super::super::scope::allow_detached_replacement(state, &child, parent_name);
     }
-    let Some(parent) =
-        super::super::super::possible_tables::inheritance_parent(state, &child, parent, inherit)
-    else {
+    let Some(parent) = super::super::super::possible_tables::inheritance_parent(
+        state,
+        &child,
+        parent_name,
+        inherit,
+    ) else {
         let target = SqlQualifiedName {
             schema: Some(child.0),
             name: child.1,
@@ -26,6 +30,15 @@ pub(in crate::schema_state::replay::alter) fn set_inheritance(
         );
         return;
     };
+    if inherit && !state.relations[&child].possible_replacements.is_empty() {
+        let group =
+            super::super::super::possible_tables::replacement_parent_bindings(state, parent_name);
+        if !group.may_survive_without_known_parent
+            && matches!(group.keys.as_slice(), [key] if key == &parent)
+        {
+            require_replacement_parent(state, &child, group);
+        }
+    }
     let (parent_columns, parent_checks) = {
         let relation = &state.relations[&parent];
         (
@@ -69,6 +82,22 @@ pub(in crate::schema_state::replay::alter) fn set_inheritance(
             update_inheritance(&mut check.inheritance_count, &mut check.local, inherit);
         }
     }
+}
+
+fn require_replacement_parent(
+    state: &mut SchemaState,
+    child: &RelationKey,
+    group: InheritanceParentCandidates,
+) {
+    let relation = state.relations.get_mut(child).expect("known child");
+    for replacement in &mut relation.possible_replacements {
+        if !replacement.inheritance_parent_candidates.contains(&group) {
+            replacement
+                .inheritance_parent_candidates
+                .push(group.clone());
+        }
+    }
+    relation.refresh_replacement_parents();
 }
 
 fn update_inheritance(count: &mut usize, local: &mut bool, inherit: bool) {

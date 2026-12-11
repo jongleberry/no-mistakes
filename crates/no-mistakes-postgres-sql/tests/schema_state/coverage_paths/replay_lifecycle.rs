@@ -233,3 +233,32 @@ fn postgres_replay_uses_the_restored_creation_namespace_for_conditional_tables()
         .possible_inheritance_parents()
         .any(|(schema, name)| schema == "public" && name == "parent"));
 }
+
+#[test]
+fn postgres_replay_temp_shadows_leave_off_path_inheritance_keys_alone() {
+    let state = replay_review_fixture("review-replacement-bindings.sql");
+    let parents: std::collections::BTreeSet<_> = state
+        .possible_inheritance_parents()
+        .map(|(schema, name)| (schema.as_str(), name.as_str()))
+        .collect();
+    assert!(parents.contains(&("public", "shadow_parent")));
+    assert!(!parents.contains(&("archive", "shadow_parent")));
+}
+
+#[test]
+fn postgres_replay_renames_a_single_feasible_replacement() {
+    let state = replay_review_fixture("review-replacement-bindings.sql");
+    assert!(state
+        .relation("public", "archived_events")
+        .unwrap()
+        .may_be_absent());
+    let fresh = state.relation("public", "rename_events").unwrap();
+    assert!(fresh.primary_key.is_some());
+}
+
+#[test]
+fn postgres_replay_cascades_reattached_inheritance_replacements() {
+    let state = replay_review_fixture("review-replacement-bindings.sql");
+    let fresh = state.relation("public", "attach_events").unwrap();
+    assert!(fresh.primary_key.is_some());
+}

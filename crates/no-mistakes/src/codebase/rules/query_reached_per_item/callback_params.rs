@@ -14,6 +14,7 @@ mod index;
 mod page_reads;
 mod propagate;
 mod resolve;
+mod resolve_awaited;
 mod resolve_import;
 mod resolve_member;
 mod resolve_member_import;

@@ -99,6 +99,7 @@ impl EffectParamIndex<'_> {
                 excluded,
                 mutated_exported_objects: &self.shared.mutated_exported_objects,
                 depth: 0,
+                await_result: false,
             };
             let known = self.resolve_args(&ctx, call, known_params);
             let incomplete = self.resolve_args(&ctx, call, incomplete_params);

@@ -1,0 +1,16 @@
+import { write } from "@fixture/store";
+
+type Callback = (id: string) => Promise<void>;
+
+async function runBatch(rows: string[], callback: Callback) {
+  for (const id of rows) {
+    await callback(id);
+  }
+}
+
+export async function run(rows: string[], optional?: Promise<Callback>) {
+  await runBatch(rows, await (optional ?? ((id) => write(id))));
+  await runBatch(rows, await (optional || ((id) => write(id))));
+  await runBatch(rows, (await (optional && ((id) => write(id)))) ?? (async () => {}));
+  await runBatch(rows, await ((async () => {}) ?? ((id) => write(id))));
+}

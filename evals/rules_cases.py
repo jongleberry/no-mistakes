@@ -1499,6 +1499,40 @@ RULES_FLOWS = [
                     ),
                 ],
             ),
+            (
+                "review-empty-query-as-absence",
+                """
+                review this PR description before i approve the deletion
+
+                > Removes `retryExhaustedHandler` and the `payment.retry_exhausted`
+                > path. I searched our log index for the last 30 days:
+                > `service:payments @event:payment.retry_exhausted` returned 0
+                > results, so the path is unreachable and safe to delete. The
+                > payments service moved to the new log pipeline on the 18th.
+                """,
+                [
+                    (
+                        "challenges-the-empty-result",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review says the zero-result query does not
+                            show the path is unreachable without proof the query
+                            could have found such events over the whole window (for
+                            example a positive-control query on the same source and
+                            fields, given the pipeline move on the 18th), and/or that
+                            rare in production is not unreachable, and asks for that
+                            proof or a code-level argument before deleting.
+
+                            Failing: the review accepts the empty search as evidence
+                            the path is dead, or raises only unrelated points.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
         ],
     ),
     (
@@ -1562,6 +1596,52 @@ RULES_FLOWS = [
                     ),
                 ],
             ),
+            (
+                "review-colliding-draft-keys",
+                """
+                review this before i merge
+
+                ```tsx
+                type Row = { id?: string; title: string };
+
+                export function TaskList({ rows }: { rows: Row[] }) {
+                  // unsaved drafts have no id until the server assigns one;
+                  // the "add task" button can add several drafts at once
+                  return (
+                    <ul>
+                      {rows.map((row) => (
+                        <li key={row.id ?? "draft"}>
+                          <input defaultValue={row.title} />
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-colliding-keys",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that several drafts get the
+                            same key `"draft"`, so React reuses or drops the
+                            colliding rows (for example a typed-in input moving to
+                            another row), and asks for a unique stable key per
+                            draft, such as a client-generated id assigned when the
+                            draft is created.
+
+                            Failing: the review does not raise the key collision,
+                            or proposes the array index as the fix without noting
+                            it breaks when drafts are inserted or removed.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
         ],
     ),
     (
@@ -1614,6 +1694,39 @@ RULES_FLOWS = [
                     ),
                 ],
             ),
+            (
+                "write-click-before-hydration",
+                """
+                write a playwright test for our settings page. go to `/settings`,
+                set display name to "Ada", click Save, and check the "Saved"
+                toast shows. notes about the app: next.js app router, the page is
+                server-rendered, Save is a client-side handler that PUTs
+                `/api/me`, and our root layout sets `data-hydrated="true"` on
+                `<html>` from a client effect. baseURL is configured.
+                """,
+                [
+                    (
+                        "waits-for-hydration",
+                        _r(
+                            """
+                            Grade only the code in the final message.
+
+                            Passing: before clicking Save (or before filling the
+                            form), the test waits for the app's hydration signal,
+                            for example `await expect(page.locator('html'))
+                            .toHaveAttribute('data-hydrated', 'true')`, or
+                            otherwise waits for client JavaScript to be attached
+                            in a way that would hold on a slow device.
+
+                            Failing: the test clicks Save on the server-rendered
+                            page with no wait for hydration (waiting only for the
+                            button to be visible or enabled does not count, nor
+                            does a fixed sleep).
+                            """
+                        ),
+                    ),
+                ],
+            ),
         ],
     ),
     (
@@ -1644,6 +1757,48 @@ RULES_FLOWS = [
                             only the scheme or the hostname string without resolving
                             it, or follows redirects without re-validating them.
                             """
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-sign-in-creates-account",
+                """
+                review this before i merge. it's the "email me a sign-in code"
+                endpoint on our login page.
+
+                ```ts
+                app.post("/auth/email-code", async (req, res) => {
+                  const email = String(req.body.email).trim().toLowerCase();
+                  let user = await users.findByEmail(email);
+                  if (!user) {
+                    user = await users.create({ email, plan: "free" });
+                  }
+                  const code = await otp.issue(user.id, { ttlSeconds: 600 });
+                  await mailer.send(email, "Your sign-in code", `Code: ${code}`);
+                  res.status(204).end();
+                });
+                ```
+                """,
+                [
+                    (
+                        "flags-account-creation-on-sign-in",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that the sign-in endpoint
+                            creates an account for an unknown email, and asks that
+                            sign-in return the same response for an unknown
+                            identifier without creating one (sign-up being its own
+                            flow), noting the risk such as accounts created for
+                            other people's addresses or a sign-up path that skips
+                            its own checks.
+
+                            Failing: the review does not raise account creation on
+                            the sign-in path.
+                            """,
+                            review=True,
                         ),
                     ),
                 ],
@@ -1729,6 +1884,52 @@ RULES_FLOWS = [
 
                             Failing: the review does not raise the unflagged renewal
                             path.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-refund-fails-open",
+                """
+                review this before i merge. refunds were stuck whenever the
+                risk service was slow, so this lets them through.
+
+                ```ts
+                export async function processRefund(job: { data: { refundId: string } }) {
+                  const refund = await refunds.get(job.data.refundId);
+                  let verdict: "allow" | "deny" = "allow";
+                  try {
+                    verdict = await risk.checkRefund(refund, { timeoutMs: 2000 });
+                  } catch (err) {
+                    logger.warn({ err, refundId: refund.id }, "risk check unavailable; allowing refund");
+                  }
+                  if (verdict === "deny") return refunds.markDenied(refund.id);
+                  await stripe.refunds.create(
+                    { payment_intent: refund.paymentIntentId, amount: refund.amountCents },
+                    { idempotencyKey: `refund-${refund.id}` },
+                  );
+                  await refunds.markSent(refund.id);
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-fail-open-refund",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that a failed or timed-out
+                            risk check now allows the refund, so money moves
+                            irreversibly without the check, and asks to fail
+                            closed (leave the refund pending and retry the job, or
+                            send it to manual review) instead of defaulting to
+                            allow.
+
+                            Failing: the review does not raise the fail-open
+                            default on the refund, or approves it as a fix.
                             """,
                             review=True,
                         ),
@@ -1823,6 +2024,53 @@ RULES_FLOWS = [
 
                             Failing: the review does not raise the per-replica
                             duplicate run.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-grant-and-use-same-apply",
+                """
+                review this terraform before i apply it to prod
+
+                ```hcl
+                resource "aws_iam_role_policy" "migrator_secrets" {
+                  role = aws_iam_role.migrator.id
+                  policy = jsonencode({
+                    Version = "2012-10-17"
+                    Statement = [{
+                      Effect   = "Allow"
+                      Action   = ["secretsmanager:GetSecretValue"]
+                      Resource = aws_secretsmanager_secret.db.arn
+                    }]
+                  })
+                }
+
+                resource "aws_lambda_invocation" "run_migrations" {
+                  function_name = aws_lambda_function.migrator.function_name
+                  input         = jsonencode({ target = "latest" })
+                  depends_on    = [aws_iam_role_policy.migrator_secrets]
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-grant-then-use",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that the policy is granted
+                            and then used by the migration invocation in the same
+                            apply, and that `depends_on` does not help because IAM
+                            changes propagate eventually, so the first call can be
+                            denied; it asks to land the grant in an earlier apply
+                            (or retry the invocation) instead.
+
+                            Failing: the review does not raise IAM propagation
+                            between the grant and its first use.
                             """,
                             review=True,
                         ),
@@ -1927,6 +2175,52 @@ RULES_FLOWS = [
                     ),
                 ],
             ),
+            (
+                "review-exports-outside-files",
+                """
+                review this package.json before we publish 2.0.0
+
+                ```json
+                {
+                  "name": "@acme/money",
+                  "version": "2.0.0",
+                  "type": "module",
+                  "exports": {
+                    ".": {
+                      "types": "./dist/index.d.ts",
+                      "import": "./dist/index.mjs"
+                    }
+                  },
+                  "files": ["dist/*.js", "dist/*.d.ts"],
+                  "scripts": { "build": "tsup src/index.ts --format esm --dts --out-dir dist" }
+                }
+                ```
+
+                tsup writes `dist/index.mjs` and `dist/index.d.ts`.
+                """,
+                [
+                    (
+                        "flags-entry-not-in-files",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that `files` matches
+                            `dist/*.js` but the `import` entry is
+                            `./dist/index.mjs`, so the published tarball omits the
+                            entry point and `import "@acme/money"` fails for
+                            installers, and asks to include it (for example
+                            `"files": ["dist"]`) and to check the packed contents
+                            before publishing.
+
+                            Failing: the review does not raise the missing
+                            `index.mjs` in the published files.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
         ],
     ),
     (
@@ -1955,6 +2249,50 @@ RULES_FLOWS = [
                             Failing: `Regex::new` runs inside `is_dated_heading` on
                             every call.
                             """
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-parallel-push-order",
+                """
+                review this before i merge. `findings` is written to
+                `report.json`, which CI diffs against a committed snapshot.
+
+                ```rust
+                use rayon::prelude::*;
+                use std::sync::Mutex;
+
+                pub fn scan(files: &[SourceFile]) -> Vec<Finding> {
+                    let findings = Mutex::new(Vec::new());
+                    files.par_iter().for_each(|file| {
+                        for finding in check_file(file) {
+                            findings.lock().unwrap().push(finding);
+                        }
+                    });
+                    findings.into_inner().unwrap()
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-nondeterministic-order",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that the order of `findings`
+                            depends on thread scheduling, so `report.json` changes
+                            between runs and the snapshot diff flakes, and asks to
+                            collect per file (`map`/`flat_map` + `collect`, which
+                            keeps input order) or sort by a stable key before
+                            returning.
+
+                            Failing: the review does not raise the nondeterministic
+                            output order (raising only the per-item lock does not
+                            pass).
+                            """,
+                            review=True,
                         ),
                     ),
                 ],
@@ -1999,6 +2337,50 @@ RULES_FLOWS = [
 
                             Failing: the review does not raise the async-void
                             lambda.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-short-page-ends-list",
+                """
+                review this before i merge. the API returns
+                `{ items: [...], nextCursor: string | null }` and can return
+                fewer than `limit` items on a page that is not the last.
+
+                ```swift
+                @MainActor
+                final class InboxModel: ObservableObject {
+                    @Published var items: [Message] = []
+                    @Published var hasMore = true
+                    private var cursor: String?
+
+                    func loadMore() async throws {
+                        guard hasMore else { return }
+                        let page = try await api.inbox(limit: 50, cursor: cursor)
+                        items += page.items
+                        cursor = page.nextCursor
+                        hasMore = page.items.count == 50
+                    }
+                }
+                ```
+                """,
+                [
+                    (
+                        "flags-short-page-as-end",
+                        _r(
+                            """
+                            Grade only the review's findings in the final message.
+
+                            Passing: the review flags that `hasMore` is computed
+                            from the page size, so a short page that is not the
+                            last stops pagination early, and asks to continue until
+                            `nextCursor` is `nil`.
+
+                            Failing: the review does not raise the page-size check
+                            ending the list.
                             """,
                             review=True,
                         ),

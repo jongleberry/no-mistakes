@@ -72,13 +72,23 @@ function installNativeApiLockTrace({
   }
   const lockKey = env.XDG_RUNTIME_DIR || `pid:${process.pid}`;
   fs.mkdirSync(path.dirname(logPath), { recursive: true });
+  let startedCalls = 0;
+  let pendingCalls = 0;
   for (const [methodName, original] of Object.entries(addon)) {
     if (typeof original !== "function" || LOCK_FREE_METHODS.has(methodName)) continue;
     addon[methodName] = function wrappedNativeCall(...args) {
       const startedAtMs = Date.now();
       const { test, file } = currentTestMetadata();
       const request = describeRequest(methodName, args[0], cwd);
+      const call = ++startedCalls;
+      const isolated = pendingCalls++ === 0;
+      const cpuStart = process.cpuUsage();
       const record = () => {
+        const cpu = process.cpuUsage(cpuStart);
+        // Process CPU includes libuv and Rayon workers. Overlapping calls share
+        // this counter, so their CPU cannot be attributed to either call.
+        const cpuMs = isolated && call === startedCalls ? (cpu.user + cpu.system) / 1_000 : null;
+        pendingCalls -= 1;
         const endedAtMs = Date.now();
         const entry = {
           request,
@@ -89,6 +99,7 @@ function installNativeApiLockTrace({
           startedAtMs,
           endedAtMs,
           durationMs: endedAtMs - startedAtMs,
+          cpuMs,
         };
         try {
           fs.appendFileSync(logPath, `${JSON.stringify(entry)}\n`);

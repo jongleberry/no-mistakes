@@ -1,0 +1,15 @@
+{
+  "numTotalTests": 1,
+  "testResults": [
+    {
+      "name": "/home/runner/work/no-mistakes/no-mistakes/packages/no-mistakes/scripts/real-napi-rules-api.test.js",
+      "assertionResults": [
+        {
+          "fullName": "compiled reusable workflow concurrency policy shares async check findings",
+          "status": "passed",
+          "duration": 17211.1
+        }
+      ]
+    }
+  ]
+}

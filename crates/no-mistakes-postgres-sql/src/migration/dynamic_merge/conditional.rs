@@ -53,7 +53,7 @@ pub(in crate::migration) fn record_possible_partition_rollback(event: &mut SqlSc
                 | Mutation::MoveForeignTable { conditional, .. },
             ..
         } => *conditional = true,
-        Kind::CreateTable(create) if create.partition_of.is_some() => create.conditional = true,
+        Kind::CreateTable(create) => create.conditional = true,
         Kind::AlterTable {
             mutation: Mutation::RenameTable { .. },
             ..

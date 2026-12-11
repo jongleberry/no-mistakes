@@ -1,0 +1,49 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "queries.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events WHERE account_id = ${accountId}`);",
+          "target": "events"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "queries.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events WHERE account_id = ${accountId}`);",
+          "target": "events"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

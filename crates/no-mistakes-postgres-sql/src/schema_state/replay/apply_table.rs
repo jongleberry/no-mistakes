@@ -110,8 +110,8 @@ pub(super) fn create_table(
         }
     }
     if create.conditional {
-        let relation = state.relations.get_mut(&key).expect("new partition");
-        let reason = "conditional CREATE TABLE may leave the partition absent";
+        let relation = state.relations.get_mut(&key).expect("new table");
+        let reason = "conditional CREATE TABLE may leave the relation absent";
         relation.mark_possible_removal(reason, provenance);
         for category in SchemaCoverageCategory::ALL
             .into_iter()

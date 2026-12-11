@@ -33,3 +33,21 @@ fn postgres_required_predicates_suppression_audit_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn postgres_required_predicates_rollback_name_reuse_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "rollback-name-reuse");
+    let cases =
+        ["replay", "catalog"].map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
+    let reports = assert_saved_fixture_report(
+        "postgres_required_predicates_rollback_name_reuse",
+        &cases,
+        &[],
+        &[],
+    );
+    for mode in ["replay", "catalog"] {
+        let rules = reports[mode]["report"]["rules"].as_array().unwrap();
+        assert_eq!(rules.len(), 1, "{mode}");
+        assert_eq!(rules[0]["target"], "events", "{mode}");
+    }
+}

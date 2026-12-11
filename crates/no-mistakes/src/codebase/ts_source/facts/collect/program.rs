@@ -6,6 +6,25 @@ use std::{path::Path, sync::Arc};
 
 mod mapper;
 mod module_initialization;
+pub(crate) fn collect_file_facts_from_program(
+    path: &Path,
+    plan: TsFactPlan,
+    context: &TsFactContext,
+    source: &str,
+    program: &oxc_ast::ast::Program<'_>,
+    parse_error: Option<String>,
+    stored_source: Option<Arc<str>>,
+) -> TsFileFacts {
+    collect_file_facts_from_program_with_semantic(
+        path,
+        plan,
+        context,
+        source,
+        program,
+        (parse_error, stored_source),
+        None,
+    )
+}
 
 pub(crate) fn collect_file_facts_from_program_with_semantic(
     path: &Path,
@@ -32,11 +51,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     );
     let semantic = semantic.or(additional_semantic.as_ref());
     let cross_module = super::super::cross_module::collect(plan, source, program, semantic);
-    if let (Some(index), None) = (&context.fixture_reads, &parse_error) {
-        index.record(path, source, program, semantic);
-    }
-    if let (Some(index), None) = (&context.json_key_uses, &parse_error) {
-        index.record(path, program);
+    if parse_error.is_none() {
+        context.record_plan_observations(path, source, program, semantic);
     }
     let module_bindings = (plan.module_bindings || plan.call_arguments).then(|| {
         Arc::new(match semantic {

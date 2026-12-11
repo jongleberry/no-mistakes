@@ -77,8 +77,9 @@ unresolved when `inputs` is unknown. Object rest destructuring proves excluded
 keys: in `main({ outputRoot, ...inputs })`, spreading `inputs` after the explicit
 `outputRoot` cannot replace it. A real override or an opaque spread retains the
 finding. Writes to a rest slot are followed in source
-order; a conditional write also retains the unchanged input alternative. A slot
-write after an enumeration in the same loop keeps the root unresolved because
+order. A conditional write retains the unchanged input alternative when the
+enumerator is still reachable without that write. A slot write after an
+enumeration in the same loop keeps the root unresolved because
 the next iteration can read that write. Pass an owned root directly at the
 enumeration to avoid relying on mutable forwarded arguments across iterations.
 

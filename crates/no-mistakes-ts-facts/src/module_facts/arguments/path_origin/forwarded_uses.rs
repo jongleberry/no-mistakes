@@ -1,5 +1,5 @@
 use oxc_ast::{ast::*, AstKind};
-use oxc_semantic::{NodeId, Semantic};
+use oxc_semantic::{AstNodes, NodeId, Semantic};
 use oxc_span::GetSpan;
 
 pub(super) fn spread_is_current(semantic: &Semantic<'_>, node: NodeId, offset: u32) -> bool {
@@ -63,4 +63,37 @@ pub(super) fn later_write_repeats(semantic: &Semantic<'_>, node: NodeId, offset:
         ) && ancestor.kind().span().start <= offset
             && offset < ancestor.kind().span().end
     })
+}
+
+pub(super) fn direct_call_block(nodes: &AstNodes<'_>, spread: NodeId) -> Option<NodeId> {
+    let statement = nodes.parent_id(nodes.parent_id(spread));
+    if !matches!(
+        nodes.kind(statement),
+        AstKind::ExpressionStatement(_) | AstKind::ReturnStatement(_)
+    ) {
+        return None;
+    }
+    let block = nodes.parent_id(statement);
+    matches!(nodes.kind(block), AstKind::BlockStatement(_)).then_some(block)
+}
+
+pub(super) fn write_dominates(
+    nodes: &AstNodes<'_>,
+    node: NodeId,
+    owner: NodeId,
+    forwarding_block: Option<NodeId>,
+) -> bool {
+    let parent = nodes.parent_id(node);
+    if !matches!(nodes.kind(parent), AstKind::ExpressionStatement(_)) {
+        return false;
+    }
+    let mut current = nodes.parent_id(parent);
+    loop {
+        match nodes.kind(current) {
+            AstKind::FunctionBody(_) => return nodes.parent_id(current) == owner,
+            AstKind::BlockStatement(_) if Some(current) == forwarding_block => return true,
+            AstKind::BlockStatement(_) => current = nodes.parent_id(current),
+            _ => return false,
+        }
+    }
 }

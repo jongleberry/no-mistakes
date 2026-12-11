@@ -1205,6 +1205,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "issue-6346-followup": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/05-remap.test.ts",
+          "import": "listOriginal",
+          "line": 12,
+          "message": "unresolved root: `listOriginal` enumerates a directory whose root is a parameter, but callers are unknowable because tests/05-remap.test.ts:10 is not a named function. Fix: declare the helper as a named function and pass an owned root from each caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return listOriginal(...args);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/09-cleanup.test.ts",
+          "import": "readdirSync",
+          "line": 14,
+          "message": "live repository scan: `readdirSync` enumerates the shared temporary directory, which the test does not own, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "readdirSync(join(tmpdir(), \"tickets\", ticketId));",
+          "target": "live repository scan"
+        },
+        {
+          "file": "tests/live.test.ts",
+          "import": "readdir",
+          "line": 4,
+          "message": "live repository scan: `readdir` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "test(\"reads a repository directory\", () => readdir(new URL(\"../src/\", import.meta.url)));",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "issue-6346-process-imports": {
     "exitCode": 1,
     "report": {

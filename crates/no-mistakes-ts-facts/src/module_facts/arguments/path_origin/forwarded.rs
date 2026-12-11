@@ -102,6 +102,7 @@ impl<'a> Projector<'a, '_> {
             return None;
         }
         let mut writes = Vec::new();
+        let mut forwarding_block = None;
         for reference in semantic.scoping().get_resolved_references(symbol) {
             if !self.take() || reference.flags().is_write() {
                 return None;
@@ -122,6 +123,7 @@ impl<'a> Projector<'a, '_> {
                     if !uses::spread_is_current(semantic, parent.id(), self.call_offset) {
                         return None;
                     }
+                    forwarding_block = uses::direct_call_block(semantic.nodes(), parent.id());
                 }
                 AstKind::ComputedMemberExpression(member) => {
                     let Expression::NumericLiteral(position) =
@@ -165,31 +167,12 @@ impl<'a> Projector<'a, '_> {
         writes.sort_by_key(|(_, assignment)| assignment.span.start);
         for (node, assignment) in writes {
             let value = self.origin(&assignment.right, depth + 1);
-            if unconditional(semantic.nodes(), node, owner) {
+            if uses::write_dominates(semantic.nodes(), node, owner, forwarding_block) {
                 origin = value;
             } else {
                 origin = PathOrigin::alternatives(vec![origin, value]);
             }
         }
         Some(origin)
-    }
-}
-
-fn unconditional(
-    nodes: &oxc_semantic::AstNodes<'_>,
-    node: oxc_semantic::NodeId,
-    owner: oxc_semantic::NodeId,
-) -> bool {
-    let parent = nodes.parent_id(node);
-    if !matches!(nodes.kind(parent), AstKind::ExpressionStatement(_)) {
-        return false;
-    }
-    let mut current = nodes.parent_id(parent);
-    loop {
-        match nodes.kind(current) {
-            AstKind::FunctionBody(_) => return nodes.parent_id(current) == owner,
-            AstKind::BlockStatement(_) => current = nodes.parent_id(current),
-            _ => return false,
-        }
     }
 }

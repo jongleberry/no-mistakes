@@ -5,7 +5,7 @@ use super::resolve_import::{
 use super::{
     exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome, CallbackSinks,
 };
-use crate::codebase::dependencies::extract::{InvocationKind, ValueExpression};
+use crate::codebase::dependencies::extract::{InvocationKind, ShortCircuitOperator, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::schema::EffectKindConfig;
 use std::collections::BTreeSet;
@@ -24,7 +24,7 @@ pub(super) struct ResolveContext<'a> {
     pub depth: u8,
 }
 
-// The result proves the value is non-nullish independently of any effect match.
+// The result proves truthiness independently of any effect match.
 pub(super) fn resolve_arg(
     ctx: &ResolveContext<'_>,
     arg: &ValueExpression,
@@ -72,9 +72,29 @@ pub(super) fn resolve_arg(
             left_non_nullish && right_non_nullish
         }
         ValueExpression::Nullish(left, right) => {
+            if resolve_arg(ctx, left, out) {
+                return true;
+            }
+            let right_truthy = resolve_arg(ctx, right, out);
+            matches!(left.as_ref(), ValueExpression::Null | ValueExpression::Undefined) && right_truthy
+        }
+        ValueExpression::ShortCircuit(ShortCircuitOperator::Or, left, right) => {
             resolve_arg(ctx, left, out) || resolve_arg(ctx, right, out)
         }
-        ValueExpression::Awaited(inner) => resolve_arg(ctx, inner, out),
+        ValueExpression::ShortCircuit(ShortCircuitOperator::And, left, right) => {
+            if matches!(left.as_ref(), ValueExpression::Null | ValueExpression::Undefined) {
+                return false;
+            }
+            // A falsy left operand cannot be the callback. A truthy left
+            // operand selects the right value, even if the left is callable.
+            let left_truthy = resolve_arg(ctx, left, &mut ArgOutcome::default());
+            let right_truthy = resolve_arg(ctx, right, out);
+            left_truthy && right_truthy
+        }
+        ValueExpression::Awaited(inner) => {
+            resolve_arg(ctx, inner, out);
+            false
+        }
         ValueExpression::Object(..)
         | ValueExpression::OpenObject(..)
         | ValueExpression::Array(..) => true,

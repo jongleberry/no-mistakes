@@ -12,7 +12,8 @@ pub(crate) fn walk_expression(expr: &ValueExpression, visit: &mut impl FnMut(&Va
         ValueExpression::Member(inner, _) => walk_expression(inner, visit),
         ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right)
-        | ValueExpression::Either(left, right) => {
+        | ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right) => {
             walk_expression(left, visit);
             walk_expression(right, visit);
         }

@@ -153,6 +153,7 @@ pub(super) fn may_carry_callback(value: &ValueExpression) -> bool {
             | ValueExpression::OpenObject(..)
             | ValueExpression::Array(_)
             | ValueExpression::Either(..)
+            | ValueExpression::ShortCircuit(..)
             | ValueExpression::Nullish(..)
             | ValueExpression::Default(..)
             | ValueExpression::Call(..)

@@ -126,6 +126,7 @@ fn resolve_member_path<'a>(
         }
         ValueExpression::Array(_) | ValueExpression::Null | ValueExpression::Undefined => {}
         ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right)
         | ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right) => {
             let branch_len = search.path.len();
@@ -171,6 +172,7 @@ pub(super) fn unproven_member_callback(
                 )
         }
         ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right)
         | ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right) => {
             unproven_member_callback(env, left, cutoff, seen)

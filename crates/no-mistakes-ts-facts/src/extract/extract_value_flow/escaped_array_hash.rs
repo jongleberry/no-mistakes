@@ -45,6 +45,11 @@ fn expression(value: &ValueExpression, hash: &mut impl Hasher) {
             }
         }
         ValueExpression::Array(fields) => properties(fields, hash),
+        ValueExpression::ShortCircuit(operator, left, right) => {
+            operator.hash(hash);
+            expression(left, hash);
+            expression(right, hash);
+        }
         ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right)
         | ValueExpression::Either(left, right) => {

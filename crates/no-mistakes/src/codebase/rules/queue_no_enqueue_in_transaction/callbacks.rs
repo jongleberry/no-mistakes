@@ -116,6 +116,7 @@ impl CallbackWalk<'_> {
             | ValueExpression::OpenObject(..) => {}
             ValueExpression::Unknown if slot == CallbackSlot::Optional => {}
             ValueExpression::Either(left, right)
+            | ValueExpression::ShortCircuit(_, left, right)
             | ValueExpression::Nullish(left, right)
             | ValueExpression::Default(left, right) => {
                 for arm in [left, right] {

@@ -6,7 +6,7 @@ pub use extract_value_flow::literal_catalogs::{
     CatalogAccessor, CatalogRead, CatalogReadKind, LiteralCatalog,
 };
 pub use extract_value_flow::{
-    CallableAssignment, ValueBinding, ValueCall, ValueDefaultMutations, ValueExpression,
+    CallableAssignment, ShortCircuitOperator, ValueBinding, ValueCall, ValueDefaultMutations, ValueExpression,
     ValueFlowFacts, ValueMutationHistory, ValueMutationInfo, ValueParameter, ValueProjection,
     ValueReceiverMutations, ValueRepeatCall, ValueRepeatRegion, ValueReplacementFacts,
     ValueReplacementWrite, ValueType,

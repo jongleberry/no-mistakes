@@ -1,5 +1,11 @@
 use super::*;
 
+#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
+pub enum ShortCircuitOperator {
+    And,
+    Or,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValueExpression {
     /// Opaque computed value: parts retain data provenance, never runtime elements.
@@ -35,6 +41,11 @@ pub enum ValueExpression {
     ),
     /// Both arms of a conditional callback value or array element.
     Either(
+        std::sync::Arc<ValueExpression>,
+        std::sync::Arc<ValueExpression>,
+    ),
+    ShortCircuit(
+        ShortCircuitOperator,
         std::sync::Arc<ValueExpression>,
         std::sync::Arc<ValueExpression>,
     ),

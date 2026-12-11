@@ -84,10 +84,29 @@ impl ImportCollector {
                     self.callback_arm(&value.right, preserve_nullishness),
                 )
             }
-            Expression::LogicalExpression(value) => ValueExpression::Either(
-                self.callback_arm(&value.left, preserve_nullishness),
-                self.callback_arm(&value.right, preserve_nullishness),
-            ),
+            Expression::LogicalExpression(value) => {
+                let op = if value.operator == oxc_syntax::operator::LogicalOperator::And {
+                    ShortCircuitOperator::And
+                } else {
+                    ShortCircuitOperator::Or
+                };
+                if let Expression::BooleanLiteral(left) =
+                    expressions::unwrap_value_wrappers(&value.left)
+                {
+                    let selected = match (op, left.value) {
+                        (ShortCircuitOperator::And, true) | (ShortCircuitOperator::Or, false) => {
+                            &value.right
+                        }
+                        _ => &value.left,
+                    };
+                    return Some(self.callback_value(selected, preserve_nullishness));
+                }
+                ValueExpression::ShortCircuit(
+                    op,
+                    self.callback_arm(&value.left, true),
+                    self.callback_arm(&value.right, preserve_nullishness),
+                )
+            }
             Expression::ComputedMemberExpression(member)
                 if write_targets::static_key(&member.expression).is_none() =>
             {

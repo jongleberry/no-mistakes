@@ -130,7 +130,8 @@ pub(super) fn classify_in(
         }
         ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right)
-        | ValueExpression::Either(left, right) => {
+        | ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right) => {
             classify_in(graph, facts, file, left, out, bindings, usage);
             classify_in(graph, facts, file, right, out, bindings, usage);
         }

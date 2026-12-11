@@ -119,7 +119,7 @@ fn named_items(
 
 fn flatten(value: &ValueExpression, slot: usize, found: &mut Vec<(usize, ValueExpression)>) {
     match value {
-        ValueExpression::Either(left, right) => {
+        ValueExpression::Either(left, right) | ValueExpression::ShortCircuit(_, left, right) => {
             flatten(left, slot, found);
             flatten(right, slot, found);
         }

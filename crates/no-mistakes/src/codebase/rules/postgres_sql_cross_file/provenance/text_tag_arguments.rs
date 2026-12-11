@@ -18,7 +18,8 @@ pub(super) fn bound_argument(
         }
         ValueExpression::Nullish(left, right)
         | ValueExpression::Default(left, right)
-        | ValueExpression::Either(left, right) => {
+        | ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right) => {
             bound_argument(bindings, file, left, members, tags, state)
                 && bound_argument(bindings, file, right, members, tags, state)
         }

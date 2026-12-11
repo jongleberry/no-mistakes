@@ -45,3 +45,12 @@ fn query_reached_per_item_callback_nullish_branches_check_json_snapshot() {
         &[rule("callbacks", fixture, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_short_circuit_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-short-circuit";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_short_circuit",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}

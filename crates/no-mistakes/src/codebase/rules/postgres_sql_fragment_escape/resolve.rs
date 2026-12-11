@@ -95,6 +95,7 @@ pub(super) fn use_expr(ctx: &FileCtx<'_>, expr: &ValueExpression, depth: u8) -> 
         ValueExpression::Call(start, end) => import_fragments(ctx, *start, *end),
         ValueExpression::Default(left, right)
         | ValueExpression::Either(left, right)
+        | ValueExpression::ShortCircuit(_, left, right)
         | ValueExpression::Nullish(left, right) => {
             let mut found = use_expr(ctx, left, depth + 1);
             found.extend(use_expr(ctx, right, depth + 1));

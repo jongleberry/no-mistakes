@@ -10,9 +10,7 @@ use no_mistakes::codebase::rules::{
 };
 
 fn has_literal_finding_fields(finding: &RuleFinding) -> bool {
-    has_literal_rule_fields(&finding.rule)
-        || (is_disable_audit(&finding.rule)
-            && finding.target.as_deref() == Some(test_no_duplicate_bodies::RULE_ID))
+    has_literal_rule_fields(&finding.rule) || is_disable_audit(&finding.rule)
 }
 
 fn is_disable_audit(rule: &str) -> bool {

@@ -224,10 +224,12 @@ for how skipped applications affect directive reporting.
 
 For `github-actions-runner-policy`, human and Markdown findings and advisories,
 and paths findings, display control characters and GitHub Actions command markers
-as visible escapes. Markdown also renders diagnostic text literally. In paths
-output, control characters and line separators display as visible escapes to
-keep each finding on one line. This changes the paths format for existing rules
-as well. For example, a `banned-paths` finding in a file named
+as visible escapes. Suppression-audit (`invalid-disable-directive` and
+`unused-disable-directive`) diagnostic fields receive the same escaping regardless
+of the rule a directive names. Markdown also renders diagnostic text literally.
+In paths output, control characters and line separators display as visible
+escapes to keep each finding on one line. This changes the paths format for
+existing rules as well. For example, a `banned-paths` finding in a file named
 `e2e/sample<LINE SEPARATOR>record-##[sample].spec.ts` previously printed a literal
 U+2028 between `sample` and `record`. It now prints
 `e2e/sample\u{2028}record-##[sample].spec.ts:1`. Read `rules[].file` from JSON when

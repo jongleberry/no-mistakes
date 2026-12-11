@@ -16,12 +16,10 @@ impl DeferredDuplicateBodyAudit {
         sources: &SourceStore,
         session: &AnalysisSession,
     ) -> Vec<PreparedComment> {
-        let Some(source) = sources.duplicate_body_directive_source(&self.path, Some(session))
-        else {
-            return Vec::new();
-        };
-        disable_directives(source.as_ref(), true)
+        sources
+            .duplicate_body_directive_source(&self.path, Some(session))
             .into_iter()
+            .flat_map(|source| disable_directives(source.as_ref(), true))
             .filter(|named| named.rule == RULE_ID)
             .map(|named| PreparedComment {
                 file: self.file.clone(),

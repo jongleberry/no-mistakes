@@ -147,7 +147,7 @@ fn downstream_ownership_guards_check_json_snapshot() {
     let advice = report["advisories"].as_array().unwrap();
     let live = report["rules"].as_array().unwrap();
     assert_eq!(advice.len(), 7, "{report}");
-    assert_eq!(live.len(), 4, "{report}");
+    assert_eq!(live.len(), 6, "{report}");
     assert_eq!(live[0]["file"], "assets-events.test.ts");
     assert_eq!(live[0]["line"], 6);
     assert_eq!(live[1]["file"], "glob-escape.test.ts");

@@ -8,8 +8,12 @@ impl<'a> Projector<'a, '_> {
         expression: Option<&Expression<'a>>,
         cwd: Result<Option<PathOrigin>, CwdError>,
     ) -> PathOrigin {
-        let exclusion = matches!(expression.map(Expression::get_inner_expression),
-            Some(Expression::StringLiteral(text)) if starts_exclusion(&crate::ast::js_literal(text)));
+        let role = match expression.map(Expression::get_inner_expression) {
+            Some(Expression::StringLiteral(text)) => {
+                literal_glob_role(&crate::ast::js_literal(text))
+            }
+            _ => GlobArrayPattern::Include,
+        };
         let origin = self.array_glob_pattern(expression);
         let mut projected = apply_glob_cwd(origin, cwd);
         let atoms = if projected.alternatives.is_empty() {
@@ -19,11 +23,7 @@ impl<'a> Projector<'a, '_> {
         };
         for atom in atoms {
             if atom.glob_array_pattern != GlobArrayPattern::Parameter {
-                atom.glob_array_pattern = if exclusion {
-                    GlobArrayPattern::Exclusion
-                } else {
-                    GlobArrayPattern::Include
-                };
+                atom.glob_array_pattern = role;
             }
         }
         projected
@@ -58,8 +58,18 @@ impl<'a> Projector<'a, '_> {
     }
 }
 
-fn starts_exclusion(pattern: &str) -> bool {
-    pattern.starts_with('!') && !pattern.starts_with("!(")
+fn literal_glob_role(pattern: &str) -> GlobArrayPattern {
+    // Brace expansion and escape handling can change the prefix before fast-glob
+    // separates includes from exclusions.
+    if !pattern.starts_with('!') || pattern.starts_with("!(") || pattern.contains(['{', '}', '\\'])
+    {
+        return GlobArrayPattern::Include;
+    }
+    if pattern.contains('/') {
+        GlobArrayPattern::Exclusion
+    } else {
+        GlobArrayPattern::BasenameExclusion
+    }
 }
 
 fn array_pattern_atom(mut pattern: PathOrigin) -> PathOrigin {

@@ -13,3 +13,7 @@ scan("*.ts");
 fastGlobSync(["!src/*.ts"]);
 fastGlobSync(["!(src)/*.ts"]);
 globSync(["!src/*.ts"]);
+
+fastGlobSync(["!ignored.ts"]);
+fastGlobSync(["!ignored.ts"], { baseNameMatch: true });
+fastGlobSync(["!{(src),local}/*.ts"]);

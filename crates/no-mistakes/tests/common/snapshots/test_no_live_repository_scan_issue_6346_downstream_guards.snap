@@ -104,6 +104,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "glob-exclusion.test.ts",
+          "import": "fastGlobSync",
+          "line": 18,
+          "message": "live repository scan: `fastGlobSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlobSync([\"!ignored.ts\"], { baseNameMatch: true });",
+          "target": "live repository scan"
+        },
+        {
+          "file": "glob-exclusion.test.ts",
+          "import": "fastGlobSync",
+          "line": 19,
+          "message": "live repository scan: `fastGlobSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "fastGlobSync([\"!{(src),local}/*.ts\"]);",
+          "target": "live repository scan"
+        },
+        {
+          "file": "glob-exclusion.test.ts",
           "import": "globSync",
           "line": 15,
           "message": "live repository scan: `globSync` enumerates a relative path resolved against the working directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",

@@ -5,4 +5,5 @@ pub enum GlobArrayPattern {
     Include,
     Parameter,
     Exclusion,
+    BasenameExclusion,
 }

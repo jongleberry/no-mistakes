@@ -1,0 +1,8 @@
+effects:
+  postgres:
+    functions: [saveBatch]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]

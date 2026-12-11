@@ -115,7 +115,7 @@ fn file_keys<'a>(
                 observed.called
                     || observed.escaped && (member || asset.accessors.contains(&accessor.name))
             }
-            ReadBinding::AmbiguousReader => true,
+            ReadBinding::OpaqueReader => true,
             ReadBinding::Other => continue,
             ReadBinding::Unknown => {
                 if !asset.accessors.contains(&accessor.name) {

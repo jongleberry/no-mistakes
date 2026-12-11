@@ -104,6 +104,24 @@ impl<'a> KeyVisitor<'a, '_> {
         }
     }
 
+    pub(super) fn export_all(&mut self, export: &ExportAllDeclaration<'a>) {
+        let Some(source) = export.source.value.as_str() else {
+            return;
+        };
+        self.assets.opaque_source(Some(source));
+        if export.export_kind.is_type() {
+            return;
+        }
+        if let Some(exported) = &export.exported {
+            self.uses.exports.insert(
+                exported.name().to_string(),
+                Binding::Namespace(source.to_owned()),
+            );
+        } else {
+            self.uses.star_exports.insert(source.to_owned());
+        }
+    }
+
     pub(super) fn export_from(&mut self, export: &ExportFromDeclaration<'a>) {
         let Some(source) = export.source.value.as_str() else {
             return;

@@ -8,7 +8,7 @@ use std::path::Path;
 pub(super) enum ReadBinding {
     Ordinary,
     Derived { member: bool },
-    AmbiguousReader,
+    OpaqueReader,
     Other,
     Unknown,
 }
@@ -17,7 +17,7 @@ impl ReadBinding {
     fn is_reader(&self) -> bool {
         matches!(
             self,
-            Self::Ordinary | Self::Derived { .. } | Self::AmbiguousReader
+            Self::Ordinary | Self::Derived { .. } | Self::OpaqueReader
         )
     }
 }
@@ -30,28 +30,7 @@ pub(super) fn module_exposes_reader(
     asset: &Path,
     target: &Path,
 ) -> bool {
-    let mut pending = vec![target];
-    let mut seen = HashSet::new();
-    while let Some(file) = pending.pop() {
-        if !seen.insert(file) {
-            continue;
-        }
-        let has_reader = index.with_uses(file, |uses| {
-            pending.extend(
-                uses.star_exports
-                    .iter()
-                    .chain(&uses.namespace_exports)
-                    .filter_map(|source| graph.resolved_import_file(file, source)),
-            );
-            uses.exports
-                .values()
-                .any(|binding| reads_asset(graph, index, asset, file, binding.clone()).is_reader())
-        });
-        if has_reader == Some(true) {
-            return true;
-        }
-    }
-    false
+    read_bindings(graph, index, asset, Pending::Namespace(target)).is_reader()
 }
 
 /// Search only unshadowed named exports. A plain star cannot supply default
@@ -84,6 +63,11 @@ fn export_candidates<'a>(
     candidates
 }
 
+enum Pending<'a> {
+    Export(&'a Path, Binding, ReadBinding),
+    Namespace(&'a Path),
+}
+
 /// Follow the graph's resolved module targets. A local symbol is meaningful
 /// only in its defining file, where catalog references were recorded.
 pub(super) fn reads_asset<'a>(
@@ -93,10 +77,43 @@ pub(super) fn reads_asset<'a>(
     file: &'a Path,
     binding: Binding,
 ) -> ReadBinding {
-    let mut pending = vec![(file, binding, ReadBinding::Ordinary)];
-    let mut seen = HashSet::new();
+    read_bindings(
+        graph,
+        index,
+        asset,
+        Pending::Export(file, binding, ReadBinding::Ordinary),
+    )
+}
+
+fn read_bindings<'a>(
+    graph: &'a DepGraph,
+    index: &JsonKeyUseIndex,
+    asset: &Path,
+    initial: Pending<'a>,
+) -> ReadBinding {
+    let mut pending = vec![initial];
+    let mut seen_imports = HashSet::new();
+    let mut seen_namespaces = HashSet::new();
     let mut reliable = true;
-    while let Some((file, binding, reader)) = pending.pop() {
+    while let Some(item) = pending.pop() {
+        let (file, binding, reader) = match item {
+            Pending::Export(file, binding, reader) => (file, binding, reader),
+            Pending::Namespace(file) => {
+                if seen_namespaces.insert(file) {
+                    index.with_uses(file, |uses| {
+                        pending.extend(uses.star_exports.iter().filter_map(|source| {
+                            graph
+                                .resolved_import_file(file, source)
+                                .map(Pending::Namespace)
+                        }));
+                        pending.extend(uses.exports.values().cloned().map(|binding| {
+                            Pending::Export(file, binding, ReadBinding::OpaqueReader)
+                        }));
+                    });
+                }
+                continue;
+            }
+        };
         match binding {
             Binding::Local(symbol) => {
                 match index.with_uses(file, |uses| uses.assets.read_by(asset, symbol)) {
@@ -110,7 +127,7 @@ pub(super) fn reads_asset<'a>(
                     reliable = false;
                     continue;
                 };
-                if !seen.insert((target, name.clone())) {
+                if !seen_imports.insert((target, name.clone())) {
                     reliable = false;
                     continue;
                 }
@@ -119,25 +136,32 @@ pub(super) fn reads_asset<'a>(
                     reliable = false;
                 }
                 let next = if candidates.len() > 1 {
-                    ReadBinding::AmbiguousReader
+                    ReadBinding::OpaqueReader
                 } else {
                     reader
                 };
                 pending.extend(
                     candidates
                         .into_iter()
-                        .map(|(file, binding)| (file, binding, next)),
+                        .map(|(file, binding)| Pending::Export(file, binding, next)),
                 );
             }
             Binding::Derived { origin, member } => {
                 let next = match reader {
-                    ReadBinding::AmbiguousReader => reader,
+                    ReadBinding::OpaqueReader => reader,
                     ReadBinding::Derived { member: previous } => ReadBinding::Derived {
                         member: member || previous,
                     },
                     _ => ReadBinding::Derived { member },
                 };
-                pending.push((file, *origin, next));
+                pending.push(Pending::Export(file, *origin, next));
+            }
+            Binding::Namespace(source) => {
+                if let Some(target) = graph.resolved_import_file(file, &source) {
+                    pending.push(Pending::Namespace(target));
+                } else {
+                    reliable = false;
+                }
             }
             Binding::Unresolved => reliable = false,
         }

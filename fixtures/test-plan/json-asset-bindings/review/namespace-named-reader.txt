@@ -1,0 +1,6 @@
+import { expect, test } from 'vitest';
+import { caption } from './barrel';
+
+test('reads from a named catalog namespace', () => {
+  expect(caption.caption('kiln.banner')).toBe('Old banner');
+});

@@ -143,16 +143,7 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
     }
 
     fn visit_export_all_declaration(&mut self, export: &ExportAllDeclaration<'a>) {
-        let source = export.source.value.as_str();
-        self.assets.opaque_source(source);
-        if !export.export_kind.is_type() {
-            let exports = if export.exported.is_some() {
-                &mut self.uses.namespace_exports
-            } else {
-                &mut self.uses.star_exports
-            };
-            exports.extend(source.map(str::to_owned));
-        }
+        self.export_all(export);
     }
 
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {

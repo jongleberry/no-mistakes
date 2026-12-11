@@ -28,6 +28,18 @@ impl<'a> KeyVisitor<'a, '_> {
         }
     }
 
+    pub(super) fn escape_value(&mut self, identifier: &IdentifierReference<'a>) {
+        let accessor = self.bindings.identifier(identifier).or_else(|| {
+            let init = self.bindings.local_initializer(identifier)?;
+            let (origin, member) = self.bindings.derived_from(init)?;
+            let configured = self.index.accessors.contains(identifier.name.as_str());
+            (member || configured)
+                .then(|| self.callee(origin))
+                .flatten()
+        });
+        self.escape(accessor);
+    }
+
     pub(super) fn callee(&self, expression: &Expression<'a>) -> Option<Accessor> {
         match expression.get_inner_expression() {
             Expression::Identifier(identifier) => self.bindings.identifier(identifier),

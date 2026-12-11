@@ -69,9 +69,12 @@ impl<'a> KeyVisitor<'a, '_> {
     }
 
     fn derived_binding(&self, expression: &Expression<'a>) -> Option<Binding> {
-        let origin = self.bindings.derived_from(expression)?;
+        let (origin, member) = self.bindings.derived_from(expression)?;
         let accessor = self.callee(origin)?;
-        Some(Binding::Derived(Box::new(accessor.binding)))
+        Some(Binding::Derived {
+            origin: Box::new(accessor.binding),
+            member,
+        })
     }
 
     pub(super) fn export_named(&mut self, export: &ExportNamedDeclaration<'a>) {

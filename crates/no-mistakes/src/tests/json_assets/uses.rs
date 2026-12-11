@@ -111,7 +111,11 @@ fn file_keys<'a>(
         let bound = reads_asset(graph, index, &asset.file, file, accessor.binding.clone());
         let escape = match bound {
             ReadBinding::Ordinary => observed.escaped,
-            ReadBinding::Derived => observed.called,
+            ReadBinding::Derived { member } => {
+                observed.called
+                    || observed.escaped && (member || asset.accessors.contains(&accessor.name))
+            }
+            ReadBinding::AmbiguousReader => true,
             ReadBinding::Other => continue,
             ReadBinding::Unknown => {
                 if !asset.accessors.contains(&accessor.name) {

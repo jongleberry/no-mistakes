@@ -145,6 +145,65 @@ fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators()
             ][..],
             Some(r#"untraceable reference to accessor "forKiln" in reader.test.ts"#),
         ),
+        (
+            "factory-catalog.txt",
+            "local-callback-reader.txt",
+            &[("factory-display.txt", "display.test.ts")][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
+        (
+            "factory-catalog.txt",
+            "imported-callback-reader.txt",
+            &[
+                ("factory-display.txt", "display.test.ts"),
+                ("factory-export.txt", "scoped.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
+        (
+            "function-expression-catalog.txt",
+            "function-expression-reader.txt",
+            &[("function-expression-config.txt", ".no-mistakes.yml")][..],
+            None,
+        ),
+        (
+            "default-clause-catalog.txt",
+            "star-import-reader.txt",
+            &[
+                ("star-barrel.txt", "barrel.ts"),
+                ("renamed-barrel.txt", "renamed.ts"),
+            ][..],
+            None,
+        ),
+        (
+            "default-clause-catalog.txt",
+            "star-import-reader.txt",
+            &[
+                ("ambiguous-barrel.txt", "barrel.ts"),
+                ("renamed-barrel.txt", "renamed.ts"),
+                ("alternate-reader.txt", "alternate.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "caption" in reader.test.ts"#),
+        ),
+        (
+            "default-clause-catalog.txt",
+            "star-import-reader.txt",
+            &[
+                ("cycle-barrel.txt", "barrel.ts"),
+                ("cycle-relay.txt", "cycle.ts"),
+                ("renamed-barrel.txt", "renamed.ts"),
+            ][..],
+            None,
+        ),
+        (
+            "default-clause-catalog.txt",
+            "nested-namespace-reader.txt",
+            &[
+                ("namespace-relay.txt", "barrel.ts"),
+                ("renamed-barrel.txt", "renamed.ts"),
+            ][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
     ] {
         let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");
         let root = fixture.path();

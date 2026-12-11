@@ -1,0 +1,8 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+rules: []
+testPlan:
+  jsonAssets:
+    phrases.json:
+      accessors: [caption, heading]

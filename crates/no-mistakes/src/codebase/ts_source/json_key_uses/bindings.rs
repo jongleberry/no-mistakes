@@ -22,8 +22,13 @@ impl<'a> Bindings<'a, '_> {
         match self.symbol(identifier) {
             Some(symbol) => match self.declaration(symbol) {
                 AstKind::ImportSpecifier(specifier) if !specifier.import_kind.is_type() => {
-                    let name = specifier.imported.name().as_str();
-                    self.import(symbol, name, name)
+                    let exported = specifier.imported.name().as_str();
+                    let name = if self.names.contains(name) && !self.names.contains(exported) {
+                        name
+                    } else {
+                        exported
+                    };
+                    self.import(symbol, name, exported)
                 }
                 AstKind::ImportDefaultSpecifier(_) => self.import(symbol, name, "default"),
                 AstKind::Function(_) | AstKind::VariableDeclarator(_)
@@ -112,27 +117,41 @@ impl<'a> Bindings<'a, '_> {
         scope.get_binding(scope.root_scope_id(), name.name().into())
     }
 
-    /// A call through the result of an accessor (including through a member or
-    /// a local alias) cannot use its own argument as a catalog key.
+    pub(super) fn local_initializer(
+        &self,
+        identifier: &IdentifierReference<'a>,
+    ) -> Option<&Expression<'a>> {
+        let AstKind::VariableDeclarator(variable) = self.declaration(self.symbol(identifier)?)
+        else {
+            return None;
+        };
+        variable.init.as_ref()
+    }
+
+    /// A call through the result of an accessor cannot use its own argument
+    /// as a catalog key. Keep track of member selection across local aliases.
     pub(super) fn derived_from<'s>(
         &'s self,
         mut expression: &'s Expression<'a>,
-    ) -> Option<&'s Expression<'a>> {
+    ) -> Option<(&'s Expression<'a>, bool)> {
         let mut seen = HashSet::new();
+        let mut has_member = false;
         loop {
             expression = match expression.get_inner_expression() {
-                Expression::CallExpression(call) => return Some(&call.callee),
-                Expression::StaticMemberExpression(member) => &member.object,
-                Expression::ComputedMemberExpression(member) => &member.object,
+                Expression::CallExpression(call) => return Some((&call.callee, has_member)),
+                Expression::StaticMemberExpression(member) => {
+                    has_member = true;
+                    &member.object
+                }
+                Expression::ComputedMemberExpression(member) => {
+                    has_member = true;
+                    &member.object
+                }
                 Expression::Identifier(identifier) => {
-                    let symbol = self.symbol(identifier)?;
-                    if !seen.insert(symbol) {
+                    if !seen.insert(self.symbol(identifier)?) {
                         return None;
                     }
-                    let AstKind::VariableDeclarator(variable) = self.declaration(symbol) else {
-                        return None;
-                    };
-                    variable.init.as_ref()?
+                    self.local_initializer(identifier)?
                 }
                 _ => return None,
             };

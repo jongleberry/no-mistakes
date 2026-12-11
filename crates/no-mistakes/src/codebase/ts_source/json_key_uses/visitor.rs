@@ -9,6 +9,7 @@ use oxc_syntax::{scope::ScopeFlags, symbol::SymbolId};
 use std::path::Path;
 
 mod calls;
+mod definitions;
 mod exports;
 
 pub(super) fn collect<'a>(
@@ -25,6 +26,7 @@ pub(super) fn collect<'a>(
         },
         assets: AssetBindings::new(path, &index.assets, program),
         enclosing_accessor: None,
+        accessor_initializer: None,
         direct_callee: None,
         member_object: None,
         uses: JsonKeyUses::default(),
@@ -39,6 +41,7 @@ struct KeyVisitor<'a, 's> {
     bindings: Bindings<'a, 's>,
     assets: AssetBindings<'s>,
     enclosing_accessor: Option<(&'a str, SymbolId)>,
+    accessor_initializer: Option<Span>,
     direct_callee: Option<Span>,
     member_object: Option<Span>,
     uses: JsonKeyUses,
@@ -50,40 +53,25 @@ impl<'a> KeyVisitor<'a, '_> {
             self.uses.accessors.entry(accessor).or_default().escaped = true;
         }
     }
-
-    fn with_definition(&mut self, id: &BindingIdentifier<'a>, visit: impl FnOnce(&mut Self)) {
-        let outer = self.enclosing_accessor;
-        self.enclosing_accessor = self
-            .index
-            .accessors
-            .contains(id.name.as_str())
-            .then_some((id.name.as_str(), id.symbol_id()));
-        visit(self);
-        self.enclosing_accessor = outer;
-    }
 }
 
 impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
-        if let Some(id) = &function.id {
-            self.with_definition(id, |visitor| walk::walk_function(visitor, function, flags));
+        let id = function
+            .id
+            .as_ref()
+            .filter(|_| self.accessor_initializer != Some(function.span));
+        if let Some(id) = id {
+            self.with_definition(id, None, |visitor| {
+                walk::walk_function(visitor, function, flags)
+            });
         } else {
             walk::walk_function(self, function, flags);
         }
     }
 
     fn visit_variable_declarator(&mut self, variable: &VariableDeclarator<'a>) {
-        if let BindingPattern::BindingIdentifier(id) = &variable.id {
-            if self.index.accessors.contains(id.name.as_str())
-                && self.bindings.is_callable_definition(id.symbol_id())
-            {
-                self.with_definition(id, |visitor| {
-                    walk::walk_variable_declarator(visitor, variable)
-                });
-                return;
-            }
-        }
-        walk::walk_variable_declarator(self, variable);
+        self.walk_variable(variable);
     }
 
     fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
@@ -99,7 +87,7 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
             self.assets.reference(symbol, self.enclosing_accessor);
         }
         if self.direct_callee != Some(identifier.span) {
-            self.escape(self.bindings.identifier(identifier));
+            self.escape_value(identifier);
         }
         if self.member_object != Some(identifier.span) {
             self.escape_namespace(identifier);
@@ -158,7 +146,12 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
         let source = export.source.value.as_str();
         self.assets.opaque_source(source);
         if !export.export_kind.is_type() {
-            self.uses.star_exports.extend(source.map(str::to_owned));
+            let exports = if export.exported.is_some() {
+                &mut self.uses.namespace_exports
+            } else {
+                &mut self.uses.star_exports
+            };
+            exports.extend(source.map(str::to_owned));
         }
     }
 
@@ -183,7 +176,7 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
             let origin = self
                 .bindings
                 .derived_from(callee)
-                .and_then(|origin| self.callee(origin));
+                .and_then(|(origin, _)| self.callee(origin));
             self.escape(origin);
         }
         let outer = self.direct_callee.replace(callee.span());

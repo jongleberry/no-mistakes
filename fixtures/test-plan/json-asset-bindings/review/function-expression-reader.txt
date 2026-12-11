@@ -1,0 +1,4 @@
+import { expect, test } from 'vitest';
+import { heading } from './captions';
+
+test('reads a heading', () => expect(heading('kiln.banner')).toBe('Old banner'));

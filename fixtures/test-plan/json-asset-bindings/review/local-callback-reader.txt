@@ -1,0 +1,5 @@
+import { expect, test } from 'vitest';
+import { caption as makeCaption } from './captions';
+
+const caption = makeCaption('kiln').scoped;
+test('maps relative keys locally', () => expect(['banner'].map(caption)).toEqual(['Old banner']));

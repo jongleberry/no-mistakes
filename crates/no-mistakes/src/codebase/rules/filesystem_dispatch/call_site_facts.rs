@@ -103,10 +103,7 @@ pub(super) fn prepare_call_site_facts(
     crate::codebase::postgres::assign_prepared_embedded_sql_options(config, &mut plan)?;
     plan.embedded_sql = !plan.embedded_sql_options.is_empty();
     if !has_fact_demand(&plan) {
-        return Ok(plan.test_body_selection.map(|selection| CheckFactMap {
-            test_body_selection: Some(selection),
-            ..Default::default()
-        }));
+        return Ok(None);
     }
     let files = collect_fact_files(
         root,
@@ -126,7 +123,7 @@ fn has_fact_demand(plan: &CheckFactPlan) -> bool {
         || !plan.vitest_default_exclude_paths.is_empty()
         || !plan.csp_allowed_origins_paths.is_empty()
         || !plan.complexity_paths.is_empty()
-        || !plan.test_body_paths.is_empty()
+        || plan.test_body_selection.is_some()
         || !plan.nested_control_paths.is_empty()
         || !plan.test_reliability_paths.is_empty()
         || !plan.companion_import_plans.is_empty()

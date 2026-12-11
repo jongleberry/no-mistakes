@@ -1,6 +1,7 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::gitignore_fixture;
 use serde_json::{json, Value};
+use std::ffi::OsStr;
 use std::path::Path;
 use std::process::Command;
 
@@ -314,8 +315,24 @@ fn json_asset_keys_fall_back_for_an_explicit_diff_that_cannot_bound_local_edits(
     );
 }
 
+fn fixture_command(program: impl AsRef<OsStr>) -> Command {
+    let mut command = Command::new(program);
+    // Git hooks export repository overrides that otherwise point fixture
+    // commands at the parent worktree even after changing directories.
+    command
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_OBJECT_DIRECTORY")
+        .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+        .env_remove("GIT_PREFIX")
+        .env_remove("GIT_NAMESPACE");
+    command
+}
+
 fn git(root: &Path, args: &[&str]) {
-    let output = Command::new("git")
+    let output = fixture_command("git")
         .arg("-C")
         .arg(root)
         .args([
@@ -360,7 +377,7 @@ fn json_asset_keys_are_visible_in_plan_explanations() {
         ],
         &["tests", "graph", "reason-plan.json"],
     ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
             .current_dir(fixture.path())
             .args(args)
             .output()
@@ -405,7 +422,7 @@ fn selected(plan: &Value) -> Value {
 }
 
 fn plan(root: &Path, runner: Option<&str>, options: &[&str]) -> Value {
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+    let output = fixture_command(env!("CARGO_BIN_EXE_no-mistakes"))
         .current_dir(root)
         .args(["tests", "plan"])
         .args(runner)

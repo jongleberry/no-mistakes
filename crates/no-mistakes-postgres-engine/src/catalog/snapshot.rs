@@ -1,3 +1,5 @@
+pub(super) use super::column::SnapshotColumn;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
@@ -56,27 +58,6 @@ pub(super) struct SnapshotTable {
     pub(super) indexes: BTreeMap<String, SnapshotIndex>,
     pub(super) triggers: BTreeMap<String, SnapshotTrigger>,
     pub(super) physical_partition: Option<SnapshotPartition>,
-}
-
-#[derive(Debug, Clone, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct SnapshotColumn {
-    /// Required: a missing type must fail the load rather than become `""`.
-    pub(super) data_type: String,
-    #[serde(default)]
-    pub(super) nullable: bool,
-    #[serde(default)]
-    pub(super) default_expression: Option<String>,
-    #[serde(default)]
-    pub(super) generated: Option<String>,
-    #[serde(default)]
-    pub(super) generated_expression: Option<String>,
-    #[serde(default)]
-    pub(super) identity: Option<String>,
-    #[serde(default)]
-    pub(super) comment: Option<String>,
-    #[serde(default)]
-    pub(super) ordinal_position: u32,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

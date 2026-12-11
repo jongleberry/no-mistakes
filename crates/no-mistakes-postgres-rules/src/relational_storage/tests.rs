@@ -8,6 +8,7 @@ fn column(name: &str, data_type: &str) -> CatalogColumn {
     CatalogColumn {
         name: name.to_string(),
         data_type: data_type.to_string(),
+        possible_type_schemas: Vec::new(),
         nullable: true,
         default_expression: None,
         generated: None,

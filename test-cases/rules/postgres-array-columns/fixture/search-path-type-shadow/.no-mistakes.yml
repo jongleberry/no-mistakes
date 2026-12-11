@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options:
+      allowEnumElements: true
+      allow:
+        - object: column:public.accounts.states
+          reason: Keep imported account state history intact.

@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "audit",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "states": {"dataType": "account_state[]", "nullable": true, "ordinalPosition": 1},
+        "qualified_states": {"dataType": "public.account_state[]", "nullable": true, "ordinalPosition": 2}
+      }
+    }
+  },
+  "enums": {"public.account_state": {"values": ["open", "closed"]}}
+}

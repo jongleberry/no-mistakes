@@ -15,19 +15,30 @@ pub(super) fn check_shape(
     table: &CatalogTable,
     shape: &Shape,
     catalog: &SchemaCatalog,
-) {
+) -> bool {
     let object = CatalogObjectRef::Table(table.name.clone());
+    let mut deferred_type = false;
     super::scan::check_comment(findings, path, table, shape, &object);
     for column in shape
         .columns
         .iter()
         .filter(|_| catalog.shape_category_known(&table.name, Category::Columns))
     {
-        if column.name.is_some() {
-            check_named(findings, path, table, shape, catalog, &object, column);
+        deferred_type |= if let Some(pattern) = &column.name_pattern {
+            (column.foreign_key.is_none()
+                || catalog.shape_category_known(&table.name, Category::Constraints))
+                && check_pattern(
+                    findings,
+                    path,
+                    table,
+                    shape,
+                    catalog,
+                    &object,
+                    (pattern, column),
+                )
         } else {
-            check_pattern(findings, path, table, shape, catalog, &object, column);
-        }
+            check_named(findings, path, table, shape, catalog, &object, column)
+        };
     }
     for forbidden in &shape.forbidden {
         if table.columns.iter().any(|column| column.name == *forbidden) {
@@ -66,8 +77,9 @@ pub(super) fn check_shape(
         && catalog.shape_category_known(&table.name, Category::Columns)
         && catalog.shape_category_known(&table.name, Category::Constraints)
     {
-        pk::check_primary_key(findings, path, table, shape, catalog, &object);
+        deferred_type |= pk::check_primary_key(findings, path, table, shape, catalog, &object);
     }
+    deferred_type
 }
 
 fn check_named(
@@ -78,21 +90,21 @@ fn check_named(
     catalog: &SchemaCatalog,
     object: &CatalogObjectRef,
     required: &RequiredColumn,
-) {
+) -> bool {
     let name = required.name.as_deref().unwrap_or_default();
     let Some(column) = table.columns.iter().find(|column| column.name == name) else {
-        if catalog.skipped().has_column(&table.name, name) {
-            return;
+        if !catalog.skipped().has_column(&table.name, name) {
+            findings.push(report(
+                path,
+                object,
+                &shape_text(shape, &format!("missing required column {name}")),
+            ));
         }
-        findings.push(report(
-            path,
-            object,
-            &shape_text(shape, &format!("missing required column {name}")),
-        ));
-        return;
+        return false;
     };
+    let mut deferred_type = false;
     if let Some(expected) = &required.data_type {
-        if !column.data_type.eq_ignore_ascii_case(expected) {
+        if !column.could_have_type(expected) {
             findings.push(report(
                 path,
                 object,
@@ -104,6 +116,8 @@ fn check_named(
                     ),
                 ),
             ));
+        } else {
+            deferred_type = column.uncertain_type_owner();
         }
     }
     keys::push_nullable(findings, path, object, shape, name, required, column);
@@ -112,6 +126,7 @@ fn check_named(
     {
         keys::push_foreign_key(findings, path, table, object, shape, name, required);
     }
+    deferred_type
 }
 
 fn check_pattern(
@@ -121,19 +136,22 @@ fn check_pattern(
     shape: &Shape,
     catalog: &SchemaCatalog,
     object: &CatalogObjectRef,
-    required: &RequiredColumn,
-) {
-    if required.foreign_key.is_some()
-        && !catalog.shape_category_known(&table.name, Category::Constraints)
-    {
-        return;
-    }
-    let Some(pattern) = &required.name_pattern else {
-        return;
-    };
+    (pattern, required): (&regex::Regex, &RequiredColumn),
+) -> bool {
+    let mut possible_match = false;
     let matched = table.columns.iter().any(|column| {
-        pattern.is_match(&column.name) && column_properties_match(table, column, required)
+        if !pattern.is_match(&column.name) || !column_properties_match(table, column, required) {
+            return false;
+        }
+        if required.data_type.is_some() && column.uncertain_type_owner() {
+            possible_match = true;
+            return false;
+        }
+        true
     });
+    if possible_match && !matched {
+        return true;
+    }
     if !matched {
         let skipped = catalog
             .skipped()
@@ -147,20 +165,20 @@ fn check_pattern(
                         .skipped()
                         .dropped_foreign_key(&table.name, &column.name)
             });
-        if skipped || dropped_fk {
-            return;
-        }
-        findings.push(report(
-            path,
-            object,
-            &shape_text(
-                shape,
-                &format!(
-                    "no column matches {}{}",
-                    required.pattern_source,
-                    keys::pattern_suffix(required)
+        if !skipped && !dropped_fk {
+            findings.push(report(
+                path,
+                object,
+                &shape_text(
+                    shape,
+                    &format!(
+                        "no column matches {}{}",
+                        required.pattern_source,
+                        keys::pattern_suffix(required)
+                    ),
                 ),
-            ),
-        ));
+            ));
+        }
     }
+    false
 }

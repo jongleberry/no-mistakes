@@ -7,6 +7,7 @@ mod arbiter;
 mod bounded;
 mod build;
 mod builtin_relations;
+mod column;
 mod count_owners;
 mod discriminant;
 mod enums;

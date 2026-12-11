@@ -57,29 +57,45 @@ pub(super) fn fill_referenced_enums(
         return locations;
     };
     let schema = shape.schema.as_deref();
+    let mut import_enum = |data_type: &str, origin: &SchemaProvenance| {
+        let data_type = data_type.trim_end_matches("[]");
+        if let Some(entry) = observed.sql.enums.get(data_type) {
+            shape
+                .enums
+                .entry(data_type.to_owned())
+                .or_insert_with(|| entry.clone());
+            locations
+                .entry(data_type.to_owned())
+                .or_insert_with(|| origin.clone());
+        }
+    };
     for ((owner, name), relation) in &state.relations {
         if schema.is_some_and(|scope| scope != owner) {
             continue;
         }
-        let CategoryCoverage::Unknown { file, line, .. } = &relation.coverage.columns else {
-            continue;
-        };
         let table = format_relation_key(owner, name, schema);
         let columns = shape
             .tables
             .get(&table)
             .and_then(|table| table.columns.as_ref());
-        for column in columns.into_iter().flat_map(BTreeMap::values) {
-            let data_type = column.data_type.trim_end_matches("[]");
-            if let Some(entry) = observed.sql.enums.get(data_type) {
-                shape
-                    .enums
-                    .entry(data_type.to_owned())
-                    .or_insert_with(|| entry.clone());
-                locations
-                    .entry(data_type.to_owned())
-                    .or_insert_with(|| SchemaProvenance::new(file, *line));
+        if let CategoryCoverage::Unknown { file, line, .. } = &relation.coverage.columns {
+            let origin = SchemaProvenance::new(file, *line);
+            for column in columns.into_iter().flat_map(BTreeMap::values) {
+                import_enum(&column.data_type, &origin);
             }
+            continue;
+        }
+        for authored in &relation.columns {
+            if authored.possible_type_schemas.is_empty() {
+                continue;
+            }
+            let Some(column) = columns
+                .and_then(|columns| columns.get(&authored.name))
+                .filter(|column| !column.uncertain_type_owner())
+            else {
+                continue;
+            };
+            import_enum(&column.data_type, &authored.provenance);
         }
     }
     locations

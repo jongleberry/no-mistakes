@@ -1,0 +1,153 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cascade": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 4,
+          "message": "01_accounts.sql: column:public.accounts.states: column is an array (audit.account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "states account_state[],",
+          "target": "column:public.accounts.states"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 7,
+          "message": "01_accounts.sql: column:public.account_history.changed: column is an array (audit.account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.account_history (added integer, changed integer);",
+          "target": "column:public.account_history.changed"
+        },
+        {
+          "file": "01_accounts.sql",
+          "line": 8,
+          "message": "01_accounts.sql: column:public.account_history.states: column is an array (audit.account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "ALTER TABLE public.account_history ADD COLUMN states account_state[];",
+          "target": "column:public.account_history.states"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "migration": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "scoped_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scoped.sql",
+          "line": 4,
+          "message": "scoped.sql: column:accounts.states: column is an array (account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "states account_state[],",
+          "target": "column:accounts.states"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "table_shape": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: table:public.accounts: (shape account) column states must be NOT NULL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.accounts (",
+          "target": "table:public.accounts"
+        },
+        {
+          "file": "key.sql",
+          "line": 2,
+          "message": "key.sql: table:public.account_keys: (shape impossible_owner) primary key column state must be archive.account_state, found account_state",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.account_keys (state account_state PRIMARY KEY);",
+          "target": "table:public.account_keys"
+        },
+        {
+          "file": "key.sql",
+          "line": 3,
+          "message": "key.sql: table:public.array_keys: (shape enum_only) primary key column states must be an enum, found account_state[]",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.array_keys (states account_state[] PRIMARY KEY);",
+          "target": "table:public.array_keys"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "table_shape_allowances": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "key.sql",
+          "line": 4,
+          "message": "key.sql: stale postgres-table-shape allow entry: table:public.unrelated",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.unrelated (id uuid);",
+          "target": "table:public.unrelated"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

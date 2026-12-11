@@ -26,6 +26,18 @@ pub struct Options {
     allow: Vec<AllowEntry>,
 }
 
+impl Options {
+    pub fn checks_column_types(&self) -> bool {
+        self.shapes.iter().any(|shape| {
+            !shape.primary_key_types.is_empty()
+                || shape
+                    .required_columns
+                    .iter()
+                    .any(|column| column.data_type.is_some())
+        })
+    }
+}
+
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 struct ShapeOptions {

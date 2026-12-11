@@ -39,7 +39,6 @@ pub(super) fn drop(
         name: key.1.clone(),
     };
     super::super::type_references::invalidate_view_candidates(state, &resolved, at);
-    array_candidates::invalidate(state, &resolved, at);
     drop_enum_partition_roots(state, &key, at);
     let columns: Vec<_> = state
         .relations
@@ -54,6 +53,7 @@ pub(super) fn drop(
     for (relation, column) in columns {
         drop_enum_column(state, &relation, &column, at);
     }
+    array_candidates::invalidate(state, &resolved, at);
     let routines: Vec<_> = state
         .functions
         .iter()

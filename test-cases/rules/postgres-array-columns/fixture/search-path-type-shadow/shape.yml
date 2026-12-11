@@ -1,0 +1,24 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql, key.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: account
+          tablePattern: '^public\.accounts$'
+          requiredColumns:
+            - {name: states, type: 'public.account_state[]', nullable: false}
+            - {namePattern: '^states$', type: 'public.account_state[]'}
+        - name: key
+          tablePattern: '^public\.account_keys$'
+          primaryKeyTypes: [public.account_state]
+        - name: impossible_owner
+          tablePattern: '^public\.account_keys$'
+          primaryKeyTypes: [archive.account_state]
+        - name: enum_only
+          tablePattern: '^public\.array_keys$'
+          primaryKeyTypes: [enum]
+        - name: mixed_case_owner
+          tablePattern: '^public\.mixed_case_keys$'
+          primaryKeyTypes: ['"AUDIT".account_state']

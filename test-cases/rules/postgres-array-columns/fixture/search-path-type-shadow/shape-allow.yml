@@ -1,0 +1,23 @@
+postgresCatalog:
+  sqlInclude: [01_accounts.sql, key.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: named
+          tablePattern: '^public\.accounts$'
+          requiredColumns:
+            - {name: states, type: 'audit.account_state[]'}
+        - name: pattern
+          tablePattern: '^public\.account_history$'
+          requiredColumns:
+            - {namePattern: '^states$', type: 'audit.account_state[]'}
+        - name: key
+          tablePattern: '^public\.account_keys$'
+          primaryKeyTypes: [audit.account_state]
+      allow:
+        - {object: 'table:public.accounts', reason: Retain imported states.}
+        - {object: 'table:public.account_history', reason: Retain imported history.}
+        - {object: 'table:public.account_keys', reason: Retain imported keys.}
+        - {object: 'table:public.unrelated', reason: Retain legacy allowance.}

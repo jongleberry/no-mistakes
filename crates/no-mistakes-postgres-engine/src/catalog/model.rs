@@ -1,3 +1,5 @@
+pub use super::column::CatalogColumn;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RelationKind {
     Table,
@@ -26,19 +28,6 @@ pub struct CatalogTable {
     pub indexes: Vec<CatalogIndexInfo>,
     pub triggers: Vec<CatalogTrigger>,
     pub partition_key: Option<PartitionKey>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CatalogColumn {
-    pub name: String,
-    pub data_type: String,
-    pub nullable: bool,
-    pub default_expression: Option<String>,
-    pub generated: Option<GeneratedKind>,
-    pub generated_expression: Option<String>,
-    pub identity: Option<String>,
-    pub comment: Option<String>,
-    pub ordinal_position: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -70,6 +70,9 @@ pub struct SchemaColumn {
     pub data_type: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enum_type: Option<(String, String)>,
+    /// Possible owners when an earlier search-path namespace can shadow a replayed enum.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub possible_type_schemas: Vec<String>,
     pub nullable: bool,
     #[serde(default)]
     pub(crate) local_not_null: bool,

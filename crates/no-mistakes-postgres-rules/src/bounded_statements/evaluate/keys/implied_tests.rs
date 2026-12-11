@@ -17,6 +17,7 @@ fn table(columns: &[(&str, &str)]) -> CatalogTable {
             .map(|(index, (name, data_type))| CatalogColumn {
                 name: (*name).to_string(),
                 data_type: (*data_type).to_string(),
+                possible_type_schemas: Vec::new(),
                 nullable: true,
                 default_expression: None,
                 generated: None,

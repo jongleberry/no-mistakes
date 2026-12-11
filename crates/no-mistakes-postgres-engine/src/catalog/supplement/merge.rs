@@ -106,7 +106,7 @@ pub(super) fn merge(
             baseline,
             candidate.as_ref(),
             view.as_ref(),
-            scope.as_deref(),
+            (scope.as_deref(), schema),
             omitted_partition_leaf,
             &mut conflicts,
         );

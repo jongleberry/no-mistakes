@@ -30,6 +30,7 @@ fn full_snapshot_fills_the_read_only_model() {
             CatalogColumn {
                 name: "id".to_string(),
                 data_type: "uuid".to_string(),
+                possible_type_schemas: Vec::new(),
                 nullable: false,
                 default_expression: None,
                 generated: None,
@@ -41,6 +42,7 @@ fn full_snapshot_fills_the_read_only_model() {
             CatalogColumn {
                 name: "display_name".to_string(),
                 data_type: "text".to_string(),
+                possible_type_schemas: Vec::new(),
                 nullable: true,
                 default_expression: None,
                 generated: None,
@@ -52,6 +54,7 @@ fn full_snapshot_fills_the_read_only_model() {
             CatalogColumn {
                 name: "is_active".to_string(),
                 data_type: "boolean".to_string(),
+                possible_type_schemas: Vec::new(),
                 nullable: false,
                 default_expression: Some("true".to_string()),
                 generated: None,
@@ -63,6 +66,7 @@ fn full_snapshot_fills_the_read_only_model() {
             CatalogColumn {
                 name: "created_at".to_string(),
                 data_type: "timestamp with time zone".to_string(),
+                possible_type_schemas: Vec::new(),
                 nullable: false,
                 default_expression: None,
                 generated: Some(GeneratedKind::Virtual),

@@ -9,6 +9,7 @@ pub(super) fn convert_column(
 ) -> SnapshotColumn {
     SnapshotColumn {
         data_type: format_data_type(&col.data_type, col.enum_type.as_ref(), schema),
+        possible_type_schemas: col.possible_type_schemas.clone(),
         nullable: col.nullable,
         default_expression: col.default_expression.clone(),
         generated: col.generated.map(|kind| match kind {

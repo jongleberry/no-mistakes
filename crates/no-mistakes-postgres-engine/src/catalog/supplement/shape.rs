@@ -40,6 +40,18 @@ pub fn migration_shape_projection(
                     fill(table, observed, category);
                 }
             }
+            if let Some((columns, supplied)) = table.columns.as_mut().zip(observed.columns.as_ref())
+            {
+                for (name, column) in columns {
+                    let resolved = supplied
+                        .get(name)
+                        .filter(|col| column.uncertain_type_owner() && !col.uncertain_type_owner());
+                    if let Some(resolved) = resolved {
+                        column.data_type.clone_from(&resolved.data_type);
+                        column.possible_type_schemas.clear();
+                    }
+                }
+            }
             if let Some((known, supplied)) = table
                 .physical_partition
                 .as_mut()

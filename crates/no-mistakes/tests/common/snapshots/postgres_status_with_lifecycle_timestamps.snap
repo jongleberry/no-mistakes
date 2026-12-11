@@ -12,44 +12,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:both_names: table stores status column state next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 103,
+          "message": "schema.sql: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:both_names"
+          "sourceLine": "CREATE TABLE precise_events (",
+          "target": "table:precise_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:generated_state: table stores status column state next to lifecycle timestamps sent_at, bounced_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:generated_state"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:payment_intents"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE payments (",
           "target": "table:payments"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 53,
+          "message": "schema.sql: table:both_names: table stores status column state next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:precise_events"
+          "sourceLine": "CREATE TABLE both_names (",
+          "target": "table:both_names"
+        },
+        {
+          "file": "schema.sql",
+          "line": 60,
+          "message": "schema.sql: table:generated_state: table stores status column state next to lifecycle timestamps sent_at, bounced_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE generated_state (",
+          "target": "table:generated_state"
+        },
+        {
+          "file": "schema.sql",
+          "line": 79,
+          "message": "schema.sql: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE payment_intents (",
+          "target": "table:payment_intents"
         }
       ],
       "warnings": []
@@ -65,52 +65,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:both_names: table stores status column state next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 103,
+          "message": "schema.sql: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:both_names"
+          "sourceLine": "CREATE TABLE precise_events (",
+          "target": "table:precise_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:deliveries: table stores status column state next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:deliveries"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:generated_state: table stores status column state next to lifecycle timestamps sent_at, bounced_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:generated_state"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:payment_intents"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE payments (",
           "target": "table:payments"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 53,
+          "message": "schema.sql: table:both_names: table stores status column state next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:precise_events"
+          "sourceLine": "CREATE TABLE both_names (",
+          "target": "table:both_names"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: table:deliveries: table stores status column state next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE deliveries (",
+          "target": "table:deliveries"
+        },
+        {
+          "file": "schema.sql",
+          "line": 60,
+          "message": "schema.sql: table:generated_state: table stores status column state next to lifecycle timestamps sent_at, bounced_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE generated_state (",
+          "target": "table:generated_state"
+        },
+        {
+          "file": "schema.sql",
+          "line": 79,
+          "message": "schema.sql: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE payment_intents (",
+          "target": "table:payment_intents"
         }
       ],
       "warnings": []
@@ -126,11 +126,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:deliveries: use one source of truth",
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: table:deliveries: use one source of truth",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE deliveries (",
           "target": "table:deliveries"
         }
       ],
@@ -195,44 +195,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:both_names: table stores status column state next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 103,
+          "message": "schema.sql: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:both_names"
+          "sourceLine": "CREATE TABLE precise_events (",
+          "target": "table:precise_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:deliveries: table stores status column state next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:deliveries"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:generated_state: table stores status column state next to lifecycle timestamps sent_at, bounced_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:generated_state"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE payments (",
           "target": "table:payments"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 53,
+          "message": "schema.sql: table:both_names: table stores status column state next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:precise_events"
+          "sourceLine": "CREATE TABLE both_names (",
+          "target": "table:both_names"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: table:deliveries: table stores status column state next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE deliveries (",
+          "target": "table:deliveries"
+        },
+        {
+          "file": "schema.sql",
+          "line": 60,
+          "message": "schema.sql: table:generated_state: table stores status column state next to lifecycle timestamps sent_at, bounced_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE generated_state (",
+          "target": "table:generated_state"
         }
       ],
       "warnings": []
@@ -248,76 +248,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:both_names: table stores status column state next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 103,
+          "message": "schema.sql: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:both_names"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:dated_approvals: table stores status column status next to lifecycle timestamps started_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:dated_approvals"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:deliveries: table stores status column state next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:deliveries"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:generated_state: table stores status column state next to lifecycle timestamps sent_at, bounced_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:generated_state"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:invoice_drafts: table stores status column status next to lifecycle timestamps sent_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:invoice_drafts"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:payment_intents"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:payments"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE precise_events (",
           "target": "table:precise_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:resent_jobs: table stores status column status next to lifecycle timestamps failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE payments (",
+          "target": "table:payments"
+        },
+        {
+          "file": "schema.sql",
+          "line": 27,
+          "message": "schema.sql: table:invoice_drafts: table stores status column status next to lifecycle timestamps sent_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE invoice_drafts (",
+          "target": "table:invoice_drafts"
+        },
+        {
+          "file": "schema.sql",
+          "line": 46,
+          "message": "schema.sql: table:dated_approvals: table stores status column status next to lifecycle timestamps started_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE dated_approvals (",
+          "target": "table:dated_approvals"
+        },
+        {
+          "file": "schema.sql",
+          "line": 53,
+          "message": "schema.sql: table:both_names: table stores status column state next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE both_names (",
+          "target": "table:both_names"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: table:deliveries: table stores status column state next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE deliveries (",
+          "target": "table:deliveries"
+        },
+        {
+          "file": "schema.sql",
+          "line": 60,
+          "message": "schema.sql: table:generated_state: table stores status column state next to lifecycle timestamps sent_at, bounced_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE generated_state (",
+          "target": "table:generated_state"
+        },
+        {
+          "file": "schema.sql",
+          "line": 73,
+          "message": "schema.sql: table:resent_jobs: table stores status column status next to lifecycle timestamps failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE resent_jobs (",
           "target": "table:resent_jobs"
+        },
+        {
+          "file": "schema.sql",
+          "line": 79,
+          "message": "schema.sql: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE payment_intents (",
+          "target": "table:payment_intents"
         }
       ],
       "warnings": []
@@ -357,28 +357,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "<postgres-schema>",
           "line": 1,
-          "message": "schema.json: stale postgres-status-with-lifecycle-timestamps allow entry: table:missing",
+          "message": "<postgres-schema>: stale postgres-status-with-lifecycle-timestamps allow entry: table:missing",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
           "target": "table:missing"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 103,
+          "message": "schema.sql: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:payment_intents"
+          "sourceLine": "CREATE TABLE precise_events (",
+          "target": "table:precise_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 79,
+          "message": "schema.sql: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:precise_events"
+          "sourceLine": "CREATE TABLE payment_intents (",
+          "target": "table:payment_intents"
         }
       ],
       "warnings": []
@@ -394,36 +393,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:both_names: table stores status column status next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 103,
+          "message": "schema.sql: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:both_names"
+          "sourceLine": "CREATE TABLE precise_events (",
+          "target": "table:precise_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:payment_intents"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payments: table stores status column status next to lifecycle timestamps payment_failed_at, paid_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
-          "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE payments (",
           "target": "table:payments"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:precise_events: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "file": "schema.sql",
+          "line": 53,
+          "message": "schema.sql: table:both_names: table stores status column status next to lifecycle timestamps started_at, finished_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
-          "sourceLine": "{",
-          "target": "table:precise_events"
+          "sourceLine": "CREATE TABLE both_names (",
+          "target": "table:both_names"
+        },
+        {
+          "file": "schema.sql",
+          "line": 79,
+          "message": "schema.sql: table:payment_intents: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE payment_intents (",
+          "target": "table:payment_intents"
         }
       ],
       "warnings": []

@@ -13,37 +13,19 @@ parse advisories.
 ## Valid example
 
 The schema permits NULL and enforces a non-negative bound for non-null values.
-Its catalog records nullable disjunctions and a stronger bound:
+The migration defines nullable disjunctions and a stronger bound:
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "metrics": {
-      "columns": {
-        "item_count": { "dataType": "integer" },
-        "paired_count": { "dataType": "integer" },
-        "strong_count": { "dataType": "integer" },
-        "other": { "dataType": "integer" }
-      },
-      "checkConstraints": {
-        "metrics_count_non_negative": {
-          "definition": "CHECK ((item_count IS NULL) OR (item_count >= 0))",
-          "validated": true
-        },
-        "metrics_paired_non_negative": {
-          "definition": "CHECK (((other IS NULL) AND (paired_count IS NULL)) OR ((other IS NOT NULL) AND (paired_count IS NOT NULL) AND (paired_count >= 0)))",
-          "validated": true
-        },
-        "metrics_strong_non_negative": {
-          "definition": "CHECK (strong_count > 1)",
-          "validated": true
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE metrics (
+  item_count integer,
+  paired_count integer,
+  strong_count integer,
+  other integer
+);
+
+ALTER TABLE metrics ADD CONSTRAINT metrics_count_non_negative CHECK ((item_count IS NULL) OR (item_count >= 0));
+ALTER TABLE metrics ADD CONSTRAINT metrics_paired_non_negative CHECK (((other IS NULL) AND (paired_count IS NULL)) OR ((other IS NOT NULL) AND (paired_count IS NOT NULL) AND (paired_count >= 0)));
+ALTER TABLE metrics ADD CONSTRAINT metrics_strong_non_negative CHECK (strong_count > 1);
 ```
 
 The proof can be `column >= 0`, `0 <= column`, or `column > -1`.
@@ -58,7 +40,7 @@ values and does not require `NOT NULL`.
 
 A disjunction proves the requirement when every branch either proves the same
 column's non-negative bound or implies that column is NULL. Both nullable
-forms in the catalog example above therefore pass, as does `CHECK (strong_count > 1)`.
+forms in the migration above therefore pass, as does `CHECK (strong_count > 1)`.
 
 Proofs combine by union across `AND` and intersection across `OR`, separately
 for each column. `column IS NULL` also satisfies this non-null lower-bound
@@ -74,27 +56,15 @@ Each selected integer column needs a validated non-negative CHECK proof.
 ## Counterexample
 
 The schema's `CHECK (item_count >= 0 OR archived)` permits negative counts
-when `archived` is true. The catalog preserves that conditional check:
+when `archived` is true. The migration defines that conditional check:
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "metrics": {
-      "columns": {
-        "item_count": { "dataType": "integer" },
-        "archived": { "dataType": "boolean" }
-      },
-      "checkConstraints": {
-        "metrics_conditional_count": {
-          "definition": "CHECK (item_count >= 0 OR archived)",
-          "validated": true
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE metrics (
+  item_count integer,
+  archived boolean
+);
+
+ALTER TABLE metrics ADD CONSTRAINT metrics_conditional_count CHECK (item_count >= 0 OR archived);
 ```
 
 A disjunct that permits a negative value, such as

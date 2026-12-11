@@ -6,17 +6,21 @@ const RULE: &str = "postgres-column-check-constraints";
 #[test]
 fn postgres_column_check_constraints_check_json_snapshot() {
     let cases = [
-        ("fail", "fail", "catalog.yml"),
-        ("pass", "pass", "catalog.yml"),
-        ("disjunctions", "disjunctions", "catalog.yml"),
+        ("fail", "fail", "catalog-migrations.yml"),
+        ("pass", "pass", "catalog-migrations.yml"),
+        ("disjunctions", "disjunctions", "catalog-migrations.yml"),
         ("report", "fail", "report.yml"),
         ("severity_advisory", "fail", "severity-advisory.yml"),
         ("mixed_severities", "fail", "mixed-severities.yml"),
         ("allow", "fail", "allow.yml"),
         ("quoted_allow", "fail", "quoted-allow.yml"),
-        ("mixed_case", "mixed-case", "catalog.yml"),
+        ("mixed_case", "mixed-case", "catalog-migrations.yml"),
         ("mixed_case_allow", "mixed-case", "mixed-case-allow.yml"),
-        ("dotted_allow", "dotted-allow", "dotted-allow.yml"),
+        (
+            "dotted_allow",
+            "dotted-allow",
+            "dotted-allow-migrations.yml",
+        ),
         (
             "trailing_dot_allow",
             "dotted-allow",
@@ -177,7 +181,7 @@ fn postgres_column_check_constraints_requires_every_disjunct_to_reject_negatives
         .args(["check", "--root"])
         .arg(rules_path(RULE, "fixture", "disjunctions"))
         .arg("--config")
-        .arg(rules_path(RULE, "configs", "catalog.yml"))
+        .arg(rules_path(RULE, "configs", "catalog-migrations.yml"))
         .args(["--format", "json"])
         .output()
         .unwrap();

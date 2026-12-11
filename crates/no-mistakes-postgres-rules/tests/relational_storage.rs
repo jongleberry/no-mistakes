@@ -30,7 +30,11 @@ fn compile_config(name: &str) -> anyhow::Result<Compiled> {
     let raw = std::fs::read_to_string(config_path(name))?;
     let doc: RuleDoc = serde_yaml::from_str(&raw)?;
     let rule = &doc.rules[0];
-    let options: Options = serde_yaml::from_value(rule.options.clone())?;
+    let mut raw_options = rule.options.clone();
+    if name != "missing-path" && raw_options["schemaCatalogPath"].is_null() {
+        raw_options["schemaCatalogPath"] = "schema.json".into();
+    }
+    let options: Options = serde_yaml::from_value(raw_options)?;
     compile(&options, rule.message.clone())
 }
 

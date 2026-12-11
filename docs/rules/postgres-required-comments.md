@@ -36,36 +36,22 @@ provides comment evidence.
 ## Valid example
 
 `COMMENT ON TABLE orders IS 'One row per checkout; immutable after payment'`.
-The same snapshot also documents `orders.display_name`, a regular view, and a
+The same migration also documents `orders.display_name`, a regular view, and a
 materialized view.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "comment": "One row per checkout; immutable after payment",
-      "columns": {
-        "display_name": {
-          "dataType": "text",
-          "comment": "Customer visible display name"
-        }
-      }
-    }
-  },
-  "views": {
-    "active_orders": {
-      "definition": "SELECT id FROM orders WHERE active",
-      "comment": "Orders that can still be changed"
-    },
-    "daily_order_totals": {
-      "materialized": true,
-      "definition": "SELECT count(*) FROM orders",
-      "comment": "Daily count of all orders"
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  display_name text
+);
+
+CREATE VIEW active_orders AS
+  SELECT display_name FROM orders WHERE display_name IS NOT NULL;
+CREATE MATERIALIZED VIEW daily_order_totals AS SELECT count(*) FROM orders;
+
+COMMENT ON COLUMN orders.display_name IS 'Customer visible display name';
+COMMENT ON TABLE orders IS 'One row per checkout; immutable after payment';
+COMMENT ON VIEW active_orders IS 'Orders that can still be changed';
+COMMENT ON MATERIALIZED VIEW daily_order_totals IS 'Daily count of all orders';
 ```
 
 ## Counterexample
@@ -74,73 +60,45 @@ materialized view.
 column, view, or materialized-view comment while keeping unrelated objects
 commented.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": { "id": { "dataType": "uuid" } }
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  id uuid
+);
 ```
 
 `orders.display_name` has no column comment.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "comment": "One row per checkout; immutable after payment",
-      "columns": {
-        "id": { "dataType": "uuid" },
-        "display_name": { "dataType": "text" }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  id uuid,
+  display_name text
+);
+
+COMMENT ON TABLE orders IS 'One row per checkout; immutable after payment';
 ```
 
 `active_orders` has no view comment.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "comment": "One row per checkout; immutable after payment",
-      "columns": { "id": { "dataType": "uuid" } }
-    }
-  },
-  "views": {
-    "active_orders": { "definition": "SELECT id FROM orders" }
-  }
-}
+```sql
+CREATE TABLE orders (
+  id uuid
+);
+
+CREATE VIEW active_orders AS SELECT id FROM orders;
+
+COMMENT ON TABLE orders IS 'One row per checkout; immutable after payment';
 ```
 
 `daily_order_totals` has no materialized-view comment.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "comment": "One row per checkout; immutable after payment",
-      "columns": { "id": { "dataType": "uuid" } }
-    }
-  },
-  "views": {
-    "daily_order_totals": {
-      "materialized": true,
-      "definition": "SELECT count(*) FROM orders"
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  id uuid
+);
+
+CREATE MATERIALIZED VIEW daily_order_totals AS SELECT count(*) FROM orders;
+
+COMMENT ON TABLE orders IS 'One row per checkout; immutable after payment';
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-required-comments.md).

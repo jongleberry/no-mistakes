@@ -1,10 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 version: 2
 rules:
   - rule: postgres-required-comments
     scope: repository
-    include: [schema.json]
+    include: [schema.sql]
     options:
-      schemaCatalogPath: schema.json
       minLength: 10
       objects: [column]
       columnNamePatterns: [^note$, ^secret$, ^vendor_, ^code$, ^title$]

@@ -2,7 +2,7 @@
 
 ## Why and when
 
-Use this rule when a snapshot should not grow `text[]` tag lists or `uuid[]`
+Use this rule when migrations should avoid `text[]` tag lists or `uuid[]`
 reference lists. A child table or an enum keeps the values queryable. OAuth
 scopes and similar protocol fields stay, with a reason on the allow entry.
 
@@ -37,16 +37,10 @@ not also reported stale.
 
 ## Valid example
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "oauth_clients": {
-      "columns": { "redirect_uris": { "dataType": "text[]" } }
-    }
-  }
-}
+```sql
+CREATE TABLE oauth_clients (
+  redirect_uris text[]
+);
 ```
 
 With a reviewed allow entry, `redirect_uris` is not a finding.
@@ -56,19 +50,11 @@ includes `smallint`.
 
 ## Counterexample
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "tag_names": { "dataType": "text[]" },
-        "coupon_ids": { "dataType": "uuid[]" }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  tag_names text[],
+  coupon_ids uuid[]
+);
 ```
 
 `tag_names` reports:

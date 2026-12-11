@@ -101,7 +101,7 @@ fn postgres_rules_edits_route_to_crate_and_contract_without_workspace_fallback()
         "test-cases/rules/postgres-materialized-view-shape/fixture/pass/schema.json",
         "test-cases/rules/postgres-polymorphic-target/fixture/pass/schema.json",
         "test-cases/rules/postgres-array-columns/fixture/pass/schema.json",
-        "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/schema.json",
+        "test-cases/rules/postgres-object-naming/fixture/ignore-patterns-overlap/schema.sql",
         "test-cases/rules/postgres-finite-text-columns/fixture/pass/schema.json",
         "test-cases/rules/postgres-relational-storage/fixture/enums/schema.json",
         "test-cases/rules/postgres-relational-storage/configs/bad-reason.yml",

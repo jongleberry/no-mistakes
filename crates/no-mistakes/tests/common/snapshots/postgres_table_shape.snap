@@ -12,11 +12,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "<postgres-schema>",
           "line": 1,
-          "message": "schema.json: stale postgres-table-shape allow entry: table:missing",
+          "message": "<postgres-schema>: stale postgres-table-shape allow entry: table:missing",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
           "target": "table:missing"
         }
       ],
@@ -33,44 +32,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:empty_key: (shape empty) table has no primary key",
+          "file": "edges.sql",
+          "line": 12,
+          "message": "edges.sql: table:partial: (shape not_fk) column owner_id must not be a foreign key",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE partial (",
+          "target": "table:partial"
+        },
+        {
+          "file": "edges.sql",
+          "line": 12,
+          "message": "edges.sql: table:partial: (shape other) foreign key on owner_id must reference one of \"other.events\", found audit.events",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE partial (",
+          "target": "table:partial"
+        },
+        {
+          "file": "edges.sql",
+          "line": 12,
+          "message": "edges.sql: table:partial: (shape pattern) no column matches ^absent$ with nullable",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE partial (",
+          "target": "table:partial"
+        },
+        {
+          "file": "edges.sql",
+          "line": 12,
+          "message": "edges.sql: table:partial: (shape triggers) no BEFORE UPDATE FOR EACH ROW trigger executing fn_touch()",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE partial (",
+          "target": "table:partial"
+        },
+        {
+          "file": "edges.sql",
+          "line": 8,
+          "message": "edges.sql: table:empty_key: (shape empty) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE empty_key (",
           "target": "table:empty_key"
-        },
-        {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:partial: (shape not_fk) column owner_id must not be a foreign key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:partial"
-        },
-        {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:partial: (shape other) foreign key on owner_id must reference one of \"other.events\", found audit.events",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:partial"
-        },
-        {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:partial: (shape pattern) no column matches ^absent$ with nullable",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:partial"
-        },
-        {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:partial: (shape triggers) no BEFORE UPDATE FOR EACH ROW trigger executing fn_touch()",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:partial"
         }
       ],
       "warnings": []
@@ -86,11 +85,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:empty_key: use a real key",
+          "file": "edges.sql",
+          "line": 8,
+          "message": "edges.sql: table:empty_key: use a real key",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE empty_key (",
           "target": "table:empty_key"
         }
       ],
@@ -107,11 +106,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:nullable_revisions: (shape revision-history) column revised_by_id must be nullable",
+          "file": "schema.sql",
+          "line": 221,
+          "message": "schema.sql: table:nullable_revisions: (shape revision-history) column revised_by_id must be nullable",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE nullable_revisions (",
           "target": "table:nullable_revisions"
         }
       ],
@@ -128,11 +127,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:ref_pattern: (shape ref-pattern) no column matches _id$ with a foreign key, references users, accounts",
+          "file": "schema.sql",
+          "line": 217,
+          "message": "schema.sql: table:ref_pattern: (shape ref-pattern) no column matches _id$ with a foreign key, references users, accounts",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE ref_pattern (",
           "target": "table:ref_pattern"
         }
       ],
@@ -149,11 +148,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:domain_events: (shape append-only-events) no BEFORE UPDATE OR DELETE FOR EACH STATEMENT trigger executing fn_reject_mutation()",
+          "file": "schema.sql",
+          "line": 104,
+          "message": "schema.sql: table:domain_events: (shape append-only-events) no BEFORE UPDATE OR DELETE FOR EACH STATEMENT trigger executing fn_reject_mutation()",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE domain_events (",
           "target": "table:domain_events"
         }
       ],
@@ -170,27 +169,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:orders: (shape alpha) missing required column alpha",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:orders: (shape alpha) missing required column alpha",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "table:orders"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:orders: (shape beta) missing required column beta",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:orders: (shape beta) missing required column beta",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "table:orders"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:orders: table name matches banned pattern ^orders$: not a domain table",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:orders: table name matches banned pattern ^orders$: not a domain table",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "table:orders"
         }
       ],
@@ -267,188 +266,188 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:audit_events: (shape append-only-events) forbidden column updated_at",
+          "file": "schema.sql",
+          "line": 109,
+          "message": "schema.sql: table:audit_events: (shape append-only-events) forbidden column updated_at",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE audit_events (",
           "target": "table:audit_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:bad_revisions: (shape revision-history) column changes must be NOT NULL",
+          "file": "schema.sql",
+          "line": 136,
+          "message": "schema.sql: table:sync_cursors: (shape job-cursor) primary key column cursor_name must be boolean or an enum, found text",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:bad_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:bad_revisions: (shape revision-history) column changes must be jsonb, found json",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:bad_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:bad_revisions: (shape revision-history) column revised_by_id must be a foreign key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:bad_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:bad_revisions: (shape revision-history) forbidden column updated_at",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:bad_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:bad_revisions: (shape revision-history) no BEFORE UPDATE OR DELETE FOR EACH ROW trigger executing fn_reject_mutation()",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:bad_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:bare_cursors: (shape job-cursor) no column matches ^cursor_|_through_at$",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:bare_cursors"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:cascade_revisions: (shape revision-history) foreign key on revised_by_id must be ON DELETE SET NULL, found CASCADE",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:cascade_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:comment_votes: (shape per-target-votes) foreign key on user_id must be ON DELETE CASCADE, found SET NULL",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:comment_votes"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:content_votes: (shape per-target-votes) forbidden column target_table",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:content_votes"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:draft_changes: (shape change-ledger) column changed_by_id must be a foreign key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:draft_changes"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:flag_cursors: (shape job-cursor) forbidden column singleton",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:flag_cursors"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:invoice_status_changes: (shape change-ledger) foreign key on changed_by_id must reference one of deleted_user_identities, found accounts",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:invoice_status_changes"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:missing_revisions: (shape revision-history) missing required column changes",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:missing_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:nopk_cursors: (shape job-cursor) table has no primary key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:nopk_cursors"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:order_history: table name matches banned pattern _(history|change_logs|audit_logs)$: use a *_revisions table",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:order_history"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:part_revisions: (shape revision-history) missing required column changes",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:part_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:payment_status_changes: (shape change-ledger) foreign key on changed_by_id must be ON DELETE RESTRICT, found SET NULL",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:payment_status_changes"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:plain_revisions: (shape revision-history) column revised_by_id must be a foreign key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:plain_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:plain_revisions: (shape revision-history) no column matches _id$ with a foreign key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:plain_revisions"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:refund_status_changes: (shape change-ledger) forbidden column changed_at",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:refund_status_changes"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:sync_cursors: (shape job-cursor) primary key column cursor_name must be boolean or an enum, found text",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE sync_cursors (",
           "target": "table:sync_cursors"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:tenant_cursors: (shape job-cursor) primary key column tenant_id must be boolean or an enum, found uuid",
+          "file": "schema.sql",
+          "line": 142,
+          "message": "schema.sql: table:flag_cursors: (shape job-cursor) forbidden column singleton",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE flag_cursors (",
+          "target": "table:flag_cursors"
+        },
+        {
+          "file": "schema.sql",
+          "line": 150,
+          "message": "schema.sql: table:bare_cursors: (shape job-cursor) no column matches ^cursor_|_through_at$",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bare_cursors (",
+          "target": "table:bare_cursors"
+        },
+        {
+          "file": "schema.sql",
+          "line": 156,
+          "message": "schema.sql: table:nopk_cursors: (shape job-cursor) table has no primary key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE nopk_cursors (",
+          "target": "table:nopk_cursors"
+        },
+        {
+          "file": "schema.sql",
+          "line": 161,
+          "message": "schema.sql: table:tenant_cursors: (shape job-cursor) primary key column tenant_id must be boolean or an enum, found uuid",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE tenant_cursors (",
           "target": "table:tenant_cursors"
+        },
+        {
+          "file": "schema.sql",
+          "line": 169,
+          "message": "schema.sql: table:bad_revisions: (shape revision-history) column changes must be NOT NULL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_revisions (",
+          "target": "table:bad_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 169,
+          "message": "schema.sql: table:bad_revisions: (shape revision-history) column changes must be jsonb, found json",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_revisions (",
+          "target": "table:bad_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 169,
+          "message": "schema.sql: table:bad_revisions: (shape revision-history) column revised_by_id must be a foreign key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_revisions (",
+          "target": "table:bad_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 169,
+          "message": "schema.sql: table:bad_revisions: (shape revision-history) forbidden column updated_at",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_revisions (",
+          "target": "table:bad_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 169,
+          "message": "schema.sql: table:bad_revisions: (shape revision-history) no BEFORE UPDATE OR DELETE FOR EACH ROW trigger executing fn_reject_mutation()",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE bad_revisions (",
+          "target": "table:bad_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 178,
+          "message": "schema.sql: table:cascade_revisions: (shape revision-history) foreign key on revised_by_id must be ON DELETE SET NULL, found CASCADE",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE cascade_revisions (",
+          "target": "table:cascade_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 186,
+          "message": "schema.sql: table:missing_revisions: (shape revision-history) missing required column changes",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE missing_revisions (",
+          "target": "table:missing_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 193,
+          "message": "schema.sql: table:part_revisions: (shape revision-history) missing required column changes",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE part_revisions (",
+          "target": "table:part_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 207,
+          "message": "schema.sql: table:order_history: table name matches banned pattern _(history|change_logs|audit_logs)$: use a *_revisions table",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE order_history (",
+          "target": "table:order_history"
+        },
+        {
+          "file": "schema.sql",
+          "line": 229,
+          "message": "schema.sql: table:plain_revisions: (shape revision-history) column revised_by_id must be a foreign key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE plain_revisions (",
+          "target": "table:plain_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 229,
+          "message": "schema.sql: table:plain_revisions: (shape revision-history) no column matches _id$ with a foreign key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE plain_revisions (",
+          "target": "table:plain_revisions"
+        },
+        {
+          "file": "schema.sql",
+          "line": 30,
+          "message": "schema.sql: table:comment_votes: (shape per-target-votes) foreign key on user_id must be ON DELETE CASCADE, found SET NULL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE comment_votes (",
+          "target": "table:comment_votes"
+        },
+        {
+          "file": "schema.sql",
+          "line": 36,
+          "message": "schema.sql: table:content_votes: (shape per-target-votes) forbidden column target_table",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE content_votes (",
+          "target": "table:content_votes"
+        },
+        {
+          "file": "schema.sql",
+          "line": 51,
+          "message": "schema.sql: table:invoice_status_changes: (shape change-ledger) foreign key on changed_by_id must reference one of deleted_user_identities, found accounts",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE invoice_status_changes (",
+          "target": "table:invoice_status_changes"
+        },
+        {
+          "file": "schema.sql",
+          "line": 58,
+          "message": "schema.sql: table:payment_status_changes: (shape change-ledger) foreign key on changed_by_id must be ON DELETE RESTRICT, found SET NULL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE payment_status_changes (",
+          "target": "table:payment_status_changes"
+        },
+        {
+          "file": "schema.sql",
+          "line": 65,
+          "message": "schema.sql: table:refund_status_changes: (shape change-ledger) forbidden column changed_at",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE refund_status_changes (",
+          "target": "table:refund_status_changes"
+        },
+        {
+          "file": "schema.sql",
+          "line": 73,
+          "message": "schema.sql: table:draft_changes: (shape change-ledger) column changed_by_id must be a foreign key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE draft_changes (",
+          "target": "table:draft_changes"
         }
       ],
       "warnings": []
@@ -464,52 +463,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:empty_key: (shape labels) no AFTER INSERT FOR EACH ROW trigger executing a\"b()",
+          "file": "edges.sql",
+          "line": 12,
+          "message": "edges.sql: table:partial: (shape action) no column matches ^absent$ with a foreign key, ON DELETE CASCADE",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE partial (",
+          "target": "table:partial"
+        },
+        {
+          "file": "edges.sql",
+          "line": 12,
+          "message": "edges.sql: table:partial: (shape plain) no column matches ^owner_id$ with not a foreign key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE partial (",
+          "target": "table:partial"
+        },
+        {
+          "file": "edges.sql",
+          "line": 12,
+          "message": "edges.sql: table:partial: (shape required) no column matches ^note$ with NOT NULL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE partial (",
+          "target": "table:partial"
+        },
+        {
+          "file": "edges.sql",
+          "line": 12,
+          "message": "edges.sql: table:partial: (shape typed) no column matches ^note$ with type uuid",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE partial (",
+          "target": "table:partial"
+        },
+        {
+          "file": "edges.sql",
+          "line": 8,
+          "message": "edges.sql: table:empty_key: (shape labels) no AFTER INSERT FOR EACH ROW trigger executing a\"b()",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE empty_key (",
           "target": "table:empty_key"
         },
         {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:empty_key: (shape labels) no BEFORE TRUNCATE FOR EACH STATEMENT trigger executing fn_trunc()",
+          "file": "edges.sql",
+          "line": 8,
+          "message": "edges.sql: table:empty_key: (shape labels) no BEFORE TRUNCATE FOR EACH STATEMENT trigger executing fn_trunc()",
           "rule": "postgres-table-shape",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE empty_key (",
           "target": "table:empty_key"
-        },
-        {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:partial: (shape action) no column matches ^absent$ with a foreign key, ON DELETE CASCADE",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:partial"
-        },
-        {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:partial: (shape plain) no column matches ^owner_id$ with not a foreign key",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:partial"
-        },
-        {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:partial: (shape required) no column matches ^note$ with NOT NULL",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:partial"
-        },
-        {
-          "file": "edges.json",
-          "line": 1,
-          "message": "edges.json: table:partial: (shape typed) no column matches ^note$ with type uuid",
-          "rule": "postgres-table-shape",
-          "sourceLine": "{",
-          "target": "table:partial"
         }
       ],
       "warnings": []

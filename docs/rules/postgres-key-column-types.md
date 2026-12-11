@@ -31,38 +31,24 @@ schema when the parent is outside the catalog's schema.
 
 ## Valid example
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {"id": {"dataType": "uuid"}},
-      "primaryKey": {"columns": ["id"]},
-      "indexes": {"orders_pkey": {"primary": true}}
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  id uuid,
+  CONSTRAINT orders_pkey PRIMARY KEY (id)
+);
 ```
 
 ## Counterexample
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {"id": {"dataType": "text"}},
-      "primaryKey": {"columns": ["id"]},
-      "indexes": {"orders_pkey": {"primary": true}}
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  id text,
+  CONSTRAINT orders_pkey PRIMARY KEY (id)
+);
 ```
 
 With `allowedTypes: [uuid]`, this reports:
 
-`schema.json: constraint:orders.orders_pkey: primary key uses text column id; use one of uuid, and keep any natural key as a separate unique constraint`
+`001_orders.sql: constraint:orders.orders_pkey: primary key uses text column id; use one of uuid, and keep any natural key as a separate unique constraint`
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-key-column-types.md).

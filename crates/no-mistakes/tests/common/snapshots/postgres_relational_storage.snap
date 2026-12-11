@@ -16,59 +16,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: column:orders.owner_id: store the reference in a child table",
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: column:orders.owner_id: store the reference in a child table",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"owner_id\": { \"dataType\": \"uuid\", \"ordinalPosition\": 7 },",
+          "sourceLine": "owner_id uuid,",
           "target": "column:orders.owner_id"
         },
         {
-          "file": "schema.json",
-          "line": 14,
-          "message": "schema.json: column:orders.coupon_ids: store the reference in a child table",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: column:orders.coupon_ids: store the reference in a child table",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"coupon_ids\": { \"dataType\": \"uuid[]\", \"ordinalPosition\": 8 },",
+          "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"
         },
         {
-          "file": "schema.json",
-          "line": 15,
-          "message": "schema.json: column:orders.matrix_ids: store the reference in a child table",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: column:orders.matrix_ids: store the reference in a child table",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"matrix_ids\": { \"dataType\": \"uuid[][]\", \"ordinalPosition\": 9 },",
+          "sourceLine": "matrix_ids uuid[][],",
           "target": "column:orders.matrix_ids"
         },
         {
-          "file": "schema.json",
-          "line": 16,
-          "message": "schema.json: column:orders.note: store the reference in a child table",
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:orders.note: store the reference in a child table",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"note\": { \"dataType\": \"jsonb\", \"ordinalPosition\": 10 },",
+          "sourceLine": "note jsonb,",
           "target": "column:orders.note"
         },
         {
-          "file": "schema.json",
-          "line": 17,
-          "message": "schema.json: column:orders.meta: store the reference in a child table",
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: column:orders.meta: store the reference in a child table",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"meta\": { \"dataType\": \"json\", \"ordinalPosition\": 11 },",
+          "sourceLine": "meta json,",
           "target": "column:orders.meta"
         },
         {
-          "file": "schema.json",
-          "line": 18,
-          "message": "schema.json: column:orders.kind: store the reference in a child table",
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql: column:orders.kind: store the reference in a child table",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"kind\": { \"dataType\": \"widget_kind\", \"ordinalPosition\": 12 },",
+          "sourceLine": "kind widget_kind,",
           "target": "column:orders.kind"
         },
         {
-          "file": "schema.json",
-          "line": 19,
-          "message": "schema.json: column:orders.login: store the reference in a child table",
+          "file": "schema.sql",
+          "line": 17,
+          "message": "schema.sql: column:orders.login: store the reference in a child table",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"login\": { \"dataType\": \"user_id\", \"ordinalPosition\": 13 },",
+          "sourceLine": "login user_id,",
           "target": "column:orders.login"
         }
       ],
@@ -93,59 +93,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"owner_id\": { \"dataType\": \"uuid\", \"ordinalPosition\": 7 },",
+          "sourceLine": "owner_id uuid,",
           "target": "column:orders.owner_id"
         },
         {
-          "file": "schema.json",
-          "line": 14,
-          "message": "schema.json: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"coupon_ids\": { \"dataType\": \"uuid[]\", \"ordinalPosition\": 8 },",
+          "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"
         },
         {
-          "file": "schema.json",
-          "line": 15,
-          "message": "schema.json: column:orders.matrix_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: column:orders.matrix_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"matrix_ids\": { \"dataType\": \"uuid[][]\", \"ordinalPosition\": 9 },",
+          "sourceLine": "matrix_ids uuid[][],",
           "target": "column:orders.matrix_ids"
         },
         {
-          "file": "schema.json",
-          "line": 16,
-          "message": "schema.json: column:orders.note: column is jsonb and is not listed in opaqueJson with a reason",
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:orders.note: column is jsonb and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"note\": { \"dataType\": \"jsonb\", \"ordinalPosition\": 10 },",
+          "sourceLine": "note jsonb,",
           "target": "column:orders.note"
         },
         {
-          "file": "schema.json",
-          "line": 17,
-          "message": "schema.json: column:orders.meta: column is json and is not listed in opaqueJson with a reason",
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: column:orders.meta: column is json and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"meta\": { \"dataType\": \"json\", \"ordinalPosition\": 11 },",
+          "sourceLine": "meta json,",
           "target": "column:orders.meta"
         },
         {
-          "file": "schema.json",
-          "line": 18,
-          "message": "schema.json: column:orders.kind: column type widget_kind is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql: column:orders.kind: column type widget_kind is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"kind\": { \"dataType\": \"widget_kind\", \"ordinalPosition\": 12 },",
+          "sourceLine": "kind widget_kind,",
           "target": "column:orders.kind"
         },
         {
-          "file": "schema.json",
-          "line": 19,
-          "message": "schema.json: column:orders.login: column is a user_id identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "file": "schema.sql",
+          "line": 17,
+          "message": "schema.sql: column:orders.login: column is a user_id identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"login\": { \"dataType\": \"user_id\", \"ordinalPosition\": 13 },",
+          "sourceLine": "login user_id,",
           "target": "column:orders.login"
         }
       ],
@@ -203,59 +203,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"owner_id\": { \"dataType\": \"uuid\", \"ordinalPosition\": 7 },",
+          "sourceLine": "owner_id uuid,",
           "target": "column:orders.owner_id"
         },
         {
-          "file": "schema.json",
-          "line": 14,
-          "message": "schema.json: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"coupon_ids\": { \"dataType\": \"uuid[]\", \"ordinalPosition\": 8 },",
+          "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"
         },
         {
-          "file": "schema.json",
-          "line": 15,
-          "message": "schema.json: column:orders.matrix_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: column:orders.matrix_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"matrix_ids\": { \"dataType\": \"uuid[][]\", \"ordinalPosition\": 9 },",
+          "sourceLine": "matrix_ids uuid[][],",
           "target": "column:orders.matrix_ids"
         },
         {
-          "file": "schema.json",
-          "line": 16,
-          "message": "schema.json: column:orders.note: column is jsonb and is not listed in opaqueJson with a reason",
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:orders.note: column is jsonb and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"note\": { \"dataType\": \"jsonb\", \"ordinalPosition\": 10 },",
+          "sourceLine": "note jsonb,",
           "target": "column:orders.note"
         },
         {
-          "file": "schema.json",
-          "line": 17,
-          "message": "schema.json: column:orders.meta: column is json and is not listed in opaqueJson with a reason",
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: column:orders.meta: column is json and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"meta\": { \"dataType\": \"json\", \"ordinalPosition\": 11 },",
+          "sourceLine": "meta json,",
           "target": "column:orders.meta"
         },
         {
-          "file": "schema.json",
-          "line": 18,
-          "message": "schema.json: column:orders.kind: column type widget_kind is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql: column:orders.kind: column type widget_kind is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"kind\": { \"dataType\": \"widget_kind\", \"ordinalPosition\": 12 },",
+          "sourceLine": "kind widget_kind,",
           "target": "column:orders.kind"
         },
         {
-          "file": "schema.json",
-          "line": 19,
-          "message": "schema.json: column:orders.login: column type user_id is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "file": "schema.sql",
+          "line": 17,
+          "message": "schema.sql: column:orders.login: column type user_id is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"login\": { \"dataType\": \"user_id\", \"ordinalPosition\": 13 },",
+          "sourceLine": "login user_id,",
           "target": "column:orders.login"
         }
       ],
@@ -309,19 +309,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 8,
-          "message": "schema.json: column:orders.owner_id: alias entry column:orders.owner_id is not a generated foreign-key or self-root alias",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:orders.owner_id: alias entry column:orders.owner_id is not a generated foreign-key or self-root alias",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"owner_id\": { \"dataType\": \"uuid\", \"generatedExpression\": \"now()\", \"ordinalPosition\": 2 }",
+          "sourceLine": "owner_id uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
           "target": "column:orders.owner_id"
         },
         {
-          "file": "schema.json",
-          "line": 8,
-          "message": "schema.json: column:orders.owner_id: use a foreign key",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:orders.owner_id: use a foreign key",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"owner_id\": { \"dataType\": \"uuid\", \"generatedExpression\": \"now()\", \"ordinalPosition\": 2 }",
+          "sourceLine": "owner_id uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
           "target": "column:orders.owner_id"
         }
       ],
@@ -393,11 +393,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-relational-storage aliases entry: column:sessions.token",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: stale postgres-relational-storage aliases entry: column:sessions.token",
           "rule": "postgres-relational-storage",
-          "sourceLine": "{",
+          "sourceLine": "token uuid GENERATED ALWAYS AS ('00000000-0000-0000-0000-000000000000'::uuid) STORED,",
           "target": "column:sessions.token"
         }
       ],
@@ -508,59 +508,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: column:orders.owner_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"owner_id\": { \"dataType\": \"uuid\", \"ordinalPosition\": 7 },",
+          "sourceLine": "owner_id uuid,",
           "target": "column:orders.owner_id"
         },
         {
-          "file": "schema.json",
-          "line": 14,
-          "message": "schema.json: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"coupon_ids\": { \"dataType\": \"uuid[]\", \"ordinalPosition\": 8 },",
+          "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"
         },
         {
-          "file": "schema.json",
-          "line": 15,
-          "message": "schema.json: column:orders.matrix_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: column:orders.matrix_ids: column is a uuid[] array; model each reference as a child row with a foreign key",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"matrix_ids\": { \"dataType\": \"uuid[][]\", \"ordinalPosition\": 9 },",
+          "sourceLine": "matrix_ids uuid[][],",
           "target": "column:orders.matrix_ids"
         },
         {
-          "file": "schema.json",
-          "line": 16,
-          "message": "schema.json: column:orders.note: column is jsonb and is not listed in opaqueJson with a reason",
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:orders.note: column is jsonb and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"note\": { \"dataType\": \"jsonb\", \"ordinalPosition\": 10 },",
+          "sourceLine": "note jsonb,",
           "target": "column:orders.note"
         },
         {
-          "file": "schema.json",
-          "line": 17,
-          "message": "schema.json: column:orders.meta: column is json and is not listed in opaqueJson with a reason",
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: column:orders.meta: column is json and is not listed in opaqueJson with a reason",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"meta\": { \"dataType\": \"json\", \"ordinalPosition\": 11 },",
+          "sourceLine": "meta json,",
           "target": "column:orders.meta"
         },
         {
-          "file": "schema.json",
-          "line": 18,
-          "message": "schema.json: column:orders.kind: column type widget_kind is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql: column:orders.kind: column type widget_kind is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"kind\": { \"dataType\": \"widget_kind\", \"ordinalPosition\": 12 },",
+          "sourceLine": "kind widget_kind,",
           "target": "column:orders.kind"
         },
         {
-          "file": "schema.json",
-          "line": 19,
-          "message": "schema.json: column:orders.login: column type user_id is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
+          "file": "schema.sql",
+          "line": 17,
+          "message": "schema.sql: column:orders.login: column type user_id is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"login\": { \"dataType\": \"user_id\", \"ordinalPosition\": 13 },",
+          "sourceLine": "login user_id,",
           "target": "column:orders.login"
         }
       ],
@@ -582,67 +582,66 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "<postgres-schema>",
           "line": 1,
-          "message": "schema.json: stale postgres-relational-storage aliases entry: column:orders.customer_id",
+          "message": "<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:orders.missing",
           "rule": "postgres-relational-storage",
-          "sourceLine": "{",
-          "target": "column:orders.customer_id"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "{",
-          "target": "column:orders.coupon_ids"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-relational-storage opaqueIds entry: column:orders.customer_id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "{",
-          "target": "column:orders.customer_id"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-relational-storage opaqueIds entry: column:orders.id",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "{",
-          "target": "column:orders.id"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-relational-storage opaqueIds entry: column:orders.missing",
-          "rule": "postgres-relational-storage",
-          "sourceLine": "{",
           "target": "column:orders.missing"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: stale postgres-relational-storage opaqueJson entry: column:orders.title",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.id",
           "rule": "postgres-relational-storage",
-          "sourceLine": "{",
+          "sourceLine": "id uuid,",
+          "target": "column:orders.id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: stale postgres-relational-storage aliases entry: column:orders.customer_id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "customer_id uuid,",
+          "target": "column:orders.customer_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.customer_id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "customer_id uuid,",
+          "target": "column:orders.customer_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: stale postgres-relational-storage opaqueJson entry: column:orders.title",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "title text,",
           "target": "column:orders.title"
         },
         {
-          "file": "schema.json",
-          "line": 10,
-          "message": "schema.json: column:orders.note: reviewed relational storage",
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: column:orders.note: reviewed relational storage",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"note\": { \"dataType\": \"jsonb\", \"ordinalPosition\": 4 },",
+          "sourceLine": "note jsonb,",
           "target": "column:orders.note"
         },
         {
-          "file": "schema.json",
-          "line": 11,
-          "message": "schema.json: column:orders.coupon_ids: reviewed relational storage",
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:orders.coupon_ids: reviewed relational storage",
           "rule": "postgres-relational-storage",
-          "sourceLine": "\"coupon_ids\": { \"dataType\": \"uuid[]\", \"ordinalPosition\": 5 }",
+          "sourceLine": "coupon_ids uuid[],",
+          "target": "column:orders.coupon_ids"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "coupon_ids uuid[],",
           "target": "column:orders.coupon_ids"
         }
       ],

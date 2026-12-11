@@ -6,11 +6,11 @@ const RULE: &str = "postgres-polymorphic-target";
 #[test]
 fn postgres_polymorphic_target_check_json_snapshot() {
     let cases = [
-        ("fail", "fail", "catalog.yml"),
-        ("pass", "pass", "catalog.yml"),
+        ("fail", "fail", "catalog-migrations.yml"),
+        ("pass", "pass", "catalog-migrations.yml"),
         ("allow", "fail", "allow.yml"),
         ("quoted_allow", "fail", "quoted-allow.yml"),
-        ("mixed_case", "mixed-case", "catalog.yml"),
+        ("mixed_case", "mixed-case", "catalog-migrations.yml"),
         ("mixed_case_allow", "mixed-case", "mixed-case-allow.yml"),
         ("stale_allow", "fail", "stale-allow.yml"),
         ("custom_suffix", "fail", "custom-suffix.yml"),

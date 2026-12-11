@@ -24,11 +24,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:orders.tag_names: store the values in a child table",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.tag_names: store the values in a child table",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
+          "sourceLine": "tag_names text[]",
           "target": "column:orders.tag_names"
         }
       ],
@@ -159,11 +159,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:metrics.buckets: column is an array (integer[][]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:metrics.buckets: column is an array (integer[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
+          "sourceLine": "buckets integer[][]",
           "target": "column:metrics.buckets"
         }
       ],
@@ -180,11 +180,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
+          "sourceLine": "coupon_ids uuid[][]",
           "target": "column:orders.coupon_ids"
         }
       ],
@@ -291,11 +291,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:labels.names: column is an array (character varying[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:labels.names: column is an array (character varying[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
+          "sourceLine": "names character varying[]",
           "target": "column:labels.names"
         }
       ],
@@ -312,11 +312,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "<postgres-schema>",
           "line": 1,
-          "message": "schema.json: stale postgres-array-columns allow entry: column:accounts.missing",
+          "message": "<postgres-schema>: stale postgres-array-columns allow entry: column:accounts.missing",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
           "target": "column:accounts.missing"
         }
       ],
@@ -333,11 +332,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:orders.tag_names: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.tag_names: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
+          "sourceLine": "tag_names text[]",
           "target": "column:orders.tag_names"
         }
       ],
@@ -354,28 +353,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:orders.coupon_ids: allow entry column:\"orders\".coupon_ids cannot excuse a uuid[] column",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.tag_names: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
-          "target": "column:orders.coupon_ids"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
-          "rule": "postgres-array-columns",
-          "sourceLine": "{",
-          "target": "column:orders.coupon_ids"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:orders.tag_names: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
-          "rule": "postgres-array-columns",
-          "sourceLine": "{",
+          "sourceLine": "tag_names text[],",
           "target": "column:orders.tag_names"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:orders.coupon_ids: allow entry column:\"orders\".coupon_ids cannot excuse a uuid[] column",
+          "rule": "postgres-array-columns",
+          "sourceLine": "coupon_ids uuid[]",
+          "target": "column:orders.coupon_ids"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "coupon_ids uuid[]",
+          "target": "column:orders.coupon_ids"
         }
       ],
       "warnings": []
@@ -391,11 +390,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.coupon_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
+          "sourceLine": "coupon_ids uuid[]",
           "target": "column:orders.coupon_ids"
         }
       ],
@@ -412,11 +411,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: column:shipments.weekdays: column is an array (weekday[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:shipments.weekdays: column is an array (weekday[]); store the values as child rows or an enum, or add an allow entry with a reason",
           "rule": "postgres-array-columns",
-          "sourceLine": "{",
+          "sourceLine": "weekdays weekday[]",
           "target": "column:shipments.weekdays"
         }
       ],

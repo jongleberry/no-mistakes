@@ -37,129 +37,67 @@ produces a finding.
 `invoices.status` is `GENERATED ALWAYS AS (...) STORED` beside `sent_at` and
 `paid_at`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "invoices": {
-      "columns": {
-        "status": {
-          "dataType": "text",
-          "generated": "stored"
-        },
-        "sent_at": {
-          "dataType": "timestamp with time zone"
-        },
-        "paid_at": {
-          "dataType": "timestamp with time zone"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE invoices (
+  status text GENERATED ALWAYS AS (CASE WHEN paid_at IS NULL THEN 'pending' ELSE 'paid' END) STORED,
+  sent_at timestamp with time zone,
+  paid_at timestamp with time zone
+);
 ```
 
 This `invoices` row has a stored status and only one configured lifecycle
 timestamp, below `minLifecycleColumns`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "invoices": {
-      "columns": {
-        "status": { "dataType": "text" },
-        "sent_at": { "dataType": "timestamp with time zone" }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE invoices (
+  status text,
+  sent_at timestamp with time zone
+);
 ```
 
 `receipts` has `sent_at` and `paid_at`, but no status column.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "receipts": {
-      "columns": {
-        "sent_at": { "dataType": "timestamp with time zone" },
-        "paid_at": { "dataType": "timestamp with time zone" }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE receipts (
+  sent_at timestamp with time zone,
+  paid_at timestamp with time zone
+);
 ```
 
 `orders.created_at` and `orders.updated_at` are not configured lifecycle
 verbs, so they do not match this rule.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "orders": {
-      "columns": {
-        "status": { "dataType": "text" },
-        "created_at": { "dataType": "timestamp with time zone" },
-        "updated_at": { "dataType": "timestamp with time zone" }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE orders (
+  status text,
+  created_at timestamp with time zone,
+  updated_at timestamp with time zone
+);
 ```
 
 ## Counterexample
 
 `deliveries` stores `state text` next to `sent_at` and `failed_at`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "deliveries": {
-      "columns": {
-        "state": {
-          "dataType": "text"
-        },
-        "sent_at": {
-          "dataType": "timestamp with time zone"
-        },
-        "failed_at": {
-          "dataType": "timestamp with time zone"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE deliveries (
+  state text,
+  sent_at timestamp with time zone,
+  failed_at timestamp with time zone
+);
 ```
 
 `payments` stores `status payment_statuses` next to `paid_at` and
 `payment_failed_at`.
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "payments": {
-      "columns": {
-        "status": { "dataType": "payment_statuses" },
-        "paid_at": { "dataType": "timestamp with time zone" },
-        "payment_failed_at": { "dataType": "timestamp with time zone" }
-      }
-    }
-  },
-  "enums": {
-    "payment_statuses": { "values": ["pending", "paid", "failed"] }
-  }
-}
+```sql
+CREATE TYPE payment_statuses AS ENUM ('pending', 'paid', 'failed');
+
+CREATE TABLE payments (
+  status payment_statuses,
+  paid_at timestamp with time zone,
+  payment_failed_at timestamp with time zone
+);
 ```
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-status-with-lifecycle-timestamps.md).

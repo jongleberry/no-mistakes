@@ -12,11 +12,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "schema.sql",
           "line": 1,
-          "message": "schema.json: table:order_line_items: use the shared names",
+          "message": "schema.sql: table:order_line_items: use the shared names",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE order_line_items (",
           "target": "table:order_line_items"
         }
       ],
@@ -81,60 +81,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "schema.sql",
           "line": 1,
-          "message": "schema.json: table:amazon__ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "message": "schema.sql: table:ses_bounce_events: name uses denied token \"ses\"; use \"amazon_ses\"",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
-          "target": "table:amazon__ses_events"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:amazon_ses_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
-          "rule": "postgres-object-naming",
-          "sourceLine": "{",
-          "target": "table:amazon_ses_ses_events"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:amazon_x_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
-          "rule": "postgres-object-naming",
-          "sourceLine": "{",
-          "target": "table:amazon_x_ses_events"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:app_cfg_values: name uses denied token \"cfg\"; use \"configuration\"",
-          "rule": "postgres-object-naming",
-          "sourceLine": "{",
-          "target": "table:app_cfg_values"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:bounce_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
-          "rule": "postgres-object-naming",
-          "sourceLine": "{",
-          "target": "table:bounce_ses_events"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:ses_bounce_events: name uses denied token \"ses\"; use \"amazon_ses\"",
-          "rule": "postgres-object-naming",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE ses_bounce_events ();",
           "target": "table:ses_bounce_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:xamazon_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: table:xamazon_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE xamazon_ses_events ();",
           "target": "table:xamazon_ses_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:amazon__ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE amazon__ses_events ();",
+          "target": "table:amazon__ses_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: table:bounce_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE bounce_ses_events ();",
+          "target": "table:bounce_ses_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: table:amazon_x_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE amazon_x_ses_events ();",
+          "target": "table:amazon_x_ses_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: table:app_cfg_values: name uses denied token \"cfg\"; use \"configuration\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE app_cfg_values ();",
+          "target": "table:app_cfg_values"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: table:amazon_ses_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE amazon_ses_ses_events ();",
+          "target": "table:amazon_ses_ses_events"
         }
       ],
       "warnings": []
@@ -162,27 +162,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "schema.sql",
           "line": 1,
-          "message": "schema.json: table:amazon_ses: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
+          "message": "schema.sql: table:ses_amazon_events: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
-          "target": "table:amazon_ses"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:ses_amazon_events: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
-          "rule": "postgres-object-naming",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE ses_amazon_events ();",
           "target": "table:ses_amazon_events"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: table:ses_amazon_sesx: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: table:amazon_ses: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
           "rule": "postgres-object-naming",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE amazon_ses ();",
+          "target": "table:amazon_ses"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: table:ses_amazon_sesx: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE ses_amazon_sesx ();",
           "target": "table:ses_amazon_sesx"
         }
       ],

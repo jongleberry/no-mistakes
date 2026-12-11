@@ -8,26 +8,38 @@ fn postgres_column_naming_more_check_json_snapshot() {
         (
             "reserved_reviewer_user_id",
             "reserved_reviewer_user_id",
-            "reserved.yml",
+            "reserved-migrations.yml",
         ),
-        ("reserved_user_id", "reserved_user_id", "reserved.yml"),
+        (
+            "reserved_user_id",
+            "reserved_user_id",
+            "reserved-migrations.yml",
+        ),
         (
             "reserved_github_user_id_text_passes",
             "reserved_github_user_id_text_passes",
-            "reserved.yml",
+            "reserved-migrations.yml",
         ),
-        ("reserved_page_url", "reserved_page_url", "reserved.yml"),
-        ("reserved_links_url", "reserved_links_url", "reserved.yml"),
+        (
+            "reserved_page_url",
+            "reserved_page_url",
+            "reserved-migrations.yml",
+        ),
+        (
+            "reserved_links_url",
+            "reserved_links_url",
+            "reserved-migrations.yml",
+        ),
         (
             "reserved_page_url_id_passes",
             "reserved_page_url_id_passes",
-            "reserved.yml",
+            "reserved-migrations.yml",
         ),
         ("reserved_any_type", "reserved_any_type", "reserved-any.yml"),
         (
             "reserved_wrong_target",
             "reserved_wrong_target",
-            "reserved.yml",
+            "reserved-migrations.yml",
         ),
         (
             "assignee_reserved_and_target",
@@ -37,32 +49,44 @@ fn postgres_column_naming_more_check_json_snapshot() {
         (
             "composite_without_follow",
             "composite_without_follow",
-            "reserved.yml",
+            "reserved-migrations.yml",
         ),
         (
             "composite_leading_targets",
             "composite_leading_targets",
-            "follow-true.yml",
+            "follow-true-migrations.yml",
         ),
         (
             "composite_follow_dead_end",
             "composite_follow_dead_end",
-            "follow-true.yml",
+            "follow-true-migrations.yml",
         ),
-        ("follow_two_hops", "follow_two_hops", "follow-true.yml"),
-        ("follow_renames", "follow_renames", "follow-true.yml"),
+        (
+            "follow_two_hops",
+            "follow_two_hops",
+            "follow-true-migrations.yml",
+        ),
+        (
+            "follow_renames",
+            "follow_renames",
+            "follow-true-migrations.yml",
+        ),
         (
             "follow_either_target",
             "follow_either_target",
-            "follow-true.yml",
+            "follow-true-migrations.yml",
         ),
-        ("follow_cycle", "follow_cycle", "follow-true.yml"),
+        ("follow_cycle", "follow_cycle", "follow-true-migrations.yml"),
         (
             "migration_reserved_unknown",
             "migration-reserved-unknown",
             "migration-reserved-unknown.yml",
         ),
-        ("require_order_id", "require_order_id", "require.yml"),
+        (
+            "require_order_id",
+            "require_order_id",
+            "require-migrations.yml",
+        ),
         (
             "require_without_rule_passes",
             "require_without_rule_passes",
@@ -76,27 +100,27 @@ fn postgres_column_naming_more_check_json_snapshot() {
         (
             "require_uuid_array_passes",
             "require_uuid_array_passes",
-            "require.yml",
+            "require-migrations.yml",
         ),
         (
             "require_generated_passes",
             "require_generated_passes",
-            "require.yml",
+            "require-migrations.yml",
         ),
         (
             "require_foreign_key_passes",
             "require_foreign_key_passes",
-            "require.yml",
+            "require-migrations.yml",
         ),
         (
             "require_position_passes",
             "require_position_passes",
-            "require.yml",
+            "require-migrations.yml",
         ),
         (
             "require_reserved_column_passes",
             "require_reserved_column_passes",
-            "require.yml",
+            "require-migrations.yml",
         ),
         (
             "stale_cursor_exempt",

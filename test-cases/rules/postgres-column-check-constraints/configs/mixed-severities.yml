@@ -1,9 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 rules:
   - rule: postgres-column-check-constraints
     scope: repository
     severity: advisory
     options:
-      schemaCatalogPath: schema.json
       columns:
         - pattern: "*_count"
           types: [smallint, integer, bigint]
@@ -11,7 +13,6 @@ rules:
   - rule: postgres-column-check-constraints
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       columns:
         - pattern: "*_count"
           types: [smallint, integer, bigint]

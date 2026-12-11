@@ -12,36 +12,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"bookmarks\": {",
-          "target": "table:bookmarks"
-        },
-        {
-          "file": "schema.json",
-          "line": 52,
-          "message": "schema.json: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
-          "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"notes\": {",
+          "sourceLine": "CREATE TABLE notes (",
           "target": "table:notes"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 90,
-          "message": "schema.json: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 50,
+          "message": "schema.sql: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"events_parent\": {",
+          "sourceLine": "CREATE TABLE events_parent (",
           "target": "table:events_parent"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "CREATE TABLE bookmarks (",
+          "target": "table:bookmarks"
         }
       ],
       "warnings": []
@@ -61,52 +61,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: table:bookmarks: columns item_type and item_id: replace polymorphic target with explicit nullable foreign keys",
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: table:comments: columns target_type and target_id: replace polymorphic target with explicit nullable foreign keys",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"bookmarks\": {",
-          "target": "table:bookmarks"
-        },
-        {
-          "file": "schema.json",
-          "line": 5,
-          "message": "schema.json: table:comments: columns target_type and target_id: replace polymorphic target with explicit nullable foreign keys",
-          "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"comments\": {",
+          "sourceLine": "CREATE TABLE comments (",
           "target": "table:comments"
         },
         {
-          "file": "schema.json",
-          "line": 52,
-          "message": "schema.json: table:notes: columns source_type and source_id: replace polymorphic target with explicit nullable foreign keys",
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: table:notes: columns source_type and source_id: replace polymorphic target with explicit nullable foreign keys",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"notes\": {",
+          "sourceLine": "CREATE TABLE notes (",
           "target": "table:notes"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns actor_type and actor_id: replace polymorphic target with explicit nullable foreign keys",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns actor_type and actor_id: replace polymorphic target with explicit nullable foreign keys",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns subject_type and subject_id: replace polymorphic target with explicit nullable foreign keys",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns subject_type and subject_id: replace polymorphic target with explicit nullable foreign keys",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 90,
-          "message": "schema.json: table:events_parent: columns ref_type and ref_id: replace polymorphic target with explicit nullable foreign keys",
+          "file": "schema.sql",
+          "line": 50,
+          "message": "schema.sql: table:events_parent: columns ref_type and ref_id: replace polymorphic target with explicit nullable foreign keys",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"events_parent\": {",
+          "sourceLine": "CREATE TABLE events_parent (",
           "target": "table:events_parent"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:bookmarks: columns item_type and item_id: replace polymorphic target with explicit nullable foreign keys",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "CREATE TABLE bookmarks (",
+          "target": "table:bookmarks"
         }
       ],
       "warnings": []
@@ -122,11 +122,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 109,
-          "message": "schema.json: table:custom_links: columns target_kind and target_ref form a polymorphic target without a foreign key on target_ref; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 57,
+          "message": "schema.sql: table:custom_links: columns target_kind and target_ref form a polymorphic target without a foreign key on target_ref; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"custom_links\": {",
+          "sourceLine": "CREATE TABLE custom_links (",
           "target": "table:custom_links"
         }
       ],
@@ -167,52 +167,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: table:comments: columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"bookmarks\": {",
-          "target": "table:bookmarks"
-        },
-        {
-          "file": "schema.json",
-          "line": 5,
-          "message": "schema.json: table:comments: columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
-          "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"comments\": {",
+          "sourceLine": "CREATE TABLE comments (",
           "target": "table:comments"
         },
         {
-          "file": "schema.json",
-          "line": 52,
-          "message": "schema.json: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"notes\": {",
+          "sourceLine": "CREATE TABLE notes (",
           "target": "table:notes"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns subject_type and subject_id form a polymorphic target without a foreign key on subject_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns subject_type and subject_id form a polymorphic target without a foreign key on subject_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 90,
-          "message": "schema.json: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 50,
+          "message": "schema.sql: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"events_parent\": {",
+          "sourceLine": "CREATE TABLE events_parent (",
           "target": "table:events_parent"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "CREATE TABLE bookmarks (",
+          "target": "table:bookmarks"
         }
       ],
       "warnings": []
@@ -287,28 +287,28 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 26,
-          "message": "schema.json: table:\"Order Items\": columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: table:\"Orders\": columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"\\\"Order Items\\\"\": {",
-          "target": "table:\"Order Items\""
+          "sourceLine": "CREATE TABLE \"Orders\" (",
+          "target": "table:\"Orders\""
         },
         {
-          "file": "schema.json",
-          "line": 47,
-          "message": "schema.json: table:plain: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: table:plain: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"plain\": {",
+          "sourceLine": "CREATE TABLE plain (",
           "target": "table:plain"
         },
         {
-          "file": "schema.json",
-          "line": 5,
-          "message": "schema.json: table:\"Orders\": columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:\"Order Items\": columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"\\\"Orders\\\"\": {",
-          "target": "table:\"Orders\""
+          "sourceLine": "CREATE TABLE \"Order Items\" (",
+          "target": "table:\"Order Items\""
         }
       ],
       "warnings": []
@@ -324,19 +324,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "<postgres-schema>",
           "line": 1,
-          "message": "schema.json: stale postgres-polymorphic-target allow entry: column:Orders.ref_id",
+          "message": "<postgres-schema>: stale postgres-polymorphic-target allow entry: column:Orders.ref_id",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "{",
           "target": "column:Orders.ref_id"
         },
         {
-          "file": "schema.json",
-          "line": 47,
-          "message": "schema.json: table:plain: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: table:plain: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"plain\": {",
+          "sourceLine": "CREATE TABLE plain (",
           "target": "table:plain"
         }
       ],
@@ -459,36 +458,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"bookmarks\": {",
-          "target": "table:bookmarks"
-        },
-        {
-          "file": "schema.json",
-          "line": 52,
-          "message": "schema.json: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
-          "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"notes\": {",
+          "sourceLine": "CREATE TABLE notes (",
           "target": "table:notes"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 90,
-          "message": "schema.json: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 50,
+          "message": "schema.sql: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"events_parent\": {",
+          "sourceLine": "CREATE TABLE events_parent (",
           "target": "table:events_parent"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "CREATE TABLE bookmarks (",
+          "target": "table:bookmarks"
         }
       ],
       "warnings": []
@@ -503,52 +502,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: table:comments: columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"bookmarks\": {",
-          "target": "table:bookmarks"
-        },
-        {
-          "file": "schema.json",
-          "line": 5,
-          "message": "schema.json: table:comments: columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
-          "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"comments\": {",
+          "sourceLine": "CREATE TABLE comments (",
           "target": "table:comments"
         },
         {
-          "file": "schema.json",
-          "line": 52,
-          "message": "schema.json: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"notes\": {",
+          "sourceLine": "CREATE TABLE notes (",
           "target": "table:notes"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns subject_type and subject_id form a polymorphic target without a foreign key on subject_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns subject_type and subject_id form a polymorphic target without a foreign key on subject_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 90,
-          "message": "schema.json: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 50,
+          "message": "schema.sql: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"events_parent\": {",
+          "sourceLine": "CREATE TABLE events_parent (",
           "target": "table:events_parent"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "CREATE TABLE bookmarks (",
+          "target": "table:bookmarks"
         }
       ],
       "codebase": [],
@@ -569,60 +568,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
+          "file": "schema.sql",
           "line": 1,
-          "message": "schema.json: stale postgres-polymorphic-target allow entry: column:bookmarks.owner_id",
+          "message": "schema.sql: table:comments: columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "{",
-          "target": "column:bookmarks.owner_id"
-        },
-        {
-          "file": "schema.json",
-          "line": 13,
-          "message": "schema.json: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
-          "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"bookmarks\": {",
-          "target": "table:bookmarks"
-        },
-        {
-          "file": "schema.json",
-          "line": 5,
-          "message": "schema.json: table:comments: columns target_type and target_id form a polymorphic target without a foreign key on target_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
-          "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"comments\": {",
+          "sourceLine": "CREATE TABLE comments (",
           "target": "table:comments"
         },
         {
-          "file": "schema.json",
-          "line": 52,
-          "message": "schema.json: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: stale postgres-polymorphic-target allow entry: column:bookmarks.owner_id",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"notes\": {",
+          "sourceLine": "owner_id uuid,",
+          "target": "column:bookmarks.owner_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: table:notes: columns source_type and source_id form a polymorphic target without a foreign key on source_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "CREATE TABLE notes (",
           "target": "table:notes"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns actor_type and actor_id form a polymorphic target without a foreign key on actor_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 80,
-          "message": "schema.json: table:audit_entries: columns subject_type and subject_id form a polymorphic target without a foreign key on subject_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 41,
+          "message": "schema.sql: table:audit_entries: columns subject_type and subject_id form a polymorphic target without a foreign key on subject_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"audit_entries\": {",
+          "sourceLine": "CREATE TABLE audit_entries (",
           "target": "table:audit_entries"
         },
         {
-          "file": "schema.json",
-          "line": 90,
-          "message": "schema.json: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "file": "schema.sql",
+          "line": 50,
+          "message": "schema.sql: table:events_parent: columns ref_type and ref_id form a polymorphic target without a foreign key on ref_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
           "rule": "postgres-polymorphic-target",
-          "sourceLine": "\"events_parent\": {",
+          "sourceLine": "CREATE TABLE events_parent (",
           "target": "table:events_parent"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:bookmarks: columns item_type and item_id form a polymorphic target without a foreign key on item_id; use one nullable foreign key per target table plus a CHECK that exactly one is set, or a separate table per target",
+          "rule": "postgres-polymorphic-target",
+          "sourceLine": "CREATE TABLE bookmarks (",
+          "target": "table:bookmarks"
         }
       ],
       "warnings": []

@@ -1,10 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [edges.sql]
 version: 2
 rules:
   - rule: postgres-table-shape
     scope: repository
-    include: [edges.json]
+    include: [edges.sql]
     options:
-      schemaCatalogPath: edges.json
       shapes:
         - name: typed
           tablePattern: ^partial$

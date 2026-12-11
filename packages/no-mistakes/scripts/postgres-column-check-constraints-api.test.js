@@ -18,9 +18,11 @@ test(
     const report = await pending;
     assert.deepEqual(report.warnings, []);
     assert.deepEqual(report.rules, []);
-    assert.ok(
-      report.advisories.some((finding) => finding.target === "column:metrics.missing_count"),
+    const missing = report.advisories.find(
+      (finding) => finding.target === "column:metrics.missing_count",
     );
+    assert.equal(missing?.file, "schema.sql");
+    assert.ok(missing.line > 1);
     assert.ok(!report.advisories.some((finding) => finding.target === "column:metrics.ge_count"));
     assert.deepEqual(await esm.check({ root }), report);
     const batch = await cjs.analyzeProject({
@@ -44,7 +46,7 @@ test(
       __dirname,
       "../../../test-cases/rules/postgres-column-check-constraints/fixture/disjunctions",
     );
-    const config = join(root, "../../configs/catalog.yml");
+    const config = join(root, "../../configs/catalog-migrations.yml");
     const report = await api.check({ root, config });
     const targets = report.advisories.map((finding) => finding.target).sort();
     assert.deepEqual(

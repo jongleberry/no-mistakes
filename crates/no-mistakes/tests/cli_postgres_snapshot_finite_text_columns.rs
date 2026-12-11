@@ -21,6 +21,7 @@ fn postgres_finite_text_columns_check_json_snapshot() {
     let config = |name| rules_path(rule, "configs", name);
     let catalog = config("catalog.yml");
     let names = config("names.yml");
+    let migration_names = config("names-migrations.yml");
     let cases = [
         // Messages must not contain foreign_status, generated_status, or column:accounts.malformed_state.
         (
@@ -58,9 +59,13 @@ fn postgres_finite_text_columns_check_json_snapshot() {
         ),
         ("labels_quoted", scenario("labels-quoted"), catalog.clone()),
         // Messages must not contain "name matches".
-        ("pinned_name", scenario("pinned-name"), names.clone()),
+        (
+            "pinned_name",
+            scenario("pinned-name"),
+            migration_names.clone(),
+        ),
         ("null_kind", scenario("null-kind"), catalog.clone()),
-        ("null_kind_name", scenario("null-kind"), names.clone()),
+        ("null_kind_name", scenario("null-kind"), migration_names),
         ("generated", scenario("generated"), catalog.clone()),
         (
             "skip_generated",

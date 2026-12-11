@@ -5,7 +5,7 @@
 A `status text` column with `CHECK (status IN ('draft', 'sent', 'paid'))`
 hides the value set from type generators, and the same list gets copied onto
 every table that needs it. A `status text` column with no constraint accepts
-any string. Use this rule when the snapshot should say which text columns are
+any string. Use this rule when the schema should say which text columns are
 already a closed set, or which names usually are.
 
 ## What it catches/requires
@@ -44,37 +44,29 @@ both pinned and name-matched gets only the literal finding.
 
 ## Valid example
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "invoices": {
-      "columns": { "status": { "dataType": "invoice_statuses" } }
-    },
-    "accounts": {
-      "columns": { "display_name": { "dataType": "text" } }
-    },
-    "orders": {
-      "columns": { "status": { "dataType": "text" } },
-      "foreignKeys": {
-        "orders_status_fkey": {
-          "columns": ["status"],
-          "referencedTable": "order_statuses",
-          "referencedColumns": ["value"]
-        }
-      },
-      "checkConstraints": {
-        "orders_status_check": {
-          "definition": "CHECK (status IN ('draft', 'sent', 'paid'))"
-        }
-      }
-    },
-    "order_statuses": {
-      "columns": { "value": { "dataType": "text" } }
-    }
-  }
-}
+```sql
+CREATE TYPE invoice_statuses AS ENUM ('draft', 'sent', 'paid');
+
+CREATE TABLE invoices (
+  status invoice_statuses
+);
+
+CREATE TABLE accounts (
+  display_name text
+);
+
+CREATE TABLE orders (
+  status text
+);
+
+CREATE TABLE order_statuses (
+  value text
+);
+
+ALTER TABLE order_statuses ADD UNIQUE (value);
+ALTER TABLE orders ADD CONSTRAINT orders_status_fkey FOREIGN KEY (status) REFERENCES order_statuses (value);
+
+ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('draft', 'sent', 'paid'));
 ```
 
 An enum column is not text. `display_name` does not match the name pattern
@@ -85,21 +77,12 @@ and a sole-column foreign key to `order_statuses.value`.
 
 ## Counterexample
 
-```json
-{
-  "formatVersion": 2,
-  "coverage": "complete",
-  "tables": {
-    "invoices": {
-      "columns": { "status": { "dataType": "text" } },
-      "checkConstraints": {
-        "ck": {
-          "definition": "CHECK ((status = ANY (ARRAY['draft'::text, 'sent'::text, 'paid'::text])))"
-        }
-      }
-    }
-  }
-}
+```sql
+CREATE TABLE invoices (
+  status text
+);
+
+ALTER TABLE invoices ADD CONSTRAINT ck CHECK ((status = ANY (ARRAY['draft'::text, 'sent'::text, 'paid'::text])));
 ```
 
 The finding text is:

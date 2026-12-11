@@ -1,9 +1,11 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
 version: 2
 rules:
   - rule: postgres-array-columns
     scope: repository
     options:
-      schemaCatalogPath: schema.json
       allow:
         - object: column:accounts.missing
           reason: leftover

@@ -45,68 +45,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:domain_keys.domain_keys_pkey: review this key",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: constraint:orders.orders_natural_pkey: review this key",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:domain_keys.domain_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:locale_keys.locale_keys_pkey: review this key",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:locale_keys.locale_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:missing_key_column.missing_key_column_pkey: review this key",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:missing_key_column.missing_key_column_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_flags.order_flags_pkey: review this key",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_flags.order_flags_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_notes.order_notes_pkey: review this key",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_notes.order_notes_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_currency_code_fkey: review this key",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:orders.orders_currency_code_fkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_natural_pkey: review this key",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "constraint:orders.orders_natural_pkey"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:partitioned_orders.partitioned_orders_pkey: review this key",
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: constraint:order_notes.order_notes_pkey: review this key",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE order_notes (",
+          "target": "constraint:order_notes.order_notes_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: constraint:locale_keys.locale_keys_pkey: review this key",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE locale_keys (",
+          "target": "constraint:locale_keys.locale_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 34,
+          "message": "schema.sql: constraint:domain_keys.domain_keys_pkey: review this key",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE domain_keys (",
+          "target": "constraint:domain_keys.domain_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 39,
+          "message": "schema.sql: constraint:order_flags.order_flags_pkey: review this key",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE order_flags (",
+          "target": "constraint:order_flags.order_flags_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 45,
+          "message": "schema.sql: constraint:partitioned_orders.partitioned_orders_pkey: review this key",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE partitioned_orders (",
           "target": "constraint:partitioned_orders.partitioned_orders_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 55,
+          "message": "schema.sql: constraint:orders.orders_currency_code_fkey: review this key",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES currencies (code);",
+          "target": "constraint:orders.orders_currency_code_fkey"
         }
       ],
       "warnings": []
@@ -159,68 +151,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of uuid, and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of uuid, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:domain_keys.domain_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:locale_keys.locale_keys_pkey: primary key uses character varying column locale; use one of uuid, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:locale_keys.locale_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:missing_key_column.missing_key_column_pkey: primary key uses unknown column missing_id; use one of uuid, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:missing_key_column.missing_key_column_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_flags.order_flags_pkey: primary key uses order_flag_kinds column flag; use one of uuid, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_flags.order_flags_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of uuid, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_notes.order_notes_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_currency_code_fkey: foreign key uses text column currency_code (references currencies); review the referenced key's type and use a compatible configured type",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:orders.orders_currency_code_fkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of uuid, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "constraint:orders.orders_natural_pkey"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of uuid, and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of uuid, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE order_notes (",
+          "target": "constraint:order_notes.order_notes_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: constraint:locale_keys.locale_keys_pkey: primary key uses character varying column locale; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE locale_keys (",
+          "target": "constraint:locale_keys.locale_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 34,
+          "message": "schema.sql: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE domain_keys (",
+          "target": "constraint:domain_keys.domain_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 39,
+          "message": "schema.sql: constraint:order_flags.order_flags_pkey: primary key uses order_flag_kinds column flag; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE order_flags (",
+          "target": "constraint:order_flags.order_flags_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 45,
+          "message": "schema.sql: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE partitioned_orders (",
           "target": "constraint:partitioned_orders.partitioned_orders_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 55,
+          "message": "schema.sql: constraint:orders.orders_currency_code_fkey: foreign key uses text column currency_code (references currencies); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES currencies (code);",
+          "target": "constraint:orders.orders_currency_code_fkey"
         }
       ],
       "warnings": []
@@ -236,60 +220,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:domain_keys.domain_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:locale_keys.locale_keys_pkey: primary key uses character varying column locale; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:locale_keys.locale_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:missing_key_column.missing_key_column_pkey: primary key uses unknown column missing_id; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:missing_key_column.missing_key_column_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_notes.order_notes_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_currency_code_fkey: foreign key uses text column currency_code (references currencies); review the referenced key's type and use a compatible configured type",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:orders.orders_currency_code_fkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "constraint:orders.orders_natural_pkey"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE order_notes (",
+          "target": "constraint:order_notes.order_notes_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: constraint:locale_keys.locale_keys_pkey: primary key uses character varying column locale; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE locale_keys (",
+          "target": "constraint:locale_keys.locale_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 34,
+          "message": "schema.sql: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE domain_keys (",
+          "target": "constraint:domain_keys.domain_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 45,
+          "message": "schema.sql: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of uuid, bigint, integer, smallint, or an enum, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE partitioned_orders (",
           "target": "constraint:partitioned_orders.partitioned_orders_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 55,
+          "message": "schema.sql: constraint:orders.orders_currency_code_fkey: foreign key uses text column currency_code (references currencies); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES currencies (code);",
+          "target": "constraint:orders.orders_currency_code_fkey"
         }
       ],
       "warnings": []
@@ -326,59 +302,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of UUID, and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of UUID, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:domain_keys.domain_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:locale_keys.locale_keys_pkey: primary key uses character varying column locale; use one of UUID, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:locale_keys.locale_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:missing_key_column.missing_key_column_pkey: primary key uses unknown column missing_id; use one of UUID, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:missing_key_column.missing_key_column_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_flags.order_flags_pkey: primary key uses order_flag_kinds column flag; use one of UUID, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_flags.order_flags_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of UUID, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_notes.order_notes_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of UUID, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "constraint:orders.orders_natural_pkey"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of UUID, and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of UUID, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE order_notes (",
+          "target": "constraint:order_notes.order_notes_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: constraint:locale_keys.locale_keys_pkey: primary key uses character varying column locale; use one of UUID, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE locale_keys (",
+          "target": "constraint:locale_keys.locale_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 34,
+          "message": "schema.sql: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of UUID, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE domain_keys (",
+          "target": "constraint:domain_keys.domain_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 39,
+          "message": "schema.sql: constraint:order_flags.order_flags_pkey: primary key uses order_flag_kinds column flag; use one of UUID, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE order_flags (",
+          "target": "constraint:order_flags.order_flags_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 45,
+          "message": "schema.sql: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of UUID, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE partitioned_orders (",
           "target": "constraint:partitioned_orders.partitioned_orders_pkey"
         }
       ],
@@ -395,59 +363,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:domain_keys.domain_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:locale_keys.locale_keys_pkey: primary key uses character varying column locale; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:locale_keys.locale_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:missing_key_column.missing_key_column_pkey: primary key uses unknown column missing_id; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:missing_key_column.missing_key_column_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_flags.order_flags_pkey: primary key uses order_flag_kinds column flag; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_flags.order_flags_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_notes.order_notes_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "constraint:orders.orders_natural_pkey"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE order_notes (",
+          "target": "constraint:order_notes.order_notes_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: constraint:locale_keys.locale_keys_pkey: primary key uses character varying column locale; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE locale_keys (",
+          "target": "constraint:locale_keys.locale_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 34,
+          "message": "schema.sql: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE domain_keys (",
+          "target": "constraint:domain_keys.domain_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 39,
+          "message": "schema.sql: constraint:order_flags.order_flags_pkey: primary key uses order_flag_kinds column flag; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE order_flags (",
+          "target": "constraint:order_flags.order_flags_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 45,
+          "message": "schema.sql: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of uuid or varchar, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE partitioned_orders (",
           "target": "constraint:partitioned_orders.partitioned_orders_pkey"
         }
       ],
@@ -476,11 +436,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:partitioned_leaf.partitioned_leaf_external_fkey: foreign key uses text column external_id (references external_objects); review the referenced key's type and use a compatible configured type",
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: constraint:partitioned_leaf.partitioned_leaf_external_fkey: foreign key uses text column external_id (references external_objects); review the referenced key's type and use a compatible configured type",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "ALTER TABLE partitioned_leaf ADD CONSTRAINT partitioned_leaf_external_fkey FOREIGN KEY (external_id) REFERENCES external_objects (id);",
           "target": "constraint:partitioned_leaf.partitioned_leaf_external_fkey"
         }
       ],
@@ -497,11 +457,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_currency_code_fkey: foreign key uses text column currency_code (references currencies); review the referenced key's type and use a compatible configured type",
+          "file": "schema.sql",
+          "line": 55,
+          "message": "schema.sql: constraint:orders.orders_currency_code_fkey: foreign key uses text column currency_code (references currencies); review the referenced key's type and use a compatible configured type",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES currencies (code);",
           "target": "constraint:orders.orders_currency_code_fkey"
         }
       ],
@@ -530,60 +490,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 12,
+          "message": "schema.sql: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:domain_keys.domain_keys_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:missing_key_column.missing_key_column_pkey: primary key uses unknown column missing_id; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:missing_key_column.missing_key_column_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_flags.order_flags_pkey: primary key uses order_flag_kinds column flag; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_flags.order_flags_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:order_notes.order_notes_pkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_currency_code_fkey: foreign key uses text column currency_code (references currencies); review the referenced key's type and use a compatible configured type",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
-          "target": "constraint:orders.orders_currency_code_fkey"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:orders.orders_natural_pkey: primary key uses text column code; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
-          "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE orders (",
           "target": "constraint:orders.orders_natural_pkey"
         },
         {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: constraint:order_notes.order_notes_pkey: primary key uses text column author_email; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
-          "sourceLine": "{",
+          "sourceLine": "CREATE TABLE order_notes (",
+          "target": "constraint:order_notes.order_notes_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 34,
+          "message": "schema.sql: constraint:domain_keys.domain_keys_pkey: primary key uses order_id_domain column id; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE domain_keys (",
+          "target": "constraint:domain_keys.domain_keys_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 39,
+          "message": "schema.sql: constraint:order_flags.order_flags_pkey: primary key uses order_flag_kinds column flag; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE order_flags (",
+          "target": "constraint:order_flags.order_flags_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 45,
+          "message": "schema.sql: constraint:partitioned_orders.partitioned_orders_pkey: primary key uses text column code; use one of UUID or CHARACTER VARYING(32), and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE partitioned_orders (",
           "target": "constraint:partitioned_orders.partitioned_orders_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 55,
+          "message": "schema.sql: constraint:orders.orders_currency_code_fkey: foreign key uses text column currency_code (references currencies); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_currency_code_fkey FOREIGN KEY (currency_code) REFERENCES currencies (code);",
+          "target": "constraint:orders.orders_currency_code_fkey"
         }
       ],
       "warnings": []

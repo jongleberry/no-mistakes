@@ -2,10 +2,13 @@ use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::resolve_import::{
     check_imported, named_import, resolve_member, stable_imported_callable, ImportOutcome,
 };
+use super::value_proof::CallbackValue;
 use super::{
     exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome, CallbackSinks,
 };
-use crate::codebase::dependencies::extract::{InvocationKind, ShortCircuitOperator, ValueExpression};
+use crate::codebase::dependencies::extract::{
+    InvocationKind, ShortCircuitOperator, ValueExpression,
+};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::schema::EffectKindConfig;
 use std::collections::BTreeSet;
@@ -24,18 +27,18 @@ pub(super) struct ResolveContext<'a> {
     pub depth: u8,
 }
 
-// The result proves truthiness independently of any effect match.
+// Runtime value possibilities are tracked independently of effect matches.
 pub(super) fn resolve_arg(
     ctx: &ResolveContext<'_>,
     arg: &ValueExpression,
     out: &mut ArgOutcome,
-) -> bool {
+) -> CallbackValue {
     match arg {
         ValueExpression::Callable(cb_id) => {
             if let Some(node) = local_callable_node(ctx.ts, ctx.file, *cb_id) {
                 out.push_node(ctx.excluded, node);
             }
-            true
+            CallbackValue::FRESH_FUNCTION
         }
         ValueExpression::Named {
             name,
@@ -60,49 +63,52 @@ pub(super) fn resolve_arg(
                 }
             }
             if matched {
-                stable_named(ctx, name, *scope)
+                CallbackValue::from_known_callable(stable_named(ctx, name, *scope))
             } else {
                 resolve_named(ctx, name, *scope, out)
             }
         }
         ValueExpression::Member(base, member) => resolve_member(ctx, base, member, out),
         ValueExpression::Default(left, right) | ValueExpression::Either(left, right) => {
-            let left_non_nullish = resolve_arg(ctx, left, out);
-            let right_non_nullish = resolve_arg(ctx, right, out);
-            left_non_nullish && right_non_nullish
+            let left = resolve_arg(ctx, left, out);
+            left.union(resolve_arg(ctx, right, out))
         }
         ValueExpression::Nullish(left, right) => {
-            if resolve_arg(ctx, left, out) {
-                return true;
+            let left = resolve_arg(ctx, left, out);
+            if left.nullish {
+                left.non_nullish().union(resolve_arg(ctx, right, out))
+            } else {
+                left
             }
-            let right_truthy = resolve_arg(ctx, right, out);
-            matches!(left.as_ref(), ValueExpression::Null | ValueExpression::Undefined) && right_truthy
         }
         ValueExpression::ShortCircuit(ShortCircuitOperator::Or, left, right) => {
-            resolve_arg(ctx, left, out) || resolve_arg(ctx, right, out)
+            let left = resolve_arg(ctx, left, out);
+            if left.nullish || left.falsy_non_nullish {
+                left.only_truthy().union(resolve_arg(ctx, right, out))
+            } else {
+                left
+            }
         }
         ValueExpression::ShortCircuit(ShortCircuitOperator::And, left, right) => {
-            if matches!(left.as_ref(), ValueExpression::Null | ValueExpression::Undefined) {
-                return false;
-            }
             // A falsy left operand cannot be the callback. A truthy left
             // operand selects the right value, even if the left is callable.
-            let left_truthy = resolve_arg(ctx, left, &mut ArgOutcome::default());
-            let right_truthy = resolve_arg(ctx, right, out);
-            left_truthy && right_truthy
+            let left = resolve_arg(ctx, left, &mut ArgOutcome::default());
+            if left.truthy {
+                left.only_falsy().union(resolve_arg(ctx, right, out))
+            } else {
+                left
+            }
         }
-        ValueExpression::Awaited(inner) => {
-            resolve_arg(ctx, inner, out);
-            false
-        }
+        ValueExpression::Awaited(inner) => resolve_arg(ctx, inner, out).awaited(),
+        ValueExpression::Null | ValueExpression::Undefined => CallbackValue::NULLISH,
         ValueExpression::Object(..)
         | ValueExpression::OpenObject(..)
-        | ValueExpression::Array(..) => true,
+        | ValueExpression::Array(..) => CallbackValue::OBJECT,
         ValueExpression::Call(..) => {
             out.unresolved = true;
-            false
+            CallbackValue::UNKNOWN
         }
-        _ => false,
+        _ => CallbackValue::UNKNOWN,
     }
 }
 
@@ -124,16 +130,16 @@ fn resolve_named(
     name: &str,
     scope: Option<usize>,
     out: &mut ArgOutcome,
-) -> bool {
+) -> CallbackValue {
     if let Some(s) = scope {
         if is_reassigned_local(ctx.ts, name, s) {
-            return false;
+            return CallbackValue::UNKNOWN;
         }
         if let Some(cb_id) = exact_local_callable(ctx.ts, name, s) {
             if let Some(node) = local_callable_node(ctx.ts, ctx.file, cb_id) {
                 out.push_node(ctx.excluded, node);
             }
-            return true;
+            return CallbackValue::OBJECT;
         }
         if ctx.depth < 4 {
             if let Some(b) = ctx.ts.value_flow.bindings.iter().find(|b| {
@@ -148,14 +154,14 @@ fn resolve_named(
         }
     }
     let Some((specifier, export)) = named_import(ctx.ts, name, scope) else {
-        return false;
+        return CallbackValue::UNKNOWN;
     };
     match check_imported(ctx, name, specifier, export, out) {
-        ImportOutcome::Callable => true,
-        ImportOutcome::Declared => false,
+        ImportOutcome::Callable => CallbackValue::OBJECT,
+        ImportOutcome::Declared => CallbackValue::UNKNOWN,
         ImportOutcome::Unresolved => {
             out.unresolved = true;
-            false
+            CallbackValue::UNKNOWN
         }
     }
 }

@@ -16,6 +16,7 @@ mod propagate;
 mod resolve;
 mod resolve_import;
 mod resolve_member;
+mod value_proof;
 
 use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};

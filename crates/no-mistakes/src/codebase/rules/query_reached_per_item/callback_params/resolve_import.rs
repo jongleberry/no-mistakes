@@ -3,6 +3,7 @@ use super::resolve::ResolveContext;
 use super::resolve_member::{
     has_receiver_mutation, resolve_exported_object_member, resolve_exported_value,
 };
+use super::value_proof::CallbackValue;
 use super::{exact_local_callable, is_reassigned_local, usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{
     ImportedBinding, ImportedBindingKind, ValueExpression,
@@ -142,18 +143,18 @@ pub(super) fn resolve_member(
     base: &ValueExpression,
     member: &str,
     out: &mut ArgOutcome,
-) -> bool {
+) -> CallbackValue {
     let Some((name, scope, members)) = collect_member_chain(base, member) else {
-        return false;
+        return CallbackValue::UNKNOWN;
     };
     if !matches!(scope, None | Some(0))
         || scope.is_some_and(|s| exact_local_callable(ctx.ts, name, s).is_some())
         || has_receiver_mutation(ctx.ts, name, scope)
     {
-        return false;
+        return CallbackValue::UNKNOWN;
     }
     let Some(binding) = find_import_binding(ctx.ts, name) else {
-        return false;
+        return CallbackValue::UNKNOWN;
     };
     let tail = members.join(".");
     let export_path = match binding.kind {
@@ -169,7 +170,11 @@ pub(super) fn resolve_member(
     if matches!(outcome, ImportOutcome::Unresolved) && member.is_none() {
         out.unresolved = true;
     }
-    matches!(outcome, ImportOutcome::Callable) || member == Some(true)
+    if matches!(outcome, ImportOutcome::Callable) {
+        CallbackValue::OBJECT
+    } else {
+        member.unwrap_or(CallbackValue::UNKNOWN)
+    }
 }
 
 fn collect_member_chain<'a>(

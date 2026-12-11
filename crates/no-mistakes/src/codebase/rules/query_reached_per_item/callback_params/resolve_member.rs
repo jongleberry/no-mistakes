@@ -1,5 +1,6 @@
 use super::super::{CheckFactMap, DepGraph};
 use super::resolve::{resolve_arg, ResolveContext};
+use super::value_proof::CallbackValue;
 use super::{usable_ts, ArgOutcome};
 use crate::codebase::dependencies::extract::{
     ImportedBinding, ImportedBindingKind, ValueExpression,
@@ -144,7 +145,7 @@ pub(super) fn resolve_exported_object_member(
     binding: &ImportedBinding,
     members: &[&str],
     out: &mut ArgOutcome,
-) -> Option<bool> {
+) -> Option<CallbackValue> {
     let Some(ImportTarget::File(target_file)) =
         ctx.graph.import_target(ctx.file, &binding.specifier)
     else {

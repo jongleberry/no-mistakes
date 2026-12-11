@@ -483,6 +483,8 @@ For a changed or removed key with no recognized consumer, a computed
 accessor argument, or a diff or source the planner cannot analyze, inspect
 the `json-asset-key-fallback` warning. Ambiguous checkout endpoints and
 additional local edits to a manually listed Git asset also cause fallback.
+An asset listed manually alongside an explicit diff may have edits outside
+the diff, so the planner uses fallback for that asset.
 The planner uses whole-file selection and traces configured accessor callers,
 including callers behind computed imports. A formatting-only change or an
 unused addition contributes no dependency candidates. The direct and sample groups still

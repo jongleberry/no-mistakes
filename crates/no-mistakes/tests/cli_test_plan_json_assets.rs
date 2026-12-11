@@ -277,20 +277,40 @@ fn json_asset_keys_match_diff_hunks_on_crlf_checkouts() {
 }
 
 #[test]
-fn json_asset_keys_fall_back_when_an_explicit_diff_matches_neither_checkout_side() {
+fn json_asset_keys_fall_back_for_an_explicit_diff_that_cannot_bound_local_edits() {
     let fixture = gitignore_fixture::materialize_saved(FIXTURE);
     let root = fixture.path();
     std::fs::copy(root.join("dirty-catalog.txt"), root.join("labels/en.json")).unwrap();
-    let plan = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
+    let stale = plan(root, Some("vitest"), &["--diff", "edit.diff"]);
     assert_eq!(
-        selected(&plan),
+        selected(&stale),
         json!(["forest.test.ts", "harbor.test.ts"]),
-        "{plan:#}"
+        "{stale:#}"
     );
     assert_fallback(
-        &plan,
+        &stale,
         "labels/en.json",
         "unified diff applies to neither checkout side",
+    );
+    let manual = plan(
+        root,
+        Some("vitest"),
+        &[
+            "--diff",
+            "final-newline.diff",
+            "--changed-file",
+            "labels/en.json",
+        ],
+    );
+    assert_eq!(
+        selected(&manual),
+        json!(["forest.test.ts", "harbor.test.ts"]),
+        "{manual:#}"
+    );
+    assert_fallback(
+        &manual,
+        "labels/en.json",
+        "manually listed asset may include edits outside the explicit diff",
     );
 }
 

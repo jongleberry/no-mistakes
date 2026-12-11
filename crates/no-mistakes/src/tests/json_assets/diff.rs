@@ -38,12 +38,13 @@ pub(super) fn asset_keys(
         "asset occurs in both Git and explicit diff inputs"
     );
 
+    let manually_listed = collected.manual_files.iter().any(|file| file == path);
     let record_key = policy.record_key.as_deref().unwrap_or("id");
     if from_git {
         let after = revisions
             .read_git_diff_head(path)
             .context("cannot read the Git diff endpoint")?;
-        if collected.manual_files.iter().any(|file| file == path) {
+        if manually_listed {
             let checkout = sources
                 .read_path(path)
                 .context("cannot read the manually listed asset")?;
@@ -56,6 +57,10 @@ pub(super) fn asset_keys(
         let before = apply_unified_hunks(&after, patch, true)?;
         return keys::changed_keys(&before, &after, record_key);
     }
+    ensure!(
+        !manually_listed,
+        "manually listed asset may include edits outside the explicit diff"
+    );
     let checkout = sources
         .read_path(path)
         .context("cannot read the checkout asset")?;

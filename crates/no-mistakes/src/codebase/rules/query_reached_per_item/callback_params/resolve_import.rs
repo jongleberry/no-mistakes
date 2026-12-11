@@ -1,13 +1,8 @@
 use super::super::config::{sink, Sinks};
 use super::resolve::ResolveContext;
-use super::resolve_member::{
-    has_receiver_mutation, resolve_exported_object_member, resolve_exported_value,
-};
-use super::value_proof::CallbackValue;
+use super::resolve_member::resolve_exported_value;
 use super::{exact_local_callable, is_reassigned_local, usable_ts, ArgOutcome};
-use crate::codebase::dependencies::extract::{
-    ImportedBinding, ImportedBindingKind, ValueExpression,
-};
+use crate::codebase::dependencies::extract::{ImportedBinding, ImportedBindingKind};
 use crate::codebase::dependencies::graph::{ImportTarget, NodeId};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::NoMistakesConfig;
@@ -38,7 +33,10 @@ pub(in super::super) fn known_imports<'a>(
     selectors
 }
 
-fn find_import_binding<'a>(ts: &'a TsFileFacts, name: &str) -> Option<&'a ImportedBinding> {
+pub(super) fn find_import_binding<'a>(
+    ts: &'a TsFileFacts,
+    name: &str,
+) -> Option<&'a ImportedBinding> {
     ts.imported_bindings
         .iter()
         .find(|binding| !binding.is_type_only && binding.local == name)
@@ -136,59 +134,4 @@ pub(super) fn check_imported(
         }
     }
     outcome
-}
-
-pub(super) fn resolve_member(
-    ctx: &ResolveContext<'_>,
-    base: &ValueExpression,
-    member: &str,
-    out: &mut ArgOutcome,
-) -> CallbackValue {
-    let Some((name, scope, members)) = collect_member_chain(base, member) else {
-        return CallbackValue::UNKNOWN;
-    };
-    if !matches!(scope, None | Some(0))
-        || scope.is_some_and(|s| exact_local_callable(ctx.ts, name, s).is_some())
-        || has_receiver_mutation(ctx.ts, name, scope)
-    {
-        return CallbackValue::UNKNOWN;
-    }
-    let Some(binding) = find_import_binding(ctx.ts, name) else {
-        return CallbackValue::UNKNOWN;
-    };
-    let tail = members.join(".");
-    let export_path = match binding.kind {
-        ImportedBindingKind::Namespace => tail.clone(),
-        ImportedBindingKind::Named => format!("{}.{tail}", binding.imported),
-        ImportedBindingKind::Default => format!("default.{tail}"),
-    };
-    let display = format!("{name}.{tail}");
-    let outcome = check_imported(ctx, &display, &binding.specifier, &export_path, out);
-    let member = (ctx.depth < 4)
-        .then(|| resolve_exported_object_member(ctx, binding, &members, out))
-        .flatten();
-    if matches!(outcome, ImportOutcome::Unresolved) && member.is_none() {
-        out.unresolved = true;
-    }
-    if matches!(outcome, ImportOutcome::Callable) {
-        CallbackValue::OBJECT
-    } else {
-        member.unwrap_or(CallbackValue::UNKNOWN)
-    }
-}
-
-fn collect_member_chain<'a>(
-    mut expr: &'a ValueExpression,
-    tail: &'a str,
-) -> Option<(&'a str, Option<usize>, Vec<&'a str>)> {
-    let mut parts = vec![tail];
-    while let ValueExpression::Member(base, member) = expr {
-        parts.push(member.as_str());
-        expr = base.as_ref();
-    }
-    let ValueExpression::Named { name, scope, .. } = expr else {
-        return None;
-    };
-    parts.reverse();
-    Some((name.as_str(), *scope, parts))
 }

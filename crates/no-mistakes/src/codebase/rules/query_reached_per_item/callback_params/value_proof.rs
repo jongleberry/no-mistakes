@@ -1,9 +1,42 @@
+use super::resolve_member::has_receiver_mutation;
+use super::{exact_local_callable, is_reassigned_local};
+use crate::codebase::dependencies::extract::ValueExpression;
+use crate::codebase::ts_source::facts::TsFileFacts;
+
+pub(super) fn is_plain_awaited_binding(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
+    exact_local_callable(ts, name, scope).is_some()
+        && !is_reassigned_local(ts, name, scope)
+        && !has_callable_mutation(ts, name, scope)
+        && ts
+            .value_flow
+            .bindings
+            .iter()
+            .find(|binding| binding.scope == scope && binding.name == name)
+            .is_none_or(|binding| matches!(binding.value, ValueExpression::Callable(_)))
+}
+
+fn has_callable_mutation(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
+    has_receiver_mutation(ts, name, Some(scope))
+        || ts.value_flow.calls.iter().any(|call| {
+            let ValueExpression::Member(base, method) = &call.callee else {
+                return false;
+            };
+            method == "assign"
+                && matches!(base.as_ref(), ValueExpression::Named { name, scope: None, .. } if name == "Object")
+                && matches!(
+                    call.arguments.first(),
+                    Some(ValueExpression::Named { name: target, scope: Some(target_scope), .. })
+                        if target == name && *target_scope == scope
+                )
+        })
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct CallbackValue {
     pub(super) nullish: bool,
     pub(super) falsy_non_nullish: bool,
     pub(super) truthy: bool,
-    thenable: bool,
+    pub(super) thenable: bool,
 }
 
 impl CallbackValue {
@@ -35,6 +68,14 @@ impl CallbackValue {
             Self::OBJECT
         } else {
             Self::UNKNOWN
+        }
+    }
+
+    pub(super) fn scalar(truthy: bool) -> Self {
+        Self {
+            truthy,
+            falsy_non_nullish: !truthy,
+            ..Self::FRESH_FUNCTION
         }
     }
 

@@ -63,3 +63,12 @@ fn query_reached_per_item_callback_value_proof_check_json_snapshot() {
         &[rule("callbacks", fixture, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_resolution_boundaries_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-resolution-boundaries";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_resolution_boundaries",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}

@@ -1,8 +1,9 @@
 use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::resolve_import::{
-    check_imported, named_import, resolve_member, stable_imported_callable, ImportOutcome,
+    check_imported, named_import, stable_imported_callable, ImportOutcome,
 };
-use super::value_proof::CallbackValue;
+use super::resolve_member_import::resolve_member;
+use super::value_proof::{is_plain_awaited_binding, CallbackValue};
 use super::{
     exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome, CallbackSinks,
 };
@@ -99,8 +100,9 @@ pub(super) fn resolve_arg(
                 left
             }
         }
-        ValueExpression::Awaited(inner) => resolve_arg(ctx, inner, out).awaited(),
+        ValueExpression::Awaited(inner) => resolve_awaited(ctx, inner, out),
         ValueExpression::Null | ValueExpression::Undefined => CallbackValue::NULLISH,
+        ValueExpression::Scalar(truthy) => CallbackValue::scalar(*truthy),
         ValueExpression::Object(..)
         | ValueExpression::OpenObject(..)
         | ValueExpression::Array(..) => CallbackValue::OBJECT,
@@ -109,6 +111,28 @@ pub(super) fn resolve_arg(
             CallbackValue::UNKNOWN
         }
         _ => CallbackValue::UNKNOWN,
+    }
+}
+
+fn resolve_awaited(
+    ctx: &ResolveContext<'_>,
+    arg: &ValueExpression,
+    out: &mut ArgOutcome,
+) -> CallbackValue {
+    if let ValueExpression::Either(left, right) = arg {
+        let left = resolve_awaited(ctx, left, out);
+        return left.union(resolve_awaited(ctx, right, out));
+    }
+    let mut operand = ArgOutcome::default();
+    let value = resolve_arg(ctx, arg, &mut operand);
+    let plain_local = matches!(arg, ValueExpression::Named { name, scope: Some(scope), .. }
+        if is_plain_awaited_binding(ctx.ts, name, *scope));
+    if !value.thenable || plain_local {
+        out.merge(operand);
+        value
+    } else {
+        out.unresolved |= operand.unresolved || operand.has_targets();
+        value.awaited()
     }
 }
 

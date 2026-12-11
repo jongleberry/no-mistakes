@@ -32,7 +32,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "deleteEach",
-              "detail": "the callback argument has no proven callable target",
+              "detail": "a possible callback target could not be resolved",
               "file": "src/app.mts",
               "kind": "unresolved-dispatch",
               "line": 17,
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/app.mts",
           "import": "deleteEach",
           "line": 17,
-          "message": "per-item callback argument to `deleteEach` has no proven target",
+          "message": "per-item callback argument to `deleteEach` has an unresolved target",
           "rule": "query-reached-per-item",
           "sourceLine": "await deleteEach(ids, pickRunner());"
         }

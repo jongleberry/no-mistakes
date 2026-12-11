@@ -10,7 +10,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "runBatch",
-              "detail": "the callback argument has no proven callable target",
+              "detail": "a possible callback target could not be resolved",
               "file": "src/entry.mts",
               "kind": "unresolved-dispatch",
               "line": 17,
@@ -20,7 +20,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 17,
-          "message": "per-item callback argument to `runBatch` has no proven target",
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, factory.opaque);"
         },
@@ -28,7 +28,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "runBatch",
-              "detail": "the callback argument has no proven callable target",
+              "detail": "a possible callback target could not be resolved",
               "file": "src/entry.mts",
               "kind": "unresolved-dispatch",
               "line": 20,
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 20,
-          "message": "per-item callback argument to `runBatch` has no proven target",
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, optional ?? makeCallback());"
         }

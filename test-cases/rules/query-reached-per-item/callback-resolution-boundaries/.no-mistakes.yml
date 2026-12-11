@@ -1,0 +1,10 @@
+effects:
+  postgres:
+    targets:
+      - { module: "@fixture/store", export: write, category: query }
+      - { module: "./registry.mjs", export: registry.nested.safe, category: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]

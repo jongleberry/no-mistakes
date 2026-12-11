@@ -33,6 +33,7 @@ pub(crate) fn walk_expression(expr: &ValueExpression, visit: &mut impl FnMut(&Va
         | ValueExpression::Super(_)
         | ValueExpression::Undefined
         | ValueExpression::Null
+        | ValueExpression::Scalar(_)
         | ValueExpression::Unknown => {}
     }
 }

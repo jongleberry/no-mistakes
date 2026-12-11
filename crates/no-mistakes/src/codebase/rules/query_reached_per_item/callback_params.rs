@@ -16,6 +16,7 @@ mod propagate;
 mod resolve;
 mod resolve_import;
 mod resolve_member;
+mod resolve_member_import;
 mod value_proof;
 
 use arguments::ArgOutcome;

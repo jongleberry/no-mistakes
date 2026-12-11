@@ -88,6 +88,7 @@ impl ValueFlowResolution<'_, '_> {
             ValueExpression::Derived(_)
             | ValueExpression::Either(_, _)
             | ValueExpression::ShortCircuit(_, _, _)
+            | ValueExpression::Scalar(_)
             | ValueExpression::OpenObject(..)
             | ValueExpression::Unknown => FlowValue::Unknown,
         }

@@ -28,6 +28,14 @@ impl ArgOutcome {
             _ => self.direct_sink = Some((name.to_string(), transaction)),
         }
     }
+
+    pub(super) fn merge(&mut self, other: Self) {
+        if let Some((name, transaction)) = other.direct_sink {
+            self.merge_direct(&name, transaction);
+        }
+        self.arg_nodes.extend(other.arg_nodes);
+        self.unresolved |= other.unresolved;
+    }
 }
 
 impl<'a> CallbackArgCandidate<'a> {

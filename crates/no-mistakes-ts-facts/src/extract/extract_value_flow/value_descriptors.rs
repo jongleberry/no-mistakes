@@ -49,6 +49,8 @@ pub enum ValueExpression {
         std::sync::Arc<ValueExpression>,
         std::sync::Arc<ValueExpression>,
     ),
+    /// A non-nullish primitive whose truthiness is known.
+    Scalar(bool),
     Unknown,
 }
 

@@ -31,6 +31,13 @@ impl ValueFlowResolution<'_, '_> {
         match imported_value {
             Some(ExportedCallableResolution::Value(target, local)) => {
                 let value = self.named(&target, &local, Some(0), u32::MAX, None, None);
+                // A module/export name cannot restore the bindings of an
+                // exported value that assertion projection cannot resolve.
+                if self.cache.ownership_callbacks
+                    && matches!(value.executor(), FlowValue::Unknown | FlowValue::Choice(_))
+                {
+                    return FlowValue::Unknown;
+                }
                 value.map_executor(|value| match value {
                     FlowValue::Callable {
                         file: target,

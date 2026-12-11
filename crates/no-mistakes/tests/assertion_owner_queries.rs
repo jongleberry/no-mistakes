@@ -223,6 +223,17 @@ fn assertion_owner_queries_preserve_unknown_factory_bindings() {
             "{report}"
         );
     }
+    let report = dependency_report(
+        &root,
+        "factory-bound-entry.mts#namespaceCallback",
+        &["call", "assertion-owner"],
+    );
+    assert!(
+        report["files"].as_array().unwrap().iter().any(|node| {
+            node["symbol"] == "verify" && node["via"] == serde_json::json!(["assertion-owner"])
+        }),
+        "{report}"
+    );
 }
 
 #[test]

@@ -25,15 +25,7 @@ impl ValueFlowResolution<'_, '_> {
         // The ordinary graph may know the callable without the argument layout
         // of a factory result. Keep that uncertainty distinct from omission.
         if self.cache.ownership_callbacks
-            && matches!(
-                callee.executor(),
-                FlowValue::Unknown
-                    | FlowValue::Choice(_)
-                    | FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                        repository_target: None,
-                        ..
-                    })
-            )
+            && matches!(callee.executor(), FlowValue::Unknown | FlowValue::Choice(_))
         {
             return Some(FlowValue::Unknown);
         }

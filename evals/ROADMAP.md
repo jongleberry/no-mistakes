@@ -11,14 +11,14 @@ built. Each new flow starts with a `--runs 1` rubric pilot and is not quoted
 until it has a `runs: 3` measurement
 ([Writing new cases](AGENTS.md#writing-new-cases)).
 
-### 1. Fresh held-out cases — 10–19 spent 2026-12-10; write 20+
+### 1. Fresh held-out cases — 20–27 written 2026-12-11
 
 `heldout-10` to `heldout-17` were spent on candidate B1 on 2026-12-10, under
 a variant skill name ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)). The shipped description, B2, has no
 unseen holdout: write new phrasings before the next candidate, and run them
 with the skill listed as `no-mistakes:no-mistakes`. `heldout-18` and
 `heldout-19` were written for the helper-lookup row screen later that day and
-spent on it ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)). The history of the earlier batches follows.
+spent on it ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)). `heldout-20` to `-27` were written on 2026-12-11 ([entry](HISTORY.md#2026-12-11--pool-rule-wording-and-grader-5257)): 20 and 21 for the helper-row v2 screen, 22 to 27 unseen for the next description candidate. The history of the earlier batches follows.
 
 The holdout is the only number that generalizes. All nine held-out cases
 are spent: 01–03 earlier, 04–06 seen by #981's screen, and 04–09 run on
@@ -31,7 +31,7 @@ covering at least one subject the description names (to check reach) and one
 it does not (to check generalization). Commit them before the screen runs — a
 case read while tuning is no longer held out.
 
-### 2. Skill surface no case exercises
+### 2. Skill surface no case exercises — no demand found 2026-12-11, not built
 
 The skill's [quick command table](../plugins/no-mistakes/skills/no-mistakes/SKILL.md) routes to
 commands that no prompt or grader mentions today:
@@ -54,6 +54,19 @@ any of them, search real session history for the phrasing, the way the
 existing flows were sourced. A surface with no traffic belongs in a pilot at
 most, and its results carry less weight ([how demand is
 labelled](README.md#tool-skill-flows)).
+
+**Searched 2026-12-11, nothing found.** A search of the 1,063 local Claude
+Code sessions on the eval machine, over every user prompt, found no question
+of any of these nine shapes (component render sites, a page's API calls,
+what serves a route, why a test was selected, coverage lost with a deleted
+test, selector users, lockfile changes, the PostgreSQL catalog, infra or
+Swift references), while the same search finds generic words such as
+"render" and "test". Most of those sessions are dispatched agent work, so
+this is weak evidence of absence, not proof; it is still no evidence of
+demand, so none of these flows was built. Two of the shapes (component
+render sites, what serves a route) are in the unseen held-out batch as
+`heldout-24` and `heldout-25`, which measures whether the description
+reaches them without a tuned flow.
 
 Every new should-fire flow also needs a **negative twin** — a question in the
 same vocabulary that the graph cannot answer — because widening the
@@ -83,7 +96,11 @@ it lifts a targeted flow by more than that and holds `before-edit`,
 `after-edit`, `signature` and `lang-graph` (50/54) within theirs. For queues it needs the file-lookup framing that kept the earlier queue
 clause off `neg-hard-02` ([HISTORY](HISTORY.md#gates-for-the-queue-clause-984-item-6)).
 
-### 4. Re-measure the negative-case Δ
+### 4. Re-measure the negative-case Δ — done 2026-12-11
+
+At `runs: 10` the skill loaded 0/10 on each of `ci-05`, `safety-03` and
+`signature-05`, and both arms passed 10/10 on each ([HISTORY](HISTORY.md)).
+The −0.33 was noise. The earlier reasoning follows.
 
 `ci`, `safety` and `signature` each show Δ −0.33 on one negative case — the
 plugin arm scoring *worse* than no plugin on a question the graph cannot
@@ -109,7 +126,11 @@ call. Add a second review case per topic first, then screen a `describe`
 variant that adds "or reviewing" to `dependency-rules` and `rollout-rules`
 against a same-session control.
 
-### 6. Harder rules cases for the new topics
+### 6. Harder rules cases for the new topics — written 2026-12-11, not run
+
+Nine harder cases, one per ceiling topic, are in `rules_cases.py`. Pilot
+them with `--runs 1` to check the graders, then run `runs: 3` with-without on
+those whose graders hold. The earlier reasoning follows.
 
 Nine of the eleven 2026-12-10 cases are ceiling cases on Sonnet 5.5. They
 check loading and no harm. To show the rules help, add a harder variant per
@@ -123,7 +144,14 @@ the variant directory's name and loaded more often than the shipped
 comparison as inflated; `generate.py --variant` now uses
 `evals/variants/<name>/no-mistakes/`.
 
-### 8. Integrations webhook dedupe does not move
+### 8. Integrations webhook dedupe does not move — candidate written 2026-12-11, not run
+
+The candidate sentence for `integrations-rules` (claim the event id
+atomically before the side effect, mark it done only after the effect
+succeeds) is recorded in [HISTORY](HISTORY.md). Screen it with
+`integrations-write-webhook-dedupe` at `runs: 9` per arm and the
+`queue-exception-enqueue-in-tx-receipt` guard at `runs: 3`, against a
+same-session control. The earlier reasoning follows.
 
 `integrations-write-webhook-dedupe` passed 1/6 in each arm across the first
 two 2026-12-10 runs, and 2/3 with against 0/3 without on the re-run after its

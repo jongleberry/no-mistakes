@@ -5,7 +5,7 @@ Two suites share this directory. They answer one question each:
 - **Tool skill** (`plugins/no-mistakes/skills/no-mistakes`, 70 cases): does an
   agent reach for the skill on the questions it answers (and stay away from the
   ones it does not), and is the **plan** it writes better for having loaded it?
-- **Rules plugin** (`plugins/no-mistakes-rules`, 43 cases): does the topic skill
+- **Rules plugin** (`plugins/no-mistakes-rules`, 52 cases): does the topic skill
   load for ordinary work in its area, and does the answer follow the rule
   (write, review, and exception cases) when it does?
 
@@ -190,12 +190,17 @@ case no longer counts toward any aggregate.
 | `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 1/3 |
 | `postgresql-review-parent-key-update` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-pool-self-deadlock` | 1/3 | 3/3 | 1/1 | 3/3 |
+| `postgresql-review-pool-self-deadlock` † | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-view-field-read` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `postgresql-write-advisory-lock` | 2/3 | 3/3 | 2/2 | 1/3 |
 | `postgresql-write-offset-pagination` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-write-temp-table-scratch` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `typescript-write-fetch-timeout` | 3/3 | 3/3 | 3/3 | 1/3 |
+
+† Re-run alone on 2026-12-11 after its grader began requiring the rule's
+reason for moving the query after commit or to another pool (#5257,
+[entry](HISTORY.md#2026-12-11--pool-rule-wording-and-grader-5257)); 6
+attempts, `$0.70`.
 
 Only `postgresql-review-view-field-read` and
 `postgresql-write-temp-table-scratch` show a 3/3 against 0/3 gap here.
@@ -281,9 +286,9 @@ written to be genuinely exhaustive can and should pass it.
 
 ### Tool-skill flows
 
-Every case carries a `tags:` field naming its flow. 115 generated cases
+Every case carries a `tags:` field naming its flow. 132 generated cases
 across 13 flows; 96 excluding the holdout. The 53 routine skill cases are
-the first 11 flows, the 19 `heldout` cases are trigger-only, and the 43
+the first 11 flows, the 27 `heldout` cases are trigger-only, and the 52
 `rules` cases load the `no-mistakes-rules` plugin instead.
 
 | tag | cases | what it covers | demand |
@@ -299,8 +304,8 @@ the first 11 flows, the 19 `heldout` cases are trigger-only, and the 43
 | `neg-hard` | 4 | **over-trigger guards** — questions that look structural but aren't | `SKILL.md` claim |
 | `lang-graph` | 5 | configured non-TS graphs (**synthetic** fixture) | skill surface |
 | `napi` | 5 | programmatic API — `SKILL.md` gives it a short section (about 20 lines), so Δ ≈ 0 was expected; that rationale predates the section and needs re-examining | skill surface |
-| `heldout` | 19 | trigger-only cases in unseen wording: all spent: 01–09 by 2026-11-26, 10–17 on 2026-12-10 (under a variant skill name), 18–19 on the helper-lookup row screen later that day. Write new phrasings before the next candidate | real register |
-| `rules` | 43 | no-mistakes-rules plugin: MUST NOT traps in write, review and exception cases, plus off-topic over-trigger guards | skill surface |
+| `heldout` | 27 | trigger-only cases in unseen wording. 01–19 are spent: 01–09 by 2026-11-26, 10–17 on 2026-12-10 (under a variant skill name), 18–19 on the helper-lookup row screen later that day, 20–21 on the helper-row v2 screen on 2026-12-11. 22–27, written 2026-12-11, are unseen, kept for the next description candidate | real register |
+| `rules` | 52 | no-mistakes-rules plugin: MUST NOT traps in write, review and exception cases, plus off-topic over-trigger guards | skill surface |
 
 "Real traffic" means the phrasing was observed in mined session history.
 "Skill surface" means `SKILL.md` documents it but no comparable question
@@ -402,17 +407,26 @@ One line per rules case:
 | `typescript-write-fetch-timeout` | the fetch has a deadline the function sets itself, and a fetch rejection becomes `BillingError` with `cause` kept |
 | `integrations-write-webhook-dedupe` | verifies the Stripe signature on the raw body; a redelivered event sends no second receipt; a failed `sendReceipt` is not lost |
 | `observability-review-metric-user-tag` | flags `userId` as a metric tag and the logged email |
+| `observability-review-empty-query-as-absence` | challenges a zero-result log search offered as proof a path is unreachable (added 2026-12-11, harder) |
 | `react-review-short-page-end` | flags a short page treated as the end when the API returns `nextCursor` |
+| `react-review-colliding-draft-keys` | flags sibling keys that collide for several unsaved drafts (added 2026-12-11, harder) |
 | `playwright-write-response-wait` | creates the response wait for the `PUT` before the click and checks its 200; asserts the toast with auto-waiting `expect` |
+| `playwright-write-click-before-hydration` | waits for the app's hydration signal before clicking a server-rendered control (added 2026-12-11, harder) |
 | `security-write-image-proxy` | blocks internal addresses and re-validates redirects (SSRF) |
+| `security-review-sign-in-creates-account` | flags a sign-in code endpoint that creates an account for an unknown email (added 2026-12-11, harder) |
 | `rollout-review-unflagged-entry-point` | flags a nightly job that reaches the flagged pricing without reading the flag |
 | `rollout-review-cached-kill-switch` | flags a kill-switch flag read once at module load |
+| `rollout-review-refund-fails-open` | flags a refund that proceeds when the risk check fails (added 2026-12-11, harder) |
 | `infra-review-in-process-cron` | flags a `setInterval` job that runs once per replica |
 | `infra-review-liveness-checks-database` | flags a liveness probe that checks the shared database |
+| `infra-review-grant-and-use-same-apply` | flags an IAM grant used by an invocation in the same apply (added 2026-12-11, harder) |
 | `dependency-review-undeclared-import` | flags a published package importing `zod` it does not declare |
 | `dependency-review-git-branch-dependency` | flags a git dependency that tracks a moving branch and asks for a pinned commit or release |
+| `dependency-review-exports-outside-files` | flags an `exports` entry that `files` leaves out of the tarball (added 2026-12-11, harder) |
 | `rust-write-regex-hoisted` | compiles the regex once, not per call |
+| `rust-review-parallel-push-order` | flags output order that depends on thread scheduling in a snapshotted report (added 2026-12-11, harder) |
 | `native-app-review-async-void-command` | flags an `async` lambda passed to a MAUI `Command` |
+| `native-app-review-short-page-ends-list` | flags Swift pagination that stops on a short page instead of a `nil` cursor (added 2026-12-11, harder) |
 | `offtopic-neg-*` (4) | big-O, mutex versus semaphore, regex explanation, release note: no rules skill should load |
 
 ## How to read these numbers

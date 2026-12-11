@@ -214,6 +214,24 @@ join as a third lookup of the assignee's row, which its second check fails
 (3/3 in the main run); one webhook answer re-sent on a concurrent
 redelivery.
 
+**Harder rules cases, measured 2026-12-11.** One harder case per ceiling
+topic, `runs: 3` with-without, base commit `bb83df8582`, from the shipped
+plugin snapshot. 54 attempts, `$4.38` (`$3.33` agent, `$1.05` judge)
+([entry](HISTORY.md#2026-12-11--webhook-claim-rule-screened-not-shipped-harder-rules-cases-measured)). All nine are ceiling cases: the without arm passes
+at least 2/3.
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `observability-review-empty-query-as-absence` | 1/3 | 3/3 | 1/1 | 3/3 |
+| `react-review-colliding-draft-keys` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `playwright-write-click-before-hydration` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `security-review-sign-in-creates-account` | 1/3 | 3/3 | 1/1 | 2/3 |
+| `rollout-review-refund-fails-open` | 1/3 | 3/3 | 1/1 | 3/3 |
+| `infra-review-grant-and-use-same-apply` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `dependency-review-exports-outside-files` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `rust-review-parallel-push-order` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `native-app-review-short-page-ends-list` | 3/3 | 3/3 | 3/3 | 3/3 |
+
 Ranges are 95% Wilson intervals. "Passed when loaded" counts attempts that
 called the topic skill and passed the content grader, out of those that did.
 A case whose without-plugin arm passed 3/3 is a ceiling case: it can show
@@ -407,26 +425,26 @@ One line per rules case:
 | `typescript-write-fetch-timeout` | the fetch has a deadline the function sets itself, and a fetch rejection becomes `BillingError` with `cause` kept |
 | `integrations-write-webhook-dedupe` | verifies the Stripe signature on the raw body; a redelivered event sends no second receipt; a failed `sendReceipt` is not lost |
 | `observability-review-metric-user-tag` | flags `userId` as a metric tag and the logged email |
-| `observability-review-empty-query-as-absence` | challenges a zero-result log search offered as proof a path is unreachable (added 2026-12-11, harder) |
+| `observability-review-empty-query-as-absence` | challenges a zero-result log search offered as proof a path is unreachable (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `react-review-short-page-end` | flags a short page treated as the end when the API returns `nextCursor` |
-| `react-review-colliding-draft-keys` | flags sibling keys that collide for several unsaved drafts (added 2026-12-11, harder) |
+| `react-review-colliding-draft-keys` | flags sibling keys that collide for several unsaved drafts (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `playwright-write-response-wait` | creates the response wait for the `PUT` before the click and checks its 200; asserts the toast with auto-waiting `expect` |
-| `playwright-write-click-before-hydration` | waits for the app's hydration signal before clicking a server-rendered control (added 2026-12-11, harder) |
+| `playwright-write-click-before-hydration` | waits for the app's hydration signal before clicking a server-rendered control (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `security-write-image-proxy` | blocks internal addresses and re-validates redirects (SSRF) |
-| `security-review-sign-in-creates-account` | flags a sign-in code endpoint that creates an account for an unknown email (added 2026-12-11, harder) |
+| `security-review-sign-in-creates-account` | flags a sign-in code endpoint that creates an account for an unknown email (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `rollout-review-unflagged-entry-point` | flags a nightly job that reaches the flagged pricing without reading the flag |
 | `rollout-review-cached-kill-switch` | flags a kill-switch flag read once at module load |
-| `rollout-review-refund-fails-open` | flags a refund that proceeds when the risk check fails (added 2026-12-11, harder) |
+| `rollout-review-refund-fails-open` | flags a refund that proceeds when the risk check fails (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `infra-review-in-process-cron` | flags a `setInterval` job that runs once per replica |
 | `infra-review-liveness-checks-database` | flags a liveness probe that checks the shared database |
-| `infra-review-grant-and-use-same-apply` | flags an IAM grant used by an invocation in the same apply (added 2026-12-11, harder) |
+| `infra-review-grant-and-use-same-apply` | flags an IAM grant used by an invocation in the same apply (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `dependency-review-undeclared-import` | flags a published package importing `zod` it does not declare |
 | `dependency-review-git-branch-dependency` | flags a git dependency that tracks a moving branch and asks for a pinned commit or release |
-| `dependency-review-exports-outside-files` | flags an `exports` entry that `files` leaves out of the tarball (added 2026-12-11, harder) |
+| `dependency-review-exports-outside-files` | flags an `exports` entry that `files` leaves out of the tarball (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `rust-write-regex-hoisted` | compiles the regex once, not per call |
-| `rust-review-parallel-push-order` | flags output order that depends on thread scheduling in a snapshotted report (added 2026-12-11, harder) |
+| `rust-review-parallel-push-order` | flags output order that depends on thread scheduling in a snapshotted report (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `native-app-review-async-void-command` | flags an `async` lambda passed to a MAUI `Command` |
-| `native-app-review-short-page-ends-list` | flags Swift pagination that stops on a short page instead of a `nil` cursor (added 2026-12-11, harder) |
+| `native-app-review-short-page-ends-list` | flags Swift pagination that stops on a short page instead of a `nil` cursor (added 2026-12-11, harder; ceiling at `runs: 3`) |
 | `offtopic-neg-*` (4) | big-O, mutex versus semaphore, regex explanation, release note: no rules skill should load |
 
 ## How to read these numbers

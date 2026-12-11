@@ -126,11 +126,12 @@ call. Add a second review case per topic first, then screen a `describe`
 variant that adds "or reviewing" to `dependency-rules` and `rollout-rules`
 against a same-session control.
 
-### 6. Harder rules cases for the new topics — written 2026-12-11, not run
+### 6. Harder rules cases for the new topics — measured 2026-12-11, still at the ceiling
 
-Nine harder cases, one per ceiling topic, are in `rules_cases.py`. Pilot
-them with `--runs 1` to check the graders, then run `runs: 3` with-without on
-those whose graders hold. The earlier reasoning follows.
+The nine harder cases passed 3/3 with the plugin. Eight passed 3/3 without it
+and one 2/3 ([entry](HISTORY.md#2026-12-11--webhook-claim-rule-screened-not-shipped-harder-rules-cases-measured)). Harder prompts did not
+take these topics off the ceiling on Sonnet 5.5. What is left is a weaker
+agent model, gap 4 below. The earlier reasoning follows.
 
 Nine of the eleven 2026-12-10 cases are ceiling cases on Sonnet 5.5. They
 check loading and no harm. To show the rules help, add a harder variant per
@@ -144,14 +145,16 @@ the variant directory's name and loaded more often than the shipped
 comparison as inflated; `generate.py --variant` now uses
 `evals/variants/<name>/no-mistakes/`.
 
-### 8. Integrations webhook dedupe does not move — candidate written 2026-12-11, not run
+### 8. Integrations webhook dedupe does not move — candidate screened 2026-12-11, not shipped
 
-The candidate sentence for `integrations-rules` (claim the event id
-atomically before the side effect, mark it done only after the effect
-succeeds) is recorded in [HISTORY](HISTORY.md). Screen it with
-`integrations-write-webhook-dedupe` at `runs: 9` per arm and the
-`queue-exception-enqueue-in-tx-receipt` guard at `runs: 3`, against a
-same-session control. The earlier reasoning follows.
+The atomic event-id claim sentence lifted `handles-redelivery` from 4/9 to
+9/9, but the `queue-exception-enqueue-in-tx-receipt` guard fell from 2/3 to
+0/3, so it is not shipped ([entry](HISTORY.md#2026-12-11--webhook-claim-rule-screened-not-shipped-harder-rules-cases-measured)). Every failing guard
+answer, in both arms, flagged BullMQ dropping a redelivery whose `jobId` a
+failed or retained job still holds. Before another screen, decide whether
+the guard's grader should accept that as a separate finding (on its merits,
+not to pass the candidate). Then re-screen the guard at more depth, with
+gates declared first. The earlier reasoning follows.
 
 `integrations-write-webhook-dedupe` passed 1/6 in each arm across the first
 two 2026-12-10 runs, and 2/3 with against 0/3 without on the re-run after its

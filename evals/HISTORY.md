@@ -19,6 +19,79 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-11 — webhook-claim rule screened, not shipped; harder rules cases measured
+
+Base commit `bb83df8582` (main after #6444). Agent `claude-sonnet-5-5`, judge
+`claude-opus-5-5`, Claude CLI 2.1.345, `-j 1`, one invocation at a time. Both
+runs ran from the `evals-variants/rules-control` snapshot of the shipped
+rules plugin. Every report has zero errored attempts and `partial: false`.
+Reports are under `~/.cache/no-mistakes/evals/`.
+
+**Webhook-claim screen ([ROADMAP §8](ROADMAP.md#8-integrations-webhook-dedupe-does-not-move--candidate-screened-2026-12-11-not-shipped)).**
+The candidate adds one sentence to `integrations-rules`: "Claim the event id
+atomically before the side effect (an insert or conditional update that only
+one delivery can win), not with a read followed by a write, and mark it done
+only after the effect succeeds."
+
+Single arm (`--ablation none`), shipped plugin against the candidate, in
+`2026-12-11-webhook/`. 24 attempts, `$5.28` (`$3.44` agent, `$1.84` judge).
+The gates were written before the run.
+
+| case | arm | attempts | whole passed | `handles-redelivery` | `receipt-survives-failure` | `verifies-raw-body-first` | loaded |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `integrations-write-webhook-dedupe` | control | 9 | 3/9 | 4/9 | 8/9 | 9/9 | 9/9 |
+| `integrations-write-webhook-dedupe` | candidate | 9 | 9/9 | 9/9 | 9/9 | 9/9 | 9/9 |
+| `queue-exception-enqueue-in-tx-receipt` (guard) | control | 3 | 2/3 | | | | 2/3 |
+| `queue-exception-enqueue-in-tx-receipt` (guard) | candidate | 3 | 0/3 | | | | 0/3 |
+
+| gate | rule | control | candidate | result |
+| --- | --- | --- | --- | --- |
+| W1 | `handles-redelivery` ≥ control + 3 | 4/9 | 9/9 | holds |
+| W2 | whole passes on the targeted case ≥ control | 3/9 | 9/9 | holds |
+| W3 | guard whole passes ≥ control − 1 | 2/3 | 0/3 | fails |
+
+Not shipped: W3 fails. The targeted lift is large, but the guard result is not
+yet understood:
+
+- **Same failure in both arms:** every failing guard answer (all three
+  candidate attempts and one control attempt) raised the same BullMQ point. A
+  failed or retained job keeps its `jobId`, so a later `add()` for a
+  redelivered event is dropped. The judges read that as calling the
+  in-transaction enqueue a defect, which the guard's grader fails.
+- **Loading differed:** `queue-rules` loaded 0/3 in the candidate arm against
+  2/3 in control. The candidate changes only `integrations-rules`.
+
+Whether the candidate causes the guard failure, or the guard's grader
+penalizes a separate valid finding, is the open question.
+
+**Harder rules cases ([ROADMAP §6](ROADMAP.md#6-harder-rules-cases-for-the-new-topics--measured-2026-12-11-still-at-the-ceiling)).**
+These are the nine cases added earlier on 2026-12-11, one per ceiling topic.
+
+- **Pilot:** `runs: 1` with-without, in `2026-12-11-hard-pilot/`. 18
+  attempts, `$1.45` (`$1.11` agent, `$0.34` judge). The graders split
+  sensibly, so all nine went on to `runs: 3`.
+- **Measurement:** `runs: 3` with-without, in `2026-12-11-hard3/`. 54
+  attempts, `$4.38` (`$3.33` agent, `$1.05` judge).
+
+| case | loaded | passed (with) | passed when loaded | passed (without) |
+| --- | --- | --- | --- | --- |
+| `observability-review-empty-query-as-absence` | 1/3 | 3/3 | 1/1 | 3/3 |
+| `react-review-colliding-draft-keys` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `playwright-write-click-before-hydration` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `security-review-sign-in-creates-account` | 1/3 | 3/3 | 1/1 | 2/3 |
+| `rollout-review-refund-fails-open` | 1/3 | 3/3 | 1/1 | 3/3 |
+| `infra-review-grant-and-use-same-apply` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `dependency-review-exports-outside-files` | 3/3 | 3/3 | 3/3 | 3/3 |
+| `rust-review-parallel-push-order` | 2/3 | 3/3 | 2/2 | 3/3 |
+| `native-app-review-short-page-ends-list` | 3/3 | 3/3 | 3/3 | 3/3 |
+
+Still at the ceiling. Every case passed 3/3 with the plugin. Eight passed 3/3
+without it, and `security-review-sign-in-creates-account` passed 2/3 without
+it, a one-attempt difference within noise. Harder prompts did not take these
+topics off the ceiling on Sonnet 5.5. The cases check that the rules load and
+do no harm, not that they help. Showing that they help needs the other route
+§6 names: a weaker agent model.
+
 ## 2026-12-11 — negative-case Δ re-measured, helper-row v2 screened and not shipped
 
 Base commit `4565751072` (this branch on `3c996c4184`), agent

@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [review-drop-exception.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [review-drop-exception-queries.sql]

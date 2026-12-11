@@ -120,6 +120,10 @@ pub(super) fn scope_nested(
         use crate::schema_state::{
             SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEventKind as Kind,
         };
+        if !source.handler_free && matches!(event.kind, Kind::DropTable { .. }) {
+            // A caught exception can restore the table and its existing definition.
+            conditional::record_uncertainty(std::slice::from_mut(event));
+        }
         if let Kind::Auxiliary(auxiliary) = &mut event.kind {
             if let Auxiliary::DropView { handler_free, .. } = auxiliary.as_mut() {
                 *handler_free = source.executed

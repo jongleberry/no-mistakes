@@ -22,6 +22,7 @@ pub(crate) struct Positions(
     BTreeMap<usize, RollbackableBlocks>,
     BTreeSet<usize>,
     BTreeMap<Vec<usize>, CatalogGuard>,
+    BTreeSet<usize>,
 );
 
 impl Positions {
@@ -85,6 +86,10 @@ impl Positions {
 
     pub(in crate::migration) fn catalog_guard(&self, order: &[usize]) -> Option<&CatalogGuard> {
         self.7.get(order)
+    }
+
+    pub(in crate::migration) fn drop_may_roll_back(&self, order: &[usize]) -> bool {
+        matches!(order, [outer, .., _] if self.8.contains(outer))
     }
 
     pub(in super::super) fn conditional(&self, order: &[usize]) -> bool {

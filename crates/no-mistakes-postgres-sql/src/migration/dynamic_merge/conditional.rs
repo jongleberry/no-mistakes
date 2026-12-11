@@ -50,6 +50,11 @@ pub(in crate::migration) fn record_schema_events(
         }
     }
     for event in &mut schema_events[start..] {
+        if matches!(event.kind, Kind::DropTable { .. })
+            && table_positions.drop_may_roll_back(&event.source_order)
+        {
+            record_uncertainty(std::slice::from_mut(event));
+        }
         event.search_path = active_path.clone();
     }
 }

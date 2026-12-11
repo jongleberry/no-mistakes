@@ -14,6 +14,17 @@ fn dropped(state: &SchemaState, schema: &str, name: &str) -> bool {
 }
 
 #[test]
+fn execute_drop_with_a_caught_exception_preserves_possible_table_definition() {
+    let state = replay(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-state/edge-cases/drop_caught_exception.sql"
+    )));
+    let key = ("public".into(), "items".into());
+    assert!(state.possibly_removed_tables.contains(&key));
+    assert!(state.relations[&key].primary_key.is_none());
+}
+
+#[test]
 fn direct_unqualified_create_invalidates_fallback_schema_markers_while_qualified_stays_exact() {
     let unqualified = replay(
         "CREATE TABLE public.items (id int); ALTER TABLE public.items RENAME TO retired; SET search_path TO staging, public; CREATE TABLE IF NOT EXISTS items (id int);",

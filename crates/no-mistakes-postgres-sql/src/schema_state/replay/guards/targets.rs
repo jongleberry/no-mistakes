@@ -1,17 +1,17 @@
 use super::{resolve, scope, Kind, SchemaProvenance, SchemaState};
 use crate::schema_state::{SqlQualifiedName, SqlSchemaCreateIndex};
 
-pub(super) fn temporary_may_shadow(
+pub(super) fn untracked_target_may_shadow(
     state: &SchemaState,
     table: &SqlQualifiedName,
     resolved_schema: &str,
 ) -> bool {
     table.schema.is_none()
-        && super::super::possible_tables::may_have_untracked_binding(state, "pg_temp", &table.name)
-        && resolve::effective_search_path(state)
-            .iter()
-            .take_while(|schema| schema.as_str() != resolved_schema)
-            .any(|schema| schema == "pg_temp")
+        && super::super::possible_tables::earlier_untracked_binding(
+            state,
+            resolved_schema,
+            &table.name,
+        )
 }
 
 pub(in crate::schema_state::replay) fn unresolved_column_target(

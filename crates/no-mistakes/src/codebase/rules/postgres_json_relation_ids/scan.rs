@@ -111,6 +111,13 @@ fn json_finding(
         })
     });
     let mapped = opts.key_column_map.get(&write.key);
+    if mapped.is_some()
+        && catalog.is_some_and(|catalog| {
+            catalog.is_migration_only() && catalog.has_skipped_table(&write.table)
+        })
+    {
+        return None;
+    }
     if mapped.is_some_and(|mapped| {
         table.is_some_and(|table| {
             table

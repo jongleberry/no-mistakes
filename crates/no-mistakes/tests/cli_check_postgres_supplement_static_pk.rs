@@ -154,6 +154,44 @@ fn idempotent_guard_fixture() -> PathBuf {
 }
 
 #[test]
+fn postgres_idempotent_guard_proof_and_json_omissions_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "review-guard-user",
+        "review-drop-exception",
+        "review-omitted-json",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_idempotent_guard_proof_and_json_omissions",
+        &cases,
+        &[],
+        &[],
+    );
+    for case in ["review-guard-user", "review-drop-exception"] {
+        let report = &result[case]["report"];
+        assert_eq!(
+            report["rules"].as_array().unwrap().len(),
+            1,
+            "{case}: {report}"
+        );
+        assert_eq!(report["rules"][0]["target"], "table:readers");
+        assert_eq!(
+            report["warnings"].as_array().unwrap().len(),
+            1,
+            "{case}: {report}"
+        );
+    }
+    let report = &result["review-omitted-json"]["report"];
+    assert_eq!(
+        report["advisories"].as_array().unwrap().len(),
+        1,
+        "{report}"
+    );
+    assert_eq!(report["advisories"][0]["target"], "column:invoices.details");
+}
+
+#[test]
 fn postgres_idempotent_guard_scoped_catalog_review_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let result = super::check_json_snapshot::assert_saved_fixture_report(

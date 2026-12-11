@@ -124,7 +124,7 @@ pub(super) fn constraint_missing(
     if same_lookup
         && guard.relation.is_some()
         && can_prove_absent(target, name)
-        && !targets::temporary_may_shadow(state, table, &key.0)
+        && !targets::untracked_target_may_shadow(state, table, &key.0)
     {
         return true;
     }

@@ -33,6 +33,9 @@ database-only evidence causes a named skip warning. A saved catalog with an
 incompatible format returns an error that asks for regeneration. See [schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)
 for treatment behavior and coverage boundaries.
 
+For a table column with a proven domain type, `check()` and the batched check
+compare its schema, name, and scalar or array form with the supplement.
+
 For a batched analysis, put these options on the check report request.
 
 ```js

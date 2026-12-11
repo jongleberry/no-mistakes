@@ -74,6 +74,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
         at,
         visited,
     );
+    super::super::domains::cascade_relation_bases(state, &deleted, at);
 }
 
 pub(in crate::schema_state::replay) fn invalidate_possible_removals(

@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [drift.sql]
+  conflicts: error
+rules:
+  - rule: postgres-finite-text-columns
+    scope: repository
+    options:
+      schemaCatalogPath: catalog.json
+      columnTypes: [public.label_code, 'public.label_code[]']
+      namePatterns: ['^labels?$']

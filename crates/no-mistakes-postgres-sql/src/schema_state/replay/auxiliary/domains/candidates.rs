@@ -81,6 +81,7 @@ pub(in crate::schema_state::replay::auxiliary) fn possible_bases(
         .domains
         .keys()
         .chain(state.enums.keys())
+        .chain(state.relations.keys())
         .filter(|(schema, element)| {
             base.schema.as_ref().map_or_else(
                 || role_schema || path.contains(schema),
@@ -146,7 +147,7 @@ fn proven_type(state: &SchemaState, schema: &str, name: &str) -> bool {
         || state.relations.get(&key).is_some_and(proven_row_type)
 }
 
-fn proven_row_type(relation: &SchemaRelation) -> bool {
+pub(super) fn proven_row_type(relation: &SchemaRelation) -> bool {
     !relation.possibly_absent
         && relation
             .view

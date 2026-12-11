@@ -8,6 +8,10 @@ Schema preparation replays the configured migration SQL. A live database passed
 with `check --connection-env <NAME>` or a saved `schemaCatalogPath` provides
 additional evidence for categories that remain unknown. Known migration facts
 retain their source provenance when a supplement disagrees with them.
+For table columns with a proven domain type, the comparison uses the domain's
+schema, name, and scalar or array form. The saved catalog may omit the schema
+qualifier for a domain in its selected schema. Rule options still match the
+migration's type spelling.
 For migration-backed shape and naming rules, an unmatched migration scope
 produces a warning. A configured catalog can still supply the schema in that
 case.

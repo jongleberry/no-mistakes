@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "samples": {
+      "relationKind": "table",
+      "columns": {
+        "label": { "dataType": "label_code", "nullable": true, "ordinalPosition": 1 },
+        "labels": { "dataType": "label_code[]", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  }
+}

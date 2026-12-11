@@ -1,0 +1,128 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog_drift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict column:public.samples.label (dataType), drift.sql:6: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.samples.labels (dataType), drift.sql:7: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "drift.sql",
+          "line": 7,
+          "message": "drift.sql: column:samples.labels: public.label_code column name matches ^labels?$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "labels public.label_code",
+          "target": "column:samples.labels"
+        }
+      ],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict column:public.samples.label (dataType), drift.sql:6: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.samples.labels (dataType), drift.sql:7: migration value [redacted], catalog value [redacted]"
+      ]
+    }
+  },
+  "matching_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:samples.label: public.label_code column name matches ^labels?$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "label public.label_code,",
+          "target": "column:samples.label"
+        },
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:samples.labels: public.label_code[] column name matches ^labels?$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "labels public.label_code[]",
+          "target": "column:samples.labels"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "renamed_row_type": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rename.sql",
+          "line": 10,
+          "message": "rename.sql: column:public.samples.remainingValue: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"remainingValue\" public.new_shape_value",
+          "target": "column:public.samples.remainingValue"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "row_type_cascade": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: column:public.samples.remainingValue: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "\"remainingValue\" public.other_shape_value",
+          "target": "column:public.samples.remainingValue"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "uncertain_row_type": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "uncertain.sql",
+          "line": 8,
+          "message": "uncertain.sql: column:public.markers.knownValue: column name matches forbidden pattern [A-Z]; Use snake case.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE public.markers (\"knownValue\" integer);",
+          "target": "column:public.markers.knownValue"
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

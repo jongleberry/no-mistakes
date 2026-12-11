@@ -3,6 +3,8 @@ use std::path::Path;
 
 #[path = "materialized_view_outputs/serialization.rs"]
 mod serialization;
+#[path = "materialized_view_outputs/source_binding.rs"]
+mod source_binding;
 
 #[test]
 fn materialized_view_withholds_proof_for_an_arity_only_match() {
@@ -174,26 +176,4 @@ fn unknown_creation_search_path_withholds_shadowable_casts() {
     assert!(!unknown.coverage.columns.is_proven());
     let fixed = state.relation("public", "unknown_fixed_cast").unwrap();
     assert_eq!(fixed.columns[0].data_type, "integer");
-}
-
-#[test]
-fn view_output_proof_respects_system_relation_precedence() {
-    let loaded = load_sql_files(
-        &fixture_dir("ddl-auxiliary-replay"),
-        &["view-output-binding.sql"],
-    );
-    let state = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
-    let system = state.relation("public", "system_oid").unwrap();
-    let view = system.view.as_ref().unwrap();
-    assert!(!system.coverage.columns.is_proven());
-    assert!(!view.has_proven_definition());
-    assert_eq!(
-        view.unresolved_source_path().unwrap(),
-        ["pg_temp", "pg_catalog", "public"]
-    );
-    for name in ["qualified_application_oid", "application_oid_first"] {
-        let application = state.relation("public", name).unwrap();
-        assert!(application.coverage.columns.is_proven(), "{name}");
-        assert_eq!(application.columns[0].data_type, "uuid", "{name}");
-    }
 }

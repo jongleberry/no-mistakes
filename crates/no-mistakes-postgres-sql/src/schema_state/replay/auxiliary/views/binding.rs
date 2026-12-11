@@ -56,6 +56,9 @@ fn view_source_key(
         if state.relations.contains_key(&key) {
             return Some(key);
         }
+        if state.possible_tables.contains_key(&key) {
+            return None;
+        }
         // Replay does not inventory built-in relations. A pg_-prefixed name
         // can bind in pg_catalog ahead of a later application relation.
         if schema == "pg_catalog" && name.name.starts_with("pg_") {

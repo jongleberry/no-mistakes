@@ -70,6 +70,9 @@ fn explicit_keys(checkout: &str, patch: &DiffFile, record_key: &str) -> Result<V
         apply_unified_hunks(checkout, patch, true),
         apply_unified_hunks(checkout, patch, false),
     ) {
+        (Ok(before), Ok(after)) if before == checkout && after == checkout => {
+            keys::changed_keys(&before, &after, record_key)
+        }
         (Ok(_), Ok(_)) => {
             bail!("unified diff applies in both directions with ambiguous changed keys")
         }

@@ -56,7 +56,12 @@ fn json_asset_keys_support_nested_objects_and_record_key_overrides() {
 #[test]
 fn json_asset_keys_ignore_unused_additions_and_formatting_edits() {
     let fixture = gitignore_fixture::materialize_saved(FIXTURE);
-    for diff in ["add-unused.diff", "format.diff", "add-zero-context.diff"] {
+    for diff in [
+        "add-unused.diff",
+        "format.diff",
+        "add-zero-context.diff",
+        "final-newline.diff",
+    ] {
         let plan = plan(fixture.path(), Some("vitest"), &["--diff", diff]);
         assert_eq!(selected(&plan), json!([]), "{plan:#}");
         assert_eq!(plan["warnings"], json!([]));

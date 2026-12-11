@@ -275,6 +275,7 @@ fn normalize_test_predicate(expression: &str) -> String {
     super::super::expressions::normalize_predicate_expression(expression, &|name| match name {
         "state" => Some("invoice_state"),
         "score" => Some("bigint"),
+        "event_time" => Some("timestamp(3) without time zone"),
         _ => None,
     })
 }
@@ -316,5 +317,21 @@ fn normalize_predicate_falls_back_on_unparsable_input() {
     assert_eq!(
         normalize_test_predicate("state <> 'paid' AND"),
         "state<>'paid'and",
+    );
+}
+
+#[test]
+fn normalize_predicate_keeps_explicit_temporal_precision() {
+    assert_ne!(
+        normalize_test_predicate("event_time >= '2026-01-01 00:00:00.001'::timestamp(1)"),
+        normalize_test_predicate("event_time >= '2026-01-01 00:00:00.001'"),
+    );
+}
+
+#[test]
+fn normalize_predicate_strips_null_safe_comparison_reprints() {
+    assert_eq!(
+        normalize_test_predicate("state IS NOT DISTINCT FROM ('paid'::invoice_state)"),
+        normalize_test_predicate("state IS NOT DISTINCT FROM 'paid'"),
     );
 }

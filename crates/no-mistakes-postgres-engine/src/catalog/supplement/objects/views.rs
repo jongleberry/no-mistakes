@@ -1,6 +1,6 @@
 use super::super::table::Comparison;
 use super::super::CatalogConflict;
-use super::{ReconciledObjects, ReconciledView};
+use super::{view_definition::ViewDefinition, ReconciledObjects, ReconciledView};
 use crate::catalog::from_state::format_relation_key;
 use crate::catalog::snapshot::Snapshot;
 use no_mistakes_postgres_sql::{idents::pg_quote_ident, SchemaRelationKind, SchemaState};
@@ -89,9 +89,15 @@ pub(super) fn reconcile(
                 relation,
                 baseline,
                 candidate,
-                projected_definition.as_deref(),
-                state,
-                pg_catalog_relations,
+                projected_definition
+                    .as_deref()
+                    .map(|definition| ViewDefinition {
+                        definition,
+                        schema: &relation.schema,
+                        state,
+                        pg_catalog_relations,
+                    }),
+                scope,
                 &mut context,
             );
             if columns_reconciled && has_replayed_view {

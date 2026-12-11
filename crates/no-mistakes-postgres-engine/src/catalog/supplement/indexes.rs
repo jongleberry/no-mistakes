@@ -1,47 +1,44 @@
 use super::table::Comparison;
 use crate::catalog::expressions::normalize_predicate_expression;
 use crate::catalog::names::split_key;
-use crate::catalog::snapshot::{SnapshotIndex, SnapshotTable};
+use crate::catalog::snapshot::SnapshotIndex;
 use crate::catalog::{bounded::nulls_not_distinct, expression_matches};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaIndex, SchemaRelation,
 };
 
-pub(super) fn merge(
+use std::collections::BTreeMap;
+
+mod column_types;
+pub(super) use column_types::{matching_column_type, merge_table};
+
+pub(super) fn merge<'a>(
     relation: &SchemaRelation,
-    baseline: &mut SnapshotTable,
-    candidate: &SnapshotTable,
+    baseline: &mut BTreeMap<String, SnapshotIndex>,
+    candidate: &BTreeMap<String, SnapshotIndex>,
+    column_type: impl Fn(&str) -> Option<&'a str>,
     context: &mut Comparison<'_>,
 ) {
     let inventory_proven = relation.coverage.indexes.is_proven();
-    let column_type = |name: &str| {
-        if !relation.coverage.columns.is_proven() {
-            return None;
-        }
-        let migration = relation.columns.iter().find(|column| column.name == name)?;
-        let catalog = candidate.columns.as_ref()?.get(name)?;
-        (migration.type_uncertainty.is_none() && migration.data_type == catalog.data_type)
-            .then_some(migration.data_type.as_str())
-    };
     for (name, index) in &relation.indexes {
         let key = pg_quote_ident(name);
         if !inventory_proven && !index.proven {
-            match candidate.indexes.get(&key) {
+            match candidate.get(&key) {
                 Some(supplied) => {
-                    baseline.indexes.insert(key, supplied.clone());
+                    baseline.insert(key, supplied.clone());
                 }
                 None => {
-                    baseline.indexes.remove(&key);
+                    baseline.remove(&key);
                 }
             }
             continue;
         }
-        let known = baseline.indexes.entry(key.clone()).or_insert_with(|| {
+        let known = baseline.entry(key.clone()).or_insert_with(|| {
             let mut index = crate::catalog::from_state::convert_index(index);
             super::withhold_index_state(&mut index);
             index
         });
-        let supplied = candidate.indexes.get(&key);
+        let supplied = candidate.get(&key);
         let Some(supplied) =
             supplied.filter(|supplied| equivalent(index, known, supplied, &column_type))
         else {
@@ -86,9 +83,8 @@ pub(super) fn merge(
         }
     }
     let extra: Vec<_> = candidate
-        .indexes
         .iter()
-        .filter(|(name, _)| !baseline.indexes.contains_key(*name))
+        .filter(|(name, _)| !baseline.contains_key(*name))
         .map(|(name, supplied)| (name.clone(), supplied.clone()))
         .collect();
     for (name, supplied) in extra {
@@ -102,7 +98,7 @@ pub(super) fn merge(
                 &Some(shape(&supplied)),
             );
         } else {
-            baseline.indexes.insert(name, supplied);
+            baseline.insert(name, supplied);
         }
     }
 }

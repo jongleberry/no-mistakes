@@ -63,6 +63,41 @@ fn postgres_supplement_index_predicate_cast_type_drift_is_a_conflict() {
 }
 
 #[test]
+fn postgres_supplement_index_predicate_reprint_evidence_check_json_snapshot() {
+    let root = fixture();
+    let reports = super::super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_index_predicate_reprint_evidence",
+        &[
+            (
+                "matching",
+                root.clone(),
+                root.join("predicate-cast-reprints.yml"),
+            ),
+            (
+                "enum_schema_drift",
+                root.clone(),
+                root.join("predicate-cast-reprints-enum-drift.yml"),
+            ),
+        ],
+        &[],
+        &["--catalog-conflicts", "error"],
+    );
+    assert_eq!(reports["matching"]["exitCode"], 0);
+    assert_eq!(
+        reports["matching"]["report"]["warnings"],
+        serde_json::json!([])
+    );
+    assert_eq!(reports["enum_schema_drift"]["exitCode"], 1);
+    let conflicts = reports["enum_schema_drift"]["report"]["incomplete"][0]["message"]
+        .as_str()
+        .unwrap();
+    assert!(conflicts.contains("column:public.predicate_events.state (dataType)"));
+    assert!(conflicts.contains("index:public.predicate_events.open_events_idx (structure)"));
+    assert!(!conflicts.contains("recent_events_idx"));
+    assert!(!conflicts.contains("recent_materialized_events_idx"));
+}
+
+#[test]
 fn postgres_supplement_lagging_catalog_preserves_catalogued_findings() {
     let root = fixture();
     let cases = [

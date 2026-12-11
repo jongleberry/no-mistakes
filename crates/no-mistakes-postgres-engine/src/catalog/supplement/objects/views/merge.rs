@@ -1,9 +1,8 @@
 use super::super::super::table::Comparison;
 use super::super::view_definition::ViewDefinition;
-use crate::catalog::snapshot::{SnapshotIndex, SnapshotTable, SnapshotView};
+use crate::catalog::snapshot::{SnapshotIndex, SnapshotView};
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaRelation, SchemaRelationKind,
-    SchemaState,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,9 +10,8 @@ pub(super) fn reconcile_view(
     relation: &SchemaRelation,
     baseline: &mut SnapshotView,
     candidate: &SnapshotView,
-    migration_definition: Option<&str>,
-    state: &SchemaState,
-    pg_catalog_relations: Option<&BTreeSet<String>>,
+    migration_definition: Option<ViewDefinition<'_>>,
+    observed_schema: Option<&str>,
     context: &mut Comparison<'_>,
 ) -> bool {
     let migration_kind = migration_kind(relation);
@@ -40,26 +38,18 @@ pub(super) fn reconcile_view(
         &relation.comment,
         &candidate.comment,
     );
-    let definitions_match = migration_definition.is_none_or(|migration| {
-        let migration_definition = ViewDefinition {
-            definition: migration,
-            schema: &relation.schema,
-            state,
-            pg_catalog_relations,
-        };
+    let definitions_match = migration_definition.as_ref().is_none_or(|migration| {
         let observed_definition = ViewDefinition {
             definition: &candidate.definition,
-            schema: &relation.schema,
-            state,
-            pg_catalog_relations,
+            ..*migration
         };
-        let matches = migration_definition == observed_definition;
+        let matches = *migration == observed_definition;
         context.record(
             ("view", None),
             None,
             &relation.provenance,
             "definition",
-            &migration_definition,
+            migration,
             &observed_definition,
         );
         matches
@@ -67,7 +57,7 @@ pub(super) fn reconcile_view(
     if migration_definition.is_none() {
         baseline.definition.clone_from(&candidate.definition);
     }
-    merge_indexes(relation, baseline, candidate, context);
+    merge_indexes(relation, baseline, candidate, observed_schema, context);
     definitions_match && candidate.columns.is_some()
 }
 
@@ -75,22 +65,27 @@ fn merge_indexes(
     relation: &SchemaRelation,
     baseline: &mut SnapshotView,
     candidate: &SnapshotView,
+    observed_schema: Option<&str>,
     context: &mut Comparison<'_>,
 ) {
-    let Some(candidate_indexes) = candidate.indexes.clone() else {
+    use super::super::super::indexes;
+    let Some(candidate_indexes) = candidate.indexes.as_ref() else {
         baseline.indexes = proven_indexes(relation);
         return;
     };
-    let mut baseline_table = SnapshotTable {
-        indexes: proven_indexes(relation).unwrap_or_default(),
-        ..Default::default()
+    let mut baseline_indexes = proven_indexes(relation).unwrap_or_default();
+    let column_type = |name: &str| {
+        let observed = candidate.columns.as_ref()?.get(name)?;
+        indexes::matching_column_type(relation, name, &observed.data_type, observed_schema)
     };
-    let candidate_table = SnapshotTable {
-        indexes: candidate_indexes,
-        ..Default::default()
-    };
-    super::super::super::indexes::merge(relation, &mut baseline_table, &candidate_table, context);
-    baseline.indexes = Some(baseline_table.indexes);
+    indexes::merge(
+        relation,
+        &mut baseline_indexes,
+        candidate_indexes,
+        column_type,
+        context,
+    );
+    baseline.indexes = Some(baseline_indexes);
 }
 
 pub(super) fn availability(

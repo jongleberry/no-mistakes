@@ -165,7 +165,13 @@ fn attached_partition_conflict_preserves_sql_state() {
         "public.metrics_p1".into(),
         &mut conflicts,
     );
-    merge(relation, &mut baseline, &candidate, &mut context);
+    merge(
+        relation,
+        &mut baseline.indexes,
+        &candidate.indexes,
+        |_| None,
+        &mut context,
+    );
     assert!(conflicts.iter().any(|c| c.field == "attachedPartition"
         && c.object == "index:public.metrics_p1.metrics_p1_id_idx"));
     assert_eq!(
@@ -184,7 +190,13 @@ fn attached_partition_conflict_preserves_sql_state() {
         "public.metrics_p1".into(),
         &mut ok_conflicts,
     );
-    merge(relation, &mut baseline, &omitted, &mut ok_ctx);
+    merge(
+        relation,
+        &mut baseline.indexes,
+        &omitted.indexes,
+        |_| None,
+        &mut ok_ctx,
+    );
     assert!(ok_conflicts.is_empty(), "{:?}", ok_conflicts);
     assert_eq!(
         baseline.indexes["metrics_p1_id_idx"].attached_partition,

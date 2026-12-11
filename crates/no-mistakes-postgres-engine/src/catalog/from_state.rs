@@ -17,7 +17,7 @@ mod quote;
 pub(in crate::catalog) use auxiliary::format_function_arguments;
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
 pub(crate) use objects::normalize_type;
-pub(super) use objects::{convert_column, convert_index};
+pub(super) use objects::{convert_column, convert_index, format_data_type};
 use partitions::PartitionFacts;
 use quote::format_reference;
 pub(in crate::catalog) use quote::format_reference as format_scoped_reference;

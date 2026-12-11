@@ -1,7 +1,13 @@
 use no_mistakes_postgres_sql::{
-    erased_visit_fn::visit_expressions_mut, idents::ident_key, separate_trailing_sign_operators,
+    erased_visit_fn::visit_expressions_mut, idents::ident_key, schema_state::format_function_type,
+    separate_trailing_sign_operators,
 };
-use sqlparser::ast::{CastKind, Expr, Value};
+use sqlparser::{
+    ast::{CastKind, DataType, Expr, Value},
+    dialect::PostgreSqlDialect,
+    parser::Parser,
+    tokenizer::Token,
+};
 use std::ops::ControlFlow;
 
 pub(crate) fn normalize_predicate_expression<'a>(
@@ -14,13 +20,18 @@ pub(crate) fn normalize_predicate_expression<'a>(
     };
     let mut expression = super::super::nesting::strip_redundant_nesting(expression);
     let _ = visit_expressions_mut(&mut expression, |node| {
-        if let Expr::BinaryOp { left, op, right } = node {
-            if super::super::nesting::is_comparison(op) {
-                strip_literal_cast(left, right, column_type);
-                strip_literal_cast(right, left, column_type);
+        let (left, right) = match node {
+            Expr::BinaryOp { left, op, right } if super::super::nesting::is_comparison(op) => {
+                (left, right)
             }
-        }
-        ControlFlow::<()>::Continue(())
+            Expr::IsDistinctFrom(left, right) | Expr::IsNotDistinctFrom(left, right) => {
+                (left, right)
+            }
+            _ => return ControlFlow::<()>::Continue(()),
+        };
+        strip_literal_cast(left, right, column_type);
+        strip_literal_cast(right, left, column_type);
+        ControlFlow::Continue(())
     });
     super::normalize_sql_display(&expression.to_string())
 }
@@ -50,10 +61,29 @@ fn strip_literal_cast<'a>(
     }
     let cast_type = data_type.to_string();
     if !cast_type.contains('(')
-        && column_type(&ident_key(column)).is_some_and(|expected| {
-            super::normalize_sql_display(&cast_type) == super::normalize_sql_display(expected)
-        })
+        && column_type(&ident_key(column))
+            .is_some_and(|expected| cast_matches_column(data_type, &cast_type, expected))
     {
         *operand = std::mem::replace(expr.as_mut(), Expr::Value(Value::Null.into()));
     }
+}
+
+fn cast_matches_column(cast: &DataType, rendered: &str, column_type: &str) -> bool {
+    if !matches!(cast, DataType::Timestamp(_, _) | DataType::Time(_, _)) {
+        return super::normalize_sql_display(rendered) == super::normalize_sql_display(column_type);
+    }
+    // Temporal column precision does not coerce the literal in a comparison.
+    // The cast being considered for removal must itself have no explicit precision.
+    parse_column_type(column_type).is_some_and(|column| {
+        matches!(column, DataType::Timestamp(_, _) | DataType::Time(_, _))
+            && format_function_type(cast) == format_function_type(&column)
+    })
+}
+
+fn parse_column_type(rendered: &str) -> Option<DataType> {
+    let mut parser = Parser::new(&PostgreSqlDialect {})
+        .try_with_sql(rendered)
+        .ok()?;
+    let data_type = parser.parse_data_type().ok()?;
+    (parser.peek_token().token == Token::EOF).then_some(data_type)
 }

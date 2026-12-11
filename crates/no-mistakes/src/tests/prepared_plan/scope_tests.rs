@@ -77,11 +77,13 @@ fn collect_project_seeds_covers_default_config_missing_root_and_dot_display_root
     let mut seen = PathSet::default();
     let mut seed_files = Vec::new();
     let output = super::super::scope_projects::collect_project_seeds(
-        &root,
-        &config,
-        None,
-        &SourceStore::new(Arc::new(FileInventory::from_paths(&[]))),
-        &discovery_files,
+        super::super::scope_projects::ProjectSeedScope {
+            root: &root,
+            config: &config,
+            config_path: None,
+            sources: &SourceStore::new(Arc::new(FileInventory::from_paths(&[]))),
+            discovery_files: &discovery_files,
+        },
         &super::super::scope_server_routes::ServerRouteProjects::default(),
         None,
         &mut seen,
@@ -365,25 +367,23 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
     };
 
     let explicit_set = PathSet::default();
-    let mut included_set = PathSet::default();
-    let mut final_files = Vec::new();
-    let mut closure_count = 0usize;
+    let mut files = super::super::closure_edges::ClosureFiles::default();
     let next = super::super::closure_edges::advance_frontier(
         &[missing.clone(), entry.clone()],
         |path| (path == &entry).then_some(&facts),
-        &resolver,
-        prepared.prepared_graph_config.workspace(),
-        &discovery_lookup,
-        &explicit_set,
-        &prepared.excluded_configs,
-        &mut included_set,
-        &mut final_files,
-        &mut closure_count,
+        &super::super::closure_edges::ClosureScope {
+            resolver: &resolver,
+            workspace: prepared.prepared_graph_config.workspace(),
+            lookup: &discovery_lookup,
+            explicit_set: &explicit_set,
+            excluded_configs: &prepared.excluded_configs,
+        },
+        &mut files,
     );
 
-    assert!(final_files.contains(&root.join("app/docs.md")));
-    assert!(final_files.contains(&root.join("app/src/core/calc.ts")));
-    assert!(final_files.contains(&root.join("shared/format.ts")));
+    assert!(files.paths.contains(&root.join("app/docs.md")));
+    assert!(files.paths.contains(&root.join("app/src/core/calc.ts")));
+    assert!(files.paths.contains(&root.join("shared/format.ts")));
     assert!(next.contains(&root.join("app/src/core/calc.ts")));
     assert!(next.contains(&root.join("shared/format.ts")));
     assert!(!next.contains(&root.join("app/docs.md")));

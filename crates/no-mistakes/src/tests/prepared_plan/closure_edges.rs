@@ -19,37 +19,49 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
     })
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "wave frontier expansion tracks discovery lookup, exclusions, and closure counters in one deterministic pass"
-)]
+pub(super) struct ClosureScope<'a> {
+    pub(super) resolver: &'a ScopedImportResolver<'a>,
+    pub(super) workspace: &'a IndexedWorkspaceMap,
+    pub(super) lookup: &'a GraphFiles,
+    pub(super) explicit_set: &'a PathSet,
+    pub(super) excluded_configs: &'a HashSet<PathBuf>,
+}
+
+#[derive(Default)]
+pub(super) struct ClosureFiles {
+    pub(super) included: PathSet,
+    pub(super) paths: Vec<PathBuf>,
+    pub(super) added_count: usize,
+}
+
 pub(super) fn advance_frontier<'a>(
     frontier: &[PathBuf],
     facts_for: impl Fn(&PathBuf) -> Option<&'a TsFileFacts> + Sync,
-    resolver: &ScopedImportResolver<'_>,
-    workspace: &IndexedWorkspaceMap,
-    lookup: &GraphFiles,
-    explicit_set: &PathSet,
-    excluded_configs: &HashSet<PathBuf>,
-    included_set: &mut PathSet,
-    final_files: &mut Vec<PathBuf>,
-    closure_count: &mut usize,
+    scope: &ClosureScope<'_>,
+    files: &mut ClosureFiles,
 ) -> Vec<PathBuf> {
     let mut next = Vec::new();
     let per_file: Vec<Vec<PathBuf>> = frontier
         .par_iter()
         .map(|path| {
             facts_for(path).map_or_else(Vec::new, |file_facts| {
-                extract_resolved_targets(path, file_facts, resolver, workspace, lookup)
+                extract_resolved_targets(
+                    path,
+                    file_facts,
+                    scope.resolver,
+                    scope.workspace,
+                    scope.lookup,
+                )
             })
         })
         .collect();
     for target in per_file.into_iter().flatten() {
-        if included_set.insert(target.clone()) {
-            final_files.push(target.clone());
-            *closure_count += 1;
+        if files.included.insert(target.clone()) {
+            files.paths.push(target.clone());
+            files.added_count += 1;
             if is_indexable(&target)
-                && (explicit_set.contains(&target) || !excluded_configs.contains(&target))
+                && (scope.explicit_set.contains(&target)
+                    || !scope.excluded_configs.contains(&target))
             {
                 next.push(target);
             }

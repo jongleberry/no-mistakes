@@ -1,7 +1,7 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::scope_frameworks::collect_framework_scope;
 pub(super) use super::scope_inputs::collect_explicit_inputs;
-use super::scope_projects::collect_project_seeds;
+use super::scope_projects::{collect_project_seeds, ProjectSeedScope};
 use super::scope_runner_tests::collect_runner_tests;
 use super::scope_server_routes::ServerRouteProjects;
 use crate::codebase::dependencies::graph::PreparedGraphConfig;
@@ -93,11 +93,13 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
     }
 
     let mut project_seeds = collect_project_seeds(
-        request.root,
-        request.config,
-        request.config_path,
-        request.sources,
-        request.discovery_files,
+        ProjectSeedScope {
+            root: request.root,
+            config: request.config,
+            config_path: request.config_path,
+            sources: request.sources,
+            discovery_files: request.discovery_files,
+        },
         &server_route_projects,
         backend_route_seed_globset.as_ref(),
         &mut seen,

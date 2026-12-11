@@ -117,3 +117,21 @@ fn callable_staging_rejects_missing_shadowed_and_imported_binding_scopes() {
         );
     }
 }
+
+#[test]
+fn transparent_receiver_write_still_visits_wrapper_rhs() {
+    let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/test-no-live-repository-scan/facts/fixture/captured-wrapper-if.mjs",
+    );
+    let source = std::fs::read_to_string(fixture).unwrap();
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+
+    let facts = extract_import_facts_from_program_with_source(&parsed.program, &source);
+
+    assert!(facts
+        .function_calls
+        .iter()
+        .any(|call| call.callee == "original"));
+}

@@ -11,6 +11,7 @@ rules:
         - { file: factory-bound-entry.mts, symbol: namespaceTable }
         - { file: factory-bound-entry.mts, symbol: configuredCallback }
         - { file: factory-bound-entry.mts, symbol: configuredGeneratorCallback }
+        - { file: factory-bound-entry.mts, symbol: importedGeneratorIdentity }
         - { file: factory-bound-entry.mts, symbol: wrappedFactory }
       assertions:
         - { module: 'node:assert/strict', export: equal }

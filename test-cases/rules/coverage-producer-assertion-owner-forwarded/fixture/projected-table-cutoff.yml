@@ -18,6 +18,16 @@ rules:
       maxNodes: 1
       producers:
         - { file: projected-table-cutoff.mts, symbol: assertedForward }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+      ownership:
+        - producer: { file: projected-table-cutoff.mts, symbol: contractForward }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: projected-table-cutoff.mts, symbol: contractOwner }
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxDepth: 1
+      producers:
         - { file: projected-table-cutoff.mts, symbol: assertedContractForward }
       assertions: [{ module: 'node:assert/strict', export: equal }]
       ownership:

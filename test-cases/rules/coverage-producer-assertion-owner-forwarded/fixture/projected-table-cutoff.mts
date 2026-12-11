@@ -26,8 +26,11 @@ export function unknownForward(callback: () => void) {
 }
 
 const contractRunners = { only: [noop] } as const;
-function contractOwner() {
+function contractDispatch() {
   for (const runner of contractRunners["only"]) invoke(runner);
+}
+function contractOwner() {
+  contractDispatch();
 }
 function contractForward(run: typeof spawnSync) {
   run("checks");

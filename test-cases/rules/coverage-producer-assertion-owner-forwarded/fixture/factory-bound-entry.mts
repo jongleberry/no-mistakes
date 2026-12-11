@@ -1,4 +1,4 @@
-import { configuredAssertion, configuredGenerator, importedRunner, verify } from './factory-bound-support.mts'
+import { configuredAssertion, configuredGenerator, exportedVerifyGenerator, identityRepeated, importedRunner, verify } from './factory-bound-support.mts'
 import * as helpers from './factory-bound-support.mts'
 import { getRunner } from './factory-bound-bridge/get-runner.mts'
 
@@ -19,4 +19,8 @@ export function namespaceTable(key: keyof typeof runners) {
 
 export function configuredCallback() { invoke(configuredAssertion) }
 export function configuredGeneratorCallback() { invoke(configuredGenerator) }
+export function importedGeneratorIdentity() {
+  const runner = identityRepeated(exportedVerifyGenerator)
+  invoke(runner)
+}
 export function wrappedFactory() { getRunner()() }

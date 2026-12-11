@@ -25,7 +25,7 @@ impl<'a> Entry<'a> {
         // A callback supplied by this caller can reach a table even when
         // other callers prevent a canonical edge from the shared helper.
         self.key.projections.iter().any(|projection| {
-            projection.table_members.is_some()
+            projection.table_members.as_ref().is_some_and(|members| !members.is_empty())
                 || projection
                     .site
                     .target_nodes()

@@ -3,13 +3,29 @@ use super::*;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
-pub(super) fn producer_scope(graph: &DepGraph, producers: &[NodeId]) -> Result<FxHashSet<NodeId>> {
+pub(super) fn producer_scope(
+    graph: &DepGraph,
+    producers: &[NodeId],
+    contracts: &[&ownership::Contract],
+) -> Result<FxHashSet<NodeId>> {
     let mut scope: FxHashSet<_> = producers.iter().cloned().collect();
     let mut pending = producers.to_vec();
+    let mut contract_edges: FxHashMap<NodeId, Vec<NodeId>> = FxHashMap::default();
+    for contract in contracts {
+        contract_edges
+            .entry(contract.from.clone())
+            .or_default()
+            .push(contract.to.clone());
+    }
     while let Some(target) = pending.pop() {
         crate::invocation::check_timeout()?;
         for (dependency, kind) in graph.dependencies_of_node(&target).into_iter().flatten() {
             if matches!(kind, EdgeKind::Call | EdgeKind::AssertionOwner) && scope.insert(dependency.clone()) {
+                pending.push(dependency.clone());
+            }
+        }
+        for dependency in contract_edges.get(&target).into_iter().flatten() {
+            if scope.insert(dependency.clone()) {
                 pending.push(dependency.clone());
             }
         }

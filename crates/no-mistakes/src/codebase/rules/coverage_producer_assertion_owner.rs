@@ -67,7 +67,11 @@ pub(crate) fn check(
         .chain(graph.assertion_call_sites())
     {
         let caller = source(site);
-        if graph.forwarded_assertion_sites(site).iter().any(|site| site.table_members.is_some()) {
+        if graph
+            .forwarded_assertion_sites(site)
+            .iter()
+            .any(|site| site.table_members.as_ref().is_some_and(|members| !members.is_empty()))
+        {
             table_roots.push(caller.clone());
         }
         sites.entry(caller).or_default().push(site);
@@ -77,12 +81,18 @@ pub(crate) fn check(
     let mut producer_roots = Vec::new();
     for application in config.rule_applications(RULE_ID) {
         let options: Options = application.try_rule_options()?;
+        options.validate()?;
         let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;
         let producers = producer_selection::resolve(&options, &root, graph, facts, &filter);
         producer_roots.extend(producers.iter().filter_map(|(_, node)| node.as_ref().ok()).cloned());
-        applications.push((application, options, producers));
+        let contracts = ownership::resolve(&root, &options, graph, facts)?;
+        applications.push((application, options, producers, contracts));
     }
-    let producer_scope = table_paths::producer_scope(graph, &producer_roots)?;
+    let contracts = applications
+        .iter()
+        .flat_map(|(_, _, _, contracts)| contracts.iter())
+        .collect::<Vec<_>>();
+    let producer_scope = table_paths::producer_scope(graph, &producer_roots, &contracts)?;
     let table_paths = table_paths::executable_dependents(
         graph,
         facts,
@@ -93,10 +103,8 @@ pub(crate) fn check(
             table_paths::executable_targets(facts, occurrences, &call_index)
         },
     )?;
-    for (application, options, producers) in applications {
-        options.validate()?;
+    for (application, options, producers, contracts) in applications {
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
-        let contracts = ownership::resolve(&root, &options, graph, facts)?;
         let declaration_files = producer_selection::declaration_files(&producers);
         for (producer, node) in producers {
             let node = node?;

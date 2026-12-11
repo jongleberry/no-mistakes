@@ -31,6 +31,8 @@ rules:
       producers:
         - { file: review-table-proofs.mts, symbol: boundedTimerTable }
         - { file: review-table-proofs.mts, symbol: boundedDeadFanout }
+        - { file: review-table-proofs.mts, symbol: boundedEmptyRow }
+        - { file: review-table-proofs.mts, symbol: boundedActiveRow }
       assertions: [{ module: 'node:assert/strict', export: equal }]
   - rule: coverage-producer-assertion-owner
     scope: repository

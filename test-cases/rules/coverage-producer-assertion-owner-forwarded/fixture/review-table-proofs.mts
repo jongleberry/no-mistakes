@@ -137,6 +137,21 @@ export function dynamicMixedRows(key: keyof typeof emptySiblingRows) {
   equal(1, 1);
 }
 
+function dispatchEmptyRow() {
+  for (const runner of emptySiblingRows["disabled"]) invoke(runner);
+}
+export function boundedEmptyRow() {
+  equal(1, 1);
+  dispatchEmptyRow();
+}
+function dispatchActiveRow() {
+  for (const runner of emptySiblingRows["active"]) invoke(runner);
+}
+export function boundedActiveRow() {
+  equal(1, 1);
+  dispatchActiveRow();
+}
+
 export function unknownFactoryBinding() {
   makeDefaultBoundRunner()(verify);
 }

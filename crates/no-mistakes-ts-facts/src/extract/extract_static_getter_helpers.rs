@@ -139,7 +139,11 @@ fn visit_assignment_expression_with_calls<'a>(
         .transparent_receiver_writes
         .contains(&assignment.span.start)
     {
-        walk_assignment_lhs_without_written_getter(collector, &assignment.left);
+        walk_assignment_lhs_without_written_getter(
+            collector,
+            &assignment.left,
+            assignment.operator != oxc_syntax::operator::AssignmentOperator::Assign,
+        );
         collector.visit_expression(&assignment.right);
         return;
     }
@@ -161,7 +165,11 @@ fn visit_assignment_expression_with_calls<'a>(
             assignment.span.end,
         );
     });
-    walk_assignment_lhs_without_written_getter(collector, &assignment.left);
+    walk_assignment_lhs_without_written_getter(
+        collector,
+        &assignment.left,
+        assignment.operator != oxc_syntax::operator::AssignmentOperator::Assign,
+    );
     with_conditional_execution(collector, assignment.operator.is_logical(), |collector| {
         collector.visit_expression(&assignment.right);
     });
@@ -170,31 +178,13 @@ fn visit_assignment_expression_with_calls<'a>(
 fn walk_assignment_lhs_without_written_getter<'a>(
     collector: &mut ImportCollector,
     target: &AssignmentTarget<'a>,
+    reads_value: bool,
 ) {
     let previous = std::mem::replace(&mut collector.metadata_rows.writing, true);
-    let wrapped = match target {
-        AssignmentTarget::TSAsExpression(value) => Some(&value.expression),
-        AssignmentTarget::TSSatisfiesExpression(value) => Some(&value.expression),
-        AssignmentTarget::TSNonNullExpression(value) => Some(&value.expression),
-        AssignmentTarget::TSTypeAssertion(value) => Some(&value.expression),
-        _ => None,
-    };
-    if let Some(expression) = wrapped {
-        match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
-            Expression::StaticMemberExpression(member) => collector.visit_expression(&member.object),
-            Expression::ComputedMemberExpression(member) => {
-                collector.visit_expression(&member.object);
-                collector.visit_expression(&member.expression);
-            }
-            _ => walk::walk_assignment_target(collector, target),
-        }
-    } else if let AssignmentTarget::StaticMemberExpression(member) = target {
-        collector.visit_expression(&member.object);
-    } else if let AssignmentTarget::ComputedMemberExpression(member) = target {
-        collector.visit_expression(&member.object);
-        collector.visit_expression(&member.expression);
-    } else {
-        walk::walk_assignment_target(collector, target);
-    }
+    let member = assignment_target_member_span(target)
+        .map(|span| AssignmentMember { span, reads_value });
+    let previous_member = std::mem::replace(&mut collector.assignment_member, member);
+    walk::walk_assignment_target(collector, target);
+    collector.assignment_member = previous_member;
     collector.metadata_rows.writing = previous;
 }

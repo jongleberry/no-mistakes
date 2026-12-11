@@ -1,3 +1,15 @@
+fn assignment_target_member_span(target: &AssignmentTarget<'_>) -> Option<oxc_span::Span> {
+    match target {
+        AssignmentTarget::StaticMemberExpression(member) => Some(member.span),
+        AssignmentTarget::ComputedMemberExpression(member) => Some(member.span),
+        _ => match target.get_expression().map(Expression::get_inner_expression) {
+            Some(Expression::StaticMemberExpression(member)) => Some(member.span),
+            Some(Expression::ComputedMemberExpression(member)) => Some(member.span),
+            _ => None,
+        },
+    }
+}
+
 fn receiver_replacement_is_fresh(assignment: &AssignmentExpression<'_>) -> bool {
     (assignment.operator == oxc_syntax::operator::AssignmentOperator::Assign
         || assignment.operator.is_logical())
@@ -112,7 +124,11 @@ fn visit_assignment_expression_with_receiver_effects<'a>(
     };
     let previous_fresh_evaluation = collector.fresh_receiver_effects.active;
     collector.fresh_receiver_effects.active |= fresh && collector.collect_value_flow;
-    walk_assignment_lhs_without_written_getter(collector, &assignment.left);
+    walk_assignment_lhs_without_written_getter(
+        collector,
+        &assignment.left,
+        assignment.operator != oxc_syntax::operator::AssignmentOperator::Assign,
+    );
     collector.end_destructuring_lhs(&phases);
     with_conditional_execution(collector, assignment.operator.is_logical(), |collector| {
         collector.visit_expression(&assignment.right);

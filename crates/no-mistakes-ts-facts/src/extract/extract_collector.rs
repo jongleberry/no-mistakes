@@ -19,7 +19,7 @@ struct ImportCollector {
     #[cfg(all(test, feature = "test-instrumentation"))]
     statement_mode: statement_mode::Mode,
     bare_callable_callee: Option<u32>,
-    assignment_member: Option<oxc_span::Span>,
+    assignment_member: Option<AssignmentMember>,
     /// 0-based byte offsets of each line start. Empty when line numbers are
     /// unused so the collector does not retain a full source copy.
     line_starts: Vec<u32>,

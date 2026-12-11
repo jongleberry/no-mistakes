@@ -72,6 +72,31 @@ export function numericRead() {
 export function negativeKeyDataRead() {
   ({ get value() { verify() }, [-1]: 0 })[-1]
 }
+export function unaryPlusKeyDataRead() {
+  ({ get value() { verify() }, [+1]: 0 })[+1]
+}
+export function nonLiteralNegativeKeyRead() {
+  ({ get value() { verify() }, [-NaN]: 0 })[-NaN]
+}
+export function wrappedCompoundGetter() {
+  (({ get value() { verify(); return 0 }, set value(_next: number) {} })['value'] as number) += 1
+}
+export function spreadDataOverridesGetter() {
+  ({ get value() { verify(); return 0 }, ...{ value: 0 } })['value']
+}
+export function spreadMethodOverridesGetter() {
+  ({ get value() { verify(); return 0 }, ...{ value() { return 0 } } })['value']
+}
+export function nestedSpreadDataOverridesGetter() {
+  ({ get value() { verify(); return 0 }, ...{ ...{ value: 0 } } })['value']
+}
+export function spreadMissingGetterKey() {
+  ({ get value() { verify(); return 0 }, ...{ other: 0 } })['value']
+}
+const spreadSource = { other: 0 } as unknown
+export function spreadOpaqueSource() {
+  ({ get value() { verify(); return 0 }, ...spreadSource })['value']
+}
 
 const returned = makeUnownedRunner()
 const factories = { returned: [returned] } as const

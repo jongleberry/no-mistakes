@@ -1,3 +1,9 @@
+#[derive(Clone, Copy)]
+struct AssignmentMember {
+    span: oxc_span::Span,
+    reads_value: bool,
+}
+
 impl<'a> Visit<'a> for ImportCollector {
     fn visit_statements(&mut self, statements: &oxc_allocator::Vec<'a, Statement<'a>>) {
         self.note_held_client_checkouts(statements);
@@ -44,15 +50,8 @@ impl<'a> Visit<'a> for ImportCollector {
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         let previous = std::mem::replace(&mut self.metadata_rows.writing, true);
         // Only the outer member is written. Its receiver and key are still read.
-        let member = match target {
-            AssignmentTarget::StaticMemberExpression(member) => Some(member.span),
-            AssignmentTarget::ComputedMemberExpression(member) => Some(member.span),
-            _ => match target.get_expression().map(Expression::get_inner_expression) {
-                Some(Expression::StaticMemberExpression(member)) => Some(member.span),
-                Some(Expression::ComputedMemberExpression(member)) => Some(member.span),
-                _ => None,
-            },
-        };
+        let member = assignment_target_member_span(target)
+            .map(|span| AssignmentMember { span, reads_value: false });
         let previous_member = std::mem::replace(&mut self.assignment_member, member);
         walk::walk_assignment_target(self, target);
         self.assignment_member = previous_member;

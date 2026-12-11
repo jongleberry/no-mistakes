@@ -164,7 +164,7 @@ error: regenerate it with the installed version. See
 
 For a saved supplement or human inspection, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; complete catalogs include view output columns and types. Use `--coverage ordering` only with `postgres-conflict-ordering`, `postgres-lock-ordering`, `postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes`. Other catalog rules reject an ordering catalog, so use the default complete coverage for them. It is the only catalog format no-mistakes reads, and it does not read application snapshots.
 
-For a schema reference page, pass `--format markdown --output db/schema.md`. The async equivalent is `generatePostgresCatalog({ connectionEnv, schema, format: "markdown" })`, which returns the page as a string.
+For a schema reference page, pass `--format markdown` and choose an `--output` path. The async equivalent is `generatePostgresCatalog({ connectionEnv, schema, format: "markdown" })`, which returns the page as a string.
 
 When SQL searches schemas before `pg_temp`, request their complete relation-name
 inventories explicitly with repeated `--search-path-schema` options. Include

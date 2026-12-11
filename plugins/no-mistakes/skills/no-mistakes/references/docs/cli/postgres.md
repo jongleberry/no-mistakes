@@ -8,7 +8,7 @@ PostgreSQL catalog generation and lock inventory commands.
 
 Generate an independent schema catalog from a live
 PostgreSQL schema for catalog-backed rules.
-Pass `--format markdown --output schema.md` to write a schema reference page.
+Pass `--format markdown` to write a schema reference page.
 
 ## `postgres lock-inventory`
 

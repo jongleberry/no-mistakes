@@ -25,7 +25,8 @@ Tiles for the \*sample\* \[display\] \<wall\>.
 | `tile_id` | `integer` | No |  |  |  |  |  |
 | `palette_id` | `integer` | Yes |  |  |  |  |  |
 | `` finish\|` `` | `finish` | No | `'matte'::finish` |  |  |  | Gloss \| satin\\n\# finish note |
-| `label` | `text` | Yes |  |  |  | `pg_catalog."C"` |  |
+| `label` | `text` | Yes | '\\\|'::text |  |  | `pg_catalog."C"` |  |
+| `note` | `text` | Yes | Escaped SQL 'line\\nfeed'::text |  |  |  |  |
 
 #### Primary key
 
@@ -118,7 +119,7 @@ Materialized view
 
 | Type | Values |
 | --- | --- |
-| `finish` | `'matte', 'gloss\|satin'` |
+| `finish` | `'matte', 'gloss\|satin', 'line\nfeed', 'line\\nfeed'` |
 
 ## Routines
 

@@ -2,7 +2,7 @@
 mod page;
 
 use anyhow::Result;
-use page::{code, text, Page};
+use page::{code, expression, text, Page};
 use serde_json::Value;
 
 pub(super) fn render(catalog: &Value) -> Result<String> {
@@ -84,8 +84,8 @@ fn table_sections(page: &Page<'_>, tables: &Value) {
                         } else {
                             "No"
                         }),
-                        code(field(column, "defaultExpression")),
-                        code(field(column, "generatedExpression")),
+                        expression(field(column, "defaultExpression")),
+                        expression(field(column, "generatedExpression")),
                         text(match field(column, "identity") {
                             "a" => "Always",
                             "d" => "By default",

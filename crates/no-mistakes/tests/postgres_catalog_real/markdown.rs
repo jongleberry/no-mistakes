@@ -1,5 +1,5 @@
 use super::support::{fixtures, Database};
-use pulldown_cmark::{Event, Options, Parser};
+use pulldown_cmark::{Event, Options, Parser, TextMergeStream};
 
 #[test]
 fn postgres_catalog_cli_renders_markdown_snapshot() {
@@ -31,10 +31,22 @@ fn postgres_catalog_cli_renders_markdown_snapshot() {
     );
     let rendered = std::fs::read_to_string(&output).unwrap();
     insta::assert_snapshot!("postgres_catalog_markdown", rendered);
-    let events: Vec<_> = Parser::new_ext(&rendered, Options::ENABLE_TABLES).collect();
+    let events: Vec<_> =
+        TextMergeStream::new(Parser::new_ext(&rendered, Options::ENABLE_TABLES)).collect();
     assert!(events
         .iter()
         .any(|event| matches!(event, Event::Code(name) if name.as_ref() == "finish|`")));
+    assert!(events
+        .iter()
+        .any(|event| matches!(event, Event::Text(sql) if sql.as_ref() == r"'\|'::text")));
+    assert!(events.iter().any(|event| matches!(
+        event,
+        Event::Text(sql) if sql.as_ref() == r"Escaped SQL 'line\nfeed'::text"
+    )));
+    assert!(events.iter().any(|event| matches!(
+        event,
+        Event::Code(labels) if labels.as_ref() == r"'matte', 'gloss|satin', 'line\nfeed', 'line\\nfeed'"
+    )));
     assert!(!events
         .iter()
         .any(|event| matches!(event, Event::Html(_) | Event::InlineHtml(_))));

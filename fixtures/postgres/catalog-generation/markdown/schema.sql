@@ -1,7 +1,7 @@
 CREATE SCHEMA catalog_studio;
 SET search_path = catalog_studio, pg_catalog;
 
-CREATE TYPE finish AS ENUM ('matte', 'gloss|satin');
+CREATE TYPE finish AS ENUM ('matte', 'gloss|satin', E'line\nfeed', E'line\\nfeed');
 
 CREATE TABLE palettes (
   palette_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY
@@ -11,7 +11,8 @@ CREATE TABLE "tiles|`" (
   tile_id integer PRIMARY KEY,
   palette_id integer REFERENCES palettes (palette_id),
   "finish|`" finish NOT NULL DEFAULT 'matte',
-  label text COLLATE "C" UNIQUE,
+  label text COLLATE "C" DEFAULT E'\\|' UNIQUE,
+  note text DEFAULT E'line\nfeed',
   CONSTRAINT positive_tile_id CHECK (tile_id > 0)
 );
 COMMENT ON TABLE "tiles|`" IS 'Tiles for the *sample* [display] <wall>.';

@@ -877,7 +877,7 @@ assertion_line: 189
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"legacy##[review-fixture]::marker\"(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -885,7 +885,7 @@ assertion_line: 189
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"legacy##[review-fixture]::marker\"(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
       ]
     }
   }

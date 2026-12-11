@@ -711,6 +711,29 @@ assertion_line: 189
       ]
     }
   },
+  "ordering-cross-schema-stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_types.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-array-columns: LIKE source schema is missing or has unknown coverage. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE t (id bigint, how audit.mood, LIKE missing_source INCLUDING ALL);",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "ordering-enum": {
     "exitCode": 1,
     "report": {
@@ -1484,6 +1507,27 @@ assertion_line: 189
       "warnings": []
     }
   },
+  "routine-parse-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_routines.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: unanalyzable SQL statement. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE FUNCTION app.calc() RETURNS integer LANGUAGE plpgsql AS $$",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "routine-parse-failure": {
     "exitCode": 1,
     "report": {
@@ -1587,6 +1631,37 @@ assertion_line: 189
       "react": [],
       "rules": [],
       "warnings": []
+    }
+  },
+  "view-move-multi-candidate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_views.sql",
+          "line": 13,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional ALTER VIEW statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "ALTER VIEW IF EXISTS v2 SET SCHEMA archive;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "01_views.sql",
+          "line": 8,
+          "message": "PostgreSQL schema replay could not verify postgres-required-comments: conditional view statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "EXECUTE 'CREATE VIEW second.v2 AS SELECT 1 AS id';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
     }
   }
 }

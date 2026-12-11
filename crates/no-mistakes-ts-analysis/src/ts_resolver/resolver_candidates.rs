@@ -9,37 +9,11 @@ impl<'a> ImportResolver<'a> {
         specifier: &str,
         importing_file: &Path,
     ) -> std::collections::BTreeSet<PathBuf> {
-        let specifier_path = Path::new(specifier);
-        if specifier_path.is_absolute() {
-            return self.path_resolution_candidates(specifier_path);
-        }
-        let is_relative = match self.policy {
-            ImportResolutionPolicy::Standard => is_relative_specifier(specifier),
-            ImportResolutionPolicy::QueueCompatibility { .. } => specifier.starts_with('.'),
-        };
-        if is_relative {
-            return importing_file
-                .parent()
-                .map(|dir| {
-                    let target = dir.join(specifier);
-                    if matches!(self.policy, ImportResolutionPolicy::Standard)
-                        && is_directory_relative_specifier(specifier)
-                    {
-                        self.directory_index_candidates(&target)
-                    } else {
-                        self.path_resolution_candidates(&target)
-                    }
-                })
-                .unwrap_or_default();
-        }
-
-        let mut candidates = self.path_alias_candidates(specifier);
-        if let Some(base_url) = &self.tsconfig().base_url {
-            candidates.extend(self.path_resolution_candidates(&base_url.join(specifier)));
-        }
-        if let ImportResolutionPolicy::QueueCompatibility { root } = self.policy {
-            candidates.extend(self.path_resolution_candidates(&RepoPath::resolve_os_path(root, specifier)));
-        }
+        let mut candidates = std::collections::BTreeSet::new();
+        self.resolve_matching(specifier, importing_file, &mut |candidate, _| {
+            candidates.insert(candidate.to_path_buf());
+            false
+        });
         candidates
     }
 
@@ -60,67 +34,43 @@ impl<'a> ImportResolver<'a> {
         candidates
     }
 
-    fn directory_index_candidates(&self, base: &Path) -> std::collections::BTreeSet<PathBuf> {
-        let base = normalize_path(base);
-        EXTENSIONS
-            .iter()
-            .map(|extension| base.join(format!("index{extension}")))
-            .collect()
-    }
-
     fn path_resolution_candidates(&self, base: &Path) -> std::collections::BTreeSet<PathBuf> {
-        let base = normalize_path(base);
-        if matches!(
-            self.policy,
-            ImportResolutionPolicy::QueueCompatibility { .. }
-        ) {
-            return self.queue_path_resolution_candidates(&base);
-        }
-        let mut candidates = std::collections::BTreeSet::from([base.clone()]);
-        if has_explicit_extension(&base) {
-            let extension = base
-                .extension()
-                .and_then(|extension| extension.to_str())
-                .expect("an explicit extension is valid UTF-8");
-            candidates.extend(
-                emitted_source_candidates(extension)
-                    .iter()
-                    .map(|candidate_ext| base.with_extension(candidate_ext.trim_start_matches('.'))),
-            );
-            candidates.extend(
-                emitted_fallback_candidates(extension)
-                    .iter()
-                    .map(|candidate_ext| base.with_extension(candidate_ext.trim_start_matches('.'))),
-            );
-            return candidates;
-        }
-
-        for extension in EXTENSIONS {
-            let mut candidate = base.as_os_str().to_os_string();
-            candidate.push(extension);
-            candidates.insert(PathBuf::from(candidate));
-            candidates.insert(base.join(format!("index{extension}")));
-        }
+        let mut candidates = std::collections::BTreeSet::new();
+        self.try_path(base, &mut |candidate, _| {
+            candidates.insert(candidate.to_path_buf());
+            false
+        });
         candidates
     }
+}
 
-    fn queue_path_resolution_candidates(&self, base: &Path) -> std::collections::BTreeSet<PathBuf> {
-        const QUEUE_EXTENSIONS: &[&str] = &["mts", "ts", "tsx", "mjs", "js", "jsx", "cjs", "cts"];
-        let mut candidates = std::collections::BTreeSet::new();
-        if is_queue_source(base) {
-            candidates.insert(base.to_path_buf());
+impl ScopedImportResolver<'_> {
+    /// Visit candidates above the first surviving local resolution, including
+    /// deleted files. An unresolved import has no surviving resolution to stop at.
+    #[doc(hidden)]
+    pub fn visit_candidates_before_targets<'a>(
+        &self,
+        importer: &Path,
+        imports: impl IntoIterator<Item = (&'a str, Option<&'a Path>)>,
+        mut visit: impl FnMut(&Path),
+    ) {
+        let visit_with = |resolver: &ImportResolver<'_>| {
+            for (specifier, current) in imports {
+                resolver.resolve_matching(specifier, importer, &mut |candidate, kind| {
+                    if current.is_some_and(|target| {
+                        candidate == target || kind.matches(resolver, candidate)
+                    }) {
+                        return true;
+                    }
+                    visit(candidate);
+                    false
+                });
+            }
+        };
+        if let Some(resolver) = self.fixed_resolver_for(importer) {
+            visit_with(resolver);
+        } else {
+            visit_with(&self.resolver_for(importer));
         }
-        for extension in QUEUE_EXTENSIONS {
-            let with_extension = if is_queue_source(base) {
-                base.with_extension(extension)
-            } else {
-                let mut path = base.as_os_str().to_os_string();
-                path.push(format!(".{extension}"));
-                PathBuf::from(path)
-            };
-            candidates.insert(with_extension);
-            candidates.insert(base.join(format!("index.{extension}")));
-        }
-        candidates
     }
 }

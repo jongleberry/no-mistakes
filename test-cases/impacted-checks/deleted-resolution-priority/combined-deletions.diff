@@ -1,0 +1,18 @@
+diff --git a/src/quotes.ts b/src/quotes.ts
+deleted file mode 100644
+--- a/src/quotes.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const quote = () => "preferred module";
+diff --git a/src/preview/index.ts b/src/preview/index.ts
+deleted file mode 100644
+--- a/src/preview/index.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const preview = () => "directory fallback";
+diff --git a/src/catalog-override.ts b/src/catalog-override.ts
+deleted file mode 100644
+--- a/src/catalog-override.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const catalog = "tool-specific override";

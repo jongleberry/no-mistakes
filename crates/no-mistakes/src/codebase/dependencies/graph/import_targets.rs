@@ -54,12 +54,20 @@ impl DepGraph {
         self.import_targets.get(importer)?.get(specifier)
     }
 
-    pub fn unresolved_imports(&self) -> impl Iterator<Item = (&Path, &str)> {
-        self.import_targets.iter().flat_map(|(importer, targets)| {
-            targets.iter().filter_map(move |(specifier, target)| {
-                matches!(target, ImportTarget::Unresolved)
-                    .then_some((importer.as_path(), specifier.as_str()))
-            })
+    #[doc(hidden)]
+    pub fn local_import_resolutions(
+        &self,
+    ) -> impl Iterator<Item = (&Path, impl Iterator<Item = (&str, Option<&Path>)>)> {
+        self.import_targets.iter().map(|(importer, targets)| {
+            let imports = targets.iter().filter_map(|(specifier, target)| {
+                let resolved = match target {
+                    ImportTarget::File(path) => Some(path.as_path()),
+                    ImportTarget::Unresolved => None,
+                    ImportTarget::External | ImportTarget::Ambiguous => return None,
+                };
+                Some((specifier.as_str(), resolved))
+            });
+            (importer.as_path(), imports)
         })
     }
 }

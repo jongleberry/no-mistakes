@@ -2,6 +2,8 @@ use super::*;
 use crate::tests::{PlanInventory, Warning};
 use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::TestRunner;
+use no_mistakes::codebase::ts_resolver::{normalize_path, ScopedImportResolver};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::atomic::Ordering;
 
@@ -83,25 +85,29 @@ impl PreparedTestPlanRequest {
         self.graph.get().is_some()
     }
 
-    pub(crate) fn deleted_import_dependents(&self, deleted: &Path) -> Result<Vec<PathBuf>> {
+    pub(crate) fn deleted_import_dependents(
+        &self,
+        deleted: impl IntoIterator<Item = PathBuf>,
+    ) -> Result<BTreeMap<PathBuf, BTreeSet<PathBuf>>> {
         let prepared = self.prepared_graph()?;
-        let target = no_mistakes::codebase::ts_resolver::normalize_path(deleted);
-        let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(None);
-        let resolver = no_mistakes::codebase::ts_resolver::ScopedImportResolver::new_in_session(
-            &self.tsconfig_catalog,
-            &prepared.graph_files,
-            session.as_ref(),
-        );
-        let mut importers = std::collections::BTreeSet::new();
-        for (importer, specifier) in prepared.graph.unresolved_imports() {
-            if resolver
-                .resolution_candidates(specifier, importer)
-                .contains(&target)
-            {
-                importers.insert(importer.to_path_buf());
-            }
+        let deleted: BTreeSet<_> = deleted
+            .into_iter()
+            .map(|path| normalize_path(&path))
+            .collect();
+        let resolver =
+            ScopedImportResolver::from_visible(&self.tsconfig_catalog, &prepared.graph_files);
+        let mut importers: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
+        for (importer, imports) in prepared.graph.local_import_resolutions() {
+            resolver.visit_candidates_before_targets(importer, imports, |candidate| {
+                if deleted.contains(candidate) {
+                    importers
+                        .entry(candidate.to_path_buf())
+                        .or_default()
+                        .insert(importer.to_path_buf());
+                }
+            });
         }
-        Ok(importers.into_iter().collect())
+        Ok(importers)
     }
 
     pub(crate) fn graph_build_count(&self) -> usize {

@@ -205,6 +205,27 @@ fn assertion_owner_mixed_queries_stop_at_discarded_generators() {
 }
 
 #[test]
+fn assertion_owner_queries_preserve_unknown_factory_bindings() {
+    let root = forwarded_fixture();
+    for producer in ["localFactory", "importedFactory"] {
+        let report = dependency_report(
+            &root,
+            &format!("factory-bound-entry.mts#{producer}"),
+            &["call", "assertion-owner"],
+        );
+        let files = report["files"].as_array().unwrap();
+        assert!(
+            files.iter().any(|node| node["symbol"] == "invoke"),
+            "{report}"
+        );
+        assert!(
+            files.iter().all(|node| node["symbol"] != "verify"),
+            "{report}"
+        );
+    }
+}
+
+#[test]
 fn assertion_owner_review_regressions_check_json_snapshot() {
     let root = forwarded_fixture();
     let failure = root.with_file_name("source-failure");
@@ -260,6 +281,11 @@ fn assertion_owner_final_review_check_json_snapshot() {
                 "loop-getter-targets",
                 root.clone(),
                 root.join("loop-getter-targets.yml"),
+            ),
+            (
+                "factory-bound",
+                root.clone(),
+                root.join("factory-bound.yml"),
             ),
         ],
         &[],

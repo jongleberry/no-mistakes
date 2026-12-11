@@ -22,6 +22,21 @@ impl ValueFlowResolution<'_, '_> {
         let origins = self.default_origins.take();
         let callee = self.value(caller, &call.callee);
         self.default_origins = origins;
+        // The ordinary graph may know the callable without the argument layout
+        // of a factory result. Keep that uncertainty distinct from omission.
+        if self.cache.ownership_callbacks
+            && matches!(
+                callee.executor(),
+                FlowValue::Unknown
+                    | FlowValue::Choice(_)
+                    | FlowValue::Target(ResolvedCallTarget::ModuleExport {
+                        repository_target: None,
+                        ..
+                    })
+            )
+        {
+            return Some(FlowValue::Unknown);
+        }
         let index = {
             match bound_argument(&callee, index) {
                 BoundArgument::Known(file, argument) => {

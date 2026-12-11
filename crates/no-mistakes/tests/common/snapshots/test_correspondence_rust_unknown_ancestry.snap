@@ -12,6 +12,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/coating/tests/finish.rs",
+          "line": 1,
+          "message": "src/coating/tests/finish.rs: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "pub const FINISH: u8 = 4;"
+        },
+        {
           "file": "src/spectrum/tests/refraction.rs",
           "line": 1,
           "message": "src/spectrum/tests/refraction.rs: test has no corresponding source in its expected location",

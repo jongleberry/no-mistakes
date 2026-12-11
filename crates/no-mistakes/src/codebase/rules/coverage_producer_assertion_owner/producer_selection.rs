@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 type Producer = (config::Function, Result<NodeId>);
 
-pub(super) fn resolve<'a>(
-    options: &'a Options,
+pub(super) fn resolve(
+    options: &Options,
     root: &Path,
     graph: &DepGraph,
     facts: &dyn TsFactLookup,

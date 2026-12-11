@@ -46,7 +46,7 @@ fn dead_table_fanout_indexes_the_caller_once() {
     let by_caller: FxHashMap<_, _> = [(caller.clone(), sites)].into_iter().collect();
     let calls = builtins::CallIndex::new(&by_caller, &facts);
     let mut projections = 0;
-    let scope = producer_scope(&graph, &[caller.clone()]).unwrap();
+    let scope = producer_scope(&graph, std::slice::from_ref(&caller)).unwrap();
     let paths = executable_dependents(&graph, &facts, table_roots, &scope, |node| {
         let Some(sites) = by_caller.get(node) else {
             return FxHashSet::default();
@@ -100,7 +100,7 @@ fn reverse_walk_skips_callers_outside_selected_producer_scope() {
     let middle = owner("scopedMiddle");
     let producer = owner("scopedProducer");
     let disconnected_middle = owner("disconnectedMiddle");
-    let scope = producer_scope(&graph, &[producer.clone()]).unwrap();
+    let scope = producer_scope(&graph, std::slice::from_ref(&producer)).unwrap();
     assert!(scope.contains(&middle));
     assert!(!scope.contains(&disconnected_middle));
 

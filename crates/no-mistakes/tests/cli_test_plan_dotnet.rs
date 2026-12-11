@@ -9,6 +9,10 @@ use common::{fixture, run, stdout};
 use std::path::Path;
 use std::process::Command;
 
+fn no_baseline_fixture() -> tempfile::TempDir {
+    saved_fixture::materialize_path(&fixture("dotnet-scoped-fallback"))
+}
+
 fn semantic_fixture() -> tempfile::TempDir {
     saved_fixture::materialize("test-plan", "dotnet-semantic-plan/fixture")
 }
@@ -272,7 +276,8 @@ fn test_plan_dotnet_falls_back_when_source_graph_is_unconfigured() {
 
 #[test]
 fn test_plan_dotnet_project_file_without_baseline_warns_without_causal_selection() {
-    let root = fixture("dotnet-scoped-fallback");
+    let workspace = no_baseline_fixture();
+    let root = workspace.path();
     let output = run(&[
         "test",
         "plan",
@@ -345,7 +350,8 @@ fn test_plan_dotnet_deleted_solution_file_triggers_native_fallback() {
 
 #[test]
 fn test_plan_dotnet_multiple_project_files_without_baseline_warn_without_fallback() {
-    let root = fixture("dotnet-scoped-fallback");
+    let workspace = no_baseline_fixture();
+    let root = workspace.path();
     let output = run(&[
         "test",
         "plan",
@@ -386,7 +392,8 @@ fn test_plan_dotnet_multiple_project_files_without_baseline_warn_without_fallbac
 
 #[test]
 fn test_plan_dotnet_no_baseline_project_warning_preserves_existing_selections() {
-    let root = fixture("dotnet-scoped-fallback");
+    let workspace = no_baseline_fixture();
+    let root = workspace.path();
     let output = run(&[
         "test",
         "plan",

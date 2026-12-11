@@ -1,6 +1,5 @@
 {
   "coverage": "complete",
-  "currentDatabase": "voucha_tmp_pr6333_rename_cancel",
   "enums": {},
   "extensions": {
     "plpgsql": {

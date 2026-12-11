@@ -101,6 +101,12 @@ fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators()
             Some("untraceable catalog namespace in reader.test.ts"),
         ),
         (
+            "anonymous-catalog.txt",
+            "default-reader.txt",
+            &[][..],
+            Some("untraceable catalog access in captions.ts"),
+        ),
+        (
             "raw-catalog.txt",
             "raw-reader.txt",
             &[][..],
@@ -129,6 +135,15 @@ fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators()
             "factory-reader.txt",
             &[("factory-display.txt", "display.test.ts"), ("factory-export.txt", "scoped.ts")][..],
             Some("untraceable reference to accessor \"forKiln\" in reader.test.ts"),
+        ),
+        (
+            "factory-catalog.txt",
+            "factory-default-reader.txt",
+            &[
+                ("factory-display.txt", "display.test.ts"),
+                ("factory-default-export.txt", "scoped.ts"),
+            ][..],
+            Some(r#"untraceable reference to accessor "forKiln" in reader.test.ts"#),
         ),
     ] {
         let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");

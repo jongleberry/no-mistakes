@@ -1,0 +1,3 @@
+import { caption } from './captions';
+
+export default caption('kiln').scoped;

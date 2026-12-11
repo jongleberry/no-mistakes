@@ -1,5 +1,6 @@
 use super::super::cause::{Cause, CauseKind, Ownership};
 use super::super::Owners;
+use super::super::super::provenance::{classify, Verdict};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::ts_source::module_facts::arguments::{
     GlobArrayPattern, PathAnchor, PathOrigin, PathValueKind,
@@ -33,19 +34,7 @@ impl Owners<'_> {
             return Ownership::No;
         }
         if !origin.alternatives.is_empty() {
-            for atom in origin.atoms() {
-                let mut atom = atom.clone();
-                atom.require_scalar |= origin.require_scalar;
-                use super::super::super::provenance::{classify, Verdict};
-                if classify(Some(&atom), fixture_dirs) == Verdict::Allowed {
-                    continue;
-                }
-                let ownership = self.ownership(&atom, site, facts, fixture_dirs);
-                if !matches!(ownership, Ownership::Yes) {
-                    return ownership;
-                }
-            }
-            return Ownership::Yes;
+            return self.alternative_ownership(origin, site, facts, fixture_dirs);
         }
         if origin.getter.is_some() {
             return if self.getter_owned(origin, site, facts) {
@@ -129,6 +118,27 @@ impl Owners<'_> {
                 ))
             }),
         }
+    }
+
+    fn alternative_ownership(
+        &self,
+        origin: &PathOrigin,
+        site: &ResolvedCallSite,
+        facts: &dyn TsFactLookup,
+        fixture_dirs: &[&str],
+    ) -> Ownership {
+        for atom in origin.atoms() {
+            let mut atom = atom.clone();
+            atom.require_scalar |= origin.require_scalar;
+            if classify(Some(&atom), fixture_dirs) == Verdict::Allowed {
+                continue;
+            }
+            let ownership = self.ownership(&atom, site, facts, fixture_dirs);
+            if !matches!(ownership, Ownership::Yes) {
+                return ownership;
+            }
+        }
+        Ownership::Yes
     }
 }
 

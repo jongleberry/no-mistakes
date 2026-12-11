@@ -146,10 +146,12 @@ fn downstream_ownership_guards_check_json_snapshot() {
     let report = &result["downstream_guards"]["report"];
     let advice = report["advisories"].as_array().unwrap();
     let live = report["rules"].as_array().unwrap();
-    assert_eq!(advice.len(), 7, "{report}");
-    assert_eq!(live.len(), 6, "{report}");
+    assert_eq!(advice.len(), 9, "{report}");
+    assert_eq!(live.len(), 7, "{report}");
     assert_eq!(live[0]["file"], "assets-events.test.ts");
     assert_eq!(live[0]["line"], 6);
-    assert_eq!(live[1]["file"], "glob-escape.test.ts");
-    assert_eq!(live[1]["line"], 21);
+    assert_eq!(live[1]["file"], "glob-array-origins.test.ts");
+    assert_eq!(live[1]["line"], 11);
+    assert_eq!(live[2]["file"], "glob-escape.test.ts");
+    assert_eq!(live[2]["line"], 21);
 }

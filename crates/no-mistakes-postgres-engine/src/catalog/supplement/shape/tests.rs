@@ -1,4 +1,6 @@
-use super::super::{supplement_from_file, supplement_from_value, tests::fixture_root};
+use super::super::{
+    supplement_from_file, supplement_from_value, tests::fixture_root, CatalogTreatment,
+};
 use super::migration_shape_projection;
 use crate::test_support::FsSources;
 use no_mistakes_postgres_sql::{extract_migration_facts, SchemaState};
@@ -134,6 +136,17 @@ fn migration_shape_keeps_the_read_gap_when_a_catalog_only_confirms_view_presence
         &FsSources,
     )
     .unwrap();
+    let sql = saved.project(CatalogTreatment::Sql).unwrap();
+    let columns = sql
+        .view_relation("joined_events")
+        .unwrap()
+        .columns
+        .as_ref()
+        .unwrap();
+    assert_eq!(columns.len(), 2);
+    assert_eq!(columns["id"].data_type, "integer");
+    assert_eq!(columns["payload"].data_type, "text");
+
     let observed = migration_shape_projection(&state, schema, Some(&saved)).unwrap();
     let view = observed.view_relation("joined_events").unwrap();
     assert!(view.definition.is_empty());

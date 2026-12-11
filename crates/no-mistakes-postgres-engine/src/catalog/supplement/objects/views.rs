@@ -80,6 +80,7 @@ pub(super) fn reconcile(
                 &Some(kind),
             );
         }
+        let has_replayed_view = projected.is_some();
         let mut baseline = projected.or_else(|| candidate_view.clone());
         let columns_reconciled = if let (Some(baseline), Some(candidate)) =
             (baseline.as_mut(), candidate_view.as_ref())
@@ -93,7 +94,7 @@ pub(super) fn reconcile(
                 pg_catalog_relations,
                 &mut context,
             );
-            if columns_reconciled {
+            if columns_reconciled && has_replayed_view {
                 column_type::reconcile_columns(
                     relation,
                     baseline,

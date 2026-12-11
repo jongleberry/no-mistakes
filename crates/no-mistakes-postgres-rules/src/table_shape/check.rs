@@ -24,10 +24,20 @@ pub(super) fn check_shape(
         .iter()
         .filter(|_| catalog.shape_category_known(&table.name, Category::Columns))
     {
-        deferred_type |= if column.name.is_some() {
-            check_named(findings, path, table, shape, catalog, &object, column)
+        deferred_type |= if let Some(pattern) = &column.name_pattern {
+            (column.foreign_key.is_none()
+                || catalog.shape_category_known(&table.name, Category::Constraints))
+                && check_pattern(
+                    findings,
+                    path,
+                    table,
+                    shape,
+                    catalog,
+                    &object,
+                    (pattern, column),
+                )
         } else {
-            check_pattern(findings, path, table, shape, catalog, &object, column)
+            check_named(findings, path, table, shape, catalog, &object, column)
         };
     }
     for forbidden in &shape.forbidden {
@@ -83,14 +93,13 @@ fn check_named(
 ) -> bool {
     let name = required.name.as_deref().unwrap_or_default();
     let Some(column) = table.columns.iter().find(|column| column.name == name) else {
-        if catalog.skipped().has_column(&table.name, name) {
-            return false;
+        if !catalog.skipped().has_column(&table.name, name) {
+            findings.push(report(
+                path,
+                object,
+                &shape_text(shape, &format!("missing required column {name}")),
+            ));
         }
-        findings.push(report(
-            path,
-            object,
-            &shape_text(shape, &format!("missing required column {name}")),
-        ));
         return false;
     };
     let mut deferred_type = false;
@@ -127,16 +136,8 @@ fn check_pattern(
     shape: &Shape,
     catalog: &SchemaCatalog,
     object: &CatalogObjectRef,
-    required: &RequiredColumn,
+    (pattern, required): (&regex::Regex, &RequiredColumn),
 ) -> bool {
-    if required.foreign_key.is_some()
-        && !catalog.shape_category_known(&table.name, Category::Constraints)
-    {
-        return false;
-    }
-    let Some(pattern) = &required.name_pattern else {
-        return false;
-    };
     let mut possible_match = false;
     let matched = table.columns.iter().any(|column| {
         if !pattern.is_match(&column.name) || !column_properties_match(table, column, required) {
@@ -164,21 +165,20 @@ fn check_pattern(
                         .skipped()
                         .dropped_foreign_key(&table.name, &column.name)
             });
-        if skipped || dropped_fk {
-            return false;
-        }
-        findings.push(report(
-            path,
-            object,
-            &shape_text(
-                shape,
-                &format!(
-                    "no column matches {}{}",
-                    required.pattern_source,
-                    keys::pattern_suffix(required)
+        if !skipped && !dropped_fk {
+            findings.push(report(
+                path,
+                object,
+                &shape_text(
+                    shape,
+                    &format!(
+                        "no column matches {}{}",
+                        required.pattern_source,
+                        keys::pattern_suffix(required)
+                    ),
                 ),
-            ),
-        ));
+            ));
+        }
     }
     false
 }

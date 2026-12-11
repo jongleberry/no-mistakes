@@ -11,7 +11,25 @@ fn unresolved_type_matching_requires_compatible_names_and_schemas() {
         ("account_state", "public.account_state", true),
     ] {
         assert_eq!(
-            may_match_type(authored, configured),
+            may_match_type(authored, configured, None),
+            expected,
+            "{authored} vs {configured}"
+        );
+    }
+}
+
+#[test]
+fn shadowed_array_aliases_require_a_possible_owner() {
+    let possible = ["audit".into(), "public".into()];
+    for (authored, configured, expected) in [
+        ("_delivery_state", "audit.delivery_state[]", true),
+        ("delivery_state[]", "public._delivery_state", true),
+        ("_delivery_state", "archive.delivery_state[]", false),
+        ("_delivery_state", "delivery_state[]", true),
+        ("delivery_state", "audit.delivery_state", true),
+    ] {
+        assert_eq!(
+            may_match_type(authored, configured, Some(&possible)),
             expected,
             "{authored} vs {configured}"
         );

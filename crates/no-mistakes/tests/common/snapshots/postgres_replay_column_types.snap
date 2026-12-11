@@ -64,12 +64,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE public.notifications (",
           "target": "table:public.notifications"
+        },
+        {
+          "file": "shadowed.yml",
+          "import": "postgres-finite-text-columns",
+          "line": 15,
+          "message": "stale postgres-finite-text-columns ignoreTablePatterns entry `^public/.missing$` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "ignoreTablePatterns: ['^public\\.notifications$', '^public\\.missing$']",
+          "target": "^public/.missing$"
         }
       ],
       "warnings": [
-        "postgres-finite-text-columns skipped checks with unresolved PostgreSQL column types (first at migrations/03-shadowed.sql:5); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-finite-text-columns skipped checks with unresolved PostgreSQL column types (first at migrations/03-shadowed.sql:11); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
         "postgres-status-with-lifecycle-timestamps skipped checks with unresolved PostgreSQL column types (first at migrations/03-shadowed.sql:11); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
       ]
+    }
+  },
+  "shadowed-unrelated": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
     }
   },
   "supplied": {

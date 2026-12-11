@@ -25,17 +25,15 @@ impl Compiled {
     }
 
     pub(super) fn type_may_match(&self, column: &CatalogColumn) -> bool {
-        if column.uncertain_type_owner() {
-            return self
-                .types
-                .iter()
-                .any(|candidate| column.could_have_type(candidate));
-        }
+        let possible_schemas = column
+            .type_uncertainty
+            .as_ref()
+            .and_then(|uncertainty| uncertainty.possible_schemas.shadowed_enum());
         self.type_matches(&column.data_type)
             || self
                 .types
                 .iter()
-                .any(|candidate| may_match_type(&column.data_type, candidate))
+                .any(|candidate| may_match_type(&column.data_type, candidate, possible_schemas))
     }
 
     pub(super) fn matching_pattern(&self, name: &str) -> Option<&str> {
@@ -51,14 +49,22 @@ impl Compiled {
     }
 }
 
-fn may_match_type(authored: &str, configured: &str) -> bool {
+fn may_match_type(authored: &str, configured: &str, possible_schemas: Option<&[String]>) -> bool {
     let authored_array = authored.strip_suffix("[]");
     let configured_array = configured.strip_suffix("[]");
     let mut authored = decoded_parts(authored_array.unwrap_or(authored));
     let mut configured = decoded_parts(configured_array.unwrap_or(configured));
     let authored_name = authored.pop().unwrap_or_default();
     let configured_name = configured.pop().unwrap_or_default();
-    if !authored.is_empty() && !configured.is_empty() && authored != configured {
+    let owner_matches = match (possible_schemas, configured.as_slice()) {
+        (Some(schemas), [owner]) => schemas
+            .iter()
+            .any(|schema| schema == "$user" || schema.eq_ignore_ascii_case(owner)),
+        (Some(_), []) => true,
+        (Some(_), _) => false,
+        (None, _) => authored.is_empty() || configured.is_empty() || authored == configured,
+    };
+    if !owner_matches {
         return false;
     }
     match (authored_array, configured_array) {

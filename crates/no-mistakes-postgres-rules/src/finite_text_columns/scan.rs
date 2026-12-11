@@ -39,11 +39,9 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
             continue;
         }
         if item.ignored {
-            if item.unresolved.is_none() {
-                for (used, pattern) in used_ignore_table_patterns.iter_mut().zip(&compiled.ignore) {
-                    if pattern.is_match(item.table) {
-                        *used = true;
-                    }
+            for (used, pattern) in used_ignore_table_patterns.iter_mut().zip(&compiled.ignore) {
+                if pattern.is_match(item.table) {
+                    *used = true;
                 }
             }
             continue;

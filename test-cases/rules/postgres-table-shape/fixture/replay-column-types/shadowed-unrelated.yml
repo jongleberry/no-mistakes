@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: ['migrations/01-types.sql', 'migrations/03-shadowed.sql']
+rules:
+  - rule: postgres-finite-text-columns
+    scope: repository
+    options:
+      columnTypes: ['archive.delivery_state[]']
+      namePatterns: ['^status$']

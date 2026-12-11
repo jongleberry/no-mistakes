@@ -167,7 +167,8 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 When an unresolved type could match `columnTypes` and produce a finding, the
 rule warns and excludes the column from findings and peer suggestions. Include
 its declaration in `sqlInclude` or supply a saved catalog or live connection
-that resolves its type.
+that resolves its type. An ignore pattern covering a potential finding stays
+out of the unused-entry report while the type remains unresolved.
 
 ## Suppression
 

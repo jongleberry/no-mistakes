@@ -1,3 +1,4 @@
+reportUnusedAllowEntries: report
 postgresCatalog:
   sqlInclude: ['migrations/01-types.sql', 'migrations/03-shadowed.sql']
 rules:
@@ -9,5 +10,6 @@ rules:
   - rule: postgres-finite-text-columns
     scope: repository
     options:
-      columnTypes: [account_state, _delivery_state]
+      columnTypes: [account_state, 'audit.delivery_state[]']
       namePatterns: ['^status$']
+      ignoreTablePatterns: ['^public\.notifications$', '^public\.missing$']

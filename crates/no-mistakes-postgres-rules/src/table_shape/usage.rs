@@ -1,10 +1,11 @@
 use super::{compile::Compiled, name::has_name, scan::report};
 use anyhow::{Context, Result};
 use no_mistakes_postgres_engine::{CatalogObjectRef, SchemaCatalog};
-use no_mistakes_postgres_sql::{decoded_parts, usage::SqlCatalogUsage};
+use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use sqlparser::ast::Statement;
 use std::collections::BTreeSet;
+
+mod views;
 
 pub(super) fn collect(
     compiled: &Compiled,
@@ -43,32 +44,7 @@ pub(super) fn collect(
     let write_only = compiled.write_only && view_evidence_ready;
     let mut write_only_reads = SqlCatalogUsage::default();
     if write_only {
-        for view in catalog.views() {
-            let query = catalog.try_view_query(&view.name).map_err(|error| {
-                let object = if view.materialized {
-                    CatalogObjectRef::MaterializedView(view.name.clone())
-                } else {
-                    CatalogObjectRef::View(view.name.clone())
-                };
-                let Some(origin) = catalog.migration_object_location(&object.to_string()) else {
-                    return anyhow::Error::new(error);
-                };
-                anyhow::Error::new(error).context(format!(
-                    "{}:{}: {object}: write-only columns cannot be checked because replay could not prove this view definition",
-                    origin.file, origin.line
-                ))
-            })?;
-            let mut reads =
-                SqlCatalogUsage::collect(&[Statement::Query(Box::new((*query).clone()))]);
-            // A routine can read application rows outside the selected catalog.
-            if reads.functions.is_empty() && !reads.relations.is_empty() && reads.relations.iter().all(|source| {
-                matches!(decoded_parts(source).as_slice(), [schema, _] if schema == "pg_catalog")
-                    && catalog.relation(source).is_none()
-            }) {
-                reads.columns.clear();
-            }
-            write_only_reads.merge(&reads);
-        }
+        write_only_reads = views::collect(catalog)?;
         for function in catalog.functions() {
             let Some(language @ ("sql" | "plpgsql")) = function.language.as_deref() else {
                 continue;

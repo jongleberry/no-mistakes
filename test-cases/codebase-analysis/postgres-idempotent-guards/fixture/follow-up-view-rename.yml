@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [follow-up-view-rename.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [follow-up-view-rename-queries.sql]

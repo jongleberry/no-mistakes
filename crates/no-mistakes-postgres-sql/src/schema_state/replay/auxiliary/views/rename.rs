@@ -1,0 +1,89 @@
+use super::{resolve, view_kind, RelationKey};
+use crate::schema_state::{
+    SchemaProvenance, SchemaRelationKind, SchemaState, SqlQualifiedName,
+    SqlSchemaAuxiliaryEvent as Event,
+};
+
+pub(in crate::schema_state::replay::auxiliary) fn rename(
+    state: &mut SchemaState,
+    event: &Event,
+    at: &SchemaProvenance,
+) {
+    let Event::RenameView {
+        name,
+        new,
+        materialized,
+        if_exists,
+        conditional,
+    } = event
+    else {
+        unreachable!("only view renames are routed here");
+    };
+    let kind = view_kind(*materialized);
+    let mut candidates = super::super::super::possible_tables::bindings(state, name);
+    let single_binding = candidates.len() == 1;
+    candidates.retain(|key| may_be_view(state, key, kind));
+    let categories = event.affected_categories();
+    if candidates.is_empty() {
+        if !if_exists {
+            resolve::poison_all_defined(
+                state,
+                &categories,
+                "ALTER VIEW target cannot be resolved statically",
+                at,
+            );
+        }
+        return;
+    }
+    if let [key] = candidates.as_slice() {
+        if !conditional
+            && single_binding
+            && !state.possible_tables.contains_key(key)
+            && state.relations.get(key).is_some_and(|rel| {
+                rel.kind == kind
+                    && rel
+                        .view
+                        .as_ref()
+                        .is_some_and(|view| view.has_proven_presence())
+            })
+        {
+            if !state.relations.contains_key(&(key.0.clone(), new.clone())) {
+                super::super::super::alter::rename_relation(
+                    state,
+                    key.clone(),
+                    new,
+                    name.schema.is_some(),
+                    at,
+                );
+            }
+            return;
+        }
+    }
+    let reason = "conditional ALTER VIEW statement may execute";
+    for key in &candidates {
+        let destination = (key.0.clone(), new.clone());
+        super::binding::record_possible_destination(state, key, destination.clone(), kind);
+        for (schema, name) in [key.clone(), destination] {
+            let target = SqlQualifiedName {
+                schema: Some(schema),
+                name,
+            };
+            resolve::apply_scoped_opaque(state, &target, &categories, reason, at);
+        }
+        super::super::super::dependencies::invalidate_renamed_relation_expressions(
+            state,
+            key.clone(),
+            at,
+        );
+    }
+    super::skipped::identity::invalidate(state, candidates, at);
+}
+
+fn may_be_view(state: &SchemaState, key: &RelationKey, kind: SchemaRelationKind) -> bool {
+    state.relations.get(key).is_some_and(|rel| rel.kind == kind)
+        || (state.possible_tables.contains_key(key)
+            && state
+                .possible_creation_kinds
+                .get(key)
+                .is_some_and(|kinds| kinds.contains(&kind)))
+}

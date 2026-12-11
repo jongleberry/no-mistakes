@@ -1,6 +1,50 @@
+use super::super::super::possible_tables::may_have_untracked_binding;
 use super::{resolve, BTreeMap, BTreeSet, RelationKey, SchemaState, SchemaView, SqlQualifiedName};
+use crate::schema_state::SqlSchemaCreateView;
 
 type SourceBindings<'a> = Vec<(&'a SqlQualifiedName, RelationKey)>;
+
+pub(super) fn conditional_creation_schema<'a>(
+    state: &'a SchemaState,
+    view: &'a SqlSchemaCreateView,
+) -> Option<&'a str> {
+    if view.temporary {
+        return Some("pg_temp");
+    }
+    if let Some(schema) = view.name.schema.as_deref() {
+        return Some(schema);
+    }
+    let [schema] = state.search_path.as_slice() else {
+        return None;
+    };
+    if !state.search_path_explicit || matches!(schema.as_str(), "$user" | "pg_catalog" | "pg_temp")
+    {
+        return None;
+    }
+    if !view.materialized {
+        if view
+            .relations
+            .iter()
+            .any(|source| source.schema.as_deref() == Some("pg_temp"))
+        {
+            return Some("pg_temp");
+        }
+        if view
+            .relations
+            .iter()
+            .filter(|source| source.schema.is_none())
+            .any(|source| {
+                let key = ("pg_temp".to_owned(), source.name.clone());
+                may_have_untracked_binding(state, "pg_temp", &source.name)
+                    || state.relations.contains_key(&key)
+                    || state.possible_tables.contains_key(&key)
+            })
+        {
+            return None;
+        }
+    }
+    Some(schema)
+}
 
 pub(super) fn resolve_sources<'a>(
     state: &SchemaState,

@@ -1,0 +1,99 @@
+use super::replay_review_fixture;
+use no_mistakes_postgres_sql::SchemaRelationKind;
+
+#[test]
+fn view_binding_follow_up_rename_preserves_fallback_destinations() {
+    let state = replay_review_fixture("follow-up-view-rename.sql");
+    for schema in ["staging", "public"] {
+        let binding = (schema.to_owned(), "moved".to_owned());
+        assert_eq!(state.relation(schema, "moved").map(|rel| rel.kind), None);
+        assert!(state
+            .opaque_statements
+            .iter()
+            .any(|gap| gap.target.as_ref() == Some(&binding)));
+    }
+}
+
+#[test]
+fn view_binding_follow_up_cascade_retires_only_definitely_removed_view_gaps() {
+    let state = replay_review_fixture("follow-up-view-cascade.sql");
+    let replacement = state.relation("public", "sample_view").unwrap();
+    assert_eq!(replacement.kind, SchemaRelationKind::Table);
+    assert!(replacement.coverage.all_proven());
+    assert!(!state.opaque_statements.iter().any(|gap| {
+        gap.target
+            .as_ref()
+            .is_some_and(|(_, name)| name == "sample_view")
+    }));
+    for possible_survivor in ["uncertain_view", "recreated_view"] {
+        assert!(state.opaque_statements.iter().any(|gap| {
+            gap.target
+                .as_ref()
+                .is_some_and(|(_, name)| name == possible_survivor)
+        }));
+    }
+}
+
+#[test]
+fn view_binding_follow_up_rename_retires_the_possible_source_kind() {
+    let state = replay_review_fixture("follow-up-view-kind.sql");
+    for (source, destination) in [
+        ("sample_view", "archived_sample"),
+        ("other_view", "archived_other"),
+    ] {
+        assert_eq!(
+            state.omitted_relation_kind(&("public".into(), source.into())),
+            Some(SchemaRelationKind::View)
+        );
+        assert_eq!(
+            state.omitted_relation_kind(&("public".into(), destination.into())),
+            Some(SchemaRelationKind::Table)
+        );
+    }
+}
+
+#[test]
+fn view_binding_follow_up_bare_create_keeps_the_known_schema() {
+    let state = replay_review_fixture("follow-up-view-create.sql");
+    assert_eq!(
+        state.omitted_relation_kind(&("public".into(), "sample_view".into())),
+        Some(SchemaRelationKind::View)
+    );
+    assert!(state
+        .relation("public", "samples")
+        .unwrap()
+        .coverage
+        .all_proven());
+    assert!(state
+        .opaque_statements
+        .iter()
+        .all(|gap| gap.target.is_some()));
+    for name in ["scratch_view", "scratch_projection"] {
+        assert!(state.opaque_statements.iter().any(|gap| {
+            gap.target
+                .as_ref()
+                .is_some_and(|(schema, target)| schema == "pg_temp" && target == name)
+        }));
+        assert!(state.relation("public", name).is_none());
+    }
+}
+
+#[test]
+fn view_binding_follow_up_keeps_ambiguity_at_creation_and_rename() {
+    let state = replay_review_fixture("follow-up-view-uncertain.sql");
+    let unscoped_creations = state
+        .opaque_statements
+        .iter()
+        .filter(|gap| {
+            gap.target.is_none() && gap.reason == "conditional view statement may execute"
+        })
+        .count();
+    assert_eq!(unscoped_creations, 3);
+    for name in ["known_path", "possible_destination"] {
+        assert_eq!(
+            state.omitted_relation_kind(&("public".into(), name.into())),
+            Some(SchemaRelationKind::View),
+            "{name}"
+        );
+    }
+}

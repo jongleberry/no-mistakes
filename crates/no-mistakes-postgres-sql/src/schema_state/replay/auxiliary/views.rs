@@ -22,14 +22,16 @@ mod definition;
 pub(in crate::schema_state::replay) use definition::rename_output;
 mod outputs;
 pub(super) mod regclass;
+mod rename;
 mod schema_move;
 mod skipped;
 mod wildcard;
 pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
+pub(in crate::schema_state::replay::auxiliary) use rename::rename;
 pub(in crate::schema_state::replay::auxiliary) use skipped::{
-    conditional_view, invalidate_targets, invalidate_view_mutation, rename, set_schema,
+    conditional_view, invalidate_targets, invalidate_view_mutation, set_schema,
 };
 type RelationKey = (String, String);
 pub(in crate::schema_state::replay) fn create(

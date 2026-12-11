@@ -197,6 +197,12 @@ schema evidence unresolved. With neither a catalog nor a migration scope, omitti
 `schemaCatalogPath` on a catalog-dependent rule is a configuration error
 (exit 2). See [optional schema supplements](generated-schema-catalogs.md#optional-schema-supplements).
 
+Migration replay retains each feasible view binding when a rename can reach
+different schemas in the search path. A definite cascade retires uncertainty
+at the names of removed views once no alternate binding can survive.
+Conditional creation in a known schema scopes uncertainty to the created view,
+so query checks can still use evidence for unrelated tables.
+
 [PostgreSQL fact sources](../postgres-facts.md)
 
 `postgres-column-check-constraints` uses integer column types and validated CHECK

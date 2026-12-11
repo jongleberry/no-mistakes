@@ -84,6 +84,9 @@ pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
         .possible_tables
         .retain(|(schema, _), _| schema != "pg_temp");
     state
+        .possible_creation_kinds
+        .retain(|(schema, _), _| schema != "pg_temp");
+    state
         .possibly_removed_tables
         .retain(|(schema, _)| schema != "pg_temp");
     state.has_unmodeled_temp_tables = false;

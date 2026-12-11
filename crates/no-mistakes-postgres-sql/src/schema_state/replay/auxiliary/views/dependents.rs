@@ -25,16 +25,27 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
         return;
     }
     let deleted = dependent_view_keys(state, roots);
-    state.retain_opaque_statements(|gap| {
-        gap.target
-            .as_ref()
-            .is_none_or(|target| !deleted.contains(target))
-    });
     let mut row_types = BTreeSet::new();
+    let mut retired = BTreeSet::new();
     for key in &deleted {
-        if state.relations.remove(key).is_some() {
-            row_types.insert(key.clone());
+        if state
+            .relations
+            .remove(key)
+            .is_some_and(|rel| {
+                row_types.insert(key.clone());
+                rel.view.is_some()
+            })
+            && !state.possible_tables.contains_key(key)
+        {
+            retired.insert(key);
         }
+    }
+    if !retired.is_empty() {
+        state.retain_opaque_statements(|gap| {
+            gap.target
+                .as_ref()
+                .is_none_or(|target| !retired.contains(target))
+        });
     }
     super::super::super::dependencies::invalidate_dropped_relation_expressions(
         state,

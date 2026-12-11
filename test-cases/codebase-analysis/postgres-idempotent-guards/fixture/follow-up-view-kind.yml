@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [follow-up-view-kind.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [follow-up-view-kind-queries.sql]
+      viewBounds:
+        public.sample_view: bounded
+        public.other_view: bounded

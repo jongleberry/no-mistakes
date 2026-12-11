@@ -1,9 +1,3 @@
-`test-no-unmocked-dynamic-imports` at `low` accepts only a top-level static
-import, a `vi.mock` or `jest.mock` call, or a literal `require()` in setup
-files; other setup-reachability shapes follow `unanalyzable`.
-
-## Full reference (copied from docs/rules/test-no-unmocked-dynamic-imports.md)
-
 # `test-no-unmocked-dynamic-imports`
 
 Requires dynamic imports reachable from tests to be mocked.
@@ -274,8 +268,8 @@ known integration test. Prefer a mock or explicit test-project scope.
 
 ## Related rules
 
-`test-no-dependency-pins` avoids brittle version
-assertions; `vitest-project-mapping` ensures each
+[`test-no-dependency-pins`](test-no-dependency-pins.md) avoids brittle version
+assertions; [`vitest-project-mapping`](vitest-project-mapping.md) ensures each
 selected test has one Vitest owner.
 
 ## Invalid UTF-8

@@ -1,9 +1,3 @@
-`playwright-unique-html-ids` at `low` accepts a string literal HTML id,
-including JSX `id={"save"}`, or a prop with a literal default; other id
-expressions follow `unanalyzable`.
-
-## Full reference (copied from docs/rules/playwright-unique-html-ids.md)
-
 # `playwright-unique-html-ids`
 
 Requires unique HTML `id` values in Playwright selector analysis.
@@ -154,5 +148,5 @@ even when the file is tracked. Duplicate HTML IDs that live only under
 ## Related rules
 
 [`playwright-unique-test-ids`](playwright-unique-test-ids.md) checks configured
-test-ID values, while `playwright-coverage` checks
+test-ID values, while [`playwright-coverage`](playwright-coverage.md) checks
 whether routes and selectors have test evidence.

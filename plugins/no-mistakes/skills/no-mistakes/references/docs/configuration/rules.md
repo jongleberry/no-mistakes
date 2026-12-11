@@ -118,7 +118,7 @@ lines using a Git base, merged LCOV inputs, and a minimum percentage per file.
 
 [`duplication`](../../rules/duplication.md) supports per-folder line and similarity thresholds, baselines, and exceptions.
 
-`no-single-enqueue-in-loop`
+[`no-single-enqueue-in-loop`](../../rules/no-single-enqueue-in-loop.md#options-and-defaults)
 names the single and bulk enqueue APIs by import specifier and export name.
 A relative specifier, a package name, and a tsconfig `paths` alias match when
 the shared resolver produces the same file. `options.single` and `options.bulk`
@@ -380,7 +380,7 @@ shape uses the selected unanalyzable policy and names that static rewrite.
 These syntax proofs do not require a companion rule.
 
 [`playwright-unique-test-ids`](../../rules/playwright-unique-test-ids.md#effort)
-and `playwright-coverage` support
+and [`playwright-coverage`](../../rules/playwright-coverage.md#effort) support
 `low`: accept a string literal test id, including JSX `data-testid={"save"}`,
 or a prop with a literal default. Every other selector shape uses the selected
 unanalyzable policy and names that static rewrite. These syntax proofs do not
@@ -390,7 +390,7 @@ require a companion rule.
 also supports `low`: it checks literal HTML IDs and routes other ID expressions
 through the selected unanalyzable policy. This remains independent of
 `tests.playwright.selectors.htmlIds`, which controls coverage analysis.
-Use rule scope and path filters to select the type re-export statements or JSX callers to check. The shared graph supplies the target modules. Both rules default to `unanalyzable: advise`.
+Use rule scope and path filters to select the type re-export statements or JSX callers to check. The shared graph supplies the target modules. Both rules default to `unanalyzable: advise`. [`no-placeholder-never-type-reexports`](../../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../../rules/playwright-consistent-component-attribute.md)
 
 `react-no-nested-buttons-and-links` checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
@@ -978,7 +978,7 @@ suite.
 
 ### Vitest discovery exclusions
 
-`vitest-default-excludes` checks literal
+[`vitest-default-excludes`](../../rules/vitest-default-excludes.md) checks literal
 `test.exclude` arrays in the file selected by root-relative `options.config`
 (and its inline projects) and in `test`-shaped object literals inside modules
 matched by `options.files` globs. At least one of `config` or `files` is
@@ -1025,7 +1025,7 @@ packages. Use exact `package@version` selectors for temporary exemptions.
 
 ### Vitest project properties
 
-`vitest-project-policy` accepts an explicit
+[`vitest-project-policy`](../../rules/vitest-project-policy.md) accepts an explicit
 `options.config` and `options.helpers` paths or globs, with `required` scalar
 properties, `forbidden` names, and `parity` pairs. Optional
 `requiredExcludeGlobs` lists nonempty strings that every literal `test.exclude`
@@ -1337,4 +1337,4 @@ Opt in once per lint scope with
 `requiredRules` to the rule IDs to verify. The application include and exclude
 filters select the files over which the guarantee is checked.
 
-Use separate `test-correspondence` applications to select a language profile, scope, test naming patterns, and enabled checks. A `baselineFile` acknowledges exact existing findings during rollout.
+Use separate [`test-correspondence`](../../rules/test-correspondence.md) applications to select a language profile, scope, test naming patterns, and enabled checks. A `baselineFile` acknowledges exact existing findings during rollout.

@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/no-cross-package-relative-imports.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `no-cross-package-relative-imports`
 
 ## Why and when
@@ -149,6 +147,12 @@ For an intentional migration exception, use
 import or the matching `no-mistakes-disable-line` on the reported line. Use the
 file directive for a deliberate whole-file exception. Include a reason that
 explains why the package entry point cannot be used.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Related rules
 

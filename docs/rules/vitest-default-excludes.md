@@ -7,34 +7,6 @@ An array that drops those defaults can cause Vitest to scan dependency trees or
 Git metadata. Enable this rule to catch that change in a selected config or
 shared config factory modules without running Vitest.
 
-## Configuration
-
-```yaml
-version: 2
-rules:
-  - rule: vitest-default-excludes
-    scope: repository
-    options:
-      config: vitest.config.ts
-      files:
-        - "config/vitest-*.ts"
-```
-
-At least one of `config` or `files` is required:
-
-- `config`: an explicit Vitest config path relative to the repository root.
-- `files`: a list of repository-relative module globs selecting TypeScript or
-  JavaScript modules from the prepared file inventory (such as shared Vitest
-  config factories). Every entry must be a nonempty glob. Modules outside
-  `files` are not checked unless selected by `config`.
-- `requiredGlobs`: optional array that replaces the required list, which
-  defaults to `**/node_modules/**` and `**/.git/**`. Each entry must be a
-  nonempty string. The rule compares strings exactly and deduplicates repeated
-  entries. An empty array disables the check. Extra exclusions are allowed.
-
-Shared rule severity, message, and `include` / `exclude` file filters apply to
-both `config` and `files`.
-
 ## What it catches
 
 In the file named by `config`, use an ECMAScript module with a literal object
@@ -102,12 +74,6 @@ export function createVitestConfig() {
 
 Each finding names the missing exclusions and points to the `exclude` property.
 
-## Fix
-
-Add the missing strings explicitly or spread `configDefaults.exclude` imported
-from `vitest/config`. A renamed import works as well. The recognized spread
-satisfies all configured `requiredGlobs`, including custom entries.
-
 ## Valid example
 
 Default-exported config:
@@ -134,39 +100,6 @@ export function createVitestConfig() {
 }
 ```
 
-## Suppression
-
-Use `// no-mistakes-disable-file vitest-default-excludes` for a config or
-factory module. Use `// no-mistakes-disable-line vitest-default-excludes` on
-the reported line or `// no-mistakes-disable-next-line vitest-default-excludes`
-directly above it:
-
-```ts
-// config/vitest-factory.ts
-export function createScopedConfig() {
-  return {
-    test: {
-      // no-mistakes-disable-next-line vitest-default-excludes
-      exclude: ['custom/**'],
-    },
-  };
-}
-```
-
-## Rust API
-
-Call `codebase::rules::vitest_default_excludes::check_with_files(root, &config, &files)`
-with a parsed no-mistakes configuration and a file inventory. It prepares the
-selected source facts for that invocation, applies source suppressions, and
-returns the findings.
-
-## Node API
-
-The same configured rule runs through async `check()` and
-`analyzeProject()` check reports. `VitestDefaultExcludesOptions` is exported
-from `no-mistakes` for rule configuration (`config`, `files`, and
-`requiredGlobs`).
-
 ## Related rules
 
 Use the broader Vitest project policy to enforce literal project settings or
@@ -175,25 +108,4 @@ compare settings across projects. [`vitest-project-policy`](vitest-project-polic
 Use project mapping to check that each Vitest test belongs to exactly one
 configured project. [`vitest-project-mapping`](vitest-project-mapping.md)
 
-## Invalid options
-
-An invalid option such as an empty `files` glob is a configuration error:
-`check` validates options before any analysis runs, exits with status 2 and
-empty stdout, and prints semantic option diagnostics sorted to stderr (naming
-the config file, rule, option path, rejected value, and constraint). No partial
-report or `incomplete` entry is emitted, and the async Node API rejects with the
-same message.
-
-### Lint prerequisite for local `var` spreads
-
-In JavaScript configs, the check excludes arrays that spread a local `var`
-binding when [`lint-rule-enforcement`](lint-rule-enforcement.md) proves
-`no-var` for that file. Without an opt-in, the existing unanalyzable finding
-still applies. Where an opted-in prerequisite is unproven and the `var` spread
-is the only unknown, a blocking lint prerequisite finding carries the analyzer
-ID and exclude array line in its `causes`. The analyzer keeps its own fallback
-for other unknown entries and when the lint finding is absent, suppressed, or
-advisory.
-
-The standalone Rust `check_with_files` call keeps its own unanalyzable
-finding when the prerequisite is unproven.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/vitest-default-excludes.md).

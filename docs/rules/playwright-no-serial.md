@@ -3,16 +3,6 @@
 Reports explicit Playwright settings that force serial execution. Independent
 tests can run concurrently and expose conflicts in shared state.
 
-```yaml
-rules:
-  - rule: playwright-no-serial
-    scope: repository
-    options:
-      allowlist:
-        - project: migration
-          reason: Exercises an ordered migration that changes the same dataset
-```
-
 ## Why and when
 
 Enable the rule to catch suites that only pass with one worker or in a fixed
@@ -27,13 +17,6 @@ order.
   `workers: process.env.CI ? 1 : undefined` counts because CI still runs
   with one worker. Use a reasoned project or path allowlist entry when a
   shared CI resource requires serial execution.
-
-## Options
-
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `fixtures` | `[]` | Repository-relative `{ module, export }` entries treated as Playwright's `test` when a local fixture module wraps `test` in a helper the static analysis cannot follow. |
-| `allowlist` | `[]` | Exceptions with a nonempty `reason` and exactly one of `path` (repository-relative glob) or `project` (literal inline project name in the config). Use `path` for a test file or whole config. |
 
 ## Valid example
 
@@ -53,19 +36,6 @@ import { test } from "@playwright/test";
 test.describe.configure({ mode: "serial" });
 test.describe.serial("checkout", checkoutCases);
 ```
-
-## Fix
-
-Use ordinary `test.describe()` and remove the serial settings. Give each test
-its own data and clean up only the data it creates. Put dependent steps that
-form one scenario in a single test.
-
-## Suppression
-
-Use a reasoned `allowlist` entry for an intentional exception. To suppress a
-single occurrence, put `// no-mistakes-disable-next-line playwright-no-serial`
-before the finding or `// no-mistakes-disable-line playwright-no-serial` on its
-line. To suppress a file, add `// no-mistakes-disable-file playwright-no-serial`.
 
 ## Limits
 
@@ -102,3 +72,5 @@ appears in the JSON `incomplete` list.
 ## Related rules
 
 [Test retries](test-no-retries.md) caps reruns after an initial failure.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/playwright-no-serial.md).

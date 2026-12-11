@@ -235,7 +235,7 @@ configuration file and entry line in `file` and `line`, the checked rule ID in
 `import`, and the selector in `target`. Entry lines refer to the authored
 sequence item under that rule option, even when an earlier rule has already
 been checked or contains the same string. Their message names the rule and option.
-The [`test-correspondence`](../rules/test-correspondence.md#baseline)
+The [`test-correspondence`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-correspondence.md#baseline)
 `baselineFile` rows use the same diagnostic: `file` and `line` locate the row in
 the baseline JSON, `import` is `test-correspondence`, and `target` is the row's
 finding file. Remove an obsolete entry, or correct its selector if the
@@ -265,7 +265,7 @@ route their `unused-allow-entry` diagnostics independently according to each
 application's effective policy, except when `test-correspondence` applications
 share one `baselineFile` (which uses the strictest policy among the
 applications referencing it; see
-[`test-correspondence`](../rules/test-correspondence.md#baseline)). Changing the policy retains the same diagnostic
+[`test-correspondence`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/test-correspondence.md#baseline)). Changing the policy retains the same diagnostic
 message, file, line, rule, import, and target. `reportUnusedDisableDirectives`
 configures comments only. Disable comments and a rule application's advisory
 severity cannot demote or suppress these hygiene diagnostics. CLI `check`, async

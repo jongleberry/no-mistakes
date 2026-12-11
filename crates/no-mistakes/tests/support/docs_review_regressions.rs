@@ -277,8 +277,10 @@ fn reviewed_caveats_stay_explicit() {
         "plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-no-generated-column-writes.md"
     )
     .contains("There are no direct\n`schema` or `embedded` options."));
-    assert!(read_root("docs/rules/test-no-dependency-pins.md")
-        .contains("There is no user-facing `defaultInclude` option."));
+    assert!(read_root(
+        "plugins/no-mistakes/skills/no-mistakes/references/rules/test-no-dependency-pins.md"
+    )
+    .contains("There is no user-facing `defaultInclude` option."));
 
     let architecture = read_root("docs/architecture.md");
     assert!(architecture.contains("different\nruntime environments"));

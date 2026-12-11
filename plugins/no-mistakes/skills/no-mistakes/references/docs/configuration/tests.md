@@ -67,7 +67,7 @@ remains for specific path exceptions. Test-file globs
 (`**/*.{test,spec}.{ts,tsx}`) are excluded from selector *declaration* scans
 by default; they still count as coverage evidence.
 
-Language frontends are explicit. Empty lists disable analysis. The test correspondence profiles use these roots for ownership and resolved subject checks.
+Language frontends are explicit. Empty lists disable analysis. The [test correspondence profiles](../../rules/test-correspondence.md#layouts) use these roots for ownership and resolved subject checks.
 
 ```yaml
 tests:
@@ -385,7 +385,8 @@ export default defineConfig(createPlaywrightConfig({ testDir: './e2e' }))
 In that case `no-mistakes` cannot see the real attribute and would otherwise
 report every `getByTestId` selector as uncovered. Declaring
 `testIdAttribute: data-pw` (or relying on the `selectors.testIds` fallback) makes
-coverage match `getByTestId('x')` against `data-pw="x"`.
+coverage match `getByTestId('x')` against `data-pw="x"`. See
+[`playwright-coverage`](../../rules/playwright-coverage.md).
 
 ## Selector wrappers
 

@@ -143,7 +143,7 @@ fn json_asset_keys_keep_direct_reads_when_a_stray_literal_matches() {
 
         let plan = plan(root, Some("vitest"), &["--diff", "nested.diff"]);
         assert_eq!(selected(&plan), json!(["amber.test.ts", "cyan.test.ts"]), "{plan:#}");
-        assert_fallback(&plan, "labels/details.json", "untraceable catalog access in src/cyan.ts");
+        assert_fallback(&plan, "labels/details.json", &format!("untraceable catalog access in {consumer}"));
     }
 }
 

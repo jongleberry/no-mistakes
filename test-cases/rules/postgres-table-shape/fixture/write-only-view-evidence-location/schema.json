@@ -1,0 +1,8 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "views": {
+    "event_magnitudes": { "definition": "" }
+  }
+}

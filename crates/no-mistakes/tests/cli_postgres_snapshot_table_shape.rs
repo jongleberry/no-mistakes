@@ -372,6 +372,8 @@ fn postgres_table_shape_catalog_usage_check_json_snapshot() {
 #[test]
 fn postgres_table_shape_catalog_usage_errors_check_json_snapshot() {
     let root = rules_path("postgres-table-shape", "fixture", "catalog-usage");
+    let evidence = root.with_file_name("write-only-view-evidence-location");
+    let view_case = |case, config| (case, evidence.clone(), evidence.join(config));
     let report = super::check_json_snapshot::assert_saved_fixture_report(
         "postgres_table_shape_catalog_usage_errors",
         &[
@@ -389,6 +391,8 @@ fn postgres_table_shape_catalog_usage_errors_check_json_snapshot() {
                 root.clone(),
                 root.join("unspecified-queries.yml"),
             ),
+            view_case("view_replay", ".no-mistakes.yml"),
+            view_case("view_catalog_only", "catalog-only.yml"),
         ],
         &[],
         &[],

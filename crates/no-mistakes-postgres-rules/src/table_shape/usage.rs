@@ -41,7 +41,16 @@ pub(super) fn collect(
     let mut write_only_reads = SqlCatalogUsage::default();
     if compiled.write_only {
         for view in catalog.views() {
-            let query = catalog.try_view_query(&view.name)?;
+            let query = catalog.try_view_query(&view.name).map_err(|error| {
+                let object = CatalogObjectRef::View(view.name.clone());
+                let Some(origin) = catalog.migration_object_location(&object.to_string()) else {
+                    return anyhow::Error::new(error);
+                };
+                anyhow::Error::new(error).context(format!(
+                    "{}:{}: {object}: write-only columns cannot be checked because replay could not prove this view definition",
+                    origin.file, origin.line
+                ))
+            })?;
             write_only_reads.merge(&SqlCatalogUsage::collect(&[Statement::Query(Box::new(
                 (*query).clone(),
             ))]));

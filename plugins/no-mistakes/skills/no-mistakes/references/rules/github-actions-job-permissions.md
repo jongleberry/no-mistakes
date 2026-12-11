@@ -44,7 +44,7 @@ repository, organization, and event defaults are outside this check. When a
 ceiling applies to a job with neither workflow nor job `permissions:`, the job
 is reported through `options.unanalyzable` because its grant cannot be verified.
 
-## Configuration: options and defaults
+## Configuration options and defaults
 
 The shared `scope`, `projects`, `include`,
 and `exclude` fields select applications. By default the rule selects direct

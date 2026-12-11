@@ -8,7 +8,7 @@ label, so it cannot express an exact allowlist, per-job label pins, exact job
 sets for specialized runners, or restrictions on `services:` and `uses:`
 prefixes for sensitive or constrained runner fleets.
 
-## Configuration: options and defaults
+## Configuration options and defaults
 
 The rule is opt-in (off by default) and configured under `rules:` in
 `.no-mistakes.yml`:

@@ -9,7 +9,7 @@ needs a user action, such as a click or fill. Mark deliberate navigation-only
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
-## Configuration: options and defaults
+## Configuration options and defaults
 
 Enable the rule for a [configured Playwright project](../docs/configuration/tests.md#playwright-file-matchers):
 

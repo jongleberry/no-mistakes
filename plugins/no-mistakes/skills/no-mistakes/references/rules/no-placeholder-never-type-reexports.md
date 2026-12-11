@@ -44,7 +44,7 @@ export type { Result } from "./types";
 Define the contract in the declaring module or remove the temporary export.
 Point unresolved exports at a visible module with an explicit type declaration.
 
-## Options and limits: options and defaults
+## Options, limits and defaults
 
 The rule is opt-in. Common scope and path options select the exporting files.
 The shared import graph supplies their dependencies, including declarations

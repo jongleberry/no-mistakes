@@ -18,7 +18,7 @@ configured strings. Optional `declared` policies also reject literal values or
 literal kinds anywhere in object literals in the configured sources, without
 resolving projects.
 
-## Configuration: options and defaults
+## Configuration options and defaults
 
 ```yaml
 rules:

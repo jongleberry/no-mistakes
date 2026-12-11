@@ -27,7 +27,9 @@ computed access such as `page[method]()` and other unresolved, shadowed, or
 dynamic calls report `unknown call` by default. Set `unknownCalls: ignore` to
 omit unmatched unknown calls; definite selector matches still report.
 
-## Options and roots: options and defaults
+## Options and roots
+
+### Options and defaults
 
 `forbidden-calls` is repeatable. Each application has its own `name`, file
 selection, roots, targets, traversal, and message; applications run in YAML

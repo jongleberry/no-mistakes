@@ -7,10 +7,17 @@ fn classified_action_effects_retain_reads_locks_and_calls() {
         env!("CARGO_MANIFEST_DIR"),
         "/../../fixtures/postgres-facts/source/regress-utilities/do-classified-action-effects.sql"
     ));
-    for (line, (parse_failed, calls)) in
-        sql.lines()
-            .zip([(true, 0), (true, 0), (false, 0), (true, 0), (false, 1)])
-    {
+    let cases = [
+        (true, 0),
+        (true, 0),
+        (false, 0),
+        (true, 0),
+        (false, 1),
+        (false, 0),
+        (true, 0),
+    ];
+    assert_eq!(sql.lines().count(), cases.len());
+    for (line, (parse_failed, calls)) in sql.lines().zip(cases) {
         let facts = crate::extract_sql_statement_facts(line);
         assert_eq!(facts.parse_failed, parse_failed, "{line}: {facts:#?}");
         assert_eq!(

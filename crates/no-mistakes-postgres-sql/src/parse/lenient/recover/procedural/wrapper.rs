@@ -114,17 +114,7 @@ pub(super) fn walk(
                     if opening.is_none() || matches!(part, Some(Part::Loop)) =>
                 {
                     if let Some(part) = part {
-                        let part = match part {
-                            Part::Condition { .. } => Part::Condition {
-                                project: loop_in_chunk,
-                            },
-                            Part::Loop => {
-                                loop_in_chunk = true;
-                                Part::Loop
-                            }
-                            part => part,
-                        };
-                        emit(part, code, used);
+                        emit(part.with_loop_projection(&mut loop_in_chunk), code, used);
                     }
                     pending = &code[used..];
                 }

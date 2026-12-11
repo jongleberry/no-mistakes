@@ -78,6 +78,21 @@ pub(in super::super) fn when_condition(tokens: &[&Token], block: Option<&Block>)
 
 type Step = Option<Option<(usize, Option<Part>)>>;
 
+impl Part {
+    pub(super) fn with_loop_projection(self, loop_in_chunk: &mut bool) -> Self {
+        match self {
+            Self::Condition { .. } => Self::Condition {
+                project: *loop_in_chunk,
+            },
+            Self::Loop => {
+                *loop_in_chunk = true;
+                Self::Loop
+            }
+            part => part,
+        }
+    }
+}
+
 pub(super) fn after_branch(
     first: &Token,
     rest: &[&Token],

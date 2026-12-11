@@ -1,0 +1,8 @@
+postgresCatalog:
+  sqlInclude: [predicate-cast.sql]
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: predicate-cast.json

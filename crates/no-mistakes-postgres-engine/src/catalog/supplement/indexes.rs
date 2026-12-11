@@ -1,4 +1,5 @@
-use super::{columns::expression, table::Comparison};
+use super::table::Comparison;
+use crate::catalog::expressions::normalize_predicate_expression;
 use crate::catalog::names::split_key;
 use crate::catalog::snapshot::{SnapshotIndex, SnapshotTable};
 use crate::catalog::{bounded::nulls_not_distinct, expression_matches};
@@ -111,7 +112,7 @@ pub(super) fn equivalent(
             .zip(supplied.immediate)
             .is_none_or(|(left, right)| left == right)
         && known.include_columns == supplied.include_columns
-        && expression(&known.predicate) == expression(&supplied.predicate)
+        && predicate_matches(&known.predicate, &supplied.predicate)
         && known.keys.len() == supplied.keys.len()
         && known
             .keys
@@ -136,6 +137,11 @@ pub(super) fn equivalent(
                             .zip(right.ordering_supported)
                             .is_none_or(|(left, right)| left == right))
             })
+}
+
+fn predicate_matches(known: &Option<String>, supplied: &Option<String>) -> bool {
+    known.as_deref().map(normalize_predicate_expression)
+        == supplied.as_deref().map(normalize_predicate_expression)
 }
 
 fn same_explicit_identity(known: Option<&str>, supplied: Option<&str>) -> bool {

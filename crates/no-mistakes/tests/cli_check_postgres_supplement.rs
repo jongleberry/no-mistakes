@@ -325,6 +325,40 @@ fn postgres_supplement_keeps_findings_when_other_facts_are_unavailable() {
 }
 
 #[test]
+fn postgres_supplement_index_predicate_literal_casts_are_not_conflicts() {
+    let root = fixture();
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_supplement_index_predicate_literal_casts",
+        &[
+            (
+                "literal_cast",
+                root.clone(),
+                root.join("predicate-cast.yml"),
+            ),
+            (
+                "control",
+                root.clone(),
+                root.join("predicate-cast-control.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let report = &reports["literal_cast"]["report"];
+    assert_eq!(report["warnings"].as_array().unwrap().len(), 0);
+    assert_eq!(report["rules"].as_array().unwrap().len(), 0);
+    let control = &reports["control"]["report"];
+    assert!(control["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning
+            .as_str()
+            .unwrap()
+            .contains("catalog conflict index:public.invoices.open_invoices_idx")));
+}
+
+#[test]
 fn postgres_supplement_catalog_free_rewrites_warn() {
     let root = fixture();
     let reports = super::check_json_snapshot::assert_saved_fixture_report(

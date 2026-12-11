@@ -24,9 +24,7 @@ impl ValueFlowResolution<'_, '_> {
         self.default_origins = origins;
         // The ordinary graph may know the callable without the argument layout
         // of a factory result. Keep that uncertainty distinct from omission.
-        if self.cache.ownership_callbacks
-            && matches!(callee.executor(), FlowValue::Unknown | FlowValue::Choice(_))
-        {
+        if self.cache.ownership_callbacks && self.opaque_argument_layout(caller, &callee) {
             return Some(FlowValue::Unknown);
         }
         let index = {
@@ -44,6 +42,31 @@ impl ValueFlowResolution<'_, '_> {
         call.arguments
             .get(index)
             .map(|argument| evaluate(self, caller, Some(index), argument))
+    }
+
+    fn opaque_argument_layout(&self, caller: &std::path::Path, callee: &FlowValue) -> bool {
+        match callee.executor() {
+            FlowValue::Unknown | FlowValue::Choice(_) => true,
+            FlowValue::Target(ResolvedCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: None,
+                ..
+            }) => self.resolver.resolve(specifier, caller)
+                .and_then(|file| self.inputs.graph_files.visible_path(&file))
+                .is_some_and(|file| {
+                    // The export identity still supports assertion selectors.
+                    // Only the layout of the unresolved exported value is opaque.
+                    matches!(
+                        resolve_exported_callable(
+                            self.inputs, self.facts, self.resolver, file, export_path,
+                            self.indexes, &mut ExportResolutionTrace::default(),
+                        ),
+                        ExportedCallableResolution::Value(..)
+                    )
+                }),
+            _ => false,
+        }
     }
 }
 

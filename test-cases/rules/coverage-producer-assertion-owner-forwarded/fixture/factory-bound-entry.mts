@@ -1,4 +1,4 @@
-import { importedRunner, verify } from './factory-bound-support.mts'
+import { configuredAssertion, importedRunner, verify } from './factory-bound-support.mts'
 import * as helpers from './factory-bound-support.mts'
 
 function noop() {}
@@ -15,3 +15,5 @@ export function namespaceTable(key: keyof typeof runners) {
   for (const runner of runners[key]) invokeAlias(runner)
   verify()
 }
+
+export function configuredCallback() { invoke(configuredAssertion) }

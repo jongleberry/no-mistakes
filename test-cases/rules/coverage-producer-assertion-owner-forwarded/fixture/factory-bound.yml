@@ -9,4 +9,7 @@ rules:
         - { file: factory-bound-entry.mts, symbol: importedFactory }
         - { file: factory-bound-entry.mts, symbol: namespaceCallback }
         - { file: factory-bound-entry.mts, symbol: namespaceTable }
-      assertions: [{ module: 'node:assert/strict', export: equal }]
+        - { file: factory-bound-entry.mts, symbol: configuredCallback }
+      assertions:
+        - { module: 'node:assert/strict', export: equal }
+        - { module: './factory-bound-support.mts', export: configuredAssertion }

@@ -45,6 +45,7 @@ pub(super) fn record_rename(
         }
         super::super::apply_table::invalidate_dropped_name(state, Some(&key.0), new);
         let destination = (key.0.clone(), new.to_owned());
+        state.retain_possible_inheritance_parent_rename(&key, &destination);
         for kind in kinds {
             state.record_possible_creation_kind(destination.clone(), kind);
         }

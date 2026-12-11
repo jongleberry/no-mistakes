@@ -21,7 +21,12 @@ pub(in crate::schema_state::replay) fn drop_table(
         };
         let cascade_unresolved = cascade && (!if_exists || state.has_relation_opacity());
         if let Some(schema) = dropped_schema {
-            retire_absent_table(state, (schema, table.name.clone()), provenance);
+            conditional::retire_unreplayed_drop(
+                state,
+                (schema, table.name.clone()),
+                cascade,
+                provenance,
+            );
         }
         if cascade_unresolved {
             resolve::apply_opaque(

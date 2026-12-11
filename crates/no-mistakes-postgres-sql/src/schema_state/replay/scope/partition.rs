@@ -28,6 +28,14 @@ pub(in crate::schema_state::replay) fn mark_opaque_partition(
             partition.name.clone(),
         ));
     }
+    if !*attaches_partition {
+        let parents = possible_tables::bindings(state, partition);
+        for child in possible_tables::bindings(state, table) {
+            if let Some(relation) = state.relations.get_mut(&child) {
+                relation.allow_detached_replacement(&parents);
+            }
+        }
+    }
     if *attaches_partition {
         let parents = super::super::possible_tables::bindings(state, table);
         for child in &bindings {
@@ -121,4 +129,20 @@ fn proven_binding(state: &SchemaState, name: &SqlQualifiedName) -> Option<(Strin
     (possible_tables::bindings(state, name).first() == Some(&key)
         && !state.possibly_removed_tables.contains(&key))
     .then_some(key)
+}
+
+pub(in crate::schema_state::replay) fn allow_detached_replacement(
+    state: &mut SchemaState,
+    child: &(String, String),
+    parent: &SqlQualifiedName,
+) {
+    if state.relations[child].possible_replacements.is_empty() {
+        return;
+    }
+    let candidates = possible_tables::bindings(state, parent);
+    state
+        .relations
+        .get_mut(child)
+        .expect("retained child")
+        .allow_detached_replacement(&candidates);
 }

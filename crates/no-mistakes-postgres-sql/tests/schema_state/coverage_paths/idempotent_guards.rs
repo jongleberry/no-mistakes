@@ -484,3 +484,16 @@ fn foreign_replacement_cascades_retire_only_exhausted_parent_bindings() {
         [("public".into(), "shadow_parent".into())].into(),
     );
 }
+
+#[test]
+fn cascades_keep_replacements_with_untracked_renamed_or_detached_parents() {
+    let state = replay_review_fixture("review-surviving-inheritance-replacements.sql");
+    for table in ["role_events", "renamed_events", "detached_events"] {
+        let relation = state.relation("public", table).unwrap();
+        assert!(!relation.coverage.constraints.is_proven(), "{table}");
+        assert!(relation.primary_key.is_none(), "{table}");
+    }
+    let retired = state.relation("public", "retired_events").unwrap();
+    assert!(retired.coverage.all_proven(), "{retired:?}");
+    assert_eq!(retired.columns[0].name, "fresh_id");
+}

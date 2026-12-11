@@ -7,6 +7,9 @@ pub(in crate::schema_state::replay::alter) fn set_inheritance(
     inherit: bool,
     provenance: &SchemaProvenance,
 ) {
+    if !inherit {
+        super::super::super::scope::allow_detached_replacement(state, &child, parent);
+    }
     let Some(parent) =
         super::super::super::possible_tables::inheritance_parent(state, &child, parent, inherit)
     else {

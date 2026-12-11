@@ -84,6 +84,7 @@ pub(super) fn drop_server_tables(
             replacement.mark_unknown(category, reason, provenance);
         }
         state.dropped_tables.remove(&key);
+        state.possibly_removed_tables.insert(key.clone());
         state.relations.insert(key, replacement);
     }
 }

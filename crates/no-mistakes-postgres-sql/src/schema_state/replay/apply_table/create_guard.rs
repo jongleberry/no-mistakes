@@ -23,8 +23,8 @@ fn record_same_name_replacement(
     let inheritance_parent_candidates = create
         .inherits
         .iter()
-        .map(|parent| possible_tables::bindings(state, parent))
-        .filter(|parents| !parents.is_empty())
+        .map(|parent| possible_tables::replacement_parent_bindings(state, parent))
+        .filter(|parents| parents.may_survive_without_known_parent || !parents.keys.is_empty())
         .collect();
     let replacement = PossibleTableReplacement {
         kind: create.kind,

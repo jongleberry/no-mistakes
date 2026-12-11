@@ -1,4 +1,5 @@
 use super::resolve;
+use crate::schema_state::objects::InheritanceParentCandidates;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
@@ -55,11 +56,43 @@ pub(in crate::schema_state::replay) fn bindings_with_temporary_presence(
     parent: &SqlQualifiedName,
     temporary_may_be_absent: bool,
 ) -> Vec<(String, String)> {
+    collect_bindings(state, parent, temporary_may_be_absent).0
+}
+
+pub(in crate::schema_state::replay) fn replacement_parent_bindings(
+    state: &SchemaState,
+    parent: &SqlQualifiedName,
+) -> InheritanceParentCandidates {
+    let (mut keys, untracked) = collect_bindings(state, parent, false);
+    if untracked {
+        let mut possible: BTreeSet<_> = keys.into_iter().collect();
+        possible.extend(
+            state
+                .relations
+                .keys()
+                .filter(|(_, name)| name == &parent.name)
+                .cloned(),
+        );
+        keys = possible.into_iter().collect();
+    }
+    InheritanceParentCandidates {
+        keys,
+        may_survive_without_known_parent: untracked,
+    }
+}
+
+fn collect_bindings(
+    state: &SchemaState,
+    parent: &SqlQualifiedName,
+    temporary_may_be_absent: bool,
+) -> (Vec<(String, String)>, bool) {
     if let Some(schema) = &parent.schema {
-        return vec![(schema.clone(), parent.name.clone())];
+        return (vec![(schema.clone(), parent.name.clone())], false);
     }
     let mut candidates = Vec::new();
+    let mut untracked = false;
     for schema in resolve::effective_search_path(state) {
+        untracked |= may_have_untracked_binding(state, &schema, &parent.name);
         let key = (schema, parent.name.clone());
         if state.relations.contains_key(&key) {
             let definite = !(temporary_may_be_absent && key.0 == "pg_temp")
@@ -76,7 +109,7 @@ pub(in crate::schema_state::replay) fn bindings_with_temporary_presence(
             candidates.push(key);
         }
     }
-    candidates
+    (candidates, untracked)
 }
 
 pub(in crate::schema_state::replay) fn inheritance_parent(

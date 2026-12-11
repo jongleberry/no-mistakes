@@ -1,5 +1,5 @@
 use super::{resolve, Cat, RelationKey, SchemaProvenance, SchemaState, SqlQualifiedName};
-use crate::schema_state::objects::PossibleTableReplacement;
+use crate::schema_state::objects::{InheritanceParentCandidates, PossibleTableReplacement};
 use std::collections::BTreeMap;
 
 pub(super) fn inherit(
@@ -85,7 +85,10 @@ pub(super) fn mark_possible_attachment(
             inheritance_parent_candidates: child
                 .inherited_from
                 .iter()
-                .map(|parent| vec![parent.clone()])
+                .map(|parent| InheritanceParentCandidates {
+                    keys: vec![parent.clone()],
+                    may_survive_without_known_parent: false,
+                })
                 .collect(),
             foreign_server: child.foreign_server.clone(),
         };

@@ -9,7 +9,9 @@ mod partition;
 pub(super) mod partition_rename;
 mod search_path;
 pub(super) use coverage::{mark_index_change, mark_table_change};
-pub(super) use partition::{mark_opaque_partition, scope_conditional_attachment};
+pub(super) use partition::{
+    allow_detached_replacement, mark_opaque_partition, scope_conditional_attachment,
+};
 pub(super) use search_path::{
     depends_on_search_path, invalidate_unknown_path_presence, unqualified,
 };

@@ -80,3 +80,23 @@ pub(in crate::schema_state::replay) fn mark_possible_drop(
         .extend(targets.iter().cloned());
     invalidate_possible_dependents(state, &targets, cascade, reason, provenance);
 }
+
+pub(super) fn retire_unreplayed_drop(
+    state: &mut SchemaState,
+    key: (String, String),
+    cascade: bool,
+    provenance: &SchemaProvenance,
+) {
+    let known_alternative = state.possible_tables.contains_key(&key);
+    retire_absent_table(state, key.clone(), provenance);
+    if cascade && known_alternative {
+        let mut partial = BTreeSet::new();
+        let exhausted = super::uncertain::remove_replacements_of_dropped_parents(
+            state,
+            &BTreeSet::from([key]),
+            true,
+            &mut partial,
+        );
+        super::drop_resolved_keys(state, exhausted, true, &BTreeSet::new(), provenance);
+    }
+}

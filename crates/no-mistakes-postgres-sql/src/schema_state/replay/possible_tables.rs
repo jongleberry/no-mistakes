@@ -8,7 +8,7 @@ mod creation;
 mod rename;
 pub(super) use creation::{
     bindings, bindings_with_temporary_presence, earlier_untracked_binding, inheritance_parent,
-    may_have_untracked_binding, record_create,
+    may_have_untracked_binding, record_create, replacement_parent_bindings,
 };
 use rename::{record_rename, rename_parts};
 
@@ -113,6 +113,13 @@ fn invalidate_known_target(
         super::apply_table::mark_possible_drop(state, key.clone(), *cascade, reason, provenance);
     } else if drops_binding {
         state.possibly_removed_tables.insert(key.clone());
+    }
+    if let Kind::AlterTable {
+        mutation: crate::schema_state::SqlSchemaTableMutation::NoInherit { parent },
+        ..
+    } = event
+    {
+        scope::allow_detached_replacement(state, &key, parent);
     }
     let categories = steps::affected_categories(event);
     if let Kind::CreateIndex(index) = event {

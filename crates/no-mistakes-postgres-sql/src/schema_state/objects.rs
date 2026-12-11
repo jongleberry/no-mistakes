@@ -1,7 +1,7 @@
 mod partition_rename;
 mod replacements;
 pub use replacements::PartitionParent;
-pub(crate) use replacements::PossibleTableReplacement;
+pub(crate) use replacements::{InheritanceParentCandidates, PossibleTableReplacement};
 
 use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{

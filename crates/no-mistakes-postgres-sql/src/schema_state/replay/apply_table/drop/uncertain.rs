@@ -63,6 +63,7 @@ pub(super) fn remove_replacements_of_dropped_parents(
                 exhausted.push(key.clone());
             } else if !dropped.contains(key) {
                 relation.possibly_absent = true;
+                state.possibly_removed_tables.insert(key.clone());
                 partial.insert(key.clone());
             }
         }

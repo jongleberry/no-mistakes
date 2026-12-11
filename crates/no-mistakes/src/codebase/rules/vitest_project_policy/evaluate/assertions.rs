@@ -41,7 +41,7 @@ pub(super) fn check(
     }
 }
 
-fn literals_equal(actual: &serde_json::Value, expected: &serde_json::Value) -> bool {
+pub(super) fn literals_equal(actual: &serde_json::Value, expected: &serde_json::Value) -> bool {
     match (actual.as_number(), expected.as_number()) {
         (Some(actual), Some(expected)) => actual.as_f64() == expected.as_f64(),
         _ => actual == expected,

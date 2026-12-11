@@ -4,6 +4,7 @@ mod helpers;
 mod identity;
 use helpers::{first_select, temporary_name};
 mod lifecycle;
+mod read_scope;
 mod state;
 pub(super) mod view_relations;
 use super::items::sql_name;

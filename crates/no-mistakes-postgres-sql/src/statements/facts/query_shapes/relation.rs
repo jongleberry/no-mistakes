@@ -1,17 +1,23 @@
 use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
 use crate::statement_facts::SqlQueryShape;
 use crate::statements::{
-    predicates::base_table, select::uses::columns::bare, value::PlaceholderPositions,
+    bounds::TemporaryRelations, predicates::base_table, select::uses::columns::bare,
+    value::PlaceholderPositions,
 };
 use sqlparser::ast::{Expr, Select, TableFactor};
 
+#[derive(Clone)]
 pub(super) struct Relation {
     table: String,
     alias: Option<String>,
 }
 
 impl Relation {
-    pub(super) fn from_select(select: &Select, ctes: &[String]) -> Option<Self> {
+    pub(super) fn from_select(
+        select: &Select,
+        ctes: &[String],
+        temporary: &TemporaryRelations,
+    ) -> Option<Self> {
         let [from] = select.from.as_slice() else {
             return None;
         };
@@ -33,8 +39,12 @@ impl Relation {
             return None;
         }
         base_table(name, ctes)?;
+        let table = object_name_identity(name);
+        if temporary.may_shadow(&table) {
+            return None;
+        }
         Some(Self {
-            table: object_name_identity(name),
+            table,
             alias: alias
                 .as_ref()
                 .map(|alias| relation_part_key(&ident_key(&alias.name))),

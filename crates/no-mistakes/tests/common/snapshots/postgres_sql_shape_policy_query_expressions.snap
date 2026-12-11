@@ -55,6 +55,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "count_boolean_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/scopes.sql",
+          "line": 13,
+          "message": "directive for `postgres-sql-shape-policy` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-sql-shape-policy",
+          "target": "postgres-sql-shape-policy"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review/order.sql",
+          "line": 1,
+          "message": "review/order.sql:1: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT sample_size FROM sensor_readings GROUP BY sample_size ORDER BY COUNT(is_calibrated);",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "review/order.sql",
+          "line": 4,
+          "message": "review/order.sql:4: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT sample_size FROM sensor_readings GROUP BY sample_size ORDER BY COUNT(is_calibrated)",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "review/temp.sql",
+          "line": 3,
+          "message": "review/temp.sql:3: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(is_calibrated) FROM public.sensor_readings;",
+          "target": "count-boolean-expression"
+        },
+        {
+          "file": "review/temp.sql",
+          "line": 8,
+          "message": "review/temp.sql:8: COUNT(boolean expression) counts both true and false values. Use COUNT(*) FILTER (WHERE ...) to count true values.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT COUNT(is_calibrated) FROM sensor_readings;",
+          "target": "count-boolean-expression"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "query_expressions": {
     "exitCode": 1,
     "report": {

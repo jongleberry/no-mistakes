@@ -1,15 +1,14 @@
 mod count;
+mod materialized;
 mod relation;
+mod scope;
 
-use self::relation::Relation;
+use self::scope::Scope;
+use super::PreparedStatements;
 use crate::erased_visit::VisitErased;
-use crate::idents::unwrap_expr;
 use crate::statement_facts::{SqlQueryShape, SqlQueryShapeFact};
-use crate::statements::{query_scopes::QueryScopes, value::PlaceholderPositions};
-use sqlparser::ast::{
-    Cte, CteAsMaterialized, Distinct, Expr, GroupByExpr, Query, Select, SelectItem, SetExpr,
-    Spanned, Statement, UnaryOperator, Visitor,
-};
+use crate::statements::{bounds::TemporaryRelations, value::PlaceholderPositions, walk_executed};
+use sqlparser::ast::{Expr, OrderBy, Query, Select, Spanned, Statement, Visitor};
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 use std::ops::ControlFlow;
 
@@ -26,37 +25,56 @@ pub(super) fn collect(
     tokens: &[TokenWithSpan],
     positions: PlaceholderPositions<'_>,
 ) -> Vec<SqlQueryShapeFact> {
-    let mut out = Vec::new();
     let source_has_shape = candidate_tokens(tokens);
+    if !source_has_shape
+        && !sources
+            .tokens
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|tokens| candidate_tokens(tokens))
+    {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut temporary = TemporaryRelations::default();
+    let mut prepared = PreparedStatements::default();
     for (index, statement) in statements.iter().enumerate() {
         let recovered = sources
             .tokens
             .and_then(|items| items.get(index))
             .and_then(Option::as_ref);
-        if !source_has_shape && !recovered.is_some_and(|tokens| candidate_tokens(tokens)) {
-            continue;
-        }
+        let has_shape =
+            source_has_shape || recovered.is_some_and(|tokens| candidate_tokens(tokens));
         let mut executed = Vec::new();
-        crate::statements::walk_executed(statement, &mut executed);
-        for statement in executed {
-            let _ = statement.visit_erased(&mut Collector {
-                out: &mut out,
-                ctes: QueryScopes::default(),
-                relations: Vec::new(),
-                positions,
-                complete: sources.statement_is_complete(index),
-            });
+        walk_executed(statement, &mut executed);
+        for executed in executed {
+            if has_shape {
+                let _ = executed.visit_erased(&mut Collector {
+                    out: &mut out,
+                    scope: Scope::new(sources.statement_is_complete(index).then_some(&temporary)),
+                    positions,
+                });
+            }
+            let reads = temporary.view_relation_reads(executed);
+            prepared.apply(
+                statement,
+                executed,
+                &mut temporary,
+                &mut [],
+                reads.as_ref(),
+                None,
+            );
         }
+        prepared.record(statement);
     }
     out
 }
 
 struct Collector<'a, 'positions> {
     out: &'a mut Vec<SqlQueryShapeFact>,
-    ctes: QueryScopes,
-    relations: Vec<Option<Relation>>,
+    scope: Scope<'a>,
     positions: PlaceholderPositions<'positions>,
-    complete: bool,
 }
 
 impl Collector<'_, '_> {
@@ -73,14 +91,12 @@ impl Visitor for Collector<'_, '_> {
     type Break = ();
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
-        self.ctes.enter(query);
-        // A subquery's expressions cannot borrow an outer SELECT's local scope.
-        self.relations.push(None);
+        self.scope.enter_query(query);
         if let Some(with) = &query.with {
             for cte in with
                 .cte_tables
                 .iter()
-                .filter(|cte| constant_materialized(cte))
+                .filter(|cte| materialized::is_constant(cte))
             {
                 self.push(
                     SqlQueryShape::ConstantMaterializedCte,
@@ -92,22 +108,27 @@ impl Visitor for Collector<'_, '_> {
     }
 
     fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        self.ctes.exit();
-        self.relations.pop();
+        self.scope.leave_query();
         ControlFlow::Continue(())
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
-        self.relations.push(
-            self.complete
-                .then(|| Relation::from_select(select, self.ctes.visible()))
-                .flatten(),
-        );
+        self.scope.enter_select(select);
         ControlFlow::Continue(())
     }
 
     fn post_visit_select(&mut self, _: &Select) -> ControlFlow<()> {
-        self.relations.pop();
+        self.scope.leave_input();
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_order_by(&mut self, order: &OrderBy) -> ControlFlow<()> {
+        self.scope.enter_order(order);
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_order_by(&mut self, order: &OrderBy) -> ControlFlow<()> {
+        self.scope.leave_order(order);
         ControlFlow::Continue(())
     }
 
@@ -121,58 +142,13 @@ impl Visitor for Collector<'_, '_> {
         let shape = if count::is_boolean(argument) {
             Some(SqlQueryShape::CountBooleanExpression)
         } else {
-            self.relations
-                .last()
-                .and_then(Option::as_ref)
+            self.scope
+                .input()
                 .and_then(|relation| relation.count_column(argument, self.positions))
         };
         if let Some(shape) = shape {
             self.push(shape, function.name.span().start);
         }
         ControlFlow::Continue(())
-    }
-}
-
-fn constant_materialized(cte: &Cte) -> bool {
-    let query = &cte.query;
-    let SetExpr::Select(select) = &*query.body else {
-        return false;
-    };
-    cte.materialized == Some(CteAsMaterialized::Materialized)
-        && query.with.is_none()
-        && query.limit_clause.is_none()
-        && query.fetch.is_none()
-        && query.locks.is_empty()
-        && query.order_by.is_none()
-        && select.into.is_none()
-        && select.from.is_empty()
-        && select.selection.is_none()
-        && select.having.is_none()
-        && select.named_window.is_empty()
-        && match &select.distinct {
-            Some(Distinct::On(expressions)) => expressions.iter().all(constant),
-            _ => true,
-        }
-        && matches!(&select.group_by, GroupByExpr::Expressions(items, modifiers)
-            if items.is_empty() && modifiers.is_empty())
-        && !select.projection.is_empty()
-        && select.projection.iter().all(|item| match item {
-            SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
-                constant(expr)
-            }
-            _ => false,
-        })
-}
-
-fn constant(expr: &Expr) -> bool {
-    match unwrap_expr(expr) {
-        Expr::Value(_) | Expr::TypedString(_) => true,
-        Expr::Interval(interval) => constant(&interval.value),
-        Expr::Cast { expr, .. }
-        | Expr::UnaryOp {
-            op: UnaryOperator::Plus | UnaryOperator::Minus,
-            expr,
-        } => constant(expr),
-        _ => false,
     }
 }

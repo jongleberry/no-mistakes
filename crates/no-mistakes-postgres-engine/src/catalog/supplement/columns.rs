@@ -13,6 +13,7 @@ pub(super) fn merge(
     relation: &SchemaRelation,
     baseline: &mut SnapshotTable,
     candidate: &SnapshotTable,
+    scopes: (Option<&str>, Option<&str>),
     context: &mut Comparison<'_>,
 ) {
     let Some(supplied_columns) = candidate.columns.as_ref() else {
@@ -45,7 +46,7 @@ pub(super) fn merge(
             .get_mut(&column.name)
             .expect("column is present in its replay projection");
         let provenance = &column.provenance;
-        let matching_type = type_owner::reconcile(column, proven, supplied)
+        let matching_type = type_owner::reconcile(column, proven, supplied, scopes)
             || equivalent_type(&proven.data_type, &supplied.data_type);
         if !matching_type {
             context.record(

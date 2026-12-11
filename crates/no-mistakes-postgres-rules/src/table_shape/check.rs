@@ -92,7 +92,7 @@ fn check_named(
         return;
     };
     if let Some(expected) = &required.data_type {
-        if !column.data_type.eq_ignore_ascii_case(expected) {
+        if !column.could_have_type(expected) {
             findings.push(report(
                 path,
                 object,

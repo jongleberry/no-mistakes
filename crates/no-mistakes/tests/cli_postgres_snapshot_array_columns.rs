@@ -96,7 +96,9 @@ fn postgres_array_columns_search_path_type_shadow_check_json_snapshot() {
     let cases = [
         ("migration", ".no-mistakes.yml"),
         ("catalog", "catalog.yml"),
+        ("scoped_catalog", "scoped.yml"),
         ("cascade", "drop.yml"),
+        ("table_shape", "shape.yml"),
     ]
     .map(|(label, config)| (label, root.clone(), root.join(config)));
     assert_saved_fixture("postgres_array_columns_search_path_type_shadow", &cases);

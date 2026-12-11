@@ -5,3 +5,6 @@ rules:
     scope: repository
     options:
       allowEnumElements: true
+      allow:
+        - object: column:public.accounts.states
+          reason: Keep imported account state history intact.

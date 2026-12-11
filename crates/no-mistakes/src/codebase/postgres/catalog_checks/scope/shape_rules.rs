@@ -42,19 +42,7 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
         }
         _ => &[columns, constraints, partitions],
     };
-    let uncertain_array_exemption = rule.rule == "postgres-array-columns"
-        && rule
-            .options
-            .get("allowEnumElements")
-            .and_then(serde_yaml::Value::as_bool)
-            == Some(true)
-        && catalog.logical_tables().any(|table| {
-            table
-                .columns
-                .iter()
-                .any(|column| column.uncertain_type_owner && column.data_type.ends_with("[]"))
-        });
-    if uncertain_array_exemption
+    if uncertain_type_checks(catalog, rule)
         || needed
             .iter()
             .any(|category| !catalog.shape_inventory_complete(*category))
@@ -64,4 +52,34 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
             rule.rule
         ));
     }
+}
+
+fn uncertain_type_checks(
+    catalog: &no_mistakes_postgres_engine::SchemaCatalog,
+    rule: &crate::config::v2::schema::RuleDef,
+) -> bool {
+    let arrays_only = match rule.rule.as_str() {
+        "postgres-array-columns"
+            if rule
+                .options
+                .get("allowEnumElements")
+                .and_then(serde_yaml::Value::as_bool)
+                == Some(true) =>
+        {
+            true
+        }
+        "postgres-table-shape"
+            if rule
+                .try_rule_options::<no_mistakes_postgres_rules::table_shape::Options>()
+                .is_ok_and(|options| options.checks_column_types()) =>
+        {
+            false
+        }
+        _ => return false,
+    };
+    catalog.logical_tables().any(|table| {
+        table.columns.iter().any(|column| {
+            column.uncertain_type_owner && (!arrays_only || column.data_type.ends_with("[]"))
+        })
+    })
 }

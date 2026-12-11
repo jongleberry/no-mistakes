@@ -14,7 +14,7 @@ pub(super) fn merge(
     baseline: &mut SnapshotTable,
     candidate: Option<&SnapshotTable>,
     view: Option<&SnapshotView>,
-    catalog_schema: Option<&str>,
+    scopes: (Option<&str>, Option<&str>),
     omitted_partition_leaf: bool,
     conflicts: &mut Vec<CatalogConflict>,
 ) -> BTreeSet<Category> {
@@ -72,12 +72,12 @@ pub(super) fn merge(
         &baseline.comment,
         &candidate.comment,
     );
-    columns::merge(relation, baseline, candidate, &mut context);
+    columns::merge(relation, baseline, candidate, scopes, &mut context);
     constraints::merge(relation, baseline, candidate, &mut context);
     indexes::merge(relation, baseline, candidate, &mut context);
     partitions::merge(relation, baseline, candidate, &mut context);
     if relation.coverage.triggers.is_proven() {
-        super::triggers::merge(relation, baseline, candidate, catalog_schema, &mut context);
+        super::triggers::merge(relation, baseline, candidate, scopes.0, &mut context);
     } else {
         baseline.triggers.clone_from(&candidate.triggers);
     }

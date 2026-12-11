@@ -9,7 +9,7 @@ pub(super) fn column_scalar_properties_match(
     if required
         .data_type
         .as_ref()
-        .is_some_and(|expected| !column.data_type.eq_ignore_ascii_case(expected))
+        .is_some_and(|expected| !column.could_have_type(expected))
     {
         return false;
     }

@@ -15,6 +15,25 @@ pub struct CatalogColumn {
     pub ordinal_position: u32,
 }
 
+impl CatalogColumn {
+    /// Whether the authored type can match the requested spelling given the known owner.
+    pub fn could_have_type(&self, expected: &str) -> bool {
+        if self.data_type.eq_ignore_ascii_case(expected) {
+            return true;
+        }
+        if !self.uncertain_type_owner {
+            return false;
+        }
+        let actual_base = self.data_type.trim_end_matches("[]");
+        let expected_base = expected.trim_end_matches("[]");
+        self.data_type[actual_base.len()..] == expected[expected_base.len()..]
+            && super::names::decoded_parts(actual_base)
+                .last()
+                .zip(super::names::decoded_parts(expected_base).last())
+                .is_some_and(|(actual, expected)| actual.eq_ignore_ascii_case(expected))
+    }
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct SnapshotColumn {

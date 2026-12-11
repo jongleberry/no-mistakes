@@ -66,5 +66,49 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "postgres-array-columns skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }
+  },
+  "scoped_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scoped.sql",
+          "line": 4,
+          "message": "scoped.sql: column:accounts.states: column is an array (account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "states account_state[],",
+          "target": "column:accounts.states"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "table_shape": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "01_accounts.sql",
+          "line": 3,
+          "message": "01_accounts.sql: table:public.accounts: (shape account) column states must be NOT NULL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.accounts (",
+          "target": "table:public.accounts"
+        }
+      ],
+      "warnings": [
+        "postgres-table-shape skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
   }
 }

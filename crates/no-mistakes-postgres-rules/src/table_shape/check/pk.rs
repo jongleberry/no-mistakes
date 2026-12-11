@@ -30,13 +30,9 @@ pub(super) fn check_primary_key(
         return;
     };
     for name in columns {
-        let data_type = table
-            .columns
-            .iter()
-            .find(|column| column.name == *name)
-            .map(|column| column.data_type.as_str())
-            .unwrap_or("");
-        if !type_allowed(data_type, &shape.primary_key_types, catalog) {
+        let column = table.columns.iter().find(|column| column.name == *name);
+        if column.is_none_or(|column| !type_allowed(column, &shape.primary_key_types, catalog)) {
+            let data_type = column.map_or("", |column| column.data_type.as_str());
             findings.push(report(
                 path,
                 object,
@@ -52,12 +48,16 @@ pub(super) fn check_primary_key(
     }
 }
 
-fn type_allowed(data_type: &str, allowed: &[String], catalog: &SchemaCatalog) -> bool {
+fn type_allowed(
+    column: &no_mistakes_postgres_engine::CatalogColumn,
+    allowed: &[String],
+    catalog: &SchemaCatalog,
+) -> bool {
     allowed.iter().any(|kind| {
         if kind.eq_ignore_ascii_case("enum") {
-            is_enum(catalog, data_type)
+            column.uncertain_type_owner || is_enum(catalog, &column.data_type)
         } else {
-            kind.eq_ignore_ascii_case(data_type)
+            column.could_have_type(kind)
         }
     })
 }

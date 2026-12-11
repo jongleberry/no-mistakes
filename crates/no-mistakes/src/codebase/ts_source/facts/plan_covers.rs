@@ -14,6 +14,7 @@ impl TsFactPlan {
             && (!required.imports || self.imports)
             && (!required.function_calls || self.function_calls)
             && (!required.symbols || self.symbols)
+            && (!required.module_initialization || self.module_initialization)
             && (!required.source || self.source)
     }
 

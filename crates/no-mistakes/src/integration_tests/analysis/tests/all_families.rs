@@ -40,6 +40,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             call_sites: true,
             resources: true,
             symbols: true,
+            module_initialization: true,
             never_reexports: true,
             component_spreads: true,
             source: true,

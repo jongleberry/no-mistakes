@@ -59,7 +59,10 @@ fn collect_and_merge_all_edges(
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let import_targets = std::mem::take(&mut core.import_targets);
     merge_independent_core_edges(forward, reverse, core);
-    merge_barrel_reexport_selectors(edge_inputs, facts, resolution.resolver, workspace, forward, reverse, selector_import_sites);
+    merge_barrel_reexport_selectors(
+        edge_inputs, facts, resolution.resolver, workspace, &import_targets,
+        (forward, reverse), selector_import_sites,
+    );
     if edge_inputs.plan.calls || edge_inputs.plan.extends {
         // Call targets and class bases follow workspace package names exactly
         // like import edges; every consumer of the call graph reads through

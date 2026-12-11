@@ -119,7 +119,13 @@ impl DepGraph {
                         }
                         if is_barrel_import_edge(*kind) {
                             if let NodeId::File(barrel_file) = neighbor {
-                                if barrels.is_pure_reexport(barrel_file, current_file) {
+                                if barrels.is_pure_reexport(barrel_file, current_file)
+                                    && !self.is_barrel_initialization_edge(
+                                        barrel_file,
+                                        current_file,
+                                        *kind,
+                                    )
+                                {
                                     continue;
                                 }
                             }

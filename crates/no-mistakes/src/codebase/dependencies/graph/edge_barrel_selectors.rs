@@ -28,22 +28,27 @@ fn merge_barrel_reexport_selectors(
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    forward: &mut EdgeMap,
-    reverse: &mut EdgeMap,
+    import_targets: &ImportTargetMap,
+    (forward, reverse): (&mut EdgeMap, &mut EdgeMap),
     selector_import_sites: &mut SelectorImportSites,
 ) {
     if !edge_inputs.plan.barrel_reexport_selectors || edge_inputs.plan.symbol_import_selectors {
         return;
     }
-    let (edges, sites) = collect_barrel_reexport_selectors(
-        edge_inputs,
-        facts.expect("barrel selector plan requires TS facts"),
-        resolver,
-        workspace,
-        reverse,
-    );
+    let facts = facts.expect("barrel selector plan requires TS facts");
+    let (edges, sites) =
+        collect_barrel_reexport_selectors(edge_inputs, facts, resolver, workspace, reverse);
     selector_import_sites.extend(sites);
     merge_edges(forward, reverse, edges);
+    if edge_inputs.plan.vitest_barrel_runtime {
+        merge_vitest_barrel_runtime(
+            edge_inputs,
+            facts,
+            import_targets,
+            (forward, reverse),
+            selector_import_sites,
+        );
+    }
 }
 
 fn collect_barrel_reexport_selectors(

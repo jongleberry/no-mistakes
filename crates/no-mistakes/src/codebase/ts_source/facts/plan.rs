@@ -22,6 +22,7 @@ pub struct TsFactPlan {
     pub call_sites: bool,
     pub resources: bool,
     pub symbols: bool,
+    pub module_initialization: bool,
     #[doc(hidden)]
     pub never_reexports: bool,
     #[doc(hidden)]
@@ -59,6 +60,7 @@ impl TsFactPlan {
         self.call_sites |= other.call_sites;
         self.resources |= other.resources;
         self.symbols |= other.symbols;
+        self.module_initialization |= other.module_initialization;
         self.never_reexports |= other.never_reexports;
         self.component_spreads |= other.component_spreads;
         self.source |= other.source;

@@ -68,14 +68,33 @@ fn vitest_traces_star_and_renamed_reexports() {
 fn vitest_keeps_file_level_dependencies_when_needed() {
     assert_eq!(
         plan("ambient/dark.ts")["groups"][0]["selected"],
-        json!(["tests/dynamic.test.ts", "tests/namespace.test.ts"])
-    );
-    assert_eq!(
-        plan("ambient/install.ts")["groups"][0]["selected"],
-        json!(["tests/registered.test.ts"])
+        json!([
+            "tests/dynamic.test.ts",
+            "tests/import-actual.test.ts",
+            "tests/import-mock.test.ts",
+            "tests/namespace.test.ts"
+        ])
     );
     assert_eq!(
         plan("palette/index.ts")["groups"][0]["selected"],
         json!(["tests/badge.test.ts", "tests/banner.test.ts"])
+    );
+}
+
+#[test]
+fn vitest_traces_initialization_through_star_reexports() {
+    let plan = plan("ambient/install.ts");
+    assert_eq!(
+        plan["groups"][0]["selected"],
+        json!(["tests/registered.test.ts"])
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"][0]["path"],
+        json!([
+            "ambient/install.ts",
+            "ambient/installed.ts",
+            "ambient/registered.ts",
+            "tests/registered.test.ts"
+        ])
     );
 }

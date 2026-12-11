@@ -1,3 +1,2 @@
-import './install'
-export * from './install'
+export * from './installed'
 export { light } from './index'

@@ -48,6 +48,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "shadowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/03-shadowed.sql",
+          "line": 4,
+          "message": "migrations/03-shadowed.sql: table:public.notifications: table stores status column status next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
+          "rule": "postgres-status-with-lifecycle-timestamps",
+          "sourceLine": "CREATE TABLE public.notifications (",
+          "target": "table:public.notifications"
+        }
+      ],
+      "warnings": [
+        "postgres-finite-text-columns skipped checks with unresolved PostgreSQL column types (first at migrations/03-shadowed.sql:5); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-status-with-lifecycle-timestamps skipped checks with unresolved PostgreSQL column types (first at migrations/03-shadowed.sql:11); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
   "supplied": {
     "exitCode": 1,
     "report": {

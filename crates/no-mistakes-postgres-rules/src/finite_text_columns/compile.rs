@@ -1,6 +1,8 @@
 use super::Options;
 use anyhow::{bail, Result};
-use no_mistakes_postgres_engine::{require_catalog_path, AllowList, CatalogObjectRef};
+use no_mistakes_postgres_engine::{
+    require_catalog_path, AllowList, CatalogColumn, CatalogObjectRef,
+};
 use no_mistakes_postgres_sql::{decoded_parts, may_name_generated_array};
 use regex::Regex;
 
@@ -22,12 +24,18 @@ impl Compiled {
         })
     }
 
-    pub(super) fn type_may_match(&self, data_type: &str) -> bool {
-        self.type_matches(data_type)
+    pub(super) fn type_may_match(&self, column: &CatalogColumn) -> bool {
+        if column.uncertain_type_owner() {
+            return self
+                .types
+                .iter()
+                .any(|candidate| column.could_have_type(candidate));
+        }
+        self.type_matches(&column.data_type)
             || self
                 .types
                 .iter()
-                .any(|candidate| may_match_type(data_type, candidate))
+                .any(|candidate| may_match_type(&column.data_type, candidate))
     }
 
     pub(super) fn matching_pattern(&self, name: &str) -> Option<&str> {
@@ -46,23 +54,17 @@ impl Compiled {
 fn may_match_type(authored: &str, configured: &str) -> bool {
     let authored_array = authored.strip_suffix("[]");
     let configured_array = configured.strip_suffix("[]");
-    let authored = decoded_parts(authored_array.unwrap_or(authored));
-    let configured = decoded_parts(configured_array.unwrap_or(configured));
-    let (Some((authored_name, authored_schema)), Some((configured_name, configured_schema))) =
-        (authored.split_last(), configured.split_last())
-    else {
-        return false;
-    };
-    if !authored_schema.is_empty()
-        && !configured_schema.is_empty()
-        && authored_schema != configured_schema
-    {
+    let mut authored = decoded_parts(authored_array.unwrap_or(authored));
+    let mut configured = decoded_parts(configured_array.unwrap_or(configured));
+    let authored_name = authored.pop().unwrap_or_default();
+    let configured_name = configured.pop().unwrap_or_default();
+    if !authored.is_empty() && !configured.is_empty() && authored != configured {
         return false;
     }
     match (authored_array, configured_array) {
-        (None, Some(_)) => may_name_generated_array(authored_name, configured_name),
-        (Some(_), None) => may_name_generated_array(configured_name, authored_name),
-        _ => authored_name.eq_ignore_ascii_case(configured_name),
+        (None, Some(_)) => may_name_generated_array(&authored_name, &configured_name),
+        (Some(_), None) => may_name_generated_array(&configured_name, &authored_name),
+        _ => authored_name.eq_ignore_ascii_case(&configured_name),
     }
 }
 

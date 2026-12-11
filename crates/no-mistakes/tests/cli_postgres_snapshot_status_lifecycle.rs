@@ -18,6 +18,7 @@ fn postgres_replay_column_types_check_json_snapshot() {
             ("omitted", root.clone(), root.join("omitted.yml")),
             ("supplied", root.clone(), root.join("supplied.yml")),
             ("canonical", root.clone(), root.join("canonical.yml")),
+            ("shadowed", root.clone(), root.join("shadowed.yml")),
         ],
     );
 }

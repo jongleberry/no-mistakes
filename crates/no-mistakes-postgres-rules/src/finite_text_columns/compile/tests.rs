@@ -1,5 +1,22 @@
 use super::super::Options;
-use super::compile;
+use super::{compile, may_match_type};
+
+#[test]
+fn unresolved_type_matching_requires_compatible_names_and_schemas() {
+    for (authored, configured, expected) in [
+        ("public._account_state", "public.account_state[]", true),
+        ("public.account_state[]", "public._account_state", true),
+        ("public._account_state", "audit.account_state[]", false),
+        ("public._account_state", "public.job_state[]", false),
+        ("account_state", "public.account_state", true),
+    ] {
+        assert_eq!(
+            may_match_type(authored, configured),
+            expected,
+            "{authored} vs {configured}"
+        );
+    }
+}
 
 fn expect_err(yaml: &str, snippet: &str) {
     let options: Options = serde_yaml::from_str(yaml).unwrap();

@@ -13,9 +13,12 @@ pub(super) fn collect<'a, 'b>(
         let parsed_checks = std::cell::OnceCell::new();
         let ignored = compiled.ignores(&table.name);
         table.columns.iter().filter_map(move |column| {
-            let unresolved = catalog.unknown_shape_column_type(&table.name, &column.name);
+            let unresolved = column
+                .type_uncertainty
+                .as_ref()
+                .map(|evidence| &evidence.origin);
             let matches = match unresolved {
-                Some(_) => compiled.type_may_match(&column.data_type),
+                Some(_) => compiled.type_may_match(column),
                 None => !unresolved_only && compiled.type_matches(&column.data_type),
             };
             if !matches || !candidate(catalog, column, table, compiled) {
@@ -41,7 +44,6 @@ pub fn first_unknown_type<'a>(
     catalog: &'a SchemaCatalog,
     compiled: &Compiled,
 ) -> Option<&'a SchemaProvenance> {
-    catalog.first_unknown_shape_column_type()?;
     collect(catalog, compiled, true)
         .filter(|item| !item.ignored && item.violates(compiled))
         .filter_map(|item| item.unresolved)

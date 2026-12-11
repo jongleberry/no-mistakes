@@ -25,7 +25,7 @@ pub(super) fn apply_projection(
         report_unobserved_index_checks(&projections.primary[key], rule, reports);
     } else if let Some(key) = fallback_key.as_deref() {
         bind_catalog(effective_rule, key);
-        projections.report_partial_evidence(key, effective_rule, reports);
+        projections.report_partial_evidence(key, rule, reports);
         report_unobserved_index_checks(&projections.primary[key], rule, reports);
         let statement = if projections.primary[key].is_migration_only() {
             "checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"

@@ -14,6 +14,10 @@ With catalog evidence and `statusColumns` set
 and `lifecycleVerbs` left empty, the rule reports nothing, including no stale
 allow entries.
 
+When an unresolved type prevents identifying a stored status beside enough
+lifecycle timestamps, the rule warns. Include its declaration in `sqlInclude`
+or supply a saved catalog or live connection that resolves its type.
+
 Add this scope for the migration-backed check.
 
 ```yaml

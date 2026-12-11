@@ -2,6 +2,7 @@ use super::{Compiled, RULE_ID};
 use no_mistakes_postgres_engine::{
     catalog_finding, CatalogColumn, CatalogObjectRef, CatalogTable, SchemaCatalog, SchemaProvenance,
 };
+use no_mistakes_postgres_sql::decoded_parts;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 const ADVICE: &str = "keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table";
@@ -13,7 +14,7 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
     let mut findings = Vec::new();
     let mut deferred = Vec::new();
     for table in catalog.logical_tables() {
-        match table_evidence(catalog, compiled, table) {
+        match table_evidence(compiled, table) {
             Some(TableEvidence::Known { status, timestamps }) => {
                 let object = CatalogObjectRef::Table(table.name.clone());
                 let finding = table_finding(compiled, &object, status, &timestamps);
@@ -57,10 +58,9 @@ pub fn first_unknown_type<'a>(
     catalog: &'a SchemaCatalog,
     compiled: &Compiled,
 ) -> Option<&'a SchemaProvenance> {
-    catalog.first_unknown_shape_column_type()?;
     catalog
         .logical_tables()
-        .filter_map(|table| match table_evidence(catalog, compiled, table) {
+        .filter_map(|table| match table_evidence(compiled, table) {
             Some(TableEvidence::Unresolved(origin)) => Some(origin),
             _ => None,
         })
@@ -75,13 +75,7 @@ enum TableEvidence<'a> {
     Unresolved(&'a SchemaProvenance),
 }
 
-fn table_evidence<'a>(
-    catalog: &'a SchemaCatalog,
-    compiled: &Compiled,
-    table: &'a CatalogTable,
-) -> Option<TableEvidence<'a>> {
-    let unknown =
-        |column: &CatalogColumn| catalog.unknown_shape_column_type(&table.name, &column.name);
+fn table_evidence<'a>(compiled: &Compiled, table: &'a CatalogTable) -> Option<TableEvidence<'a>> {
     let mut unresolved_status = None;
     let status = table
         .columns
@@ -92,7 +86,7 @@ fn table_evidence<'a>(
                 && compiled.status_columns.contains(&column.name)
         })
         .find(|column| {
-            if let Some(origin) = unknown(column) {
+            if let Some(origin) = unknown_status_type(column) {
                 unresolved_status = unresolved_status.into_iter().chain([origin]).min();
                 return false;
             }
@@ -106,7 +100,7 @@ fn table_evidence<'a>(
         .columns
         .iter()
         .filter(|column| {
-            is_lifecycle(column, &compiled.lifecycle_verbs) && unknown(column).is_none()
+            is_lifecycle(column, &compiled.lifecycle_verbs) && column.type_uncertainty.is_none()
         })
         .map(|column| column.name.as_str())
         .collect::<Vec<_>>();
@@ -120,6 +114,19 @@ fn table_evidence<'a>(
         }),
         None => unresolved_status.map(TableEvidence::Unresolved),
     }
+}
+
+fn unknown_status_type(column: &CatalogColumn) -> Option<&SchemaProvenance> {
+    let uncertainty = column.type_uncertainty.as_ref()?;
+    // A shadowing type can be a generated array only under an underscore name.
+    if column.uncertain_type_owner()
+        && decoded_parts(&column.data_type)
+            .last()
+            .is_none_or(|name| !name.starts_with('_'))
+    {
+        return None;
+    }
+    Some(&uncertainty.origin)
 }
 
 fn is_lifecycle(column: &CatalogColumn, verbs: &[String]) -> bool {

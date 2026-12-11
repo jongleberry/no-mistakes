@@ -19,3 +19,6 @@ rules:
         - name: enum_only
           tablePattern: '^public\.array_keys$'
           primaryKeyTypes: [enum]
+        - name: mixed_case_owner
+          tablePattern: '^public\.mixed_case_keys$'
+          primaryKeyTypes: ['"AUDIT".account_state']

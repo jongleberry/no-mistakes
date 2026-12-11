@@ -40,7 +40,10 @@ impl CatalogColumn {
             ([actual], [name]) => actual.eq_ignore_ascii_case(name),
             ([actual], [owner, name]) => {
                 actual.eq_ignore_ascii_case(name)
-                    && possible_owner(&self.possible_type_schemas, owner)
+                    && self
+                        .possible_type_schemas
+                        .iter()
+                        .any(|schema| schema == "$user" || schema.eq_ignore_ascii_case(owner))
             }
             _ => false,
         }

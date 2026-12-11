@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 mod coverage;
 pub(super) use coverage::incomplete_indexes;
+pub(in crate::schema_state::replay) use coverage::prepare_created_index;
 pub(in crate::schema_state) use coverage::AttachmentCoverage;
 
 pub(in crate::schema_state::replay) fn attach_index(

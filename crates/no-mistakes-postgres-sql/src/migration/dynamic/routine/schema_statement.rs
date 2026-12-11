@@ -60,20 +60,19 @@ fn direct_server_event(
 ) -> Option<SqlSchemaEvent> {
     let code = significant(tokens);
     let head = crate::migration::statements::procedural_statement_start(&code, true)?;
-    let change = crate::parse::foreign_server_schema_change(&code[head..])?;
+    let conditional = execution == ExecutionState::Conditional;
+    let kind = crate::parse::foreign_server_schema_change(&code[head..])
+        .map(|change| SqlSchemaEventKind::ForeignServer {
+            change,
+            conditional,
+        })
+        .or_else(|| crate::parse::foreign_table_schema_move(&code[head..], conditional))?;
     let span = code[head].span.start;
     let offset = location_offset(&body.sql, span.line, span.column)?;
     let prefix = body.sql.get(start..offset)?;
     let line = prefix.bytes().filter(|byte| *byte == b'\n').count() + 1;
     let column = prefix.rsplit('\n').next()?.chars().count() + 1;
-    let mut event = SqlSchemaEvent::at(
-        line,
-        vec![0],
-        SqlSchemaEventKind::ForeignServer {
-            change,
-            conditional: execution == ExecutionState::Conditional,
-        },
-    );
+    let mut event = SqlSchemaEvent::at(line, vec![0], kind);
     event.position_column = column;
     Some(event)
 }

@@ -18,7 +18,7 @@ fn postgres_required_predicates_partition_review_check_json_snapshot() {
         .map(|rule| rule["target"].as_str().unwrap())
         .collect();
     targets.sort_unstable();
-    assert_eq!(targets, ["handled", "maybe_moved", "moved", "renamed", "replaced", "unrelated"]);
+    assert_eq!(targets, ["escape_moved", "handled", "maybe_moved", "moved", "renamed", "replaced", "unrelated"]);
 }
 
 #[test]

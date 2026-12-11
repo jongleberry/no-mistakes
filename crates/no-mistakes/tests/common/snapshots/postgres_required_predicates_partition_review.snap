@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
 ---
 {
   "replay": {
@@ -11,6 +12,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "final-review.ts",
+          "import": "escape_moved.id",
+          "line": 11,
+          "message": "final-review.ts:11: SELECT reads partitioned table escape_moved without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM escape_moved`)",
+          "target": "escape_moved"
+        },
         {
           "file": "final-review.ts",
           "import": "handled.id",

@@ -137,6 +137,30 @@ impl AttachmentCoverage {
     }
 }
 
+pub(in crate::schema_state::replay) fn prepare_created_index(
+    state: &mut SchemaState,
+    owner: &RelationKey,
+    name: &str,
+    only: bool,
+    needs_explicit_validation: bool,
+) {
+    let relation = &state.relations[owner];
+    let partitioned = relation.kind == SchemaRelationKind::PartitionedTable;
+    if relation.indexes.contains_key(name) || (partitioned && !only) {
+        state.attachment_coverage = None;
+        return;
+    }
+    if !partitioned || !only {
+        return;
+    }
+    let key = (owner.0.clone(), owner.1.clone(), name.to_string());
+    if let Some(coverage) = state.attachment_coverage.as_mut() {
+        if coverage.missing_attachments(owner, &key, needs_explicit_validation) {
+            coverage.incomplete.insert(key);
+        }
+    }
+}
+
 pub(in crate::schema_state::replay::alter::partition) fn incomplete_indexes(
     state: &SchemaState,
 ) -> Vec<IndexKey> {

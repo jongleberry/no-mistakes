@@ -8,4 +8,5 @@ export async function readPartitions() {
   await query(sql`SELECT id FROM moved`)
   await query(sql`SELECT id FROM maybe_moved`)
   await query(sql`SELECT id FROM sole_default`)
+  await query(sql`SELECT id FROM escape_moved`)
 }

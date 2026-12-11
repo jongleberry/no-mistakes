@@ -205,6 +205,27 @@ fn assertion_owner_mixed_queries_stop_at_discarded_generators() {
 }
 
 #[test]
+fn assertion_owner_queries_only_publish_resolved_table_members() {
+    let root = forwarded_fixture();
+    let unresolved = dependency_report(
+        &root,
+        "review-table-proofs.mts#partiallyResolvedMember",
+        &["assertion-owner"],
+    );
+    assert_eq!(unresolved["files"], serde_json::json!([]), "{unresolved}");
+
+    let mixed = dependency_report(
+        &root,
+        "review-table-proofs.mts#partiallyResolvedWithUnownedMember",
+        &["assertion-owner"],
+    );
+    let files = mixed["files"].as_array().unwrap();
+    assert_eq!(files.len(), 1, "{mixed}");
+    assert_eq!(files[0]["symbol"], "noop", "{mixed}");
+    assert_eq!(files[0]["depth"], 1, "{mixed}");
+}
+
+#[test]
 fn assertion_owner_queries_preserve_unknown_factory_bindings() {
     let root = forwarded_fixture();
     for producer in ["localFactory", "importedFactory", "wrappedFactory"] {

@@ -59,12 +59,24 @@ pub(super) fn record_edges(
 ) {
     // Attribute the relationship to the caller that supplied the callback.
     // The shared helper does not independently prove that target.
-    let member_targets = members
+    let ordinary_targets = members
+        .is_none()
+        .then_some(callback)
+        .into_iter()
+        .flat_map(ResolvedCallSite::target_nodes);
+    // Resolve each table member independently so an unknown member's
+    // fallback cannot become an assertion-owner edge.
+    let table_targets = members
         .into_iter()
         .flatten()
-        .flatten()
-        .flat_map(|member| member.site.target_nodes());
-    let targets = callback.target_nodes().chain(member_targets);
+        .zip(&callback.alternatives)
+        .filter(|(_, member)| !member.has_unknown_target())
+        .flat_map(|(projections, member)| {
+            member
+                .target_nodes()
+                .chain(projections.iter().flat_map(|projection| projection.site.target_nodes()))
+        });
+    let targets = ordinary_targets.chain(table_targets);
     edges.extend(targets.filter(|target| !is_generator_target(target, facts)).map(|target| {
         (
             incoming.source_node(&inputs.interner),

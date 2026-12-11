@@ -11,13 +11,14 @@ built. Each new flow starts with a `--runs 1` rubric pilot and is not quoted
 until it has a `runs: 3` measurement
 ([Writing new cases](AGENTS.md#writing-new-cases)).
 
-### 1. Fresh held-out cases — 10–17 spent 2026-12-10; write 18+
+### 1. Fresh held-out cases — 10–19 spent 2026-12-10; write 20+
 
 `heldout-10` to `heldout-17` were spent on candidate B1 on 2026-12-10, under
 a variant skill name ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)). The shipped description, B2, has no
 unseen holdout: write new phrasings before the next candidate, and run them
-with the skill listed as `no-mistakes:no-mistakes`. The history of the
-earlier batches follows.
+with the skill listed as `no-mistakes:no-mistakes`. `heldout-18` and
+`heldout-19` were written for the helper-lookup row screen later that day and
+spent on it ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)). The history of the earlier batches follows.
 
 The holdout is the only number that generalizes. All nine held-out cases
 are spent: 01–03 earlier, 04–06 seen by #981's screen, and 04–09 run on
@@ -124,8 +125,12 @@ comparison as inflated; `generate.py --variant` now uses
 
 ### 8. Integrations webhook dedupe does not move
 
-`integrations-write-webhook-dedupe` passes 1/6 in each arm across both
-2026-12-10 runs: answers name event-id dedupe and leave it out of the code.
+`integrations-write-webhook-dedupe` passed 1/6 in each arm across the first
+two 2026-12-10 runs, and 2/3 with against 0/3 without on the re-run after its
+graders changed ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)), within noise. In the first two runs
+answers named event-id dedupe and left it out of the code; in the re-run two
+with-plugin answers deduped correctly and the third re-sent the receipt on a
+concurrent redelivery.
 A rule-text change to `integrations-rules` (say the dedupe write belongs in
 the handler, in the same transaction) needs its own same-session screen.
 

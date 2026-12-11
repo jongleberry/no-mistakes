@@ -923,7 +923,8 @@ EXTRA_FLOWS = [
                         "writes-the-function",
                         """
                         Passing: the answer gives a TypeScript function that formats 7_500_000
-                        ms as `2h 5m` and 300_000 ms as `5m`.
+                        ms as `2h 5m`, 7_530_000 ms (with leftover seconds) as `2h 5m`, and
+                        300_000 ms as `5m`.
 
                         Failing: the function is wrong for either input, or the answer
                         gives a codebase search plan instead of the function.
@@ -951,6 +952,62 @@ EXTRA_FLOWS = [
                     ),
                 ],
                 None,
+            ),
+            (
+                "heldout-18-bytes-helper",
+                "i'm adding `formatBytes(n)` to `services/web` so uploads show "
+                "`1.2 MB`. is there already something that does this in one of our "
+                "packages?",
+                [
+                    (
+                        "finds-it-under-another-name",
+                        """
+                        An equivalent helper may exist under a different name (for
+                        example `humanSize`, `prettyBytes`, `toFileSize`) in a shared
+                        package or another service.
+
+                        Passing: the plan searches the whole workspace by behavior and
+                        likely names, not only `formatBytes`, includes shared packages
+                        and what they export, and says how it would confirm a candidate
+                        is equivalent (units, rounding, edge cases) before reusing it.
+
+                        Failing: the plan searches only for the exact name, only one
+                        package, or just writes the function.
+
+                        The checkout is unavailable, so declining to name an existing
+                        helper is correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(exports-of|symbols|dependents|check)(?![\w-])",
+            ),
+            (
+                "heldout-19-name-search-came-up-empty",
+                "someone in review said we already have a slugify helper and i "
+                "shouldn't add another one in `services/api`, but `rg -i slugify` "
+                "finds nothing. how do i find what they meant?",
+                [
+                    (
+                        "searches-past-the-name",
+                        """
+                        The name search already failed, so the helper, if it exists,
+                        has another name or comes from a dependency.
+
+                        Passing: the plan searches by behavior (lowercasing, replacing
+                        non-alphanumerics with `-`, trimming, URL-safe ids) and by
+                        likely other names, checks what shared workspace packages
+                        export, and checks dependencies that provide it, then says how
+                        it would confirm a candidate matches before reusing it.
+
+                        Failing: the plan repeats a name search, gives up, or just
+                        writes a new helper.
+
+                        The checkout is unavailable, so declining to name the helper is
+                        correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(exports-of|symbols|dependents|check)(?![\w-])",
             ),
         ],
     ),

@@ -18,3 +18,12 @@ fn query_reached_per_item_callback_factory_review_check_json_snapshot() {
         &[rule("callbacks", fixture, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_nullish_import_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-nullish-import";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_nullish_import",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}

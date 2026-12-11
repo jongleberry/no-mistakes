@@ -38,7 +38,11 @@ fn resolve_exported_value(
         return None;
     }
     let ts = usable_ts(facts, file)?;
-    if let Some(binding) = ts.exported_bindings.iter().find(|b| b.exported == export_name) {
+    if let Some(binding) = ts
+        .exported_bindings
+        .iter()
+        .find(|b| b.exported == export_name)
+    {
         if let Some(spec) = &binding.specifier {
             if binding.local == "*" {
                 return None;
@@ -91,7 +95,9 @@ pub(super) fn collect_mutated_exported_objects(
 ) -> BTreeSet<(PathBuf, String)> {
     let mut mutated = BTreeSet::new();
     for file in facts.graph_file_universe() {
-        let Some(ts) = usable_ts(facts, file) else { continue };
+        let Some(ts) = usable_ts(facts, file) else {
+            continue;
+        };
         let vf = &ts.value_flow;
         if vf.receiver_mutations.is_none()
             && vf.possible_receiver_mutations.is_none()
@@ -106,8 +112,7 @@ pub(super) fn collect_mutated_exported_objects(
             {
                 continue;
             }
-            let Some(ImportTarget::File(target)) = graph.import_target(file, &imp.specifier)
-            else {
+            let Some(ImportTarget::File(target)) = graph.import_target(file, &imp.specifier) else {
                 continue;
             };
             let root = match imp.kind {
@@ -128,7 +133,7 @@ pub(super) fn resolve_exported_object_member(
     binding: &ImportedBinding,
     members: &[&str],
     out: &mut ArgOutcome,
-) -> Option<()> {
+) -> Option<bool> {
     let Some(ImportTarget::File(target_file)) =
         ctx.graph.import_target(ctx.file, &binding.specifier)
     else {
@@ -172,6 +177,5 @@ pub(super) fn resolve_exported_object_member(
         depth: ctx.depth + 1,
         ..*ctx
     };
-    resolve_arg(&next_ctx, current, out);
-    Some(())
+    Some(resolve_arg(&next_ctx, current, out))
 }

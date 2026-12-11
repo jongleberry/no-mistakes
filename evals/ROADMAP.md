@@ -11,14 +11,14 @@ built. Each new flow starts with a `--runs 1` rubric pilot and is not quoted
 until it has a `runs: 3` measurement
 ([Writing new cases](AGENTS.md#writing-new-cases)).
 
-### 1. Fresh held-out cases — 10–19 spent 2026-12-10; write 20+
+### 1. Fresh held-out cases — 20–27 written 2026-12-11
 
 `heldout-10` to `heldout-17` were spent on candidate B1 on 2026-12-10, under
 a variant skill name ([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)). The shipped description, B2, has no
 unseen holdout: write new phrasings before the next candidate, and run them
 with the skill listed as `no-mistakes:no-mistakes`. `heldout-18` and
 `heldout-19` were written for the helper-lookup row screen later that day and
-spent on it ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)). The history of the earlier batches follows.
+spent on it ([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped)). `heldout-20` to `-27` were written on 2026-12-11 ([entry](HISTORY.md#2026-12-11--pool-rule-wording-and-grader-5257)): 20 and 21 for the helper-row v2 screen, 22 to 27 unseen for the next description candidate. The history of the earlier batches follows.
 
 The holdout is the only number that generalizes. All nine held-out cases
 are spent: 01–03 earlier, 04–06 seen by #981's screen, and 04–09 run on

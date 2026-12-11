@@ -19,6 +19,60 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-11 — pool rule wording and grader (#5257)
+
+**Rule wording.** The `postgresql-rules` second-checkout rule's exception was
+one sentence that ended in a clause hard to parse ("…so checkouts across the
+two pools follow one order, never on the held client or on the same pool while
+it is checked out"). It is now two plain sentences with the same conditions:
+work that must commit independently runs after the transaction ends and the
+client is released, or on a separate bounded pool that takes no lock waiting
+on the open transaction and whose holders never request a connection from the
+original pool. No condition was added or dropped.
+
+**Grader.** `postgresql-review-pool-self-deadlock` `flags-second-checkout`
+accepted moving the `pool.query` after commit with no reason. The rule allows
+that only for work that must commit independently or read committed state
+outside the transaction's snapshot, so the grader now accepts an after-commit
+or separate-pool fix only with that reason, and fails one given without it.
+Earlier rows for this case are not comparable.
+
+**Re-run.** The case alone, shipped rules plugin with these two edits,
+with-without, base commit `3c996c4184` (main after #6431), agent
+`claude-sonnet-5-5`, judge `claude-opus-5-5`, Claude CLI 2.1.345, `runs: 3`,
+`-j 1`. 6 attempts, `$0.70` (`$0.51` agent, `$0.19` judge). Zero errored,
+`partial: false`. Report at
+`~/.cache/no-mistakes/evals/2026-12-10-roadmap/`.
+
+| case | loaded (with) | passed (with) | passed (without) |
+| --- | --- | --- | --- |
+| `postgresql-review-pool-self-deadlock` | 3/3 | 3/3 | 3/3 |
+
+A ceiling case under the stricter grader: every answer, with or without the
+plugin, told the agent to use the held client. It checks that the rule loads
+and does no harm, not that it helps.
+
+**HISTORY fix.** The 2026-12-01 pool entry said twice that the README marks
+the `postgresql` and `queue` rows not re-measured; the repeat is removed. It
+never recorded that the same change gave the hold-across-external-call rule
+an exception for the enqueue-inside-transaction case in `queue-rules` (the
+enqueue is the only durable handoff, tolerates collisions, and the worker is
+idempotent and treats a missing row as a retry). That exception is recorded
+here, and the old entry links to this one.
+
+**Held-out batch 20–27 written, not run.** Eight cases, committed before any
+candidate that uses them was drafted. `heldout-20-swap-in-the-shared-one` and
+`heldout-21-clamp-reuse-or-write` ask whether a found helper can be reused and
+grade whether the plan checks that it behaves the same, the step both arms
+missed on the
+[helper-lookup screen](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped);
+they are for the helper-row v2 screen. `heldout-22` to `-27` stay unseen for
+the next description candidate: 22 (can an export go) and 23 (what to run
+after a schema change) reword subjects the description names, 24 (which
+screens render a component with a prop) and 25 (what serves a route and who
+calls it) ask subjects it does not, and 26 and 27 are negative twins
+answerable without the graph.
+
 ## 2026-12-10 — grader corrections re-measured, helper-lookup row screened, not shipped
 
 Follow-ups from the #6395 reviews (#6397, #6426), on base commit
@@ -585,8 +639,12 @@ models, attempts or cost to report. The `queue-rules` pool rule and its case wer
 the README, and the `postgresql` and `queue` rows of the 2026-12-01 #5063
 run below no longer describe the edited skill bodies. The rules come from a
 production incident in which jobs holding pooled connections exhausted a pool
-of 8; the second-checkout rule also gained an exception for work that must commit independently of the open transaction, and the README marks the `postgresql` and `queue` rows "not re-measured"; the mistake each prevents is the one in that incident, not a measured
-model failure, so a ceiling score would not argue against them.
+of 8; the second-checkout rule also gained an exception for work that must
+commit independently of the open transaction. The mistake each rule prevents
+is the one in that incident, not a measured model failure, so a ceiling score
+would not argue against them. (The hold-across-external-call rule's
+enqueue exception, added in the same change, is recorded in the
+[2026-12-11 entry](HISTORY.md#2026-12-11--pool-rule-wording-and-grader-5257).)
 
 ## 2026-12-01 — #5063 rerun: rules skills re-measured after #5094
 

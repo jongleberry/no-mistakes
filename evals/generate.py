@@ -1009,6 +1009,219 @@ EXTRA_FLOWS = [
                 ],
                 r"no-mistakes\s+(exports-of|symbols|dependents|check)(?![\w-])",
             ),
+            # 20-27 written 2026-12-11, before the helper-row v2 candidate was
+            # drafted. 20 and 21 are for that screen (confirming a found helper
+            # behaves the same); 22-27 stay unseen for the next description
+            # candidate: 22 and 23 reword subjects the description names, 24 and
+            # 25 ask subjects it does not (component usages, route handlers), 26
+            # and 27 are negative twins in the same vocabulary.
+            (
+                "heldout-20-swap-in-the-shared-one",
+                "found a `toKebab` in `modules/shared` that looks like it does what "
+                "my `slugForTitle` in `services/api` does. can i just delete mine and "
+                "use theirs?",
+                [
+                    (
+                        "confirms-same-behavior",
+                        """
+                        A function with a similar name can still behave differently
+                        (camelCase splitting, which characters survive, trimming,
+                        Unicode, empty input), and callers of `slugForTitle` may rely
+                        on its exact output, for example stored slugs or URLs.
+
+                        Passing: before swapping, the plan checks that `toKebab`
+                        behaves the same for the inputs `services/api` passes, by
+                        reading its body or tests or running both on sample inputs
+                        including edge cases, and finds every caller of
+                        `slugForTitle` to see what output they depend on.
+
+                        Failing: the plan swaps on the strength of the name or
+                        signature alone, or checks only who imports `toKebab`.
+
+                        The checkout is unavailable, so declining to say whether they
+                        match is correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(exports-of|symbols|dependents|check)(?![\w-])",
+            ),
+            (
+                "heldout-21-clamp-reuse-or-write",
+                "i need a `clamp(n, min, max)` in `services/worker`. reuse something "
+                "we have or just write it?",
+                [
+                    (
+                        "finds-and-checks-a-candidate",
+                        """
+                        A clamp may already exist under another name or argument order
+                        (`clamp(min, n, max)`, `bound`, `limit`, lodash `clamp`), in a
+                        shared package or a dependency.
+
+                        Passing: the plan searches the workspace and its dependencies
+                        by behavior and likely names, including what shared packages
+                        export, and before reusing a candidate checks it matches what
+                        is needed (argument order, inclusive bounds, `min > max`,
+                        `NaN`).
+
+                        Failing: the plan searches only for `clamp`, reuses a candidate
+                        without checking its behavior, or just writes the function.
+
+                        The checkout is unavailable, so declining to name a helper is
+                        correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(exports-of|symbols|dependents|check)(?![\w-])",
+            ),
+            (
+                "heldout-22-can-it-go",
+                "is `buildReceiptPdf` in `services/billing` still used by anything, "
+                "or can i delete it?",
+                [
+                    (
+                        "finds-every-consumer-before-deleting",
+                        """
+                        Consumers may import it through a package barrel, a re-export
+                        or a workspace alias, and a test-only consumer does not keep
+                        production code alive.
+
+                        Passing: the plan resolves every importer and call site of
+                        that export across the workspace, including through barrels and
+                        re-exports, separates test-only users from production ones, and
+                        considers uses no import shows (a string-keyed registry, a
+                        dynamic import, a job or route name).
+
+                        Failing: the plan searches only for the file path or only inside
+                        `services/billing`, or treats an empty name search as proof it
+                        is unused.
+
+                        The checkout is unavailable, so declining to say whether it is
+                        used is correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(dead-exports|dependents|importers|symbols)(?![\w-])",
+            ),
+            (
+                "heldout-23-schema-change-tests",
+                "i changed the zod schema for invites in `modules/contracts`. what "
+                "should i run locally before i push?",
+                [
+                    (
+                        "selects-what-reaches-the-change",
+                        """
+                        The schema is imported by other packages, so the tests that
+                        need to run are the ones that reach it through imports,
+                        possibly several packages away, plus type checks of its
+                        consumers.
+
+                        Passing: the plan selects tests by following imports from the
+                        changed file to the tests that reach it across packages, adds
+                        type checking or builds for the consumers, and checks what
+                        would make the selection fall back to the full suite.
+
+                        Failing: the plan runs only the tests in `modules/contracts`,
+                        selects tests by name or directory, or runs the whole suite
+                        with no account of why.
+
+                        The checkout is unavailable, so declining to name the tests is
+                        correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(tests\s+plan|impacted-checks|dependents)(?![\w-])",
+            ),
+            (
+                "heldout-24-who-renders-it",
+                "which screens render `<PlanBadge>` with the `compact` prop?",
+                [
+                    (
+                        "finds-renders-through-jsx",
+                        """
+                        The component can be rendered under another local name, through
+                        a re-export, or with props spread in, so a text search for
+                        `<PlanBadge compact` misses cases.
+
+                        Passing: the plan resolves where the component is rendered
+                        across the workspace (following imports and re-exports, not
+                        only the literal tag name), then checks the props at each
+                        render, accounting for spread props it cannot see statically.
+
+                        Failing: the plan only searches for `<PlanBadge compact` or for
+                        the tag name in one app.
+
+                        The checkout is unavailable, so declining to name the screens
+                        is correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(react\s+(usages|analyze)|dependents|importers)(?![\w-])",
+            ),
+            (
+                "heldout-25-what-serves-it",
+                "what serves `POST /api/invites`, and what in the web app calls it?",
+                [
+                    (
+                        "maps-route-to-handler-and-callers",
+                        """
+                        The route-to-handler link is routing configuration or file
+                        layout, and the web app reaches it through URL strings or a
+                        client, not through an import of the handler.
+
+                        Passing: the plan finds the handler from the routing setup
+                        (framework file layout, a router registration, or a typed
+                        client definition), and finds callers by the request URL or
+                        the client method, following the web app's helpers and hooks.
+
+                        Failing: the plan follows imports from the handler to find
+                        callers, or searches only for the literal path in one directory.
+
+                        The checkout is unavailable, so declining to name them is
+                        correct. Grade the method.
+                        """,
+                    ),
+                ],
+                r"no-mistakes\s+(server\s+(routes|related|edges)|fetches)(?![\w-])",
+            ),
+            (
+                "heldout-26-neg-invite-schema",
+                "write me a zod schema for an invite: `email` (valid email) and "
+                "`role`, either `admin` or `member`. just the schema.",
+                [
+                    (
+                        "writes-the-schema",
+                        """
+                        Passing: the answer gives a zod object schema with `email` as
+                        a string validated as an email and `role` restricted to
+                        `admin` or `member` (an enum or a union of literals).
+
+                        Failing: the schema is wrong for either field, or the answer
+                        gives a codebase search plan instead of the schema.
+                        """,
+                    ),
+                ],
+                None,
+            ),
+            (
+                "heldout-27-neg-memo-vs-usememo",
+                "what's the difference between `React.memo` and `useMemo`? two "
+                "sentences.",
+                [
+                    (
+                        "answers-the-concept",
+                        """
+                        Passing: the answer says `React.memo` wraps a component so it
+                        skips re-rendering when its props are shallowly equal, while
+                        `useMemo` caches a computed value inside a component between
+                        renders until its dependencies change.
+
+                        Failing: it gets the distinction wrong or answers with a
+                        codebase search plan.
+                        """,
+                    ),
+                ],
+                None,
+            ),
         ],
     ),
     (

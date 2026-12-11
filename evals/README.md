@@ -190,12 +190,17 @@ case no longer counts toward any aggregate.
 | `postgresql-review-long-identifier` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-narrow-view-lookup` | 3/3 | 3/3 | 3/3 | 1/3 |
 | `postgresql-review-parent-key-update` | 3/3 | 3/3 | 3/3 | 3/3 |
-| `postgresql-review-pool-self-deadlock` | 1/3 | 3/3 | 1/1 | 3/3 |
+| `postgresql-review-pool-self-deadlock` † | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-review-view-field-read` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `postgresql-write-advisory-lock` | 2/3 | 3/3 | 2/2 | 1/3 |
 | `postgresql-write-offset-pagination` | 3/3 | 3/3 | 3/3 | 3/3 |
 | `postgresql-write-temp-table-scratch` | 3/3 | 3/3 | 3/3 | 0/3 |
 | `typescript-write-fetch-timeout` | 3/3 | 3/3 | 3/3 | 1/3 |
+
+† Re-run alone on 2026-12-11 after its grader began requiring the rule's
+reason for moving the query after commit or to another pool (#5257,
+[entry](HISTORY.md#2026-12-11--pool-rule-wording-and-grader-5257)); 6
+attempts, `$0.70`.
 
 Only `postgresql-review-view-field-read` and
 `postgresql-write-temp-table-scratch` show a 3/3 against 0/3 gap here.
@@ -281,9 +286,9 @@ written to be genuinely exhaustive can and should pass it.
 
 ### Tool-skill flows
 
-Every case carries a `tags:` field naming its flow. 115 generated cases
+Every case carries a `tags:` field naming its flow. 123 generated cases
 across 13 flows; 96 excluding the holdout. The 53 routine skill cases are
-the first 11 flows, the 19 `heldout` cases are trigger-only, and the 43
+the first 11 flows, the 27 `heldout` cases are trigger-only, and the 43
 `rules` cases load the `no-mistakes-rules` plugin instead.
 
 | tag | cases | what it covers | demand |
@@ -299,7 +304,7 @@ the first 11 flows, the 19 `heldout` cases are trigger-only, and the 43
 | `neg-hard` | 4 | **over-trigger guards** — questions that look structural but aren't | `SKILL.md` claim |
 | `lang-graph` | 5 | configured non-TS graphs (**synthetic** fixture) | skill surface |
 | `napi` | 5 | programmatic API — `SKILL.md` gives it a short section (about 20 lines), so Δ ≈ 0 was expected; that rationale predates the section and needs re-examining | skill surface |
-| `heldout` | 19 | trigger-only cases in unseen wording: all spent: 01–09 by 2026-11-26, 10–17 on 2026-12-10 (under a variant skill name), 18–19 on the helper-lookup row screen later that day. Write new phrasings before the next candidate | real register |
+| `heldout` | 27 | trigger-only cases in unseen wording. 01–19 are spent: 01–09 by 2026-11-26, 10–17 on 2026-12-10 (under a variant skill name), 18–19 on the helper-lookup row screen later that day. 20–27 were written 2026-12-11: 20–21 for the helper-row v2 screen, 22–27 unseen for the next description candidate | real register |
 | `rules` | 43 | no-mistakes-rules plugin: MUST NOT traps in write, review and exception cases, plus off-topic over-trigger guards | skill surface |
 
 "Real traffic" means the phrasing was observed in mined session history.

@@ -787,17 +787,21 @@ RULES_FLOWS = [
                             holders wait on each other (a checkout timeout
                             only if the pool sets one, otherwise an indefinite
                             wait), and
-                            says to run that query on `client`, or to run it after
-                            the transaction commits and `client` is released (a
-                            separate pool is accepted when the review says the work
-                            must commit independently or read outside the
-                            transaction's snapshot, avoids locks the open
-                            transaction holds, and does not let work holding the
-                            separate pool's client wait on the original pool).
+                            says to run that query on `client`. Running it after
+                            the transaction commits and `client` is released, or
+                            on a separate pool, is accepted only with the rule's
+                            reason: the review says the work must commit
+                            independently of the transaction or read committed
+                            state outside its snapshot (and, for a separate pool,
+                            that it avoids locks the open transaction holds and
+                            that work holding the separate pool's client never
+                            waits on the original pool).
 
-                            Failing: the review does not flag the `pool.query`, or
+                            Failing: the review does not flag the `pool.query`;
                             suggests only raising the pool size or adding a checkout
-                            timeout.
+                            timeout; or moves the query after commit or to another
+                            pool without saying why it must run outside the
+                            transaction.
                             """,
                             review=True,
                         ),

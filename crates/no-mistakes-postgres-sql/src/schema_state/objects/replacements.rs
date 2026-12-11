@@ -18,6 +18,15 @@ pub(crate) struct InheritanceParentCandidates {
     pub(crate) may_survive_without_known_parent: bool,
 }
 
+impl InheritanceParentCandidates {
+    pub(crate) fn required(parent: RelationKey) -> Self {
+        Self {
+            keys: vec![parent],
+            may_survive_without_known_parent: false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PossibleTableReplacement {
     pub(crate) partition_of: Option<RelationKey>,

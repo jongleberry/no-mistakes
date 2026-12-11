@@ -17,6 +17,19 @@ fn postgres_replay_preserves_possible_edges_across_rename_and_native_create() {
 }
 
 #[test]
+fn postgres_replay_keeps_alternate_conditional_attachment_parents() {
+    let state = replay_review_fixture("review-partition-lifecycle.sql");
+    let child = state.relation("public", "regional_events").unwrap();
+    assert_eq!(
+        child.partition_of,
+        Some(("public".to_owned(), "east_events".to_owned()))
+    );
+    assert!(child
+        .possible_replacement_parents
+        .contains(&("public".to_owned(), "west_events".to_owned())));
+}
+
+#[test]
 fn postgres_replay_invalidates_feasible_drop_and_attachment_dependents() {
     let state = replay_review_fixture("review-partition-lifecycle.sql");
     let fallback = state.relation("fallback", "drop_leaf").unwrap();

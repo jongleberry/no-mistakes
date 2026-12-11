@@ -96,3 +96,14 @@ DO $$ BEGIN
   END IF;
 END $$;
 ALTER TABLE external_shadow_events ADD UNIQUE (id);
+
+CREATE TABLE public.east_events (id integer) PARTITION BY LIST (id);
+CREATE TABLE public.west_events (id integer) PARTITION BY LIST (id);
+CREATE TABLE public.regional_events (id integer);
+DO $$ BEGIN
+  IF current_setting('application_name') = 'east' THEN
+    ALTER TABLE public.east_events ATTACH PARTITION public.regional_events DEFAULT;
+  ELSE
+    ALTER TABLE public.west_events ATTACH PARTITION public.regional_events DEFAULT;
+  END IF;
+END $$;

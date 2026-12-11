@@ -85,10 +85,8 @@ pub(super) fn mark_possible_attachment(
             inheritance_parent_candidates: child
                 .inherited_from
                 .iter()
-                .map(|parent| InheritanceParentCandidates {
-                    keys: vec![parent.clone()],
-                    may_survive_without_known_parent: false,
-                })
+                .cloned()
+                .map(InheritanceParentCandidates::required)
                 .collect(),
             foreign_server: child.foreign_server.clone(),
         };

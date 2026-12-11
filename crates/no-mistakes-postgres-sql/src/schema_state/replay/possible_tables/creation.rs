@@ -63,6 +63,9 @@ pub(in crate::schema_state::replay) fn replacement_parent_bindings(
     state: &SchemaState,
     parent: &SqlQualifiedName,
 ) -> InheritanceParentCandidates {
+    if let Some(schema) = &parent.schema {
+        return InheritanceParentCandidates::required((schema.clone(), parent.name.clone()));
+    }
     let (mut keys, untracked) = collect_bindings(state, parent, false);
     if untracked.role_schema {
         let mut possible: BTreeSet<_> = keys.into_iter().collect();

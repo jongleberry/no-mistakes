@@ -125,6 +125,21 @@ fn test_correspondence_rust_production_directory_check_json_snapshot() {
 }
 
 #[test]
+fn test_correspondence_rust_unknown_ancestry_check_json_snapshot() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_rust_unknown_ancestry",
+        &[case(
+            "included-declaration",
+            "test-cases/rules/test-correspondence/rust-test-ancestry",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    assert_eq!(report["included-declaration"]["exitCode"], 1, "{report}");
+}
+
+#[test]
 fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
     let root = "test-cases/rules/test-correspondence/contracts";
     let report = assert_saved_fixture_report(

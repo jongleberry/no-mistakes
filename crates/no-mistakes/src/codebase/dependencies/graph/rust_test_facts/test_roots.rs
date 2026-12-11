@@ -1,15 +1,14 @@
 impl<'a> Modules<'a> {
     pub(super) fn test_module(&self, file: &'a Path, parsed: &Parsed) -> bool {
-        parsed.test_only
-            || (!self.roots.contains(file)
-                && if self.parents.contains_key(file) {
-                    self.only_test_ancestry(file)
-                } else {
-                    parsed.has_test_functions
-                })
-    }
-
-    fn only_test_ancestry(&self, file: &'a Path) -> bool {
+        if parsed.test_only {
+            return true;
+        }
+        if self.roots.contains(file) {
+            return false;
+        }
+        if !self.parents.contains_key(file) {
+            return parsed.has_test_functions;
+        }
         let mut pending = vec![file];
         let mut visited = crate::fx::FxHashSet::default();
         let mut found_test = false;
@@ -29,7 +28,11 @@ impl<'a> Modules<'a> {
                 return false;
             }
             let Some(parents) = self.parents.get(file) else {
-                return false;
+                // An include! fragment can leave a declaration without an indexed parent.
+                if !parsed.has_test_functions {
+                    return false;
+                }
+                continue;
             };
             for parent in parents {
                 if parent.test_only {
@@ -39,7 +42,7 @@ impl<'a> Modules<'a> {
                 }
             }
         }
-        found_test
+        found_test || parsed.has_test_functions
     }
 
     pub(super) fn only_test_roots(&self, file: &'a Path, tests: &PathSet) -> bool {

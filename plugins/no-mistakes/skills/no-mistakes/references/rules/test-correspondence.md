@@ -53,8 +53,9 @@ edition-2015 binary and benchmark paths, the rule follows Cargo's fallback
 order when conventional paths are missing or ambiguous.
 A Rust directory named `tests` under `src/` can contain production modules.
 A `tests/mod.rs` sidecar is recognized when the file or all its module
-declaration paths require `cfg(test)`. A standalone file with `#[test]`
-functions in a nested `tests/` directory can also match. Set `testDirectories` explicitly to
+declaration paths require `cfg(test)`. A file with `#[test]` functions in a
+nested `tests/` directory can also match when its module ancestry is unknown.
+This includes declarations in `include!` fragments. Set `testDirectories` explicitly to
 recognize a mirrored test directory at another depth.
 Integration helpers such as `tests/common/mod.rs` belong to their integration entrypoints.
 This also applies to modules declared by explicitly configured Cargo test targets.

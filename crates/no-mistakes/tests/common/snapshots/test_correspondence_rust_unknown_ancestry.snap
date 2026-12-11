@@ -1,0 +1,25 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "included-declaration": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/spectrum/tests/refraction.rs",
+          "line": 1,
+          "message": "src/spectrum/tests/refraction.rs: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test]"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -3,7 +3,7 @@ use super::eager::{collect_file_iterators, push_eager_edge, IterCallbackInvocati
 use super::{
     direct_param_at, node_callable_key, usable_ts, DirectParamSite, PerItemParamIndex,
 };
-use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueExpression};
+use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall, ValueExpression};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet};
@@ -14,6 +14,17 @@ pub(super) type EagerEdge = (CallableId, Option<(u32, String)>);
 pub(super) type FileEagerParents = BTreeMap<PathBuf, FxHashMap<CallableId, Vec<EagerEdge>>>;
 
 impl PerItemParamIndex {
+    pub(super) fn call_at<'a>(
+        &self,
+        file: &Path,
+        ts: &'a TsFileFacts,
+        offset: u32,
+        source_callee: &str,
+    ) -> Option<&'a ValueCall> {
+        let index = self.file_call_indices.get(file)?.get(&(offset, source_callee.to_owned()))?;
+        ts.value_flow.calls.get(*index)
+    }
+
     pub(in super::super) fn build(graph: &DepGraph, facts: &CheckFactMap) -> Self {
         let mut direct_params = Vec::new();
         let mut file_params: FileParamTargets = BTreeMap::new();

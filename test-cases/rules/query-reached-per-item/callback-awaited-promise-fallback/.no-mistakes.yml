@@ -1,0 +1,8 @@
+effects:
+  postgres:
+    functions: [registry.cb, custom.cb]
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]

@@ -96,5 +96,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "promise_fallback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 13,
+              "sourceLine": "await runBatch(rows, await registry.cb);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 13,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.cb);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → custom.cb",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await custom.cb);",
+          "target": "postgres: run → runBatch → custom.cb"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

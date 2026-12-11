@@ -4,9 +4,9 @@ use super::resolve_import::{
     check_imported, named_import, stable_imported_callable, ImportOutcome,
 };
 use super::resolve_member_import::resolve_member;
-use super::value_proof::CallbackValue;
+use super::value_proof::{is_native_promise_resolve, CallbackValue};
 use super::{
-    exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome, CallbackSinks,
+    exact_local_callable, is_reassigned_local, local_callable_node, ArgOutcome, CallbackSinks, PerItemParamIndex,
 };
 use crate::codebase::dependencies::extract::{
     InvocationKind, ShortCircuitOperator, ValueExpression,
@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 pub(super) struct ResolveContext<'a> {
     pub graph: &'a DepGraph,
     pub facts: &'a CheckFactMap,
+    pub(super) calls: &'a PerItemParamIndex,
     pub ts: &'a TsFileFacts,
     pub file: &'a Path,
     pub sinks: CallbackSinks<'a>,
@@ -114,9 +115,13 @@ pub(super) fn resolve_arg(
         ValueExpression::Object(..)
         | ValueExpression::OpenObject(..)
         | ValueExpression::Array(..) => CallbackValue::OBJECT,
-        ValueExpression::Call(..) => {
+        ValueExpression::Call(start, end) => {
             out.unresolved = true;
-            CallbackValue::UNKNOWN
+            if ctx.await_result && is_native_promise_resolve(ctx, *start, *end) {
+                CallbackValue::OBJECT
+            } else {
+                CallbackValue::UNKNOWN
+            }
         }
         _ => CallbackValue::UNKNOWN,
     }

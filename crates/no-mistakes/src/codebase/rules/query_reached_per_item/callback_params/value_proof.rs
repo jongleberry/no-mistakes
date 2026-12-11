@@ -1,7 +1,21 @@
+use super::resolve::ResolveContext;
+use super::resolve_import::find_import_binding;
 use super::resolve_member::has_receiver_mutation;
 use super::{exact_local_callable, is_reassigned_local};
 use crate::codebase::dependencies::extract::ValueExpression;
 use crate::codebase::ts_source::facts::TsFileFacts;
+
+pub(super) fn is_native_promise_resolve(ctx: &ResolveContext<'_>, start: u32, end: u32) -> bool {
+    let Some(call) = ctx.calls.call_at(ctx.file, ctx.ts, start, "Promise.resolve") else {
+        return false;
+    };
+    call.end == end
+        && matches!(&call.callee, ValueExpression::Member(base, method)
+            if method == "resolve" && matches!(base.as_ref(),
+                ValueExpression::Named { name, scope: None, .. } if name == "Promise"))
+        && find_import_binding(ctx.ts, "Promise").is_none()
+        && !has_receiver_mutation(ctx.ts, "Promise", None)
+}
 
 pub(super) fn is_plain_awaited_binding(ts: &TsFileFacts, name: &str, scope: usize) -> bool {
     exact_local_callable(ts, name, scope).is_some()

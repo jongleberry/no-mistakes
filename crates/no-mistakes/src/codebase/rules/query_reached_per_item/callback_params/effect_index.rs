@@ -5,12 +5,11 @@ use super::{
     node_callable_key, resolve, usable_ts, CallbackArgCandidate, CallbackSinks, EffectParamIndex,
     ParamIndices,
 };
-use crate::codebase::dependencies::extract::{CallableId, ValueCall};
+use crate::codebase::dependencies::extract::CallableId;
 use crate::codebase::rules::path_filter::RulePathFilter;
-use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::config::v2::schema::EffectKindConfig;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 impl EffectParamIndex<'_> {
     pub(in super::super) fn suppresses_callee_body(
@@ -86,12 +85,13 @@ impl EffectParamIndex<'_> {
             let Some(ts) = usable_ts(facts, &site.file) else {
                 continue;
             };
-            let Some(call) = self.call_at(&site.file, ts, site.offset, &site.source_callee) else {
+            let Some(call) = self.shared.call_at(&site.file, ts, site.offset, &site.source_callee) else {
                 continue;
             };
             let ctx = resolve::ResolveContext {
                 graph,
                 facts,
+                calls: self.shared,
                 ts,
                 file: &site.file,
                 sinks,
@@ -116,21 +116,6 @@ impl EffectParamIndex<'_> {
             }
         }
         candidates
-    }
-
-    fn call_at<'a>(
-        &self,
-        file: &Path,
-        ts: &'a TsFileFacts,
-        offset: u32,
-        source_callee: &str,
-    ) -> Option<&'a ValueCall> {
-        let index = self
-            .shared
-            .file_call_indices
-            .get(file)?
-            .get(&(offset, source_callee.to_string()))?;
-        ts.value_flow.calls.get(*index)
     }
 
     fn target_params(

@@ -1,0 +1,100 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "callbacks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 15,
+              "sourceLine": "await runBatch(rows, await registry.promised);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 15,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.promised);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 16,
+              "sourceLine": "await runBatch(rows, await registry.unconfiguredPromise);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 16,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.unconfiguredPromise);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 17,
+              "sourceLine": "await runBatch(rows, await registry.conditionOnly);"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 17,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.conditionOnly);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 12,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → registry.direct",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, registry.direct);",
+          "target": "postgres: run → runBatch → registry.direct"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 13,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → registry.direct",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.direct);",
+          "target": "postgres: run → runBatch → registry.direct"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → registry.mixed",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await registry.mixed);",
+          "target": "postgres: run → runBatch → registry.mixed"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

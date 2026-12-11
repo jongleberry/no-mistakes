@@ -22,6 +22,7 @@ pub(super) fn resolve_awaited_reference(
     }
     CallbackValue {
         thenable: value.thenable && !plain_local,
+        preserved_callable: plain_local || (!value.thenable && value.preserved_callable),
         ..value
     }
 }

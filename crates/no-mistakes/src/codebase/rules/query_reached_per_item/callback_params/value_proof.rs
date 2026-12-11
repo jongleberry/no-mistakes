@@ -37,6 +37,7 @@ pub(super) struct CallbackValue {
     pub(super) falsy_non_nullish: bool,
     pub(super) truthy: bool,
     pub(super) thenable: bool,
+    pub(super) preserved_callable: bool,
 }
 
 impl CallbackValue {
@@ -45,15 +46,18 @@ impl CallbackValue {
         falsy_non_nullish: false,
         truthy: false,
         thenable: false,
+        preserved_callable: false,
     };
     pub(super) const FRESH_FUNCTION: Self = Self {
         nullish: false,
         falsy_non_nullish: false,
         truthy: true,
         thenable: false,
+        preserved_callable: true,
     };
     pub(super) const OBJECT: Self = Self {
         thenable: true,
+        preserved_callable: false,
         ..Self::FRESH_FUNCTION
     };
     pub(super) const UNKNOWN: Self = Self {
@@ -61,6 +65,7 @@ impl CallbackValue {
         falsy_non_nullish: true,
         truthy: true,
         thenable: true,
+        preserved_callable: false,
     };
 
     pub(super) fn from_known_callable(known: bool) -> Self {
@@ -75,6 +80,7 @@ impl CallbackValue {
         Self {
             truthy,
             falsy_non_nullish: !truthy,
+            preserved_callable: false,
             ..Self::FRESH_FUNCTION
         }
     }
@@ -85,6 +91,7 @@ impl CallbackValue {
             falsy_non_nullish: self.falsy_non_nullish || other.falsy_non_nullish,
             truthy: self.truthy || other.truthy,
             thenable: self.thenable || other.thenable,
+            preserved_callable: self.preserved_callable || other.preserved_callable,
         }
     }
 
@@ -107,13 +114,17 @@ impl CallbackValue {
         Self {
             truthy: false,
             thenable: false,
+            preserved_callable: false,
             ..self
         }
     }
 
     pub(super) fn awaited(self) -> Self {
         if self.thenable {
-            Self::UNKNOWN
+            Self {
+                preserved_callable: self.preserved_callable,
+                ..Self::UNKNOWN
+            }
         } else {
             self
         }

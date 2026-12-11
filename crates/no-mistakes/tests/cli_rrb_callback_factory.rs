@@ -90,3 +90,12 @@ fn query_reached_per_item_callback_awaited_dispatch_check_json_snapshot() {
         &[rule("callbacks", fixture, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_awaited_member_selector_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-awaited-member-selector";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_awaited_member_selector",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}

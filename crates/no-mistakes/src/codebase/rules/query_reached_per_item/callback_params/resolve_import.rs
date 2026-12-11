@@ -97,6 +97,19 @@ pub(super) fn stable_imported_callable(
     })
 }
 
+pub(super) fn configured_import_sink(
+    ctx: &ResolveContext<'_>,
+    display: &str,
+    specifier: &str,
+    export_path: &str,
+) -> Option<bool> {
+    if ctx.sinks.current.matches_target(specifier, export_path) {
+        Some(false)
+    } else {
+        sink(ctx.effect, display)
+    }
+}
+
 pub(super) fn check_imported(
     ctx: &ResolveContext<'_>,
     display: &str,
@@ -104,11 +117,7 @@ pub(super) fn check_imported(
     export_path: &str,
     out: &mut ArgOutcome,
 ) -> ImportOutcome {
-    let direct = if ctx.sinks.current.matches_target(specifier, export_path) {
-        Some(false)
-    } else {
-        sink(ctx.effect, display)
-    };
+    let direct = configured_import_sink(ctx, display, specifier, export_path);
     if let Some(tx) = direct {
         out.merge_direct(display, tx);
     }

@@ -1,5 +1,5 @@
 use super::resolve::ResolveContext;
-use super::resolve_import::{check_imported, find_import_binding, ImportOutcome};
+use super::resolve_import::{check_imported, configured_import_sink, find_import_binding, ImportOutcome};
 use super::resolve_member::{has_receiver_mutation, resolve_exported_object_member};
 use super::value_proof::CallbackValue;
 use super::{exact_local_callable, ArgOutcome};
@@ -28,26 +28,34 @@ pub(super) fn resolve_member(
     };
     // Await can replace an imported callable. Use the property's value facts
     // to filter each alternative before collecting its effect evidence.
-    let outcome = if ctx.await_result || members.iter().any(|part| part.contains('.')) {
-        ImportOutcome::Unresolved
-    } else {
+    let selector = (!members.iter().any(|part| part.contains('.'))).then(|| {
         let tail = members.join(".");
         let export_path = match binding.kind {
             ImportedBindingKind::Namespace => tail.clone(),
             ImportedBindingKind::Named => format!("{}.{tail}", binding.imported),
             ImportedBindingKind::Default => format!("default.{tail}"),
         };
-        check_imported(
-            ctx,
-            &format!("{name}.{tail}"),
-            &binding.specifier,
-            &export_path,
-            out,
-        )
+        (format!("{name}.{tail}"), export_path)
+    });
+    let resolve_value = |out: &mut ArgOutcome| {
+        (ctx.depth < 4)
+            .then(|| resolve_exported_object_member(ctx, binding, &members, out))
+            .flatten()
     };
-    let member = (ctx.depth < 4)
-        .then(|| resolve_exported_object_member(ctx, binding, &members, out))
-        .flatten();
+    if ctx.await_result {
+        let value = resolve_value(out).unwrap_or(CallbackValue::UNKNOWN);
+        out.unresolved |= value.thenable;
+        if let Some((display, export)) = selector.filter(|_| value.preserved_callable) {
+            if let Some(tx) = configured_import_sink(ctx, &display, &binding.specifier, &export) {
+                out.merge_direct(&display, tx);
+            }
+        }
+        return value;
+    }
+    let outcome = selector.map_or(ImportOutcome::Unresolved, |(display, export)| {
+        check_imported(ctx, &display, &binding.specifier, &export, out)
+    });
+    let member = resolve_value(out);
     if matches!(outcome, ImportOutcome::Unresolved) && member.is_none() {
         out.unresolved = true;
     }

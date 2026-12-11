@@ -5,6 +5,7 @@ mod ownership;
 #[path = "view_columns.rs"]
 pub(super) mod view_columns;
 use crate::codebase::postgres::{SchemaCatalog, SqlBranchJudgment};
+use expression_indexes::IndexEvidence;
 pub(super) use expression_indexes::UNOBSERVED_EXPRESSION_INDEX;
 use ownership::ColumnOwner;
 use std::collections::BTreeMap;
@@ -71,13 +72,18 @@ impl<'a> Columns<'a> {
                             .is_some_and(|view| view.name == owner.table))
             })
         });
-        if !owner.column.uuid || drives_uuid_probe || self.anchored(use_) {
+        if !owner.column.uuid || drives_uuid_probe {
+            return Ok((owner.table, false));
+        }
+        let anchor = self.anchor_index(use_);
+        if anchor == IndexEvidence::Usable {
             return Ok((owner.table, false));
         }
         if use_.outer_join_residual {
             return Err("outer-join-residual-filter");
         }
-        self.expression_index(use_, owner)
+        anchor
+            .max(self.expression_index(use_, owner))
             .rewrite_needed(owner.table)
     }
     fn resolve_expression_owner<'source>(

@@ -18,7 +18,7 @@ use expression_index_tokens::{catalog_tokens, tokens};
 
 pub(super) type IndexCache = dashmap::DashMap<
     (usize, String),
-    (std::sync::Arc<Expr>, ExpressionIndex),
+    (std::sync::Arc<Expr>, IndexEvidence),
     rustc_hash::FxBuildHasher,
 >;
 
@@ -27,13 +27,17 @@ impl<'a> Columns<'a> {
         &self,
         use_: &SqlTransformedColumnUseFact,
         owner: ColumnOwner<'_>,
-    ) -> ExpressionIndex {
-        if owner.runtime {
-            return ExpressionIndex::Unobserved;
+    ) -> IndexEvidence {
+        if !use_.index_operand || !use_.expression_single_relation {
+            return IndexEvidence::Absent;
         }
         let table = owner.table;
-        if !use_.index_operand || !use_.expression_single_relation {
-            return ExpressionIndex::Absent;
+        if owner.runtime {
+            return if self.references_match(use_, table) {
+                IndexEvidence::Unobserved
+            } else {
+                IndexEvidence::Absent
+            };
         }
         let key = (
             std::sync::Arc::as_ptr(&use_.expression) as usize,
@@ -54,16 +58,16 @@ impl<'a> Columns<'a> {
         &self,
         use_: &SqlTransformedColumnUseFact,
         table: &str,
-    ) -> ExpressionIndex {
+    ) -> IndexEvidence {
         if !self.references_match(use_, table) {
-            return ExpressionIndex::Absent;
+            return IndexEvidence::Absent;
         }
         let Some(table) = self.catalog.bounded_relation(table) else {
-            return ExpressionIndex::Absent;
+            return IndexEvidence::Absent;
         };
         let mut expression = (*use_.expression).clone();
         if expression.visit_mut_erased(&mut Unqualify).is_break() {
-            return ExpressionIndex::Absent;
+            return IndexEvidence::Absent;
         }
         expression_index_nesting::strip_redundant_nesting(&mut expression);
         let expression = expression.to_string();
@@ -90,13 +94,13 @@ impl<'a> Columns<'a> {
                     .as_ref()
                     .is_some_and(|tokens| catalog_tokens(&key.expression).as_ref() == Some(tokens));
                 matches.then_some(if index.state_unobserved {
-                    ExpressionIndex::Unobserved
+                    IndexEvidence::Unobserved
                 } else {
-                    ExpressionIndex::Usable
+                    IndexEvidence::Usable
                 })
             })
             .max()
-            .unwrap_or(ExpressionIndex::Absent)
+            .unwrap_or(IndexEvidence::Absent)
     }
 
     pub(super) fn resolve_comparison<'source>(
@@ -109,13 +113,18 @@ impl<'a> Columns<'a> {
         }
         let owner = self.resolve_expression_owner(use_)?;
         let other_owner = self.resolve_expression_owner(peer)?;
-        if (use_.index_operand && self.anchored(use_))
-            || (peer.index_operand && self.anchored(peer))
+        let mut access = IndexEvidence::Absent;
+        for operand in [use_, peer]
+            .into_iter()
+            .filter(|operand| operand.index_operand)
         {
-            return Ok((owner.table, false));
+            access = access.max(self.anchor_index(operand));
+            if access == IndexEvidence::Usable {
+                return Ok((owner.table, false));
+            }
         }
-        let access = self.expression_index(use_, owner);
-        if access == ExpressionIndex::Usable {
+        let access = access.max(self.expression_index(use_, owner));
+        if access == IndexEvidence::Usable {
             return Ok((owner.table, false));
         }
         access
@@ -127,13 +136,13 @@ impl<'a> Columns<'a> {
 pub(in super::super) const UNOBSERVED_EXPRESSION_INDEX: &str = "unobserved-expression-index-state";
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum ExpressionIndex {
+pub(super) enum IndexEvidence {
     Absent,
     Unobserved,
     Usable,
 }
 
-impl ExpressionIndex {
+impl IndexEvidence {
     pub(super) fn rewrite_needed(self, table: &str) -> Result<(&str, bool), &'static str> {
         match self {
             Self::Absent => Ok((table, true)),

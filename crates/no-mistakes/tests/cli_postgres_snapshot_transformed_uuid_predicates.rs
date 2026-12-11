@@ -29,6 +29,11 @@ fn postgres_uuid_predicate_on_runtime_table_check_json_snapshot() {
         &[
             ("max", root.clone(), root.join(".no-mistakes.yml")),
             ("low", root.clone(), root.join("low.yml")),
+            (
+                "non_indexable",
+                root.clone(),
+                root.join("non-indexable.yml"),
+            ),
         ],
     );
 }

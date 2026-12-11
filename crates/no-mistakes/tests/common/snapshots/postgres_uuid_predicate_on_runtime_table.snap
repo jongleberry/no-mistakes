@@ -77,5 +77,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "non_indexable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "non-indexable.sql",
+          "line": 1,
+          "message": "non-indexable.sql:1: HAVING applies cast to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT reading_id FROM public.sensor_readings_202601 GROUP BY reading_id HAVING reading_id::text > $1;",
+          "target": "public.sensor_readings_202601.reading_id"
+        },
+        {
+          "file": "non-indexable.sql",
+          "line": 6,
+          "message": "non-indexable.sql:6: WHERE applies num_nonnulls to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "WHERE num_nonnulls(reading_id) > sensor_number;",
+          "target": "public.sensor_readings_202601.reading_id"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

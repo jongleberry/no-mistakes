@@ -65,9 +65,10 @@ to use its template's column types. For example, if the template defines
 `sensor_number bigint`, a cast of that column to text on a matching runtime
 table clears the UUID check. The declaration leaves the generated table's
 indexes unobserved. A transformed UUID predicate that needs index evidence
-abstains with `unobserved-expression-index-state`. A catalog or live database
-can supply evidence for the actual table. An undeclared relation or an unresolved
-column still follows `unanalyzableSql`.
+abstains with `unobserved-expression-index-state`. A grouped `HAVING` cast
+can still report a violation from the declared UUID type. A catalog or live
+database can supply index evidence for the actual table. An undeclared relation
+or an unresolved column still follows `unanalyzableSql`.
 
 ### Matching expression indexes
 

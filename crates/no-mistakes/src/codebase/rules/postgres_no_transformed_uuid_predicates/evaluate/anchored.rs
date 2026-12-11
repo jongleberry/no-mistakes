@@ -1,21 +1,26 @@
-use super::Columns;
+use super::{Columns, IndexEvidence};
 use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
 
 impl Columns<'_> {
-    pub(super) fn anchored(&self, use_: &SqlTransformedColumnUseFact) -> bool {
-        use_.bare_anchors.iter().any(|anchor| {
+    pub(super) fn anchor_index(&self, use_: &SqlTransformedColumnUseFact) -> IndexEvidence {
+        let mut evidence = IndexEvidence::Absent;
+        for anchor in &use_.bare_anchors {
             let Ok(owner) = self.resolve_owner(
                 &anchor.table,
                 &anchor.column,
                 anchor.candidate_tables.as_deref(),
             ) else {
-                return false;
+                continue;
             };
+            if owner.runtime {
+                evidence = IndexEvidence::Unobserved;
+                continue;
+            }
             let Some(table) = self.catalog.bounded_relation(owner.table) else {
-                return false;
+                continue;
             };
             let leading = |columns: &[String]| columns.first() == Some(&anchor.column);
-            table.indexes.iter().any(|index| {
+            if table.indexes.iter().any(|index| {
                 ((index.valid && index.ready && index.live)
                     || (index.static_uniqueness && index.immediate))
                     && index.predicate.is_none()
@@ -36,6 +41,10 @@ impl Columns<'_> {
                                     .eq(key.columns.iter().map(|column| Some(column.as_str())))
                         })
                 })
-        })
+            {
+                return IndexEvidence::Usable;
+            }
+        }
+        evidence
     }
 }

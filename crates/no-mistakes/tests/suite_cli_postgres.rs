@@ -71,3 +71,6 @@ mod cli_postgres_held_client_imported_calls;
 
 #[path = "cli_postgres_snapshot_inheritance_siblings.rs"]
 mod cli_postgres_snapshot_inheritance_siblings;
+
+#[path = "cli_postgres_snapshot_domain_cast_cascade.rs"]
+mod cli_postgres_snapshot_domain_cast_cascade;

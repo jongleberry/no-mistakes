@@ -75,6 +75,7 @@ pub(super) fn insert_constraint_index(
             predicate: None,
             definition: ast.to_string(),
             ast: Some(ast),
+            domain_casts: Default::default(),
             partition_of: None,
             proven: true,
             provenance: provenance.clone(),

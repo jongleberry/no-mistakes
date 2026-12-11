@@ -92,11 +92,12 @@ impl Inherited {
             if existing.default_expression.is_none() {
                 existing.default_ast.clone_from(&column.default_ast);
                 existing
+                    .default_domain_casts
+                    .clone_from(&column.default_domain_casts);
+                existing
                     .default_provenance
                     .clone_from(&column.default_provenance);
-                existing
-                    .default_sequence
-                    .clone_from(&column.default_sequence);
+                existing.default_sequence = column.default_sequence.clone();
                 existing
                     .default_expression
                     .clone_from(&column.default_expression);
@@ -157,6 +158,7 @@ impl Inherited {
             self.conflicting_defaults.remove(&column.name);
             existing.default_expression = column.default_expression;
             existing.default_ast = column.default_ast;
+            existing.default_domain_casts = column.default_domain_casts;
             existing.default_provenance = column.default_provenance;
             existing.default_sequence = column.default_sequence;
         }

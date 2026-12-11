@@ -1,0 +1,40 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "partial_migrations": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-column-check-constraints skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "routine_drop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: column:public.items.item_count: public.items.item_count lacks a validated CHECK proving item_count >= 0; add and validate CHECK (\"item_count\" >= 0) to enforce non-negative values",
+          "rule": "postgres-column-check-constraints",
+          "sourceLine": "item_count integer DEFAULT public.valid_id(1::item_id),",
+          "target": "column:public.items.item_count"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

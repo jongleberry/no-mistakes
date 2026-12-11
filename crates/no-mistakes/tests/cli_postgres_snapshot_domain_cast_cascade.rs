@@ -1,0 +1,18 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+const RULE: &str = "postgres-column-check-constraints";
+
+#[test]
+fn postgres_column_check_constraints_domain_cast_cascade_check_json_snapshot() {
+    let fixture = rules_path(RULE, "fixture", "domain-cast-cascade");
+    let config = fixture.join(".no-mistakes.yml");
+    let shadowing = rules_path(RULE, "fixture", "domain-cast-shadowing");
+    let shadowing_config = shadowing.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "postgres_column_check_constraints_domain_cast_cascade",
+        &[
+            ("routine_drop", fixture, config),
+            ("partial_migrations", shadowing, shadowing_config),
+        ],
+    );
+}

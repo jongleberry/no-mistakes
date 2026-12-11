@@ -119,6 +119,8 @@ pub struct SchemaCheckConstraint {
     pub provenance: SchemaProvenance,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) expression_provenance: Option<SchemaProvenance>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) domain_casts: BTreeMap<String, String>,
 }
 
 impl SchemaCheckConstraint {

@@ -82,7 +82,7 @@ pub(super) fn create_table(
     state.relations.insert(key.clone(), relation);
     for constraint in &create.constraints {
         if !matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-            apply_constraints::apply_to_key(state, &key, constraint, provenance);
+            apply_constraints::apply_to_key(state, &key, constraint, provenance, tx.unknown_path);
         }
     }
     if let Some(parent) = &partition_of {
@@ -103,7 +103,7 @@ pub(super) fn create_table(
     copies::indexes(state, &key, partition_of.clone(), like_indexes, provenance);
     for constraint in &create.constraints {
         if matches!(constraint, SqlSchemaConstraintDef::ForeignKey { .. }) {
-            apply_constraints::apply_to_key(state, &key, constraint, provenance);
+            apply_constraints::apply_to_key(state, &key, constraint, provenance, tx.unknown_path);
         }
     }
     if create.conditional {

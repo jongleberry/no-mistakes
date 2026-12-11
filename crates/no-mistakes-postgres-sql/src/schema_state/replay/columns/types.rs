@@ -66,7 +66,7 @@ pub(in crate::schema_state::replay) fn bind_type(
                 // Replay cannot exclude an unselected type in an earlier application namespace.
                 .filter(|schema| {
                     !matches!(schema.as_str(), "pg_catalog" | "pg_temp")
-                        && can_shadow_enum(state, schema, &name.name)
+                        && can_shadow_type(state, schema, &name.name)
                 })
                 .cloned()
                 .collect();
@@ -106,7 +106,7 @@ pub(in crate::schema_state::replay) fn bind_type(
     }
 }
 
-fn can_shadow_enum(state: &SchemaState, schema: &str, name: &str) -> bool {
+fn can_shadow_type(state: &SchemaState, schema: &str, name: &str) -> bool {
     // Opaque DDL can recreate a dropped name. A generated array can reuse an underscore name.
     name.starts_with('_')
         || state
@@ -133,9 +133,9 @@ fn unqualified_array_can_shadow_catalog(state: &SchemaState, name: &SqlQualified
             })
 }
 
-pub(super) fn generated_domain_casts(
+pub(in crate::schema_state::replay) fn domain_casts<'a>(
     state: &SchemaState,
-    expression: Option<&sqlparser::ast::Expr>,
+    expressions: impl IntoIterator<Item = &'a sqlparser::ast::Expr>,
     unknown_path: bool,
 ) -> std::collections::BTreeMap<String, String> {
     use crate::schema_state::pg_type::{format_type_reference, lookup_name};
@@ -144,7 +144,10 @@ pub(super) fn generated_domain_casts(
     use std::ops::ControlFlow;
 
     let mut bindings = BTreeMap::new();
-    if let Some(expression) = expression.filter(|_| !state.domains.is_empty()) {
+    if state.domains.is_empty() {
+        return bindings;
+    }
+    for expression in expressions {
         let _ = crate::erased_visit_fn::visit_expressions(expression, |node| {
             let data_type = match node {
                 Expr::Cast { data_type, .. } => data_type,
@@ -163,7 +166,17 @@ pub(super) fn generated_domain_casts(
                 &state.search_path,
             )
             .filter(|key| state.domains.get(key) == Some(&true))
-            {
+            .filter(|key| {
+                name.schema.is_some()
+                    || (!state.uncertain_domains.contains(key)
+                        && !state
+                            .search_path
+                            .iter()
+                            .take_while(|schema| **schema != key.0)
+                            .any(|schema| {
+                                schema != "pg_catalog" && can_shadow_type(state, schema, &name.name)
+                            }))
+            }) {
                 let authored = format_type_reference(data_type);
                 let bound = canonical_type_name(&key, &authored);
                 bindings.insert(authored, bound);

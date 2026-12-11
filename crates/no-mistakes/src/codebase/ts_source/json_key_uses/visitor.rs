@@ -26,6 +26,7 @@ pub(super) fn collect<'a>(
         assets: AssetBindings::new(path, &index.assets, program),
         enclosing_accessor: None,
         direct_callee: None,
+        member_object: None,
         uses: JsonKeyUses::default(),
     };
     visitor.visit_program(program);
@@ -39,6 +40,7 @@ struct KeyVisitor<'a, 's> {
     assets: AssetBindings<'s>,
     enclosing_accessor: Option<(&'a str, SymbolId)>,
     direct_callee: Option<Span>,
+    member_object: Option<Span>,
     uses: JsonKeyUses,
 }
 
@@ -99,6 +101,9 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
         if self.direct_callee != Some(identifier.span) {
             self.escape(self.bindings.identifier(identifier));
         }
+        if self.member_object != Some(identifier.span) {
+            self.escape_namespace(identifier);
+        }
     }
 
     fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
@@ -108,21 +113,37 @@ impl<'a> Visit<'a> for KeyVisitor<'a, '_> {
                     .member(&member.object, member.property.name.as_str()),
             );
         }
-        walk::walk_static_member_expression(self, member);
+        self.with_member_object(&member.object, |visitor| {
+            walk::walk_static_member_expression(visitor, member);
+        });
     }
 
     fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
-        if self.direct_callee != Some(member.span) {
-            if let Some(name) = string_literal(&member.expression) {
+        if let Some(name) = string_literal(&member.expression) {
+            if self.direct_callee != Some(member.span) {
                 self.escape(self.bindings.member(&member.object, name));
             }
+            self.with_member_object(&member.object, |visitor| {
+                walk::walk_computed_member_expression(visitor, member);
+            });
+        } else {
+            walk::walk_computed_member_expression(self, member);
         }
-        walk::walk_computed_member_expression(self, member);
     }
 
     fn visit_export_declaration(&mut self, export: &ExportDeclaration<'a>) {
         self.export_declaration(export);
         walk::walk_export_declaration(self, export);
+    }
+
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
+        self.export_default(export);
+        if !matches!(
+            export.declaration,
+            ExportDefaultDeclarationKind::Identifier(_)
+        ) {
+            walk::walk_export_default_declaration(self, export);
+        }
     }
 
     fn visit_export_named_declaration(&mut self, export: &ExportNamedDeclaration<'a>) {

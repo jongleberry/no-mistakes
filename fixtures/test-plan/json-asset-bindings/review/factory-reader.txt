@@ -1,0 +1,4 @@
+import { expect, test } from 'vitest';
+import { forKiln } from './scoped';
+
+test('loads a relative caption', () => expect(forKiln('banner')).toBe('Old banner'));

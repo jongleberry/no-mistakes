@@ -1,7 +1,26 @@
 use super::{string_literal, Accessor, KeyVisitor};
 use oxc_ast::ast::*;
+use oxc_span::GetSpan;
 
 impl<'a> KeyVisitor<'a, '_> {
+    pub(super) fn with_member_object(
+        &mut self,
+        object: &Expression<'a>,
+        visit: impl FnOnce(&mut Self),
+    ) {
+        let outer = self
+            .member_object
+            .replace(object.get_inner_expression().span());
+        visit(self);
+        self.member_object = outer;
+    }
+
+    pub(super) fn escape_namespace(&mut self, identifier: &IdentifierReference<'a>) {
+        if let Some(source) = self.bindings.namespace_source(identifier) {
+            self.uses.escaped_namespaces.insert(source.to_owned());
+        }
+    }
+
     pub(super) fn callee(&self, expression: &Expression<'a>) -> Option<Accessor> {
         match expression.get_inner_expression() {
             Expression::Identifier(identifier) => self.bindings.identifier(identifier),
@@ -17,6 +36,7 @@ impl<'a> KeyVisitor<'a, '_> {
 
     pub(super) fn call(&mut self, accessor: Accessor, call: &CallExpression<'a>) {
         let observation = self.uses.accessors.entry(accessor).or_default();
+        observation.called = true;
         match call
             .arguments
             .first()

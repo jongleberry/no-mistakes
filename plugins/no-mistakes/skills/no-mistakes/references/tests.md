@@ -473,14 +473,16 @@ at one diff endpoint. With Node, use
 Call configured accessors with a literal first argument such as
 `translate("login.title")`, or a descriptor such as
 `formatMessage({ id: "login.title" })`. The planner follows the callee's
-lexical definition or named import to a function that reads the catalog.
+lexical definition or import to a function that reads the catalog. Default
+imports and static members of a namespace import follow the same binding.
 Put static imports of the catalog behind named functions listed in
 `accessors`. Object keys match a dotted path, the leaf name, and prefixes for
 callers that read the enclosing object.
 
 Inspect the `json-asset-key-fallback` warning when the planner cannot trace a
 key. Direct catalog access outside its configured functions, computed accessor
-arguments, unresolved accessor bindings, scoped or derived translator calls,
+arguments, unresolved accessor bindings, namespace imports used as values,
+scoped or derived translator calls (including exported translators),
 accessors used as values (such as callbacks), and renamed accessor re-exports
 all trigger the warning. So do changed or removed keys
 with no recognized consumer and diffs or sources the planner cannot analyze.

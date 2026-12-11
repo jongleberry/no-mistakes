@@ -2,11 +2,14 @@
 use super::{AssetChange, ChangedKey};
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphFiles, NodeId};
 use no_mistakes::codebase::ts_source::{
-    json_key_uses::{Binding, JsonKeyUseIndex},
+    json_key_uses::{JsonKeyUseIndex, JsonKeyUses},
     relative_slash_path,
 };
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+
+mod binding;
+use binding::{export_binding, reads_asset, ReadBinding};
 
 pub(super) type KeyUsers = BTreeMap<PathBuf, Vec<String>>;
 
@@ -58,35 +61,7 @@ pub(super) fn key_users(
         .filter(|_| !asset.accessors.is_empty())
     {
         let Some(matched) = index.with_uses(file, |uses| {
-            let mut matched = BTreeSet::new();
-            for (accessor, observed) in &uses.accessors {
-                if !asset.accessors.contains(&accessor.name) {
-                    continue;
-                }
-                let bound = reads_asset(graph, index, &asset.file, file, accessor.binding.clone());
-                if bound == Some(false) {
-                    continue;
-                }
-                let name = &accessor.name;
-                let relative = relative_slash_path(root, file);
-                if bound.is_none() || observed.escaped {
-                    return Err(format!(
-                        "untraceable reference to accessor {name:?} in {relative}"
-                    ));
-                }
-                if observed.dynamic {
-                    return Err(format!("dynamic key passed to {name:?} in {relative}"));
-                }
-                matched.extend(
-                    observed
-                        .keys
-                        .iter()
-                        .filter_map(|key| keys_by_spelling.get(key.as_str()))
-                        .flatten()
-                        .copied(),
-                );
-            }
-            Ok(matched)
+            file_keys(root, asset, index, graph, file, uses, &keys_by_spelling)
         }) else {
             return Err(format!(
                 "cannot analyze key uses in {}",
@@ -111,29 +86,71 @@ pub(super) fn key_users(
     Ok(users)
 }
 
-/// Follow the graph's resolved module targets. The local symbol is meaningful
-/// only in its defining file, where catalog references were recorded.
-fn reads_asset<'a>(
-    graph: &'a DepGraph,
+fn file_keys<'a>(
+    root: &Path,
+    asset: &AssetChange,
     index: &JsonKeyUseIndex,
-    asset: &Path,
-    mut file: &'a Path,
-    mut binding: Binding,
-) -> Option<bool> {
-    let mut seen = HashSet::new();
-    loop {
-        match binding {
-            Binding::Local(symbol) => {
-                return index.with_uses(file, |uses| uses.assets.read_by(asset, symbol))
-            }
-            Binding::Import { source, name } => {
-                file = graph.resolved_import_file(file, &source)?;
-                binding = index.with_uses(file, |uses| uses.exports.get(&name).cloned())??;
-                if !seen.insert((file, name)) {
-                    return None;
-                }
-            }
-            Binding::Unresolved => return None,
+    graph: &DepGraph,
+    file: &Path,
+    uses: &JsonKeyUses,
+    keys_by_spelling: &HashMap<&str, Vec<&'a str>>,
+) -> Result<BTreeSet<&'a str>, String> {
+    for source in &uses.escaped_namespaces {
+        let Some(target) = graph.resolved_import_file(file, source) else {
+            continue;
+        };
+        let mut readers = asset
+            .accessors
+            .iter()
+            .map(String::as_str)
+            .chain(["default"]);
+        if readers.any(|name| {
+            export_binding(index, target, name).is_some_and(|binding| {
+                reads_asset(graph, index, &asset.file, target, binding).is_reader()
+            })
+        }) {
+            return Err(format!(
+                "untraceable catalog namespace in {}",
+                relative_slash_path(root, file)
+            ));
         }
     }
+    let mut matched = BTreeSet::new();
+    for (accessor, observed) in &uses.accessors {
+        let bound = reads_asset(graph, index, &asset.file, file, accessor.binding.clone());
+        let escape = match bound {
+            ReadBinding::Ordinary => observed.escaped,
+            ReadBinding::Derived => observed.called,
+            ReadBinding::Other => continue,
+            ReadBinding::Unknown => {
+                if !asset.accessors.contains(&accessor.name) {
+                    continue;
+                }
+                true
+            }
+        };
+        let name = &accessor.name;
+        if escape {
+            let relative = relative_slash_path(root, file);
+            return Err(format!(
+                "untraceable reference to accessor {name:?} in {relative}"
+            ));
+        }
+        if bound != ReadBinding::Ordinary {
+            continue;
+        }
+        if observed.dynamic {
+            let relative = relative_slash_path(root, file);
+            return Err(format!("dynamic key passed to {name:?} in {relative}"));
+        }
+        matched.extend(
+            observed
+                .keys
+                .iter()
+                .filter_map(|key| keys_by_spelling.get(key.as_str()))
+                .flatten()
+                .copied(),
+        );
+    }
+    Ok(matched)
 }

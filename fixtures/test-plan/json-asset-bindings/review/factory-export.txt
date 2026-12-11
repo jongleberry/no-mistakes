@@ -1,0 +1,3 @@
+import { caption } from './captions';
+
+export const forKiln = caption('kiln').scoped;

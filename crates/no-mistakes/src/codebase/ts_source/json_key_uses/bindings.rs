@@ -23,8 +23,9 @@ impl<'a> Bindings<'a, '_> {
             Some(symbol) => match self.declaration(symbol) {
                 AstKind::ImportSpecifier(specifier) if !specifier.import_kind.is_type() => {
                     let name = specifier.imported.name().as_str();
-                    self.import(symbol, name)
+                    self.import(symbol, name, name)
                 }
+                AstKind::ImportDefaultSpecifier(_) => self.import(symbol, name, "default"),
                 AstKind::Function(_) | AstKind::VariableDeclarator(_)
                     if self.is_callable_definition(symbol) =>
                 {
@@ -45,7 +46,7 @@ impl<'a> Bindings<'a, '_> {
             self.declaration(symbol),
             AstKind::ImportNamespaceSpecifier(_)
         )
-        .then(|| self.import(symbol, name))
+        .then(|| self.import(symbol, name, name))
         .flatten()
     }
 
@@ -56,7 +57,17 @@ impl<'a> Bindings<'a, '_> {
         })
     }
 
-    fn import(&self, symbol: SymbolId, name: &str) -> Option<Accessor> {
+    fn import(&self, symbol: SymbolId, name: &str, exported: &str) -> Option<Accessor> {
+        Some(Accessor {
+            name: name.to_owned(),
+            binding: Binding::Import {
+                source: self.import_source(symbol)?.to_owned(),
+                name: exported.to_owned(),
+            },
+        })
+    }
+
+    fn import_source(&self, symbol: SymbolId) -> Option<&'a str> {
         let node = self.semantic.scoping().symbol_declaration(symbol);
         let AstKind::ImportDeclaration(import) = self.semantic.nodes().parent_kind(node) else {
             return None;
@@ -64,13 +75,19 @@ impl<'a> Bindings<'a, '_> {
         if import.import_kind.is_type() {
             return None;
         }
-        self.configured(
-            name,
-            Binding::Import {
-                source: import.source.value.as_str()?.to_owned(),
-                name: name.to_owned(),
-            },
-        )
+        import.source.value.as_str()
+    }
+
+    pub(super) fn namespace_source(&self, identifier: &IdentifierReference<'a>) -> Option<&'a str> {
+        let symbol = self.symbol(identifier)?;
+        if matches!(
+            self.declaration(symbol),
+            AstKind::ImportNamespaceSpecifier(_)
+        ) {
+            self.import_source(symbol)
+        } else {
+            None
+        }
     }
 
     pub(super) fn is_callable_definition(&self, symbol: SymbolId) -> bool {
@@ -95,14 +112,6 @@ impl<'a> Bindings<'a, '_> {
         scope.get_binding(scope.root_scope_id(), name.name().into())
     }
 
-    pub(super) fn local_export(&self, name: &ModuleExportName<'a>, symbol: SymbolId) -> Binding {
-        if let ModuleExportName::IdentifierReference(identifier) = name {
-            if let Some(accessor) = self.identifier(identifier) {
-                return accessor.binding;
-            }
-        }
-        Binding::Local(symbol)
-    }
     /// A call through the result of an accessor (including through a member or
     /// a local alias) cannot use its own argument as a catalog key.
     pub(super) fn derived_from<'s>(

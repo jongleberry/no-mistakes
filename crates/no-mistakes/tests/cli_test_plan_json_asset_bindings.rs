@@ -88,3 +88,44 @@ fn json_asset_accessor_import_resolves_to_its_own_module_binding() {
         "untraceable reference to accessor \"label\" in src/forest.ts",
     );
 }
+
+#[test]
+fn json_asset_calls_keep_default_imports_and_fall_back_for_escaped_translators() {
+    for (catalog, reader, extra_files, fallback) in [
+        ("default-catalog.txt", "default-reader.txt", &[][..], None),
+        ("default-clause-catalog.txt", "default-reader.txt", &[][..], None),
+        (
+            "captions.ts",
+            "namespace-reader.txt",
+            &[][..],
+            Some("untraceable catalog namespace in reader.test.ts"),
+        ),
+        (
+            "factory-catalog.txt",
+            "factory-reader.txt",
+            &[("factory-display.txt", "display.test.ts"), ("factory-export.txt", "scoped.ts")][..],
+            Some("untraceable reference to accessor \"forKiln\" in reader.test.ts"),
+        ),
+    ] {
+        let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-bindings/review");
+        let root = fixture.path();
+        std::fs::copy(root.join(reader), root.join("reader.test.ts")).unwrap();
+        for (source, target) in [(catalog, "captions.ts")].into_iter().chain(extra_files.iter().copied()) {
+            if source != target {
+                std::fs::copy(root.join(source), root.join(target)).unwrap();
+            }
+        }
+        let enabled = plan(root, Some("vitest"), &["--diff", "phrases.diff"]);
+        assert_eq!(selected(&enabled), json!(["display.test.ts", "reader.test.ts"]), "{reader}: {enabled:#}");
+        if let Some(reason) = fallback {
+            assert_fallback(&enabled, "phrases.json", reason);
+            let disabled = plan(root, Some("vitest"), &[
+                "--config", "disabled.no-mistakes.yml", "--diff", "phrases.diff",
+            ]);
+            assert_eq!(enabled["selected_tests"], disabled["selected_tests"]);
+        } else {
+            assert_eq!(enabled["warnings"], json!([]), "{reader}");
+            assert_eq!(enabled["selected_tests"][1]["reasons"][0]["via_details"][0]["type"], "json-asset-key");
+        }
+    }
+}

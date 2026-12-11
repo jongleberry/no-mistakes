@@ -15,6 +15,7 @@ use std::sync::Arc;
 pub enum Binding {
     Local(SymbolId),
     Import { source: String, name: String },
+    Derived(Box<Binding>),
     Unresolved,
 }
 
@@ -27,6 +28,7 @@ pub struct Accessor {
 #[derive(Debug, Default)]
 pub struct AccessorUses {
     pub keys: BTreeSet<String>,
+    pub called: bool,
     pub dynamic: bool,
     pub escaped: bool,
 }
@@ -35,6 +37,7 @@ pub struct AccessorUses {
 pub struct JsonKeyUses {
     pub accessors: BTreeMap<Accessor, AccessorUses>,
     pub exports: BTreeMap<String, Binding>,
+    pub escaped_namespaces: BTreeSet<String>,
     pub assets: AssetUses,
 }
 

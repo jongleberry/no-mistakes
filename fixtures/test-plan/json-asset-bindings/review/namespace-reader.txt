@@ -1,0 +1,6 @@
+import { expect, test } from 'vitest';
+import * as dictionary from './captions';
+
+const reader = dictionary;
+
+test('loads a caption through an alias', () => expect(reader.caption('kiln.banner')).toBe('Old banner'));

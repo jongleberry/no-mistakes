@@ -1,0 +1,4 @@
+import { expect, test } from 'vitest';
+import { caption } from './captions';
+
+test('displays the kiln banner', () => expect(caption('kiln.banner').text).toBe('Old banner'));

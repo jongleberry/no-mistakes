@@ -1,0 +1,4 @@
+import { expect, test } from 'vitest';
+import readCaption from './captions';
+
+test('loads the kiln caption', () => expect(readCaption('kiln.banner')).toBe('Old banner'));

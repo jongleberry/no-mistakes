@@ -20,6 +20,10 @@ pub enum SqlSchemaTableMutation {
     RenameTable {
         new: String,
     },
+    MoveForeignTable {
+        schema: String,
+        conditional: bool,
+    },
     DropConstraint {
         name: String,
         if_exists: bool,
@@ -38,9 +42,11 @@ pub enum SqlSchemaTableMutation {
     AttachPartition {
         partition: SqlQualifiedName,
         default: bool,
+        conditional: bool,
     },
     DetachPartition {
         partition: SqlQualifiedName,
+        conditional: bool,
     },
     Inherit {
         parent: SqlQualifiedName,
@@ -89,13 +95,13 @@ impl SqlSchemaTableMutation {
             Self::Inherit { .. } | Self::NoInherit { .. } => {
                 vec![Cat::Partitions, Cat::Columns, Cat::Constraints]
             }
-            Self::RenameTable { .. } => Cat::ALL.to_vec(),
+            Self::RenameTable { .. } | Self::MoveForeignTable { .. } => Cat::ALL.to_vec(),
         }
     }
 
     pub(crate) fn other_relation(&self) -> Option<&SqlQualifiedName> {
         match self {
-            Self::AttachPartition { partition, .. } | Self::DetachPartition { partition } => {
+            Self::AttachPartition { partition, .. } | Self::DetachPartition { partition, .. } => {
                 Some(partition)
             }
             Self::Inherit { parent } | Self::NoInherit { parent } => Some(parent),

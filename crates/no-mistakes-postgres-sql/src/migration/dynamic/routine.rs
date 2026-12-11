@@ -1,8 +1,11 @@
 use super::literal::{leading_string_expression, raw_string_token};
 use super::*;
+use execution::ExecutionState;
 mod query_payload;
+mod schema_statement;
 mod wrapper;
 use query_payload::push_query_payload;
+use schema_statement::push_schema_statement;
 
 #[derive(Clone, Debug)]
 pub(super) struct RoutineBody {
@@ -120,11 +123,20 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
         let end = location_offset(&body.sql, token.span.start.line, token.span.start.column)
             .map_or(body.sql.len(), |offset| offset + 1);
         let chunk = &tokens[start_token..at];
-        let executed = scope.advance(&significant(chunk)) && body.executed;
+        let execution = scope.advance_state(&significant(chunk));
+        let executed = execution == ExecutionState::Definite && body.executed;
         let declarations = procedural.declarations;
         let control = procedural.control_chunk(chunk);
         let syntax = (control, declarations);
-        push_schema_statement(body, start, end, ordinal, executed, syntax, &mut result);
+        push_schema_statement(
+            body,
+            start..end,
+            ordinal,
+            execution,
+            syntax,
+            chunk,
+            &mut result,
+        );
         if control {
             push_query_payload(body, chunk, end, ordinal, executed, &mut result);
         }
@@ -136,11 +148,11 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
     let control = procedural.control_chunk(&tokens[start_token..]);
     push_schema_statement(
         body,
-        start,
-        body.sql.len(),
+        start..body.sql.len(),
         ordinal,
-        scope.advance(&significant(&tokens[start_token..])) && body.executed,
+        scope.advance_state(&significant(&tokens[start_token..])),
         (control, declarations),
+        &tokens[start_token..],
         &mut result,
     );
     if control {
@@ -153,47 +165,8 @@ fn schema_statements(body: &RoutineBody) -> Vec<DynamicSql> {
             &mut result,
         );
     }
-    result
-}
-
-fn push_schema_statement(
-    body: &RoutineBody,
-    start: usize,
-    end: usize,
-    ordinal: usize,
-    executed: bool,
-    (procedural_control, starts_in_declarations): (bool, bool),
-    result: &mut Vec<DynamicSql>,
-) {
-    let Some(sql) = body.sql.get(start..end) else {
-        return;
-    };
-    if sql.trim().is_empty() {
-        return;
+    if body.executed {
+        execution::mark_rollbackable(&mut result, scope);
     }
-    let source_bytes = body.source_bytes.get(start..end).unwrap_or_default();
-    let source_lines = source_lines(sql, source_bytes, body.line);
-    result.push(DynamicSql {
-        executed,
-        stored_routine: !body.executed,
-        trigger_function: body.trigger_function,
-        procedural_control,
-        starts_in_declarations,
-        query_payload: false,
-        body_start: Some(start),
-        call_range: None,
-        clear_outer_wrapper: body.clear_outer_wrapper,
-        sql: sql.to_owned(),
-        line: source_lines.first().copied().unwrap_or(body.line),
-        source_lines,
-        source_bytes: source_bytes.to_vec(),
-        anchor_offset: source_bytes.first().map_or(0, |origin| origin.offset),
-        execution_origin: None,
-        source_order: body
-            .source_order
-            .iter()
-            .copied()
-            .chain(std::iter::once(ordinal))
-            .collect(),
-    });
+    result
 }

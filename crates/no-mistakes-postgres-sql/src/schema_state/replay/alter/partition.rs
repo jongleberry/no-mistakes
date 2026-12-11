@@ -2,10 +2,10 @@ use super::{resolve, RelationKey};
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
-
 mod attach_columns;
 mod foreign_keys;
 mod index_attach;
+pub(in crate::schema_state) use index_attach::AttachmentCoverage;
 mod indexes;
 pub(in crate::schema_state::replay) use foreign_keys::{
     copy_foreign_keys, invalidate_partition_foreign_keys, propagate_foreign_key,
@@ -51,9 +51,12 @@ pub(super) fn attach(
     state: &mut SchemaState,
     parent: RelationKey,
     name: &SqlQualifiedName,
-    default: bool,
+    (default, conditional): (bool, bool),
     provenance: &SchemaProvenance,
 ) {
+    if conditional {
+        return attach_columns::mark_possible_attachment(state, parent, name, provenance);
+    }
     let Some(child) = resolve::relation_key(state, name) else {
         state
             .relations
@@ -93,7 +96,6 @@ pub(super) fn attach(
         inherit_partition_facts(state, &parent, &descendant, provenance);
     }
 }
-
 fn inherit_partition_facts(
     state: &mut SchemaState,
     parent: &RelationKey,
@@ -121,11 +123,11 @@ fn inherit_partition_facts(
         }
     }
 }
-
 pub(super) fn detach(
     state: &mut SchemaState,
     parent: RelationKey,
     name: &SqlQualifiedName,
+    conditional: bool,
     provenance: &SchemaProvenance,
 ) {
     let Some(key) = resolve::relation_key(state, name) else {
@@ -143,14 +145,26 @@ pub(super) fn detach(
         );
         return;
     };
-    if state.relations[&key].partition_of.as_ref() != Some(&parent) {
+    if !inheritance::detach_replacements(state, &key, &parent, conditional) {
         return;
     }
-    index_attach::retain_incomplete_parent_coverage(state, &parent, provenance);
+    index_attach::retain_incomplete_parent_coverage(
+        state,
+        std::slice::from_ref(&parent),
+        provenance,
+    );
     let relation = state
         .relations
         .get_mut(&key)
         .expect("existing mutation target");
+    if conditional {
+        let reason = "conditional DETACH PARTITION may remove this partition link";
+        relation.mark_possible_detachment(reason, provenance);
+        for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
+            relation.mark_unknown(category, reason, provenance);
+        }
+        return;
+    }
     relation.partition_of = None;
     relation.partition_default = false;
     for column in &mut relation.columns {

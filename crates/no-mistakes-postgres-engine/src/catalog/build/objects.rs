@@ -131,6 +131,7 @@ pub(super) fn partition_key(
     match parse_partition_key(&partition.key) {
         Ok(mut key) => {
             key.default_only = partition.default_only;
+            key.default_leaf_only = partition.default_leaf_only();
             Ok(Some(key))
         }
         Err(PartitionParseError::Strategy(strategy)) => bail!(

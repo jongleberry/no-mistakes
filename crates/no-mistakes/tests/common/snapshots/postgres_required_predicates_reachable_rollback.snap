@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reachable-rollback.ts",
+          "import": "commit_events.id",
+          "line": 5,
+          "message": "reachable-rollback.ts:5: SELECT reads partitioned table commit_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM commit_events`);",
+          "target": "commit_events"
+        },
+        {
+          "file": "reachable-rollback.ts",
+          "import": "loop_events.id",
+          "line": 4,
+          "message": "reachable-rollback.ts:4: SELECT reads partitioned table loop_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM loop_events`);",
+          "target": "loop_events"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

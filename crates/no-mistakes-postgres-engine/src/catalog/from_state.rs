@@ -2,8 +2,8 @@
 use super::build;
 use super::model::CatalogCoverage;
 use super::snapshot::{
-    Snapshot, SnapshotCheck, SnapshotForeignKey, SnapshotKeyConstraint, SnapshotPartition,
-    SnapshotPrimaryKey, SnapshotTable,
+    Snapshot, SnapshotCheck, SnapshotForeignKey, SnapshotKeyConstraint, SnapshotPrimaryKey,
+    SnapshotTable,
 };
 use super::SchemaCatalog;
 use anyhow::Result;
@@ -41,6 +41,7 @@ pub(super) fn snapshot_from_state(state: &SchemaState, schema: Option<&str>) -> 
     let mut relations_proven = !state.has_relation_opacity();
     for ((rel_schema, rel_name), rel) in &state.relations {
         if rel.temporary
+            || rel.kind == SchemaRelationKind::ForeignTable
             || rel_schema == "pg_temp"
             || schema.is_some_and(|target| rel_schema != target)
         {
@@ -192,13 +193,6 @@ fn convert_table(
         unique_constraints,
         indexes,
         triggers: auxiliary::triggers(rel),
-        physical_partition: rel
-            .partition_key
-            .as_ref()
-            .filter(|_| rel.coverage.partitions.is_proven())
-            .map(|key| SnapshotPartition {
-                key: key.clone(),
-                default_only: partitions.default_only(rel),
-            }),
+        physical_partition: partitions.physical_partition(rel),
     }
 }

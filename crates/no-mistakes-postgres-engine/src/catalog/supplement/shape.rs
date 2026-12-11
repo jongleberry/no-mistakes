@@ -25,11 +25,16 @@ pub fn migration_shape_projection(
         if schema.is_some_and(|scope| scope != key.0) || relation.temporary {
             continue;
         }
+        let observed = supplement.and_then(|input| input.sql.tables.get(&name));
+        if supplement.is_some_and(|input| input.confirmed_absent_tables.contains(key)) {
+            shape.tables.remove(&name);
+            continue;
+        }
         let Some(table) = shape.tables.get_mut(&name) else {
             auxiliary::restore_view(&mut shape.views, relation, name, supplement);
             continue;
         };
-        if let Some(observed) = supplement.and_then(|input| input.sql.tables.get(&name)) {
+        if let Some(observed) = observed {
             for category in resolved.get(key).into_iter().flatten().copied() {
                 if !relation.coverage.category(category).is_proven() {
                     fill(table, observed, category);
@@ -40,6 +45,9 @@ pub fn migration_shape_projection(
                 .as_mut()
                 .zip(observed.physical_partition.as_ref())
             {
+                known.default_leaf_only = known
+                    .default_leaf_only()
+                    .or_else(|| supplied.default_leaf_only());
                 known.default_only = known.default_only.or(supplied.default_only);
             }
         }

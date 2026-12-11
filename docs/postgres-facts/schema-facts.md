@@ -92,8 +92,12 @@ request `SourceStore` and runs `extract_migration_facts`, which includes
 - Named `ALTER TABLE … ADD CONSTRAINT … NOT VALID` rows
 - `ALTER TABLE … VALIDATE CONSTRAINT` rows
 
-Unparseable statements are skipped, except schema DDL recovered from `DO
-$tag$` and PL/pgSQL function/procedure bodies as described above. Statically
+Schema recovery includes DDL peeled from `DO $tag$` and PL/pgSQL
+function/procedure bodies. It also replays recognized top-level
+`ALTER SERVER … RENAME TO`, `ALTER FOREIGN DATA WRAPPER … RENAME TO`,
+`DROP SERVER`, and `DROP FOREIGN DATA WRAPPER` statements without a parser AST.
+Their syntax diagnostics follow the configured advisory policy independently
+of the replayed effects. Other unparseable statements are skipped. Statically
 recoverable `EXECUTE` literals, qualified or unqualified `format` templates,
 and assigned SQL variables contribute every applicable schema-fact family with
 lines anchored at the literal/assignment; runtime concatenation remains opaque.

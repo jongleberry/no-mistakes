@@ -1,0 +1,2 @@
+CREATE TABLE events (id integer NOT NULL) PARTITION BY RANGE (id);
+CREATE TABLE events_default PARTITION OF events DEFAULT;

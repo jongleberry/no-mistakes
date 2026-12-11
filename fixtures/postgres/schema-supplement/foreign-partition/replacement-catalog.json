@@ -1,0 +1,248 @@
+{
+  "coverage": "complete",
+  "currentDatabase": "partition_fixture",
+  "enums": {},
+  "extensions": {
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    },
+    "postgres_fdw": {
+      "schema": "public",
+      "version": "1.2"
+    }
+  },
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {
+        "accounts_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX accounts_pkey ON public.accounts USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": true,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "events": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {},
+      "omittedPartitionLeaves": 2,
+      "physicalPartition": {
+        "defaultLeafOnly": false,
+        "defaultOnly": false,
+        "key": "RANGE (id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "isolated": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {},
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultLeafOnly": true,
+        "defaultOnly": true,
+        "key": "RANGE (id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "local_accounts": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "indexes": {
+        "local_accounts_pkey": {
+          "accessMethod": "btree",
+          "constraintBacked": true,
+          "definition": "CREATE UNIQUE INDEX local_accounts_pkey ON public.local_accounts USING btree (id)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int4_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": null,
+          "primary": true,
+          "ready": true,
+          "unique": true,
+          "valid": true
+        }
+      },
+      "physicalPartition": null,
+      "primaryKey": {
+        "columns": [
+          "id"
+        ],
+        "definition": "PRIMARY KEY (id)"
+      },
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": true,
+        "forced": false,
+        "policies": {
+          "visible_local": "all"
+        }
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    },
+    "recreated": {
+      "checkConstraints": {},
+      "columns": {
+        "id": {
+          "collation": null,
+          "comment": null,
+          "dataType": "integer",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": true,
+      "indexes": {},
+      "omittedPartitionLeaves": 1,
+      "physicalPartition": {
+        "defaultLeafOnly": true,
+        "defaultOnly": true,
+        "key": "RANGE (id)"
+      },
+      "primaryKey": null,
+      "relationKind": "partitioned table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {}
+    }
+  },
+  "views": {}
+}

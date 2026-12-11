@@ -46,7 +46,7 @@ pub(in crate::schema_state::replay::alter::partition) fn attach_indexes(
             CopyIndex::Unknown => {
                 mark_descendants_unknown(state, child, &children, constraint_backed, provenance)
             }
-            CopyIndex::Reused => {}
+            CopyIndex::Reused | CopyIndex::Skipped => {}
         }
     }
 }
@@ -112,7 +112,7 @@ fn propagate(
                 CopyIndex::Unknown => {
                     mark_descendants_unknown(state, child, children, constraint_backed, provenance)
                 }
-                CopyIndex::Reused => {}
+                CopyIndex::Reused | CopyIndex::Skipped => {}
             }
         }
     }

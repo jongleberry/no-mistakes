@@ -107,7 +107,7 @@ pub(in crate::schema_state::replay) fn record_rename(
     let is_table = matches!(
         kind,
         SchemaRelationKind::Table | SchemaRelationKind::PartitionedTable
-    );
+    ) || (kind == SchemaRelationKind::ForeignTable && old.0 != new.0);
     let candidates = if qualified {
         RenameCandidates::Unambiguous
     } else {
@@ -120,7 +120,11 @@ pub(in crate::schema_state::replay) fn record_rename(
     {
         state.dropped_tables.insert(old.clone(), provenance.clone());
     }
-    invalidate_rename_destinations(state, candidates, &new.0, &new.1);
+    if old.0 == new.0 {
+        invalidate_rename_destinations(state, candidates, &new.0, &new.1);
+    } else {
+        invalidate_dropped_name(state, Some(&new.0), &new.1);
+    }
 }
 
 pub(in crate::schema_state::replay) fn record_unresolved_rename(

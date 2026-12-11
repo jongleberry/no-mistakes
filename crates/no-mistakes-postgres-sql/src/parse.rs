@@ -20,6 +20,7 @@ mod function_sources;
 pub(crate) use function_sources::orphan_chunk_tokens;
 #[doc(hidden)]
 pub use function_sources::partition as partition_function_sources;
+pub(crate) use lenient::{foreign_server_schema_change, foreign_table_schema_move};
 mod lenient;
 pub(crate) use lenient::{
     extension_has_version, last_statement_terminator, next_policy_chunk, procedural_values,
@@ -32,14 +33,16 @@ pub mod operator_boundary;
 mod original_head;
 mod prepared;
 pub use lenient::parse_postgres_body_with_function_sources;
-#[doc(hidden)]
-pub use lenient::parse_postgres_sql_with_function_sources;
 pub(crate) use lenient::rewrite::rewrite_referential_set_column_lists_located;
 #[doc(hidden)]
 pub use lenient::routine_failures::statement_lines as statement_failure_lines;
 #[doc(hidden)]
 pub use lenient::LocatedStatement;
 pub(crate) use lenient::ProceduralBodyState;
+#[doc(hidden)]
+pub use lenient::{
+    parse_postgres_sql_lenient_with_sources, parse_postgres_sql_with_function_sources,
+};
 #[doc(hidden)]
 pub use prepared::PreparedSql;
 pub(crate) mod procedural_boundary;
@@ -172,14 +175,6 @@ fn normalize_table_queries(tokens: &mut Vec<sqlparser::tokenizer::TokenWithSpan>
 /// and strips `ON DELETE SET NULL/DEFAULT` column lists before parse.
 pub fn parse_postgres_sql_lenient(sql: &str) -> Vec<Statement> {
     lenient::parse_postgres_sql_lenient(sql)
-}
-
-#[doc(hidden)]
-pub fn parse_postgres_sql_lenient_with_sources(
-    sql: &str,
-    normalized: &str,
-) -> Vec<LocatedStatement> {
-    lenient::parse_postgres_sql_lenient_with_sources(sql, normalized)
 }
 
 pub(crate) fn expand_chr_encoded_sql(sql: &str) -> Option<String> {

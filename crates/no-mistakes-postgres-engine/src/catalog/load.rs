@@ -1,5 +1,6 @@
 use super::snapshot::Snapshot;
 use anyhow::{bail, Result};
+use std::collections::BTreeMap;
 
 #[derive(Debug)]
 pub struct UnsupportedSavedCatalog(String);
@@ -51,7 +52,7 @@ pub(super) fn parse_snapshot(
         }
         bail!("schemaCatalogPath {path} must be a no-mistakes schema catalog with formatVersion 2; {HINT}");
     }
-    serde_path_to_error::deserialize(value).map_err(|error| {
+    let mut snapshot: Snapshot = serde_path_to_error::deserialize(value).map_err(|error| {
         let field = error.path().to_string();
         let message = error.inner();
         if field == "." {
@@ -61,7 +62,20 @@ pub(super) fn parse_snapshot(
                 "schemaCatalogPath {path} has an invalid schema: {field}: {message}; {HINT}"
             )
         }
-    })
+    })?;
+    for (table, definition) in &snapshot.tables {
+        if definition
+            .physical_partition
+            .as_ref()
+            .is_some_and(|partition| {
+                partition.default_only == Some(false) && partition.default_leaf_only == Some(true)
+            })
+        {
+            bail!("schemaCatalogPath {path} has contradictory partition flags for {table}: defaultLeafOnly requires defaultOnly; {HINT}");
+        }
+    }
+    infer_legacy_default_leaf(&mut snapshot);
+    Ok(snapshot)
 }
 
 pub(super) fn read_snapshot(
@@ -93,4 +107,47 @@ pub(super) fn read_snapshot(
     let locations = super::locations::catalog_locations(&value, &source);
     let snapshot = parse_snapshot(&path.display().to_string(), value.into(), true)?;
     Ok((path, snapshot, locations))
+}
+
+fn infer_legacy_default_leaf(snapshot: &mut Snapshot) {
+    let schema = snapshot.schema.as_deref().unwrap_or("public");
+    let identity = |name: &str| {
+        let (owner, relation) = super::names::split_name(name);
+        (owner.unwrap_or_else(|| schema.to_owned()), relation)
+    };
+    // Older catalogs counted direct children and could omit partitioned branches.
+    let mut sole_leaf_children = BTreeMap::new();
+    for table in snapshot.tables.values() {
+        if let Some(parent) = &table.partition_of {
+            let is_leaf = if table.physical_partition.is_some()
+                || table
+                    .relation_kind
+                    .eq_ignore_ascii_case("partitioned table")
+            {
+                Some(false)
+            } else {
+                table
+                    .relation_kind
+                    .eq_ignore_ascii_case("table")
+                    .then_some(true)
+            };
+            sole_leaf_children
+                .entry(identity(parent))
+                .and_modify(|sole_leaf| *sole_leaf = Some(false))
+                .or_insert(is_leaf);
+        }
+    }
+    for (name, table) in &mut snapshot.tables {
+        let Some(partition) = table.physical_partition.as_mut().filter(|partition| {
+            partition.default_leaf_only.is_none() && partition.default_only == Some(true)
+        }) else {
+            continue;
+        };
+        let omitted = table.omitted_partition_leaves.unwrap_or_default();
+        partition.default_leaf_only = match sole_leaf_children.get(&identity(name)) {
+            Some(_) if omitted > 0 => Some(false),
+            Some(sole_leaf) => *sole_leaf,
+            None => (omitted > 1).then_some(false),
+        };
+    }
 }

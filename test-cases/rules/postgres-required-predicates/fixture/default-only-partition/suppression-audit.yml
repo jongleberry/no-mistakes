@@ -1,0 +1,11 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    include: [suppressed.ts]
+    options:
+      importSpecifier: '@example/db'
+      trustedSqlTags: [{ module: '@example/db', name: sql }]
+      schemaCatalogPath: schema.json
+      partitionKeys: require

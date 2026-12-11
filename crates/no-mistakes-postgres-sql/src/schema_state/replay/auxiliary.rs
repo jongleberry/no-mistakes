@@ -20,7 +20,9 @@ pub(super) use relations::{
 };
 pub(super) use uncertain::invalidate_skipped_mutation;
 pub(super) use views::{
-    cascade_relation_dependents, rename_column_dependency, rename_relation_dependency,
+    cascade_relation_dependents,
+    invalidate_possible_removals as invalidate_possible_relation_removals,
+    rename_column_dependency, rename_relation_dependency,
 };
 
 pub(super) fn drop_column_dependents(

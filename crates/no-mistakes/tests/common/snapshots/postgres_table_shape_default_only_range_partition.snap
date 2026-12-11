@@ -26,6 +26,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "{",
           "target": "table:legacy_events"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: table:nested_events: (shape retention) add a table comment containing one of these reason tokens: owner:retention",
+          "rule": "postgres-table-shape",
+          "sourceLine": "{",
+          "target": "table:nested_events"
         }
       ],
       "warnings": []

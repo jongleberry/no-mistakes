@@ -1,11 +1,14 @@
 use super::transactions::{self, Marker};
+use crate::migration::dynamic::execution::RollbackableBlocks;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::ops::Range;
 
 mod coordinates;
 mod do_scope;
+mod foreign;
+mod procedural;
 use coordinates::{object_name, word, OrderIndex};
+use foreign::ForeignEvents;
 
 /// Lexical statement ordinals retain ordering even when lenient ASTs lose spans.
 #[derive(Default)]
@@ -14,12 +17,13 @@ pub(crate) struct Positions(
     BTreeMap<Vec<usize>, bool>,
     Vec<Marker>,
     OrderIndex,
-    BTreeMap<usize, Vec<Range<usize>>>,
+    ForeignEvents,
+    BTreeMap<usize, RollbackableBlocks>,
     BTreeSet<usize>,
 );
 
 impl Positions {
-    pub(crate) fn new(sql: &str) -> Self {
+    pub(crate) fn new(sql: &str, procedural_body: bool) -> Self {
         let mut positions = Self::default();
         let normalized = crate::parse::normalize_copy_data_for_tokens(sql);
         let tokens = crate::parse::unicode::tokenize_raw_unicode(&normalized);
@@ -34,12 +38,16 @@ impl Positions {
             if let Some(marker) = transactions::parse(&code, vec![ordinal]) {
                 positions.2.push(marker);
             }
+            positions.4.record(&code, ordinal, procedural_body);
             positions.record(&code, &[ordinal]);
             positions.3.insert_statement(ordinal, &code);
             if code.first().is_some_and(|token| word(token, "DO")) {
-                positions.record_do_block(&code, ordinal);
+                positions.record_do_block(&code, ordinal, !procedural_body);
             }
         }
+        positions
+            .4
+            .retain_top_level(&tokens, &positions.3, &mut positions.5);
         positions
     }
 
@@ -88,11 +96,12 @@ impl Positions {
             |pos| self.3.exact_order(pos),
             expire_autocommit,
         );
-        self.mark_unproven_schema_creations(&mut facts.schema_events);
         facts.unanalyzable_statements.sort_by_key(|item| item.line);
         facts
             .table_events
             .sort_by(|l, r| l.source_order().cmp(r.source_order()));
+        self.4.project(facts);
+        self.mark_do_rollback(&mut facts.schema_events);
         facts.schema_events.sort_by(|l, r| {
             l.source_order
                 .cmp(&r.source_order)

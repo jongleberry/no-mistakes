@@ -1,0 +1,825 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog-rollback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rollback.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "rollback.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events`);",
+          "target": "events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            121,
+            88
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            131,
+            165
+          ],
+          "status": "proven-clear",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replacement-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replacement.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "replacement.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events`);",
+          "target": "events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "replacement.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            121,
+            88
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "replacement.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            131,
+            166
+          ],
+          "status": "proven-clear",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replacement-replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "replacement.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "replacement.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events`);",
+          "target": "events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "replacement.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            121,
+            88
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "replacement.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            131,
+            166
+          ],
+          "status": "proven-clear",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "queries.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events WHERE account_id = ${accountId}`);",
+          "target": "events"
+        },
+        {
+          "file": "queries.ts",
+          "import": "ranged_events.id",
+          "line": 5,
+          "message": "queries.ts:5: SELECT reads partitioned table ranged_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM ranged_events WHERE account_id = ${accountId}`);",
+          "target": "ranged_events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            105,
+            170
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            180,
+            252
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "queries.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            262,
+            332
+          ],
+          "status": "proven-clear",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rollback.ts",
+          "import": "events.id",
+          "line": 4,
+          "message": "rollback.ts:4: SELECT reads partitioned table events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM events`);",
+          "target": "events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            121,
+            88
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            131,
+            165
+          ],
+          "status": "proven-clear",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "table-rollback-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "table-rollback.ts",
+          "import": "attached_events.id",
+          "line": 7,
+          "message": "table-rollback.ts:7: SELECT reads partitioned table attached_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM attached_events`);",
+          "target": "attached_events"
+        },
+        {
+          "file": "table-rollback.ts",
+          "import": "created_events.id",
+          "line": 6,
+          "message": "table-rollback.ts:6: SELECT reads partitioned table created_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM created_events`);",
+          "target": "created_events"
+        },
+        {
+          "file": "table-rollback.ts",
+          "import": "detached_events.id",
+          "line": 5,
+          "message": "table-rollback.ts:5: SELECT reads partitioned table detached_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM detached_events`);",
+          "target": "detached_events"
+        },
+        {
+          "file": "table-rollback.ts",
+          "import": "dropped_events.id",
+          "line": 4,
+          "message": "table-rollback.ts:4: SELECT reads partitioned table dropped_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM dropped_events`);",
+          "target": "dropped_events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "table-rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            129,
+            88
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "table-rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            139,
+            181
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "table-rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            191,
+            232
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "table-rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            242,
+            284
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "table-rollback-replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "table-rollback.ts",
+          "import": "attached_events.id",
+          "line": 7,
+          "message": "table-rollback.ts:7: SELECT reads partitioned table attached_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM attached_events`);",
+          "target": "attached_events"
+        },
+        {
+          "file": "table-rollback.ts",
+          "import": "created_events.id",
+          "line": 6,
+          "message": "table-rollback.ts:6: SELECT reads partitioned table created_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM created_events`);",
+          "target": "created_events"
+        },
+        {
+          "file": "table-rollback.ts",
+          "import": "detached_events.id",
+          "line": 5,
+          "message": "table-rollback.ts:5: SELECT reads partitioned table detached_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM detached_events`);",
+          "target": "detached_events"
+        },
+        {
+          "file": "table-rollback.ts",
+          "import": "dropped_events.id",
+          "line": 4,
+          "message": "table-rollback.ts:4: SELECT reads partitioned table dropped_events without constraining partition key column id; add a predicate on id or add a partitionKeyExemptions entry",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "await query(sql`SELECT id FROM dropped_events`);",
+          "target": "dropped_events"
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "table-rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            129,
+            88
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "table-rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            139,
+            181
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "table-rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            191,
+            232
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "table-rollback.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@example/db",
+            "trustedSqlTags": [
+              {
+                "module": "@example/db",
+                "name": "sql"
+              }
+            ]
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            242,
+            284
+          ],
+          "status": "violation",
+          "subcheck": "partition-key"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -71,7 +71,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
     );
 }
 
-pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals(
+pub(in crate::schema_state::replay) fn invalidate_possible_removals(
     state: &mut SchemaState,
     roots: &[RelationKey],
     cascade: bool,
@@ -111,8 +111,12 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
             .is_some_and(|relation| relation.view.is_some())
             && visited.views.insert(key.clone())
     });
-    if possible.is_empty() {
-        return;
+    if cascade {
+        super::super::relations::invalidate_policy_relation_references(
+            state,
+            roots.iter().chain(&possible),
+            at,
+        );
     }
     for key in &possible {
         let view = state
@@ -132,8 +136,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
             at,
         );
     }
-    if cascade {
-        super::super::relations::invalidate_policy_relation_references(state, &possible, at);
+    if cascade && !possible.is_empty() {
         super::named::invalidate_relation_cascade_in(state, &possible, at, visited);
     }
 }

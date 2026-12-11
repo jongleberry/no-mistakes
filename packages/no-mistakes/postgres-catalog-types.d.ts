@@ -126,7 +126,13 @@ export interface PostgresCompleteCatalogTable extends Omit<PostgresCatalogTable,
   /** Number of ordinary partition leaves omitted from this table’s catalog inventory. */
   omittedPartitionLeaves?: number;
   /** `pg_get_partkeydef` text such as `RANGE (created_at)`; `null` unless partitioned. */
-  physicalPartition: { key: string; defaultOnly?: boolean } | null;
+  physicalPartition: {
+    key: string;
+    /** True when the sole direct child is DEFAULT, including a partitioned child. */
+    defaultOnly?: boolean;
+    /** True when the sole direct child is a DEFAULT leaf. Older catalogs omit this field. */
+    defaultLeafOnly?: boolean;
+  } | null;
   foreignKeys: Record<string, PostgresCatalogForeignKey>;
   /** `definition` is `pg_get_constraintdef` text; NOT NULL constraints are not checks. */
   checkConstraints: Record<string, { definition: string; validated: boolean }>;

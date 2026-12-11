@@ -9,9 +9,11 @@ use std::collections::{BTreeMap, BTreeSet};
 mod binding;
 mod columns;
 mod dependents;
-pub(in crate::schema_state::replay) use dependents::cascade_relation_dependents;
+pub(in crate::schema_state::replay) use dependents::{
+    cascade_relation_dependents, invalidate_possible_removals,
+};
 pub(in crate::schema_state::replay::auxiliary) use dependents::{
-    cascade_relation_dependents_in, invalidate_possible_removals, invalidate_possible_removals_in,
+    cascade_relation_dependents_in, invalidate_possible_removals_in,
 };
 mod definition;
 pub(super) mod regclass;
@@ -100,6 +102,10 @@ pub(in crate::schema_state::replay) fn create(
     state.relations.insert(
         key,
         SchemaRelation {
+            possibly_absent: false,
+            possible_replacements: Vec::new(),
+            replacement_only: false,
+            possible_replacement_parents: Default::default(),
             schema,
             name: create.name.name.clone(),
             kind: if create.materialized {
@@ -108,7 +114,10 @@ pub(in crate::schema_state::replay) fn create(
                 SchemaRelationKind::View
             },
             temporary,
+            foreign_server: None,
+            partition_rename: None,
             partition_of: None,
+            unresolved_partition_parent: None,
             partition_default: false,
             inherited_from: Vec::new(),
             partition_key: None,

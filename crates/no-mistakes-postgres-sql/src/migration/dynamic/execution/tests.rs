@@ -133,3 +133,23 @@ fn entering_exception_handler_clears_return_at_same_block_depth() {
     // BEGIN+IF+BEGIN+PERFORM(1), RETURN(1), dead ALTER(2), EXCEPTION..ALTER h(1), END(1), END IF(1), END(1)
     assert_eq!(states, [1, 1, 2, 1, 1, 1, 1]);
 }
+
+#[test]
+fn rolled_back_create_server_does_not_bind_a_reused_name_to_the_old_wrapper() {
+    use crate::schema_state::{SchemaState, SqlSchemaEventKind, SqlSchemaForeignServerChange};
+
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres/schema-supplement/foreign-partition/do-server-create-rollback.sql"
+    ));
+    let facts = crate::extract_migration_facts(sql);
+    assert!(facts.schema_events.iter().any(|event| matches!(
+        &event.kind,
+        SqlSchemaEventKind::ForeignServer {
+            change: SqlSchemaForeignServerChange::Create { name, wrapper, .. },
+            conditional: true,
+        } if name == "recycled" && wrapper == "stale_fdw"
+    )));
+    let state = SchemaState::from_named_files(&[("do-server-create-rollback.sql", &facts)]);
+    assert!(state.relation("public", "recycled_archive").is_some());
+}

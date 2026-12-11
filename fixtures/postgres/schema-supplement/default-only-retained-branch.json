@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": { "key": "RANGE (id)", "defaultOnly": true },
+      "columns": { "id": { "dataType": "integer", "ordinalPosition": 1 } }
+    },
+    "partition_details.events_default": {
+      "partitionOf": "public.events",
+      "physicalPartition": { "key": "RANGE (id)" },
+      "columns": { "id": { "dataType": "integer", "ordinalPosition": 1 } }
+    }
+  }
+}

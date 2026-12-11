@@ -193,6 +193,7 @@ fn full_snapshot_fills_the_read_only_model() {
         events.partition_key,
         Some(PartitionKey {
             default_only: None,
+            default_leaf_only: None,
             strategy: PartitionStrategy::Range,
             elements: vec![PartitionKeyElement::Column("account_id".to_string())],
         })

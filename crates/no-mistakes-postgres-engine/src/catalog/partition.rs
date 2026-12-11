@@ -29,6 +29,7 @@ pub(in crate::catalog) fn parse_partition_key(
         strategy,
         elements,
         default_only: None,
+        default_leaf_only: None,
     })
 }
 

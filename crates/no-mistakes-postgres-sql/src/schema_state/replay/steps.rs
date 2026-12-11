@@ -72,6 +72,7 @@ pub(super) fn init_state(
 }
 
 pub(super) fn discard_temporary(state: &mut crate::schema_state::SchemaState) {
+    state.attachment_coverage = None;
     state
         .relations
         .retain(|(schema, _), relation| !relation.temporary && schema != "pg_temp");
@@ -142,4 +143,43 @@ pub(super) fn drop_unqualified_temp(
         _ => {}
     }
     false
+}
+
+pub(super) fn invalidate_unknown_path_presence(state: &mut super::SchemaState, kind: &Kind) {
+    use super::apply_table;
+    use crate::schema_state::SqlSchemaTableMutation;
+    match kind {
+        Kind::CreateTable(create) if !create.temporary => {
+            if create.table.schema.is_none() {
+                state.unmodeled_temp_names.insert(create.table.name.clone());
+            }
+            apply_table::invalidate_dropped_name(
+                state,
+                create.table.schema.as_deref(),
+                &create.table.name,
+            );
+        }
+        Kind::AlterTable {
+            table,
+            if_exists,
+            mutation: SqlSchemaTableMutation::RenameTable { new },
+            ..
+        }
+        | Kind::OpaqueAlter {
+            table,
+            if_exists,
+            rename_target: Some(new),
+            ..
+        } if !(*if_exists
+            && table.schema.is_some()
+            && apply_table::is_proven_absent(state, table)) =>
+        {
+            apply_table::mark_unmodeled_temp_rename(state, table, None);
+            apply_table::invalidate_dropped_name(state, table.schema.as_deref(), new);
+        }
+        Kind::Opaque { table_presence, .. } => {
+            apply_table::invalidate_opaque_presence(state, table_presence, true);
+        }
+        _ => {}
+    }
 }

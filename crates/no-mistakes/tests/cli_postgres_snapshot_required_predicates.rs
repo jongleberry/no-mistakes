@@ -25,7 +25,11 @@ fn postgres_required_predicates_check_json_snapshot() {
         case("dynamic_unrecoverable", "fail-dynamic", "dynamic-query.yml"),
         case("dynamic_ignored", "fail-dynamic", "dynamic-ignore.yml"),
         case("unparseable_sql", "fail", "unparseable.yml"),
-        case("procedural_read_fails_closed", "procedural-read", "procedural-read.yml"),
+        case(
+            "procedural_read_fails_closed",
+            "procedural-read",
+            "procedural-read.yml",
+        ),
         case(
             "unprojected_procedural_sql",
             "procedural-uncertainty",
@@ -402,6 +406,31 @@ fn postgres_required_predicates_view_aliases_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_required_predicates_default_only_partition_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "default-only-partition");
+    let cases =
+        ["replay", "catalog"].map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_required_predicates_default_only_partition",
+        &cases,
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    for mode in ["replay", "catalog"] {
+        let rules = reports[mode]["report"]["rules"].as_array().unwrap();
+        let mut targets: Vec<_> = rules
+            .iter()
+            .map(|rule| rule["target"].as_str().unwrap())
+            .collect();
+        targets.sort_unstable();
+        assert_eq!(targets, ["nested_events", "ranged_events"], "{mode}");
+    }
+}
+
+#[path = "cli_postgres_snapshot_required_predicates/partition_review.rs"]
+mod partition_review;
+
+#[test]
 fn postgres_required_predicates_uncertain_ownership_check_json_snapshot() {
     let root = rules_path(RULE, "fixture", "uncertain-ownership");
     let cases = ["advise", "fail", "ignore", "embedded", "embedded-fail"]
@@ -412,4 +441,35 @@ fn postgres_required_predicates_uncertain_ownership_check_json_snapshot() {
         &[],
         &["--include-sql-verdicts"],
     );
+}
+
+#[test]
+fn postgres_required_predicates_foreign_partition_check_json_snapshot() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/schema-supplement/foreign-partition");
+    let cases =
+        ["replay", "rollback", "catalog-rollback", "replacement-replay", "replacement-catalog", "table-rollback-replay", "table-rollback-catalog"].map(|mode| (mode, root.clone(), root.join(format!("{mode}.yml"))));
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_required_predicates_foreign_partition",
+        &cases,
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    for (mode, expected) in [
+        ("replay", &["events", "ranged_events"][..]),
+        ("rollback", &["events"][..]),
+        ("catalog-rollback", &["events"][..]),
+        ("replacement-replay", &["events"][..]),
+        ("replacement-catalog", &["events"][..]),
+        ("table-rollback-replay", &["attached_events", "created_events", "detached_events", "dropped_events"][..]),
+        ("table-rollback-catalog", &["attached_events", "created_events", "detached_events", "dropped_events"][..]),
+    ] {
+        let rules = reports[mode]["report"]["rules"].as_array().unwrap();
+        let mut targets: Vec<_> = rules
+            .iter()
+            .map(|rule| rule["target"].as_str().unwrap())
+            .collect();
+        targets.sort_unstable();
+        assert_eq!(targets, expected, "{mode}");
+    }
 }

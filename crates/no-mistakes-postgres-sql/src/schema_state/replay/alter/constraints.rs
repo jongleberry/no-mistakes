@@ -1,7 +1,7 @@
 use super::{index_constraints, RelationKey};
 use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaProvenance, SchemaState};
 mod descendants;
-pub(super) use descendants::drop_partition_indexes;
+pub(in crate::schema_state::replay) use descendants::drop_partition_indexes;
 use descendants::{drop_inherited_check, drop_partition_foreign_keys};
 
 pub(super) fn drop(

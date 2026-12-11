@@ -314,3 +314,28 @@ fn finalized_catalog_projections_override_partial_migration_relation_coverage() 
     let observed = supplement.project_observed().unwrap().unwrap();
     assert_eq!(observed.relation_coverage(), observed.coverage());
 }
+
+#[test]
+fn contradictory_default_partition_flags_fail_saved_catalog_loading() {
+    let root = fixture_root().join("foreign-partition");
+    let migration = std::fs::read_to_string(root.join("do-table-rollback.sql")).unwrap();
+    let facts = extract_migration_facts(&migration);
+    let replay = SchemaState::from_named_files(&[("do-table-rollback.sql", &facts)]);
+    for state in [SchemaState::default(), replay] {
+        let result = load_saved_projection(
+            &state,
+            Some("public"),
+            &root,
+            "contradictory-default-partition.json",
+            &FsSources,
+        );
+        let error = result
+            .err()
+            .expect("contradictory partition flags")
+            .to_string();
+        assert!(
+            error.contains("contradictory partition flags for dropped_events"),
+            "{error}"
+        );
+    }
+}

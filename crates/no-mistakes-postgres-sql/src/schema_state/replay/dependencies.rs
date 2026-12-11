@@ -3,6 +3,8 @@ use crate::schema_state::{
 };
 
 pub(super) mod expressions;
+mod possible_relations;
+pub(super) use possible_relations::invalidate as invalidate_possible_relation_dependencies;
 
 pub(super) fn invalidate_referencing_constraints(
     state: &mut SchemaState,
@@ -46,7 +48,7 @@ pub(super) fn invalidate_referencing_constraints(
 
 pub(super) fn remove_owned_sequences(
     state: &mut SchemaState,
-    dropped_relations: &[(String, String)],
+    dropped_relations: &std::collections::BTreeSet<(String, String)>,
 ) -> Vec<(String, String)> {
     let mut dropped = Vec::new();
     state.sequences.retain(|key, sequence| {
@@ -54,9 +56,7 @@ pub(super) fn remove_owned_sequences(
             .owned_by
             .as_ref()
             .is_some_and(|(schema, table, _)| {
-                dropped_relations
-                    .iter()
-                    .any(|(s, t)| s == schema && t == table)
+                dropped_relations.contains(&(schema.clone(), table.clone()))
             });
         if owned {
             dropped.push(key.clone());
@@ -137,7 +137,7 @@ pub(super) fn invalidate_partition_triggers(
     reason: &str,
     provenance: &SchemaProvenance,
 ) {
-    let descendants = super::resolve::drop_descendant_closure(state, root.clone(), false);
+    let descendants = super::resolve::drop_descendant_closure(state, vec![root.clone()], false);
     for key in descendants
         .dropped
         .into_iter()

@@ -318,7 +318,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: conditional schema statement may execute"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
         }
       ],
       "integration": [],
@@ -326,7 +326,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: conditional schema statement may execute"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
       ]
     }
   },

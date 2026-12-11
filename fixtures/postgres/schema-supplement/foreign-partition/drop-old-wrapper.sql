@@ -1,0 +1,1 @@
+DROP FOREIGN DATA WRAPPER old_archive_fdw CASCADE;

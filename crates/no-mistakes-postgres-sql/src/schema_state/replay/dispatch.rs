@@ -47,9 +47,27 @@ pub(super) fn apply_object_event(
         }
         Kind::DropTable {
             table,
+            cascade,
+            foreign,
+            conditional: true,
+            ..
+        } => {
+            super::foreign_servers::mark_possible_table_drop(
+                state, table, *cascade, *foreign, provenance,
+            );
+        }
+        Kind::DropTable {
+            table,
             if_exists,
             cascade,
-        } => apply_table::drop_table(state, table, *if_exists, *cascade, provenance),
+            ..
+        } => {
+            apply_table::drop_table(state, table, *if_exists, *cascade, provenance);
+        }
+        Kind::ForeignServer {
+            change,
+            conditional,
+        } => super::foreign_servers::apply(state, change, *conditional, provenance),
         Kind::CreateIndex(i) => indexes_sequences::create_index(state, i, provenance),
         Kind::RenameIndex(index) => alter::rename_index(state, index, provenance),
         Kind::AttachIndex(index) => alter::partition::attach_index(state, index, provenance),

@@ -22,20 +22,28 @@ pub use events::auxiliary::*;
 pub use events::{
     OpaqueTablePresence, SqlQualifiedName, SqlSchemaAttachIndex, SqlSchemaColumnDef,
     SqlSchemaConstraintDef, SqlSchemaCreateIndex, SqlSchemaCreateTable, SqlSchemaEvent,
-    SqlSchemaEventKind, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex, SqlSchemaTableMutation,
+    SqlSchemaEventKind, SqlSchemaForeignServerChange, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
+    SqlSchemaTableMutation,
 };
 pub use model::{
     CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCoverageCategory,
     SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance, SchemaRelationKind,
 };
 pub use objects::{
-    SchemaCheckConstraint, SchemaColumn, SchemaForeignKey, SchemaIndex, SchemaIndexKey,
-    SchemaPrimaryKey, SchemaRelation, SchemaSequence, SchemaUniqueConstraint,
+    PartitionParent, SchemaCheckConstraint, SchemaColumn, SchemaForeignKey, SchemaIndex,
+    SchemaIndexKey, SchemaPrimaryKey, SchemaRelation, SchemaSequence, SchemaUniqueConstraint,
 };
 #[doc(hidden)]
 pub use pg_type::{format_function_type, is_catalog_builtin_type_name};
 #[doc(hidden)]
 pub use type_identity::{object_type_identity, object_type_identity_parts};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ForeignServerUncertainty {
+    TentativeCreation,
+    PossibleRemoval,
+    ExistingBinding,
+}
 
 /// Replayed PostgreSQL schema state across ordered migration files.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -46,6 +54,14 @@ pub struct SchemaState {
     pub search_path: Vec<String>,
     /// Live persistent relations keyed by `(schema, name)`.
     pub relations: BTreeMap<(String, String), SchemaRelation>,
+    #[serde(skip)]
+    foreign_servers: BTreeMap<String, String>,
+    #[serde(skip)]
+    uncertain_foreign_servers: BTreeMap<String, ForeignServerUncertainty>,
+    #[serde(skip)]
+    possible_foreign_wrappers: BTreeMap<String, BTreeSet<String>>,
+    #[serde(skip)]
+    attachment_coverage: Option<replay::AttachmentCoverage>,
     /// Persistent tables proven removed, with their last drop location.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub dropped_tables: BTreeMap<(String, String), SchemaProvenance>,

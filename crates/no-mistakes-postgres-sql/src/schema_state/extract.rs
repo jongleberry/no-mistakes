@@ -1,5 +1,5 @@
 //! Extract ordered `SqlSchemaEvent` records from sqlparser AST statements.
-use super::events::{OpaqueTablePresence, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
+use super::events::{SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind};
 use super::model::SchemaCoverageCategory;
 use sqlparser::ast::{ObjectType, SequenceOptions, Statement};
 
@@ -7,6 +7,7 @@ mod alter;
 mod auxiliary;
 mod columns;
 mod comment;
+mod create;
 mod index_attach;
 mod index_rename;
 mod names;
@@ -87,34 +88,30 @@ fn record_inner(
             source_order,
             SqlSchemaEventKind::RollbackTransaction { chain: *chain },
         )),
-        Statement::CreateTable(create) => {
-            if let Some((event, has_unsupported)) =
-                table::extract_create_table(create, tokens, line)
-            {
-                let target = event.table.clone();
+        Statement::CreateTable(create) => create::record_create(
+            table::extract_create_table(create, tokens, line),
+            line,
+            source_order,
+            out,
+        ),
+        Statement::CreateServer(server) => {
+            if let Some(change) = create::extract_foreign_server(server) {
                 out.push(SqlSchemaEvent::at(
                     line,
-                    source_order.clone(),
-                    SqlSchemaEventKind::CreateTable(event),
+                    source_order,
+                    SqlSchemaEventKind::ForeignServer {
+                        change,
+                        conditional: false,
+                    },
                 ));
-                if has_unsupported {
-                    out.push(SqlSchemaEvent::at(
-                        line,
-                        source_order,
-                        SqlSchemaEventKind::Opaque {
-                            target: Some(target),
-                            categories: vec![
-                                SchemaCoverageCategory::Constraints,
-                                SchemaCoverageCategory::Indexes,
-                            ],
-                            reason: "unsupported table constraint is not statically modeled"
-                                .to_string(),
-                            table_presence: OpaqueTablePresence::None,
-                        },
-                    ));
-                }
             }
         }
+        Statement::CreateForeignTable(create) => create::record_create(
+            create::extract_foreign_table(create, line),
+            line,
+            source_order,
+            out,
+        ),
         Statement::AlterTable(alter) => {
             alter::extract_alter_table(alter, tokens, line, &source_order, out)
         }
@@ -123,16 +120,21 @@ fn record_inner(
         }
         Statement::Drop {
             object_type:
-                object_type @ (ObjectType::Table | ObjectType::Index | ObjectType::Sequence),
+                object_type @ (ObjectType::Table
+                | ObjectType::ForeignTable
+                | ObjectType::Index
+                | ObjectType::Sequence),
             names,
             if_exists,
             cascade,
             ..
         } => comment::push_drops(names, line, &source_order, out, |name| match object_type {
-            ObjectType::Table => SqlSchemaEventKind::DropTable {
+            ObjectType::Table | ObjectType::ForeignTable => SqlSchemaEventKind::DropTable {
                 table: name,
                 if_exists: *if_exists,
                 cascade: *cascade,
+                foreign: matches!(object_type, ObjectType::ForeignTable),
+                conditional: false,
             },
             ObjectType::Index => SqlSchemaEventKind::DropIndex {
                 name,

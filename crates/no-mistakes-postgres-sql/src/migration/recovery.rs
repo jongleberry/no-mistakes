@@ -17,13 +17,13 @@ pub(super) fn extract_located_migration_facts(
     procedural_body: bool,
     trigger: super::TriggerSource<'_>,
 ) -> SqlSchemaFileFacts {
-    extract_located_migration_facts_with_ops(sql, parsed, procedural_body, trigger).0
+    extract_located_migration_facts_with_ops(sql, parsed, (procedural_body, false), trigger).0
 }
 
 pub(super) fn extract_located_migration_facts_with_ops(
     sql: &str,
     parsed: Vec<crate::parse::LocatedStatement>,
-    procedural_body: bool,
+    body: (bool, bool),
     trigger: super::TriggerSource<'_>,
 ) -> (SqlSchemaFileFacts, Vec<super::table_events::SearchPathOp>) {
     let unanalyzable_statements = recovery_failures(&parsed);
@@ -47,7 +47,7 @@ pub(super) fn extract_located_migration_facts_with_ops(
         &unanalyzable_statements,
         &tokens,
         Some(&locations),
-        procedural_body,
+        body,
         trigger,
     );
     facts.function_calls.extend_from_slice(&functions);

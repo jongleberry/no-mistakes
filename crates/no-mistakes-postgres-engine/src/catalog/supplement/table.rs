@@ -1,5 +1,6 @@
 use super::{columns, constraints, indexes, partitions, CatalogConflict};
 use crate::catalog::snapshot::{SnapshotTable, SnapshotView};
+use no_mistakes_postgres_sql::schema_state::PartitionParent;
 use no_mistakes_postgres_sql::{
     idents::pg_quote_ident, SchemaCoverageCategory as Category, SchemaProvenance, SchemaRelation,
     SchemaRelationKind,
@@ -14,7 +15,7 @@ pub(super) fn merge(
     candidate: Option<&SnapshotTable>,
     view: Option<&SnapshotView>,
     catalog_schema: Option<&str>,
-    parent_omitted_leaves: Option<u32>,
+    omitted_partition_leaf: bool,
     conflicts: &mut Vec<CatalogConflict>,
 ) -> BTreeSet<Category> {
     let relation_name = format!(
@@ -34,7 +35,7 @@ pub(super) fn merge(
                 }
             })
         });
-    if candidate_kind.is_some() || !catalog_omits_partition_leaf(relation, parent_omitted_leaves) {
+    if candidate_kind.is_some() || !omitted_partition_leaf {
         context.record(
             ("table", None),
             None,
@@ -116,9 +117,28 @@ fn effective_kind(kind: &str) -> &str {
     }
 }
 
+pub(super) fn catalog_may_omit(
+    relation: &SchemaRelation,
+    omitted_leaves: impl Fn(PartitionParent<'_>) -> Option<u32>,
+) -> bool {
+    if relation.may_be_absent() {
+        // A missing candidate is conclusive only when every possible definition
+        // would have its own catalog entry.
+        return relation.has_foreign_table_candidate()
+            || relation
+                .possible_partition_leaf_parents()
+                .any(|parent| omitted_leaves(parent) != Some(0));
+    }
+    let parent_omits = relation
+        .partition_of
+        .as_ref()
+        .and_then(|(schema, name)| omitted_leaves(PartitionParent::Replayed { schema, name }));
+    catalog_omits_partition_leaf(relation, parent_omits)
+}
+
 // The catalog generator retains subpartitioned tables and leaves with local keys.
 // Replay leaves inherited constraints unknown and still records explicit local keys.
-pub(super) fn catalog_omits_partition_leaf(
+fn catalog_omits_partition_leaf(
     relation: &SchemaRelation,
     parent_omitted_leaves: Option<u32>,
 ) -> bool {

@@ -57,18 +57,28 @@ pub(super) fn merge(
                     &supplied.key,
                 );
             }
-            if let (Some(known_default), Some(supplied_default)) =
-                (known.default_only, supplied.default_only)
-            {
+            let direct_drift = known
+                .default_only
+                .zip(supplied.default_only)
+                .filter(|(known, supplied)| known != supplied)
+                .map(|(known, supplied)| ("defaultOnly", known, supplied));
+            let leaf_drift = known
+                .default_leaf_only()
+                .zip(supplied.default_leaf_only())
+                .map(|(known, supplied)| ("defaultLeafOnly", known, supplied));
+            if let Some((field, known_default, supplied_default)) = direct_drift.or(leaf_drift) {
                 context.record(
                     ("table", None),
                     category,
                     &relation.provenance,
-                    "defaultOnly",
+                    field,
                     &known_default,
                     &supplied_default,
                 );
             }
+            known.default_leaf_only = known
+                .default_leaf_only()
+                .or_else(|| supplied.default_leaf_only());
             known.default_only = known.default_only.or(supplied.default_only);
         }
         baseline.has_descendants = baseline.has_descendants.or(candidate.has_descendants);

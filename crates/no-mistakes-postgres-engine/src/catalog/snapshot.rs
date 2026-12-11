@@ -167,6 +167,14 @@ pub(super) struct SnapshotTrigger {
 pub(super) struct SnapshotPartition {
     pub(super) key: String,
     pub(super) default_only: Option<bool>,
+    pub(super) default_leaf_only: Option<bool>,
+}
+
+impl SnapshotPartition {
+    pub(super) fn default_leaf_only(&self) -> Option<bool> {
+        self.default_leaf_only
+            .or_else(|| self.default_only.filter(|only| !only))
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

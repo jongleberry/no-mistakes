@@ -82,27 +82,11 @@ fn procedural_head(tokens: &[TokenWithSpan]) -> Option<usize> {
         .take_while(|token| token.token != Token::SemiColon)
         .filter(|token| !matches!(token.token, Token::Whitespace(_)))
         .collect();
-    let mut head = statement_start(&code, true)?;
-    if code[..head]
-        .iter()
-        .any(|token| word(token, "FOR") || word(token, "FOREACH"))
-        && word(code[head], "SELECT")
-    {
-        if let Some(after_loop) = top_level_loop(&code[head..]) {
-            let candidate = head + after_loop + 1;
-            if code
-                .get(candidate)
-                .is_some_and(|token| word(token, "CREATE"))
-            {
-                head = candidate;
-            }
-        }
-    }
-    let start = code[head];
+    let start = code[statement_start(&code, true)?];
     tokens.iter().position(|token| std::ptr::eq(token, start))
 }
 
-fn top_level_loop(code: &[&TokenWithSpan]) -> Option<usize> {
+pub(super) fn top_level_loop(code: &[&TokenWithSpan]) -> Option<usize> {
     let mut depth = 0usize;
     for (index, token) in code.iter().enumerate() {
         match token.token {
@@ -134,7 +118,10 @@ pub(super) fn case_action(code: &[&TokenWithSpan]) -> Option<usize> {
     parser.parse_keyword(Keyword::THEN).then(|| parser.index())
 }
 
-pub(super) fn conditional_action(code: &[&TokenWithSpan], delimiter: &str) -> Option<usize> {
+pub(in crate::migration) fn conditional_action(
+    code: &[&TokenWithSpan],
+    delimiter: &str,
+) -> Option<usize> {
     let mut parser = header_parser(code);
     parser.next_token();
     parser.parse_expr().ok()?;

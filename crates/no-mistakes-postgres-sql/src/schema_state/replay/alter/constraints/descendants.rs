@@ -35,7 +35,7 @@ pub(in crate::schema_state::replay::alter) fn drop_inherited_check(
     }
 }
 
-pub(in crate::schema_state::replay::alter) fn drop_partition_indexes(
+pub(in crate::schema_state::replay) fn drop_partition_indexes(
     state: &mut SchemaState,
     root: &RelationKey,
     name: &str,

@@ -687,6 +687,7 @@
       },
       "omittedPartitionLeaves": 1,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (created_at)"
       },
@@ -1251,6 +1252,7 @@
       },
       "omittedPartitionLeaves": 0,
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (created_at)"
       },
@@ -1338,6 +1340,7 @@
       "omittedPartitionLeaves": 1,
       "partitionOf": "nested_events",
       "physicalPartition": {
+        "defaultLeafOnly": false,
         "defaultOnly": false,
         "key": "RANGE (created_at)"
       },

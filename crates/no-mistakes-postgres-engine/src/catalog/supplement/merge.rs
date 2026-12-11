@@ -2,10 +2,11 @@ use super::CatalogSupplement;
 use crate::catalog::{from_state::format_relation_key, snapshot::Snapshot};
 use anyhow::Result;
 use no_mistakes_postgres_sql::{SchemaCoverageCategory, SchemaRelationKind, SchemaState};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{btree_map::Entry, BTreeMap, BTreeSet};
 
 mod finalize;
 mod objects;
+mod omissions;
 mod prepare;
 mod qualify;
 
@@ -22,7 +23,8 @@ pub(super) fn merge(
     let scope = prepared.scope;
     let schema = prepared.schema.as_deref();
     let observed_index_tables = prepared.observed_index_tables;
-    let parent_omitted_leaves = prepared.parent_omitted_leaves;
+    let omissions =
+        omissions::ParentOmissions::new(state, scope.as_deref(), prepared.parent_omitted_leaves);
     let pg_catalog_relations = prepared.pg_catalog_relations;
     let mut sql = super::static_snapshot(state, schema);
     let mut conflicts = Vec::new();
@@ -30,6 +32,7 @@ pub(super) fn merge(
     let mut database_conflicts = BTreeMap::new();
     let mut database_views = BTreeMap::new();
     let mut resolved = BTreeMap::new();
+    let mut confirmed_absent_tables = BTreeSet::new();
     let mut database_index_tables = BTreeSet::new();
     let mut coverage = super::coverage_state::SupplementCoverage::new(&source, schema);
     let observed_coverage = super::coverage::ObservedCoverage::from_snapshot(&source);
@@ -82,33 +85,31 @@ pub(super) fn merge(
         }
         let observed_key = format_relation_key(relation_schema, name, scope.as_deref());
         let start = conflicts.len();
-        let Some(baseline) = sql.tables.get_mut(&key) else {
+        let Entry::Occupied(entry) = sql.tables.entry(key.clone()) else {
             continue;
         };
         let candidate = source.tables.remove(&observed_key);
         let view = source.views.remove(&observed_key);
-        let parent_omits = relation
-            .partition_of
-            .as_ref()
-            .filter(|(ps, _)| scope.as_deref().is_none_or(|selected| ps == selected))
-            .and_then(|(ps, pn)| {
-                parent_omitted_leaves
-                    .get(&format_relation_key(ps, pn, scope.as_deref()))
-                    .copied()
-            });
-        let omitted_partition_leaf = candidate.is_none()
-            && view.is_none()
-            && super::table::catalog_omits_partition_leaf(relation, parent_omits);
+        let observed = candidate.is_some() || view.is_some();
+        let omitted_partition_leaf =
+            !observed && super::table::catalog_may_omit(relation, |parent| omissions.count(parent));
+        if !observed && relation.may_be_absent() && !omitted_partition_leaf {
+            entry.remove();
+            let relation_key = (relation_schema.clone(), name.clone());
+            confirmed_absent_tables.insert(relation_key.clone());
+            resolved.insert(relation_key, BTreeSet::from(SchemaCoverageCategory::ALL));
+            continue;
+        }
+        let baseline = entry.into_mut();
         let available = super::table::merge(
             relation,
             baseline,
             candidate.as_ref(),
             view.as_ref(),
             scope.as_deref(),
-            parent_omits,
+            omitted_partition_leaf,
             &mut conflicts,
         );
-        let observed = candidate.is_some() || view.is_some();
         if observed
             && available.contains(&SchemaCoverageCategory::Indexes)
             && !conflicts[start..].iter().any(|conflict| {
@@ -160,6 +161,7 @@ pub(super) fn merge(
         sql,
         skipped_objects,
         resolved,
+        confirmed_absent_tables,
         observed_untargeted: coverage.observed_untargeted,
         locations,
         complete_categories: coverage.complete,
@@ -182,7 +184,7 @@ pub(super) fn merge(
         &observed_coverage,
         scope.as_deref(),
     );
-    finish_opaque(state, &mut result);
+    super::coverage_state::SupplementCoverage::finish_opaque(state, &mut result, schema);
     result
         .sql
         .set_projected_coverage(super::coverage::level(&result.complete_categories));
@@ -190,9 +192,4 @@ pub(super) fn merge(
         .database_conflicts
         .set_projected_coverage(super::coverage::level(&result.database_complete_categories));
     Ok(result)
-}
-
-fn finish_opaque(state: &SchemaState, result: &mut CatalogSupplement) {
-    let schema = result.sql.schema.clone();
-    super::coverage_state::SupplementCoverage::finish_opaque(state, result, schema.as_deref());
 }

@@ -1,7 +1,7 @@
 use crate::migration::table_events::Positions;
 use crate::schema_state::{
     SchemaCoverageCategory as Cat, SqlSchemaAuxiliaryEvent as Auxiliary, SqlSchemaEvent,
-    SqlSchemaEventKind as Kind,
+    SqlSchemaEventKind as Kind, SqlSchemaTableMutation as Mutation,
 };
 use crate::types::SqlCreationNamespace;
 
@@ -41,6 +41,29 @@ pub(in crate::migration) fn record_schema_events(
     }
 }
 
+pub(in crate::migration) fn record_possible_partition_rollback(event: &mut SqlSchemaEvent) {
+    match &mut event.kind {
+        Kind::ForeignServer { conditional, .. } | Kind::DropTable { conditional, .. } => {
+            *conditional = true;
+        }
+        Kind::AlterTable {
+            mutation:
+                Mutation::DetachPartition { conditional, .. }
+                | Mutation::AttachPartition { conditional, .. }
+                | Mutation::MoveForeignTable { conditional, .. },
+            ..
+        } => *conditional = true,
+        Kind::CreateTable(create) => create.conditional = true,
+        Kind::AlterTable {
+            mutation: Mutation::RenameTable { .. },
+            ..
+        } => {
+            record_uncertainty(std::slice::from_mut(event));
+        }
+        _ => {}
+    }
+}
+
 pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
     let cats = || vec![Cat::Columns, Cat::Constraints, Cat::Indexes];
     for event in events {
@@ -49,13 +72,29 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             | Kind::OpaqueAlter { .. }
             | Kind::OpaqueIndex { .. }
             | Kind::UnknownSearchPath { .. } => {}
-            Kind::DiscardTemp { conditional } => *conditional = true,
             Kind::CreateSchema { conditional, .. } => *conditional = true,
+            Kind::DiscardTemp { conditional }
+            | Kind::ForeignServer { conditional, .. }
+            | Kind::DropTable {
+                foreign: true,
+                conditional,
+                ..
+            } => {
+                *conditional = true;
+            }
             Kind::SearchPath { local, .. } => {
                 event.kind = Kind::UnknownSearchPath {
                     local: Some(*local),
                 };
             }
+            Kind::AlterTable {
+                mutation:
+                    Mutation::DetachPartition { conditional, .. }
+                    | Mutation::AttachPartition { conditional, .. }
+                    | Mutation::MoveForeignTable { conditional, .. },
+                ..
+            } => *conditional = true,
+            Kind::CreateTable(create) if create.partition_of.is_some() => create.conditional = true,
             Kind::AlterTable {
                 table,
                 if_exists,

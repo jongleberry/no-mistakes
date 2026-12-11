@@ -1,4 +1,4 @@
-use super::{columns, CompiledOptions};
+use super::{catalog, columns, CompiledOptions};
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
     record_sql_policy_verdicts, EmbeddedSqlFileFacts, PartitionKeyElement, RelationKind,
@@ -66,9 +66,6 @@ pub(super) fn record(
     }
     Ok(())
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
 
 fn judge(
     obligation: &Obligation<'_>,
@@ -138,12 +135,14 @@ fn judge(
                         uncertainty.get_or_insert("unknown-relation");
                         continue;
                     };
-                    if info.relation_kind != RelationKind::PartitionedTable {
-                        continue;
-                    }
-                    let Some(key) = &info.partition_key else {
-                        uncertainty.get_or_insert("missing-partition-key-catalog");
-                        continue;
+                    let key = match &info.partition_key {
+                        _ if info.relation_kind != RelationKind::PartitionedTable => continue,
+                        Some(key) if catalog::default_leaf_only_range(key) => continue,
+                        Some(key) => key,
+                        None => {
+                            uncertainty.get_or_insert("missing-partition-key-catalog");
+                            continue;
+                        }
                     };
                     if key
                         .elements
@@ -157,7 +156,7 @@ fn judge(
                     let missing: Vec<_> = key
                         .elements
                         .iter()
-                        .filter_map(super::catalog::column_element)
+                        .filter_map(catalog::column_element)
                         .filter(|column| !effective.present.contains(*column))
                         .collect();
                     if !missing.is_empty() {
@@ -196,3 +195,6 @@ fn relation_groups<'a>(
         .chain(statement.deletes.iter().map(Vec::as_slice))
         .collect()
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

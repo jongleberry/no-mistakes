@@ -5,8 +5,11 @@ use crate::types::{SqlPolicyClause, SqlPolicyClauseUse, SqlSchemaFileFacts, SqlS
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod atomic;
+pub(in crate::migration) use atomic::conditional_action;
 mod kinds;
 mod settings;
+mod statement_head;
+pub(in crate::migration) use statement_head::statement_start;
 mod spans;
 use kinds::{new_kind, word};
 pub(super) use spans::PolicySpans;
@@ -54,13 +57,17 @@ pub const TRANSACTION_CONTROL_KINDS: &[&str] = &[
     "ROLLBACK TO SAVEPOINT",
 ];
 
-pub(in super::super) fn record(sql: &str, facts: &mut SqlSchemaFileFacts) -> PolicySpans {
-    let spans = direct(sql, false, facts);
+pub(in super::super) fn record(
+    sql: &str,
+    body: (bool, bool),
+    facts: &mut SqlSchemaFileFacts,
+) -> PolicySpans {
+    let spans = direct(sql, body, facts);
     // Dollar-quoted DO bodies are already peeled into AST metadata. Only the
     // new token facts need this projection; do not duplicate existing metadata.
     for body in super::super::dynamic::peeled_schema_bodies(sql) {
         let mut nested = SqlSchemaFileFacts::default();
-        direct(&body.sql, true, &mut nested);
+        direct(&body.sql, (true, body.starts_in_declarations), &mut nested);
         for mut kind in nested.statement_kinds {
             kind.line = body.source_line(kind.line);
             facts.statement_kinds.push(kind);
@@ -78,12 +85,16 @@ pub(in super::super) fn record(sql: &str, facts: &mut SqlSchemaFileFacts) -> Pol
     spans
 }
 
-fn direct(sql: &str, procedural: bool, facts: &mut SqlSchemaFileFacts) -> PolicySpans {
+fn direct(
+    sql: &str,
+    (procedural, mut declarations): (bool, bool),
+    facts: &mut SqlSchemaFileFacts,
+) -> PolicySpans {
     let mut spans = PolicySpans::default();
     let normalized = normalize_copy_data_for_tokens(sql);
     let tokens = tokenize_raw_unicode(&normalized);
     for code in significant_chunks(&tokens) {
-        let start = statement_start(&code, procedural);
+        let start = statement_head::scan(&code, procedural, &mut declarations);
         let statement = start.map(|start| &code[start..]).unwrap_or_default();
         spans.record(statement, procedural);
         if let Some(kind) = new_kind(statement) {
@@ -123,48 +134,4 @@ fn extension_version(statement: &[&TokenWithSpan]) -> Option<SqlPolicyClauseUse>
         line: first.span.start.line.max(1) as usize,
         column: first.span.start.column.max(1) as usize,
     })
-}
-
-fn statement_start(code: &[&TokenWithSpan], procedural: bool) -> Option<usize> {
-    let first = *code.first()?;
-    if !procedural
-        && !["BEGIN", "IF", "ELSIF", "ELSE"]
-            .iter()
-            .any(|name| word(first, name))
-    {
-        return Some(0);
-    }
-    let mut at = 0;
-    while at < code.len() {
-        if [
-            "CREATE", "ALTER", "DROP", "SET", "SELECT", "PERFORM", "RETURN",
-        ]
-        .iter()
-        .any(|name| word(code[at], name))
-        {
-            // Once a SQL header starts, THEN/ELSE belong to its expressions.
-            return Some(at);
-        }
-        if procedural && (word(code[at], "CASE") || word(code[at], "WHEN")) {
-            if let Some(action) = atomic::case_action(&code[at..]) {
-                at += action;
-                continue;
-            }
-        }
-        if word(code[at], "IF") || word(code[at], "ELSIF") {
-            if let Some(action) = atomic::conditional_action(&code[at..], "THEN") {
-                at += action;
-                continue;
-            }
-            at += code[at..].iter().position(|token| word(token, "THEN"))?;
-        }
-        if procedural && word(code[at], "WHILE") {
-            if let Some(action) = atomic::conditional_action(&code[at..], "LOOP") {
-                at += action;
-                continue;
-            }
-        }
-        at += 1;
-    }
-    None
 }

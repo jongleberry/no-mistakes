@@ -3,6 +3,7 @@ use super::owned_index_keys;
 use crate::schema_state::{
     SchemaCoverageCategory, SchemaProvenance, SchemaState, SqlQualifiedName,
 };
+use std::collections::BTreeSet;
 
 pub(in crate::schema_state::replay) fn drop_table(
     state: &mut SchemaState,
@@ -43,10 +44,25 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    if let Some(parent) = state.relations[&key].partition_of.clone() {
-        alter::partition::retain_incomplete_parent_coverage(state, &parent, provenance);
+    drop_resolved_keys(state, vec![key], cascade, &BTreeSet::new(), provenance);
+}
+
+pub(in crate::schema_state::replay) fn drop_resolved_keys(
+    state: &mut SchemaState,
+    keys: Vec<(String, String)>,
+    cascade: bool,
+    possible_replacements: &BTreeSet<(String, String)>,
+    provenance: &SchemaProvenance,
+) {
+    if keys.is_empty() {
+        return;
     }
-    let descendants = resolve::drop_descendant_closure(state, key, cascade);
+    let parents = keys
+        .iter()
+        .filter_map(|key| state.relations[key].partition_of.clone())
+        .collect::<Vec<_>>();
+    alter::partition::retain_incomplete_parent_coverage(state, &parents, provenance);
+    let descendants = resolve::drop_descendant_closure(state, keys, cascade);
     let indexes: Vec<_> = if cascade {
         descendants
             .dropped
@@ -56,41 +72,45 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
     } else {
         Vec::new()
     };
-    let sequences = remove_dropped_tables(state, descendants.dropped.clone(), provenance);
-    for (us, ut) in descendants.uncertain {
-        let target = SqlQualifiedName {
-            schema: Some(us),
-            name: ut,
-        };
-        resolve::apply_opaque(
-            state,
-            Some(&target),
-            &SchemaCoverageCategory::ALL,
-            "DROP TABLE parent cannot prove survival of child with unknown partition status",
-            provenance,
-        );
+    let mut dropped: BTreeSet<_> = descendants.dropped.iter().cloned().collect();
+    let mut possible = possible_replacements.clone();
+    let replacements =
+        remove_replacements_of_dropped_parents(state, &dropped, cascade, &mut possible);
+    dropped.extend(replacements);
+    let renamed = renamed::possible_cascades(state, &dropped);
+    let sequences = remove_dropped_tables(state, &dropped, provenance);
+    for key in descendants.uncertain {
+        if !dropped.contains(&key) {
+            uncertain::retain_surviving_child(state, key, &dropped, cascade, provenance);
+        }
     }
     if cascade {
-        let roots: Vec<_> = descendants
-            .dropped
+        let roots: Vec<_> = dropped
             .iter()
+            .filter(|key| !possible_replacements.contains(*key) && !renamed.contains(*key))
             .cloned()
             .chain(sequences)
             .chain(indexes)
             .collect();
         auxiliary::cascade_relation_dependents(state, &roots, provenance);
-        for rel in state.relations.values_mut() {
-            rel.foreign_keys.retain(|_, fk| {
-                !descendants
-                    .dropped
-                    .iter()
-                    .any(|(ds, dt)| ds == &fk.referenced_schema && dt == &fk.referenced_table)
+        possible.extend(renamed);
+        dependencies::invalidate_possible_relation_dependencies(state, &possible, provenance);
+        let possible: Vec<_> = possible.into_iter().collect();
+        auxiliary::invalidate_possible_relation_removals(
+            state,
+            &possible,
+            true,
+            "a same-name replacement may preserve relation dependencies",
+            provenance,
+        );
+    }
+    for relation in state.relations.values_mut() {
+        if cascade {
+            relation.foreign_keys.retain(|_, fk| {
+                !dropped.contains(&(fk.referenced_schema.clone(), fk.referenced_table.clone()))
             });
-        }
-    } else {
-        let dropped: std::collections::BTreeSet<_> = descendants.dropped.iter().collect();
-        for rel in state.relations.values_mut() {
-            rel.triggers.retain(|_, trigger| {
+        } else {
+            relation.triggers.retain(|_, trigger| {
                 trigger
                     .referenced_table
                     .as_ref()
@@ -100,12 +120,45 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
     }
 }
 
+fn remove_replacements_of_dropped_parents(
+    state: &mut SchemaState,
+    dropped: &BTreeSet<(String, String)>,
+    cascade: bool,
+    partial: &mut BTreeSet<(String, String)>,
+) -> Vec<(String, String)> {
+    let mut exhausted = Vec::new();
+    for (key, relation) in &mut state.relations {
+        let before = relation.possible_replacements.len();
+        relation.possible_replacements.retain(|replacement| {
+            replacement
+                .partition_of
+                .as_ref()
+                .is_none_or(|parent| !dropped.contains(parent))
+                && (!cascade
+                    || !replacement
+                        .inherited_from
+                        .iter()
+                        .any(|parent| dropped.contains(parent)))
+        });
+        if relation.possible_replacements.len() != before {
+            relation.refresh_replacement_parents();
+            if relation.replacement_only && relation.possible_replacements.is_empty() {
+                exhausted.push(key.clone());
+            } else if !dropped.contains(key) {
+                relation.possibly_absent = true;
+                partial.insert(key.clone());
+            }
+        }
+    }
+    exhausted
+}
+
 fn remove_dropped_tables(
     state: &mut SchemaState,
-    dropped: Vec<(String, String)>,
+    dropped: &BTreeSet<(String, String)>,
     provenance: &SchemaProvenance,
 ) -> Vec<(String, String)> {
-    for rel_key in &dropped {
+    for rel_key in dropped {
         state.relations.remove(rel_key);
         if rel_key.0 != "pg_temp" {
             state
@@ -113,11 +166,13 @@ fn remove_dropped_tables(
                 .insert(rel_key.clone(), provenance.clone());
         }
     }
-    dependencies::remove_owned_sequences(state, &dropped)
+    dependencies::remove_owned_sequences(state, dropped)
 }
 
 mod markers;
 mod rename;
+mod renamed;
+mod uncertain;
 use markers::unambiguous_persistent_schema;
 pub(in crate::schema_state::replay) use markers::{
     invalidate_dropped_name, invalidate_opaque_presence, is_proven_absent,

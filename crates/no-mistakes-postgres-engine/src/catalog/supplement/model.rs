@@ -28,6 +28,7 @@ pub struct CatalogSupplement {
     pub(super) database_conflicts: Snapshot,
     pub(super) skipped_objects: skip::SkippedObjects,
     pub(super) resolved: BTreeMap<(String, String), BTreeSet<SchemaCoverageCategory>>,
+    pub(super) confirmed_absent_tables: BTreeSet<(String, String)>,
     pub(super) observed_untargeted: BTreeSet<SchemaCoverageCategory>,
     pub(super) locations: super::super::locations::CatalogLocations,
     pub(super) complete_categories: BTreeSet<SchemaCoverageCategory>,

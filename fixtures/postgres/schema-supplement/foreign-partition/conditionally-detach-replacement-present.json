@@ -1,0 +1,37 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "archive_settings": {
+      "columns": {
+        "archive": {
+          "dataType": "regclass",
+          "nullable": true,
+          "ordinalPosition": 1,
+          "defaultExpression": "'events_archive'::regclass"
+        }
+      },
+      "triggers": {
+        "archive_reference": {
+          "definition": "CREATE CONSTRAINT TRIGGER archive_reference AFTER INSERT ON public.archive_settings FROM public.events_archive DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION watch_archive()"
+        }
+      }
+    },
+    "events_archive": {
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      }
+    }
+  },
+  "functions": {
+    "watch_archive()": {
+      "definition": "CREATE FUNCTION watch_archive() RETURNS TRIGGER LANGUAGE plpgsql AS $function$\nBEGIN\n  RETURN NEW;\nEND\n$function$",
+      "returnsSet": false
+    }
+  }
+}

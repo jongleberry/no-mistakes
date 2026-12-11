@@ -10,6 +10,12 @@ pub(super) struct Marker {
     pub(super) command: Command,
 }
 
+impl Marker {
+    pub(super) fn is_rollback(&self) -> bool {
+        matches!(self.command, Command::Rollback | Command::RollbackAndChain)
+    }
+}
+
 #[cfg(test)]
 #[path = "transactions/tests.rs"]
 mod tests;
@@ -19,6 +25,7 @@ pub(super) enum Command {
     Begin,
     Commit,
     CommitAndChain,
+    PossibleCommit,
     Rollback,
     RollbackAndChain,
     Savepoint(String),
@@ -57,7 +64,11 @@ pub(super) fn retained_events(
                 if let Some((do_ord, pending)) = do_pending {
                     if *do_ord == marker.order[0] {
                         match marker.command {
-                            Command::Commit | Command::CommitAndChain => pending.clear(),
+                            // Earlier events may have committed, while later events
+                            // remain eligible for a definite rollback.
+                            Command::Commit | Command::CommitAndChain | Command::PossibleCommit => {
+                                pending.clear();
+                            }
                             Command::Rollback | Command::RollbackAndChain => {
                                 for index in pending.drain(..) {
                                     retained[index] = false;

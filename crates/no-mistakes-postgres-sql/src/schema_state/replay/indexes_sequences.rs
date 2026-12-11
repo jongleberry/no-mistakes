@@ -6,7 +6,6 @@ use crate::schema_state::model::{SchemaCoverageCategory, SchemaProvenance, Schem
 use crate::schema_state::objects::{SchemaIndex, SchemaIndexKey, SchemaSequence};
 use crate::schema_state::SchemaState;
 pub(super) use index_names::{index_owner, opaque_index};
-use ownership::resolve_owner;
 
 pub(super) fn create_index(
     state: &mut SchemaState,
@@ -48,11 +47,9 @@ pub(super) fn create_index(
         return;
     }
     let creation_order = state.allocate_index_order();
-    let schema_indexes_proven = state
-        .relations
-        .iter()
-        .filter(|((schema, _), _)| schema == &key.0)
-        .all(|(_, relation)| relation.coverage.indexes.is_proven());
+    let partitioned = state.relations[&key].kind == SchemaRelationKind::PartitionedTable;
+    let (schema_indexes_proven, needs_explicit_validation) =
+        index_coverage(state, &key, partitioned && index.only);
     let rel = state.relations.get_mut(&key).expect("resolved index owner");
     let keys = index
         .keys
@@ -70,10 +67,14 @@ pub(super) fn create_index(
                 && index.access_method.eq_ignore_ascii_case("btree"),
         })
         .collect();
-    let propagate = rel.kind == SchemaRelationKind::PartitionedTable && !index.only;
+    let propagate = partitioned && !index.only;
+    if partitioned || rel.indexes.contains_key(&name) {
+        state.attachment_coverage = None;
+    }
     rel.indexes.insert(
         name.clone(),
         SchemaIndex {
+            needs_explicit_validation,
             creation_order,
             comment: None,
             comment_provenance: None,
@@ -96,6 +97,28 @@ pub(super) fn create_index(
     if propagate {
         super::alter::partition::propagate_index(state, &key, &name, provenance);
     }
+}
+
+fn index_coverage(
+    state: &SchemaState,
+    owner: &(String, String),
+    check_partitions: bool,
+) -> (bool, bool) {
+    let cached = state.attachment_coverage.as_ref();
+    let find_partitions = check_partitions && cached.is_none();
+    let mut has_partitions =
+        check_partitions && cached.is_some_and(|coverage| coverage.has_partitions(owner));
+    let mut indexes_proven = true;
+    for (key, relation) in &state.relations {
+        if find_partitions && relation.partition_of.as_ref() == Some(owner) {
+            has_partitions = true;
+        }
+        indexes_proven &= key.0 != owner.0 || relation.coverage.indexes.is_proven();
+        if !indexes_proven && (!find_partitions || has_partitions) {
+            break;
+        }
+    }
+    (indexes_proven, has_partitions)
 }
 
 pub(super) fn drop_index(
@@ -159,7 +182,7 @@ pub(super) fn create_sequence(
     let key = (schema.clone(), name.name.clone());
     let resolved_change = owned_by
         .flatten()
-        .and_then(|parts| resolve_owner(state, parts));
+        .and_then(|parts| ownership::resolve_owner(state, parts));
     if if_not_exists && resolve::schema_name_taken(state, &schema, &name.name) {
         return;
     }

@@ -39,6 +39,7 @@ fn skip_treatment_tracks_composite_pk_fk_qualified_checks_and_partitions() {
         .physical_partition = Some(crate::catalog::snapshot::SnapshotPartition {
         key: "RANGE (date_trunc('day', created_at))".into(),
         default_only: None,
+        ..Default::default()
     });
     let result = super::merge::merge(
         &state,
@@ -104,6 +105,7 @@ fn skip_treatment_tracks_composite_pk_fk_qualified_checks_and_partitions() {
     table.physical_partition = Some(crate::catalog::snapshot::SnapshotPartition {
         key: "INVALID (((".into(),
         default_only: None,
+        ..Default::default()
     });
     let mut skipped_objects = SkippedObjects::default();
     skipped_objects.record(
@@ -136,6 +138,7 @@ fn skip_treatment_tracks_composite_pk_fk_qualified_checks_and_partitions() {
     expr_table.physical_partition = Some(crate::catalog::snapshot::SnapshotPartition {
         key: "RANGE ((1 +))".into(),
         default_only: None,
+        ..Default::default()
     });
     let applied_expr = skipped_objects.apply(&mut snap_expr);
     assert!(applied_expr.dropped_check_for_column("part_expr_hit", "created_at"));

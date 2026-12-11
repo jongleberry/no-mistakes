@@ -68,6 +68,9 @@ impl ProjectState {
                 if let Some(scope) = &mut self.do_scope {
                     if scope.do_ord == marker.order[0] {
                         match &marker.command {
+                            Command::PossibleCommit => {
+                                scope.possible_commit(&self.tx.session_temps);
+                            }
                             Command::Commit | Command::CommitAndChain => scope.commit_at(
                                 marker.order.clone(),
                                 marker_pos(&marker.order),

@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "schema": "public",
+  "coverage": "complete",
+  "tables": {
+    "dropped_events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": {
+        "key": "RANGE (id)",
+        "defaultOnly": false,
+        "defaultLeafOnly": true
+      }
+    }
+  }
+}

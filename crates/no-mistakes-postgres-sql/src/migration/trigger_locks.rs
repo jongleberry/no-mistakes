@@ -64,7 +64,10 @@ pub(crate) fn body_facts_with_ops(
         }
     }
     let (mut facts, ops) = super::recovery::extract_located_migration_facts_with_ops(
-        sql, located, procedural, trigger,
+        sql,
+        located,
+        (procedural, declarations),
+        trigger,
     );
     facts.trigger_row_lock_lines.extend(locks.lines);
     (facts, ops)

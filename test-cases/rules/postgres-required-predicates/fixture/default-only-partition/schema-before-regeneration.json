@@ -1,0 +1,24 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": {
+        "key": "RANGE (id)",
+        "defaultOnly": true
+      },
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "ordinalPosition": 1
+        },
+        "account_id": {
+          "dataType": "uuid",
+          "ordinalPosition": 2
+        }
+      }
+    }
+  }
+}

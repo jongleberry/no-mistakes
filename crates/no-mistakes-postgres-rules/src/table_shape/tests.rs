@@ -185,7 +185,11 @@ fn evaluate_saved_fixtures_preserves_shape_and_catalog_findings() {
         .collect();
     assert_eq!(
         partition_targets,
-        BTreeSet::from(["table:audit_events".into(), "table:legacy_events".into()])
+        BTreeSet::from([
+            "table:audit_events".into(),
+            "table:legacy_events".into(),
+            "table:nested_events".into()
+        ])
     );
 
     let duplicate_findings = eval_fixture(&fixture_dir("duplicate-column-sets"), None);

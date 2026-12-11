@@ -1,4 +1,4 @@
-use super::{label, word};
+use super::label;
 use sqlparser::tokenizer::{Token, Word};
 
 pub(super) fn unlabeled<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
@@ -6,17 +6,8 @@ pub(super) fn unlabeled<'a>(code: &'a [&'a Token]) -> &'a [&'a Token] {
 }
 
 pub(super) fn split<'a>(code: &'a [&'a Token]) -> (Option<String>, &'a [&'a Token]) {
-    if let [Token::ShiftLeft, tok @ Token::Word(name), Token::ShiftRight, rest @ ..] = code {
-        // PostgreSQL permits opening labels on blocks and loops, not IF or SQL actions.
-        if label(tok)
-            && rest.first().is_some_and(|token| {
-                ["BEGIN", "DECLARE", "FOR", "WHILE", "FOREACH", "LOOP"]
-                    .iter()
-                    .any(|kind| word(token, kind))
-            })
-        {
-            return (Some(normalize(name)), rest);
-        }
+    if let Some(name) = crate::source::plpgsql_opening_label(code.iter().copied()) {
+        return (Some(normalize(name)), &code[3..]);
     }
     (None, code)
 }

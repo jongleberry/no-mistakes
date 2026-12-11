@@ -1,11 +1,13 @@
 pub(super) mod auxiliary;
 mod constraints;
+mod foreign;
+pub use foreign::SqlSchemaForeignServerChange;
 mod index;
 pub use constraints::SqlSchemaConstraintDef;
 mod mutation;
 mod position;
 mod table_like;
-use super::model::{SchemaCoverageCategory, SchemaIdentityKind};
+use super::model::{SchemaCoverageCategory, SchemaIdentityKind, SchemaRelationKind};
 pub use index::SqlQualifiedName;
 pub use index::{
     SqlSchemaAttachIndex, SqlSchemaCreateIndex, SqlSchemaIndexKeyDef, SqlSchemaRenameIndex,
@@ -61,6 +63,10 @@ pub enum SqlSchemaEventKind {
         rename_target: Option<String>,
     },
     CreateTable(SqlSchemaCreateTable),
+    ForeignServer {
+        change: SqlSchemaForeignServerChange,
+        conditional: bool,
+    },
     AlterTable {
         table: SqlQualifiedName,
         if_exists: bool,
@@ -107,6 +113,8 @@ pub enum SqlSchemaEventKind {
         table: SqlQualifiedName,
         if_exists: bool,
         cascade: bool,
+        foreign: bool,
+        conditional: bool,
     },
     CreateIndex(SqlSchemaCreateIndex),
     RenameIndex(SqlSchemaRenameIndex),
@@ -168,8 +176,10 @@ pub struct SqlSchemaCreateTable {
     pub temporary: bool,
     pub on_commit_drop: bool,
     pub if_not_exists: bool,
-    pub partitioned: bool,
+    pub kind: SchemaRelationKind,
+    pub foreign_server: Option<String>,
     pub partition_default: bool,
+    pub conditional: bool,
     pub partition_key: Option<Box<sqlparser::ast::Expr>>,
     pub partition_of: Option<SqlQualifiedName>,
     pub inherits: Vec<SqlQualifiedName>,

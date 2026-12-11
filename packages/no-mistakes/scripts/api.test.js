@@ -833,7 +833,10 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(types, /matchColumns\?: string\[\];/);
   assert.match(types, /matchDefaultOnlyRangePartition\?: boolean;/);
   const catalog = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
-  assert.match(catalog, /physicalPartition: \{ key: string; defaultOnly\?: boolean \}/);
+  assert.match(
+    catalog,
+    /physicalPartition: \{\s+key: string;[^}]*defaultOnly\?: boolean;[^}]*defaultLeafOnly\?: boolean;/,
+  );
   assert.match(types, /reportDuplicateColumnSets\?: boolean;/);
   assert.match(types, /commentReasonTokens\?: string\[\];/);
   assert.match(types, /reportUnreferencedObjects\?: boolean;/);

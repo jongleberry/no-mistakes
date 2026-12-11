@@ -1,7 +1,11 @@
 use super::{resolve, SchemaProvenance, SchemaState, SqlQualifiedName};
 use crate::schema_state::events::SqlSchemaAttachIndex;
-use crate::schema_state::{SchemaCoverageCategory as Cat, SchemaRelationKind};
-use std::collections::{BTreeMap, BTreeSet};
+use crate::schema_state::SchemaCoverageCategory as Cat;
+use std::collections::BTreeSet;
+
+mod coverage;
+pub(super) use coverage::incomplete_indexes;
+pub(in crate::schema_state) use coverage::AttachmentCoverage;
 
 pub(in crate::schema_state::replay) fn attach_index(
     state: &mut SchemaState,
@@ -48,7 +52,11 @@ pub(in crate::schema_state::replay) fn attach_index(
                 .is_none_or(|current| current == &link)
             && (!parent_is_constraint_backed || index.constraint_backed)
         {
-            index.partition_of = Some(link);
+            let newly_attached = index.partition_of.is_none();
+            index.partition_of = Some(link.clone());
+            let local = relation.kind != crate::schema_state::SchemaRelationKind::ForeignTable;
+            let child_index = (child.0, child.1, attach.partition.name.clone());
+            coverage::remember_valid_attachments(state, child_index, link, newly_attached, local);
             return;
         }
         relation.mark_unknown(
@@ -72,27 +80,27 @@ pub(in crate::schema_state::replay) fn attach_index(
 
 pub(in crate::schema_state::replay) fn retain_incomplete_parent_coverage(
     state: &mut SchemaState,
-    parent: &(String, String),
+    parents: &[(String, String)],
     provenance: &SchemaProvenance,
 ) {
-    if state
-        .relations
-        .get(parent)
-        .is_none_or(|relation| relation.indexes.is_empty())
-    {
-        return;
-    }
-    let mut ancestors = BTreeSet::from([parent.clone()]);
-    let mut current = parent;
-    while let Some(next) = state
-        .relations
-        .get(current)
-        .and_then(|relation| relation.partition_of.as_ref())
-    {
-        if !ancestors.insert(next.clone()) {
-            break;
+    let mut ancestors = BTreeSet::new();
+    for parent in parents {
+        if state
+            .relations
+            .get(parent)
+            .is_some_and(|relation| !relation.indexes.is_empty())
+        {
+            let mut current = Some(parent);
+            while let Some(key) = current.filter(|key| ancestors.insert((*key).clone())) {
+                current = state
+                    .relations
+                    .get(key)
+                    .and_then(|relation| relation.partition_of.as_ref());
+            }
         }
-        current = next;
+    }
+    if ancestors.is_empty() {
+        return;
     }
     for (schema, table, _) in incomplete_indexes(state) {
         let key = (schema, table);
@@ -129,52 +137,4 @@ pub(in crate::schema_state::replay) fn finish_index_coverage(state: &mut SchemaS
             &provenance,
         );
     }
-}
-
-pub(super) fn incomplete_indexes(state: &SchemaState) -> Vec<(String, String, String)> {
-    let mut partition_counts = BTreeMap::new();
-    let mut attachment_counts = BTreeMap::new();
-    for relation in state.relations.values() {
-        if let Some(parent) = &relation.partition_of {
-            *partition_counts.entry(parent.clone()).or_insert(0usize) += 1;
-            for index in relation.indexes.values() {
-                if let Some(link) = &index.partition_of {
-                    if link.0 == parent.0 && link.1 == parent.1 {
-                        *attachment_counts.entry(link.clone()).or_insert(0usize) += 1;
-                    }
-                }
-            }
-        }
-    }
-    let mut pending: Vec<_> = state
-        .relations
-        .iter()
-        .filter(|(_, relation)| relation.kind == SchemaRelationKind::PartitionedTable)
-        .flat_map(|(key, relation)| {
-            let required = partition_counts.get(key).copied().unwrap_or(0);
-            let attachment_counts = &attachment_counts;
-            relation.indexes.keys().filter_map(move |name| {
-                let candidate = (key.0.clone(), key.1.clone(), name.clone());
-                (attachment_counts.get(&candidate).copied().unwrap_or(0) != required)
-                    .then_some(candidate)
-            })
-        })
-        .collect();
-    let mut visited = BTreeSet::new();
-    let mut incomplete = Vec::new();
-    while let Some((schema, table, name)) = pending.pop() {
-        if !visited.insert((schema.clone(), table.clone(), name.clone())) {
-            continue;
-        }
-        let Some(index) = state
-            .relations
-            .get(&(schema.clone(), table.clone()))
-            .and_then(|relation| relation.indexes.get(&name))
-        else {
-            continue;
-        };
-        pending.extend(index.partition_of.iter().cloned());
-        incomplete.push((schema, table, name));
-    }
-    incomplete
 }

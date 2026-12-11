@@ -1,21 +1,42 @@
+mod partition_rename;
+mod replacements;
+pub use replacements::PartitionParent;
+pub(crate) use replacements::PossibleTableReplacement;
+
 use super::auxiliary::{SchemaPolicy, SchemaTrigger, SchemaView};
 use super::model::{
     RelationCoverage, SchemaCoverageCategory, SchemaGeneratedKind, SchemaIdentityKind,
     SchemaProvenance, SchemaRelationKind,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaRelation {
     pub schema: String,
     pub name: String,
     pub kind: SchemaRelationKind,
+    #[serde(skip)]
+    pub(crate) foreign_server: Option<String>,
+    #[serde(skip)]
+    pub(crate) partition_rename: Option<partition_rename::PartitionRename>,
     pub temporary: bool,
     pub partition_of: Option<(String, String)>,
+    /// The authored partition link names a parent outside replay evidence.
+    #[serde(skip)]
+    pub(crate) unresolved_partition_parent: Option<super::SqlQualifiedName>,
     #[serde(default)]
     pub partition_default: bool,
     pub inherited_from: Vec<(String, String)>,
+    #[serde(skip)]
+    pub(crate) possibly_absent: bool,
+    #[serde(skip)]
+    pub(crate) possible_replacements: Vec<PossibleTableReplacement>,
+    #[serde(skip)]
+    pub(crate) replacement_only: bool,
+    /// Parents of a possible same-name replacement after this relation's removal.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub possible_replacement_parents: BTreeSet<(String, String)>,
     pub partition_key: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) partition_key_ast: Option<Box<sqlparser::ast::Expr>>,
@@ -41,22 +62,6 @@ pub struct SchemaRelation {
     pub row_security_forced: bool,
     pub coverage: RelationCoverage,
     pub provenance: SchemaProvenance,
-}
-
-impl SchemaRelation {
-    pub(crate) fn mark_unknown(
-        &mut self,
-        category: SchemaCoverageCategory,
-        reason: &str,
-        provenance: &SchemaProvenance,
-    ) {
-        if category == SchemaCoverageCategory::Indexes {
-            for index in self.indexes.values_mut() {
-                index.proven = false;
-            }
-        }
-        self.coverage.mark_unknown(category, reason, provenance);
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

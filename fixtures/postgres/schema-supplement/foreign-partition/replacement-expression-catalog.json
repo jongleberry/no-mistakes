@@ -1,0 +1,17 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "archive_settings": {
+      "columns": {
+        "archive": {
+          "dataType": "regclass",
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "triggers": {}
+    }
+  }
+}

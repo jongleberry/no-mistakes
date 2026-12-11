@@ -14,7 +14,7 @@ impl TemporaryRelations {
         let Statement::CreateView(view) = statement else {
             return None;
         };
-        (!self.state.relations.is_empty()).then(|| SqlViewReads {
+        Some(SqlViewReads {
             query: SqlBoundQuery::default(),
             names: view_relations::names(&view.query),
         })

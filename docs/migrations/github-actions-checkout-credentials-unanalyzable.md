@@ -36,7 +36,7 @@ The two obligations can produce separate rows on one checkout. Known credential
 failures remain hard findings under `advise` and `ignore` even when ref uncertainty
 becomes advisory or disappears. Outside this event, existing ref behavior is
 unchanged. See the
-[complete ref contract](../rules/github-actions-checkout-credentials.md#pull_request_target-refs).
+[complete ref contract](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-checkout-credentials.md#pull_request_target-refs).
 
 ## Credential persistence
 
@@ -94,7 +94,7 @@ rules:
 Use `unanalyzable: advise` instead to list unknown inputs as non-failing
 advisories in aggregate CLI and Node check reports. The standalone Rust
 findings-only API omits advisories; see the
-[rule API contract](../rules/github-actions-checkout-credentials.md#suppression).
+[rule API contract](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-checkout-credentials.md#suppression).
 Advisory output does not reproduce the old output byte for byte. Both policies
 continue to report definite persisted-write violations. Neither policy
 guarantees complete report parity with an older version.

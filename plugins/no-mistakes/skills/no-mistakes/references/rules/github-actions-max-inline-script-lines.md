@@ -1,10 +1,3 @@
-For `github-actions-max-inline-script-lines`, `maxLines` (default 10) counts non-blank
-body lines, joining backslash continuations, in workflow/composite `run` and `actions/github-script` scripts.
-Move oversized scripts into files and invoke them; see the
-rule reference.
-
-## Full reference (copied from docs/rules/github-actions-max-inline-script-lines.md)
-
 # `github-actions-max-inline-script-lines`
 
 ## Why and when
@@ -48,7 +41,7 @@ immediately above the flow-style step, or use `no-mistakes-disable-line` on the 
 to suppress that diagnostic. Matched scripts keep their `run:` or `script:` key location,
 and other scripts in the same file are still checked at their own source locations.
 
-## Options
+## Options and defaults
 
 `maxLines` is a positive integer; the default is **10**. Standard rule `include`, `exclude`,
 and project selection apply before workflow/action discovery. Multi-line `with:` inputs
@@ -149,5 +142,5 @@ that declaration instead. For example:
 ## Related rules
 
 - [`github-actions-script-expressions`](github-actions-script-expressions.md) keeps interpolated input out of scripts.
-- `github-actions-step-timeouts` bounds workflow step runtime.
-- `github-actions-composite-step-schema` validates composite step keys.
+- [`github-actions-step-timeouts`](github-actions-step-timeouts.md) bounds workflow step runtime.
+- [`github-actions-composite-step-schema`](github-actions-composite-step-schema.md) validates composite step keys.

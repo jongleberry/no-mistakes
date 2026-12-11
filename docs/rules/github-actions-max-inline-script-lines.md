@@ -36,25 +36,8 @@ the `with.script` key and count its body using the same rules as a `run:` body.
 Malformed YAML produces a parse diagnostic. Script bodies whose locations cannot be aligned
 (for example aliases) produce a finding asking for ordinary block-style YAML. In a block-style
 steps list, an unsupported flow mapping (`- { ... }`) is reported at its declaration line.
-Put a `no-mistakes-disable-next-line` directive
-immediately above the flow-style step, or use `no-mistakes-disable-line` on the step line,
-to suppress that diagnostic. Matched scripts keep their `run:` or `script:` key location,
+Matched scripts keep their `run:` or `script:` key location,
 and other scripts in the same file are still checked at their own source locations.
-
-## Options
-
-`maxLines` is a positive integer; the default is **10**. Standard rule `include`, `exclude`,
-and project selection apply before workflow/action discovery. Multi-line `with:` inputs
-that carry a command are outside this rule, except `actions/github-script`
-`with.script`.
-
-```yaml
-rules:
-  - rule: github-actions-max-inline-script-lines
-    scope: repository
-    options:
-      maxLines: 3
-```
 
 ## Valid example
 
@@ -89,58 +72,10 @@ runs:
         echo four
 ```
 
-## Fix
-
-Move the program to a script file, lint and test that file, and call it from `run:`.
-Composite actions can use `run: bash "$GITHUB_ACTION_PATH/scripts/build.sh"`.
-For `actions/github-script`, put the JavaScript in a module and require it from the short
-`with.script` body, passing the action's `github`, `context`, and `core` values as needed.
-There is no automatic fix because extraction must preserve shell, working directory,
-permissions, environment, and module context.
-
-Composite-action findings explain that scripts beside the action need
-`$GITHUB_ACTION_PATH`: a repo-relative path depends on the caller's checkout.
-For workflows triggered by `workflow_run` or `pull_request_target`, findings
-require the moved script to come from the trusted ref, never the PR head.
-
-## Analysis
-
-The check reuses parsed YAML for the same source text and locates literal
-script bodies in the original workflow or action to report their line numbers.
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-## Suppression
-
-YAML comment directives work on the script key line, immediately above that line, or for
-the whole file:
-
-```yaml
-# no-mistakes-disable-next-line github-actions-max-inline-script-lines
-- run: ./scripts/build.sh
-```
-
-Use `# no-mistakes-disable-line github-actions-max-inline-script-lines` on a `run:` or
-`script:` key, or `# no-mistakes-disable-file github-actions-max-inline-script-lines` at the
-top of the file. A step before checkout still reports; it is not automatically exempt. For a
-justified exception, put the YAML directive immediately above `run:`, even when
-`name:` appears earlier in the step.
-
-Suppression caveat: a directive on the step's `name:` or `uses:` does
-not suppress a finding on a later script key. For unsupported flow-style steps, the
-diagnostic is attached to the step declaration, so put the directive immediately above
-that declaration instead. For example:
-
-```yaml
-# no-mistakes-disable-next-line github-actions-max-inline-script-lines
-- { run: 'echo one; echo two; echo three; echo four' }
-- { run: 'echo one; echo two; echo three; echo four' } # no-mistakes-disable-line github-actions-max-inline-script-lines
-```
-
 ## Related rules
 
 - [`github-actions-script-expressions`](github-actions-script-expressions.md) keeps interpolated input out of scripts.
 - [`github-actions-step-timeouts`](github-actions-step-timeouts.md) bounds workflow step runtime.
 - [`github-actions-composite-step-schema`](github-actions-composite-step-schema.md) validates composite step keys.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-max-inline-script-lines.md).

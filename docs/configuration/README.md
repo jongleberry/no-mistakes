@@ -103,7 +103,7 @@ whole-file scan also produces a finding and blocks baseline writes. Omit
 per-rule `unanalyzable` and `unanalyzableSql` for this rule.
 When a low-effort rule requires a partner check that is missing or outside its
 configured scope, `check` warns and runs that rule at `max`.
-For example, [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md#effort)
+For example, [`github-actions-job-timeouts`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-job-timeouts.md#effort)
 uses a covering `github-actions-step-timeouts` partner to avoid redundant
 step comparisons when the partner caps steps below the job deadline.
 

@@ -580,7 +580,7 @@ For [`github-actions-job-timeouts`](../rules/github-actions-job-timeouts.md),
 job timeout below the sum of at least two steps' supported literal timeout
 bounds; missing or unsupported step bounds make the sum unprovable and skip
 that check. This option is independent of caps and `allow` entries.
-The rule also supports [`effort: low`](../rules/github-actions-job-timeouts.md#effort).
+The rule also supports [`effort: low`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-job-timeouts.md#effort).
 For example, configure an enabled step-timeouts partner over the same workflows
 with no step `allow` entries, then cap steps at five minutes and jobs at ten:
 
@@ -659,7 +659,7 @@ calls, and composite `runs.steps`. It reads `<<` as a literal key. Write merged
 inputs inline under `with:` to let the checker evaluate them. `include`
 defaults to workflow `.yml` and `.yaml` files and to
 `.github/actions/**/action.yml` and `.github/actions/**/action.yaml`. See the
-[action input policy](../rules/github-actions-action-input-policy.md#options-and-defaults).
+[action input policy](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-action-input-policy.md#options-and-defaults).
 
 Enable [`github-actions-cache-setup-policy`](../rules/github-actions-cache-setup-policy.md)
 with `caches` to require an ordered authored key template or `setup` to
@@ -678,7 +678,7 @@ For [`github-actions-env-policy`](../rules/github-actions-env-policy.md),
 which reports nothing. Workflow, job, step and composite `runs.steps` scopes are
 read. A required value written as `${{ }}` cannot be judged statically and
 follows `options.unanalyzable` (default `advise`). See the
-[env policy options](../rules/github-actions-env-policy.md#options-and-defaults).
+[env policy options](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-env-policy.md#options-and-defaults).
 
 Use [`container-image-policy`](../rules/container-image-policy.md) to enforce
 `options.allowedRegistries` and optional `options.requireDigest` across GitHub
@@ -769,7 +769,7 @@ example, `integration`), also accepting `refs/heads/integration`. It has no
 built-in branch name. Empty, expression-valued, and PR-ref conventions are
 configuration errors. A base-side ref also needs the base repository. Credential
 and ref obligations can produce separate rows; neither policy hides known
-credential failures. See the [ref contract](../rules/github-actions-checkout-credentials.md#pull_request_target-refs).
+credential failures. See the [ref contract](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-checkout-credentials.md#pull_request_target-refs).
 
 [`github-actions-job-permissions`](../rules/github-actions-job-permissions.md)
 checks jobs inheriting explicit workflow-level writes and optional per-workflow
@@ -799,7 +799,7 @@ command; checksum sidecars do not close that window. At max effort, literal step
 and secrets remain unresolved. It also supports `effort: low`:
 literal-only commands retain their checks, while a known downloader command
 with any dynamic candidate URL uses the shared unanalyzable policy once. See its
-[Effort section](../rules/github-actions-download-integrity.md#effort).
+[Effort section](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-download-integrity.md#effort).
 
 Configured types alone do not prove every receiver shape. Calls through class
 fields or constructor parameter properties (`this.db.query`), typed object

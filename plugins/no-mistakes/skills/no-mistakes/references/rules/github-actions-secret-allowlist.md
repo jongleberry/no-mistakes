@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/github-actions-secret-allowlist.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `github-actions-secret-allowlist`
 
 ## Why and when
@@ -33,7 +31,7 @@ entry, every job in that workflow inherits the workflow allowlist; when a
 Secrets read indirectly by external scripts from an inherited process
 environment without a `${{ secrets.* }}` YAML reference are out of scope.
 
-## Options
+## Options and defaults
 
 The rule is off by default and reports nothing unless configured with
 `options.allowed`.
@@ -116,6 +114,10 @@ action or workflow files follow the shared `options.unanalyzable` policy
 (`report` by default, or `advise` / `ignore`). Definite disallowed secret
 references and `secrets: inherit` remain findings under every policy.
 
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
 ## Suppression
 
 Use YAML comments with `no-mistakes-disable-line` or
@@ -136,7 +138,7 @@ jobs:
 - [`workflow-topology-policy`](workflow-topology-policy.md) checks
   repository-wide secret declarations via `secretInventory` and reusable-call
   bindings via `forbidSecretsInherit`.
-- `github-actions-env-policy` restricts `env:`
+- [`github-actions-env-policy`](github-actions-env-policy.md) restricts `env:`
   variable names regardless of where their values come from.
 - [`github-actions-job-permissions`](github-actions-job-permissions.md)
   restricts `GITHUB_TOKEN` scope permissions per workflow and job.

@@ -43,21 +43,6 @@ These forms are silent:
 - A `for` loop, when `options.ignoreForLoops` is `true`. A `for` loop runs a
   fixed number of times, so a bounded retry is not a wait.
 
-## Options
-
-`options.pollCommands` is a list of command prefixes such as `gh run view`.
-Each entry must name at least one word. The default is an empty list.
-`options.ignoreForLoops` defaults to `false`. Unknown options are rejected.
-
-```yaml
-rules:
-  - rule: github-actions-no-poll-wait-job
-    scope: repository
-    options:
-      pollCommands:
-        - gh run view
-```
-
 ## Valid example
 
 Depend on the work with `needs` instead of polling for it:
@@ -87,49 +72,10 @@ jobs:
       - run: until gh run view 123 --json status; do sleep 30; done
 ```
 
-## Fix
-
-Make the waiting job a dependent job with `needs`, or trigger it from the
-event that signals completion (`workflow_run` for another workflow,
-`merge_group` for the merge queue). When a bounded retry is intended, write a
-`for` loop and set `options.ignoreForLoops` to `true`.
-
-## Analysis
-
-### Effort
-
-- Runs at `max` only. Configuring `effort: low` is not an error: `check` records the warning `requested effort low; effective effort max because this rule has no low implementation` and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-When a selected file has invalid YAML, the rule reports the parser location.
-A selected file that cannot be read is reported at line 1.
-The effective `unanalyzable` policy controls these diagnostics. Use `report`
-(the default) for a finding, `advise` for an advisory, or `ignore` to omit it.
-Restore read access or fix the YAML syntax so the rule can verify the file. Valid sibling files are
-still checked.
-
-## Suppression
-
-Use a YAML comment. `no-mistakes-disable-next-line github-actions-no-poll-wait-job`
-suppresses the next line. `no-mistakes-disable-line github-actions-no-poll-wait-job`
-suppresses the same line. `no-mistakes-disable-file github-actions-no-poll-wait-job`
-in the leading comment block suppresses the file.
-
-```yaml
-# no-mistakes-disable-next-line github-actions-no-poll-wait-job
-- run: until gh run view 123; do sleep 30; done
-- run: until gh run view 123; do sleep 30; done # no-mistakes-disable-line github-actions-no-poll-wait-job
-```
-
 ## Related rules
 
 [`github-actions-job-timeouts`](github-actions-job-timeouts.md) bounds how long
 a job may run. [`github-actions-step-timeouts`](github-actions-step-timeouts.md)
 bounds a step. This rule flags the polling loop that makes a job wait.
 
-## Invalid UTF-8
-
-Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray
-byte is still reported. Other read failures in selected files follow the
-[unanalyzable policy](#unanalyzable-inputs).
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-no-poll-wait-job.md).

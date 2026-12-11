@@ -146,7 +146,7 @@ unresolved refs/repositories use the shared policy. Configure the optional
 `defaultBranch` convention in the YAML file selected by `config`, not as a
 `check()` argument. The Node/N-API signature and report types are unchanged. A checkout
 can have separate credential and ref rows. See the
-[rule contract](rules/github-actions-checkout-credentials.md#analysis).
+[rule contract](../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-checkout-credentials.md#analysis).
 
 Configured [`container-image-policy`](rules/container-image-policy.md) findings and advisories also appear in the async `check()` and `analyzeProject()` check reports with the same suppression and `options.unanalyzable` behavior as CLI `check`. The package exports `ContainerImagePolicyOptions` for typed configuration.
 
@@ -570,7 +570,7 @@ partner as CLI `--effort low`. With a certified step cap, the job rule skips
 redundant `rejectStepExceedingJob` comparisons only for literal job timeouts at
 least that cap; the partner reports step violations. Missing or ineligible
 coverage produces the same warning, `analysisFallbacks` record, and `max`
-fallback in both APIs. See [its Effort section](rules/github-actions-job-timeouts.md#effort).
+fallback in both APIs. See [its Effort section](../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-job-timeouts.md#effort).
 Configured `github-actions-download-integrity` applications use the existing
 async `check()` → `checkJson` binding and `analyzeProject()` check reports.
 `GithubActionsDownloadIntegrityOptions` exports the rule's configuration
@@ -587,7 +587,7 @@ URL values and routes a known downloader command with any dynamic candidate URL
 through one shared unanalyzable diagnostic. Literal-only commands retain their
 checks in CLI and Node API. The rule may inspect one binding to identify a
 dynamic command prefix. See
-[its Effort section](rules/github-actions-download-integrity.md#effort).
+[its Effort section](../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-download-integrity.md#effort).
 For `declared-payload-compatibility`, `low` checks scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use the same contract-level unanalyzable policy in `check()` and

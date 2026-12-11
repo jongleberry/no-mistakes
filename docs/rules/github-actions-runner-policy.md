@@ -8,56 +8,6 @@ label, so it cannot express an exact allowlist, per-job label pins, exact job
 sets for specialized runners, or restrictions on `services:` and `uses:`
 prefixes for sensitive or constrained runner fleets.
 
-## Configuration
-
-The rule is opt-in (off by default) and configured under `rules:` in
-`.no-mistakes.yml`:
-
-```yaml
-rules:
-  - rule: github-actions-runner-policy
-    scope: repository
-    options:
-      allowedLabels:
-        - fleet-small
-        - fleet-large
-        - fleet-gpu
-      requiredJobs:
-        "ci.yml:build": fleet-large
-        deploy: fleet-large
-      exactLabelJobs:
-        fleet-gpu:
-          - ci.yml:train
-          - nightly.yml:eval
-      restrictedLabels:
-        fleet-small:
-          disallowServices: true
-          disallowedActionPrefixes:
-            - "docker://"
-            - "third-party/"
-      excludePaths:
-        - ".github/workflows/legacy.yml"
-```
-
-### Options
-
-| Option | Type | Meaning |
-| --- | --- | --- |
-| `allowedLabels` | `string[]` (optional) | Exact allowlist of permitted runner labels. Any other label fails, including GitHub-hosted labels such as `ubuntu-latest`. When specified, must be non-empty. |
-| `requiredJobs` | `Record<string, string>` | Maps a job identifier (`<workflow-file>:<job-id>` such as `ci.yml:build`, or a bare `<job-id>`) to its only permitted runner label. Reports a finding when the job uses another label, is missing, or has no surviving matrix combination. An unmatched bare ID does not produce a missing-job finding if any workflow is excluded or could not be analyzed at the workflow level. Prefer a workflow-qualified ID when the job belongs to a known workflow. |
-| `exactLabelJobs` | `Record<string, string[]>` | Maps a runner label to the exact set of workflow-qualified jobs (`<workflow-file>:<job-id>`, such as `ci.yml:test`) permitted to run on that label. Reports both unexpected jobs running on that label and expected jobs not running on it. |
-| `restrictedLabels` | `Record<string, { disallowServices?: boolean, disallowedActionPrefixes?: string[] }>` | Per-label restrictions. When `disallowServices: true`, jobs on that label may not declare `services:`, including null or empty mappings. Reports any step whose `uses:` starts with a configured prefix, ignoring case. For repository actions, it checks both the written reference and the reference with runner-normalized path separators. |
-| `excludePaths` | `string[]` | Repository-relative globs, such as `.github/workflows/legacy.yml`, excluded from all runner policy checks, including `requiredJobs` and `exactLabelJobs`. |
-
-The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
-(`report` | `advise` | `ignore`, default `report`) settings also apply.
-Workflow-qualified `requiredJobs` and `exactLabelJobs` selectors follow the
-same application scope and path filters even when the excluded workflow file
-is absent.
-`exactLabelJobs` and `restrictedLabels` match runner identities without regard
-to case. `allowedLabels` and the labels configured in `requiredJobs` keep
-exact spelling checks.
-
 ## What it catches
 
 - Any job whose `runs-on` resolves to a label outside `allowedLabels`.
@@ -158,49 +108,9 @@ jobs:
       - run: echo ready
 ```
 
-## Fix
-
-- Replace disallowed or array `runs-on` values with a single label from
-  `allowedLabels`.
-- Align `runs-on` with `requiredJobs` and `exactLabelJobs` (or update the
-  configured job lists when intentionally moving jobs).
-- Move jobs needing `services:` or disallowed actions onto an unrestricted
-  runner label, or remove the disallowed `services:` / `uses:` entry.
-
-## Suppression
-
-Use `no-mistakes-disable-file github-actions-runner-policy` for a workflow
-file. Place `no-mistakes-disable-line` on the reported line or
-`no-mistakes-disable-next-line` immediately before it. For a missing
-workflow-qualified job in an existing workflow, use the `jobs:` line.
-A missing bare `requiredJobs` ID has no workflow file for a suppression
-directive. Update the rule configuration to make an exception.
-Workflow-level budget reports use line zero. A file-level directive suppresses
-these reports along with the workflow’s other runner-policy findings.
-When suppressed detail reaches its per-workflow budget, `--include-suppressed`
-retains a compact record for each newly consumed directive.
-
-For workflows selected by runner policy, suppression lookup and directive
-auditing read sources inside the checkout. A selected workflow symlink that
-resolves outside the checkout follows the rule’s `unanalyzable` policy, shared
-suppression lookup ignores directives from that guarded path for any workflow
-rule (including `github-actions-job-permissions` and
-`github-actions-job-timeouts`) even when `unanalyzable` is `ignore`, and the
-shared directive audit skips that external target without reading it or
-emitting an `unused-disable-directive` diagnostic.
-
-```yaml
-jobs:
-  legacy:
-    # no-mistakes-disable-next-line github-actions-runner-policy: approved exception
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo legacy
-```
-
-CLI: `no-mistakes check --root . --format json`. Node API: `check()`.
-
 ## Related rules
 
 - [`github-actions-job-permissions`](github-actions-job-permissions.md)
 - [`github-actions-reusable-workflow-permissions`](github-actions-reusable-workflow-permissions.md)
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-runner-policy.md).

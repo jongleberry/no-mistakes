@@ -106,71 +106,6 @@ here-document bodies in opener order, including when several open on the same
 line. A missing delimiter leaves earlier diff commands available for analysis.
 The fetch depth behind a three-dot diff is not judged.
 
-## Options
-
-All options are optional and opt-in. Listing the rule with no options turns on
-the default pull-request diff-range and `merge_group` checks:
-
-```yaml
-rules:
-  - rule: github-actions-pr-diff-range
-    scope: repository
-```
-
-To enforce consistent base/merge and base/head revision pairs across PR
-analysis jobs, enable `requireConsistentRevisionPairs` and optionally configure
-`revisionPairs` for env vars, `with:` inputs, or CLI flags:
-
-```yaml
-rules:
-  - rule: github-actions-pr-diff-range
-    scope: repository
-    options:
-      requireConsistentRevisionPairs: true
-      revisionPairs:
-        - baseEnv: DIFF_BASE
-          headEnv: DIFF_HEAD
-        - baseInput: base-rev
-          headInput: head-rev
-        - baseFlag: --base
-          headFlag: --head
-      unanalyzable: advise # report | advise | ignore
-```
-
-- `requireConsistentRevisionPairs`: `false` by default. When `true`, `git diff`
-  ranges on `pull_request`, `pull_request_target`, and `merge_group` workflows
-  must use a consistent revision pair, tracking each job's `actions/checkout`
-  `with.ref`:
-  - Consistent pairs: `HEAD^1` with `HEAD` (or `HEAD^2`) after a merge-commit
-    or `merge_group` checkout; three-dot `<base>...<head>` between PR base (`base.sha` or
-    `origin/${{ github.base_ref }}`) and PR head (`head.sha`, `head_ref`, or
-    `HEAD` after checking out `pull_request.head.sha`); three-dot
-    `origin/${{ github.base_ref }}...${{ github.sha }}` (or `HEAD`) on
-    pull-request-only merge-commit checkouts; `merge_group.base_sha` with
-    `merge_group.head_sha` (or `HEAD`/`github.sha` on `merge_group`-only
-    workflows); and matching `||` fallbacks on both ends.
-  - Mismatched pairs (reported as findings): pairing `pull_request.base.sha`
-    with `github.sha` or merge-commit `HEAD` (even in a three-dot diff on a
-    pull-request-only workflow); two-dot or two-argument
-    `origin/${{ github.base_ref }}` with `head.sha`, `github.sha`, or `HEAD`;
-    pairing `HEAD^1` with `pull_request.head.sha` or with `HEAD` after checking
-    out `pull_request.head.sha` / `github.head_ref`; mixing `pull_request` and
-    `merge_group` ends; or pairing two bases or two heads.
-- `revisionPairs`: `[]` by default. Each entry specifies exactly one matching
-  pair of non-empty distinct names: `{ baseEnv, headEnv }`,
-  `{ baseInput, headInput }`, or `{ baseFlag, headFlag }`. Wherever both names
-  appear in a job/step `env:`, an action or reusable-workflow `with:`, or a
-  `run:` command's flags, their revisions must form a consistent pair.
-- `unanalyzable`: `report | advise | ignore` (defaults to `advise` when
-  `requireConsistentRevisionPairs` is `true` or `revisionPairs` is non-empty).
-  Controls diagnostics for dynamic/unrecognized revisions in a configured pair
-  or half-known `git diff` range, non-mapping or YAML-merged `env:` / `with:`
-  blocks when matching `revisionPairs` are configured, `HEAD`/`HEAD^1` after an
-  unknown `actions/checkout` `with.ref`, and invalid workflow YAML.
-- Unknown option keys and malformed `revisionPairs` entries (missing side,
-  mixed kinds, duplicate names, invalid env or flag syntax) fail at config load
-  with exit code 2.
-
 ## Valid example
 
 Take a three-dot diff of the base and head SHAs after fetching enough history:
@@ -201,43 +136,6 @@ jobs:
       - run: git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
 ```
 
-## Fix
-
-Use a three-dot diff with sufficient `fetch-depth`, or diff the merge commit
-with `git diff HEAD^1 HEAD`. For a merge-queue run, use
-`github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`.
-In a workflow that also runs on `push` or `merge_group`, do not pair
-`github.event.pull_request.base.sha` or `github.base_ref` with `github.sha`.
-
-## Analysis
-
-### Effort
-
-- Runs at `max` only. Configuring `effort: low` is not an error: `check` records the warning `requested effort low; effective effort max because this rule has no low implementation` and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Invalid YAML in a selected workflow is reported at the parser location.
-A selected workflow that cannot be read is reported at line 1.
-With no options set, the diagnostic defaults to a finding. When
-`requireConsistentRevisionPairs` is `true` or `revisionPairs` is non-empty,
-unreadable workflows, invalid YAML, and ambiguous revision pairs default to an advisory.
-The effective `unanalyzable` policy controls these diagnostics.
-Line, next-line, and file suppression directives apply to findings and advisories.
-
-## Suppression
-
-Use a YAML comment. `no-mistakes-disable-next-line github-actions-pr-diff-range`
-suppresses the next line. `no-mistakes-disable-line github-actions-pr-diff-range`
-suppresses the same line. `no-mistakes-disable-file github-actions-pr-diff-range`
-in the leading comment block suppresses the file.
-
-```yaml
-# no-mistakes-disable-next-line github-actions-pr-diff-range
-- run: git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
-- run: git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} # no-mistakes-disable-line github-actions-pr-diff-range
-```
-
 ## Related rules
 
 [`github-actions-script-expressions`](github-actions-script-expressions.md)
@@ -246,8 +144,4 @@ rejects untrusted expressions inside `run` scripts.
 judges how a checkout is configured. This rule judges the revision range of a
 `git diff` in pull-request and merge-queue workflows.
 
-## Invalid UTF-8
-
-Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray
-byte is still reported. Other read failures in selected files follow the
-[unanalyzable policy](#unanalyzable-inputs).
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-pr-diff-range.md).

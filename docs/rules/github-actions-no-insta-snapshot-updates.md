@@ -35,30 +35,6 @@ scripts in files directly under `.github/workflows/`.
   `${{ vars.SNAPSHOT_MODE }}` — are routed through the rule's shared
   `unanalyzable` policy (`advise` by default, or `report` / `ignore`).
 
-## Options and defaults
-
-This rule is off by default. Add it to `rules` to enable it. It honors the
-rule's standard `include`, `exclude`, and `message` fields and the shared
-`options.unanalyzable` policy (`advise` | `report` | `ignore`). When
-`options.unanalyzable` is omitted, it inherits the repository-level
-`unanalyzable` setting if present and otherwise defaults to `advise`.
-
-- `advise` (default): records unanalyzable steps, expressions, YAML errors, and
-  unreadable files as non-failing advisories (exit `0` when no definite
-  findings exist).
-- `report`: turns unanalyzable entries into failing findings (exit `1`).
-- `ignore`: drops unanalyzable entries.
-
-Definite findings (`INSTA_UPDATE: always|1|force|unseen`, `cargo insta accept`,
-`cargo insta test --accept`, etc.) always report as failing findings under
-every `unanalyzable` setting.
-
-```yaml
-rules:
-  - rule: github-actions-no-insta-snapshot-updates
-    scope: repository
-```
-
 ## Valid example
 
 ```yaml
@@ -90,18 +66,6 @@ jobs:
       - run: cargo insta accept
 ```
 
-## Fix
-
-Set `INSTA_UPDATE` to `"no"` in CI and run `cargo insta test` without
-acceptance flags. Review and commit deliberate snapshot changes separately.
-
-## Suppression
-
-For a dedicated snapshot-maintenance workflow, use the standard YAML
-directive `# no-mistakes-disable-file github-actions-no-insta-snapshot-updates`.
-For a single declaration use `no-mistakes-disable-line` or
-`no-mistakes-disable-next-line` with the same rule name.
-
 ## Limits
 
 The shell analysis handles direct commands in Bash and POSIX shell steps.
@@ -120,3 +84,5 @@ Use [GitHub Actions run command policy](github-actions-run-command-policy.md)
 to forbid snapshot-updating flags for other tools in `run:` steps. Use
 [GitHub Actions environment policy](github-actions-env-policy.md) to require
 one exact value wherever an environment variable is defined.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-no-insta-snapshot-updates.md).

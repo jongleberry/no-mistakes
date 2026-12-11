@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/github-actions-job-permissions.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `github-actions-job-permissions`
 
 ## Why and when
@@ -12,9 +10,9 @@ permission boundary visible when a job calls a reusable workflow.
 GitHub lets workflow and job `permissions` set `read`, `write`, or `none` for
 token scopes. A write grant includes read access, and `id-token: write` allows
 the job to request an OIDC token. When a permissions map is specified, scopes
-omitted from that map are set to `none`. See GitHub's [workflow syntax
-reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) and [reusable workflow
-permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#supported-keywords-for-jobs-that-call-a-reusable-workflow).
+omitted from that map are set to `none`. See GitHub's workflow syntax
+reference and reusable workflow
+permissions.
 
 ## What it catches
 
@@ -46,7 +44,7 @@ repository, organization, and event defaults are outside this check. When a
 ceiling applies to a job with neither workflow nor job `permissions:`, the job
 is reported through `options.unanalyzable` because its grant cannot be verified.
 
-## Configuration
+## Configuration: options and defaults
 
 The shared `scope`, `projects`, `include`,
 and `exclude` fields select applications. By default the rule selects direct
@@ -187,6 +185,10 @@ findings under every policy.
 The permission scopes the rule accepts are a fixed list of GitHub's scopes. A
 scope GitHub adds later is reported as unresolved until the list is updated.
 This fails safe: the rule never treats an unknown scope as harmless.
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Suppression
 

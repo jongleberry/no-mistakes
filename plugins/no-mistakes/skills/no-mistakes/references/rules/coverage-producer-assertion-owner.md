@@ -378,7 +378,7 @@ export function withoutAssertion() { readFileSync('result', 'utf8'); } // no-own
 ```
 
 Shapes outside the model stay unanalyzable unless an owner is reached elsewhere: computed members
-(`fsname`), dynamic `require('node:fs')`, wrappers the call graph cannot
+(`fs[name](...)`), dynamic `require('node:fs')`, wrappers the call graph cannot
 follow, and a live `fs` call that hands a callback to be invoked later: an
 inline callback or promise continuation in the same callable
 (`readFile(path).then(cb)`), or a last argument whose syntax may be callable in a callback-style

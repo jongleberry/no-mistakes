@@ -31,31 +31,6 @@ entry, every job in that workflow inherits the workflow allowlist; when a
 Secrets read indirectly by external scripts from an inherited process
 environment without a `${{ secrets.* }}` YAML reference are out of scope.
 
-## Options
-
-The rule is off by default and reports nothing unless configured with
-`options.allowed`.
-
-- `options.allowed` (default: `{}`): mapping from repo-relative workflow path
-  (`.github/workflows/name.yml`) or job selector (`.github/workflows/name.yml#job`)
-  to a list of allowed secret names (matched case-insensitively). Use `[]` to
-  forbid all non-exempt secrets.
-- `options.builtInExemptions` (default: `["GITHUB_TOKEN"]`): list of secret
-  names always permitted across governed workflows and jobs. Pass `[]` to
-  disallow `GITHUB_TOKEN` as well unless explicitly listed in `allowed`.
-
-```yaml
-rules:
-  - rule: github-actions-secret-allowlist
-    scope: repository
-    options:
-      allowed:
-        ".github/workflows/static-code-analysis.yml": []
-        ".github/workflows/deploy.yml": []
-        ".github/workflows/deploy.yml#deploy":
-          - DEPLOY_TOKEN
-```
-
 ## Valid example
 
 `static-code-analysis.yml` uses only `secrets.GITHUB_TOKEN` (exempt by default),
@@ -97,38 +72,6 @@ jobs:
       - run: echo ${{ secrets.API_KEY }}
 ```
 
-## Fix
-
-Remove the disallowed `secrets.*` references, move the secret-using step to a
-separate job whose `workflow#job` allowlist includes that secret, or add the
-secret name to `options.allowed` if that workflow or job legitimately needs it.
-For reusable workflow calls, replace `secrets: inherit` with an explicit
-`secrets:` mapping passing only allowlisted secrets.
-
-## Analysis and uncertainty
-
-Dynamic secret selectors (`secrets[inputs.name]`), whole-context references
-(`toJSON(secrets)`), unclosed `${{` expressions, YAML merge keys (`<<`),
-non-mapping job/workflow structures, malformed YAML, and unreadable local
-action or workflow files follow the shared `options.unanalyzable` policy
-(`report` by default, or `advise` / `ignore`). Definite disallowed secret
-references and `secrets: inherit` remain findings under every policy.
-
-## Suppression
-
-Use YAML comments with `no-mistakes-disable-line` or
-`no-mistakes-disable-next-line` at the reported reference line, or
-`no-mistakes-disable-file` at the top of the workflow or composite action file:
-
-```yaml
-jobs:
-  lint:
-    runs-on: ubuntu-latest
-    env:
-      # no-mistakes-disable-next-line github-actions-secret-allowlist
-      API_KEY: ${{ secrets.API_KEY }}
-```
-
 ## Related rules
 
 - [`workflow-topology-policy`](workflow-topology-policy.md) checks
@@ -138,3 +81,5 @@ jobs:
   variable names regardless of where their values come from.
 - [`github-actions-job-permissions`](github-actions-job-permissions.md)
   restricts `GITHUB_TOKEN` scope permissions per workflow and job.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/github-actions-secret-allowlist.md).

@@ -36,9 +36,8 @@ test("rules trigger variants preserve cases, graders, and every rule body", asyn
     for (const name of ["generate.py", "rules_cases.py", "rules_variants.py"]) {
       await cp(join(root, "evals", name), join(temporary, "evals", name), { recursive: true });
     }
-    // DESCRIBE is empty between screens; install a fixed candidate in the copy.
+    // Override DESCRIBE at the end of the copy, whatever the shipped declaration holds.
     const variants = join(temporary, "evals/rules_variants.py");
-    const empty = "DESCRIBE: dict[str, str] = {}";
     const candidate = (
       await readFile(
         join(root, "fixtures/evals/rules-trigger-variants/queue-candidate.txt"),
@@ -46,10 +45,9 @@ test("rules trigger variants preserve cases, graders, and every rule body", asyn
       )
     ).trim();
     const variantsSource = await readFile(variants, "utf8");
-    assert.ok(variantsSource.includes(empty), "rules_variants.py declares an empty DESCRIBE");
     await writeFile(
       variants,
-      variantsSource.replace(empty, `DESCRIBE = {"queue-rules": ${JSON.stringify(candidate)}}`),
+      `${variantsSource}\nDESCRIBE = {"queue-rules": ${JSON.stringify(candidate)}}\n`,
     );
     const queue = "skills/queue-rules/SKILL.md";
     const before = join(root, "fixtures/evals/rules-trigger-variants/queue-before.md");

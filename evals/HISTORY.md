@@ -131,9 +131,9 @@ quick-command row above.
 both with the old body: 15/18 against 13/18 loaded, 0/6 against 0/6 on the
 negatives. B1 reached the subjects it names (`heldout-12` 0/3 → 3/3,
 `heldout-13` 2/3 → 3/3) and lost one it does not (`heldout-14`, a page's API
-calls, 2/3 → 0/3). Both arms carry variant names, so the comparison stands
-but the counts are inflated; 10–17 are now spent, and B2 has no unseen
-holdout.
+calls, 2/3 → 0/3). The arms differed in both description and listed skill
+name, so these counts cannot isolate the effect of the description. Cases
+10–17 are spent, and B2 has no unseen holdout.
 
 **Final with-without, shipped skill (B2 and the new body), all eleven
 flows.** This is the README table.

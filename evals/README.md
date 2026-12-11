@@ -568,9 +568,14 @@ sampling can move either result even when the inputs match.
 | `describe` | description overrides from `rules_variants.py`; bodies stay unchanged |
 | `entry` | one `coding-rules` skill that indexes the topics; each topic's rules move to `references/<topic>-rules.md`. `skill-fired` expects `coding-rules`. Whether the topic reference was read is in the trace, not a grader: a `tool_used` grader other than `skill-fired` is scored |
 
-Compare `control` and `describe` single-arm (`--ablation none --runs 3`) on the same day:
+Compare `control` and `describe` single-arm (`--ablation none --runs 3`) on the same day.
+Put the candidate descriptions in `DESCRIBE` in `rules_variants.py` first: with it
+empty, generating `describe` stops, and a later run would score a stale candidate.
+Generate both variants before either paid run:
 
 ```bash
+set -e
+python3 evals/generate.py --rules-variant describe
 python3 evals/generate.py --rules-variant control
 bash scripts/run-evals.sh --eval-dir evals-variants/rules-control --tag rules \
   --runs 3 --ablation none --model claude-sonnet-5-5 \
@@ -592,7 +597,6 @@ PYTHON
 python3 evals/power.py --runs 3 evals/results/trigger-control.json
 python3 evals/power.py --runs 3 evals/results/trigger-control-queue-derived.json
 # Report actual run count and cost before another --runs 3 pass.
-python3 evals/generate.py --rules-variant describe
 bash scripts/run-evals.sh --eval-dir evals-variants/rules-describe --tag rules \
   --runs 3 --ablation none --model claude-sonnet-5-5 \
   --judge-model claude-opus-5-5 -j 4 --no-publish --no-scaffold --trust-plugin \

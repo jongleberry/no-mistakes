@@ -1,0 +1,64 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "callbacks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 16,
+              "sourceLine": "await runBatch(rows, await (optional ?? (async () => {})));"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 16,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await (optional ?? (async () => {})));"
+        },
+        {
+          "causes": [
+            {
+              "callee": "runBatch",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 17,
+              "sourceLine": "await runBatch(rows, await (optional || (async () => {})));"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 17,
+          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await (optional || (async () => {})));"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "runBatch",
+          "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → run/<anonymous:3> → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await runBatch(rows, await (optional ?? ((id) => write(id))));",
+          "target": "postgres: run → runBatch → run/<anonymous:3> → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

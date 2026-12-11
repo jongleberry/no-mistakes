@@ -81,3 +81,12 @@ fn query_reached_per_item_callback_awaited_branches_check_json_snapshot() {
         &[rule("callbacks", fixture, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn query_reached_per_item_callback_awaited_dispatch_check_json_snapshot() {
+    let fixture = "query-reached-per-item/callback-awaited-dispatch";
+    assert_saved_fixture(
+        "query_reached_per_item_callback_awaited_dispatch",
+        &[rule("callbacks", fixture, ".no-mistakes.yml")],
+    );
+}

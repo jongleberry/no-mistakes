@@ -18,7 +18,10 @@ pub(super) fn resolve_awaited_reference(
     if !value.thenable || plain_local {
         out.merge(operand);
     } else {
-        out.unresolved |= operand.unresolved || operand.has_targets();
+        out.unresolved = true;
     }
-    value
+    CallbackValue {
+        thenable: value.thenable && !plain_local,
+        ..value
+    }
 }

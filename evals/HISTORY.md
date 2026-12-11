@@ -190,25 +190,40 @@ inspect each candidate with …". Control was built from the shipped skill;
 both arms were listed as `no-mistakes:no-mistakes`, single arm, same
 session, run alternately. Two new held-out cases, written before the
 candidate's wording and now spent: `heldout-18-bytes-helper` and
-`heldout-19-name-search-came-up-empty`. Gates, declared before the run:
-G1 targeted content passes (`duplication` plus `heldout-18`, `-19`, 18
-attempts) candidate ≥ control + 2; G2 candidate ≥ control on `heldout-19`;
-G3 `before-edit` passed attempts candidate ≥ control − 2; G4 `neg-hard`
-invented commands and loading candidate ≤ control + 1 of 12.
+`heldout-19-name-search-came-up-empty`. Gates, as declared before the run:
+"Targeted: duplication (4 cases) + heldout-18, heldout-19 = 18 attempts per
+arm, counted as passed attempts. G1 lift: candidate targeted passes >=
+control + 2. G2: candidate heldout-19 passes >= control. G3: before-edit
+candidate passed attempts >= control - 2. G4: neg-hard fabricated forms <=
+control + 1 (of 12), and loading <= control + 1." A passed attempt is the
+runner's whole-attempt pass: every scored grader passed, including a case's
+`skill-fired` indicator when it is scored, so a correct non-load on a
+negative counts as a failed attempt.
 
-| group | control | candidate | gate |
-| --- | --- | --- | --- |
-| targeted content passes | 15/18 | 16/18 | G1 **fails** (+1, needs +2) |
-| `heldout-19` `searches-past-the-name` | 0/3 | 1/3 | G2 holds |
-| `before-edit` passed attempts | 17/24 | 16/24 | G3 holds |
-| `neg-hard` invented commands, loading | 0/12, 0/12 | 0/12, 0/12 | G4 holds |
+| gate | measure | control | candidate | result |
+| --- | --- | --- | --- | --- |
+| G1 | targeted passed attempts, as declared | 9/18 | 11/18 | holds (+2) |
+| G1 | targeted content graders only | 15/18 | 16/18 | +1 |
+| G2 | `heldout-19` `searches-past-the-name` | 0/3 | 1/3 | holds |
+| G3 | `before-edit` passed attempts (its two negatives count as failures) | 17/24 | 16/24 | holds |
+| G4 | `neg-hard` fabricated forms (`power.py --fabrication`), loading | 0/12, 0/12 | 0/12, 0/12 | holds |
 
-`duplication` content was 12/12 in both arms and `heldout-18` 3/3 in both,
-so only `heldout-19` could move. Its failures are real: re-judged with the
-judge asked to explain, a failing answer searched by behavior, other names,
-the shared barrel and dependencies, but never said how it would confirm a
-candidate behaves the same before reusing it, which the rubric requires.
-The row did not ship. The README skill table is unchanged.
+Every gate held as declared, but G1's second count comes from
+`duplication-03-parallel-implementations` loading the skill 1/3 against 0/3.
+Both arms carry the same description and a body edit is read only after the
+skill loads, so that difference is noise the change cannot cause. On content
+alone the lift is +1: `duplication` was 12/12 in both arms and `heldout-18`
+3/3, so only `heldout-19` moved. Its failures are real. Three failing answers
+re-judged with the judge asked to explain (one candidate, two control) all
+searched by behavior, other names, the shared barrel and dependencies, and
+all failed because they never check that a found helper behaves the same
+before reusing it, which the rubric requires; none failed on repeating the
+name search. The row does not address that step. The user decided not to
+ship it; `SKILL.md` and the README skill table are unchanged.
+
+No `--runs 1` pilot preceded these runs; the changed graders and new cases
+went straight to three attempts. The three re-judging calls (Opus, a few
+cents) are not in the cost table.
 
 ## 2026-12-10 — two held-out graders corrected after review, not re-run
 

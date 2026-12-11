@@ -24,8 +24,15 @@ Nothing here measures real-session behavior (see
 ## Current results
 
 The tool-skill table comes from the second 2026-12-10 pass (below). The
-rules tables come from the first pass on 2026-12-10, run entry
-[2026-12-10 re-measure](HISTORY.md#2026-12-10--both-suites-re-measured-eleven-rules-topics-and-eight-held-out-cases-added).
+rules tables come from three 2026-12-10 runs, each topic from the last run
+that measured it: the first pass
+([entry](HISTORY.md#2026-12-10--both-suites-re-measured-eleven-rules-topics-and-eight-held-out-cases-added)),
+the second pass for `infra`, `off-topic` and `rollout`
+([entry](HISTORY.md#2026-12-10--variant-directory-name-inflated-loading-new-description-re-screened)),
+and the grader-correction re-run for `dependency`, `integrations`,
+`playwright`, `postgresql` and `typescript`
+([entry](HISTORY.md#2026-12-10--grader-corrections-re-measured-helper-lookup-row-screened-not-shipped),
+Claude CLI 2.1.345). The first pass's settings follow.
 Commit `6d9e751bf0` (main after #6282 and #6288) plus this change's cases,
 Claude CLI 2.1.341, agent `claude-sonnet-5-5`, judge `claude-opus-5-5`,
 `runs: 3` per arm, `--ablation with-without -j 4 --no-publish --no-scaffold

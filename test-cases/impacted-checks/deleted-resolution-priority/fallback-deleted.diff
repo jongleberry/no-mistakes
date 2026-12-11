@@ -1,0 +1,6 @@
+diff --git a/src/preview/index.ts b/src/preview/index.ts
+deleted file mode 100644
+--- a/src/preview/index.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const preview = () => "directory fallback";

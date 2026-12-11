@@ -1,0 +1,6 @@
+diff --git a/packages/catalog/forecast/index.jsx b/packages/catalog/forecast/index.jsx
+deleted file mode 100644
+--- a/packages/catalog/forecast/index.jsx
++++ /dev/null
+@@ -1 +0,0 @@
+-export const forecast = "unused forecast";

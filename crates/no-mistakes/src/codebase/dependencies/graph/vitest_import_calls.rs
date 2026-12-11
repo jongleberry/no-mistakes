@@ -10,6 +10,7 @@ pub(crate) enum VitestReceiver<'a> {
 }
 
 pub(crate) struct VitestImportCall<'a> {
+    pub(crate) site: &'a FunctionCall,
     pub(crate) line: u32,
     pub(crate) specifier: &'a str,
     pub(crate) computed: bool,
@@ -22,6 +23,7 @@ pub(crate) fn vitest_import_calls(
     facts.function_calls.iter().filter_map(|call| {
         let receiver = vitest_receiver(call, facts)?;
         Some(VitestImportCall {
+            site: call,
             line: call.line,
             specifier: call.static_arg.as_deref().unwrap_or("<computed>"),
             computed: call.static_arg.is_none(),

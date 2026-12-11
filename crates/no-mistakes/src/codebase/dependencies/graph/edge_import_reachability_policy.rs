@@ -42,15 +42,27 @@ fn import_is_reachable(
     if import.runtime_reachable {
         return true;
     }
-    let Some(scope) = import.function_scope_id else {
-        return true;
-    };
-    facts.has_unknown_top_level_call
-        || has_reachable_unknown_call(facts, reachable)
-        || reachable.contains(&scope)
-        || exported_function_scope(facts, import.function_scope.as_deref(), Some(scope))
-        || (import.kind == ImportKind::Type
-            && exported_symbol_scope(facts, import.function_scope.as_deref()))
+    import_scope_is_reachable(
+        import.function_scope.as_deref(),
+        import.function_scope_id,
+        facts,
+        reachable,
+    ) || (import.kind == ImportKind::Type
+        && exported_symbol_scope(facts, import.function_scope.as_deref()))
+}
+
+fn import_scope_is_reachable(
+    scope: Option<&str>,
+    scope_id: Option<crate::codebase::dependencies::extract::CallableId>,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    reachable: &HashSet<crate::codebase::dependencies::extract::CallableId>,
+) -> bool {
+    scope_id.is_none_or(|id| {
+        facts.has_unknown_top_level_call
+            || has_reachable_unknown_call(facts, reachable)
+            || reachable.contains(&id)
+            || exported_function_scope(facts, scope, Some(id))
+    })
 }
 
 fn resource_is_reachable(

@@ -1,0 +1,14 @@
+checks:
+  commands:
+    - name: verify-quotes
+      entrypoints: [checks/quotes.ts]
+      command: [node, checks/quotes.ts]
+      fileArgs: none
+    - name: verify-previews
+      entrypoints: [checks/previews.ts]
+      command: [node, checks/previews.ts]
+      fileArgs: none
+    - name: verify-catalog
+      entrypoints: [checks/catalog.ts]
+      command: [node, checks/catalog.ts]
+      fileArgs: none

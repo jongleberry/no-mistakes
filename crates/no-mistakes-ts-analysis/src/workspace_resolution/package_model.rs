@@ -5,14 +5,17 @@ impl WorkspacePackage {
         subpath: &str,
         visible_files: Option<&dyn VisiblePathLookup>,
     ) -> Option<PathBuf> {
+        resolve_workspace_path(&self.subpath_base(subpath)?, visible_files)
+    }
+
+    fn subpath_base(&self, subpath: &str) -> Option<PathBuf> {
         if let Some(exports) = &self.exports {
             let target = resolve_export_subpath(exports, subpath)?;
-            return resolve_workspace_path(&normalize_path(&self.dir.join(target)), visible_files);
+            return Some(normalize_path(&self.dir.join(target)));
         }
 
         let relative = subpath.strip_prefix("./")?;
-        let candidate = normalize_path(&self.dir.join(relative));
-        resolve_workspace_path(&candidate, visible_files)
+        Some(normalize_path(&self.dir.join(relative)))
     }
 
     fn resolve_import(
@@ -20,8 +23,12 @@ impl WorkspacePackage {
         specifier: &str,
         visible_files: Option<&dyn VisiblePathLookup>,
     ) -> Option<PathBuf> {
+        resolve_workspace_path(&self.import_base(specifier)?, visible_files)
+    }
+
+    fn import_base(&self, specifier: &str) -> Option<PathBuf> {
         let imports = self.imports.as_ref()?;
         let target = resolve_export_subpath(imports, specifier)?;
-        resolve_workspace_path(&normalize_path(&self.dir.join(target)), visible_files)
+        Some(normalize_path(&self.dir.join(target)))
     }
 }

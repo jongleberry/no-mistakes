@@ -112,19 +112,60 @@ impl IndexedWorkspaceMap {
         importing_file: Option<&Path>,
         visible_files: Option<&dyn VisiblePathLookup>,
     ) -> Option<PathBuf> {
+        self.resolve_specifier_matching(
+            specifier,
+            importing_file,
+            |base| resolve_workspace_path(base, visible_files),
+            |entry| {
+                visible_files.is_none_or(|visible| visible.contains_visible(&normalize_path(entry)))
+            },
+        )
+    }
+
+    pub(crate) fn visit_candidates_before_target(
+        &self,
+        specifier: &str,
+        importing_file: &Path,
+        target: &Path,
+        visible_files: &dyn VisiblePathLookup,
+        mut visit: impl FnMut(&Path),
+    ) {
+        self.resolve_specifier_matching(
+            specifier,
+            Some(importing_file),
+            |base| {
+                try_resolve_matching(base, |_| true, |candidate| {
+                    if candidate == target || visible_files.contains_visible(candidate) {
+                        return true;
+                    }
+                    visit(candidate);
+                    false
+                })
+            },
+            |_| false,
+        );
+    }
+
+    fn resolve_specifier_matching(
+        &self,
+        specifier: &str,
+        importing_file: Option<&Path>,
+        resolve_path: impl FnOnce(&Path) -> Option<PathBuf>,
+        accepts_entry: impl FnOnce(&Path) -> bool,
+    ) -> Option<PathBuf> {
         if specifier.starts_with("#") {
-            return self
-                .nearest_package(importing_file?)
-                .and_then(|package| package.resolve_import(specifier, visible_files));
+            let base = self
+                .nearest_package(importing_file?)?
+                .import_base(specifier)?;
+            return resolve_path(&base);
         }
         let (name, subpath) = package_name_and_subpath(specifier)?;
         let package = self.package_by_name(&name)?;
         if let Some(subpath) = subpath {
-            package.resolve_subpath(&subpath, visible_files)
+            resolve_path(&package.subpath_base(&subpath)?)
         } else {
-            package.entry.clone().filter(|entry| {
-                visible_files.is_none_or(|visible| visible.contains_visible(&normalize_path(entry)))
-            })
+            let entry = package.entry.as_ref()?;
+            accepts_entry(entry).then(|| entry.clone())
         }
     }
 

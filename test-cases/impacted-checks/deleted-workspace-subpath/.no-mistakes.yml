@@ -1,0 +1,6 @@
+checks:
+  commands:
+    - name: verify-forecast
+      entrypoints: [checks/forecast.ts]
+      command: [node, checks/forecast.ts]
+      fileArgs: none

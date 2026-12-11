@@ -3,13 +3,12 @@ const EXPLICIT_EXTENSIONS: &[&str] = &[
     "svg", "png", "jpg", "jpeg", "gif", "webp", "avif", "txt", "wasm",
 ];
 
-fn has_explicit_extension(path: &Path) -> bool {
+fn explicit_extension(path: &Path) -> Option<&str> {
     path.extension()
         .and_then(|ext| ext.to_str())
-        .map(|ext| EXPLICIT_EXTENSIONS.contains(&ext))
-        .unwrap_or(false)
+        .filter(|ext| EXPLICIT_EXTENSIONS.contains(ext))
 }
 
 pub fn has_explicit_non_source_extension(path: &Path) -> bool {
-    has_explicit_extension(path) && !no_mistakes_ts_facts::extract::is_indexable(path)
+    explicit_extension(path).is_some() && !no_mistakes_ts_facts::extract::is_indexable(path)
 }

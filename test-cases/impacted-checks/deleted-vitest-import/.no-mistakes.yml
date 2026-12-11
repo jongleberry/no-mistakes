@@ -1,0 +1,14 @@
+checks:
+  commands:
+    - name: verify-actual
+      entrypoints: [checks/actual.test.ts]
+      command: [vitest, run, checks/actual.test.ts]
+      fileArgs: none
+    - name: verify-mock
+      entrypoints: [checks/mock.test.ts]
+      command: [vitest, run, checks/mock.test.ts]
+      fileArgs: none
+    - name: verify-unused
+      entrypoints: [checks/unused.test.ts]
+      command: [vitest, run, checks/unused.test.ts]
+      fileArgs: none

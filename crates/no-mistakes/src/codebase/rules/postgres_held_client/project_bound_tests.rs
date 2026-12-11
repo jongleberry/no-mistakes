@@ -4,7 +4,7 @@ use crate::codebase::dependencies::extract::{
     ExportedBinding, ImportedBinding, ImportedBindingKind, ValueBinding, ValueCall,
     ValueExpression,
 };
-use crate::codebase::dependencies::graph::{test_support::from_typed_maps, ImportTarget};
+use crate::codebase::dependencies::graph::{merge_import_target, test_support::from_typed_maps, ImportTarget};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::path::PathBuf;
@@ -90,10 +90,13 @@ fn effective_arguments_handles_cycles_non_bound_calls_spreads_and_imported_call_
         .insert(target.clone(), Arc::new(CheckFileFacts { ts: Arc::new(target_facts), ..Default::default() }));
 
     let mut graph = from_typed_maps(PathBuf::from("/repo"), FxHashMap::default(), FxHashMap::default());
-    let mut targets = FxHashMap::default();
-    targets.insert("./b".to_owned(), ImportTarget::File(target.clone()));
-    targets.insert("./missing".to_owned(), ImportTarget::File(PathBuf::from("/repo/src/missing.ts")));
-    graph.import_targets.insert(caller.clone(), targets);
+    merge_import_target(&mut graph.import_targets, &caller, "./b", ImportTarget::File(target.clone()));
+    merge_import_target(
+        &mut graph.import_targets,
+        &caller,
+        "./missing",
+        ImportTarget::File(PathBuf::from("/repo/src/missing.ts")),
+    );
 
     let mut bindings: FxHashMap<(usize, &str), &ValueExpression> = FxHashMap::default();
     let cycle_b = named(1, "cycB");

@@ -1,0 +1,10 @@
+checks:
+  commands:
+    - name: verify-archived
+      entrypoints: [checks/archived.cjs]
+      command: [node, checks/archived.cjs]
+      fileArgs: none
+    - name: verify-seasonal
+      entrypoints: [checks/seasonal.cjs]
+      command: [node, checks/seasonal.cjs]
+      fileArgs: none

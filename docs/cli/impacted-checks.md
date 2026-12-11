@@ -149,7 +149,10 @@ the shared stderr contract and verbose work counters.
 
 `--diff`, `--diff-stdin`, and `--diff-command` match [`tests plan`](tests-plan.md):
 supply a unified diff file, pipe a diff on stdin, or run a command whose stdout
-is a unified diff. The three flags conflict with each other.
+is a unified diff. The three flags conflict with each other. An entrypoint
+check can match a deleted file when it had priority over the import's
+surviving target. Deleting a lower-priority fallback leaves the entrypoint
+selection alone.
 
 Known limitation: an explicit changed path that is a symlink is canonicalized to
 its target before glob matching (the shared change-collection step resolves

@@ -49,6 +49,7 @@ impl Source {
                         kind: OutputType {
                             data_type: column.data_type.clone(),
                             enum_type: column.enum_type.clone(),
+                            possible_type_schemas: column.possible_type_schemas.clone(),
                         },
                     })
                     .collect()

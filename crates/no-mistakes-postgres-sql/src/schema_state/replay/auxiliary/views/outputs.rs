@@ -42,6 +42,7 @@ struct Output {
 struct OutputType {
     data_type: String,
     enum_type: Option<super::RelationKey>,
+    possible_type_schemas: Vec<String>,
 }
 
 impl Output {
@@ -50,6 +51,7 @@ impl Output {
             name: self.name,
             data_type: self.kind.data_type,
             enum_type: self.kind.enum_type,
+            possible_type_schemas: self.kind.possible_type_schemas,
             nullable: true,
             local_not_null: false,
             not_null_name: None,
@@ -160,5 +162,6 @@ fn output_type(
     Some(OutputType {
         data_type: scalar,
         enum_type: None,
+        possible_type_schemas: Vec::new(),
     })
 }

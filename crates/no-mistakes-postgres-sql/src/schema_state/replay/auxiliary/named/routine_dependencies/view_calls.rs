@@ -38,7 +38,7 @@ pub(in crate::schema_state::replay::auxiliary) fn view_function_dependencies<'a>
             dependencies.exact.insert(key);
             continue;
         }
-        if has_unbound_signature(call, &candidates) {
+        if has_unbound_signature(call) {
             dependencies
                 .unbound_signature
                 .get_or_insert_with(|| call.name.clone());
@@ -92,7 +92,7 @@ fn accepts_arity(state: &SchemaState, key: &SchemaFunctionKey, count: usize) -> 
     }
 }
 
-fn has_unbound_signature(call: &SqlSchemaFunctionRef, candidates: &[SchemaFunctionKey]) -> bool {
+fn has_unbound_signature(call: &SqlSchemaFunctionRef) -> bool {
     if call.unsupported_count_syntax {
         return true;
     }
@@ -100,14 +100,8 @@ fn has_unbound_signature(call: &SqlSchemaFunctionRef, candidates: &[SchemaFuncti
         Some("pg_catalog") => {
             call.name.name == "count" && call.argument_count == Some(0) && !call.count_star
         }
-        Some(_) => {
-            candidates.len() != 1
-                || call.argument_types.is_some()
-                // Omitted defaults only match when the supplied types prove the prefix.
-                || call
-                    .argument_count
-                    .is_some_and(|count| count < candidates[0].argument_types.len())
-        }
+        // A visible declaration with matching arity cannot establish the argument types.
+        Some(_) => true,
         None => false,
     }
 }

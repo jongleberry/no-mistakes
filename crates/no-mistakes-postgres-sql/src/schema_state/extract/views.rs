@@ -18,6 +18,7 @@ pub struct ViewQueryEvidence {
 pub fn view_query_evidence(
     definition: &str,
     pg_catalog_relations: Option<&BTreeSet<String>>,
+    default_source_schema: Option<&str>,
 ) -> Option<ViewQueryEvidence> {
     let prepared = crate::parse::PreparedSql::new(definition);
     let mut statements = prepared.parse().ok()?.into_iter();
@@ -32,14 +33,20 @@ pub fn view_query_evidence(
         .into_iter()
         .map(super::auxiliary::qualified_fact)
         .collect::<Option<Vec<_>>>()?;
-    let is_catalog_source = |source: &SqlQualifiedName| {
-        source.schema.is_none()
-            && pg_catalog_relations.is_some_and(|names| names.contains(&source.name))
+    let source_schema = |source: &SqlQualifiedName| {
+        if source.schema.is_some() {
+            None
+        } else if pg_catalog_relations.is_some_and(|names| names.contains(&source.name)) {
+            Some("pg_catalog")
+        } else {
+            default_source_schema
+        }
     };
     let bindings = relations
         .iter()
-        .filter(|source| is_catalog_source(source))
-        .map(|source| (source, ("pg_catalog".into(), source.name.clone())))
+        .filter_map(|source| {
+            source_schema(source).map(|schema| (source, (schema.into(), source.name.clone())))
+        })
         .collect::<Vec<_>>();
     let qualified_definition = if bindings.is_empty() {
         None
@@ -47,11 +54,10 @@ pub fn view_query_evidence(
         query =
             Box::new(crate::schema_state::view_sources::qualify(&query, &bindings)?.into_owned());
         let definition = query.to_string();
-        for source in relations
-            .iter_mut()
-            .filter(|source| is_catalog_source(source))
-        {
-            source.schema = Some("pg_catalog".into());
+        for source in &mut relations {
+            if let Some(schema) = source_schema(source) {
+                source.schema = Some(schema.into());
+            }
         }
         Some(definition)
     };

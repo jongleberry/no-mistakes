@@ -12,12 +12,15 @@ fn materialized_view_withholds_proof_for_an_arity_only_match() {
         (&loaded[0].0, &loaded[0].1),
         (&loaded[1].0, &loaded[1].1),
     ]);
-    let view = state.relation("public", "filtered_jobs").unwrap();
-    assert_eq!(
-        view.view.as_ref().unwrap().definition_gap().as_deref(),
-        Some("unbound function call extensions.is_active")
-    );
-    assert!(!view.coverage.columns.is_proven());
+    for name in ["filtered_jobs", "full_arity_filtered_jobs"] {
+        let view = state.relation("public", name).unwrap();
+        assert_eq!(
+            view.view.as_ref().unwrap().definition_gap().as_deref(),
+            Some("unbound function call extensions.is_active"),
+            "{name}"
+        );
+        assert!(!view.coverage.columns.is_proven());
+    }
     let typed = state.relation("public", "typed_filtered_jobs").unwrap();
     assert!(typed.view.as_ref().unwrap().has_proven_definition());
     assert_eq!(typed.columns[0].data_type, "bigint");
@@ -33,6 +36,7 @@ fn materialized_view_proof_requires_a_compatible_routine_signature() {
     for (view, routine) in [
         ("incompatible_overload", "extensions.is_active"),
         ("incompatible_arity", "extensions.is_enabled"),
+        ("variadic_arity", "extensions.any_active"),
         ("empty_variadic", "extensions.any_active"),
         ("ambiguous_defaults", "public.is_active"),
         ("unknown_ambiguous_defaults", "public.ready"),
@@ -50,7 +54,7 @@ fn materialized_view_proof_requires_a_compatible_routine_signature() {
         );
         assert!(!relation.coverage.columns.is_proven(), "{view}");
     }
-    for view in ["matching_overload", "default_argument", "variadic_arity"] {
+    for view in ["matching_overload", "default_argument"] {
         let matching = state.relation("public", view).unwrap();
         assert!(
             matching.view.as_ref().unwrap().has_proven_definition(),

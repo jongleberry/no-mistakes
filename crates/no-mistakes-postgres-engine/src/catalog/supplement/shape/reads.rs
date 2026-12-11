@@ -16,8 +16,13 @@ pub(super) fn recovered_definition(
         .search_path_evidence
         .get("pg_catalog")
         .and_then(Option::as_ref);
-    let authored = view_query_evidence(&view.definition, None)?;
-    let observed = view_query_evidence(definition, pg_catalog_relations)?;
+    let authored = view_query_evidence(&view.definition, None, None)?;
+    // In an unscoped projection, bare names can be ambiguous when the cached query is used.
+    let default_source_schema = snapshot
+        .schema
+        .is_none()
+        .then_some(relation.schema.as_str());
+    let observed = view_query_evidence(definition, pg_catalog_relations, default_source_schema)?;
     let observed_relations = observed
         .relations
         .into_iter()

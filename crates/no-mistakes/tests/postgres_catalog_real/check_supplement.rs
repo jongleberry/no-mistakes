@@ -141,6 +141,22 @@ fn scoped_write_only_view_evidence_check_json_snapshot() {
 }
 
 #[test]
+fn recovered_whole_row_reads_keep_the_verified_schema_check_json_snapshot() {
+    use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path("postgres-table-shape", "fixture", "recovered-whole-row");
+    let report = assert_saved_fixture_report(
+        "postgres_recovered_whole_row_schema",
+        &[("unscoped_catalog", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["unscoped_catalog"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["target"], "column:audit.accounts.payload");
+}
+
+#[test]
 fn system_view_read_keeps_same_named_application_column_write_only() {
     use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 

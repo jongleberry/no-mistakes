@@ -1,0 +1,21 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "payload": { "dataType": "text", "nullable": true, "ordinalPosition": 1 }
+      }
+    }
+  },
+  "views": {
+    "account_rows": {
+      "columns": {
+        "account": { "dataType": "json", "ordinalPosition": 1 }
+      },
+      "definition": "SELECT row_to_json(a.*) AS account FROM accounts AS a;",
+      "materialized": true
+    }
+  }
+}

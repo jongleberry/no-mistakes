@@ -1466,6 +1466,12 @@ appears as an `invalid-baseline` finding. See the
 [rule](rules/postgres-lock-inventory.md) and
 [command](cli/postgres-lock-inventory.md) for keys and baseline workflow.
 
+## Vitest barrel tracing
+
+`testsPlan({ root, framework: "vitest", changedFiles })` uses the CLI's
+export-level barrel tracing for dependency selection. When a reason follows
+a named re-export, its `path` includes the hop as `file#export`.
+
 ## Test plan fallback policy
 
 `testsPlan({ root, framework: "vitest", changedFiles, unresolvedConfig: "error" })`

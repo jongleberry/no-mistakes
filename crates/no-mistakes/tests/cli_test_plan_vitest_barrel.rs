@@ -1,0 +1,81 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use crate::common::{fixture, run, stdout};
+use serde_json::{json, Value};
+
+fn plan(changed: &str) -> Value {
+    let root = fixture("vitest-barrel-by-export");
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--environment",
+        "pullRequest",
+        "--changed-file",
+        changed,
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    plan
+}
+
+#[test]
+fn vitest_ignores_unused_reexports() {
+    assert_eq!(plan("palette/unused.ts")["selected_tests"], json!([]));
+}
+
+#[test]
+fn vitest_traces_star_and_renamed_reexports() {
+    let star = plan("palette/warm.ts");
+    assert_eq!(
+        star["groups"][0]["selected"],
+        json!(["tests/badge.test.ts"])
+    );
+    assert_eq!(
+        star["selected_tests"][0]["reasons"][0]["path"],
+        json!([
+            "palette/warm.ts",
+            "palette/index.ts#amber",
+            "src/badge.ts",
+            "tests/badge.test.ts"
+        ])
+    );
+    let renamed = plan("palette/cool.ts");
+    assert_eq!(
+        renamed["groups"][0]["selected"],
+        json!(["tests/banner.test.ts"])
+    );
+    assert_eq!(
+        renamed["selected_tests"][0]["reasons"][0]["path"],
+        json!([
+            "palette/cool.ts",
+            "palette/index.ts#shade",
+            "src/banner.ts",
+            "tests/banner.test.ts"
+        ])
+    );
+}
+
+#[test]
+fn vitest_keeps_file_level_dependencies_when_needed() {
+    assert_eq!(
+        plan("ambient/dark.ts")["groups"][0]["selected"],
+        json!(["tests/dynamic.test.ts", "tests/namespace.test.ts"])
+    );
+    assert_eq!(
+        plan("ambient/install.ts")["groups"][0]["selected"],
+        json!(["tests/registered.test.ts"])
+    );
+    assert_eq!(
+        plan("palette/index.ts")["groups"][0]["selected"],
+        json!(["tests/badge.test.ts", "tests/banner.test.ts"])
+    );
+}

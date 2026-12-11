@@ -470,6 +470,15 @@ Configured package scopes still apply to the declaring packages; external
 entries do not make neighboring helpers or other packages eligible.
 
 
+### Vitest barrel tracing
+
+Vitest dependency selection traces named imports through pure re-export
+barrels, including star and renamed re-exports. A change in a re-exported
+module selects tests whose dependency paths reach one of its exports. Reason
+paths show barrel symbols as `file#export`. Namespace, dynamic, and
+side-effect imports retain file-level selection, as do edits to the barrel
+itself.
+
 ### Backend changes in Playwright plans
 
 A [configured HTTP client call](../configuration/tests.md#http-client-helpers)

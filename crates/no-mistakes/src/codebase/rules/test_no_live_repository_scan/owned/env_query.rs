@@ -97,7 +97,8 @@ impl Owners<'_> {
             return self.env_owned(name, capture, site, facts);
         };
         let source = site_source_node(site);
-        site.caller_id.is_some_and(|id| id.0 == entry)
+        !path.inexact_components
+            && site.caller_id.is_some_and(|id| id.0 == entry)
             && self.env.all_owned(name)
             && self.proven_target(&source)
             && !self.closure_unknown(&site.file)

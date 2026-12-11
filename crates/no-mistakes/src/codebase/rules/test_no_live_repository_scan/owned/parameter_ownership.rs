@@ -52,6 +52,16 @@ impl Owners<'_> {
                 Ownership::No
             };
         }
+        if let Some(index) = origin
+            .param
+            .filter(|_| glob_pattern::is_pattern_array(site, facts))
+        {
+            return if self.glob_owned(index, origin, site, facts, fixture_dirs) {
+                Ownership::Yes
+            } else {
+                Ownership::No
+            };
+        }
         let climbs = origin.segments.iter().any(|segment| segment == "..")
             && (origin.param.is_some()
                 || origin.environment().is_some()

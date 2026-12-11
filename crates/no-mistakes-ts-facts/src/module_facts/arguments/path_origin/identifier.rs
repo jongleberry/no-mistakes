@@ -42,6 +42,9 @@ impl<'a> Projector<'a, '_> {
                             AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
                         )
                     }) {
+                        if origin.anchor == PathAnchor::SharedTemp && !self.entry_tmpdir(init) {
+                            return captured_unknown(&origin);
+                        }
                         let Some(entry) = self.entry_capture(node) else {
                             return captured_unknown(&origin);
                         };

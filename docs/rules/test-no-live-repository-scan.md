@@ -130,9 +130,9 @@ A relative suffix that climbs above the owned directory, or `dirname` of the
 owned directory itself, does not remain owned. Accessor-bearing objects and
 object literals that set `__proto__` remain opaque to property/default proofs.
 
-A zero-argument function can save `process.env.NAME` or Node's `os.tmpdir()`
-in a single variable declaration as its first statement and enumerate that
-value in the same function.
+A zero-argument function can save `process.env.NAME` or the result of Node's
+`tmpdir()` in its first statement and enumerate the value in that same function.
+Use a single variable declaration and a named or namespace import for `tmpdir()`.
 Every proven test entry must establish the owned directory before invoking the
 function. Direct assignments such as `process.env.TMPDIR = root` count as
 writes. For `os.tmpdir()`, assign `TMPDIR` on POSIX and `TEMP` on Windows.

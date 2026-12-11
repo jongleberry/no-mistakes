@@ -1,0 +1,64 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "downstream_guards": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "env-normalize.test.ts",
+          "import": "readdirSync",
+          "line": 12,
+          "message": "unresolved root: `readdirSync` enumerates a root derived from `process.env.SCAN_ROOT`, but a concrete test or setup entry cannot be identified, so environment ownership cannot be established. Fix: make the test-to-scan call or import route explicit, then use vi.stubEnv(\"SCAN_ROOT\", fixturePath) with a fixture or owned mkdtemp root in that test or setup before the scan. For a captured alias, read the environment at the scan or pass the owned root directly; keep derived paths inside that owned root. As a last option, at the enumeration add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdirSync(root);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "glob-escape.test.ts",
+          "import": "globSync",
+          "line": 14,
+          "message": "unresolved root: `globSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync([join(root, pattern)]);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "glob-escape.test.ts",
+          "import": "globSync",
+          "line": 7,
+          "message": "unresolved root: `globSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return globSync([pattern]);",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tmpdir-mutated.test.ts",
+          "import": "readdirSync",
+          "line": 8,
+          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return readdirSync(root);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "assets-events.test.ts",
+          "import": "globSync",
+          "line": 4,
+          "message": "live repository scan: `globSync` enumerates a path under the test module's directory, and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "globSync([\"assets/migrations/*.sql\", \"src/*.ts\"], { cwd: import.meta.dirname });",
+          "target": "live repository scan"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

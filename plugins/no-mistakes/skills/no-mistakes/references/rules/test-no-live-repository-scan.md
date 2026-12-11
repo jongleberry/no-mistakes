@@ -710,8 +710,9 @@ The proof applies at the capture, so a test body or `beforeAll`/`beforeEach`
 write after a static import does not establish ownership. A setup module that
 imports the capturing module before its write also retains the finding.
 A zero-argument function can start with a single local declaration that captures
-`process.env.X` or Node's `os.tmpdir()`, then enumerate the value in that same
-function. All reachable test entries still need to prove an owned root.
+`process.env.X` or the result of Node's `tmpdir()`, then enumerate the value in that
+same function. Use a named or namespace import for `tmpdir()`. All reachable test
+entries still need to prove an owned root.
 Captures in later statements, captured env aliases passed as helper arguments,
 direct env values stored inside const object properties, and hooks registered
 inside branches remain unresolved. If any configured setup or selected runner configuration

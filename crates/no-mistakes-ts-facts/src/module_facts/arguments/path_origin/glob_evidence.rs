@@ -1,5 +1,18 @@
 //! Pattern safety before and after verified runtime normalization.
-use super::{PathAnchor, PathOrigin};
+use super::{PathAnchor, PathOrigin, Projector};
+use oxc_ast::ast::Expression;
+
+impl<'a> Projector<'a, '_> {
+    pub(super) fn array_glob_pattern(&mut self, expression: &Expression<'a>) -> Option<PathOrigin> {
+        let origin = self.path_of(expression);
+        // A suffix with a runtime value needs a separate proof about its glob syntax.
+        origin
+            .atoms()
+            .iter()
+            .all(|pattern| !pattern.inexact_components && pattern.root_tails.is_empty())
+            .then_some(origin)
+    }
+}
 
 impl PathOrigin {
     pub(super) fn normalized_parent_steps(&mut self) {

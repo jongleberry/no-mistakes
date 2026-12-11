@@ -53,8 +53,8 @@ impl<'a> Projector<'a, '_> {
                 .elements
                 .iter()
                 .map(|element| {
-                    let origin = self.path_of(element.as_expression()?);
-                    Some(apply_glob_cwd(origin, cwd.clone()))
+                    self.array_glob_pattern(element.as_expression()?)
+                        .map(|origin| apply_glob_cwd(origin, cwd.clone()))
                 })
                 .collect::<Option<Vec<_>>>();
             return Some(elements.map_or_else(PathOrigin::unknown, PathOrigin::alternatives));

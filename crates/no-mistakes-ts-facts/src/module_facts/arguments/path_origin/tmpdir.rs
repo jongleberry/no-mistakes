@@ -2,6 +2,32 @@ use super::{PathAnchor, PathOrigin, Projector};
 use oxc_ast::{ast::*, AstKind};
 
 impl<'a> Projector<'a, '_> {
+    /// Entry captures may use native ESM bindings. The default and CommonJS
+    /// objects can have their methods replaced by another module.
+    pub(super) fn entry_tmpdir(&mut self, expression: &Expression<'a>) -> bool {
+        let Expression::CallExpression(call) = expression.get_inner_expression() else {
+            return false;
+        };
+        let callee = call.callee.get_inner_expression();
+        if !call.arguments.is_empty() || !self.node_tmpdir(callee) {
+            return false;
+        }
+        let receiver = match callee {
+            Expression::StaticMemberExpression(member) => member.object.get_inner_expression(),
+            callee => callee,
+        };
+        let Expression::Identifier(id) = receiver else {
+            return false;
+        };
+        self.binding_symbol(id).is_some_and(|symbol| {
+            let declaration = self.semantic.scoping().symbol_declaration(symbol);
+            matches!(
+                self.semantic.nodes().kind(declaration),
+                AstKind::ImportSpecifier(_) | AstKind::ImportNamespaceSpecifier(_)
+            )
+        })
+    }
+
     pub(super) fn node_tmpdir(&mut self, callee: &Expression<'a>) -> bool {
         let (id, namespace) = match callee {
             Expression::Identifier(id) => (id, false),

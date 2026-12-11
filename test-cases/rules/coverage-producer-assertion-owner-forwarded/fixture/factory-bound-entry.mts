@@ -1,5 +1,6 @@
 import { configuredAssertion, importedRunner, verify } from './factory-bound-support.mts'
 import * as helpers from './factory-bound-support.mts'
+import { getRunner } from './factory-bound-bridge/get-runner.mts'
 
 function noop() {}
 function invoke(callback: () => void) { callback() }
@@ -17,3 +18,4 @@ export function namespaceTable(key: keyof typeof runners) {
 }
 
 export function configuredCallback() { invoke(configuredAssertion) }
+export function wrappedFactory() { getRunner()() }

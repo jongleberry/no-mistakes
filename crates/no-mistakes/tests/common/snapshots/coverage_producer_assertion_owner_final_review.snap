@@ -18,7 +18,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "callee target is unknown",
               "file": "factory-bound-entry.mts",
               "kind": "unresolved-dispatch",
-              "line": 5,
+              "line": 6,
               "sourceLine": "function invoke(callback: () => void) { callback() }"
             },
             {
@@ -26,13 +26,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
               "detail": "callee target is unknown",
               "file": "factory-bound-entry.mts",
               "kind": "unresolved-dispatch",
-              "line": 8,
+              "line": 9,
               "sourceLine": "export function localFactory() { identity(invoke.bind(null, noop))(verify) }"
             }
           ],
           "file": "factory-bound-entry.mts",
-          "line": 8,
-          "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-entry.mts:5 callee `callback` (callee target is unknown); unresolved dispatch at factory-bound-entry.mts:8 callee `invoke.bind` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#localFactory",
+          "line": 9,
+          "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-entry.mts:6 callee `callback` (callee target is unknown); unresolved dispatch at factory-bound-entry.mts:9 callee `invoke.bind` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#localFactory",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function localFactory() { identity(invoke.bind(null, noop))(verify) }",
           "target": "localFactory"
@@ -49,15 +49,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             }
           ],
           "file": "factory-bound-entry.mts",
-          "line": 9,
+          "line": 10,
           "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-support.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#importedFactory",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function importedFactory() { importedRunner() }",
           "target": "importedFactory"
         },
         {
+          "causes": [
+            {
+              "callee": "callback",
+              "detail": "callee target is unknown",
+              "file": "factory-bound-support.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "export function invoke(callback = verify) { callback() }"
+            }
+          ],
           "file": "factory-bound-entry.mts",
-          "line": 14,
+          "line": 21,
+          "message": "unanalyzable coverage producer: unresolved dispatch at factory-bound-support.mts:5 callee `callback` (callee target is unknown); model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: factory-bound-entry.mts#wrappedFactory",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function wrappedFactory() { getRunner()() }",
+          "target": "wrappedFactory"
+        },
+        {
+          "file": "factory-bound-entry.mts",
+          "line": 15,
           "message": "runner table members have no reachable assertion owner (factory-bound-entry.mts#noop); call an assertion-bearing helper from each member: factory-bound-entry.mts#namespaceTable",
           "rule": "coverage-producer-assertion-owner",
           "sourceLine": "export function namespaceTable(key: keyof typeof runners) {",

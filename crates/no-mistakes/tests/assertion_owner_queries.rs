@@ -207,7 +207,7 @@ fn assertion_owner_mixed_queries_stop_at_discarded_generators() {
 #[test]
 fn assertion_owner_queries_preserve_unknown_factory_bindings() {
     let root = forwarded_fixture();
-    for producer in ["localFactory", "importedFactory"] {
+    for producer in ["localFactory", "importedFactory", "wrappedFactory"] {
         let report = dependency_report(
             &root,
             &format!("factory-bound-entry.mts#{producer}"),

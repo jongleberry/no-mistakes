@@ -21,7 +21,7 @@ impl ValueFlowResolution<'_, '_> {
                             FlowValue::Bound { target, arguments } => (target, arguments),
                             target => (Box::new(target), Vec::new()),
                         };
-                        arguments.push(BoundArguments {
+                        arguments.push(BoundArguments::Known {
                             file: path.to_path_buf(),
                             arguments: std::sync::Arc::clone(&call.arguments),
                             spread_at: call.spread_at,

@@ -1454,7 +1454,8 @@ call in the native lock trace. CPU includes libuv and Rayon workers and
 excludes time spent off CPU while the runner is busy. Calls that overlap
 another traced call in the same process supply wall-time diagnostics only,
 because they share the CPU counter. The shard report still lists passing
-tests over 5,000 ms wall time and their estimated lock waits.
+tests over 5,000 ms wall time and their estimated lock waits. A shard fails
+its CPU gate if the trace yields zero measurements.
 
 The local-action-checkout parity matrix also registers its six saved fixtures
 independently. One bundled test ran four async API analyses and one CLI process

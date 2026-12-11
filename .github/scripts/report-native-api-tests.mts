@@ -205,6 +205,11 @@ function main(args = process.argv.slice(2)) {
   fs.writeFileSync(path.join(outputDir, "native-api-tests-summary.md"), md);
   process.stdout.write(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+  if (nativeCpu && summary.measuredCalls.length === 0) {
+    throw new Error(
+      `Expected native calls but measured none. Check the native CPU trace at ${resolvedLockPath}.`,
+    );
+  }
   const overBudget = nativeCpu ? summary.overBudgetCalls.length : summary.slowPassed.length;
   if (overBudget > 0) {
     const message = nativeCpu

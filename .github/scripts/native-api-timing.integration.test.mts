@@ -26,10 +26,10 @@ test("Linux reports the historical wall-time breach and fails on injected native
   });
 
   assert.throws(() => main(args), /1 passed real N-API test\(s\) reached 5000 ms/);
-  main(nativeArgs);
+  main([...args, "--native-cpu", "--lock-events", path.join(fixture, "../sample-cpu.jsonl")]);
   const historical = fs.readFileSync(path.join(directory, "native-api-tests-summary.md"), "utf8");
   assert.match(historical, /Passed tests at or above 5000 ms: 1/);
-  assert.match(historical, /Native calls measured: 0\. At or above 5000 ms CPU: 0/);
+  assert.match(historical, /Native calls measured: 1\. At or above 5000 ms CPU: 0/);
   assert.match(historical, /\| 17211\.1 \| passed \| compiled reusable workflow/);
 
   const injected = spawnSync(process.execPath, [path.join(fixture, "inject-cpu.cjs"), logPath], {
@@ -45,6 +45,32 @@ test("Linux reports the historical wall-time breach and fails on injected native
   main([...nativeArgs, "--report-only"]);
   assert.match(String(write.mock.calls.at(-1)?.arguments[0]), /::warning::1 real N-API call/);
   assert.throws(() => main([...args, "--native-cpu", "--native-cpu"]), /usage:/);
+});
+
+test("the native CPU gate rejects a missing, empty, or unmeasured trace", (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "native-api-missing-cpu-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const input = path.join(fixture, "../valid.json");
+  const args = [input, directory, "--native-cpu", "--lock-events"];
+  const error = /Expected native calls but measured none/;
+  for (const trace of [
+    path.join(directory, "missing.jsonl"),
+    path.join(fixture, "../empty-lock-events.jsonl"),
+    path.join(fixture, "../slow-blocked-locks.jsonl"),
+  ]) {
+    const run = spawnSync(
+      process.execPath,
+      [path.join(import.meta.dirname, "report-native-api-tests.mts"), ...args, trace],
+      { encoding: "utf8", env: { ...process.env, GITHUB_STEP_SUMMARY: "" } },
+    );
+    assert.equal(run.status, 1, `${trace}: ${run.error ?? ""}\n${run.stdout}\n${run.stderr}`);
+    assert.match(run.stderr, error);
+    assert.ok(run.stderr.includes(trace));
+    assert.match(run.stdout, /Native calls measured: 0/);
+  }
+  t.mock.method(process.stdout, "write", () => true);
+  t.mock.method(fs, "appendFileSync", () => {});
+  assert.throws(() => main([...args, path.join(directory, "missing.jsonl")]), error);
 });
 
 test("real native runs serialize files while mock runs retain parallelism", () => {

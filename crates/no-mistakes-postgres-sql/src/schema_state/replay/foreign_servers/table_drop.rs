@@ -37,6 +37,11 @@ pub(in crate::schema_state::replay) fn mark_possible_table_drop(
         }
     }
     if cascade {
+        let peers: Vec<_> = possible
+            .iter()
+            .filter_map(|key| state.relations[key].rename_peer().cloned())
+            .collect();
+        possible.extend(peers);
         auxiliary::invalidate_possible_relation_removals(
             state, &possible, true, reason, provenance,
         );

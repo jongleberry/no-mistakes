@@ -159,9 +159,7 @@ pub(super) fn detach(
         .expect("existing mutation target");
     if conditional {
         let reason = "conditional DETACH PARTITION may remove this partition link";
-        relation
-            .coverage
-            .mark_possible_partition_removal(reason, provenance);
+        relation.mark_possible_detachment(reason, provenance);
         for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
             relation.mark_unknown(category, reason, provenance);
         }

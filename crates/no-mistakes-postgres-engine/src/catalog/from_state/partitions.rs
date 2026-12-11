@@ -14,7 +14,7 @@ impl<'a> PartitionFacts<'a> {
         let mut uncertain_parents = BTreeSet::new();
         let mut all_edges_proven = true;
         let mut partition_counts = BTreeMap::<_, (usize, Option<bool>)>::new();
-        for relation in state.relations.values() {
+        for (key, relation) in &state.relations {
             uncertain_parents.extend(
                 relation
                     .possible_replacement_parents
@@ -26,8 +26,13 @@ impl<'a> PartitionFacts<'a> {
                 .iter()
                 .chain(&relation.inherited_from)
                 .map(|(schema, name)| (schema.as_str(), name.as_str()));
-            if relation.coverage.partitions.is_proven() {
-                if let Some((schema, name)) = &relation.partition_of {
+            let rename_peer = matching_rename_peer(state, key, relation);
+            if relation.coverage.partitions.is_proven() || rename_peer.is_some() {
+                let counted_parent = relation
+                    .partition_of
+                    .as_ref()
+                    .filter(|_| rename_peer.is_none_or(|peer| key < peer));
+                if let Some((schema, name)) = counted_parent {
                     let (count, default_is_leaf) = partition_counts
                         .entry((schema.as_str(), name.as_str()))
                         .or_default();
@@ -92,6 +97,21 @@ impl<'a> PartitionFacts<'a> {
             self.edges_proven(relation).then_some(false)
         }
     }
+}
+
+// Either name refers to the same attachment until replay can change its topology.
+fn matching_rename_peer<'a>(
+    state: &SchemaState,
+    key: &(String, String),
+    relation: &'a SchemaRelation,
+) -> Option<&'a (String, String)> {
+    let peer = relation.rename_attachment_peer()?;
+    let other = state.relations.get(peer)?;
+    (other.rename_attachment_peer() == Some(key)
+        && other.partition_of == relation.partition_of
+        && other.partition_default == relation.partition_default
+        && other.kind == relation.kind)
+        .then_some(peer)
 }
 
 #[cfg(test)]

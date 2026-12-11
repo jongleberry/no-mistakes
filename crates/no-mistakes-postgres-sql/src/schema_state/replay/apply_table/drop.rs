@@ -77,6 +77,7 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     let replacements =
         remove_replacements_of_dropped_parents(state, &dropped, cascade, &mut possible);
     dropped.extend(replacements);
+    let renamed = renamed::possible_cascades(state, &dropped);
     let sequences = remove_dropped_tables(state, &dropped, provenance);
     for key in descendants.uncertain {
         if !dropped.contains(&key) {
@@ -86,12 +87,13 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     if cascade {
         let roots: Vec<_> = dropped
             .iter()
-            .filter(|key| !possible_replacements.contains(*key))
+            .filter(|key| !possible_replacements.contains(*key) && !renamed.contains(*key))
             .cloned()
             .chain(sequences)
             .chain(indexes)
             .collect();
         auxiliary::cascade_relation_dependents(state, &roots, provenance);
+        possible.extend(renamed);
         dependencies::invalidate_possible_relation_dependencies(state, &possible, provenance);
         let possible: Vec<_> = possible.into_iter().collect();
         auxiliary::invalidate_possible_relation_removals(
@@ -169,6 +171,7 @@ fn remove_dropped_tables(
 
 mod markers;
 mod rename;
+mod renamed;
 mod uncertain;
 use markers::unambiguous_persistent_schema;
 pub(in crate::schema_state::replay) use markers::{

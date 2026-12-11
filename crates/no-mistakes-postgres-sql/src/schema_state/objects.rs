@@ -1,3 +1,4 @@
+mod partition_rename;
 mod replacements;
 pub use replacements::PartitionParent;
 pub(crate) use replacements::PossibleTableReplacement;
@@ -17,6 +18,8 @@ pub struct SchemaRelation {
     pub kind: SchemaRelationKind,
     #[serde(skip)]
     pub(crate) foreign_server: Option<String>,
+    #[serde(skip)]
+    pub(crate) partition_rename: Option<partition_rename::PartitionRename>,
     pub temporary: bool,
     pub partition_of: Option<(String, String)>,
     /// The authored partition link names a parent outside replay evidence.
@@ -59,22 +62,6 @@ pub struct SchemaRelation {
     pub row_security_forced: bool,
     pub coverage: RelationCoverage,
     pub provenance: SchemaProvenance,
-}
-
-impl SchemaRelation {
-    pub(crate) fn mark_unknown(
-        &mut self,
-        category: SchemaCoverageCategory,
-        reason: &str,
-        provenance: &SchemaProvenance,
-    ) {
-        if category == SchemaCoverageCategory::Indexes {
-            for index in self.indexes.values_mut() {
-                index.proven = false;
-            }
-        }
-        self.coverage.mark_unknown(category, reason, provenance);
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

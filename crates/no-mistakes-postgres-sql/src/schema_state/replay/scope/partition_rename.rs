@@ -25,7 +25,7 @@ pub(in crate::schema_state::replay) fn retain_candidates(
     renamed.schema.clone_from(&new.0);
     renamed.name.clone_from(&new.1);
     let original = state.relations.get_mut(old).expect("known partition");
-    for candidate in [original, &mut renamed] {
+    for (candidate, peer) in [(original, new.clone()), (&mut renamed, old.clone())] {
         candidate.mark_possible_removal(reason, provenance);
         for category in [
             Cat::Columns,
@@ -36,6 +36,7 @@ pub(in crate::schema_state::replay) fn retain_candidates(
         ] {
             candidate.mark_unknown(category, reason, provenance);
         }
+        candidate.record_partition_rename(peer);
     }
     state.relations.insert(new, renamed);
     super::super::dependencies::invalidate_referencing_constraints(

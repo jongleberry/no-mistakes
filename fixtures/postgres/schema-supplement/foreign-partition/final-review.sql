@@ -86,3 +86,11 @@ EXCEPTION
 END
 $migration$;
 DROP FOREIGN TABLE IF EXISTS archive_history.maybe_moved_archive;
+
+DO $migration$
+BEGIN
+  ALTER TABLE sole_default_child RENAME TO sole_default_current;
+EXCEPTION
+  WHEN duplicate_table THEN NULL;
+END
+$migration$;

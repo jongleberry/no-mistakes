@@ -159,3 +159,31 @@ fn conditional_partition_attachment_to_unreplayed_child_withholds_parent_topolog
     let isolated = state.relation("public", "isolated_events").unwrap();
     assert!(isolated.coverage.partitions.is_proven());
 }
+
+#[test]
+fn views_reconcile_on_both_paths_of_a_conditional_partition_rename_and_cascade() {
+    let root = fixture_root().join("foreign-partition");
+    let name = "rename-view-cascade.sql";
+    let sql = std::fs::read_to_string(root.join(name)).unwrap();
+    let facts = extract_migration_facts(&sql);
+    let state = SchemaState::from_named_files(&[(name, &facts)]);
+    assert!(!state
+        .relation("public", "archive_report")
+        .unwrap()
+        .view
+        .as_ref()
+        .unwrap()
+        .has_proven_presence());
+    for catalog in [
+        "rename-view-cascade-committed.json",
+        "rename-view-cascade-rolled-back.json",
+    ] {
+        let supplement =
+            supplement_from_file(&state, Some("public"), &root, catalog, &FsSources).unwrap();
+        assert!(
+            supplement.conflicts.is_empty(),
+            "{catalog}: {:?}",
+            supplement.conflicts
+        );
+    }
+}

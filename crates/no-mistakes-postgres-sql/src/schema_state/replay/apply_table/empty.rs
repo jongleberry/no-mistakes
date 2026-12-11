@@ -11,6 +11,7 @@ pub(in crate::schema_state::replay) fn empty_relation(
         name,
         kind,
         foreign_server: None,
+        partition_rename: None,
         temporary: false,
         partition_of: None,
         unresolved_partition_parent: None,

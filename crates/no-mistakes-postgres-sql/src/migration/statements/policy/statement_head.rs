@@ -14,7 +14,7 @@ pub(super) fn scan(
 ) -> Option<usize> {
     let first = *code.first()?;
     if *declarations {
-        if !word(first, "BEGIN") {
+        if !word(first, "BEGIN") && !word(first, "DECLARE") {
             return None;
         }
         *declarations = false;
@@ -36,6 +36,13 @@ pub(super) fn scan(
             continue;
         }
         if procedural && word(code[at], "DECLARE") {
+            at += code[at..]
+                .iter()
+                .take_while(|token| word(token, "DECLARE"))
+                .count();
+            if code.get(at).is_some_and(|token| word(token, "BEGIN")) {
+                continue;
+            }
             *declarations = true;
             return None;
         }

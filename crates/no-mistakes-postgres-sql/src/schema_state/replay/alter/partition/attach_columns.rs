@@ -57,9 +57,7 @@ pub(super) fn mark_possible_attachment(
     };
     if child.partition_of.is_none() {
         child.partition_of = Some(parent);
-        child
-            .coverage
-            .mark_possible_partition_removal(reason, provenance);
+        child.mark_possible_detachment(reason, provenance);
         for category in [Cat::Columns, Cat::Constraints, Cat::Indexes, Cat::Triggers] {
             child.mark_unknown(category, reason, provenance);
         }

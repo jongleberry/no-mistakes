@@ -56,8 +56,7 @@ impl SchemaRelation {
 
     pub(crate) fn mark_possible_removal(&mut self, reason: &str, provenance: &SchemaProvenance) {
         self.possibly_absent = true;
-        self.coverage
-            .mark_possible_partition_removal(reason, provenance);
+        self.mark_possible_detachment(reason, provenance);
     }
 
     pub(crate) fn refresh_replacement_parents(&mut self) {

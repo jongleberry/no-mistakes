@@ -67,6 +67,7 @@ pub(super) fn create_table(
     }
     let mut relation = SchemaRelation {
         foreign_server: create.foreign_server.clone(),
+        partition_rename: None,
         temporary: create.temporary,
         unresolved_partition_parent: partition_of
             .is_none()

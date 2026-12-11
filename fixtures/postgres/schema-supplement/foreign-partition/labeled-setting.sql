@@ -62,3 +62,16 @@ BEGIN
   END configure;
 END
 $migration$;
+
+DO $migration$
+<<configure>> DECLARE DECLARE BEGIN
+  SET LOCAL work_mem = '16MB';
+END configure
+$migration$;
+
+DO $migration$
+DECLARE value integer;
+DECLARE BEGIN
+  SET LOCAL work_mem = '16MB';
+END
+$migration$;

@@ -115,6 +115,7 @@ pub(in crate::schema_state::replay) fn create(
             },
             temporary,
             foreign_server: None,
+            partition_rename: None,
             partition_of: None,
             unresolved_partition_parent: None,
             partition_default: false,

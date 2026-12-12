@@ -984,6 +984,17 @@ syntax such as braces or character classes keep the diagnostic. The scan API
 must also prove flat traversal. Recursive directory reads, directory expansion,
 recursive basename matching, and unresolved traversal options keep the diagnostic.
 
+For a loop in `backend/scan.test.mjs`, anchor each path to the module. With the declaration above,
+this passes when both directories exist and resolve inside the declared tree.
+
+```js
+for (const root of ["assets/migrations/local", "assets/migrations/archived"]) {
+  readdirSync(join(import.meta.dirname, root));
+}
+```
+
+A single missing or out-of-tree directory keeps the finding for the call.
+
 For a module beside `assets`, a Node directory read can use
 `new URL("./assets/migrations", import.meta.url)`. A Node glob can use
 `globSync("assets/migrations/*.sql", { cwd: import.meta.dirname })`.

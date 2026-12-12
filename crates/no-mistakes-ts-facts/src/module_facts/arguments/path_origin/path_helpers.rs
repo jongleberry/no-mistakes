@@ -3,7 +3,6 @@ use super::{PathAnchor, PathOrigin, PathValueKind, Projector};
 use crate::module_facts::modules::name as export_name;
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::SymbolId;
-use oxc_span::GetSpan;
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn join_call(
@@ -84,7 +83,7 @@ impl<'a> Projector<'a, '_> {
         let nodes = self.semantic.nodes();
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
         let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
-            return false;
+            return self.required_path_helper(id, symbol, namespace, name);
         };
         let module = crate::ast::js_literal(&import.source);
         let module = module.strip_prefix("node:").unwrap_or(&module);
@@ -112,7 +111,7 @@ impl<'a> Projector<'a, '_> {
         }
     }
 
-    fn default_path_members_stable(&mut self) -> bool {
+    pub(super) fn default_path_members_stable(&mut self) -> bool {
         if let Some(stable) = self.immutable.default_path_members {
             return stable;
         }
@@ -135,24 +134,9 @@ impl<'a> Projector<'a, '_> {
                             .is_none_or(|symbol| self.path_object_calls_only(symbol))
                     })
             });
+        let stable = stable && self.required_path_objects_stable();
         self.immutable.default_path_members = Some(stable);
         stable
-    }
-
-    fn path_object_calls_only(&self, symbol: SymbolId) -> bool {
-        let semantic = self.semantic;
-        !self.exported.contains(&symbol.index())
-            && semantic.scoping().get_resolved_references(symbol).all(|reference| {
-                let member = semantic.nodes().parent_id(reference.node_id());
-                let AstKind::StaticMemberExpression(access) = semantic.nodes().kind(member) else {
-                    return false;
-                };
-                matches!(access.property.name.as_str(),
-                    "basename" | "dirname" | "extname" | "format" | "isAbsolute" | "join"
-                        | "normalize" | "parse" | "relative" | "resolve" | "toNamespacedPath")
-                    && matches!(semantic.nodes().parent_kind(member),
-                        AstKind::CallExpression(call) if call.callee.get_inner_expression().span() == access.span)
-            })
     }
 }
 
@@ -162,6 +146,10 @@ pub(in super::super) fn path_loaded_without_bindings(
     facts
         .loads
         .iter()
+        // Ordinary requires are audited together with the default imports.
+        .filter(|load| {
+            load.kind != "require" || !matches!(load.specifier.as_str(), "path" | "node:path")
+        })
         .chain(&facts.created_requires)
         .any(|load| path_family(&load.specifier))
 }

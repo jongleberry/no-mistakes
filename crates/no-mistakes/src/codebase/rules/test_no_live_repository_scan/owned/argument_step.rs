@@ -1,4 +1,4 @@
-use super::super::provenance::{arg_block, classify, live_or_variable, ArgBlock, Verdict};
+use super::super::provenance::{arg_block, classify_path, live_or_variable, ArgBlock, Verdict};
 use super::parameter_cause::step::caller_cause;
 use super::parameter_cause::Step;
 use super::Owners;
@@ -15,6 +15,7 @@ impl Owners<'_> {
         facts: &dyn TsFactLookup,
         fixture_dirs: &[&str],
         text: Option<&ArgumentText>,
+        glob: bool,
     ) -> Step {
         if argument.require_scalar
             && argument.value_kind != PathValueKind::Scalar
@@ -28,14 +29,19 @@ impl Owners<'_> {
         if let Some(block) = arg_block(argument, fixture_dirs) {
             return Step::Block(caller_cause(caller, block, text));
         }
-        if classify(Some(argument), fixture_dirs) == Verdict::Allowed {
-            return Step::Seed;
+        match classify_path(Some(argument), fixture_dirs, glob) {
+            Verdict::Allowed => return Step::Seed,
+            Verdict::Live(_) if argument.param.is_none() && argument.environment().is_none() => {
+                return Step::Block(caller_cause(caller, ArgBlock::Live, text));
+            }
+            _ => {}
         }
         if let Some((name, capture)) = argument.environment() {
             if !argument
                 .root_tails
                 .iter()
                 .all(|tail| self.safe_suffix(tail, caller, facts, 0))
+                || (glob && self.env.late_fixture(name).is_some())
                 || !self.env_argument_owned(name, capture, caller, facts)
             {
                 let block = live_or_variable(argument, fixture_dirs);

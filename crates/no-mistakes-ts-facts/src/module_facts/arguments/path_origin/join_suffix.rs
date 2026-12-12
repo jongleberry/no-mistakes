@@ -1,6 +1,48 @@
-use super::{PathAnchor, PathOrigin};
+use super::{super::ArgumentValue, PathAnchor, PathOrigin};
+use oxc_ast::ast::{Expression, TemplateLiteral};
 
 impl PathOrigin {
+    /// Only a proven suffix survives an opaque prefix or lossy projection.
+    pub fn fixed_components(&self, glob: bool) -> impl Iterator<Item = &String> {
+        let start = if self.dynamic || self.inexact_components || self.ambiguous_segments {
+            self.segments.len().saturating_sub(self.known_join_suffix)
+        } else {
+            0
+        };
+        let cwd = self.glob_cwd_len.unwrap_or_default();
+        self.segments
+            .iter()
+            .enumerate()
+            .skip(start)
+            .take_while(move |(index, part)| !glob || *index < cwd || !part.contains(['*', '?']))
+            .map(|(_, part)| part)
+    }
+
+    /// A slash in the final literal separates it from the interpolation.
+    pub(super) fn template_suffix(&mut self, template: &TemplateLiteral<'_>) {
+        self.mark_inexact();
+        let Some(last) = template.quasis.last() else {
+            return;
+        };
+        let text = crate::ast::template_quasi_text(last);
+        self.record_suffix(&text);
+    }
+
+    fn record_suffix(&mut self, text: &str) {
+        if !self.dynamic && text.starts_with('/') {
+            let suffix = Self::literal(text);
+            if !suffix.ambiguous_segments && !suffix.dynamic {
+                // Literal normalization already canceled paired parent steps.
+                // Unpaired parents consume the prefix and prove no components.
+                self.known_join_suffix = suffix
+                    .segments
+                    .iter()
+                    .skip_while(|part| *part == "..")
+                    .count();
+            }
+        }
+    }
+
     /// Append `tail` as trailing components of `self`.
     pub(super) fn append(self, tail: Self) -> Self {
         self.append_using(tail, Self::append_single)
@@ -28,8 +70,10 @@ impl PathOrigin {
             self.known_join_suffix.saturating_sub(parents) + tail.segments.len() - parents
         };
         let mut joined = self.append_single(tail);
-        if joined.dynamic {
+        if joined.dynamic || joined.inexact_components || joined.ambiguous_segments {
             joined.known_join_suffix = suffix;
+        }
+        if joined.dynamic {
             // A glob can walk the unknown prefix before it reaches the known suffix.
             joined.unsafe_glob_segments |= suffix != 0;
             joined.unsafe_node_glob_segments |= suffix != 0;
@@ -55,5 +99,76 @@ impl PathOrigin {
                 })
                 .collect(),
         )
+    }
+}
+
+impl<'a> super::Projector<'a, '_> {
+    pub(super) fn folded_template_path(
+        &mut self,
+        template: &TemplateLiteral<'a>,
+        depth: usize,
+    ) -> Option<PathOrigin> {
+        // A stable module directory is an anchor. Fold the rest as one string
+        // so substitutions cannot introduce artificial component boundaries.
+        let first = template.expressions.first()?.get_inner_expression();
+        let base = if template.quasis.first()?.value.raw.is_empty()
+            && (matches!(first, Expression::Identifier(_))
+                || matches!(first, Expression::StaticMemberExpression(member)
+                    if matches!(member.object, Expression::ImportMeta(_)) && member.property.name == "dirname"))
+        {
+            Some(self.origin(first, depth + 1)).filter(|path| {
+                path.anchor == PathAnchor::Module
+                    && !path.dynamic
+                    && !path.inexact_components
+                    && path.alternatives.is_empty()
+                    && path.root_tails.is_empty()
+                    && path.value_kind == super::PathValueKind::Scalar
+            })
+        } else {
+            None
+        };
+        let combined = self.template_text(template, depth, base.is_some())?;
+        if let Some(base) = base {
+            let tail = PathOrigin::literal(combined.strip_prefix('/')?);
+            let mut path = base.append(tail);
+            // The prefix is platform-dependent, but the path remains fully folded.
+            if let Some((_, rest)) = combined.rsplit_once('\\') {
+                if let Some(start) = rest.find('/') {
+                    path.record_suffix(&rest[start..]);
+                }
+            }
+            return Some(path);
+        }
+        Some(PathOrigin::literal(&combined))
+    }
+
+    pub(super) fn template_text(
+        &mut self,
+        template: &TemplateLiteral<'a>,
+        depth: usize,
+        skip_module: bool,
+    ) -> Option<String> {
+        let mut combined = String::new();
+        for (index, quasi) in template
+            .quasis
+            .iter()
+            .enumerate()
+            .skip(usize::from(skip_module))
+        {
+            quasi.value.cooked?;
+            combined.push_str(&crate::ast::template_quasi_text(quasi));
+            if let Some(expression) = template.expressions.get(index) {
+                let ArgumentValue::Scalar(serde_json::Value::String(value)) =
+                    self.value(expression, depth + 1)
+                else {
+                    return None;
+                };
+                combined.push_str(&value);
+            }
+            if combined.len() > 4096 {
+                return None;
+            }
+        }
+        Some(combined)
     }
 }

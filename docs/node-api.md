@@ -1025,7 +1025,8 @@ through the existing asynchronous `check()` and `analyzeProject()` APIs; it adds
 no new entrypoint. Type its options with `TestNoLiveRepositoryScanOptions`
 (including `runtimeAssets` entries, `TestNoLiveRepositoryScanRuntimeAsset`,
 and opt-in `analyzers` entries, `TestNoLiveRepositoryScanAnalyzer`),
-exported from `no-mistakes`. A read passes when its scan base is independent
+exported from `no-mistakes`. For glob scans, `fixtureDirs` matches only proven
+components before the first wildcard. A read passes when its scan base is independent
 of the process working directory and resolves within a declared runtime asset
 root. A configured analyzer launch
 against the live working directory is an ordinary finding with target

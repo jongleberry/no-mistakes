@@ -93,6 +93,12 @@ impl Owners<'_> {
         let Some((name, capture)) = path.environment() else {
             return false;
         };
+        if path.glob_cwd_len.is_none()
+            && super::super::enumerators::is_glob(site)
+            && self.env.late_fixture(name).is_some()
+        {
+            return false;
+        }
         let Some(entry) = path.captured_env.as_ref().and_then(|capture| capture.entry) else {
             return self.env_owned(name, capture, site, facts);
         };

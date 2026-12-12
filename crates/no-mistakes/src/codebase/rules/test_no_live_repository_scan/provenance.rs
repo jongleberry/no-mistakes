@@ -1,10 +1,11 @@
 //! Decide whether an enumeration root is bounded test input.
 use crate::codebase::dependencies::graph::ResolvedCallSite;
+use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::{PathAnchor, PathOrigin};
 
 pub(super) fn scan_origin<'a>(
-    facts: &'a crate::codebase::ts_source::facts::TsFileFacts,
-    site: &crate::codebase::dependencies::graph::ResolvedCallSite,
+    facts: &'a TsFileFacts,
+    site: &ResolvedCallSite,
 ) -> Option<&'a PathOrigin> {
     let arguments = super::super::call_policy::call_argument_values(facts, site.offset)?;
     let origin = arguments.path.as_ref()?;
@@ -18,10 +19,7 @@ pub(super) fn scan_origin<'a>(
     raw_scan_origin(facts, site.offset)
 }
 
-pub(super) fn raw_scan_origin(
-    facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    offset: u32,
-) -> Option<&PathOrigin> {
+pub(super) fn raw_scan_origin(facts: &TsFileFacts, offset: u32) -> Option<&PathOrigin> {
     let paths = facts
         .module_bindings
         .as_deref()?
@@ -57,9 +55,16 @@ pub(super) fn classify_scan(
     {
         return Verdict::Live("a path under the Vite project root");
     }
-    let verdict = classify(origin, fixture_dirs);
-    if verdict == Verdict::Allowed && unsafe_glob_pattern(origin, site) {
-        return Verdict::Live("a glob pattern whose traversal cannot be proven to stay within its base");
+    let unsafe_pattern = unsafe_glob_pattern(origin, site);
+    let verdict = classify_path(
+        origin,
+        fixture_dirs,
+        !unsafe_pattern && super::enumerators::is_glob(site),
+    );
+    if verdict == Verdict::Allowed && unsafe_pattern {
+        return Verdict::Live(
+            "a glob pattern whose traversal cannot be proven to stay within its base",
+        );
     }
     verdict
 }
@@ -79,6 +84,10 @@ pub(super) fn unsafe_glob_pattern(origin: Option<&PathOrigin>, site: &ResolvedCa
 }
 
 pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Verdict {
+    classify_path(origin, fixture_dirs, false)
+}
+
+pub(super) fn classify_path(origin: Option<&PathOrigin>, fixture_dirs: &[&str], glob: bool) -> Verdict {
     let Some(origin) = origin else {
         return Verdict::Unresolved(
             "the path argument was not recorded (spread argument or unparsed module)",
@@ -95,7 +104,7 @@ pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Ve
     if !origin.alternatives.is_empty() {
         let mut result = Verdict::Allowed;
         for atom in origin.atoms() {
-            match classify(Some(atom), fixture_dirs) {
+            match classify_path(Some(atom), fixture_dirs, glob) {
                 verdict @ Verdict::Live(_) => return verdict,
                 verdict @ Verdict::Unresolved(_) => result = verdict,
                 Verdict::Allowed => {}
@@ -119,14 +128,8 @@ pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Ve
         }
         return Verdict::Allowed;
     }
-    // An unknown suffix can remove any retained fixture prefix with parent steps.
-    let offset = if origin.dynamic {
-        origin.segments.len().saturating_sub(origin.known_join_suffix)
-    } else {
-        0
-    };
-    if origin.segments[offset..]
-        .iter()
+    if origin
+        .fixed_components(glob)
         .any(|segment| fixture_dirs.contains(&segment.as_str()))
     {
         return Verdict::Allowed;

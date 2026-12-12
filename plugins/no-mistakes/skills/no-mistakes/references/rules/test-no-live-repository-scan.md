@@ -47,7 +47,9 @@ bounded:
 
 - `readdir`, `readdirSync`, `opendir`, `opendirSync`, `glob`, and `globSync` from
   `fs`, `fs/promises` (with or without the `node:` prefix), and `fs-extra`, including
-  `fs.promises.readdir`.
+  `fs.promises.readdir`. The Promise API exposes `glob`, `opendir` and `readdir`
+  directly on `fs/promises` and under `fs.promises`. There is no additional
+  `promises` namespace on `fs/promises`.
 - Any call into the glob packages `glob`, `fast-glob`, `tinyglobby`, and
   `globby`, other than their pattern helpers (`escapePath`, `isDynamicPattern`,
   and similar).
@@ -60,6 +62,19 @@ bounded:
   not relocate patterns or establish an owned root.
   Dynamic patterns and pattern arrays produce an unresolved-root
   advisory when their boundedness cannot be established.
+
+A glob must enter a configured fixture directory before its first wildcard
+to qualify for the fixture exemption. For example, `crates/**/fixtures/*.json`
+walks the live tree. Use `crates/sample/fixtures/**/*.json` to limit the walk.
+This boundary also applies when a helper parameter or environment variable
+supplies the pattern. Directory reads treat wildcard characters literally.
+A local function named `dirname` cannot prove a fixture boundary. A native
+`node:path` join can establish a literal fixture suffix for a directory read,
+including a join imported with CommonJS. A stable module directory or fixture
+root can also anchor a template with a fixed child. Resolving symlinks
+can redirect a path outside that lexical boundary.
+Environment assignments must retain the complete fixture path because omitted
+parent steps can leave the fixture tree.
 
 The built-in matcher does not cover `fdir` builder chains. Subprocess commands
 such as `git ls-files` stay outside this rule unless `analyzers` names them;
@@ -95,8 +110,8 @@ select an entire file, such as `forbidden-calls` with `traversal: file`.
 
 An enumeration passes when its root is provably bounded:
 
-- Any path segment equals a `fixtureDirs` entry (`fixtures` or `__fixtures__` by
-  default), such as `join(import.meta.dirname, "fixtures", name)`. This includes
+- A proven fixed path segment equals a `fixtureDirs` entry (`fixtures` or `__fixtures__` by
+  default), such as `join(import.meta.dirname, "fixtures", "data")`. This includes
   `.github/fixtures`; the directory name is the boundary, regardless of depth.
   Thus `.github/fixtures/x` is allowed, while `.github/fixtures/../workflows`
   is reported: normalization removes the `fixtures` segment before matching.

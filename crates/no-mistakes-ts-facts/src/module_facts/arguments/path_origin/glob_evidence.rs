@@ -111,6 +111,7 @@ impl PathOrigin {
     }
 
     pub(super) fn clear_glob_syntax(&mut self) {
+        self.glob_cwd_len = Some(self.segments.len());
         self.unsafe_glob_segments = false;
         self.unsafe_node_glob_segments = false;
         for atom in &mut self.alternatives {

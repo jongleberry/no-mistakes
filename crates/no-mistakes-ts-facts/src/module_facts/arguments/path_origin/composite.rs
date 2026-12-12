@@ -6,8 +6,8 @@ use oxc_ast::ast::*;
 impl<'a> Projector<'a, '_> {
     pub(super) fn template(&mut self, template: &TemplateLiteral<'a>, depth: usize) -> PathOrigin {
         if !template.expressions.is_empty() {
-            if let Some(text) = self.folded_template_path(template, depth) {
-                return PathOrigin::literal(&text);
+            if let Some(path) = self.folded_template_path(template, depth) {
+                return path;
             }
         }
         let mut acc: Option<PathOrigin> = None;
@@ -29,33 +29,9 @@ impl<'a> Projector<'a, '_> {
         }
         let mut path = acc.unwrap_or_else(|| PathOrigin::literal(""));
         if !template.expressions.is_empty() {
-            path.mark_inexact();
+            path.template_suffix(template);
         }
         path.with_value_kind(PathValueKind::Scalar)
-    }
-
-    fn folded_template_path(
-        &mut self,
-        template: &TemplateLiteral<'a>,
-        depth: usize,
-    ) -> Option<String> {
-        let mut combined = String::new();
-        for (index, quasi) in template.quasis.iter().enumerate() {
-            quasi.value.cooked?;
-            combined.push_str(&crate::ast::template_quasi_text(quasi));
-            if let Some(expression) = template.expressions.get(index) {
-                let ArgumentValue::Scalar(serde_json::Value::String(value)) =
-                    self.value(expression, depth + 1)
-                else {
-                    return None;
-                };
-                combined.push_str(&value);
-            }
-            if combined.len() > 4096 {
-                return None;
-            }
-        }
-        Some(combined)
     }
 
     pub(super) fn call(&mut self, call: &CallExpression<'a>, depth: usize) -> PathOrigin {
@@ -143,7 +119,7 @@ impl<'a> Projector<'a, '_> {
             return None;
         }
         match expression.get_inner_expression() {
-            Expression::TemplateLiteral(template) => self.folded_template_path(template, depth),
+            Expression::TemplateLiteral(template) => self.template_text(template, depth, false),
             Expression::Identifier(id) => self
                 .const_init(id)
                 .and_then(|init| self.path_text(init, depth + 1)),

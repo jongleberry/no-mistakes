@@ -16,6 +16,9 @@ pub(super) struct EnvWrites {
     locally_poisoned: bool,
     /// Per variable: whether every write anywhere is an owned temp root.
     owned: FxHashMap<String, bool>,
+    // A directory name may contain wildcard characters literally. Only glob callers
+    // need to reject a fixture reached after such a component.
+    late_fixture: FxHashMap<String, (PathBuf, u32)>,
 }
 
 impl EnvWrites {
@@ -58,6 +61,18 @@ impl EnvWrites {
                 cleanup.constrain_resets(found, &mut reset_names);
             }
             for write in provenance.iter().flat_map(|found| &found.env_writes) {
+                if write.origin.atoms().iter().any(|atom| {
+                    atom.anchor != PathAnchor::Temp
+                        && owned_origin(atom, fixture_dirs)
+                        && !atom
+                            .fixed_components(true)
+                            .any(|part| fixture_dirs.contains(part))
+                }) {
+                    writes
+                        .late_fixture
+                        .entry(write.name.clone())
+                        .or_insert_with(|| (file.clone(), write.line));
+                }
                 let entry = writes.owned.entry(write.name.clone()).or_insert(true);
                 *entry &= owned_origin(&write.origin, fixture_dirs)
                     || cleanup
@@ -74,6 +89,10 @@ impl EnvWrites {
         writes.poisoned |= json_poison;
         writes.locally_poisoned |= json_poison;
         writes
+    }
+
+    pub(super) fn late_fixture(&self, name: &str) -> Option<&(PathBuf, u32)> {
+        self.late_fixture.get(name)
     }
 
     pub(super) fn local_known(&self) -> bool {
@@ -99,8 +118,7 @@ pub(in super::super) fn owned_origin(origin: &PathOrigin, fixture_dirs: &[String
             && !origin.segments.iter().any(|segment| segment == "..");
     }
     origin
-        .segments
-        .iter()
+        .fixed_components(false)
         .any(|segment| fixture_dirs.iter().any(|dir| dir == segment))
 }
 

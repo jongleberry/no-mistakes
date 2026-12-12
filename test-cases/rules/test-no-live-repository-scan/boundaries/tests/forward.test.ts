@@ -1,0 +1,11 @@
+import { globSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const list = (pattern: string) => globSync(pattern);
+const bounded = (pattern: string) => globSync(pattern);
+const read = (name: string) => readdirSync(name);
+list("crates/**/fixtures/*.json");
+bounded(join(import.meta.dirname, "sample/fixtures/**/*.json"));
+read(join(import.meta.dirname, "crates/?/fixtures/data"));
+const joined = (pattern: string) => globSync(pattern);
+joined(join(import.meta.dirname, "crates/**/fixtures/*.json"));

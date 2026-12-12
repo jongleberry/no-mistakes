@@ -23,7 +23,20 @@ impl DepGraph {
         {
             return true;
         }
-        self.module_files.get(module).into_iter().flatten().any(|file| {
+        self.candidate_matches_file_export(
+            self.module_files.get(module).into_iter().flatten(),
+            export,
+            candidate,
+        )
+    }
+
+    pub(crate) fn candidate_matches_file_export<'a>(
+        &self,
+        mut files: impl Iterator<Item = &'a std::path::PathBuf>,
+        export: &str,
+        candidate: ResolvedCallCandidateRef<'_>,
+    ) -> bool {
+        files.any(|file| {
             match self.callable_export_resolutions.get(&(file.clone(), export.to_string())) {
                 Some(ExportedCallableResolution::Callable(producer, scope, id)) => {
                     let target = id.map_or_else(

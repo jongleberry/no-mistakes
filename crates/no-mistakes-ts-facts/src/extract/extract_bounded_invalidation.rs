@@ -161,24 +161,16 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
             self.selection(&member.object);
         }
         fn visit_spread_element(&mut self, spread: &oxc_ast::ast::SpreadElement<'a>) {
-            if !self.chunk
-                || !matches!(
-                    spread.argument.get_inner_expression(),
-                    Expression::Identifier(_)
-                )
-            {
+            if !self.chunk || !direct_spread(spread) {
                 self.visit_expression(&spread.argument);
             }
         }
     }
     impl Names {
         fn selection(&mut self, object: &Expression<'_>) {
-            if self.chunk
-                && matches!(
-                    object.get_inner_expression(),
-                    Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
-                )
-            {
+            // An identifier lookup exposes an element. Composite receivers can
+            // select the source itself, including through nested alternatives.
+            if self.chunk && !matches!(object.get_inner_expression(), Expression::Identifier(_)) {
                 self.visit_expression(object);
             }
         }
@@ -189,4 +181,11 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
     };
     names.visit_expression(expression);
     names.names
+}
+
+fn direct_spread(spread: &oxc_ast::ast::SpreadElement<'_>) -> bool {
+    matches!(
+        spread.argument.get_inner_expression(),
+        Expression::Identifier(_)
+    )
 }

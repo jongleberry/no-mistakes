@@ -37,7 +37,9 @@ to the same file and export as a single target does not skip that call. A
 different bulk export still skips. For explicit lists, the same local name imported from a different module stays
 silent. An alias and a namespace member are judged by the resolved module file
 and export name. A renamed barrel re-export of an explicitly configured single
-target reports even when the query rule is skipped.
+target reports even when the query rule is skipped. A configured path alias
+and a relative barrel import can identify the same export. Calls inside the
+producer to its own local function stay outside the imported-call scope.
 
 The rule does not count iterations. It reports when the shared per-item proof
 includes the call. A `for` whose counter, bound, and step are closed numbers,

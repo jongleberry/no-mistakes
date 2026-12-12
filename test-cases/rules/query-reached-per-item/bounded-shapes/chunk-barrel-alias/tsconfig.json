@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {
+    "paths": { "parcel-api": ["./queue.mts"] }
+  }
+}

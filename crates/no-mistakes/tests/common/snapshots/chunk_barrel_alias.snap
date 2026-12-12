@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "combined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "enqueue.mts",
+          "import": "scheduleParcel",
+          "line": 7,
+          "message": "single enqueue `scheduleParcel` (`parcel-api#enqueueParcel`) inside for; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "await scheduleParcel(ids.slice(i, i + CAP));",
+          "target": "parcel-api#enqueueParcel"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

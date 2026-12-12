@@ -286,6 +286,9 @@ This includes a possible input selected from a literal such as
 `({primary: ids, backup})[key]` or passed through `...[ids]`. A direct
 spread `...ids` passes only the elements. A mapper parameter named `ids`
 also refers to its own value, so passing that parameter preserves the proof.
+Reading the input with `ids.includes(value)` or `ids.join()`, calling a method
+on an element, and mapping a fresh slice inline preserve the batch. Selecting
+an alias from a nested or conditional array can expose the source itself.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag or its immutable alias, or a spread tuple such as
 `read(...[chunk])` also counts. A batch length or an independent array-literal

@@ -55,6 +55,7 @@ fn matching_pattern(
                 graph.candidate_matches_module_export(module, export, candidate)
                     || resolved.files(module).is_some_and(|files| {
                         super::modules::matches_resolved_candidate(files, export, candidate.target)
+                            || graph.candidate_matches_file_export(files.iter(), export, candidate)
                     })
             }))
         .then_some((specifier, export_path))
@@ -108,7 +109,12 @@ fn target_matches(
         return false;
     }
     graph.matches_module_export(module, export, site)
-        || resolved
-            .files(module)
-            .is_some_and(|files| super::modules::matches_resolved(files, export, site))
+        || resolved.files(module).is_some_and(|files| {
+            super::modules::matches_resolved(files, export, site)
+                || (!site.has_unknown_target()
+                    && !site.targets().is_empty()
+                    && site.targets().all(|candidate| {
+                        graph.candidate_matches_file_export(files.iter(), export, candidate)
+                    }))
+        })
 }

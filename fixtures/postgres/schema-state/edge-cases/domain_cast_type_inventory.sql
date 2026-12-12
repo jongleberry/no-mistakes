@@ -132,3 +132,49 @@ CREATE TABLE public.guarded_query_cast (CHECK (NULL::item_id IS NULL));
 
 CREATE TABLE IF NOT EXISTS public.new_items AS SELECT public.install_query_type();
 CREATE TABLE public.executed_query_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE TABLE public.seed_items (id integer);
+CREATE FUNCTION public.seed_type() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    CREATE DOMAIN trigger_items.item_id AS integer;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER seed_type BEFORE INSERT ON public.seed_items
+FOR EACH ROW EXECUTE FUNCTION public.seed_type();
+CREATE SCHEMA trigger_items;
+INSERT INTO public.seed_items VALUES (1);
+SET search_path TO trigger_items, public;
+CREATE TABLE public.trigger_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA default_items;
+CREATE FUNCTION public.install_default_type() RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN default_items.item_id AS integer; SELECT 1';
+SET search_path TO default_items, public;
+ALTER TABLE public.seed_items ADD COLUMN IF NOT EXISTS id integer DEFAULT public.install_default_type();
+CREATE TABLE public.skipped_default_cast (CHECK (NULL::item_id IS NULL));
+ALTER TABLE public.seed_items ADD COLUMN next_id integer DEFAULT public.install_default_type();
+CREATE TABLE public.added_default_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA role_query_items;
+CREATE FUNCTION public.install_role_type() RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN role_query_items.item_id AS integer; SELECT 1';
+SET search_path TO "$user", public;
+CREATE TABLE IF NOT EXISTS existing_items AS SELECT public.install_role_type();
+SET search_path TO role_query_items, public;
+CREATE TABLE public.role_query_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE VIEW public.optional_items_view AS SELECT 1 AS id;
+CREATE SCHEMA view_query_items;
+CREATE FUNCTION public.install_view_type() RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN view_query_items.item_id AS integer; SELECT 1';
+DO $$
+BEGIN
+    IF current_setting('application_name') = 'batch' THEN
+        DROP VIEW public.optional_items_view;
+    END IF;
+END
+$$;
+CREATE TABLE IF NOT EXISTS public.optional_items_view AS SELECT public.install_view_type();
+SET search_path TO view_query_items, public;
+CREATE TABLE public.uncertain_view_cast (CHECK (NULL::item_id IS NULL));

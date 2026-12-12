@@ -74,7 +74,14 @@ pub(super) fn skip_conditional_create(
             .get(key)
             .is_some_and(|relation| relation.possibly_absent);
     let skipped = occupied && !uncertain_occupant && (create.if_not_exists || !shadowed_guard);
-    if create.opaque_query && (!skipped || typed_replacement) {
+    // A search-path fallback or possibly dropped relation can explain a
+    // replay skip without proving that PostgreSQL skipped the query.
+    if create.opaque_query
+        && (!skipped
+            || typed_replacement
+            || create.table.schema.is_none()
+            || !guards::proven_occupied_name(state, schema, &key.1))
+    {
         state.fresh_type_schemas.clear();
     }
     if typed_replacement || skipped {

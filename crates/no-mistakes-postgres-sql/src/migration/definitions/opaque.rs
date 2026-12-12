@@ -49,6 +49,10 @@ pub(in crate::migration) fn calls_opaque_function(statement: &Statement) -> bool
     statement.visit_erased(&mut OpaqueCalls).is_break()
 }
 
+pub(crate) fn opaque_default(expr: &Expr) -> bool {
+    expr.visit_erased(&mut OpaqueCalls).is_break()
+}
+
 struct OpaqueCalls;
 
 impl Visitor for OpaqueCalls {

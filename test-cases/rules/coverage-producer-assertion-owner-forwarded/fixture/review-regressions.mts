@@ -133,3 +133,13 @@ function defaultTableCall(result: void | null = dispatchMixed('unowned')) { retu
 export function defaultTable() { equal(1, 1); defaultTableCall() }
 export function boundedDefaultTable() { equal(1, 1); defaultTableCall() }
 export function boundedSkippedTable() { equal(1, 1); defaultTableCall(null) }
+
+function runDefault(callback: () => void, setup: void | null = callback()) { return setup }
+function makeDefault(_unused?: number, setup: void | null = noop()) { return runDefault }
+export function chainedOverride() { makeDefault()(verify, null) }
+export function chainedOmission() { makeDefault(1, null)(verify) }
+
+function throughWrapper() { defaultTableCall() }
+function throughSkippedWrapper() { defaultTableCall(null) }
+export function boundedWrapper() { equal(1, 1); throughWrapper() }
+export function boundedSkippedWrapper() { equal(1, 1); throughSkippedWrapper() }

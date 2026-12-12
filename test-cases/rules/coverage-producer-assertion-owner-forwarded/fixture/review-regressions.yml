@@ -13,6 +13,8 @@ rules:
         - { file: review-regressions.mts, symbol: nestedArgument }
         - { file: review-regressions.mts, symbol: conditionalArm }
         - { file: review-regressions.mts, symbol: defaultTable }
+        - { file: review-regressions.mts, symbol: chainedOverride }
+        - { file: review-regressions.mts, symbol: chainedOmission }
         - { file: review-regressions.mts, symbol: laterFixedKey }
         - { file: review-regressions.mts, symbol: computedMethodShadow }
         - { file: review-regressions.mts, symbol: fixedUnownedKey }
@@ -41,6 +43,8 @@ rules:
       producers:
         - { file: review-regressions.mts, symbol: boundedNestedTable }
         - { file: review-regressions.mts, symbol: boundedDefaultTable }
+        - { file: review-regressions.mts, symbol: boundedWrapper }
+        - { file: review-regressions.mts, symbol: boundedSkippedWrapper }
         - { file: review-regressions.mts, symbol: boundedSkippedTable }
         - { file: review-regressions.mts, symbol: boundedOrdinaryCall }
         - { file: review-regressions.mts, symbol: boundedDormantTable }

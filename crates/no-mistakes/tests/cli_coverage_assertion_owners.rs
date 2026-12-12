@@ -483,20 +483,14 @@ fn coverage_producer_assertion_owner_forwarded_callbacks_match_snapshot() {
     crate::check_json_snapshot::assert_saved_fixture(
         "coverage_producer_assertion_owner_forwarded",
         &[
-            ("forwarded", root.clone(), root.join(".no-mistakes.yml")),
-            ("boundaries", root.clone(), root.join("boundaries.yml")),
-            ("final-review", root.clone(), root.join("final-review.yml")),
-            (
-                "compatibility",
-                root.clone(),
-                root.join("compatibility.yml"),
-            ),
-            (
-                "compatibility-budget",
-                root.clone(),
-                root.join("compatibility-budget.yml"),
-            ),
-        ],
+            ("forwarded", ".no-mistakes.yml"),
+            ("boundaries", "boundaries.yml"),
+            ("final-review", "final-review.yml"),
+            ("jobs", "jobs.yml"),
+            ("compatibility", "compatibility.yml"),
+            ("compatibility-budget", "compatibility-budget.yml"),
+        ]
+        .map(|(name, config)| (name, root.clone(), root.join(config))),
     );
 }
 

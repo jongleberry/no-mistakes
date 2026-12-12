@@ -97,7 +97,7 @@ fn visit_node<'a>(
         let projection = entry.projection(cx.graph, site, &projections);
         if let Some((projected, false)) = projection {
             if let Some(members) = &projected.table_members {
-                targets.require(cx, projected, members, out);
+                targets.require((cx, node), projected, members, out);
                 continue;
             }
             visit_site(

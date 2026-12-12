@@ -29,9 +29,17 @@ impl<'a> Targets<'a> {
         self.scoped.extend(site.target_nodes().cloned());
     }
 
+    fn require_target(&mut self, target: &NodeId, projections: &'a [ForwardedAssertionSite]) {
+        let entries = self.required.entry(target.clone()).or_default();
+        if !entries.contains(&projections) {
+            entries.push(projections);
+            self.scoped.insert(target.clone());
+        }
+    }
+
     pub(super) fn require(
         &mut self,
-        cx: &Context<'_, '_>,
+        (cx, node): (&Context<'_, '_>, &NodeId),
         table: &'a ForwardedAssertionSite,
         members: &'a [Vec<ForwardedAssertionSite>],
         out: &mut Outcome,
@@ -39,6 +47,7 @@ impl<'a> Targets<'a> {
         if members.is_empty() {
             return;
         }
+        let assertions = &cx.options.assertions;
         let mut unknown = table.site.has_unknown_target();
         for (alternative, projections) in table.site.alternatives.iter().zip(members) {
             if alternative.has_unknown_target() {
@@ -48,21 +57,23 @@ impl<'a> Targets<'a> {
             }
             for candidate in alternative.targets() {
                 if candidate.node.is_none_or(|node| !generator(node, cx.facts))
-                    && cx
-                        .options
-                        .assertions
+                    && assertions
                         .iter()
                         .any(|selector| selector.matches_target(candidate.target))
                 {
                     out.assertion = true;
                 } else if let Some(target) = candidate.node {
-                    let entries = self.required.entry(target.clone()).or_default();
-                    if !entries.contains(&projections.as_slice()) {
-                        entries.push(projections);
-                        self.scoped.insert(target.clone());
-                    }
+                    self.require_target(target, projections);
                 } else {
-                    unknown = true;
+                    let mut matched = false;
+                    for contract in cx.contracts {
+                        if contract.from == *node && contract.via.matches_target(candidate.target) {
+                            // The configured owner does not receive the runner's arguments.
+                            self.require_target(&contract.to, &[]);
+                            matched = true;
+                        }
+                    }
+                    unknown |= !matched;
                 }
             }
         }

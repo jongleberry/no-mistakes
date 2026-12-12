@@ -20,6 +20,7 @@ export interface CoverageAssertionOwnership {
 export interface CoverageProducerAssertionOwnerOptions {
   producers: CoverageProducerFunction[];
   assertions: CoverageAssertionImport[];
+  /** Match each known external runner separately against the dispatching helper and via import. */
   ownership?: CoverageAssertionOwnership[];
   /** Positive canonical edge depth. Default: 64. Truncation is unanalyzable. */
   maxDepth?: number;

@@ -40,6 +40,13 @@ fn json_asset_joins_distinguish_empty_lookups_from_invalid_steps() {
     assert_eq!(empty["warnings"], json!([]));
     let full = selected(&run("disabled.yml"));
     assert_eq!(full.as_array().unwrap().len(), 4);
+    let overlap = run("overlap.yml");
+    assert_eq!(selected(&overlap), full);
+    super::assert_fallback(
+        &overlap,
+        "catalog/translations/en.json",
+        "multiple JSON asset policies apply",
+    );
     for (config, file) in [
         ("field.yml", "aliases"),
         ("missing.yml", "missing"),

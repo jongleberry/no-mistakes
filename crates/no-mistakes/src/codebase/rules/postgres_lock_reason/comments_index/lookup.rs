@@ -21,12 +21,16 @@ impl CommentIndex {
         let end = self.call_ends.get(&offset).copied().unwrap_or(start);
         let end_line = end.0;
         let function_scope = self.function_scope_at(offset);
-        // A standalone declaration can carry a reason after its semicolon.
-        // A callback must never inherit the enclosing call's reason.
+        // A trailing reason after the declaration's semicolon belongs to the
+        // scope just outside this arrow, which may itself be another arrow.
+        let declaration_scope = match function_scope {
+            Some(LockReasonScope::StandaloneArrow(start)) => start
+                .checked_sub(1)
+                .and_then(|pos| self.function_scope_at(pos)),
+            _ => function_scope,
+        };
         let same_scope = |comment: &CommentSpan| {
-            comment.function_scope == function_scope
-                || (comment.function_scope.is_none()
-                    && matches!(function_scope, Some(LockReasonScope::StandaloneArrow(_))))
+            comment.function_scope == function_scope || comment.function_scope == declaration_scope
         };
         let before_call = self.semicolons.partition_point(|&pos| pos < start);
         let prev_semi = before_call

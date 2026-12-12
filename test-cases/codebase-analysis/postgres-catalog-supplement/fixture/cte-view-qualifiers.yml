@@ -1,0 +1,11 @@
+unanalyzable: report
+postgresCatalog:
+  schema: public
+  sqlInclude: [cte-view-qualifiers.sql]
+  conflicts: error
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      schemaCatalogPath: cte-view-qualifiers.json
+      objects: [view]

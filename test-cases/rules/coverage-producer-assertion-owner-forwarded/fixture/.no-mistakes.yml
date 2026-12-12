@@ -12,3 +12,7 @@ rules:
         - { file: runner.mts, symbol: mixedTable }
         - { file: runner.mts, symbol: unknown }
       assertions: [{ module: "node:assert/strict", export: equal }]
+      ownership:
+        - producer: { file: jobs.mts, symbol: modeledDispatch }
+          via: { module: 'node:child_process', export: spawnSync }
+          owner: { file: jobs.mts, symbol: contractOwner }

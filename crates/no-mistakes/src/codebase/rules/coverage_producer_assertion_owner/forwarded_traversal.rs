@@ -67,7 +67,7 @@ impl<'a> Targets<'a> {
                 } else {
                     let mut matched = false;
                     for contract in cx.contracts {
-                        if contract.from == *node && contract.via.matches_target(candidate.target) {
+                        if contract.matches_member(node, candidate.target) {
                             // The configured owner does not receive the runner's arguments.
                             self.require_target(&contract.to, &[]);
                             matched = true;

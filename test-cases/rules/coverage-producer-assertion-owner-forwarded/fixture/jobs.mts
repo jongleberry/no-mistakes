@@ -19,3 +19,8 @@ const incomplete = { one: [spawnSync, execFileSync] } as const
 export function incompleteTable(key: keyof typeof incomplete) {
   for (const runner of incomplete[key]) modeledDispatch(runner)
 }
+
+const unmatched = { one: [execSync] } as const
+export function unmatchedTable(key: keyof typeof unmatched) {
+  for (const runner of unmatched[key]) modeledDispatch(runner)
+}

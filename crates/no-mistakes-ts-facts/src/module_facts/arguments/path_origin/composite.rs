@@ -29,7 +29,7 @@ impl<'a> Projector<'a, '_> {
         }
         let mut path = acc.unwrap_or_else(|| PathOrigin::literal(""));
         if !template.expressions.is_empty() {
-            path.mark_inexact();
+            path.template_suffix(template);
         }
         path.with_value_kind(PathValueKind::Scalar)
     }

@@ -84,7 +84,7 @@ impl<'a> Projector<'a, '_> {
         let nodes = self.semantic.nodes();
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
         let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
-            return false;
+            return namespace && name == "join" && self.required_path_join(id, symbol);
         };
         let module = crate::ast::js_literal(&import.source);
         let module = module.strip_prefix("node:").unwrap_or(&module);
@@ -139,7 +139,7 @@ impl<'a> Projector<'a, '_> {
         stable
     }
 
-    fn path_object_calls_only(&self, symbol: SymbolId) -> bool {
+    pub(super) fn path_object_calls_only(&self, symbol: SymbolId) -> bool {
         let semantic = self.semantic;
         !self.exported.contains(&symbol.index())
             && semantic.scoping().get_resolved_references(symbol).all(|reference| {

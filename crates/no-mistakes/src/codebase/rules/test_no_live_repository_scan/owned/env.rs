@@ -99,7 +99,7 @@ pub(in super::super) fn owned_origin(origin: &PathOrigin, fixture_dirs: &[String
             && !origin.segments.iter().any(|segment| segment == "..");
     }
     origin
-        .segments
+        .fixed_components()
         .iter()
         .any(|segment| fixture_dirs.iter().any(|dir| dir == segment))
 }

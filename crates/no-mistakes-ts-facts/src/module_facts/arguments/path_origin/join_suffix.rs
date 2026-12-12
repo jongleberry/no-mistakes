@@ -1,6 +1,30 @@
 use super::{PathAnchor, PathOrigin};
 
 impl PathOrigin {
+    /// Only a proven suffix survives an opaque prefix or lossy projection.
+    pub fn fixed_components(&self) -> &[String] {
+        if self.dynamic || self.inexact_components || self.ambiguous_segments {
+            &self.segments[self.segments.len().saturating_sub(self.known_join_suffix)..]
+        } else {
+            &self.segments
+        }
+    }
+
+    /// A slash in the final literal separates it from the interpolation.
+    pub(super) fn template_suffix(&mut self, template: &oxc_ast::ast::TemplateLiteral<'_>) {
+        self.mark_inexact();
+        let Some(last) = template.quasis.last() else {
+            return;
+        };
+        let text = crate::ast::template_quasi_text(last);
+        if !self.dynamic && text.starts_with('/') {
+            let suffix = Self::literal(&text);
+            if !suffix.raw_parent_steps && !suffix.ambiguous_segments && !suffix.dynamic {
+                self.known_join_suffix = suffix.segments.len();
+            }
+        }
+    }
+
     /// Append `tail` as trailing components of `self`.
     pub(super) fn append(self, tail: Self) -> Self {
         self.append_using(tail, Self::append_single)
@@ -55,5 +79,18 @@ impl PathOrigin {
                 })
                 .collect(),
         )
+    }
+}
+
+impl<'a> super::Projector<'a, '_> {
+    pub(super) fn required_path_join(
+        &mut self,
+        id: &oxc_ast::ast::IdentifierReference<'a>,
+        symbol: oxc_semantic::SymbolId,
+    ) -> bool {
+        self.const_init(id)
+            .and_then(|init| self.global_require_source(init))
+            .is_some_and(|module| matches!(module.as_str(), "path" | "node:path"))
+            && self.path_object_calls_only(symbol)
     }
 }

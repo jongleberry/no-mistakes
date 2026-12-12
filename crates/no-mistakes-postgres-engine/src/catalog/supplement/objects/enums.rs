@@ -1,7 +1,7 @@
 use super::super::table::Comparison;
 use super::super::CatalogConflict;
 use super::ObjectOverlay;
-use crate::catalog::from_state::format_scoped_reference;
+use crate::catalog::enum_types::EnumTypeKey;
 use crate::catalog::snapshot::Snapshot;
 use no_mistakes_postgres_sql::SchemaState;
 use std::collections::BTreeSet;
@@ -30,8 +30,7 @@ pub(super) fn reconcile(
         let Some(baseline) = sql.enums.get_mut(&key) else {
             continue;
         };
-        let observed_key = enum_key(owner, name, scope);
-        let candidate = source.enums.remove(&observed_key);
+        let candidate = source.enums.remove(&key);
         let relation_name = enum_key(owner, name, None);
         let start = conflicts.len();
         let mut context = Comparison::new(relation_name, conflicts);
@@ -61,7 +60,7 @@ pub(super) fn reconcile(
 }
 
 fn enum_key(owner: &str, name: &str, schema: Option<&str>) -> String {
-    format_scoped_reference(owner, name, schema)
+    EnumTypeKey::new(owner, name).render(schema)
 }
 
 fn imported_enums(state: &SchemaState, schema: Option<&str>) -> BTreeSet<(String, String)> {

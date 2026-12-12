@@ -88,7 +88,7 @@ pub(in crate::catalog) fn format_signature_data_type(
             let array = if rendered.ends_with("[]") { "[]" } else { "" };
             format!(
                 "{}{array}",
-                super::quote::format_reference(owner, name, schema)
+                super::quote::format_type_reference(owner, name, schema)
             )
         }
         None => rendered.to_string(),

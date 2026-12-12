@@ -171,8 +171,20 @@ fn compare_unresolved_type(
 
 pub(in crate::catalog::supplement) fn equivalent_type(left: &str, right: &str) -> bool {
     left == right
+        || comparable_catalog_type(left) == comparable_catalog_type(right)
         || (left == "bigint" && right == "pg_catalog.int8")
         || (right == "bigint" && left == "pg_catalog.int8")
+}
+
+fn comparable_catalog_type(value: &str) -> &str {
+    let Some(stripped) = value.strip_prefix("pg_catalog.") else {
+        return value;
+    };
+    if is_catalog_builtin_type_name(stripped.trim_end_matches("[]")) {
+        stripped
+    } else {
+        value
+    }
 }
 
 #[cfg(test)]

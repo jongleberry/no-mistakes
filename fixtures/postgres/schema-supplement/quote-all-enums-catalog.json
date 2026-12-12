@@ -1,0 +1,51 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": {
+    "row_state": {
+      "values": [
+        "new",
+        "done"
+      ]
+    },
+    "\"bigint\"": {
+      "values": [
+        "one",
+        "two"
+      ]
+    }
+  },
+  "tables": {
+    "\"QuoteAllProbe\"": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "state": {
+          "dataType": "row_state",
+          "nullable": false,
+          "ordinalPosition": 2
+        },
+        "states": {
+          "dataType": "row_state[]",
+          "nullable": false,
+          "ordinalPosition": 3
+        },
+        "enum_bigint": {
+          "dataType": "\"bigint\"",
+          "nullable": false,
+          "ordinalPosition": 4
+        }
+      },
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {}
+      }
+    }
+  }
+}

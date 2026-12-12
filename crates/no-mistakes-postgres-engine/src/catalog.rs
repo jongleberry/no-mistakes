@@ -10,6 +10,7 @@ mod builtin_relations;
 mod column;
 mod count_owners;
 mod discriminant;
+mod enum_types;
 mod enums;
 mod expressions;
 mod fallback;

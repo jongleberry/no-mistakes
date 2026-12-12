@@ -44,6 +44,8 @@ wrapped across two comment lines. When the marker matches a field name
 `prevents: prevents: double refund; writer: refund worker`.
 A new line beginning with the marker starts a separate reason.
 TypeScript and TSX use parser spans for comment boundaries and call extents.
+A reason comment in a call's arguments can follow a semicolon inside a
+callback body. A reason comment on the next statement applies to that statement.
 
 A reason comment missing `prevents:`, missing `writer:`, or missing
 both is reported with a diagnostic naming the missing part.

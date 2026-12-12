@@ -16,10 +16,10 @@ impl CommentIndex {
             .iter()
             .map(|&byte| index.position(byte as usize))
             .collect();
-        index.call_end_lines = syntax
+        index.call_ends = syntax
             .call_ends
             .iter()
-            .map(|(&start, &end)| (start, index.position(end.saturating_sub(1) as usize).0))
+            .map(|(&start, &end)| (start, index.position(end as usize)))
             .collect();
 
         let mut before = 0;

@@ -17,19 +17,19 @@ impl CommentIndex {
         let Some(col) = self.col_for_offset(line, offset as usize) else {
             return self.status_for_ts_line(line);
         };
-        let end_line = self.call_end_lines.get(&offset).copied().unwrap_or(line);
-        self.status_for_ts_span(line, col, end_line)
-    }
-
-    fn status_for_ts_span(&self, line: usize, col: usize, end_line: usize) -> ReasonStatus {
-        let split = self.semicolons.partition_point(|&pos| pos < (line, col));
-        let prev_semi = split
+        let start = (line, col);
+        let end = self.call_ends.get(&offset).copied().unwrap_or(start);
+        let end_line = end.0;
+        let before_call = self.semicolons.partition_point(|&pos| pos < start);
+        let prev_semi = before_call
             .checked_sub(1)
             .map(|idx| self.semicolons[idx])
             .filter(|&(l, _)| l == line);
+        // A semicolon in a callback body cannot end the surrounding call's statement.
+        let after_call = self.semicolons.partition_point(|&pos| pos < end);
         let next_semi = self
             .semicolons
-            .get(split)
+            .get(after_call)
             .copied()
             .filter(|&(l, _)| l <= end_line);
         let after_prev = prev_semi.map_or((1, 1), |(l, c)| (l, c + 1));

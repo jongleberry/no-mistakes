@@ -21,7 +21,7 @@ pub(super) struct CommentIndex {
     semicolons: Vec<(usize, usize)>,
     line_starts: Vec<usize>,
     source_len: usize,
-    call_end_lines: crate::fx::FxHashMap<u32, usize>,
+    call_ends: crate::fx::FxHashMap<u32, (usize, usize)>,
 }
 
 impl CommentIndex {
@@ -44,7 +44,7 @@ impl CommentIndex {
             semicolons: Vec::new(),
             line_starts: Vec::new(),
             source_len: source.len(),
-            call_end_lines: Default::default(),
+            call_ends: Default::default(),
         }
     }
 

@@ -26,7 +26,10 @@ export interface PostgresLockReasonOptions {
   executorOptions?: { name: string }[];
   /** Trusted tagged template helpers whose interpolated SQL is scanned. */
   trustedSqlTags?: { module: string; name: string }[];
-  /** Configured TypeScript or SQL helper function names that acquire locks. */
+  /**
+   * Configured TypeScript or SQL helper function names that acquire locks.
+   * A TypeScript helper's reason comment can follow a callback body within the call's arguments.
+   */
   helpers?: string[];
   /** Reason comment marker before the colon (default: "lock-reason"). */
   marker?: string;

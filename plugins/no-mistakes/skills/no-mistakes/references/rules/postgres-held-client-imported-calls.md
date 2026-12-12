@@ -67,6 +67,9 @@ nested `await` can suspend execution before later arguments run. For example,
 in `await wrap(await prepare(), pool.query(sql))` the query runs after the
 mapper suspends. A short-circuited `await` may never run, so it cannot
 guarantee that a later query waits for release.
+An awaited `Promise.race` or `Promise.any` can settle before every mapper
+finishes. The rule checks eager work up to the first suspension. It follows
+joined mappers through completion for `Promise.all` and `Promise.allSettled`.
 
 A `break` or `continue` can skip a release in a loop. A `finally` block also
 runs on those exits. Calls in a release argument, a parameter default, or a

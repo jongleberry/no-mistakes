@@ -138,7 +138,7 @@ pub struct FileProjection {
     pub imports: FxHashMap<String, ImportBinding>,
     pub exports: Vec<ExportBinding>,
     pub star_reexports: Vec<FileId>,
-    pub scoped_callables: FxHashMap<(usize, String), u32>,
+    pub scoped_callables: FxHashMap<usize, FxHashMap<String, u32>>,
     pub module_callables: FxHashMap<String, u32>,
     pub binding_constructs: Vec<BindingConstruct>,
     pub callable_returns: FxHashMap<u32, Vec<ReturnExpr>>,

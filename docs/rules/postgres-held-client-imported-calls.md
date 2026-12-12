@@ -46,6 +46,9 @@ nested `await` can suspend execution before later arguments run. For example,
 in `await wrap(await prepare(), pool.query(sql))` the query runs after the
 mapper suspends. A short-circuited `await` may never run, so it cannot
 guarantee that a later query waits for release.
+An awaited `Promise.race` or `Promise.any` can settle before every mapper
+finishes. The rule checks eager work up to the first suspension. It follows
+joined mappers through completion for `Promise.all` and `Promise.allSettled`.
 
 A joined mapper can be an inline function or a named repository function.
 
@@ -55,7 +58,7 @@ still reports until `original.release()`. A direct alias can also release
 the checkout while both names still refer to it.
 
 Inside an awaited helper, a `break` or `continue` can skip the release in a
-`do` loop. Move the release before those exits to make a later fetch safe.
+`do` loop.
 A local no-op before release is safe too. A call that reaches a configured
 external module or queries the held pool still counts, even through another
 helper.

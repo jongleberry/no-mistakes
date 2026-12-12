@@ -146,7 +146,7 @@ pub(super) fn callback_run(
                 }
                 _ => None,
             };
-            (callback, true)
+            (callback, matches!(method.as_str(), "all" | "allSettled"))
         }
         (_, "then" | "catch" | "finally") if joined => (site.arguments.first(), true),
         (
@@ -176,7 +176,8 @@ pub(super) fn callback_run(
                 .project
                 .file(file)
                 .scoped_callables
-                .get(&(*scope, name.clone()))?,
+                .get(scope)?
+                .get(name.as_str())?,
         },
         _ => return None,
     };

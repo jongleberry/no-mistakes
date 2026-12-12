@@ -15,3 +15,11 @@ ALTER TABLE public.controls ADD COLUMN IF NOT EXISTS derived integer;
 ALTER TABLE public.controls DROP COLUMN derived;
 ALTER TABLE public.controls ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;
 UPDATE public.controls SET derived = 2;
+
+UPDATE public.counters SET derived = 2;
+ALTER TABLE public.counters DROP COLUMN derived;
+ALTER TABLE counters ADD COLUMN derived integer;
+UPDATE counters SET derived = 2;
+ALTER TABLE counters DROP COLUMN derived;
+ALTER TABLE counters ADD COLUMN IF NOT EXISTS derived integer GENERATED ALWAYS AS (id + 1) STORED;
+UPDATE public.counters SET derived = 2;

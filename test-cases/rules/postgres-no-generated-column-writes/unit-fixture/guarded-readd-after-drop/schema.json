@@ -8,6 +8,12 @@
         "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
       }
     },
+    "public.counters": {
+      "columns": {
+        "id": { "dataType": "integer", "ordinalPosition": 1 },
+        "derived": { "dataType": "integer", "ordinalPosition": 2, "generated": "stored" }
+      }
+    },
     "public.samples": {
       "columns": {
         "id": { "dataType": "integer", "ordinalPosition": 1 },

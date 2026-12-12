@@ -1,0 +1,110 @@
+use super::LiveTable;
+use crate::codebase::postgres::SqlTableSchemaEvent;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Default)]
+pub(super) struct TableChanges<'a> {
+    events: Vec<(usize, &'a SqlTableSchemaEvent)>,
+    pub(super) recreated: bool,
+    added: BTreeMap<&'a str, Addition>,
+    pub(super) table_dropped: bool,
+    dropped_preexisting: BTreeSet<&'a str>,
+    // Whether the first drop could remove a column that predates the migrations.
+    first_drop: BTreeMap<&'a str, bool>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Addition {
+    Required,
+    GuardedOrdinary,
+    GuardedGenerated,
+}
+
+impl<'a> TableChanges<'a> {
+    pub(super) fn push(&mut self, ordinal: usize, event: &'a SqlTableSchemaEvent) {
+        self.events.push((ordinal, event));
+        self.record(event);
+    }
+
+    pub(super) fn with_alias(&self, alias: &Self) -> Self {
+        let mut events: Vec<_> = self.events.iter().chain(&alias.events).copied().collect();
+        events.sort_unstable_by_key(|(ordinal, _)| *ordinal);
+        let mut changes = Self::default();
+        for (_, event) in events {
+            changes.record(event);
+        }
+        changes
+    }
+
+    fn record(&mut self, event: &'a SqlTableSchemaEvent) {
+        if self.table_dropped && !matches!(event, SqlTableSchemaEvent::Create { .. }) {
+            return;
+        }
+        match event {
+            SqlTableSchemaEvent::AddColumn {
+                column,
+                if_not_exists,
+                ..
+            } => {
+                if *if_not_exists {
+                    let addition = if column.is_generated {
+                        Addition::GuardedGenerated
+                    } else {
+                        Addition::GuardedOrdinary
+                    };
+                    self.added.entry(&column.name).or_insert(addition);
+                } else {
+                    self.added.insert(&column.name, Addition::Required);
+                }
+            }
+            SqlTableSchemaEvent::DropColumn { columns, .. } => {
+                for name in columns.iter().map(String::as_str) {
+                    let may_predate = self.added.remove(name) != Some(Addition::Required);
+                    self.first_drop.entry(name).or_insert(may_predate);
+                    self.dropped_preexisting.extend(may_predate.then_some(name));
+                }
+            }
+            SqlTableSchemaEvent::Create { .. } => {
+                self.recreated = true;
+                self.table_dropped = false;
+            }
+            SqlTableSchemaEvent::Drop { .. } => self.table_dropped = true,
+        }
+    }
+
+    pub(super) fn restore(&self, table: &mut LiveTable<'a>) -> bool {
+        if self.recreated {
+            return false;
+        }
+        if let Some(order) = table.catalog_order.as_mut() {
+            let map = std::sync::Arc::make_mut(order);
+            for name in self.first_drop.keys() {
+                map.remove(name);
+            }
+        }
+        for &name in &self.dropped_preexisting {
+            table.unreplayed_drops.entry(name).or_default();
+        }
+        table.columns.retain_mut(|column| {
+            let Some(addition) = self.added.get(column.name) else {
+                return true;
+            };
+            let first_drop = self.first_drop.get(column.name);
+            if *addition == Addition::Required || first_drop.is_some() {
+                if let Some(pending) = table.unreplayed_drops.get_mut(column.name) {
+                    *pending |= first_drop == Some(&true)
+                        && *addition == Addition::GuardedGenerated
+                        && column.generated;
+                }
+                return false;
+            }
+            if column.generated_after_guard.is_none()
+                && !(column.generated && *addition == Addition::GuardedOrdinary)
+            {
+                column.generated_after_guard = Some(std::mem::take(&mut column.generated));
+            }
+            true
+        });
+        true
+    }
+}

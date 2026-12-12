@@ -83,14 +83,19 @@ fn inherit_inventory_gaps(
             .opaque_routine_statements
             .iter()
             .filter_map(|(&index, scope)| {
-                let OpaqueRoutineScope::InventoryDrop { schemas, .. } = scope else {
+                let OpaqueRoutineScope::InventoryDrop { order, schemas, .. } = scope else {
                     return None;
                 };
                 schemas
                     .as_ref()
                     .is_none_or(|schemas| {
                         schemas.iter().any(|schema| {
-                            state.opaque_routine_applies(index, Some(schema)) == Some(true)
+                            // Database identity gates final diagnostics only. A move
+                            // cannot carry a drop older than its source namespace.
+                            state
+                                .routine_schema_start
+                                .get(schema)
+                                .is_none_or(|start| order > start)
                         }) || state
                             .routine_inventory_imports
                             .values()

@@ -19,6 +19,7 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
         ("quoted-control", "quoted-control", "check.yml"),
         ("argument-modes", "argument-modes", "check.yml"),
         ("database-match", "database", "check.yml"),
+        ("database-move", "database", "move.yml"),
         ("database-owner", "database", "owner.yml"),
         ("database-other", "database", "other.yml"),
         ("database-unknown", "database", "unknown.yml"),

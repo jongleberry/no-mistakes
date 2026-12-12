@@ -35,7 +35,7 @@ const CONDITIONAL_FORMS: &[&str] = &["coalesce", "greatest", "least", "nullif"];
 
 /// A query, DML statement, or `CREATE TABLE ... AS` that calls a function outside the
 /// built-in inventory, or `set_config` with a parameter name that is not a literal.
-pub(super) fn calls_opaque_function(statement: &Statement) -> bool {
+pub(in crate::migration) fn calls_opaque_function(statement: &Statement) -> bool {
     match statement {
         Statement::Query(_)
         | Statement::Insert(_)

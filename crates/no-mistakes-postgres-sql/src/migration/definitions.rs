@@ -8,7 +8,7 @@ use sqlparser::ast::{
 mod alter_table;
 mod barriers;
 mod drops;
-mod opaque;
+pub(super) mod opaque;
 mod session;
 mod signature;
 pub(super) use barriers::Barriers;

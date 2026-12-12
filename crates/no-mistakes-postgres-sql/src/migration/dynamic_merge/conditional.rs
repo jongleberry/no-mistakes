@@ -25,6 +25,13 @@ pub(in crate::migration) fn record_schema_events(
         return;
     }
     let start = schema_events.len();
+    // Queries and DML can install types through routines. Keep any other
+    // effects of the same statement, such as SELECT INTO creating a table.
+    if crate::migration::definitions::opaque::calls_opaque_function(statement) {
+        let mut event = SqlSchemaEvent::at(line, schema_order.clone(), Kind::OpaqueTypeInventory);
+        event.position_column = column;
+        schema_events.push(event);
+    }
     crate::schema_state::extract::record_statement(
         statement,
         tokens,

@@ -81,3 +81,33 @@ CREATE SCHEMA committed_items;
 COMMIT;
 SET search_path TO committed_items, public;
 CREATE TABLE public.committed_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA function_items;
+CREATE FUNCTION public.install_type() RETURNS void
+LANGUAGE sql AS 'CREATE DOMAIN function_items.item_id AS integer';
+SELECT public.install_type();
+SET search_path TO function_items, public;
+CREATE TABLE public.function_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA moved_items;
+ALTER VIEW IF EXISTS prior_items.item_id SET SCHEMA moved_items;
+SET search_path TO moved_items, public;
+CREATE TABLE public.moved_view_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA renamed_items;
+ALTER VIEW IF EXISTS prior_items.old_id SET SCHEMA renamed_items;
+ALTER VIEW IF EXISTS renamed_items.old_id RENAME TO item_id;
+SET search_path TO renamed_items, public;
+CREATE TABLE public.renamed_view_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA role_items;
+SET search_path TO "$user", public;
+CREATE DOMAIN item_id AS integer;
+SET search_path TO role_items, public;
+CREATE TABLE public.role_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA role_ranges;
+SET search_path TO "$user", public;
+CREATE TYPE role_span AS RANGE (SUBTYPE = integer, MULTIRANGE_TYPE_NAME = item_id);
+SET search_path TO role_ranges, public;
+CREATE TABLE public.role_range_cast (CHECK (NULL::item_id IS NULL));

@@ -83,13 +83,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     let (project_options, complete) =
         project_arrays::resolve(program, root_object, source, path, resolver)?;
     if !complete {
-        let start = shared::property_expression_deep(root_object, "projects", &bindings)
-            .map_or(root_object.span().start, |value| value.span().start);
-        let line = source[..start as usize]
-            .bytes()
-            .filter(|b| *b == b'\n')
-            .count() as u32
-            + 1;
+        let line = projects::project_line(root_object, source);
         crate::integration_tests::runner_config::record_unresolved_projects(path, line);
     }
     if project_options.is_empty() {

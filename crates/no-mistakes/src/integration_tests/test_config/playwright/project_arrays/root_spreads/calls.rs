@@ -63,7 +63,7 @@ fn helper_project_options(
             let Some(object) = objects::expression_object(expression, &ctx.bindings) else {
                 return Ok(None);
             };
-            project_options(object, ctx)
+            project_options(object, ctx).map(Some)
         }
     }
 }

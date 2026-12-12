@@ -56,3 +56,26 @@ impl ParsedPlaywrightConfig {
             .collect())
     }
 }
+
+pub(super) fn project_line(root_object: &oxc_ast::ast::ObjectExpression<'_>, source: &str) -> u32 {
+    use oxc_span::GetSpan;
+    // Locating the diagnostic must not follow a cyclic or opaque spread again.
+    let start = root_object
+        .properties
+        .iter()
+        .rev()
+        .find_map(|property| match property {
+            oxc_ast::ast::ObjectPropertyKind::ObjectProperty(p)
+                if super::shared::property_key_name(&p.key).as_deref() == Some("projects") =>
+            {
+                Some(p.value.span().start)
+            }
+            _ => None,
+        })
+        .unwrap_or(root_object.span().start);
+    source[..start as usize]
+        .bytes()
+        .filter(|b| *b == b'\n')
+        .count() as u32
+        + 1
+}

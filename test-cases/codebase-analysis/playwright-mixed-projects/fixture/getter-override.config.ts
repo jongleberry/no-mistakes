@@ -1,2 +1,7 @@
-const inherited = { get projects() { return makeProjects("desktop"); } };
-export default { ...inherited, projects: [{ name: "web", testDir: "browser" }] };
+const defaults = { retries: 1 };
+export default {
+  get projects() { return []; },
+  ...makeOverrides("desktop"),
+  ...{ projects: [{ name: "web", testDir: "browser" }] },
+  ...defaults,
+};

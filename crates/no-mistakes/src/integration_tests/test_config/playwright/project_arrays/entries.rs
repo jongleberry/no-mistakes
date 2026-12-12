@@ -12,6 +12,7 @@ pub(in crate::integration_tests::test_config::playwright) enum Entry {
     #[default]
     Project,
     Empty,
+    Absent,
     Unresolved,
 }
 
@@ -22,10 +23,7 @@ pub(in crate::integration_tests::test_config::playwright) fn resolve(
     path: &Path,
     resolver: &dyn ImportResolution,
 ) -> Result<(Vec<Options>, bool)> {
-    let Some(mut options) = project_options_inner(program, object, source, path, resolver)? else {
-        // With no list the root itself is the default project.
-        return Ok((Vec::new(), true));
-    };
+    let mut options = project_options_inner(program, object, source, path, resolver)?;
     let complete = !options.is_empty()
         && !options
             .iter()
@@ -62,4 +60,30 @@ pub(in crate::integration_tests::test_config::playwright) fn array_options(
         }
     }
     Ok(options)
+}
+
+// A known object without a list leaves earlier projects intact. An opaque
+// spread might override them, so retain the candidates and the uncertainty.
+pub(super) fn absent() -> Vec<Options> {
+    vec![Options {
+        list_entry: Entry::Absent,
+        ..Default::default()
+    }]
+}
+
+pub(super) fn apply_spread(found: &mut Vec<Options>, spread: Option<Vec<Options>>) {
+    match spread {
+        None => found.push(Options {
+            list_entry: Entry::Unresolved,
+            ..Default::default()
+        }),
+        Some(projects)
+            if projects
+                .first()
+                .is_some_and(|o| matches!(o.list_entry, Entry::Absent)) =>
+        {
+            found.extend(projects.into_iter().skip(1));
+        }
+        Some(projects) => *found = projects,
+    }
 }

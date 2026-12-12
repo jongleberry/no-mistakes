@@ -22,7 +22,7 @@ pub(super) fn local_member_project_options(
     };
     if let Some(expression) = shared::property_expression_deep(map, member, &ctx.bindings) {
         return match objects::expression_object(expression, &ctx.bindings) {
-            Some(object) => project_options(object, ctx),
+            Some(object) => project_options(object, ctx).map(Some),
             None => Ok(None),
         };
     }
@@ -103,7 +103,7 @@ fn exported_member_project_options(
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
     };
-    project_options(object, &mut ctx)
+    project_options(object, &mut ctx).map(Some)
 }
 
 fn imported_spread_member_project_options(

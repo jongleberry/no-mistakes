@@ -63,7 +63,7 @@ fn project_options_inner(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<Option<Vec<Options>>> {
+) -> Result<Vec<Options>> {
     let mut seen = BTreeSet::new();
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();

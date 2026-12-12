@@ -20,8 +20,8 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) use ex
 pub(super) fn project_options(
     object: &ObjectExpression<'_>,
     ctx: &mut Ctx<'_, '_>,
-) -> Result<Option<Vec<Options>>> {
-    let mut found = None;
+) -> Result<Vec<Options>> {
+    let mut found = super::entries::absent();
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
@@ -30,20 +30,19 @@ pub(super) fn project_options(
                     continue;
                 }
                 if shared::property_key_name(&property.key).as_deref() == Some("projects") {
-                    found = Some(expression_options(&property.value, ctx)?);
+                    found = expression_options(&property.value, ctx)?;
                 }
             }
             ObjectPropertyKind::MethodProperty(property) => {
                 if shared::property_key_name(&property.key).as_deref() == Some("projects") {
                     // An accessor supplies a list we cannot evaluate. A later
                     // literal property can still replace it in source order.
-                    found = Some(Vec::new());
+                    found.clear();
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Some(projects) = spread_project_options(&spread.argument, ctx)? {
-                    found = Some(projects);
-                }
+                let projects = spread_project_options(&spread.argument, ctx)?;
+                super::entries::apply_spread(&mut found, projects);
             }
         }
     }
@@ -55,7 +54,7 @@ fn spread_project_options_inner(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<Options>>> {
     match unwrap_ts_wrappers(expression) {
-        Expression::ObjectExpression(object) => project_options(object, ctx),
+        Expression::ObjectExpression(object) => project_options(object, ctx).map(Some),
         Expression::Identifier(identifier) => {
             let name = identifier.name.as_str();
             if let Some(import) = ctx.imports.get(name).cloned() {
@@ -69,7 +68,7 @@ fn spread_project_options_inner(
                 .get(name)
                 .and_then(|expression| objects::expression_object(expression, &ctx.bindings))
             {
-                Some(object) => project_options(object, ctx),
+                Some(object) => project_options(object, ctx).map(Some),
                 None => Ok(None),
             };
             ctx.object_seen.remove(name);
@@ -193,5 +192,5 @@ fn exported_project_options(
         local_seen: &mut local_seen,
         object_seen: &mut object_seen,
     };
-    project_options(object, &mut ctx)
+    project_options(object, &mut ctx).map(Some)
 }

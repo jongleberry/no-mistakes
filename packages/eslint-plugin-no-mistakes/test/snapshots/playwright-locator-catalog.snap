@@ -43,6 +43,61 @@
       "messageId": "missingAction",
       "ruleId": "no-mistakes/playwright-require-interaction",
       "severity": 2
+    },
+    {
+      "column": 9,
+      "endColumn": 94,
+      "endLine": 15,
+      "file": "playwright/playwright-locator-catalog.spec.ts",
+      "line": 15,
+      "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+      "messageId": "timeout",
+      "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+      "severity": 2
+    },
+    {
+      "column": 9,
+      "endColumn": 67,
+      "endLine": 20,
+      "file": "playwright/playwright-locator-catalog.spec.ts",
+      "line": 20,
+      "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+      "messageId": "timeout",
+      "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+      "severity": 2
+    },
+    {
+      "column": 9,
+      "endColumn": 79,
+      "endLine": 21,
+      "file": "playwright/playwright-locator-catalog.spec.ts",
+      "line": 21,
+      "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+      "messageId": "timeout",
+      "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+      "severity": 2
+    },
+    {
+      "column": 9,
+      "endColumn": 83,
+      "endLine": 22,
+      "file": "playwright/playwright-locator-catalog.spec.ts",
+      "line": 22,
+      "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+      "messageId": "timeout",
+      "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+      "severity": 2
+    },
+    {
+      "column": 9,
+      "endColumn": 75,
+      "endLine": 23,
+      "file": "playwright/playwright-locator-catalog.spec.ts",
+      "line": 23,
+      "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+      "messageId": "timeout",
+      "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+      "severity": 2
     }
   ]
 }

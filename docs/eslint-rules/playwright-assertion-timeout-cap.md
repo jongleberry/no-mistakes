@@ -4,6 +4,9 @@
 
 Large assertion-specific timeouts hide slow or flaky UI conditions. A bounded
 timeout keeps tests focused on observable readiness.
+The cap also covers class containment, accessible names, descriptions, error
+messages, and ARIA snapshots. For example, `toHaveAccessibleName("Preview",
+{ timeout: 20000 })` exceeds the default cap.
 
 ## Disallowed
 

@@ -39,7 +39,7 @@ function isLocatorMethod(method, kind) {
   );
 }
 
-const CAPPED_LOCATOR_MATCHERS = [
+const LOCATOR_MATCHERS = new Set([
   "toBeAttached",
   "toBeChecked",
   "toBeDisabled",
@@ -61,9 +61,6 @@ const CAPPED_LOCATOR_MATCHERS = [
   "toHaveText",
   "toHaveValue",
   "toHaveValues",
-];
-const LOCATOR_MATCHERS = new Set([
-  ...CAPPED_LOCATOR_MATCHERS,
   "toContainClass",
   "toHaveAccessibleDescription",
   "toHaveAccessibleErrorMessage",
@@ -71,7 +68,6 @@ const LOCATOR_MATCHERS = new Set([
 ]);
 
 module.exports = {
-  CAPPED_LOCATOR_MATCHERS,
   LOCATOR_MATCHERS,
   isLocatorMethod,
   isNavigationLocator,

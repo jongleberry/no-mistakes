@@ -1,6 +1,6 @@
 "use strict";
 
-const { CAPPED_LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
+const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression } = require("./async-ast");
@@ -15,12 +15,13 @@ const { invokedCall, memberName, patternKey, variableFor } = require("./playwrig
 
 const DEFAULT_MAX_TIMEOUT_MS = 10000;
 const TIMEOUT_MATCHERS = new Set([
-  ...CAPPED_LOCATOR_MATCHERS,
+  ...LOCATOR_MATCHERS,
   "poll",
   "toBeOK",
   "toHaveScreenshot",
   "toHaveTitle",
   "toHaveURL",
+  "toMatchAriaSnapshot",
 ]);
 const PLAYWRIGHT_PATH_PATTERN =
   /(?:^|[/\\])(?:e2e|playwright)(?:[/\\]|$)|(?:^|[/\\])e2e\.(?:spec|test)\.[cm]?[jt]sx?$|\.pw\.(?:spec|test)\.[cm]?[jt]sx?$/;

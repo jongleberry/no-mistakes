@@ -3,11 +3,28 @@ use super::rule;
 
 #[test]
 fn query_reached_per_item_callback_selection_check_json_snapshot() {
-    let result = assert_saved_fixture_report(
+    check_selection(
+        "callback-selection",
         "query_reached_per_item_callback_selection",
+        &[18, 20, 22, 24],
+    );
+}
+
+#[test]
+fn query_reached_per_item_callback_selection_members_check_json_snapshot() {
+    check_selection(
+        "callback-selection-members",
+        "query_reached_per_item_callback_selection_members",
+        &[20, 21, 23, 25],
+    );
+}
+
+fn check_selection(dir: &str, name: &str, expected: &[u64]) {
+    let result = assert_saved_fixture_report(
+        name,
         &[rule(
             "selection",
-            "query-reached-per-item/callback-selection",
+            &format!("query-reached-per-item/{dir}"),
             ".no-mistakes.yml",
         )],
         &[],
@@ -18,5 +35,5 @@ fn query_reached_per_item_callback_selection_check_json_snapshot() {
         .iter()
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
-    assert_eq!(lines, [18, 20, 22, 24]);
+    assert_eq!(lines, expected);
 }

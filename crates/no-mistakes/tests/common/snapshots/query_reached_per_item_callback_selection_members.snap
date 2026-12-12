@@ -1,0 +1,54 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "selection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 20,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → save → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, flag ? previews[key] : save);",
+          "target": "postgres: run → forEachRow → save → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 21,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → save → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, flag ? (override || save) : clean);",
+          "target": "postgres: run → forEachRow → save → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 23,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → save → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, fallback);",
+          "target": "postgres: run → forEachRow → save → write"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "forEachRow",
+          "line": 25,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forEachRow` reaches `postgres` via run → forEachRow → save → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forEachRow(rows, mixed);",
+          "target": "postgres: run → forEachRow → save → write"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -73,12 +73,12 @@ impl EffectParamIndex<'_> {
             if call.spread_at.is_some_and(|spread| idx >= spread) {
                 continue;
             }
-            let arg = ctx
-                .ts
-                .value_flow
-                .callbacks
-                .arguments
-                .get(&(call.offset, call.end, idx))
+            let callbacks = &ctx.ts.value_flow.callbacks;
+            let key = (call.offset, call.end, idx);
+            let arg = callbacks
+                .invocation_arguments
+                .get(&key)
+                .or_else(|| callbacks.arguments.get(&key))
                 .or_else(|| call.arguments.get(idx));
             match arg {
                 Some(arg) if !matches!(arg, ValueExpression::Undefined) => {

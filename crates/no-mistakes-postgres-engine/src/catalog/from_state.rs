@@ -18,7 +18,6 @@ pub(in crate::catalog) use auxiliary::format_function_arguments;
 use no_mistakes_postgres_sql::idents::pg_quote_ident;
 pub(crate) use objects::normalize_type;
 pub(super) use objects::{convert_column, convert_index};
-pub(super) use partitions::catalog_foreign_keys;
 use partitions::PartitionFacts;
 use quote::format_reference;
 pub(in crate::catalog) use quote::format_reference as format_scoped_reference;
@@ -117,9 +116,11 @@ fn convert_table(
         .map(|pk| SnapshotPrimaryKey {
             columns: pk.columns.clone(),
         });
-    let foreign_keys = catalog_foreign_keys(rel)
+    let foreign_keys = rel
+        .foreign_keys
+        .values()
         .filter(|_| rel.coverage.non_primary_constraints_proven())
-        .map(|(_, fk)| {
+        .map(|fk| {
             let referenced_table =
                 format_reference(&fk.referenced_schema, &fk.referenced_table, selected_schema);
             (

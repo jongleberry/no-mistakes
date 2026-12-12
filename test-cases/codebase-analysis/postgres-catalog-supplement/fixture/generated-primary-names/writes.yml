@@ -1,0 +1,11 @@
+postgresCatalog:
+  schema: loom
+  sqlInclude: [writes.sql]
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      executorNames: []
+      idKeyPattern: 'Id$'
+      keyColumnMap: {dyeId: dye_id}
+      sqlInclude: [inserts.sql]

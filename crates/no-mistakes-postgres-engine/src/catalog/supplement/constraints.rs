@@ -33,7 +33,10 @@ pub(super) fn merge(
     compare_map(
         &baseline.foreign_keys,
         &candidate.foreign_keys,
-        crate::catalog::from_state::catalog_foreign_keys(relation),
+        relation
+            .foreign_keys
+            .iter()
+            .filter(|(_, key)| !inherited_leaf_key(relation, key)),
         |key| &key.provenance,
         &relation.provenance,
         foreign_key_matches,
@@ -175,6 +178,15 @@ fn foreign_key_matches(left: &SnapshotForeignKey, right: &SnapshotForeignKey) ->
         && left.on_update.eq_ignore_ascii_case(&right.on_update)
         && left.validated == right.validated
         && left.deferrable == right.deferrable
+}
+
+// catalog.sql omits clones on ordinary leaves. Query checks still need those keys.
+pub(super) fn inherited_leaf_key(
+    relation: &SchemaRelation,
+    key: &no_mistakes_postgres_sql::SchemaForeignKey,
+) -> bool {
+    key.partition_of.is_some()
+        && relation.kind != no_mistakes_postgres_sql::SchemaRelationKind::PartitionedTable
 }
 
 #[cfg(test)]

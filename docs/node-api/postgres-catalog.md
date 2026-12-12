@@ -69,7 +69,8 @@ catalog schema types are exported from `no-mistakes` for typed callers.
 Check reports retain findings for independently declared partition foreign keys
 even on nested leaves when a conditional migration leaves the parent primary
 index name uncertain. Catalog comparison skips inherited foreign keys on
-ordinary leaves, matching the generated catalog.
+ordinary leaves, matching the generated catalog. Migration-backed query checks
+retain those foreign keys for writes directly to a leaf.
 
 The [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 rule also runs through async `check()` and prepared `analyzeProject()` check

@@ -406,3 +406,16 @@ test("timeout-policy-browser-tests gates on its computed path scope and tests-ga
   assert.equal(cli.status, 0, cli.stderr);
   assert.equal(cli.stdout, "changed=true\n");
 });
+
+test("a popup destination change alone selects the Chromium job", () => {
+  const cli = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "timeout-policy-browser-scope.mts")],
+    {
+      input: "M\0fixtures/playwright-popup/orders.html\0",
+      encoding: "utf8",
+    },
+  );
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.equal(cli.stdout, "changed=true\n");
+});

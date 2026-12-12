@@ -2,9 +2,10 @@ use super::{Bindings, RelationKey, Snapshot};
 use crate::catalog::from_state::format_relation_key;
 use no_mistakes_postgres_sql::usage::join_reads;
 use no_mistakes_postgres_sql::{erased_visit::VisitErased, idents::ident_key};
-use sqlparser::ast::{Expr, Query, SetExpr, TableFactor, Visitor};
+use sqlparser::ast::{Query, SetExpr, TableFactor};
 use std::collections::{BTreeMap, BTreeSet};
-use std::ops::ControlFlow;
+mod columns;
+use columns::ColumnReads;
 
 pub(super) fn matching_reads(
     authored: &Query,
@@ -135,60 +136,4 @@ fn source(
     }
     let row = alias.is_none() && bindings.row_sources.contains(&key);
     Some((qualifier, key, row))
-}
-
-struct ColumnReads {
-    sources: BTreeMap<String, (RelationKey, bool)>,
-    reads: Reads,
-    entered: bool,
-}
-
-impl ColumnReads {
-    fn resolve(&self, expr: &Expr) -> Option<(RelationKey, Option<String>)> {
-        match expr {
-            Expr::Identifier(ident) => {
-                let name = ident_key(ident);
-                if let Some((key, true)) = self.sources.get(&name) {
-                    return Some((key.clone(), None));
-                }
-                if self.sources.len() != 1 {
-                    return None;
-                }
-                Some((self.sources.values().next()?.0.clone(), Some(name)))
-            }
-            Expr::CompoundIdentifier(parts) => {
-                let (column, qualifier) = parts.split_last()?;
-                let (key, _) = self.sources.get(&ident_key(qualifier.last()?))?;
-                match qualifier {
-                    [_] => {}
-                    [schema, _] if ident_key(schema) == key.0 => {}
-                    _ => return None,
-                }
-                Some((key.clone(), Some(ident_key(column))))
-            }
-            _ => None,
-        }
-    }
-}
-
-impl Visitor for ColumnReads {
-    type Break = ();
-
-    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
-        // A nested SELECT would need its own alias scope.
-        if std::mem::replace(&mut self.entered, true) {
-            return ControlFlow::Break(());
-        }
-        ControlFlow::Continue(())
-    }
-
-    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if matches!(expr, Expr::Identifier(_) | Expr::CompoundIdentifier(_)) {
-            let Some(read) = self.resolve(expr) else {
-                return ControlFlow::Break(());
-            };
-            self.reads.expressions.insert(read);
-        }
-        ControlFlow::Continue(())
-    }
 }

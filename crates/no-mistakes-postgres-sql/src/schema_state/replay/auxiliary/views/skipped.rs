@@ -52,6 +52,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
             key.clone(),
             at,
         );
+        identity::record_rename(state, &key, new);
         identity::invalidate(state, vec![key], at);
         resolve::apply_opaque(state, Some(name), &categories, reason, at);
     } else if !state.relations.contains_key(&(key.0.clone(), new.clone())) {
@@ -163,6 +164,7 @@ fn forget_replacement_dependencies(state: &mut SchemaState, targets: &[RelationK
             .expect("matched view");
         view.dependencies_complete = false;
         view.dependencies.clear();
+        view.conditional_renames.clear();
         view.regclass_dependencies.clear();
         view.row_type_dependencies.clear();
         view.direct_columns = None;

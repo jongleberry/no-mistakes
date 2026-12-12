@@ -145,3 +145,25 @@ fn system_view_recovery_requires_matching_reads_and_system_namespace_evidence() 
         );
     }
 }
+
+#[test]
+fn guarded_view_rename_preserves_other_source_checks() {
+    use crate::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let root = rules_path("postgres-table-shape", "fixture", "guarded-view-rename");
+    let cases = [
+        ("renamed", ".no-mistakes.yml"),
+        ("skipped", "skipped.yml"),
+        ("unrelated", "unrelated.yml"),
+        ("changed_join", "changed-join.yml"),
+    ]
+    .map(|(case, config)| (case, root.clone(), root.join(config)));
+    let report = assert_saved_fixture_report("postgres_guarded_view_rename", &cases, &[], &[]);
+    for case in ["renamed", "skipped"] {
+        assert_eq!(report[case]["report"]["rules"][0]["target"], "column:items.note");
+    }
+    for case in ["unrelated", "changed_join"] {
+        let message = report[case]["report"]["rules"][0]["message"].as_str().unwrap();
+        assert!(message.contains("could not prove this view definition"), "{report}");
+    }
+}

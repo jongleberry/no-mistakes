@@ -159,6 +159,7 @@ pub(in crate::schema_state::replay) fn create(
                 type_candidate_search_path,
                 definition_stale,
                 dependencies,
+                conditional_renames: BTreeSet::new(),
                 unresolved_source_path,
                 unresolved_source_path_limits,
                 unresolved_relations,

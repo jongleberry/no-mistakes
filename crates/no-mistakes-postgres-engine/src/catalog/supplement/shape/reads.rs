@@ -49,7 +49,7 @@ pub(super) fn recovered_definition(
     (same_system_read_exclusion
         && authored_columns == &observed.usage.columns
         && wildcard_reads(&authored.usage, &relation.schema, &bindings)
-            == wildcard_reads(&observed.usage, &relation.schema, &BTreeMap::new()))
+            == wildcard_reads(&observed.usage, &relation.schema, &Bindings::default()))
     .then(|| {
         (
             observed
@@ -60,13 +60,33 @@ pub(super) fn recovered_definition(
     })
 }
 
+type RelationKey = (String, String);
+
+#[derive(Default)]
+struct Bindings<'a> {
+    schemas: BTreeMap<&'a str, &'a str>,
+    renames: BTreeMap<RelationKey, RelationKey>,
+}
+
 fn matching_relations<'a>(
     view: &SchemaView,
     observed: &'a BTreeSet<(String, String)>,
     snapshot: &Snapshot,
-) -> Option<BTreeMap<&'a str, &'a str>> {
-    let mut matched: BTreeSet<_> = view.dependencies.iter().collect();
-    let mut bindings = BTreeMap::new();
+) -> Option<Bindings<'a>> {
+    let mut bindings = Bindings::default();
+    let mut matched = BTreeSet::new();
+    for source in &view.dependencies {
+        let actual = observed.get(source).or_else(|| {
+            view.possible_renames(source)
+                .find_map(|key| observed.get(&key))
+        })?;
+        if !matched.insert(actual) {
+            return None;
+        }
+        if source != actual {
+            bindings.renames.insert(source.clone(), actual.clone());
+        }
+    }
     for source in view.unresolved_relations() {
         let relation = if let Some(schema) = &source.schema {
             observed.get(&(schema.clone(), source.name.clone()))?
@@ -77,7 +97,9 @@ fn matching_relations<'a>(
                 observed,
                 snapshot,
             )?;
-            bindings.insert(relation.1.as_str(), relation.0.as_str());
+            bindings
+                .schemas
+                .insert(relation.1.as_str(), relation.0.as_str());
             relation
         };
         // Qualified and unqualified references can identify the same relation.
@@ -115,7 +137,7 @@ fn match_unqualified_source<'a>(
 fn wildcard_reads(
     usage: &SqlCatalogUsage,
     schema: &str,
-    bindings: &BTreeMap<&str, &str>,
+    bindings: &Bindings<'_>,
 ) -> BTreeSet<(String, String)> {
     usage
         .wildcard_relations
@@ -124,12 +146,14 @@ fn wildcard_reads(
             let (owner, name) = split_name(source);
             let owner = owner.unwrap_or_else(|| {
                 bindings
+                    .schemas
                     .get(name.as_str())
                     .copied()
                     .unwrap_or(schema)
                     .to_owned()
             });
-            (owner, name)
+            let key = (owner, name);
+            bindings.renames.get(&key).cloned().unwrap_or(key)
         })
         .collect()
 }

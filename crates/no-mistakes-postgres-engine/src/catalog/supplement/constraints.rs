@@ -99,6 +99,7 @@ fn compare_map<'a, T: Serialize + PartialEq, U: 'a>(
     equivalent: impl Fn(&T, &T) -> bool,
     context: &mut Comparison<'_>,
 ) {
+    let mut compared = std::collections::BTreeSet::new();
     for (name, origin) in origins {
         let quoted = pg_quote_ident(name);
         let known = &baseline[&quoted];
@@ -113,10 +114,11 @@ fn compare_map<'a, T: Serialize + PartialEq, U: 'a>(
                 &supplied,
             );
         }
+        compared.insert(quoted);
     }
     for (name, supplied) in candidate
         .iter()
-        .filter(|(name, _)| !baseline.contains_key(*name))
+        .filter(|(name, _)| !compared.contains(*name))
     {
         context.record(
             ("constraint", Some(name)),

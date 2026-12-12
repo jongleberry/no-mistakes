@@ -70,7 +70,8 @@ Check reports retain findings for independently declared partition foreign keys
 even on nested leaves when a conditional migration leaves the parent primary
 index name uncertain. Catalog comparison skips inherited foreign keys on
 ordinary leaves, matching the generated catalog. Migration-backed query checks
-retain those foreign keys for writes directly to a leaf.
+retain those foreign keys for writes directly to a leaf. When database facts
+win a conflict, a dropped parent key no longer excuses a write to that leaf.
 
 The [`postgres-column-check-constraints`](../rules/postgres-column-check-constraints.md)
 rule also runs through async `check()` and prepared `analyzeProject()` check

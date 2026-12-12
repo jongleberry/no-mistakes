@@ -74,6 +74,7 @@ pub(super) fn finish_database_projection(
     observed: &ObservedCoverage,
     scope: Option<&str>,
 ) {
+    refresh_leaf_keys(state, &mut result.database_conflicts, &overlay.tables);
     apply_database_conflicts(
         &mut result.database_conflicts,
         overlay.tables,
@@ -101,6 +102,51 @@ fn apply_database_column_types(snapshot: &mut Snapshot) {
             column.data_type = observed.data_type;
             column.comment = observed.comment;
             column.type_uncertainty = None;
+        }
+    }
+}
+
+// A parent replacement changes the keys enforced on otherwise matching leaves.
+// Replaced leaves get the observed local definitions from the overlay itself.
+fn refresh_leaf_keys(
+    state: &SchemaState,
+    snapshot: &mut Snapshot,
+    replacements: &BTreeMap<String, Option<SnapshotTable>>,
+) {
+    use crate::catalog::from_state::format_relation_key;
+    use no_mistakes_postgres_sql::idents::pg_quote_ident;
+
+    let schema = snapshot.schema.as_deref();
+    for ((owner, name), relation) in &state.relations {
+        if schema.is_some_and(|schema| schema != owner)
+            || !relation.coverage.non_primary_constraints_proven()
+        {
+            continue;
+        }
+        let name = format_relation_key(owner, name, schema);
+        let Some(leaf) = snapshot.tables.get_mut(&name) else {
+            continue;
+        };
+        let Some(parent) = leaf
+            .partition_of
+            .as_ref()
+            .and_then(|key| replacements.get(key))
+        else {
+            continue;
+        };
+        for key in relation.foreign_keys.values() {
+            let Some((_, _, parent_key)) = &key.partition_of else {
+                continue;
+            };
+            let child_key = pg_quote_ident(&key.name);
+            let selected = parent
+                .as_ref()
+                .and_then(|table| table.foreign_keys.get(&pg_quote_ident(parent_key)));
+            if let Some(selected) = selected {
+                leaf.foreign_keys.insert(child_key, selected.clone());
+            } else {
+                leaf.foreign_keys.remove(&child_key);
+            }
         }
     }
 }

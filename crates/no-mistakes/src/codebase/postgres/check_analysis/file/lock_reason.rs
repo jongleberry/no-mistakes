@@ -71,7 +71,8 @@ impl Collector<'_> {
             .partition_point(|comment| comment.span.end <= start);
         for comment in self.comments[..end].iter().rev() {
             let gap = &self.source[comment.span.end as usize..start as usize];
-            if !gap.trim().is_empty() {
+            // A comment after code on an earlier line belongs to that code.
+            if !gap.trim().is_empty() || (gap.contains('\n') && !comment.preceded_by_newline()) {
                 break;
             }
             start = comment.span.start;

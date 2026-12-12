@@ -79,10 +79,19 @@ impl ValueFlowResolution<'_, '_> {
                 },
                 |value| self.receiver_field_value(&file, value),
             ),
+            FlowValue::CallbackObject { value, specifier, export_path } => {
+                let value = self.member_value(*value, member);
+                callback_member(value, specifier, member_path(&export_path, member))
+            }
             FlowValue::CallbackNamespace { file, specifier, export_path } => {
                 // A wildcard lookup would also trace unrelated star re-exports.
                 let export_path = member_path(&export_path, member);
-                let (repository_target, callable_id) = match self.resolve_value_export(&file, member) {
+                let indexes = self.cache.stage_indexes.get_or_init(|| self.indexes.for_value_imports());
+                let (repository_target, callable_id) = match self.resolve_value_export(&file, member, indexes) {
+                    ExportedCallableResolution::Value(file, local) => {
+                        let value = self.named(&file, &local, Some(0), u32::MAX, None, None);
+                        return callback_member(value, specifier, export_path);
+                    }
                     ExportedCallableResolution::Namespace(file) => {
                         return FlowValue::CallbackNamespace { file, specifier, export_path };
                     }
@@ -137,5 +146,24 @@ fn member_path(export_path: &str, member: &str) -> String {
         member.to_owned()
     } else {
         format!("{export_path}.{member}")
+    }
+}
+
+// Retain the authored selector while following static object fields to their
+// runtime callable. Missing fields never become configured assertions.
+fn callback_member(value: FlowValue, specifier: String, export_path: String) -> FlowValue {
+    match value {
+        FlowValue::Callable { file, scope, id } => FlowValue::Target(ResolvedCallTarget::ModuleExport {
+            specifier,
+            export_path,
+            repository_target: Some((file, scope)),
+            callable_id: Some(id),
+        }),
+        FlowValue::Object { .. } | FlowValue::Array { .. } => FlowValue::CallbackObject {
+            value: Box::new(value),
+            specifier,
+            export_path,
+        },
+        _ => value,
     }
 }

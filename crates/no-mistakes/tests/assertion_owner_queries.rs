@@ -286,6 +286,7 @@ fn assertion_owner_review_regressions_check_json_snapshot() {
                 callback.clone(),
                 callback.join("generator.yml"),
             ),
+            ("object", callback.clone(), callback.join("object.yml")),
             ("stored", callback.clone(), callback.join("stored.yml")),
             ("selected", callback.clone(), callback.join("selected.yml")),
             ("shadowed", callback.clone(), callback.join("shadowed.yml")),

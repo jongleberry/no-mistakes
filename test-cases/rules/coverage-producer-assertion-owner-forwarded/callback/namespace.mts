@@ -29,3 +29,7 @@ import { nested as checks } from './barrel.mts'
 export function generatorCallback() {
   invoke(checks.deferred)
 }
+
+export function objectCallback() {
+  invoke(api.checks.verify)
+}

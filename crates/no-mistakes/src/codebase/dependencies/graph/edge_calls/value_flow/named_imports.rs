@@ -23,7 +23,7 @@ impl ValueFlowResolution<'_, '_> {
                 {
                     return ExportedCallableResolution::Namespace(target);
                 }
-                self.resolve_value_export(&target, &binding.imported)
+                self.resolve_value_export(&target, &binding.imported, self.indexes)
             });
         match imported_value {
             Some(ExportedCallableResolution::Namespace(file)) if self.cache.ownership_callbacks => {
@@ -113,10 +113,11 @@ impl ValueFlowResolution<'_, '_> {
         &mut self,
         file: &std::path::Path,
         export: &str,
+        indexes: &CallableResolutionIndexes,
     ) -> ExportedCallableResolution {
         let mut trace = ExportResolutionTrace::default();
         let resolved = resolve_exported_callable(
-            self.inputs, self.facts, self.resolver, file, export, self.indexes, &mut trace,
+            self.inputs, self.facts, self.resolver, file, export, indexes, &mut trace,
         );
         if self.cache.ownership_callbacks {
             self.callback_failures.extend(trace.failures);

@@ -27,6 +27,11 @@ pub(super) enum FlowValue {
         specifier: String,
         export_path: String,
     },
+    CallbackObject {
+        value: Box<FlowValue>,
+        specifier: String,
+        export_path: String,
+    },
     Target(ResolvedCallTarget),
     Returned {
         factory: Vec<(String, String)>,

@@ -32,7 +32,7 @@ fn graph_resolves_mixed_projects_once_from_the_visible_inventory() {
     )
     .unwrap();
     let projects = config.projects;
-    assert_eq!(projects.len(), 2);
+    assert_eq!(projects.len(), 5);
     assert_eq!(projects[0].name.as_deref(), Some("local"));
     assert_eq!(
         projects[0].base_url.as_deref(),
@@ -45,6 +45,18 @@ fn graph_resolves_mixed_projects_once_from_the_visible_inventory() {
         Some("https://mixed.invalid")
     );
     assert_eq!(projects[1].test_id_attribute.as_deref(), Some("data-key"));
+    for project in &projects[2..4] {
+        assert_eq!(project.base_url.as_deref(), Some("https://root.invalid"));
+        assert_eq!(project.test_id_attribute.as_deref(), Some("data-root"));
+    }
+    assert_eq!(
+        projects[4].base_url.as_deref(),
+        Some("https://unused.invalid")
+    );
+    assert_eq!(
+        projects[4].test_id_attribute.as_deref(),
+        Some("data-unused")
+    );
 }
 
 #[test]

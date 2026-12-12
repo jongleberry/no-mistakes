@@ -39,15 +39,12 @@ pub(super) fn merge_property(
                     return BrowserSetting::Override(None);
                 };
                 match shared::property_lookup_deep(object, key, &ctx.bindings) {
-                    shared::PropertyLookup::Missing => BrowserSetting::Inherit,
+                    shared::PropertyLookup::Missing => BrowserSetting::Missing,
                     shared::PropertyLookup::Invalidated(_) => BrowserSetting::Override(None),
                     shared::PropertyLookup::Value(expr) => {
                         let value = shared::expression_value(expr, &ctx.bindings);
                         let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
-                        if is_undefined(value, ctx) {
-                            return BrowserSetting::Inherit;
-                        }
-                        BrowserSetting::Override(shared::optional_string(value, ctx.source))
+                        BrowserSetting::read(value, ctx.source, is_undefined(value, ctx))
                     }
                 }
             };
@@ -55,7 +52,11 @@ pub(super) fn merge_property(
         }
         Some("baseURL") | Some("testIdAttribute") => {
             let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
-            let literal = shared::optional_string(value, ctx.source);
+            let literal = Some(BrowserSetting::read(
+                value,
+                ctx.source,
+                is_undefined(value, ctx),
+            ));
             if name == Some("baseURL") {
                 options.base_url = literal;
             } else {

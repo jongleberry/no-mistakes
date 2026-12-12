@@ -45,27 +45,14 @@ pub(in crate::integration_tests) struct PlaywrightProject {
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
 }
 
-#[derive(Default, Clone)]
-pub(crate) enum BrowserSetting {
-    #[default]
-    Inherit,
-    Override(Option<String>),
-}
-
-impl BrowserSetting {
-    pub(crate) fn resolve(self, inherited: Option<String>) -> Option<String> {
-        match self {
-            Self::Inherit => inherited,
-            Self::Override(value) => value,
-        }
-    }
-}
+mod browser_setting;
+use browser_setting::BrowserSetting;
 
 #[derive(Default, Clone)]
 pub(crate) struct Options {
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
-    pub(crate) base_url: Option<String>,
-    pub(crate) test_id_attribute: Option<String>,
+    pub(crate) base_url: Option<BrowserSetting>,
+    pub(crate) test_id_attribute: Option<BrowserSetting>,
     pub(crate) browser_use: Option<(BrowserSetting, BrowserSetting)>,
     pub(crate) name: Option<String>,
     pub(crate) test_dir: Option<String>,

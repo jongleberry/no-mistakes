@@ -80,16 +80,20 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
     flow.held_client
         .closure_guards
         .iter()
-        .filter(|guard| {
-            !flow
+        .filter_map(|guard| {
+            let param = flow
                 .parameters
                 .iter()
-                .any(|param| param.owner == guard.owner && param.name == guard.name)
-        })
-        .map(|guard| ClosureGuard {
-            owner: guard.owner.0,
-            name: guard.name.clone(),
-            before_release: guard.before_release.clone(),
+                .find(|p| p.owner == guard.owner && p.name == guard.name);
+            if param.is_some_and(|p| !p.projection.is_empty() || p.invalidated_at.is_some()) {
+                return None;
+            }
+            Some(ClosureGuard {
+                parameter: param.map(|p| p.index),
+                owner: guard.owner.0,
+                name: guard.name.clone(),
+                before_release: guard.before_release.clone(),
+            })
         })
         .collect()
 }

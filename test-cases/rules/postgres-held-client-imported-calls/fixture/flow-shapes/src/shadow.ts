@@ -44,3 +44,12 @@ export async function restored(replacement, url) {
   client.release();
   await fetch(url);
 }
+
+export async function passed(url) {
+  const client = await pool.connect();
+  async function finish(connection) {
+    connection.release();
+    await fetch(url);
+  }
+  await finish(client);
+}

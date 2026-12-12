@@ -79,6 +79,7 @@ pub struct HeldCheckout {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClosureGuard {
+    pub parameter: Option<usize>,
     pub owner: u32,
     pub name: String,
     pub before_release: Vec<u32>,

@@ -49,6 +49,7 @@ fn direct_pool(
 
 pub(super) fn guard_suppresses(
     file: &FileProjection,
+    site: &CallSite,
     callee: CallableKey,
     names: &[Vec<String>],
     summaries: &mut super::summaries::SummaryIndex<'_>,
@@ -57,7 +58,22 @@ pub(super) fn guard_suppresses(
     !names.is_empty()
         && names.iter().all(|aliases| {
             file.closure_guards.iter().any(|guard| {
-                if guard.owner != callee.callable_id || !aliases.contains(&guard.name) {
+                if guard.owner != callee.callable_id {
+                    return false;
+                }
+                let released = match guard.parameter {
+                    Some(index) => {
+                        if site.spread_at.is_some_and(|spread| spread <= index) {
+                            return false;
+                        }
+                        let Some(ArgExpr::Local { name, .. }) = site.arguments.get(index) else {
+                            return false;
+                        };
+                        name
+                    }
+                    None => &guard.name,
+                };
+                if !aliases.contains(released) {
                     return false;
                 }
                 let before = summaries.before_release(callee, &guard.before_release);

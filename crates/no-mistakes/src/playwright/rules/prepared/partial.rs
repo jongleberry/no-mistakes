@@ -13,10 +13,14 @@ pub(super) fn selection_failures(
         .map(|consumer| CheckFailure {
             consumer: consumer.to_string(),
             file: file.cloned(),
-            property: error
-                .to_string()
-                .contains("testDir")
-                .then(|| "testDir".to_string()),
+            property: if error.is::<playwright_config::UnresolvedProjects>() {
+                Some("projects".into())
+            } else {
+                error
+                    .to_string()
+                    .contains("testDir")
+                    .then(|| "testDir".into())
+            },
             message: format!("{error:#}"),
         })
         .collect()

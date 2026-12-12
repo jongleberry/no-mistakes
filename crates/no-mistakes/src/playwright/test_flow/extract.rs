@@ -116,7 +116,11 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
                 return;
             }
             if let Some(test) = self.test(call) {
-                self.facts.tests.push(test);
+                // Inline setup callbacks without browser fixtures have no page effects.
+                // Opaque callbacks still need registrar proof for diagnostics.
+                if test.page.is_some() || test.context.is_some() || test.opaque_callback {
+                    self.facts.tests.push(test);
+                }
                 return;
             }
             walk::walk_call_expression(self, call);

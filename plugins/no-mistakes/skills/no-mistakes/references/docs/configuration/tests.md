@@ -183,6 +183,10 @@ checks rather than silently dropping the setup mock.
 
 ## Playwright file matchers
 
+When `projects` is absent, the root `testDir` determines where to look for tests.
+A variable such as `projects: projectList` can point elsewhere. The check reports
+incomplete project selection because scanning only the root could miss those tests.
+
 Static `testMatch` and `testIgnore` accept string globs, RegExp literals, and
 arrays mixing both at the config root or within `projects`. Regexes match the
 absolute file path within the project's `testDir`; strings keep their existing

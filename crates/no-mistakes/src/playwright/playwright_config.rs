@@ -12,6 +12,7 @@ pub(crate) use load::{load_configs_with_sources, load_many_with_sources, select_
 pub use load::{load_many, load_partial_with_sources};
 pub use merge::DEFAULT_TEST_ID_ATTRIBUTE;
 pub use parse::parse;
+pub(crate) use parse::UnresolvedProjects;
 pub use types::{PlaywrightConfig, TestProject};
 
 mod partial_identity;

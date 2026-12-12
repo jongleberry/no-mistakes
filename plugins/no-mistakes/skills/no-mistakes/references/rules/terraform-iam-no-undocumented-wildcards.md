@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/terraform-iam-no-undocumented-wildcards.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `terraform-iam-no-undocumented-wildcards`
 
 ## Why and when
@@ -7,7 +5,7 @@
 A wildcard in an IAM Allow statement can grant access to more resources than
 the caller needs. Some AWS actions require a wildcard. Record why the action
 needs it where reviewers can see the scope of the grant.
-[AWS IAM resource reference](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html)
+AWS IAM resource reference
 
 ## Options and defaults
 
@@ -35,7 +33,7 @@ interpolated string such as `"arn:aws:s3:::${var.bucket}/*"`—contains a
 wildcard (`*` or `?`). It reports once per attribute, even when several
 entries contain wildcards. AWS policy variable expressions such as `&{*}` or
 `$${*}` denote literal characters and do not count as wildcards.
-[AWS IAM policy variables](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_variables.html#policy-vars-specialchars)
+AWS IAM policy variables
 
 Explicit `Deny` statements and `not_resources` attributes do not trigger
 findings. Any IAM policy expression or shape the rule cannot statically prove
@@ -110,7 +108,13 @@ Run `no-mistakes check --root . --format json` or the async Node `check()` API.
 Add `--include-suppressed` in the CLI, or `includeSuppressed: true` in Node, to
 inspect the scoped exceptions.
 
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
+
 ## Related rules
 
-`structured-config-policy` checks declared key
+[`structured-config-policy`](structured-config-policy.md) checks declared key
 and value shapes in JSON and YAML configuration.

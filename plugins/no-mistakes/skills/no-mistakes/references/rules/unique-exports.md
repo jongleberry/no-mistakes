@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/unique-exports.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `unique-exports`
 
 Prevents ambiguous duplicate public export names.
@@ -75,7 +73,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean (how analysis works); this rule has no unanalyzable inputs because it compares export names collected from parsed source, so `options.unanalyzable` has no effect on it.
+Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares export names collected from parsed source, so `options.unanalyzable` has no effect on it.
 
 ## Suppression
 
@@ -90,6 +88,6 @@ Repair the source syntax or narrow the configured scope explicitly.
 
 ## Related rules
 
-`required-entrypoint-reachability`
-checks runtime registration; `tsconfig-alias-folder-mapping`
+[`required-entrypoint-reachability`](required-entrypoint-reachability.md)
+checks runtime registration; [`tsconfig-alias-folder-mapping`](tsconfig-alias-folder-mapping.md)
 checks import alias targets.

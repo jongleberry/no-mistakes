@@ -318,7 +318,7 @@ under every policy. See [the rule](../../plugins/no-mistakes/skills/no-mistakes/
 For `require-storybook-stories`, `low` checks direct story and configured
 colocated-test coverage while skipping render-chain and dynamic/mock boundary
 analysis. Uncertain coverage follows the shared unanalyzable policy. See
-[the rule](../rules/require-storybook-stories.md#effort).
+[the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/require-storybook-stories.md#effort).
 For `postgres-no-offset`, `low` supports literal SQL and bounded helper/builder
 recovery. [`postgres-explicit-columns`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-explicit-columns.md#effort)
 and [`postgres-required-predicates`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-required-predicates.md#effort)

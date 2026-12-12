@@ -155,52 +155,6 @@ so a use of either silences both.
 Such a class still counts as an error class and still counts as a use of its
 base, so a subclass elsewhere keeps its base alive.
 
-## Files that fail to parse
-
-When a non-test source file fails to parse or read, the rule stops with an error
-naming that file (and how many others failed too). A construction in a file the
-rule cannot see would go unnoticed, so reporting a class as unconstructed would
-risk a false finding. This differs on purpose from
-[`forbidden-calls`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-calls.md#unknown-calls-and-suppression), which
-ignores unrelated files that fail to parse: a file it cannot read can only hide a
-finding there, never add one.
-
-Fix the file, or, if it really is test-only, classify it as a test file with
-`testFiles`. Test files that fail to parse do not stop the rule, because they
-never count as construction, unless the rule would report a namespace member: a
-use of a namespace in a test file makes its remaining classes uncertain, so a test file the
-rule cannot read might hold that use. Declaration files that fail to parse do not
-stop it either: they hold no construction.
-
-## Options
-
-```yaml
-rules:
-  - rule: unconstructed-error-class
-    scope: repository
-    include: ["backend/**"]
-    exclude: ["**/generated/**"]
-    message: Remove or start throwing this error class
-    options:
-      testFiles:
-        - "test-helpers/**"
-        - "**/test-helpers/**"
-```
-
-`testFiles` is a list of repository-relative globs for files that only exercise
-code, such as a shared `test-helpers/` directory. A construction there does not
-count. It defaults to an empty list, so only the built-in `/__tests__/` segment
-and the suffixes above apply. Unknown options are rejected.
-
-The common rule fields select class declarations and unresolved construction
-sites. `include`, `exclude`, and `projects` choose where diagnostics are reported;
-a known construction in a file outside them still counts, because the rule must
-see every use to know a class is dead. On a definite finding, `message` is prefixed to the class name: `message: Dead error` reports
-"Dead error: `ClassName`". Without it the message is "exported error class `ClassName` is never constructed or subclassed in non-test source".
-An unresolved-constructor diagnostic prefixes the full detail sentence ("{message}: Cannot resolve ..."), not the class name alone.
-
-The rule builds the repository call graph, so give it `scope: repository`.
-
 ## How it works
 
 The rule reads the same canonical call graph as `forbidden-calls`; it has no
@@ -317,135 +271,6 @@ export function isTopicSearchError(error: unknown) {
 Nothing constructs `TopicSearchError`, so `isTopicSearchError` can never
 return true. The finding is reported at the `class` line.
 
-## Fix
-
-Either delete the class together with the `instanceof` checks and type guards
-that mention it, or add the `throw new ...` that makes it real. Removing a
-subclass can leave its base unconstructed and newly reported, so rerun the check
-until it is clean.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Inputs whose construction or error ancestry cannot be proved use
-`options.unanalyzable` with the constructor/base exception below
-([how analysis works](../../README.md#how-analysis-works)):
-
-- A selected non-test construction whose target is unresolved, including an
-  unknown constructor inside a class member. It is reported at the construction
-  line and never credits the lexically enclosing class. Instead, that class is
-  uncertain too, unless a known construction or subclass proves it used; the
-  class diagnostic points at its declaration. This avoids claiming a static
-  `new this()` factory is definitely unused.
-- An exported error class whose namespace escapes, unless a known construction
-  or subclass already proves it used. It is reported at the class line.
-- An exported class with unresolved base ancestry, including an external package
-  without usable class declarations, or
-  a repository subclass whose ancestry reaches that base, unless known
-  construction or inheritance already proves it used. It is reported at the
-  class line because the graph cannot determine whether it is an error class.
-
-Unresolved constructor targets, their otherwise-unused enclosing classes, and
-otherwise-unused classes with statically named unresolved base ancestry produce
-**non-failing advisories**, even under `report` (the default). An unresolved
-constructor or base does not establish
-that an Error class exists and is unused. `advise` also produces advisories;
-`ignore` omits these diagnostics. No option turns an unresolved constructor or
-a statically named unresolved base into a failure. Dynamic base ancestry and
-namespace-escape-only uncertainty retain the shared policy: `report` fails,
-`advise` advises, and `ignore` omits them. `report` and `advise` differ for
-dynamic base ancestry and when namespace escape is the class's only
-uncertainty. All these uncertainties have `target: unanalyzable`. The
-setting inherits from repository
-`unanalyzable` and can be overridden per rule application.
-Unrelated definite unconstructed error classes remain findings under every
-policy. An unknown constructor does not turn its enclosing class into a definite
-unused finding: `FactoryError.make(FactoryError)` can really construct it when
-`make(ctor)` returns `new ctor()`. Known constructions and inheritance retain
-their existing meaning. These
-policies run at the supported `max` effort, including an explicit `max` or a
-requested `low` that falls back to `max`.
-
-Rewrite dynamic constructors as statically named classes or analyzable imports,
-replace namespace aliases with direct class references, and include repository
-base source or usable package type declarations, or extend a locally analyzable
-error class. Suppressions below work
-for findings and advisories, at the diagnostic's class or construction line.
-
-```yaml
-rules:
-  - rule: unconstructed-error-class
-    scope: repository
-    options:
-      unanalyzable: advise
-```
-
-## Upgrading
-
-The constructor-target fix for [#2734 section 2](https://github.com/jongleberry/no-mistakes/issues/2734)
-removes false failures introduced by #2699:
-
-- Resolvable alias and package constructors reuse the existing resolver and
-  available class declarations. Known non-Error globals no longer produce
-  unresolved-target diagnostics.
-- Still-unresolved `new` targets, including `new this()`, `new someParam()`, and
-  computed or conditional constructors, are advisory even under `report`.
-  Otherwise-unused enclosing classes with those constructors are advisory too.
-- Statically named unresolved class bases, including unavailable host-module or
-  package type declarations, are advisory even under `report`. Dynamic bases
-  follow `options.unanalyzable` and fail under `report`.
-- Otherwise-unconstructed error classes in escaping namespaces still follow the
-  shared policy, including failing under `report` when that is their only
-  uncertainty. Definite unused Error classes remain failures under every policy.
-  No option turns an unresolved constructor or a statically named unresolved
-  base into a failure. `report` and `advise` differ for dynamic base ancestry
-  and when namespace escape is the class's only uncertainty.
-
-Use statically named constructors and analyzable class bases where possible.
-Set `options.unanalyzable: advise` to make namespace uncertainty advisory too,
-or `ignore` to omit uncertainty diagnostics. Repository `unanalyzable` supplies
-the default when no rule override is set. Usable declarations can remove a
-proven non-Error finding
-or establish a definite unused-Error finding even under `advise`/`ignore`. For
-intentional cases, use a reasoned file, line, or next-line suppression at each
-reported class or construction site.
-
-See the [migration note](../migrations/unconstructed-error-class-constructor-targets.md)
-for CLI and Node report behavior.
-
-The [#2758 constructor fix](https://github.com/jongleberry/no-mistakes/issues/2758)
-also follows compatible conditional declaration entries in the re-exporter's
-package context, including runtime packages with separate `@types` declarations.
-Proven non-Error targets become silent. An otherwise-unused exported subclass
-of a proven Error base remains a failing finding, including under `advise` and
-`ignore`; remove that subclass or give it a real production construction.
-
-## Suppression
-
-Class diagnostics point at the declaration; unresolved-construction diagnostics
-point at the construction site. Suppressing only a dynamic call does not prove
-its class constructed; suppress the class diagnostic too, or use a file-level
-exception. Suppress a class that is built in a way the
-graph cannot see, for example by a plugin loader or a dynamic lookup:
-
-```ts
-// no-mistakes-disable-next-line unconstructed-error-class: built by the plugin loader
-export class PluginError extends Error {}
-```
-
-`no-mistakes-disable-line` on the declaration line and
-`no-mistakes-disable-file unconstructed-error-class` at the top of a file (every
-class and construction in it) work too.
-
-`Reflect.construct(ReflectedError, [])` is not recognized as construction.
-Its class can still receive a definite finding, even when `unanalyzable` is
-`advise` or `ignore`; suppress that class declaration or file explicitly.
-
 ## Limitations
 
 The rule reads static code only. Unresolved constructors and statically named
@@ -529,3 +354,5 @@ repair hint, and emits no definitive findings from the incomplete graph. Use a
 narrower analysis root that omits generated assets or simplify shared receiver
 mutations. Rule include/exclude filters do not remove full-graph evidence.
 See [check prerequisites](../cli/check.md).
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/unconstructed-error-class.md).

@@ -204,7 +204,7 @@ and `false` adds no bundled names. A declared dependency whose name matches
 a Node built-in is still checked. An undeclared built-in include such as
 `widgets > path` is ignored.
 
-`markdown-reachability` accepts
+[`markdown-reachability`](../../rules/markdown-reachability.md) accepts
 `options.excludeRoots` globs. Patterns match the repository-relative path. A
 file named in `options.rootFilenames` that matches one of those globs is not a
 traversal root. The file remains ordinary Markdown and can be reached from
@@ -342,7 +342,7 @@ Grouped advice, including a `target` that may list several checks, is described
 in [SQL verdicts](../postgres-sql-verdicts.md).
 
 [`bash-empty-array-nounset`](../../rules/bash-empty-array-nounset.md) runs only on
-paths matched by `options.files`. `zsh-readonly-parameter`
+paths matched by `options.files`. [`zsh-readonly-parameter`](../../rules/zsh-readonly-parameter.md)
 selects `.zsh` files and zsh shebangs and accepts additional `options.files`
 globs for scripts sourced by zsh. In both rules, the globs are relative to the
 repository root and the rule and project filters still apply.
@@ -395,9 +395,9 @@ through the selected unanalyzable policy. This remains independent of
 `tests.playwright.selectors.htmlIds`, which controls coverage analysis.
 Use rule scope and path filters to select the type re-export statements or JSX callers to check. The shared graph supplies the target modules. Both rules default to `unanalyzable: advise`. [`no-placeholder-never-type-reexports`](../../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../../rules/playwright-consistent-component-attribute.md)
 
-`react-no-nested-buttons-and-links` checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
+[`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
-Use the opt-in `swift-no-unguarded-darwin-import`
+Use the opt-in [`swift-no-unguarded-darwin-import`](../../rules/swift-no-unguarded-darwin-import.md)
 rule on portable SwiftPM test targets. It defaults to `Darwin` and skips
 non-test targets and Xcode/XcodeGen app projects without `Package.swift`. A
 `platforms:` list only sets deployment floors, so Apple-only packages are

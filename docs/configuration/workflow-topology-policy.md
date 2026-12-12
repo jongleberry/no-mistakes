@@ -128,7 +128,7 @@ keys. An action input named `if` under `with:` is ordinary text.
 Findings use the source file and line of the reference when available. Suppress
 an intentional one-line exception with the standard
 `no-mistakes-disable-line workflow-topology-policy` directive; see the
-[rule suppression guidance](../rules/workflow-topology-policy.md#suppression).
+[rule suppression guidance](../../plugins/no-mistakes/skills/no-mistakes/references/rules/workflow-topology-policy.md#suppression).
 
 ## CLI and Node API parity
 

@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/workflow-topology-policy.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `workflow-topology-policy`
 
 Declarative GitHub Actions topology assertions over the graph produced by
@@ -416,5 +414,5 @@ inventoried. A directory whose name only begins with `..`, such as
 
 ## Related rules
 
-`tsconfig-gate-coverage` checks typecheck gates;
+[`tsconfig-gate-coverage`](tsconfig-gate-coverage.md) checks typecheck gates;
 `vitest-ci-path-coverage` checks test path filters.

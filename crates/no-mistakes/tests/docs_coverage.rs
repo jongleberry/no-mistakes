@@ -337,7 +337,6 @@ fn vite_optimize_deps_nested_imports_documents_scope_options() {
     assert!(rule_ids_from_source(&repo_root()).contains(rule));
     let root = repo_root();
     for path in [
-        "docs/rules/vite-optimize-deps-nested-imports.md",
         "docs/configuration/rules.md",
         "docs/node-api.md",
         "plugins/no-mistakes/skills/no-mistakes/references/rules/vite-optimize-deps-nested-imports.md",

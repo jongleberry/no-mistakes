@@ -1,13 +1,3 @@
-For `vite-optimize-deps-nested-imports`, set required `configFiles` and `packages`.
-Optional `includeSources` reads a static `parent > child` array from a named export,
-including an `as const` or `satisfies` wrapper and `export { name }` of a top-level
-const. A subpath import matches that
-exact specifier. A Node built-in still matches by package name.
-Optional `ignorePackages` skips uncovered imports of those package names. A chain
-`a > b > c` is checked one step at a time.
-
-## Full reference (copied from docs/rules/vite-optimize-deps-nested-imports.md)
-
 # `vite-optimize-deps-nested-imports`
 
 Vite pre-bundles a dependency of a linked package only when
@@ -246,6 +236,12 @@ Use a line or file directive on the include entry or the import:
 
 `no-mistakes-disable-file vite-optimize-deps-nested-imports` suppresses the
 whole file.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 ## Related rules
 

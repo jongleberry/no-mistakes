@@ -14,34 +14,6 @@ Route edges are collected only when at least one of these is true: the project h
 
 `http-route-static-paths` and `http-call-static-paths` do not replace these fields for `route` edges. They override the same names only while HTTP edges are built.
 
-## Options
-
-Every field defaults to empty. Unknown option keys fail configuration validation. An empty string or empty list leaves that input out. An invalid glob is ignored.
-
-```yaml
-rules:
-  - rule: route-consistency
-    scope: repository
-    options:
-      backendPattern: backend/api/v1/**/*.mts
-      backendRegisterObject: app
-      frontendRoot: web/app
-      scanPatterns:
-        - web/**/*.tsx
-      backendPrefixes:
-        - /api/
-      backendExactPaths: []
-```
-
-| Option | Default | Effect |
-| --- | --- | --- |
-| `backendPattern` | `""` | Glob of files that register backend routes. Empty or invalid installs no backend extractor. |
-| `backendRegisterObject` | `""` | Binding that receives literal `.get`, `.post`, and the other verb calls. |
-| `frontendRoot` | `""` | Directory whose page files are route definitions. Also disables the prefix filter. |
-| `scanPatterns` | `[]` | Reference-file globs. Empty uses `**/*.tsx`, `**/*.ts`, and `**/*.mts`. Invalid entries are dropped. |
-| `backendPrefixes` | `[]` | Path prefixes that count as backend references when `frontendRoot` is empty. |
-| `backendExactPaths` | `[]` | Exact referenced paths that count as backend references when `frontendRoot` is empty. |
-
 ## Valid example
 
 The register object and the reference both use the same literal path.
@@ -72,14 +44,8 @@ router.push("/api/" + id);
 
 A prefix filter with an empty `frontendRoot` also drops a literal reference that matches neither `backendPrefixes` nor `backendExactPaths`.
 
-## Fix
-
-Register and refer to the route with a string literal on the configured object, and point `backendPattern` at the file that contains the registration. Add a prefix or exact path when the reference should survive the backend filter, or set `frontendRoot` when page files are the definitions.
-
-## Suppression
-
-This rule does not emit a line finding. A `no-mistakes-disable-next-line` or `no-mistakes-disable-file` comment does not add a missing `route` edge or remove one the extractor recorded. Change the options or the literal path instead.
-
 ## Related rules
 
 [`http-route-static-paths`](http-route-static-paths.md) and [`http-call-static-paths`](http-call-static-paths.md) configure `http` edges and override this rule's backend pattern, register object, and prefixes only for that extraction. Edge kinds are listed in [graph edges](../graph-edges.md).
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/route-consistency.md).

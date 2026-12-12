@@ -33,18 +33,48 @@ function skillRootFor(skillsDir, file) {
   return join(skillsDir, name);
 }
 
+const fencedBlock = /^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm;
+
 // Pull `.md` references out of inline-code spans and markdown links — the two
-// conventions these skills use to point at docs.
+// conventions these skills use to point at docs. A link inside a fenced block
+// is example text, not a link, so links are read from prose only.
 function extractMarkdownRefs(content) {
   const refs = [];
   for (const match of content.matchAll(/`([^`\n]+\.md)`/g)) {
-    refs.push(match[1]);
+    refs.push({ ref: match[1], kind: "code" });
   }
-  for (const match of content.matchAll(/\]\(([^)\s]+\.md)(?:#[^)]*)?\)/g)) {
-    refs.push(match[1]);
+  const prose = content.replace(fencedBlock, "");
+  for (const match of prose.matchAll(/\]\(([^)\s]+\.md)(?:#[^)]*)?\)/g)) {
+    refs.push({ ref: match[1], kind: "link" });
   }
   return refs;
 }
+
+const ruleReferenceDir = `${sep}references${sep}rules${sep}`;
+
+// A rule reference's examples name Markdown files as data (`README.md`,
+// `docs/guide.md`), so only its links are document references; the split
+// rewrites every real pointer into a link to a bundled copy. Backticked names
+// in other skill files are document references too.
+function isDocumentReference(file, { kind }) {
+  return kind === "link" || !file.includes(ruleReferenceDir);
+}
+
+test("rule references treat backticked example filenames as data", () => {
+  const ruleFile = join(pluginsDir, "x", "skills", "x", "references", "rules", "r.md");
+  const skillFile = join(pluginsDir, "x", "skills", "x", "SKILL.md");
+  assert.equal(isDocumentReference(ruleFile, { ref: "README.md", kind: "code" }), false);
+  assert.equal(isDocumentReference(ruleFile, { ref: "docs/README.md", kind: "code" }), false);
+  assert.equal(isDocumentReference(ruleFile, { ref: "README.md", kind: "link" }), true);
+  assert.equal(isDocumentReference(skillFile, { ref: "README.md", kind: "code" }), true);
+});
+
+test("links inside fenced blocks are example text", () => {
+  const refs = extractMarkdownRefs(
+    "See [why](why.md).\n\n```md\n- [Guide](guide.md)\n```\n\n~~~\n[x](x.md)\n~~~\n",
+  );
+  assert.deepEqual(refs, [{ ref: "why.md", kind: "link" }]);
+});
 
 test("skill markdown has no link-less 'See <label>.' pointers", () => {
   const dead = [];
@@ -76,8 +106,9 @@ test("skill markdown only references documents inside its own skill directory", 
     const skillRoot = skillRootFor(skillsDir, file);
     const where = relative(repoRoot, file);
 
-    for (const ref of extractMarkdownRefs(readFileSync(file, "utf8"))) {
-      if (urlScheme.test(ref)) {
+    for (const found of extractMarkdownRefs(readFileSync(file, "utf8"))) {
+      const { ref } = found;
+      if (urlScheme.test(ref) || !isDocumentReference(file, found)) {
         continue;
       }
       const target = resolve(dirname(file), ref);

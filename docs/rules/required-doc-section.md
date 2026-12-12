@@ -2,18 +2,7 @@
 
 Requires a Markdown heading in files matched by a glob.
 
-```yaml
-rules:
-  - rule: required-doc-section
-    scope: repository
-    options:
-      glob: "agents/*/README.md"
-      requiredHeading: "## Perf"
-```
-
 Counterexample: a local README missing the required section.
-
-Fix: add the heading and relevant content.
 
 ## Why and when
 
@@ -29,23 +18,6 @@ must both match, so `### Perf` does not satisfy `## Perf`. A value without
 hashes, use the parsed level and text. A fenced or four-space-indented
 example of that line is not a heading. Content below the heading is not inferred or validated by this
 rule.
-
-## Options and defaults
-
-The rule-specific options are `glob` and `requiredHeading`. Both default to an
-empty string, which disables the rule application. The sibling rule
-`required-local-docs` defines `roots`, `requiredFile`, `codeExtensions`, and
-`testExcludePatterns`.
-
-Set `options.unanalyzable` to override the repository policy. The supported
-values are `report` for a finding, `advise` for an advisory, and `ignore` to
-omit the diagnostic. The default is `report` if neither policy is set.
-
-A value without leading `#` characters matches a heading of that text at any
-level. A valid ATX value (`## Perf`) requires that exact level. For compatibility,
-a leading-hash value that is not valid ATX syntax (`#Perf` or `####### Perf`)
-strips its leading hashes and matches the remaining text at any level. Prefer
-`Perf` for any level or `## Perf` for an exact level.
 
 ## Valid example
 
@@ -77,30 +49,9 @@ does not satisfy the contract, because it is not a document heading.
 
 A deeper heading does not satisfy `## Perf` either.
 
-## Fix
-
-Add the exact configured heading to each matched file or correct the glob and
-heading together when the policy changed.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Selected files with invalid UTF-8 are decoded lossily and checked for headings.
-If a selected file cannot be read, the rule records its path as unanalyzable.
-The rule reports definite violations in readable files in all three modes.
-
-## Suppression
-
-Narrow the rule's glob for files that intentionally have a different document
-shape. Use `no-mistakes-disable-file required-doc-section` only for generated
-or externally owned Markdown.
-
 ## Related rules
 
 [`required-local-docs`](required-local-docs.md) ensures a document exists beside
 code; [`doc-consistency`](doc-consistency.md) checks broader document policy.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/required-doc-section.md).

@@ -7,22 +7,6 @@ the caller needs. Some AWS actions require a wildcard. Record why the action
 needs it where reviewers can see the scope of the grant.
 [AWS IAM resource reference](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_resource.html)
 
-## Options and defaults
-
-The rule is off until configured. It supports the shared `options.unanalyzable`
-policy (`report` by default, `advise`, or `ignore`). Use standard `projects` or
-`scope`, and `include` and `exclude`, to select Terraform or OpenTofu files
-that declare AWS IAM policies.
-
-```yaml
-rules:
-  - rule: terraform-iam-no-undocumented-wildcards
-    scope: repository
-    include: ["infra/policies/**/*.tf"]
-    options:
-      unanalyzable: report
-```
-
 ## What it catches
 
 The rule parses selected `.tf` files and inspects `statement` blocks in
@@ -83,32 +67,9 @@ data "aws_iam_policy_document" "receipt_reader" {
 }
 ```
 
-## Fix
-
-Replace wildcard entries with explicit resource ARNs. If the action requires a
-wildcard, add a suppression beside the `resources` attribute and explain why.
-
-## Suppression
-
-Use `no-mistakes-disable-next-line` immediately before the `resources` attribute
-or `no-mistakes-disable-line` on that attribute's opening line. Reserve
-`no-mistakes-disable-file` for an intentional whole-file exemption.
-
-```hcl
-data "aws_iam_policy_document" "bucket_catalog" {
-  statement {
-    actions = ["s3:ListAllMyBuckets"]
-    # no-mistakes-disable-next-line terraform-iam-no-undocumented-wildcards: This action requires all resources.
-    resources = ["*"]
-  }
-}
-```
-
-Run `no-mistakes check --root . --format json` or the async Node `check()` API.
-Add `--include-suppressed` in the CLI, or `includeSuppressed: true` in Node, to
-inspect the scoped exceptions.
-
 ## Related rules
 
 [`structured-config-policy`](structured-config-policy.md) checks declared key
 and value shapes in JSON and YAML configuration.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/terraform-iam-no-undocumented-wildcards.md).

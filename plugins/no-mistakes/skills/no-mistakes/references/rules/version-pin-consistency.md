@@ -1,12 +1,3 @@
-For `version-pin-consistency`, a missing, unreadable, or malformed declared
-comparison source outside the selected file set for a selected anchor, or a
-selected anchor that cannot be read as UTF-8, follows `unanalyzable` (`report`
-by default, `advise`, or `ignore`). This includes actual read failures on the
-selected anchor. A valid comparison source outside the selected file set still
-supplies the pin; definite mismatches remain failures.
-
-## Full reference (copied from docs/rules/version-pin-consistency.md)
-
 # `version-pin-consistency`
 
 Keep a version pin in a structured source file in lockstep with the same
@@ -145,7 +136,6 @@ The structured source says `0.24.2` while an anchor captures `0.24.1`.
 EXAMPLE_TOOL_VERSION: 0.24.1
 ```
 
-
 ## Fix
 
 Update every anchor in the same change, or change the source ownership and
@@ -161,7 +151,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, inputs this rule cannot prove are never treated as clean (how analysis works); they follow `options.unanalyzable`:
+Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`:
 
 - A selected anchor whose `sourceFile` is outside the selected file set and is missing, unreadable, or malformed.
 - A selected anchor that cannot be read as UTF-8.

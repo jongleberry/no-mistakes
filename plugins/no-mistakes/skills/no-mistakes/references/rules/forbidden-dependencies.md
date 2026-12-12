@@ -145,7 +145,7 @@ Following recall over precision, nothing is silently treated as clean; this rule
 ## Related rules
 
 [`forbidden-workspace-closure`](forbidden-workspace-closure.md) checks package
-manifest closure rather than source graph edges; `server-route-client-boundary`
+manifest closure rather than source graph edges; [`server-route-client-boundary`](server-route-client-boundary.md)
 is a narrower server-route policy.
 
 Counterexample: client code importing a server-only package.

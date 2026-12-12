@@ -5,7 +5,7 @@
 Check cross-file Playwright test flows. A navigation needs an awaited web-first
 assertion or an awaited `page.waitForURL()` on the same page before the next
 navigation on that page or the end of the test. A test that navigates also
-needs a user action, such as a click or fill. Mark deliberate navigation-only
+needs an awaited user action, such as a click or fill. Mark navigation-only
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
@@ -28,12 +28,15 @@ registrar for a callback with a `page` or `context` fixture cannot be resolved,
 or when the evaluator cannot follow a statement in a Playwright test. This includes ambiguous re-exports, unsupported fixture wrappers or page-object
 constructors, and calls that pass a page to an unknown helper. Analysis is
 also incomplete if a test needs more than 256 page-object method or field
-evaluations. A spec that fails to parse reports its project-relative file
-and keeps the parser diagnostic detail in the message.
+evaluations.
+
+If a selected spec fails to parse, `file` is relative to the check root for
+specs under that root. For specs in an external `testDir`, `file` is the
+normalized absolute path. In both cases, `message` includes the parser details.
 
 A click with a runtime-dependent `trial` option cannot establish interaction
 on its own. A later action with known non-trial options satisfies the
-interaction requirement.
+interaction requirement only if the test awaits it.
 
 ## Counterexample
 

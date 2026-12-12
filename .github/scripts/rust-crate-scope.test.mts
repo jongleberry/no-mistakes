@@ -565,7 +565,8 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
     const result = runScopeCli(args, input);
     assert.equal(result.status, 0, result.stderr);
     const internal = input.includes("crates/no-mistakes-rules-queues/");
-    assert.equal(result.stdout, internal ? "internal-rust=true\n" + stdout : stdout);
+    const expected = input ? "shadow=false\n" + stdout : stdout;
+    assert.equal(result.stdout, internal ? "internal-rust=true\n" + expected : expected);
   }
 });
 

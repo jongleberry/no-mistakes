@@ -53,7 +53,9 @@ test("Rust tests and coverage rejects any unsuccessful required producer or shar
     "      - name: Require successful Rust producer and all test shards\n",
   )[1];
   assert.ok(step);
-  const script = step.split("        run: |\n")[1].replace(/^          /gm, "");
+  const script = readWorkflow(path.join(root, ".github/workflows/ci.yml")).jobs.tests.steps.find(
+    (step) => step.name === "Require successful Rust producer and all test shards",
+  ).run;
   const passed = {
     BUILD_RESULT: "success",
     SHARD_RESULT: "success",
@@ -220,7 +222,6 @@ test("docs-only pull requests skip Linux runtime, JavaScript shards, and package
     "packages",
     "javascript-shards",
     "javascript-coverage",
-    "coverage-patch",
     "linux-api-tests",
   ];
   const allSuccess = Object.fromEntries(gate.needs.map((id) => [id, { result: "success" }]));
@@ -438,7 +439,7 @@ test("internal Rust PRs skip JS consumers but still require patch coverage", () 
     spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
       env: {
         MACOS_EVENT: "pull_request",
-        RESULTS: JSON.stringify({ ...results, "coverage-patch": { result } }),
+        RESULTS: JSON.stringify({ ...results, tests: { result } }),
       },
     }).status;
   assert.equal(gate("success"), 0);

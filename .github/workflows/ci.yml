@@ -76,6 +76,7 @@ jobs:
       macos: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
       windows: ${{ (github.event_name == 'pull_request' && steps.rust-paths.outputs.native != 'false') || (github.event_name != 'pull_request' && steps.rust-paths.outputs.rust != 'false') }}
       internal-rust: ${{ github.event_name == 'pull_request' && steps.rust-paths.outputs.internal-rust == 'true' }}
+      shadow: ${{ steps.rust-paths.outputs.shadow != 'false' }}
       rust: ${{ steps.rust-paths.outputs.rust != 'false' }}
       rust-coverage-packages: ${{ steps.rust-paths.outputs.rust-coverage-packages || 'null' }}
       rust-coverage-core: ${{ !steps.rust-paths.outputs.rust-coverage-packages || steps.rust-paths.outputs.rust-coverage-packages == 'null' || contains(steps.rust-paths.outputs.rust-coverage-packages, '"no-mistakes"') }}
@@ -2687,7 +2688,7 @@ jobs:
           retention-days: 7
 
   rust-coverage-shards-integration:
-    name: Rust coverage shard integration (${{ matrix.shard }}/6)
+    name: Rust coverage shard integration (${{ matrix.shard }}/8)
     if: ${{ github.event_name == 'pull_request' }}
     needs: rust-coverage-build-integration
     runs-on: ubuntu-latest
@@ -2695,7 +2696,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       COVERAGE_GROUP: integration
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2745,7 +2746,7 @@ jobs:
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
-        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 6
+        run: node .github/scripts/rust-coverage-shards.mts shard target/coverage-bundle "$RUNNER_TEMP/rust-coverage-shard" "$SHARD_INDEX" 8
       - name: Retain profiles and execution diagnostics
         if: ${{ always() }}
         timeout-minutes: 3
@@ -2768,14 +2769,36 @@ jobs:
         rust-coverage-build-integration,
         rust-coverage-shards,
         rust-coverage-shards-integration,
+        linux-runtime,
+        quality-source,
+        javascript-coverage,
+        native-rust-tests,
+        native-rust-tests-macos,
+        native-api-tests,
+        native-api-tests-macos,
       ]
-    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.outputs.rust == 'true' }}
+    if: >-
+      ${{ github.event_name == 'pull_request' && !cancelled() &&
+          needs.changes.result == 'success' &&
+          ((needs.changes.outputs.docs-only == 'true' && needs.changes.outputs.rust == 'true') ||
+           (needs.linux-runtime.result == 'success' &&
+             needs.quality-source.result == 'success' &&
+             needs.javascript-coverage.result == 'success' &&
+             (needs.native-rust-tests.result == 'success' ||
+              (needs.native-rust-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
+             (needs.native-rust-tests-macos.result == 'success' ||
+              (needs.native-rust-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')) &&
+             (needs.native-api-tests.result == 'success' ||
+              (needs.native-api-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
+             (needs.native-api-tests-macos.result == 'success' ||
+              (needs.native-api-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       actions: read
     env:
+      INTEGRATION_SHARDS: "8"
       COVERAGE_SPLIT: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' }}
       COVERAGE_PACKAGES: ${{ github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-packages || 'null' }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/coverage/target
@@ -2785,20 +2808,23 @@ jobs:
         timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
       - name: Install Rust
+        if: ${{ needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 5
         uses: ./.github/actions/install-rust
         with:
           toolchain: stable
           components: llvm-tools-preview
       - name: Install coverage tools
+        if: ${{ needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 5
         uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-llvm-cov@0.9.0,cargo-nextest@0.9.151
       - name: Download instrumented Rust tests
-        if: ${{ env.COVERAGE_SPLIT != 'true' }}
+        if: ${{ needs.changes.outputs.rust == 'true' && env.COVERAGE_SPLIT != 'true' }}
         timeout-minutes: 5
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -2807,7 +2833,7 @@ jobs:
           name: rust-coverage-build
           path: target/coverage-bundle
       - name: Restore report binaries without rebuilding
-        if: ${{ env.COVERAGE_SPLIT != 'true' }}
+        if: ${{ needs.changes.outputs.rust == 'true' && env.COVERAGE_SPLIT != 'true' }}
         timeout-minutes: 3
         run: |
           node .github/scripts/rust-coverage-shards.mts verify target/coverage-bundle
@@ -2818,18 +2844,18 @@ jobs:
             > target/coverage-bundle/binaries.json
           node .github/scripts/rust-coverage-shards.mts report-objects target/coverage-bundle target/coverage-bundle/binaries.json >> "$GITHUB_ENV"
       - name: Download split instrumented Rust tests
-        if: ${{ env.COVERAGE_SPLIT == 'true' }}
+        if: ${{ needs.changes.outputs.rust == 'true' && env.COVERAGE_SPLIT == 'true' }}
         timeout-minutes: 5
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: rust-coverage-build-*
           path: target/coverage-bundle
       - name: Restore split report binaries without rebuilding
-        if: ${{ env.COVERAGE_SPLIT == 'true' }}
+        if: ${{ needs.changes.outputs.rust == 'true' && env.COVERAGE_SPLIT == 'true' }}
         timeout-minutes: 3
         run: node .github/scripts/rust-coverage-shards.mts restore-split target/coverage-bundle >> "$GITHUB_ENV"
       - name: Download every shard profile and execution inventory
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 5
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -2837,20 +2863,20 @@ jobs:
           path: target/coverage-shards
       - name: Merge shard profiles and require complete successful execution
         id: rust-shard-collection
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 2
         run: node .github/scripts/rust-coverage-shards.mts collect target/coverage-bundle target/coverage-shards 6
       - name: Install ast-grep for scoped snapshot audit
-        if: ${{ !cancelled() && steps.rust-shard-collection.outcome == 'success' && needs.changes.outputs.rust-coverage-packages != 'null' }}
+        if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' && steps.rust-shard-collection.outcome == 'success' && needs.changes.outputs.rust-coverage-packages != 'null' }}
         timeout-minutes: 3
         uses: ./.github/actions/install-ast-grep
       - name: Require selected Rust snapshots to be referenced
-        if: ${{ !cancelled() && steps.rust-shard-collection.outcome == 'success' }}
+        if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' && steps.rust-shard-collection.outcome == 'success' }}
         timeout-minutes: 2
         run: node .github/scripts/rust-snapshot-references.mts target/coverage-shards/references.txt
       - name: Write Rust coverage report
         id: rust-coverage
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && hashFiles('target/coverage/target/*.profraw') != '' }}
+        if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' && github.event_name == 'pull_request' && hashFiles('target/coverage/target/*.profraw') != '' }}
         timeout-minutes: 5
         run: |
           mkdir -p target/llvm-cov
@@ -2865,7 +2891,7 @@ jobs:
           fi
 
       - name: Export Rust tests-command patch coverage
-        if: ${{ !cancelled() && steps.rust-coverage.outcome == 'success' && needs.changes.outputs.rust-coverage-core == 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' && steps.rust-coverage.outcome == 'success' && needs.changes.outputs.rust-coverage-core == 'true' }}
         timeout-minutes: 5
         run: |
           # shellcheck disable=SC1090
@@ -2876,25 +2902,13 @@ jobs:
             target/llvm-cov/nextest-objects.json \
             target/llvm-cov/tests-dir.lcov
 
-      - name: Upload Rust LCOV for the patch gate
-        if: ${{ github.event_name == 'pull_request' && steps.rust-coverage.outcome == 'success' }}
-        timeout-minutes: 2
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: rust-patch-lcov
-          if-no-files-found: error
-          retention-days: 1
-          path: |
-            target/llvm-cov/lcov.info
-            target/llvm-cov/tests-dir.lcov
-
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust tests job failure" target
 
       - name: Require successful Rust producer and all test shards
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.changes.outputs.rust == 'true' }}
         timeout-minutes: 1
         env:
           BUILD_RESULT: ${{ needs.rust-coverage-build.result }}
@@ -2908,6 +2922,72 @@ jobs:
             test "$INTEGRATION_BUILD_RESULT" = success
             test "$INTEGRATION_SHARD_RESULT" = success
           fi
+      - name: Download Linux CLI
+        if: ${{ needs.changes.outputs.docs-only != 'true' }}
+        timeout-minutes: 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: linux-runtime-cli
+          path: .coverage-patch/runtime
+      - name: Download JavaScript LCOV
+        if: ${{ needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: javascript-patch-lcov
+          path: .coverage-patch/javascript
+      - name: Download GitHub scripts LCOV
+        if: ${{ needs.changes.outputs.docs-only != 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: github-scripts-patch-lcov
+          path: .coverage-patch/scripts
+      - name: Use local Rust coverage reports
+        if: ${{ needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.rust == 'true' }}
+        timeout-minutes: 1
+        run: ln -s "$GITHUB_WORKSPACE/target/llvm-cov" .coverage-patch/rust
+      - name: Download Windows native Rust LCOV
+        if: ${{ needs.changes.outputs.windows == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-rust-patch-lcov-Windows
+          path: .coverage-patch/native-windows/rust
+      - name: Download Windows native API LCOV
+        if: ${{ needs.changes.outputs.windows == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-api-patch-lcov-Windows
+          path: .coverage-patch/native-windows/api
+      - name: Download macOS native Rust LCOV
+        if: ${{ needs.changes.outputs.macos == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-rust-patch-lcov-macOS
+          path: .coverage-patch/native-macos/rust
+      - name: Download macOS native API LCOV
+        if: ${{ needs.changes.outputs.macos == 'true' }}
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: native-api-patch-lcov-macOS
+          path: .coverage-patch/native-macos/api
+      - name: Enforce patch coverage
+        if: ${{ needs.changes.outputs.docs-only != 'true' }}
+        timeout-minutes: 2
+        shell: bash
+        env:
+          RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
+          RUST_TESTS_DIR_REQUIRED: ${{ needs.changes.outputs.rust-coverage-core }}
+          JAVASCRIPT_REQUIRED: ${{ needs.changes.outputs.internal-rust != 'true' }}
+          SCRIPTS_COVERAGE_REQUIRED: "true"
+          WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
+          MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
+        run: bash .github/scripts/check-coverage-patch.sh
+
   docs-tests:
     name: Docs tests
     needs: changes
@@ -3046,113 +3126,6 @@ jobs:
         timeout-minutes: 2
         run: bash .github/scripts/rust-disk-usage.sh "Rust merge-queue tests failure" target
 
-  coverage-patch:
-    name: Changed-line coverage
-    needs:
-      [
-        changes,
-        linux-runtime,
-        quality-source,
-        javascript-coverage,
-        tests,
-        native-rust-tests,
-        native-rust-tests-macos,
-        native-api-tests,
-        native-api-tests-macos,
-      ]
-    if: >-
-      ${{ !cancelled() &&
-          github.event_name == 'pull_request' &&
-          needs.changes.result == 'success' &&
-          needs.linux-runtime.result == 'success' &&
-          needs.quality-source.result == 'success' &&
-          (needs.javascript-coverage.result == 'success' ||
-           (needs.javascript-coverage.result == 'skipped' && needs.changes.outputs.internal-rust == 'true')) &&
-          (needs.tests.result == 'success' ||
-           (needs.tests.result == 'skipped' && needs.changes.outputs.rust == 'false')) &&
-          (needs.native-rust-tests.result == 'success' ||
-           (needs.native-rust-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
-          (needs.native-rust-tests-macos.result == 'success' ||
-           (needs.native-rust-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')) &&
-          (needs.native-api-tests.result == 'success' ||
-           (needs.native-api-tests.result == 'skipped' && needs.changes.outputs.windows == 'false')) &&
-          (needs.native-api-tests-macos.result == 'success' ||
-           (needs.native-api-tests-macos.result == 'skipped' && needs.changes.outputs.macos == 'false')) }}
-    runs-on: ubuntu-slim
-    timeout-minutes: 12
-    steps:
-      - name: Checkout tested revision
-        timeout-minutes: 5
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Download Linux CLI
-        timeout-minutes: 3
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: linux-runtime-cli
-          path: .coverage-patch/runtime
-      - name: Download JavaScript LCOV
-        if: ${{ needs.changes.outputs.internal-rust != 'true' }}
-        timeout-minutes: 2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: javascript-patch-lcov
-          path: .coverage-patch/javascript
-      - name: Download GitHub scripts LCOV
-        timeout-minutes: 2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: github-scripts-patch-lcov
-          path: .coverage-patch/scripts
-      - name: Download Rust LCOV
-        if: ${{ needs.changes.outputs.rust == 'true' }}
-        timeout-minutes: 2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: rust-patch-lcov
-          path: .coverage-patch/rust
-      - name: Download Windows native Rust LCOV
-        if: ${{ needs.changes.outputs.windows == 'true' }}
-        timeout-minutes: 2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: native-rust-patch-lcov-Windows
-          path: .coverage-patch/native-windows/rust
-      - name: Download Windows native API LCOV
-        if: ${{ needs.changes.outputs.windows == 'true' }}
-        timeout-minutes: 2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: native-api-patch-lcov-Windows
-          path: .coverage-patch/native-windows/api
-      - name: Download macOS native Rust LCOV
-        if: ${{ needs.changes.outputs.macos == 'true' }}
-        timeout-minutes: 2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: native-rust-patch-lcov-macOS
-          path: .coverage-patch/native-macos/rust
-      - name: Download macOS native API LCOV
-        if: ${{ needs.changes.outputs.macos == 'true' }}
-        timeout-minutes: 2
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: native-api-patch-lcov-macOS
-          path: .coverage-patch/native-macos/api
-      - name: Enforce patch coverage
-        timeout-minutes: 2
-        shell: bash
-        env:
-          RUST_REQUIRED: ${{ needs.changes.outputs.rust }}
-          RUST_TESTS_DIR_REQUIRED: ${{ needs.changes.outputs.rust-coverage-core }}
-          JAVASCRIPT_REQUIRED: ${{ needs.changes.outputs.internal-rust != 'true' }}
-          SCRIPTS_COVERAGE_REQUIRED: "true"
-          WINDOWS_REQUIRED: ${{ needs.changes.outputs.windows }}
-          MACOS_REQUIRED: ${{ needs.changes.outputs.macos }}
-        run: bash .github/scripts/check-coverage-patch.sh
-
   tests-gate:
     name: Tests with coverage
     needs:
@@ -3163,7 +3136,6 @@ jobs:
         packages,
         javascript-shards,
         javascript-coverage,
-        coverage-patch,
         linux-api-tests,
         timeout-policy-browser-tests,
         native-test-build,
@@ -3367,7 +3339,7 @@ jobs:
   shadow-test-plan:
     name: Shadow test planning
     needs: [changes, linux-runtime]
-    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.result == 'success' && needs.linux-runtime.result == 'success' && needs.changes.outputs.internal-rust != 'true' }}
+    if: ${{ github.event_name == 'pull_request' && !cancelled() && needs.changes.result == 'success' && needs.linux-runtime.result == 'success' && needs.changes.outputs.internal-rust != 'true' && needs.changes.outputs.shadow == 'true' }}
     runs-on: ubuntu-slim
     timeout-minutes: 14
     permissions:

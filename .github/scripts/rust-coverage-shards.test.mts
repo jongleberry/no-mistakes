@@ -394,7 +394,7 @@ test("report object preparation rejects stale metadata, outside objects and conf
 
 test("split PR archives validate both groups and retain distinct profile identities", () =>
   scenario(({ bundle, input, env }) => {
-    const splitEnv = { ...env, COVERAGE_SPLIT: "true" };
+    const splitEnv = { ...env, COVERAGE_SPLIT: "true", INTEGRATION_SHARDS: "2" };
     const buildCalls = [];
     for (const group of ["lib", "integration"]) {
       const folder = join(bundle, `rust-coverage-build-${group}`);
@@ -405,29 +405,31 @@ test("split PR archives validate both groups and retain distinct profile identit
         return 0;
       });
       assert.throws(() => verify(folder, env), /group mismatch/);
-      shard(
-        folder,
-        join(input, `rust-coverage-shard-${group}-1`),
-        1,
-        1,
-        groupEnv,
-        (args, runnerEnv) => {
-          assert.deepEqual(args.slice(2, 4), ["--filterset", "all()"]);
-          assert.ok(!args.includes("--partition"));
-          copyFileSync(join(fixtures, "profile.fixture"), runnerEnv.LLVM_PROFILE_FILE);
-          copyFileSync(
-            join(fixtures, "references.fixture"),
-            runnerEnv.INSTA_SNAPSHOT_REFERENCES_FILE,
-          );
-          return 0;
-        },
-        (_, build, index, total) => {
-          assert.equal(build.group, group);
-          assert.equal(index, 1);
-          assert.equal(total, 1);
-          return ["--filterset", "all()"];
-        },
-      );
+      const count = group === "integration" ? 2 : 1;
+      for (let i = 1; i <= count; i++)
+        shard(
+          folder,
+          join(input, `rust-coverage-shard-${group}-${i}`),
+          i,
+          count,
+          groupEnv,
+          (args, runnerEnv) => {
+            assert.deepEqual(args.slice(2, 4), ["--filterset", "all()"]);
+            assert.ok(!args.includes("--partition"));
+            copyFileSync(join(fixtures, "profile.fixture"), runnerEnv.LLVM_PROFILE_FILE);
+            copyFileSync(
+              join(fixtures, "references.fixture"),
+              runnerEnv.INSTA_SNAPSHOT_REFERENCES_FILE,
+            );
+            return 0;
+          },
+          (_, build, index, total) => {
+            assert.equal(build.group, group);
+            assert.equal(index, i);
+            assert.equal(total, count);
+            return ["--filterset", "all()"];
+          },
+        );
     }
     const codegenArgs = [
       "--config",
@@ -442,11 +444,12 @@ test("split PR archives validate both groups and retain distinct profile identit
     collect(bundle, input, 1, splitEnv);
     assert.deepEqual(readdirSync(env.CARGO_LLVM_COV_TARGET_DIR).sort(), [
       "shard-integration-1-no-mistakes-%9m.profraw",
+      "shard-integration-2-no-mistakes-%9m.profraw",
       "shard-lib-1-no-mistakes-%9m.profraw",
     ]);
     const references = readFileSync(join(fixtures, "references.fixture"), "utf8");
     assert.equal(
       readFileSync(join(input, "references.txt"), "utf8"),
-      `${references}\n${references}`,
+      `${references}\n${references}\n${references}`,
     );
   }));

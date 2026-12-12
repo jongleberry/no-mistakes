@@ -9,16 +9,13 @@ import { readWorkflow } from "./workflow-contract.mts";
 
 const workflow = readWorkflow(path.join(import.meta.dirname, "../workflows/ci.yml"));
 const { jobs } = workflow;
-const patch = jobs["coverage-patch"];
+const patch = jobs.tests;
 const gate = jobs["tests-gate"];
 
 test("the patch gate consumes the tested revision's coverage on pull request events only", () => {
   assert.match(patch.if, /github\.event_name == 'pull_request'/);
   assert.doesNotMatch(patch.if, /github\.event_name == 'merge_group'/);
-  assert.match(
-    patch.if,
-    /needs\.tests\.result == 'skipped' && needs\.changes\.outputs\.rust == 'false'/,
-  );
+  assert.equal(jobs["coverage-patch"], undefined);
   assert.match(patch.if, /needs\.quality-source\.result == 'success'/);
   for (const [job, scope] of [
     ["native-rust-tests", "windows"],
@@ -36,10 +33,13 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   }
   assert.deepEqual(patch.needs, [
     "changes",
+    "rust-coverage-build",
+    "rust-coverage-build-integration",
+    "rust-coverage-shards",
+    "rust-coverage-shards-integration",
     "linux-runtime",
     "quality-source",
     "javascript-coverage",
-    "tests",
     "native-rust-tests",
     "native-rust-tests-macos",
     "native-api-tests",
@@ -51,7 +51,6 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   for (const [job, name, downloadName] of [
     ["quality-source", "github-scripts-patch-lcov", "github-scripts-patch-lcov"],
     ["javascript-coverage", "javascript-patch-lcov", "javascript-patch-lcov"],
-    ["tests", "rust-patch-lcov", "rust-patch-lcov"],
     [
       "native-rust-tests",
       "native-rust-patch-lcov-${{ runner.os }}",
@@ -83,8 +82,11 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   assert.ok(mergeScripts, "quality-source must merge script LCOV parts");
   assert.match(expr(mergeScripts.if), /github\.event_name == 'pull_request'/);
   assert.match(mergeScripts.run, /node \.github\/scripts\/node-test-lcov\.mts merge/);
-  const rustUpload = jobs.tests.steps.find((step) => step.with?.name === "rust-patch-lcov");
-  assert.match(rustUpload.with.path, /target\/llvm-cov\/tests-dir\.lcov/);
+  assert.ok(!artifacts.includes("rust-patch-lcov"));
+  assert.match(
+    patch.steps.find((step) => step.name === "Use local Rust coverage reports").run,
+    /target\/llvm-cov/,
+  );
   const testsDirExport = jobs.tests.steps.find(
     (step) => step.name === "Export Rust tests-command patch coverage",
   );
@@ -124,7 +126,7 @@ test("the patch gate consumes the tested revision's coverage on pull request eve
   assert.match(patch.steps.at(-1).env.WINDOWS_REQUIRED, /outputs\.windows/);
   assert.match(patch.steps.at(-1).env.MACOS_REQUIRED, /outputs\.macos/);
   assert.equal(gate.name, "Tests with coverage");
-  assert.ok(gate.needs.includes("coverage-patch"));
+  assert.ok(gate.needs.includes("tests"));
 });
 
 test("Rust shard profile artifacts reflect the archive group for scoped PRs", () => {
@@ -192,7 +194,7 @@ test("a skipped patch check fails the required gate on pull requests", () => {
       env: {
         ...process.env,
         PATCH_REQUIRED: patchRequired,
-        RESULTS: JSON.stringify({ "coverage-patch": { result } }),
+        RESULTS: JSON.stringify({ tests: { result } }),
       },
     });
     assert.equal(child.status, expected, child.stderr.toString());
@@ -511,7 +513,8 @@ const flat = (value) =>
     .trim();
 const expr = flat;
 const release = readWorkflow(path.join(import.meta.dirname, "../workflows/release.yml"));
-const read = (file) => fs.readFileSync(path.join(import.meta.dirname, "../workflows", file), "utf8");
+const read = (file) =>
+  fs.readFileSync(path.join(import.meta.dirname, "../workflows", file), "utf8");
 
 // docs/development/ci-builds.md: coverage is collected and checked on pull requests only.
 test("Rust coverage shards, report, and complexity run on pull requests only", () => {
@@ -521,7 +524,7 @@ test("Rust coverage shards, report, and complexity run on pull requests only", (
   for (const id of ["tests", "rust-coverage-build-integration", "javascript-coverage"]) {
     assert.match(expr(jobs[id].if), /^github\.event_name == 'pull_request' && /, id);
   }
-  assert.match(expr(jobs["coverage-patch"].if), /github\.event_name == 'pull_request'/);
+  assert.match(expr(jobs.tests.if), /github\.event_name == 'pull_request'/);
 });
 
 test("the instrumented build runs outside pull requests only to populate or measure caches", () => {
@@ -593,4 +596,29 @@ test("tests-gate skips Rust coverage only outside pull requests and the plain su
       event,
     );
   }
+});
+
+test("the shared report is mandatory on JS-only PRs and Rust-visible docs PRs", () => {
+  for (const [docs, rust, expected] of [
+    ["false", "false", 1],
+    ["true", "true", 1],
+    ["true", "false", 0],
+  ]) {
+    const result = spawnSync(process.execPath, [path.join(import.meta.dirname, "tests-gate.mts")], {
+      env: {
+        PATCH_REQUIRED: "true",
+        MACOS_EVENT: "pull_request",
+        DOCS_ONLY: docs,
+        RUST_REQUIRED: rust,
+        RESULTS: JSON.stringify({ tests: { result: "skipped" } }),
+      },
+    });
+    assert.equal(result.status, expected);
+  }
+  const integration = jobs["rust-coverage-shards-integration"];
+  assert.equal(integration.strategy.matrix.shard.length, Number(patch.env.INTEGRATION_SHARDS));
+  assert.match(
+    integration.steps.find((step) => step.name === "Run Rust tests for coverage").run,
+    /"\$SHARD_INDEX" 8$/,
+  );
 });

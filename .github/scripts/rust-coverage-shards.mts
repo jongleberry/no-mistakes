@@ -318,13 +318,15 @@ function collect(directory, input, total, env = process.env) {
   const references = [];
   const rows = [];
   const profiles = [];
-  const shards = bundles.flatMap(({ group, build }) =>
-    Array.from({ length: +total }, (_, offset) => {
+  const shards = bundles.flatMap(({ group, build }) => {
+    const count = group === "integration" ? (env.INTEGRATION_SHARDS ?? total) : total;
+    partition(1, count);
+    return Array.from({ length: +count }, (_, offset) => {
       const index = offset + 1;
-      return { build, index, id: group === "all" ? index : `${group}-${index}` };
-    }),
-  );
-  for (const { build, index, id } of shards) {
+      return { build, index, total: +count, id: group === "all" ? index : `${group}-${index}` };
+    });
+  });
+  for (const { build, index, id, total } of shards) {
     const folder = join(input, `rust-coverage-shard-${id}`);
     try {
       const result = readJson(join(folder, "result.json"));

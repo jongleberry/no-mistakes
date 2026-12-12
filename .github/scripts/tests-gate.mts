@@ -1,10 +1,4 @@
-const rustJobs = new Set([
-  "docs-tests",
-  "tests",
-  "rust-tests-merge-group",
-  "crate-tests",
-  "napi-tests",
-]);
+const rustJobs = new Set(["docs-tests", "rust-tests-merge-group", "crate-tests", "napi-tests"]);
 const crateJobEnv = {
   "napi-tests": "NAPI_REQUIRED",
 };
@@ -24,7 +18,6 @@ const docsOnlySkipped = new Set([
   "packages",
   "javascript-shards",
   "javascript-coverage",
-  "coverage-patch",
   "linux-api-tests",
 ]);
 const macosJobs = new Set(["native-rust-tests-macos", "native-api-tests-macos"]);
@@ -37,11 +30,7 @@ for (const [name, { result }] of Object.entries(jobs)) {
   const macos = macosJobs.has(name);
   const windows = windowsJobs.has(name);
   if (result === "skipped") {
-    if (
-      (name === "coverage-patch" || name === "javascript-coverage") &&
-      process.env.PATCH_REQUIRED === "false"
-    )
-      continue;
+    if (name === "javascript-coverage" && process.env.PATCH_REQUIRED === "false") continue;
     if (rustJobs.has(name) && process.env.RUST_REQUIRED === "false") continue;
     if (crateJobEnv[name] && process.env[crateJobEnv[name]] === "false") continue;
     if (
@@ -54,14 +43,20 @@ for (const [name, { result }] of Object.entries(jobs)) {
     )
       continue;
     if (name === "rust-tests-merge-group" && event === "pull_request") continue;
-    if (name === "tests" && event !== "pull_request") continue;
+    if (
+      name === "tests" &&
+      (process.env.PATCH_REQUIRED === "false" ||
+        (event === "pull_request" &&
+          process.env.DOCS_ONLY === "true" &&
+          process.env.RUST_REQUIRED === "false"))
+    )
+      continue;
     if (mergeGroupSkipped.has(name) && event === "merge_group") continue;
     if (
       event === "pull_request" &&
       jobs.changes?.outputs?.["internal-rust"] === "true" &&
       docsOnlySkipped.has(name) &&
-      name !== "packages" &&
-      name !== "coverage-patch"
+      name !== "packages"
     )
       continue;
     if (docsOnlySkipped.has(name) && event === "pull_request" && process.env.DOCS_ONLY === "true")

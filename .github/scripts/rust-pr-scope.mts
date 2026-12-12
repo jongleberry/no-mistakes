@@ -27,6 +27,13 @@ export function internalRustOnly(changes, selection) {
   );
 }
 
+export function shadowRequired(changes) {
+  return (
+    changes.length === 0 ||
+    changes.some(({ path }) => path.startsWith("packages/") || /\.[cm]?[jt]sx?$/i.test(path))
+  );
+}
+
 if (import.meta.main) {
   const all = process.argv.includes("--all");
   const changes = all ? null : readChangedFiles();
@@ -34,6 +41,7 @@ if (import.meta.main) {
     ? { rust: true, all: true, selectedCrates: null, jobs: allJobs(true) }
     : selectRustCrates(changes, { triggersRust });
   if (internalRustOnly(changes, selection)) process.stdout.write("internal-rust=true\n");
+  if (!all && !shadowRequired(changes)) process.stdout.write("shadow=false\n");
   const native = all ? true : nativeRequired(changes);
   process.stdout.write(`${formatScopeOutputs(selection)}native=${native}\n`);
 }

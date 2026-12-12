@@ -5,7 +5,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import YAML from "yaml";
-const ci = YAML.parse(readFileSync(path.resolve(import.meta.dirname, "../workflows/ci.yml"), "utf8"));
+const ci = YAML.parse(
+  readFileSync(path.resolve(import.meta.dirname, "../workflows/ci.yml"), "utf8"),
+);
 
 // docs/development/ci-builds.md: a push to main builds and saves caches, nothing else.
 // Pushes to ci/cold-build and ci/warm-build-* measure the full suite and keep running it.
@@ -348,8 +350,8 @@ test("merge_group runs no coverage and packages while running uninstrumented Rus
   assert.match(expr(ci.jobs["crate-tests"].if), /github\.event_name != 'merge_group'/);
   const actionsRulesStep = ci.jobs["crate-tests"].steps.find(({ id }) => id === "actions-rules");
   assert.match(expr(actionsRulesStep.if), /github\.event_name != 'merge_group'/);
-  assert.match(expr(ci.jobs["coverage-patch"].if), /github\.event_name == 'pull_request'/);
-  assert.doesNotMatch(expr(ci.jobs["coverage-patch"].if), /merge_group/);
+  assert.match(expr(ci.jobs.tests.if), /github\.event_name == 'pull_request'/);
+  assert.doesNotMatch(expr(ci.jobs.tests.if), /merge_group/);
   assert.equal(
     expr(ci.jobs["rust-tests-merge-group"].if),
     "github.event_name != 'pull_request' && !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.rust == 'true'",
@@ -406,7 +408,11 @@ test("consumer-check keeps thin-LTO profile parity across rust-cache, workspace 
     restore.uses.match(/^actions\/cache\/restore@([a-f0-9]{40})$/)[1],
     save.uses.match(/^actions\/cache\/save@([a-f0-9]{40})$/)[1],
   );
-  assert.equal(restore.if?.includes("github.event_name"), false, "manual dispatches may also restore workspace cache");
+  assert.equal(
+    restore.if?.includes("github.event_name"),
+    false,
+    "manual dispatches may also restore workspace cache",
+  );
   for (const token of [
     "consumer-check-workspace-v1-",
     "steps.rust-toolchain.outputs.cachekey",
@@ -517,7 +523,6 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
     packages: { result: "skipped" },
     "javascript-shards": { result: "success" },
     "javascript-coverage": { result: "skipped" },
-    "coverage-patch": { result: "skipped" },
     tests: { result: "skipped" },
     "rust-tests-merge-group": { result: "success" },
   };
@@ -537,7 +542,6 @@ test("tests-gate accepts merge_group skips and requires uninstrumented Rust and 
     tests: { result: "success" },
     "rust-tests-merge-group": { result: "skipped" },
     "javascript-coverage": { result: "success" },
-    "coverage-patch": { result: "success" },
   };
   const prEnv = { PATCH_REQUIRED: "true", MACOS_EVENT: "pull_request" };
   assert.equal(run(pr, prEnv).status, 0);

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import {
   nativeRequired,
+  shadowRequired,
   rustRequired,
   triggersNative,
   triggersRust,
@@ -76,7 +77,10 @@ test("the AST guard and the Rust readers share the selector's Markdown input fol
     .split(/\r?\n/);
   const rule = parse(
     readFileSync(
-      path.join(import.meta.dirname, "../../.ast-grep/rules/no-unscoped-repository-markdown-read.yml"),
+      path.join(
+        import.meta.dirname,
+        "../../.ast-grep/rules/no-unscoped-repository-markdown-read.yml",
+      ),
       "utf8",
     ),
   );
@@ -96,14 +100,19 @@ test("empty, mixed, deleted and renamed inputs stay conservative", () => {
     true,
   );
   const input = "D\0crates/no-mistakes/src/old.rs\0A\0docs/eslint-rules/old.md\0";
-  const result = spawnSync(process.execPath, [path.join(import.meta.dirname, "rust-pr-scope.mts")], {
-    input,
-    encoding: "utf8",
-  });
+  const result = spawnSync(
+    process.execPath,
+    [path.join(import.meta.dirname, "rust-pr-scope.mts")],
+    {
+      input,
+      encoding: "utf8",
+    },
+  );
   assert.equal(result.status, 0, result.stderr);
   assert.equal(
     result.stdout,
     [
+      "shadow=false",
       "rust=true",
       "rust-coverage-packages=null",
       "rust-lockfile=true",
@@ -146,10 +155,14 @@ test("nativeRequired gates platform, N-API, packaging, and CI changes while non-
     "crates/no-mistakes-postgres-rules/src/lib.rs",
     "crates/no-mistakes/src/lib.rs",
   ]) {
-    const result = spawnSync(process.execPath, [path.join(import.meta.dirname, "rust-pr-scope.mts")], {
-      input: `M\0${file}\0`,
-      encoding: "utf8",
-    });
+    const result = spawnSync(
+      process.execPath,
+      [path.join(import.meta.dirname, "rust-pr-scope.mts")],
+      {
+        input: `M\0${file}\0`,
+        encoding: "utf8",
+      },
+    );
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^rust=true$/m, file);
     assert.match(result.stdout, /^native=false$/m, file);
@@ -163,10 +176,14 @@ test("nativeRequired gates platform, N-API, packaging, and CI changes while non-
     "crates/no-mistakes/build.rs",
     ".github/workflows/ci.yml",
   ]) {
-    const result = spawnSync(process.execPath, [path.join(import.meta.dirname, "rust-pr-scope.mts")], {
-      input: `M\0${file}\0`,
-      encoding: "utf8",
-    });
+    const result = spawnSync(
+      process.execPath,
+      [path.join(import.meta.dirname, "rust-pr-scope.mts")],
+      {
+        input: `M\0${file}\0`,
+        encoding: "utf8",
+      },
+    );
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^rust=true$/m, file);
     assert.match(result.stdout, /^native=true$/m, file);
@@ -208,7 +225,7 @@ function gate(name, results, required, event = "pull_request") {
 }
 for (const [name, allowed, forbidden] of [
   ["quality", "quality-rust", "quality-js"],
-  ["tests-gate", "tests", "javascript-coverage"],
+  ["tests-gate", "docs-tests", "javascript-coverage"],
   ["tests-gate", "crate-tests", "linux-api-tests"],
   ["tests-gate", "native-test-build", "changes"],
 ]) {
@@ -265,10 +282,7 @@ test("Rust validation scopes PR native jobs to native inputs while non-PR events
     job("rust-tests-merge-group"),
     /if: \$\{\{ github\.event_name != 'pull_request' && !\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) && needs\.changes\.outputs\.rust == 'true' \}\}/,
   );
-  assert.match(
-    job("tests"),
-    /^    if: \$\{\{ github\.event_name == 'pull_request' && !cancelled\(\) && needs.changes.outputs.rust == 'true' \}\}$/m,
-  );
+  assert.match(job("tests"), /github.event_name == 'pull_request'/);
   assert.match(
     workflow,
     /node \.github\/scripts\/node-test-lcov\.mts run scripts -- '\.github\/scripts\/\*\*\/\*\.test\.mts'/,
@@ -289,4 +303,12 @@ test("the coverage gate treats a leftover standalone job result as a failure", (
   const results = { "standalone-pr": { result: "skipped" } };
   for (const event of ["pull_request", "push", "workflow_dispatch"])
     assert.equal(gate("tests-gate", results, "true", event).status, 1, event);
+});
+
+test("shadow planning runs for JS, TS, package changes and unknown scope", () => {
+  for (const file of ["index.js", "app.tsx", "x.mts", "x.cjs", "packages/example/README.md"])
+    assert.equal(shadowRequired([{ path: file }]), true);
+  assert.equal(shadowRequired([]), true);
+  assert.equal(shadowRequired([{ path: "src/lib.rs" }]), false);
+  assert.match(job("shadow-test-plan"), /outputs.shadow == 'true'/);
 });

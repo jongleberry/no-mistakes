@@ -74,15 +74,16 @@ The current validation graph is organized as follows:
   reverse dependencies. Changes that select `no-mistakes` split library and
   integration targets across parallel producers. A smaller closure uses a
   single archive with all its test targets.
-  Each archive feeds its own six execution shards independently, so integration
+  The library or combined archive feeds six shards. The integration archive
+  feeds eight independent shards, so integration
   shards start as soon as integration compilation finishes instead of waiting for
   the library build. The PR shards use the slowest observed Nextest case times
-  from run 47097163092 ([#5454](https://github.com/jongleberry/no-mistakes/pull/5454))
+  from run 49032447624 ([#6650](https://github.com/jongleberry/no-mistakes/pull/6650))
   in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
   Each shard lists the tests in its own archive, then the planner assigns the
   largest estimates first to the currently lightest shard. Unlisted cases use
   a group default. To refresh the fixture, use
-  `gh run view <run-id> --job <shard-job-id> --log` for all twelve shards and
+  `gh run view <run-id> --job <shard-job-id> --log` for all shards and
   record the 90 slowest passing cases per group in milliseconds, keyed by
   Nextest binary ID and test name. The report checks
   each shard against its own archive, combines the two binary inventories, and
@@ -95,8 +96,7 @@ The current validation graph is organized as follows:
   to produce LCOV for the patch gate after complete test execution.
 - Coverage reporting and coverage checks run only on pull requests. The Rust
   coverage shards, the `Rust tests and coverage` report,
-  the integration producer, the JavaScript coverage merge, and `Changed-line
-  coverage` carry `github.event_name == 'pull_request'`. Merge-queue runs, pushes,
+  the integration producer and the JavaScript coverage merge carry `github.event_name == 'pull_request'`. Merge-queue runs, pushes,
   dispatches, and `release.yml` collect no coverage (release runs
   `pnpm run test:ci --coverage.enabled=false`). Every other event runs the Rust
   tests uninstrumented in the `rust-tests-merge-group` matrix (its name still says
@@ -1925,9 +1925,11 @@ its first parent, which a depth-two checkout includes. The source policy job
 runs the coverage tooling tests in parallel with the instrumented build.
 Merge-queue Rust tests run without instrumentation.
 
-The gate downloads JavaScript LCOV when JS shards run, the merged `.github/scripts`
-LCOV from `quality-source`, and, when Rust runs, the Linux Rust LCOV from the
-selected Cargo packages plus the Windows and macOS LCOV exports from
+The Rust report job also checks changed lines. It reads local Rust LCOV when
+Rust runs, avoiding another upload, runner wait and checkout. JavaScript-only
+PRs use the same job without Rust setup or report generation. The job downloads
+JavaScript LCOV when JS shards run, scripts LCOV from `quality-source` and any required
+Windows and macOS LCOV exports from
 `native-rust-tests`, `native-rust-tests-macos`, `native-api-tests`, and
 `native-api-tests-macos`. On pull requests, the native Rust jobs instrument
 `no-mistakes-invocation` during test precompilation while keeping main-branch
@@ -1989,8 +1991,7 @@ scope. One test-only `#[cfg(not(coverage))]` gate remains:
 
 ## Shadow test planning
 
-Pull requests with Linux runtime builds outside the internal Rust scope run
-`shadow-test-plan` (`Shadow test planning`,
+Pull requests changing JS, TS or files under `packages/` run `shadow-test-plan` (`Shadow test planning`,
 [`.github/scripts/shadow-test-plan.mts`](../../.github/scripts/shadow-test-plan.mts))
 on `ubuntu-slim` after `changes` and `linux-runtime`. The job resolves the
 checked-out synthetic merge commit (`HEAD`) and its first parent (`HEAD^1`) from

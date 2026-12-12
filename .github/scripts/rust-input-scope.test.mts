@@ -106,7 +106,11 @@ function staticPathParts(node, resolveBinding, seen = new Set()) {
     node.property.type === "Identifier" &&
     node.property.name === "dirname"
   ) {
-    return staticPathParts(resolveBinding({ type: "Identifier", name: "__dirname" }), resolveBinding, seen);
+    return staticPathParts(
+      resolveBinding({ type: "Identifier", name: "__dirname" }),
+      resolveBinding,
+      seen,
+    );
   }
   if (node.type === "Identifier") {
     const init = resolveBinding(node);
@@ -421,12 +425,19 @@ test("rust-pr-scope skips Rust and every crate job for JS dependency and Vitest 
     "M\0pnpm-lock.yaml\0",
     "M\0package.json\0M\0pnpm-workspace.yaml\0M\0vitest.config.js\0",
   ]) {
-    const result = spawnSync(process.execPath, [path.join(import.meta.dirname, "rust-pr-scope.mts")], {
-      input,
-      encoding: "utf8",
-    });
+    const result = spawnSync(
+      process.execPath,
+      [path.join(import.meta.dirname, "rust-pr-scope.mts")],
+      {
+        input,
+        encoding: "utf8",
+      },
+    );
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout, expected);
+    assert.equal(
+      result.stdout,
+      input.includes("vitest.config.js") ? expected : "shadow=false\n" + expected,
+    );
   }
 });
 

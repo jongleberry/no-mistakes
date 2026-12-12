@@ -161,7 +161,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.ok(build.includes(groupExpr));
   assert.ok(shards.includes(groupExpr));
   assert.match(shards, /shard: \[1, 2, 3, 4, 5, 6\]/);
-  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4, 5, 6\]/);
+  assert.match(shardsIntegration, /shard: \[1, 2, 3, 4, 5, 6, 7, 8\]/);
   assert.match(workflowJob("tests"), /rust-coverage-shards\.mts restore-split/);
   assert.match(shards, /rust-coverage-shards\.mts shard/);
   assert.match(shardsIntegration, /rust-coverage-shards\.mts shard/);
@@ -174,7 +174,7 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   );
   assert.match(
     workflowJob("tests"),
-    /needs:\s*\[\s*changes,\s*rust-coverage-build,\s*rust-coverage-build-integration,\s*rust-coverage-shards,\s*rust-coverage-shards-integration,?\s*\]/,
+    /needs:\s*\[\s*changes,\s*rust-coverage-build,\s*rust-coverage-build-integration,\s*rust-coverage-shards,\s*rust-coverage-shards-integration,/,
   );
 });
 

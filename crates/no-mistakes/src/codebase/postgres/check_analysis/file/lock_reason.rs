@@ -69,15 +69,22 @@ impl Collector<'_> {
         let end = self
             .comments
             .partition_point(|comment| comment.span.end <= start);
+        let mut leading = start;
+        let mut inline = true;
         for comment in self.comments[..end].iter().rev() {
             let gap = &self.source[comment.span.end as usize..start as usize];
-            // A comment after code on an earlier line belongs to that code.
-            if !gap.trim().is_empty() || (gap.contains('\n') && !comment.preceded_by_newline()) {
+            if !gap.trim().is_empty() {
                 break;
             }
+            // Oxc marks only the first comment after a newline. Keep walking
+            // across adjacent comments, but leave earlier trailing groups alone.
+            inline &= !gap.contains('\n');
             start = comment.span.start;
+            if inline || comment.preceded_by_newline() {
+                leading = start;
+            }
         }
-        start
+        leading
     }
 
     fn trailing_comment_end(&self, mut end: u32) -> u32 {

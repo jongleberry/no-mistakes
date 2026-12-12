@@ -120,7 +120,7 @@ pub(super) fn callback_run(
     file: FileId,
     site: &CallSite,
     joined: bool,
-) -> Option<(u32, bool)> {
+) -> Option<(CallableKey, bool)> {
     let ArgExpr::Member(receiver, method) = &site.callee_expr else {
         return None;
     };
@@ -156,8 +156,29 @@ pub(super) fn callback_run(
         ) => (site.arguments.first(), false),
         _ => return None,
     };
-    match callback {
-        Some(ArgExpr::Callable(id)) => Some((*id, joined)),
-        _ => None,
-    }
+    let target = match argument(pools, file, callback?) {
+        ArgExpr::Callable(id) => CallableKey {
+            file,
+            callable_id: *id,
+        },
+        ArgExpr::Local { scope: 0, name } => {
+            use super::helpers::{resolve_module_callable, ResolvedExportTarget};
+            let ResolvedExportTarget::Callable(target) =
+                resolve_module_callable(pools.project, file, name, &mut Default::default())?
+            else {
+                return None;
+            };
+            target
+        }
+        ArgExpr::Local { scope, name } => CallableKey {
+            file,
+            callable_id: *pools
+                .project
+                .file(file)
+                .scoped_callables
+                .get(&(*scope, name.clone()))?,
+        },
+        _ => return None,
+    };
+    Some((target, joined))
 }

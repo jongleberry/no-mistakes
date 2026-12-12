@@ -164,6 +164,12 @@ fn project_file(
         imports,
         exports,
         star_reexports,
+        scoped_callables: tf
+            .callable_bindings
+            .iter()
+            .filter(|(scope, _, _)| *scope != 0)
+            .map(|(scope, name, id)| ((*scope, name.clone()), id.0))
+            .collect(),
         module_callables,
         binding_constructs,
         callable_returns,

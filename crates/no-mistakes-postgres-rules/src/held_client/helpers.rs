@@ -3,7 +3,7 @@ use super::options::{CompiledOptions, TransactionHelperSlots};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum ResolvedExportTarget {
+pub(super) enum ResolvedExportTarget {
     Callable(CallableKey),
     Package(String, String),
 }
@@ -150,7 +150,7 @@ fn resolve_repo_export(
     matched
 }
 
-fn resolve_module_callable(
+pub(super) fn resolve_module_callable(
     project: &ProjectProjection,
     file_id: FileId,
     local_name: &str,
@@ -178,23 +178,18 @@ fn resolve_module_callable(
         }
         return None;
     }
-    if let Some(alias) = file
+    let alias = file
         .local_aliases
         .iter()
-        .find(|a| a.scope == 0 && a.name == local_name)
-    {
-        match &alias.target {
-            ArgExpr::Callable(id) => {
-                return Some(ResolvedExportTarget::Callable(CallableKey {
-                    file: file_id,
-                    callable_id: *id,
-                }));
-            }
-            ArgExpr::Local { scope: 0, name } => {
-                return resolve_module_callable(project, file_id, name, visited);
-            }
-            _ => {}
+        .find(|a| a.scope == 0 && a.name == local_name)?;
+    match &alias.target {
+        ArgExpr::Callable(id) => Some(ResolvedExportTarget::Callable(CallableKey {
+            file: file_id,
+            callable_id: *id,
+        })),
+        ArgExpr::Local { scope: 0, name } => {
+            resolve_module_callable(project, file_id, name, visited)
         }
+        _ => None,
     }
-    None
 }

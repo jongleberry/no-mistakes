@@ -7,6 +7,10 @@ use oxc_ast_visit::Visit;
 use oxc_syntax::operator::AssignmentOperator;
 
 pub(super) fn release_statement_name<'a>(stmt: &'a Statement<'a>) -> Option<&'a str> {
+    release_statement(stmt).map(|(name, _)| name)
+}
+
+pub(super) fn release_statement<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str, bool)> {
     let Statement::ExpressionStatement(expr_stmt) = stmt else {
         return None;
     };
@@ -17,7 +21,7 @@ pub(super) fn release_statement_name<'a>(stmt: &'a Statement<'a>) -> Option<&'a 
     let Expression::CallExpression(call) = expr else {
         return None;
     };
-    call_release_name(call)
+    Some((call_release_name(call)?, !call.arguments.is_empty()))
 }
 
 pub(super) fn assignment_parts<'a>(

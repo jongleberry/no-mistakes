@@ -3,7 +3,7 @@ use super::extract_held_client_flow_exits::{Exit, Exits};
 use super::extract_held_client_helpers::awaited_connect_span;
 use super::extract_held_client_hold::{close_name, extend, flush, Hold};
 use super::extract_held_client_release::ReleaseHelpers;
-use super::extract_held_client_release::{assignment_parts, release_statement_name};
+use super::extract_held_client_release::{assignment_parts, release_statement};
 use crate::extract::CallableId;
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{BindingPattern, Expression, Statement, VariableDeclarationKind};
@@ -58,8 +58,18 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
     ) -> bool {
-        if let Some(name) = release_statement_name(stmt) {
-            close_name(active, name, stmt.span().start, self.owner, self.out);
+        if let Some((name, has_arguments)) = release_statement(stmt) {
+            // Argument evaluation precedes release and can throw with the checkout held.
+            let at = if has_arguments {
+                if self.track_throws {
+                    exits.add(Exit::Throw, active, stmt.span().start);
+                }
+                extend(active, stmt.span().end);
+                stmt.span().end
+            } else {
+                stmt.span().start
+            };
+            close_name(active, name, at, self.owner, self.out);
             return true;
         }
         if self.track_throws && may_throw(stmt) {

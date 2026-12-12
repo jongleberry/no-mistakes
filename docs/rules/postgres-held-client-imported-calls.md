@@ -37,7 +37,8 @@ its pool or `fetch` call is not reported. Passing the held pool into a parameter
 the helper queries is still reported.
 A helper can also release a client passed directly as an argument. An argument
 captured earlier with `.bind()` cannot establish that the current checkout was
-released. Calls in release arguments run before the release.
+released. Calls in release arguments run before the release, including through aliases.
+A joined mapper can be an inline function or a named repository function.
 
 Reassigning a variable leaves the original checkout outstanding. For example,
 after `const original = client` and `client = replacement`, a pool query

@@ -125,15 +125,19 @@ impl<'a> SummaryIndex<'a> {
 
             let waits_for_site =
                 waited && super::local_sites::joins_result(self.project.file(key.file), site);
-            if let Some((callback, joined)) =
+            if let Some((target, joined)) =
                 super::local_sites::callback_run(self.pools, key.file, site, waits_for_site)
             {
-                let target = CallableKey {
-                    file: key.file,
-                    callable_id: callback,
-                };
-                let cutoff = self.project.file(key.file).first_suspension.get(&callback);
+                let cutoff = self
+                    .project
+                    .file(target.file)
+                    .first_suspension
+                    .get(&target.callable_id);
                 let (effects, cycle) = if let (false, Some(end)) = (joined, cutoff) {
+                    if !active.insert(target) {
+                        hit_cycle = true;
+                        continue;
+                    }
                     let prefix = self
                         .calls_by_callable
                         .get(&target)
@@ -142,7 +146,9 @@ impl<'a> SummaryIndex<'a> {
                         .filter(|call| call.offset < *end)
                         .copied()
                         .collect();
-                    self.summarize_sites(target, prefix, false, active)
+                    let result = self.summarize_sites(target, prefix, false, active);
+                    active.remove(&target);
+                    result
                 } else {
                     self.summarize_inner(target, joined, active)
                 };

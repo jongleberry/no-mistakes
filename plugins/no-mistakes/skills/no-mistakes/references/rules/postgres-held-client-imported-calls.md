@@ -62,7 +62,8 @@ may have captured an earlier value.
 
 A `break` or `continue` can skip a release in a loop. A `finally` block also
 runs on those exits. Calls in a release argument, a parameter default, or a
-loop condition can run before release, as can calls inside an eager array mapper
+loop condition can run before release, as can calls inside an inline or named
+mapper passed to an eager array method
 or an awaited promise continuation. Creating a lazy iterator or registering
 a timer alone does not execute the callback. An async mapper can suspend
 before the external call. Waiting for its tasks before release can still

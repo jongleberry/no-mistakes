@@ -1,6 +1,6 @@
 "use strict";
 
-const { literalString } = require("./ast-property-name");
+const { compareFrames, locatorStep } = require("./playwright-frame-path");
 const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
 const { resolveVariable, staticImportSource } = require("./async-target-bindings");
 
@@ -72,31 +72,6 @@ function directCall(node, page, context) {
   const expression = call(node);
   const callee = member(expression?.callee);
   return callee ? { expression, callee } : null;
-}
-
-// Each scope contains the static locator steps leading to its iframe.
-// The last scope targets elements inside that frame, so it is not compared.
-function locatorStep(method, args) {
-  if (!args.length && ["first", "last"].includes(method)) return method;
-  if (args.length !== 1) return null;
-  const [arg] = args;
-  if (method === "nth")
-    return Number.isInteger(arg.value) ? JSON.stringify([method, arg.value]) : null;
-  const text = literalString(arg);
-  return text === null ? null : JSON.stringify([method, text]);
-}
-
-function compareFrames(left, right) {
-  if (left.length !== right.length) return null;
-  let uncertain = false;
-  for (let i = 0; i < left.length - 1; i++) {
-    if (left[i].length !== right[i].length) return null;
-    for (let j = 0; j < left[i].length; j++) {
-      if (left[i][j] === null || right[i][j] === null) uncertain = true;
-      else if (left[i][j] !== right[i][j]) return null;
-    }
-  }
-  return uncertain ? "unknown" : "locator";
 }
 
 function subject(node, page, context, scopes = [[]]) {

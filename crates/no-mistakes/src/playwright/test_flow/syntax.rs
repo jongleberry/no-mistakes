@@ -126,6 +126,15 @@ impl Syntax<'_, '_> {
             ),
             Expression::StringLiteral(literal) => Value::Text(literal.value.as_str()?.into()),
             Expression::NumericLiteral(number) => Value::Number(number.value),
+            Expression::UnaryExpression(unary)
+                if unary.operator == UnaryOperator::UnaryNegation =>
+            {
+                let Expression::NumericLiteral(number) = unary.argument.get_inner_expression()
+                else {
+                    return None;
+                };
+                Value::Number(-number.value)
+            }
             Expression::NullLiteral(_) | Expression::RegExpLiteral(_) => Value::Other,
             _ => return None,
         })

@@ -30,3 +30,25 @@ test("unknown selector", async ({ page }) => {
       .or(page.frameLocator(selector).getByRole("heading")),
   ).toBeVisible();
 });
+
+test("equivalent first indexes with a dynamic selector", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator(selector)
+      .first()
+      .getByText("Ready")
+      .or(page.frameLocator(selector).nth(0).getByRole("heading")),
+  ).toBeVisible();
+});
+
+test("equivalent last indexes", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page
+      .frameLocator("iframe")
+      .last()
+      .getByText("Ready")
+      .or(page.frameLocator("iframe").nth(-1).getByRole("heading")),
+  ).toBeVisible();
+});

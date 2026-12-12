@@ -39,3 +39,11 @@ test("different frame indexes @smoke", async ({ page }) => {
   const right = page.frameLocator("iframe").nth(1);
   await expect(left.getByText("Ready").or(right.getByRole("heading"))).toBeVisible();
 });
+
+test("equivalent first and last indexes @smoke", async ({ page }) => {
+  await page.goto("/");
+  const frames = page.frameLocator("iframe");
+  await expect(frames.first().getByText("Ready").or(frames.nth(0).getByRole("heading"))).toBeVisible();
+  await page.goto("/last");
+  await expect(frames.last().getByText("Ready").or(frames.nth(-1).getByRole("heading"))).toBeVisible();
+});

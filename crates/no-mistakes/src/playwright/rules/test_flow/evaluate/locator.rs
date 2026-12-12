@@ -26,7 +26,6 @@ struct Selector {
 enum Argument {
     Text(Arc<str>),
     Index(f64),
-    Absent,
 }
 
 impl PartialEq for Selector {
@@ -47,11 +46,12 @@ impl Location {
     }
 
     pub(super) fn select(mut self, method: &'static str, args: &[Runtime<'_>]) -> Self {
-        let argument = match (method, args) {
-            ("first" | "last", []) => Some(Argument::Absent),
-            ("nth", [Runtime::Number(index)]) => Some(Argument::Index(*index)),
-            (_, [Runtime::Text(text)]) => Some(Argument::Text(text.clone())),
-            _ => None,
+        let (method, argument) = match (method, args) {
+            ("first", []) => ("nth", Some(Argument::Index(0.0))),
+            ("last", []) => ("nth", Some(Argument::Index(-1.0))),
+            ("nth", [Runtime::Number(index)]) => (method, Some(Argument::Index(*index))),
+            (_, [Runtime::Text(text)]) => (method, Some(Argument::Text(text.clone()))),
+            _ => (method, None),
         };
         self.selector = Some(Rc::new(Selector {
             parent: self.selector,

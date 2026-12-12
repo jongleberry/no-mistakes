@@ -85,6 +85,7 @@ pub(super) fn apply_failures(
     errors: &ConfigFailures,
     failures: &mut Vec<CheckFailure>,
 ) -> bool {
+    let unique = selection.unique_html_ids || selection.unique_test_ids;
     let mut blocked = false;
     for (path, project, config_name, error) in errors {
         let unrelated = project
@@ -111,18 +112,24 @@ pub(super) fn apply_failures(
                         .any(|(_, config)| config.name.as_deref() == Some(selected))
             });
         if !unrelated && !unrelated_config {
-            blocked |= !selection.test_flow || !error.is::<playwright_config::UnresolvedProjects>();
+            blocked |= !error.is::<playwright_config::UnresolvedProjects>();
             failures.extend(selection_failures(selection, Some(path), error));
         }
     }
-    if blocked {
+    if blocked
+        || (!failures.is_empty()
+            && !unique
+            && !selection.test_flow
+            && !selection.prefer_test_id_locators)
+    {
         return false;
     }
     settings
         .playwright_configs
         .retain(|path| loaded.iter().any(|(loaded_path, _)| loaded_path == path));
     if settings.playwright_configs.is_empty()
-        || settings.test_include.is_empty()
+        || !unique
+            && settings.test_include.is_empty()
             && !loaded.iter().any(|(path, config)| {
                 settings.playwright_configs.contains(path) && !config.projects.is_empty()
             })
@@ -152,4 +159,19 @@ pub(in crate::playwright::rules) struct PreparationOptions {
     pub(in crate::playwright::rules) tsconfig_catalog:
         Option<Arc<crate::codebase::ts_resolver::TsConfigCatalog>>,
     pub(in crate::playwright::rules) partial: bool,
+}
+
+pub(super) fn retain_known_checks(
+    selection: &mut super::super::selection::RuleSelection,
+    failed: &mut Vec<CheckFailure>,
+) {
+    // Missing specs invalidate coverage conclusions. ID uniqueness
+    // depends only on frontend sources, so it has no inventory gaps.
+    selection.coverage = false;
+    failed.retain(|failure| {
+        !matches!(
+            failure.consumer.as_str(),
+            super::super::PLAYWRIGHT_UNIQUE_TEST_IDS | super::super::PLAYWRIGHT_UNIQUE_HTML_IDS
+        )
+    });
 }

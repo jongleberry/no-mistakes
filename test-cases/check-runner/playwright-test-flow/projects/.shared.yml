@@ -6,8 +6,14 @@ tests:
   playwright:
     configs: mixed.config.ts
     frontendRoot: web/app
+    selectors:
+      testIds: [data-testid]
 rules:
   - rule: playwright-test-flow
     scope: repository
   - rule: playwright-coverage
+    projects: [web]
+  - rule: playwright-unique-html-ids
+    projects: [web]
+  - rule: playwright-unique-test-ids
     projects: [web]

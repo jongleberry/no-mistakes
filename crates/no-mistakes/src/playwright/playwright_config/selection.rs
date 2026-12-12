@@ -14,8 +14,9 @@ pub(crate) fn load(
 ) -> Result<PlaywrightConfig> {
     let read = |path: &PathBuf| -> Result<_> {
         let path = resolved_config_path(root, path);
-        let source = SourceStore::read_prepared_or_open(sources, &path)
-            .map_err(|error| anyhow::anyhow!("{error}"))?;
+        let source = SourceStore::read_prepared_or_open(sources, &path).map_err(|error| {
+            anyhow::anyhow!("Cannot read Playwright config {}: {error}", path.display())
+        })?;
         let (config, failures) =
             parse::parse_partial(&source, &path, path.parent().unwrap_or(root))?;
         Ok(((path, config), failures))

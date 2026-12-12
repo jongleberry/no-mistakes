@@ -10,7 +10,7 @@ pub(super) fn matching_reads(
     schema: &str,
     bindings: &Bindings<'_>,
     authored_columns: &BTreeSet<String>,
-    observed_columns: &BTreeSet<String>,
+    observed_columns: &mut BTreeSet<String>,
 ) -> Option<bool> {
     let expected = reads(authored, schema, bindings, true)?;
     let actual = reads(observed, schema, bindings, false)?;
@@ -18,11 +18,12 @@ pub(super) fn matching_reads(
     // Only a verified whole-row reference may change its spelling.
     let mut columns = authored_columns.clone();
     for (old, new) in &bindings.renames {
-        if expected.contains(&(new.clone(), None)) && columns.remove(&old.1) {
-            columns.insert(new.1.clone());
+        if expected.contains(&(new.clone(), None)) {
+            columns.remove(&old.1);
+            observed_columns.remove(&new.1);
         }
     }
-    Some(expected == actual && &columns == observed_columns)
+    Some(expected == actual && columns == *observed_columns)
 }
 
 // A column name alone cannot distinguish i.id = s.id from i.id = i.id.

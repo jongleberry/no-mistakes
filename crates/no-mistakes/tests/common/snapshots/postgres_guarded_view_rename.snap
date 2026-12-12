@@ -22,6 +22,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "freed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "freed.sql",
+          "line": 3,
+          "message": "freed.sql: column:items.note: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.items (id integer, note text);",
+          "target": "column:items.note"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "occupied": {
     "exitCode": 1,
     "report": {
@@ -99,6 +120,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-table-shape",
           "sourceLine": "CREATE TABLE public.items (id integer, note text);",
           "target": "column:items.note"
+        },
+        {
+          "file": "rows.sql",
+          "line": 3,
+          "message": "rows.sql: column:notes.source_v2: column is written without a read in the selected production SQL, catalog views, or SQL routines",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE public.notes (source_v2 text);",
+          "target": "column:notes.source_v2"
         }
       ],
       "warnings": []

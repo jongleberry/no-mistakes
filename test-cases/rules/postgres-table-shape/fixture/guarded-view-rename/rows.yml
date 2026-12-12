@@ -7,5 +7,5 @@ rules:
     scope: repository
     options:
       schemaCatalogPath: rows.json
-      sqlInclude: [writes.sql]
+      sqlInclude: [row-writes.sql]
       reportWriteOnlyColumns: true

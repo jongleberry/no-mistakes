@@ -27,7 +27,8 @@ pub(super) fn recovered_definition(
         .schema
         .is_none()
         .then_some(relation.schema.as_str());
-    let observed = view_query_evidence(definition, pg_catalog_relations, default_source_schema)?;
+    let mut observed =
+        view_query_evidence(definition, pg_catalog_relations, default_source_schema)?;
     let observed_relations = observed
         .relations
         .into_iter()
@@ -51,7 +52,7 @@ pub(super) fn recovered_definition(
             &relation.schema,
             &bindings,
             authored_columns,
-            &observed.usage.columns,
+            &mut observed.usage.columns,
         )?
     };
     let only_system_relations = !observed_relations.is_empty()

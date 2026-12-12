@@ -41,3 +41,39 @@ fn graph_resolves_mixed_projects_once_from_the_visible_inventory() {
     );
     assert_eq!(projects[1].test_id_attribute.as_deref(), Some("data-key"));
 }
+
+#[test]
+fn selected_graph_keeps_distinct_regexes_and_skips_other_project_resolution() {
+    use super::{load_selected, GraphProjects};
+    use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+    use crate::codebase::ts_source::VisiblePathSnapshot;
+    use std::path::Path;
+
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-mixed-projects/fixture"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let tsconfig = TsConfig::default();
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let paths = ["web.config.ts".into(), "mobile.config.ts".into()];
+    let load = |name| {
+        load_selected(
+            &root,
+            &paths,
+            Some(name),
+            Some(&graph.sources),
+            Some(&graph),
+        )
+    };
+    let web = load("web").unwrap();
+    assert_eq!(web.projects.len(), 2);
+    for (project, file) in web.projects.iter().zip(["first.spec.ts", "second.spec.ts"]) {
+        assert!(project.pattern_options.test_match.regexes[0].is_match(file));
+    }
+    assert!(load("mobile")
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("testDir"));
+}

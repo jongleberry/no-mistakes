@@ -17,8 +17,12 @@ pub(crate) fn load(
         let source = SourceStore::read_prepared_or_open(sources, &path).map_err(|error| {
             anyhow::anyhow!("Cannot read Playwright config {}: {error}", path.display())
         })?;
-        let (config, failures) =
-            parse::parse_selection(&source, &path, path.parent().unwrap_or(root), graph)?;
+        let (config, failures) = parse::parse_selection(
+            &source,
+            &path,
+            path.parent().unwrap_or(root),
+            graph.map(|g| (g, selected)),
+        )?;
         Ok(((path, config), failures))
     };
     let parsed: Vec<_> = if crate::ast::request_parse_cache_active() {

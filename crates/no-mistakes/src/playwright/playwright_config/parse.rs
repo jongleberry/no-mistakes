@@ -57,7 +57,7 @@ pub(super) fn parse_selection(
     source: &str,
     path: &Path,
     config_dir: &Path,
-    graph: Option<&super::GraphProjects<'_>>,
+    graph: Option<(&super::GraphProjects<'_>, Option<&str>)>,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
     ast::with_program(path, source, |program, source| {
         parse_program_partial(program, source, path, config_dir, graph)
@@ -69,7 +69,7 @@ fn parse_program_partial(
     source: &str,
     path: &Path,
     config_dir: &Path,
-    graph: Option<&super::GraphProjects<'_>>,
+    graph: Option<(&super::GraphProjects<'_>, Option<&str>)>,
 ) -> Result<(PlaywrightConfig, ProjectFailures)> {
     let bindings = top_level_object_bindings(program);
     let Some(root_object) = default_export_object(program) else {
@@ -110,9 +110,12 @@ fn parse_program_partial(
             }
         }
     }
-    if let Some(graph) =
-        graph.filter(|_| failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>()))
-    {
+    if let Some((graph, _)) = graph.filter(|(_, selected)| {
+        selected
+            .zip(root_options.name.as_deref())
+            .is_none_or(|(want, name)| want == name)
+            && failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>())
+    }) {
         let recovered = graph.resolve(
             program,
             root_object,
@@ -122,21 +125,12 @@ fn parse_program_partial(
             &root_options,
         )?;
         failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
-        // The runner uses the root scope when no project can be evaluated.
-        if recovered.is_empty() && projects.is_empty() {
+        // Runner resolution visits the whole list in source order, including
+        // literals. Matching by name and globs would collapse distinct regexes.
+        if !recovered.is_empty() {
+            projects = recovered;
+        } else if projects.is_empty() {
             projects.push(merge_project(config_dir, &root_options, None));
-        } else {
-            let literal_count = projects.len();
-            for project in recovered {
-                if !projects[..literal_count].iter().any(|known| {
-                    known.name == project.name
-                        && known.test_dir == project.test_dir
-                        && known.test_match == project.test_match
-                        && known.test_ignore == project.test_ignore
-                }) {
-                    projects.push(project);
-                }
-            }
         }
     }
     Ok((

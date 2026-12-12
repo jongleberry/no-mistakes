@@ -47,22 +47,26 @@ impl PreparedGraphConfig {
         root: &Path,
         tsconfig: &crate::codebase::ts_resolver::TsConfig,
         visible_paths: &crate::codebase::ts_source::VisiblePathSnapshot,
-        catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+        catalog: Option<&std::sync::Arc<crate::codebase::ts_resolver::TsConfigCatalog>>,
     ) -> anyhow::Result<Option<crate::codebase::check_facts::PlaywrightFactPlan>> {
         let mut merged = (crate::codebase::playwright_hooks::hooks().graph_fact_plan)(
             root,
             &self.playwright_settings,
             visible_paths,
             tsconfig,
-            catalog,
+            catalog.map(std::sync::Arc::as_ref),
         )?;
         if let Some(plan) = merged.as_mut() {
-            plan.configure_module_resolution(
-                std::sync::Arc::new(tsconfig.clone()),
-                std::sync::Arc::clone(&self.workspace),
-                visible_paths,
-                root,
-            );
+            let workspace = std::sync::Arc::clone(&self.workspace);
+            if let Some(catalog) = catalog {
+                plan.configure_module_resolution_with_catalog(
+                    std::sync::Arc::clone(catalog), workspace, visible_paths, root,
+                );
+            } else {
+                plan.configure_module_resolution(
+                    std::sync::Arc::new(tsconfig.clone()), workspace, visible_paths, root,
+                );
+            }
         }
         Ok(merged)
     }

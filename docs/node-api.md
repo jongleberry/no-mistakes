@@ -1055,7 +1055,8 @@ no new entrypoint. Type its options with `TestNoLiveRepositoryScanOptions`
 (including `runtimeAssets` entries, `TestNoLiveRepositoryScanRuntimeAsset`,
 and opt-in `analyzers` entries, `TestNoLiveRepositoryScanAnalyzer`),
 exported from `no-mistakes`. For glob scans, `fixtureDirs` matches only proven
-components before the first wildcard. A read passes when its scan base is independent
+components before the first wildcard. Glob working directories can append fixed children to owned roots.
+A read passes when its scan base is independent
 of the process working directory and resolves within a declared runtime asset
 root. A configured analyzer launch
 against the live working directory is an ordinary finding with target

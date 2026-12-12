@@ -84,6 +84,9 @@ impl MemberPaths<'_, '_> {
             };
             self.members.push((self.index, key_path.clone(), origin));
             if let Some(value) = projector.member_initializer(expression, &key, depth + 1) {
+                if self.index == 1 && key_path == "cwd" && literal_child(value) {
+                    self.out.literal_child_cwds.insert(self.offset);
+                }
                 if !prefix.is_empty() || !self.recorded_literal {
                     self.texts.push(super::call_args::argument_text(
                         self.source,
@@ -123,4 +126,31 @@ fn literal_texts(
         }
     }
     Some(texts.into_values().collect())
+}
+
+// The path projection verifies the native binding and parameter origin.
+// Retain the argument shape too, since an opaque middle part can disappear
+// from the normalized components before a later literal suffix.
+fn literal_child(value: &Expression<'_>) -> bool {
+    let Expression::CallExpression(call) = value.get_inner_expression() else {
+        return false;
+    };
+    let join = match call.callee.get_inner_expression() {
+        Expression::Identifier(id) => id.name == "join",
+        Expression::StaticMemberExpression(member) => member.property.name == "join",
+        _ => false,
+    };
+    join && call.arguments.len() > 1
+        && matches!(
+            call.arguments[0].as_expression(),
+            Some(Expression::Identifier(_))
+        )
+        && call.arguments[1..].iter().all(|part| {
+            let Some(Expression::StringLiteral(text)) = part.as_expression() else {
+                return false;
+            };
+            let text = crate::ast::js_literal(text);
+            !text.contains([':', '\\'])
+                && text.split('/').all(|name| !matches!(name, "" | "." | ".."))
+        })
 }

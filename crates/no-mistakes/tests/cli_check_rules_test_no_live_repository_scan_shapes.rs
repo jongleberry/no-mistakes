@@ -195,3 +195,13 @@ fn fixture_boundaries_and_promise_exports() {
         &[("boundaries", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn glob_owned_literal_child() {
+    let root =
+        crate::check_json_snapshot::rules_path("test-no-live-repository-scan", "issue-6351", "");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "test_no_live_repository_scan_issue_6351",
+        &[("scan", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

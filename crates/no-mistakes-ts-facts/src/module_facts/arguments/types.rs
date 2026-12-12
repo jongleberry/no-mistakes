@@ -98,7 +98,6 @@ pub enum WriteScope {
     /// Nested in a branch, loop, or handler, so it may not have run.
     Conditional(ConditionalPlace),
 }
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EnvWrite {
     pub line: u32,
@@ -118,6 +117,7 @@ pub struct ArgumentText {
 /// Facts that let a rule trace a path through callers, env vars, and mocks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PathProvenance {
+    pub literal_child_cwds: crate::fx::FxHashSet<u32>,
     pub arg_counts: FxHashMap<u32, Option<usize>>,
     pub arg_member_effects: FxHashMap<u32, Vec<(usize, MemberEffect)>>,
     pub arg_closed_objects: FxHashMap<u32, Vec<usize>>,

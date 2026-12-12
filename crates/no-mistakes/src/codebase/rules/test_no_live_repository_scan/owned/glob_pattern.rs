@@ -46,7 +46,14 @@ impl Owners<'_> {
                 && !cwd.segments.iter().any(|part| part == "..")
         } else {
             cwd.param.is_some_and(|index| {
-                plain_parameter(cwd)
+                (plain_parameter(cwd)
+                    || (!cwd.segments.is_empty()
+                        && cwd.known_join_suffix == cwd.segments.len()
+                        && cwd.root_tails.is_empty()
+                        && facts
+                            .get_ts_facts(&site.file)
+                            .and_then(path_provenance)
+                            .is_some_and(|paths| paths.literal_child_cwds.contains(&site.offset))))
                     && self
                         .param_cause(index, cwd, site, facts, fixture_dirs, true)
                         .is_ok()

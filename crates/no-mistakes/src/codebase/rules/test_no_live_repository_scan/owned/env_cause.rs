@@ -35,6 +35,18 @@ impl Owners<'_> {
         facts: &dyn TsFactLookup,
     ) -> Option<EnvCause> {
         let hint = self.environment_hint(origin, site, facts)?;
+        if super::super::enumerators::is_glob(site) {
+            if let Some((file, line)) = self.env.late_fixture(&hint.name) {
+                return Some(EnvCause {
+                    hint,
+                    file: file.clone(),
+                    line: *line,
+                    reason: "sets a glob that can traverse live directories before reaching the fixture directory",
+                    concrete: true,
+                    branch: None,
+                });
+            }
+        }
         let source = site_source_node(site);
         let module_scope = matches!(&source, NodeId::File(_));
         let mut entries = self

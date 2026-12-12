@@ -8,7 +8,7 @@ use super::super::{path_provenance, Owners};
 use super::Step;
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::rules::test_no_live_repository_scan::provenance::{
-    classify, missing_block, ArgBlock, Verdict,
+    classify_path, missing_block, ArgBlock, Verdict,
 };
 use crate::codebase::ts_source::module_facts::arguments::{
     ArgumentText, PathAnchor, PathOrigin, PathProvenance,
@@ -29,6 +29,7 @@ impl Owners<'_> {
             relative,
             parents,
             require_scalar,
+            glob,
             require_exact,
         } = parameter;
         let empty = PathProvenance::default();
@@ -89,6 +90,7 @@ impl Owners<'_> {
                         relative,
                         parents,
                         require_scalar,
+                        glob,
                         require_exact,
                     },
                     facts,
@@ -108,7 +110,7 @@ impl Owners<'_> {
         }
         if argument.is_none() {
             if let Some(observed) = unproven_argument(provenance, caller.offset, index) {
-                if matches!(classify(Some(observed), fixture_dirs), Verdict::Live(_)) {
+                if matches!(classify_path(Some(observed), fixture_dirs, glob), Verdict::Live(_)) {
                     return vec![Step::Block(caller_cause(caller, ArgBlock::Live, text))];
                 }
             }
@@ -143,7 +145,7 @@ impl Owners<'_> {
                 }
                 argument.relative |= relative;
                 argument.require_scalar |= require_scalar && argument.value_kind != crate::codebase::ts_source::module_facts::arguments::PathValueKind::Scalar;
-                let step = self.argument_step(&argument, caller, facts, fixture_dirs, text);
+                let step = self.argument_step(&argument, caller, facts, fixture_dirs, text, glob);
                 // Following the parameter would discard the path transformation.
                 if require_exact && matches!(step, Step::Follow(..)) && !plain_parameter(&argument) {
                     return Step::Block(caller_cause(caller, ArgBlock::Forwarded, text));

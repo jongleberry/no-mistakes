@@ -3,7 +3,13 @@ use oxc_ast::ast::{Expression, TemplateLiteral};
 
 impl PathOrigin {
     /// Only a proven suffix survives an opaque prefix or lossy projection.
-    pub fn fixed_components(&self) -> &[String] {
+    pub fn fixed_components(&self, glob: bool) -> impl Iterator<Item = &String> {
+        self.proven_components()
+            .iter()
+            .take_while(move |part| !glob || !part.contains(['*', '?']))
+    }
+
+    fn proven_components(&self) -> &[String] {
         if self.dynamic || self.inexact_components || self.ambiguous_segments {
             &self.segments[self.segments.len().saturating_sub(self.known_join_suffix)..]
         } else {
@@ -63,8 +69,10 @@ impl PathOrigin {
             self.known_join_suffix.saturating_sub(parents) + tail.segments.len() - parents
         };
         let mut joined = self.append_single(tail);
-        if joined.dynamic {
+        if joined.dynamic || joined.inexact_components || joined.ambiguous_segments {
             joined.known_join_suffix = suffix;
+        }
+        if joined.dynamic {
             // A glob can walk the unknown prefix before it reaches the known suffix.
             joined.unsafe_glob_segments |= suffix != 0;
             joined.unsafe_node_glob_segments |= suffix != 0;
@@ -101,16 +109,27 @@ impl<'a> super::Projector<'a, '_> {
     ) -> Option<PathOrigin> {
         // A stable module directory is an anchor. Fold the rest as one string
         // so substitutions cannot introduce artificial component boundaries.
-        let module = matches!(template.expressions.first().map(Expression::get_inner_expression),
-            Some(Expression::StaticMemberExpression(member))
-                if matches!(member.object, Expression::ImportMeta(_))
-                    && member.property.name == "dirname")
-            && template.quasis.first()?.value.raw.is_empty()
-            && self.module_meta_paths_stable();
-        let combined = self.template_text(template, depth, module)?;
-        if module {
+        let first = template.expressions.first()?.get_inner_expression();
+        let base = if template.quasis.first()?.value.raw.is_empty()
+            && (matches!(first, Expression::Identifier(_))
+                || matches!(first, Expression::StaticMemberExpression(member)
+                    if matches!(member.object, Expression::ImportMeta(_)) && member.property.name == "dirname"))
+        {
+            Some(self.origin(first, depth + 1)).filter(|path| {
+                path.anchor == PathAnchor::Module
+                    && !path.dynamic
+                    && !path.inexact_components
+                    && path.alternatives.is_empty()
+                    && path.root_tails.is_empty()
+                    && path.value_kind == super::PathValueKind::Scalar
+            })
+        } else {
+            None
+        };
+        let combined = self.template_text(template, depth, base.is_some())?;
+        if let Some(base) = base {
             let tail = PathOrigin::literal(combined.strip_prefix('/')?);
-            let mut path = PathOrigin::anchored(PathAnchor::Module).append(tail);
+            let mut path = base.append(tail);
             // The prefix is platform-dependent, but the path remains fully folded.
             if let Some((_, rest)) = combined.rsplit_once('\\') {
                 if let Some(start) = rest.find('/') {
@@ -150,16 +169,5 @@ impl<'a> super::Projector<'a, '_> {
             }
         }
         Some(combined)
-    }
-
-    pub(super) fn required_path_join(
-        &mut self,
-        id: &oxc_ast::ast::IdentifierReference<'a>,
-        symbol: oxc_semantic::SymbolId,
-    ) -> bool {
-        self.const_init(id)
-            .and_then(|init| self.global_require_source(init))
-            .is_some_and(|module| matches!(module.as_str(), "path" | "node:path"))
-            && self.path_object_calls_only(symbol)
     }
 }

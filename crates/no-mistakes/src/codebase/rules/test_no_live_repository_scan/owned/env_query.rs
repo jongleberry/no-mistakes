@@ -41,6 +41,9 @@ impl Owners<'_> {
         site: &ResolvedCallSite,
         facts: &dyn TsFactLookup,
     ) -> bool {
+        if super::super::enumerators::is_glob(site) && self.env.late_fixture(name).is_some() {
+            return false;
+        }
         if let Some(offset) = capture {
             return self.captured_env_owned(name, offset, site, facts);
         }

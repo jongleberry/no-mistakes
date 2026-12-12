@@ -66,8 +66,13 @@ bounded:
 A glob must enter a configured fixture directory before its first wildcard
 to qualify for the fixture exemption. For example, `crates/**/fixtures/*.json`
 walks the live tree. Use `crates/sample/fixtures/**/*.json` to limit the walk.
+This boundary also applies when a helper parameter or environment variable
+supplies the pattern. Directory reads treat wildcard characters literally.
 A local function named `dirname` cannot prove a fixture boundary. A native
-`node:path` join can establish a literal fixture suffix for a directory read.
+`node:path` join can establish a literal fixture suffix for a directory read,
+including a join imported with CommonJS. A stable module directory or fixture
+root can also anchor a template with a fixed child. Resolving symlinks
+can redirect a path outside that lexical boundary.
 Environment assignments must retain the complete fixture path because omitted
 parent steps can leave the fixture tree.
 

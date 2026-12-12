@@ -70,9 +70,9 @@ impl Owners<'_> {
                 {
                     return vec![Step::Block(caller_cause(caller, ArgBlock::Forwarded, text))];
                 }
-                self.caller_steps(caller, Parameter { index, member: atom.param_member.as_deref(), default: atom.param_default.as_ref(), relative: atom.relative, parents: 0, require_exact: parameter.require_exact, require_scalar: atom.require_scalar }, facts, fixture_dirs)
+                self.caller_steps(caller, Parameter { index, glob: parameter.glob, member: atom.param_member.as_deref(), default: atom.param_default.as_ref(), relative: atom.relative, parents: 0, require_exact: parameter.require_exact, require_scalar: atom.require_scalar }, facts, fixture_dirs)
             } else {
-                vec![self.argument_step(&atom, caller, facts, fixture_dirs, text)]
+                vec![self.argument_step(&atom, caller, facts, fixture_dirs, text, parameter.glob)]
             }
         }).collect()
     }

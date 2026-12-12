@@ -1,7 +1,7 @@
 use oxc_allocator::Vec as ArenaVec;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, CallExpression, Comment, Expression, Function, Program,
-    Statement, VariableDeclaration,
+    Argument, ArrowFunctionExpression, CallExpression, Comment, ExportDefaultDeclaration,
+    Expression, Function, Program, Statement, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -63,6 +63,22 @@ impl Collector<'_> {
         self.syntax.function_scope_changes.push((span.end, parent));
     }
 
+    fn leading_comment_start(&self, mut start: u32) -> u32 {
+        // Only trivia may separate a reason from the arrow it introduces.
+        // In particular a return expression or another array item stops us.
+        let end = self
+            .comments
+            .partition_point(|comment| comment.span.end <= start);
+        for comment in self.comments[..end].iter().rev() {
+            let gap = &self.source[comment.span.end as usize..start as usize];
+            if !gap.trim().is_empty() {
+                break;
+            }
+            start = comment.span.start;
+        }
+        start
+    }
+
     fn trailing_comment_end(&self, mut end: u32) -> u32 {
         // A concise body ends before its trailing trivia. A delimiter in the gap
         // ends the search so that a comment on a later argument stays outside.
@@ -115,13 +131,17 @@ impl<'a> Visit<'a> for Collector<'_> {
         });
     }
 
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
+        let previous = self.declared_arrow;
+        self.declared_arrow = declared_arrow(export.declaration.as_expression());
+        walk::walk_export_default_declaration(self, export);
+        self.declared_arrow = previous;
+    }
+
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
         let previous = self.declared_arrow;
         self.declared_arrow = match declaration.declarations.as_slice() {
-            [only] => match only.init.as_ref().map(Expression::get_inner_expression) {
-                Some(Expression::ArrowFunctionExpression(arrow)) => Some(arrow.span.start),
-                _ => None,
-            },
+            [only] => declared_arrow(only.init.as_ref()),
             _ => None,
         };
         walk::walk_variable_declaration(self, declaration);
@@ -129,14 +149,25 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_arrow_function_expression(&mut self, function: &ArrowFunctionExpression<'a>) {
-        // Only a single direct initializer shares its declaration's reason.
+        // A direct initializer or default export shares its declaration's reason.
         // Nested arrows and array elements need their own scope.
         if !self.inside_argument && self.declared_arrow == Some(function.span.start) {
             walk::walk_arrow_function_expression(self, function);
             return;
         }
-        self.visit_in_function_scope(function.span, function.body.is_expression(), |visitor| {
+        let mut span = function.span;
+        if !self.inside_argument {
+            span.start = self.leading_comment_start(span.start);
+        }
+        self.visit_in_function_scope(span, function.body.is_expression(), |visitor| {
             walk::walk_arrow_function_expression(visitor, function);
         });
+    }
+}
+
+fn declared_arrow(expression: Option<&Expression<'_>>) -> Option<u32> {
+    match expression?.get_inner_expression() {
+        Expression::ArrowFunctionExpression(arrow) => Some(arrow.span.start),
+        _ => None,
     }
 }

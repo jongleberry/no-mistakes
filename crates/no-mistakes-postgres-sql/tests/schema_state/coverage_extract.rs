@@ -41,7 +41,7 @@ fn extracts_column_types_constraint_details_and_sequence_ownership() {
 
 #[test]
 fn search_path_facts_distinguish_unresolved_mutations_from_unrelated_queries() {
-    use SqlSchemaEventKind::{SearchPath, UnknownSearchPath};
+    use SqlSchemaEventKind::{OpaqueTypeInventory, SearchPath, UnknownSearchPath};
 
     let loaded = load_sql_files(
         &fixture_dir("edge-cases"),
@@ -68,8 +68,11 @@ fn search_path_facts_distinguish_unresolved_mutations_from_unrelated_queries() {
             (5, UnknownSearchPath { local: Some(false) }),
             (6, UnknownSearchPath { local: None }),
             (7, UnknownSearchPath { local: None }),
+            (8, OpaqueTypeInventory),
             (8, UnknownSearchPath { local: Some(false) }),
+            (9, OpaqueTypeInventory),
             (9, UnknownSearchPath { local: Some(false) }),
+            (13, OpaqueTypeInventory),
             (
                 14,
                 SearchPath {

@@ -13,3 +13,7 @@ const classes = (pattern: string) => globSync(pattern);
 classes(join(import.meta.dirname, "crates/[ab]/fixtures/*.json"));
 const braces = (pattern: string) => globSync(pattern);
 braces(join(import.meta.dirname, "fixtures/{../src,ok}/**"));
+const normalized = (pattern: string) => globSync(pattern);
+normalized(join("scratch", "..", "fixtures", "*.json"));
+const escaped = (pattern: string) => globSync(pattern);
+escaped(join("fixtures", "..", "src", "*.json"));

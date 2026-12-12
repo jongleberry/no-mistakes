@@ -53,7 +53,7 @@ impl<'a> Projector<'a, '_> {
         }
         if !native {
             path.mark_inexact();
-        } else if name == "normalize" {
+        } else if matches!(name, "normalize" | "join") {
             path.normalize_glob_evidence();
         } else if name == "resolve" {
             path.resolve_relative_base();

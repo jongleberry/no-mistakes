@@ -17,3 +17,13 @@ readdirSync(`${import.meta.dirname}/${stepped}/fixtures`);
 readdirSync(`${import.meta.dirname}/${suite}/fixtures/../src`);
 readdirSync(`${join(__dirname, "fixtures")}/cases`);
 readdirSync(`${join(__dirname, "fixtures")}/../src`);
+async function fixtureDir() {
+  return join(import.meta.dirname, "fixtures");
+}
+const arrowDir = async () => join(import.meta.dirname, "fixtures");
+const expressionDir = async function () {
+  return join(import.meta.dirname, "fixtures");
+};
+readdirSync(`${fixtureDir()}/cases`);
+readdirSync(`${arrowDir()}/cases`);
+readdirSync(`${expressionDir()}/cases`);

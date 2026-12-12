@@ -105,6 +105,28 @@ impl PathOrigin {
 }
 
 impl<'a> super::Projector<'a, '_> {
+    fn template_anchor(&mut self, first: &Expression<'a>) -> bool {
+        match first {
+            Expression::Identifier(_) => true,
+            Expression::StaticMemberExpression(member) => {
+                matches!(member.object, Expression::ImportMeta(_))
+                    && member.property.name == "dirname"
+            }
+            // A projected getter result may still be wrapped in a Promise.
+            Expression::CallExpression(call) => {
+                let callee = call.callee.get_inner_expression();
+                let name = match callee {
+                    Expression::Identifier(id) => id.name.as_str(),
+                    Expression::StaticMemberExpression(member) => member.property.name.as_str(),
+                    _ => return false,
+                };
+                matches!(name, "join" | "resolve")
+                    && self.node_path_helper(callee, name, &call.arguments)
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn folded_template_path(
         &mut self,
         template: &TemplateLiteral<'a>,
@@ -113,13 +135,7 @@ impl<'a> super::Projector<'a, '_> {
         // A stable module directory is an anchor. Fold the rest as one string
         // so substitutions cannot introduce artificial component boundaries.
         let first = template.expressions.first()?.get_inner_expression();
-        let base = if template.quasis.first()?.value.raw.is_empty()
-            && (matches!(
-                first,
-                Expression::Identifier(_) | Expression::CallExpression(_)
-            ) || matches!(first, Expression::StaticMemberExpression(member)
-                    if matches!(member.object, Expression::ImportMeta(_)) && member.property.name == "dirname"))
-        {
+        let base = if template.quasis.first()?.value.raw.is_empty() && self.template_anchor(first) {
             Some(self.origin(first, depth + 1)).filter(|path| {
                 path.anchor == PathAnchor::Module
                     && !path.dynamic

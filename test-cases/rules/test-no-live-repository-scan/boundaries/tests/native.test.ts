@@ -14,3 +14,6 @@ readdirSync(join(dirname(import.meta.dirname), "src"));
 readdirSync(join(fileURLToPath(import.meta.url), "..", "src"));
 readdirSync(`${__dirname}/src/${child}`);
 readdirSync(`${root}/../src`);
+readdirSync(`${path.resolve(__dirname, "fixtures")}/cases`);
+const paths = { get: async () => root };
+readdirSync(`${paths["get"]()}/cases`);

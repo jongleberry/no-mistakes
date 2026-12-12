@@ -1,4 +1,5 @@
-use super::{schema_relations, SchemaState};
+use super::schema_relations;
+use crate::schema_state::SchemaState;
 
 #[test]
 fn temp_catalog_candidate_inventory_is_limited_to_the_temp_schema() {
@@ -8,8 +9,8 @@ fn temp_catalog_candidate_inventory_is_limited_to_the_temp_schema() {
     ));
     let (before_drop, _) = sql.split_once("DROP TABLE pg_temp.staging;").unwrap();
     let facts = crate::extract_migration_facts(before_drop);
-    let mut state = super::super::steps::init_state(&[("fixture.sql", &facts)]);
-    super::super::replay_file(
+    let mut state = super::super::super::steps::init_state(&[("fixture.sql", &facts)]);
+    super::super::super::replay_file(
         &mut state,
         &mut Default::default(),
         "fixture.sql",
@@ -21,7 +22,7 @@ fn temp_catalog_candidate_inventory_is_limited_to_the_temp_schema() {
         .map(|relation| relation.name.as_str())
         .collect();
     assert_eq!(candidates, ["staging"]);
-    assert!(!super::super::guards::bare_catalog_is_visible(
+    assert!(!super::super::super::guards::bare_catalog_is_visible(
         &state,
         "pg_constraint"
     ));

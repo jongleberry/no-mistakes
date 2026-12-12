@@ -1,6 +1,14 @@
-use super::{RuleFinding, SchemaCatalog};
+use super::{RuleFinding, SchemaCatalog, SchemaProvenance};
 
 impl SchemaCatalog {
+    pub fn migration_anchor(&self) -> Option<&SchemaProvenance> {
+        self.locations.shape.first.as_ref()
+    }
+
+    pub fn migration_object_location(&self, object: &str) -> Option<&SchemaProvenance> {
+        self.locations.shape.objects.get(object)
+    }
+
     pub fn locate_shape_findings(
         &self,
         findings: &mut Vec<RuleFinding>,

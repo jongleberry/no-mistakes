@@ -2,7 +2,16 @@ use super::super::snapshot::{SnapshotColumn, SnapshotIndex, SnapshotIndexKey};
 use super::pg_quote_ident;
 use no_mistakes_postgres_sql::{SchemaColumn, SchemaGeneratedKind, SchemaIndex};
 
-pub(super) fn convert_column(
+/// Whitespace- and case-insensitive type spelling for snapshot comparisons.
+pub(crate) fn normalize_type(data_type: &str) -> String {
+    data_type
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
+}
+
+pub(in crate::catalog) fn convert_column(
     col: &SchemaColumn,
     ordinal_position: u32,
     schema: Option<&str>,

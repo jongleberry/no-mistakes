@@ -10,6 +10,7 @@ pub enum Unanalyzable {
     Report,
     Advise,
     Ignore,
+    Error,
 }
 
 /// Low-tier adopters route unsupported shapes through the same resolved policy.
@@ -23,7 +24,7 @@ pub struct AnalysisDiagnostics {
 impl AnalysisDiagnostics {
     pub fn unanalyzable(&mut self, policy: Unanalyzable, finding: RuleFinding) {
         match policy {
-            Unanalyzable::Report => self.findings.push(finding),
+            Unanalyzable::Report | Unanalyzable::Error => self.findings.push(finding),
             Unanalyzable::Advise => self.advisories.push(finding),
             Unanalyzable::Ignore => {}
         }

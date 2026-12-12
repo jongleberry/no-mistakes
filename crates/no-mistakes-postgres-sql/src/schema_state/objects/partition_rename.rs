@@ -25,6 +25,24 @@ impl SchemaRelation {
         }
         self.coverage.mark_unknown(category, reason, provenance);
     }
+
+    pub(crate) fn mark_mutation_unknown(
+        &mut self,
+        category: SchemaCoverageCategory,
+        reason: &str,
+        provenance: &SchemaProvenance,
+    ) {
+        if category == SchemaCoverageCategory::Partitions {
+            self.invalidate_rename_attachment();
+        }
+        if category == SchemaCoverageCategory::Indexes {
+            for index in self.indexes.values_mut() {
+                index.proven = false;
+            }
+        }
+        self.coverage
+            .mark_mutation_unknown(category, reason, provenance);
+    }
 }
 
 impl SchemaRelation {

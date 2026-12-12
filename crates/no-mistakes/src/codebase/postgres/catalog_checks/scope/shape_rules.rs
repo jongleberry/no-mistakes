@@ -16,32 +16,72 @@ pub(crate) fn is_shape_rule(rule: &str) -> bool {
     )
 }
 
+/// Whether a postgres-required-comments application checks column comments.
+/// The default object selection is table-only, so only an explicit `column`
+/// entry makes the scan consume column evidence.
+pub(in crate::codebase::postgres::catalog_checks) fn checks_column_comments(
+    rule: &crate::config::v2::schema::RuleDef,
+) -> bool {
+    rule.rule == "postgres-required-comments"
+        && rule
+            .options
+            .get("objects")
+            .and_then(serde_yaml::Value::as_sequence)
+            .is_some_and(|objects| {
+                objects
+                    .iter()
+                    .any(|object| object.as_str() == Some("column"))
+            })
+}
+
+/// The coverage categories each shape rule's scan actually consumes. Strict
+/// replay gap selection and the incomplete-evidence warning share this mapping
+/// so a gap in evidence the rule never reads cannot fail or skip it.
+pub(in crate::codebase::postgres::catalog_checks) fn consumed_categories(
+    rule: &crate::config::v2::schema::RuleDef,
+) -> &'static [no_mistakes_postgres_engine::SchemaCoverageCategory] {
+    use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
+    match rule.rule.as_str() {
+        "postgres-array-columns" => &[Category::Columns, Category::Partitions],
+        "postgres-column-naming" if rule.options.get("foreignKeys").is_none() => {
+            &[Category::Columns, Category::Partitions]
+        }
+        "postgres-key-column-types" => {
+            &[Category::Columns, Category::Constraints, Category::Indexes]
+        }
+        // Comment state is filed under the columns coverage bucket, so even a
+        // table-only application consumes column-category gaps: a conditional
+        // comment mutation must fail strict replay for it either way.
+        "postgres-status-with-lifecycle-timestamps" | "postgres-required-comments" => {
+            &[Category::Columns, Category::Partitions]
+        }
+        "postgres-object-naming" => &[
+            Category::Columns,
+            Category::Partitions,
+            Category::Indexes,
+            Category::Triggers,
+        ],
+        "postgres-table-shape" | "postgres-catalog-counts" => &[
+            Category::Columns,
+            Category::Constraints,
+            Category::Partitions,
+            Category::Indexes,
+            Category::Triggers,
+        ],
+        _ => &[
+            Category::Columns,
+            Category::Constraints,
+            Category::Partitions,
+        ],
+    }
+}
+
 pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
     catalog: &no_mistakes_postgres_engine::SchemaCatalog,
     rule: &crate::config::v2::schema::RuleDef,
     reports: &mut super::super::Reports,
 ) {
-    use no_mistakes_postgres_engine::SchemaCoverageCategory as Category;
-    let columns = Category::Columns;
-    let constraints = Category::Constraints;
-    let partitions = Category::Partitions;
-    let indexes = Category::Indexes;
-    let triggers = Category::Triggers;
-    let needed: &[Category] = match rule.rule.as_str() {
-        "postgres-array-columns" => &[columns, partitions],
-        "postgres-column-naming" if rule.options.get("foreignKeys").is_none() => {
-            &[columns, partitions]
-        }
-        "postgres-key-column-types" => &[columns, constraints, indexes],
-        "postgres-status-with-lifecycle-timestamps" | "postgres-required-comments" => {
-            &[columns, partitions]
-        }
-        "postgres-object-naming" => &[columns, partitions, indexes, triggers],
-        "postgres-table-shape" | "postgres-catalog-counts" => {
-            &[columns, constraints, partitions, indexes, triggers]
-        }
-        _ => &[columns, constraints, partitions],
-    };
+    let needed = consumed_categories(rule);
     let unresolved_column = match rule.rule.as_str() {
         "postgres-array-columns" => rule.try_rule_options().ok().and_then(|options| {
             no_mistakes_postgres_rules::array_columns::first_unknown_array_type(catalog, &options)
@@ -111,7 +151,18 @@ pub(in crate::codebase::postgres::catalog_checks) fn report_incomplete(
                     .iter()
                     .any(|object| matches!(object.as_str(), Some("view" | "materialized-view")))
             });
+    // Ordering-coverage evidence resolves names and types but never comments
+    // or enum definitions, so rules needing those facets stay incomplete.
+    let ordering_partial = catalog.shape_has_ordering_columns()
+        && (checks_column_comments(rule)
+            || (rule.rule == "postgres-array-columns"
+                && rule
+                    .options
+                    .get("allowEnumElements")
+                    .and_then(serde_yaml::Value::as_bool)
+                    .unwrap_or(false)));
     if unresolved_view_presence
+        || ordering_partial
         || uncertain_type_checks(catalog, rule)
         || needed
             .iter()

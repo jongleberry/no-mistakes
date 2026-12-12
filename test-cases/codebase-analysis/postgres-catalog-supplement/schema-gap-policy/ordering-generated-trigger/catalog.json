@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "accounts": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "ordinalPosition": 1 },
+        "updated_at": { "dataType": "timestamp with time zone", "nullable": true, "ordinalPosition": 2 },
+        "double_id": { "dataType": "bigint", "ordinalPosition": 3, "generated": "stored" }
+      }
+    }
+  }
+}

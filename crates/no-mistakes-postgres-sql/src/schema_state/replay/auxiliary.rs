@@ -9,7 +9,7 @@ pub(super) use named::type_uses_search_path;
 mod domains;
 mod relations;
 mod routine_gaps;
-pub(super) use routine_gaps::record_opaque_routine;
+pub(super) use routine_gaps::{record_failed_routine_declaration, record_opaque_routine};
 mod routine_path;
 mod routine_rename;
 use routine_path::{arguments_use_search_path, routine_depends_on_search_path};

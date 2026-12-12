@@ -80,12 +80,21 @@ impl NoMistakesConfig {
 
     /// Read the post-validation policy used by both planning and rule execution.
     pub fn effective_rule_analysis(&self, rule: &RuleDef) -> Result<EffectiveRuleAnalysis> {
-        if let Some(resolved) = rule.resolved_analysis {
-            return Ok(resolved);
+        let mut policy = if let Some(resolved) = rule.resolved_analysis {
+            resolved
+        } else {
+            let mut requested = self.requested_rule_analysis(rule)?;
+            requested.effort = Effort::Max;
+            requested
+        };
+        if policy.unanalyzable == Unanalyzable::Error {
+            policy.unanalyzable = default_error_fallback(&rule.rule);
         }
-        let mut policy = self.requested_rule_analysis(rule)?;
-        policy.effort = Effort::Max;
         Ok(policy)
+    }
+
+    pub(crate) fn strict_schema_analysis(&self, rule: &RuleDef) -> Result<bool> {
+        Ok(self.requested_rule_analysis(rule)?.unanalyzable == Unanalyzable::Error)
     }
 
     /// Propagate shared defaults and normalize advisory-only SQL policy aliases
@@ -122,10 +131,22 @@ impl NoMistakesConfig {
                 if self.rules[index].options.is_null() {
                     self.rules[index].options = serde_yaml::Value::Mapping(Default::default());
                 }
+                // Preserve inherited strict replay policy when materializing the legacy spelling.
+                if policy.unanalyzable == Unanalyzable::Error && shared.is_none() {
+                    self.rules[index].options["unanalyzable"] = "error".into();
+                }
                 self.rules[index].options["unanalyzableSql"] = value.into();
             }
         }
         Ok(())
+    }
+}
+
+fn default_error_fallback(rule: &str) -> Unanalyzable {
+    if rule == "postgres-grouping-not-aggregation" {
+        Unanalyzable::Advise
+    } else {
+        Unanalyzable::Report
     }
 }
 

@@ -6,10 +6,11 @@ use anyhow::Result;
 use std::path::Path;
 
 mod offline;
-mod specs;
+pub(crate) mod specs;
 pub(crate) use offline::{OfflineOutcome, LOCK_ORDERING_EVIDENCE_WARNING};
 pub(crate) use specs::{
-    catalog_rule_spec, uses_migration_objects, CatalogCoverageRequirement, CatalogRuleSpec,
+    catalog_rule_spec, scans_migrations_directly, uses_migration_objects,
+    CatalogCoverageRequirement, CatalogRuleSpec,
 };
 
 /// Compile each application before path filtering, then read its prepared catalog.

@@ -138,9 +138,12 @@ Project-level `postgres.unanalyzableSql` retains its existing SQL-specific
 name and inheritance behavior for PostgreSQL rules. Config load accepts
 `report`, `advise`, `ignore`, and the legacy `fail` and empty string values.
 It checks policy names case-insensitively and ignores surrounding whitespace. The
-shared `unanalyzable` policy (`report`, `advise`, or `ignore`) is configured at
+shared `unanalyzable` policy (`report`, `advise`, `ignore`, or `error`) is configured at
 the repository or rule-application level; it is separate from this legacy
 project setting.
+Set `options.unanalyzable: error` on a project-scoped rule to require complete
+evidence from opaque migrations for that rule. See
+[PostgreSQL schema replay](README.md#postgresql-schema-replay).
 An explicit project `report` takes precedence over repository-level defaults for
 rules that use the inherited SQL policy.
 For [`postgres-grouping-not-aggregation`](../rules/postgres-grouping-not-aggregation.md),

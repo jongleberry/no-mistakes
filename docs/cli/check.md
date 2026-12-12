@@ -364,7 +364,12 @@ uncertainty in non-failing `advisories`, including its reason, known SQL prefix,
 and helper lines when available. Existing `fail`/`ignore` behavior and defaults
 stay unchanged. An advisory `target` may hold several comma-separated checks.
 See [SQL verdicts](../postgres-sql-verdicts.md).
-The shared `unanalyzable` policy accepts `report`, `advise`, or `ignore`;
+The shared `unanalyzable` policy accepts `report`, `advise`, `ignore`, and `error`.
+With `error`, an opaque migration that leaves required PostgreSQL schema evidence
+unresolved produces a finding with `target: "unanalyzable"` at the migration
+statement. A run with such an unsuppressed finding exits 1 at the rule's default
+severity. See [PostgreSQL schema replay](../configuration/README.md#postgresql-schema-replay).
+
 `unanalyzableSql` remains a SQL-specific alias. Legacy PostgreSQL `fail`
 values map to `report`, and the shared `report` value maps to each rule's
 legacy parser spelling.

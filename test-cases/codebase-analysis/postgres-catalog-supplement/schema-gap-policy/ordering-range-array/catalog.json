@@ -1,0 +1,64 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "table",
+      "columns": {
+        "int4_ranges": {
+          "dataType": "int4range[]",
+          "ordinalPosition": 1
+        },
+        "int8_ranges": {
+          "dataType": "int8range[]",
+          "ordinalPosition": 2
+        },
+        "num_ranges": {
+          "dataType": "numrange[]",
+          "ordinalPosition": 3
+        },
+        "ts_ranges": {
+          "dataType": "tsrange[]",
+          "ordinalPosition": 4
+        },
+        "tstz_ranges": {
+          "dataType": "tstzrange[]",
+          "ordinalPosition": 5
+        },
+        "date_ranges": {
+          "dataType": "daterange[]",
+          "ordinalPosition": 6
+        },
+        "int4_multiranges": {
+          "dataType": "int4multirange[]",
+          "ordinalPosition": 7
+        },
+        "int8_multiranges": {
+          "dataType": "int8multirange[]",
+          "ordinalPosition": 8
+        },
+        "num_multiranges": {
+          "dataType": "nummultirange[]",
+          "ordinalPosition": 9
+        },
+        "ts_multiranges": {
+          "dataType": "tsmultirange[]",
+          "ordinalPosition": 10
+        },
+        "tstz_multiranges": {
+          "dataType": "tstzmultirange[]",
+          "ordinalPosition": 11
+        },
+        "date_multiranges": {
+          "dataType": "datemultirange[]",
+          "ordinalPosition": 12
+        },
+        "statuses": {
+          "dataType": "status[]",
+          "ordinalPosition": 13
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "billing",
+  "tables": {
+    "invoices": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        }
+      }
+    }
+  },
+  "enums": {},
+  "views": {},
+  "functions": {}
+}

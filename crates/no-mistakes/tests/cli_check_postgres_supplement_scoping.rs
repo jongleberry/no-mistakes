@@ -65,7 +65,11 @@ fn postgres_routine_drop_scope_check_json_snapshot() {
 }
 
 #[test]
-fn postgres_routine_drop_escapes_control_characters_in_stderr() {
+fn postgres_routine_drop_never_prints_control_character_names() {
+    // Strict and report findings carry no statement text at all (a raw excerpt
+    // can hold connection credentials), so the quoted control characters in
+    // this routine name must reach neither stdout nor stderr in any form:
+    // neither raw nor escaped.
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/quoted-control",
     );
@@ -76,13 +80,20 @@ fn postgres_routine_drop_escapes_control_characters_in_stderr() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
-    let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(stderr.contains(r"retired\nname"), "{stderr:?}");
-    assert!(!stderr.contains("retired\nname"), "{stderr:?}");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    for text in ["retired\nname", r"retired\nname", "retired"] {
+        assert!(
+            !stdout.contains(text) && !stderr.contains(text),
+            "output leaked {text:?}:\n{stdout}\n{stderr}"
+        );
+    }
 }
 
 #[test]
-fn postgres_routine_drop_escapes_workflow_markers_in_stderr() {
+fn postgres_routine_drop_never_prints_workflow_marker_names() {
+    // As above: the workflow markers embedded in this routine name must never
+    // reach the output, since statement text no longer appears in findings.
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/workflow-marker",
     );
@@ -93,12 +104,18 @@ fn postgres_routine_drop_escapes_workflow_markers_in_stderr() {
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
-    let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(
-        stderr.contains(r"legacy\u{23}#[review-fixture]"),
-        "{stderr:?}"
-    );
-    assert!(!stderr.contains("##[review-fixture]"), "{stderr:?}");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    for text in [
+        "##[review-fixture]",
+        r"legacy\u{23}#[review-fixture]",
+        "legacy",
+    ] {
+        assert!(
+            !stdout.contains(text) && !stderr.contains(text),
+            "output leaked {text:?}:\n{stdout}\n{stderr}"
+        );
+    }
 }
 
 #[test]
@@ -217,3 +234,8 @@ fn postgres_runtime_table_shapes_check_json_snapshot() {
         );
     }
 }
+
+#[path = "cli_check_postgres_supplement_scoping/finding_literals.rs"]
+mod finding_literals;
+#[path = "cli_check_postgres_supplement_scoping/schema_gap_policy.rs"]
+mod schema_gap_policy;

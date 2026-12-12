@@ -10,7 +10,7 @@ pub(in super::super) fn migration_gaps(
     policy: Unanalyzable,
 ) {
     let (messages, prefix) = match policy {
-        Unanalyzable::Report => (&mut reports.errors, "Error: "),
+        Unanalyzable::Report | Unanalyzable::Error => (&mut reports.errors, "Error: "),
         Unanalyzable::Advise => (&mut reports.warnings, ""),
         Unanalyzable::Ignore => return,
     };

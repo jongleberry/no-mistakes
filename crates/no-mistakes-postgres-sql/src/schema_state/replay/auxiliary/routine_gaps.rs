@@ -13,6 +13,14 @@ pub(in crate::schema_state::replay) fn record_opaque_routine(
     record_scope(state, scope);
 }
 
+/// A routine declaration whose body never parsed leaves replay without any
+/// definition for a routine it may have created. Only the broadest scope is
+/// honest: the target schema cannot be trusted from a failed parse, and the
+/// search path may be unknown, so the gap applies in every schema.
+pub(in crate::schema_state::replay) fn record_failed_routine_declaration(state: &mut SchemaState) {
+    record_scope(state, Some(OpaqueRoutineScope::Unresolved(None)));
+}
+
 pub(super) fn opaque_routine_scope(
     state: &SchemaState,
     event: &Event,

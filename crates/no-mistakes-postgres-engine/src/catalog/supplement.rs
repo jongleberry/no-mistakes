@@ -20,8 +20,12 @@ mod objects;
 mod partitions;
 mod queries;
 mod shape;
+mod shape_saved;
 mod skip;
 pub use shape::migration_shape_projection;
+pub use shape_saved::{
+    load_saved_shape_evidence, ordering_shape_projection, OrderingEvidence, SavedShapeEvidence,
+};
 mod table;
 mod triggers;
 

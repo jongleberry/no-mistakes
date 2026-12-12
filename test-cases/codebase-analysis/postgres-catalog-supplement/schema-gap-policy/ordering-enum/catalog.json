@@ -1,0 +1,26 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "account_archive": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        },
+        "tags": {
+          "dataType": "character varying(30)[]",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "states": {
+          "dataType": "archive_state[]",
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      }
+    }
+  }
+}

@@ -152,7 +152,6 @@ fn escape_controls(text: &str) -> String {
 
 #[cfg(test)]
 mod tests;
-
 fn lock_evidence(
     catalog: &no_mistakes_postgres_engine::SchemaCatalog,
     rule: &crate::config::v2::schema::RuleDef,

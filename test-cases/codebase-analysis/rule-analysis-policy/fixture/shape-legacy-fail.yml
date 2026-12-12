@@ -1,0 +1,6 @@
+unanalyzable: error
+rules:
+  - rule: postgres-duplicate-function-body
+    scope: repository
+    options:
+      unanalyzableSql: fail

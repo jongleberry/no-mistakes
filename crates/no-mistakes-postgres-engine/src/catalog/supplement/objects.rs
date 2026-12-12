@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod enums;
 mod function_definition;
 mod functions;
+
+pub(in crate::catalog) use functions::{canonical_identity_index, migration_identity_key};
 mod view_definition;
 mod views;
 

@@ -1,4 +1,11 @@
-use super::*;
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::ts_source::SourceStore;
+use crate::config::v2::{
+    schema::{CatalogConflictTreatment, CatalogConflicts},
+    NoMistakesConfig,
+};
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use std::path::Path;
 
 #[derive(Default)]
 pub struct CatalogCheckRequest<'a> {
@@ -22,4 +29,5 @@ pub struct CatalogCheckProjection {
     pub alternate: Option<(NoMistakesConfig, CheckFactMap)>,
     pub warnings: Vec<String>,
     pub errors: Vec<String>,
+    pub unresolved: Vec<RuleFinding>,
 }

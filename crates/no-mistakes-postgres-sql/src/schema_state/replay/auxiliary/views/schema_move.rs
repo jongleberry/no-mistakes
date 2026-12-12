@@ -62,10 +62,17 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
             let mut relation = state.relations.remove(source).expect("resolved view");
             relation.schema.clone_from(schema);
             state.relations.insert(destination.clone(), relation);
+            state.retarget_opaque_statements(source, &destination);
             super::columns::rename_relation_dependency(state, source, &destination, at);
             return;
         }
     }
+    // PostgreSQL moves only the first search-path binding that exists. With
+    // one candidate the object either does not exist or moves, so its gaps
+    // follow it. With several, any candidate after the first may stay put, so
+    // its gaps must survive in the source schema; the destination uncertainty
+    // is recorded separately by record_destination either way.
+    let proven_single_target = candidates.len() == 1;
     for source in candidates {
         if source != destination {
             let target = SqlQualifiedName {
@@ -73,7 +80,7 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
                 name: source.1.clone(),
             };
             record_destination(state, &source, destination.clone(), *materialized, at);
-            identity::invalidate(state, vec![source], at);
+            identity::invalidate(state, vec![source.clone()], at);
             resolve::apply_scoped_opaque(
                 state,
                 &target,
@@ -81,6 +88,9 @@ pub(in crate::schema_state::replay::auxiliary) fn set_schema(
                 "conditional ALTER VIEW statement may execute",
                 at,
             );
+            if !conditional && proven_single_target {
+                state.retarget_opaque_statements(&source, &destination);
+            }
         }
     }
 }

@@ -11,7 +11,7 @@ pub(in crate::schema_state::replay) fn mark_resolved_gap(
 ) {
     let relation = state.relations.get_mut(&key).expect("resolved DDL target");
     for category in categories {
-        relation.mark_unknown(*category, reason, provenance);
+        relation.mark_mutation_unknown(*category, reason, provenance);
     }
     record_gap(state, key, categories, reason, provenance, false);
 }

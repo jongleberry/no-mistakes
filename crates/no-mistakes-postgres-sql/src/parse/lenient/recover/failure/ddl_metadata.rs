@@ -68,6 +68,28 @@ pub(super) fn preserves_table_presence(tokens: &[TokenWithSpan]) -> bool {
     matches_grammar(&strip_tokens(tokens), regress_alter::parse_column_options)
 }
 
+pub(super) fn alter_index_target(tokens: &[TokenWithSpan]) -> Option<(Option<String>, String)> {
+    let code = strip_tokens(tokens);
+    let mut cursor = Cursor(Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(code));
+    if !cursor.word("ALTER") || !cursor.word("INDEX") {
+        return None;
+    }
+    cursor.words(&["IF", "EXISTS"]);
+    // The bulk form `ALTER INDEX ALL IN TABLESPACE ...` stays untargeted; only
+    // a quoted "all" names an individual index.
+    if cursor.words(&["ALL", "IN", "TABLESPACE"]) {
+        return None;
+    }
+    let name = cursor.0.parse_object_name(false).ok()?;
+    let parts: Vec<_> = name
+        .0
+        .iter()
+        .filter_map(|part| part.as_ident().map(crate::idents::ident_key))
+        .collect();
+    let (name, qualifiers) = parts.split_last()?;
+    Some((qualifiers.last().cloned(), name.clone()))
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 

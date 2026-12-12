@@ -1,4 +1,5 @@
 use super::{fixture_dir, load_sql_files, SchemaState};
+use no_mistakes_postgres_sql::CategoryCoverage;
 
 #[test]
 fn grouping_names_bind_to_creation_time_inputs_before_output_aliases() {
@@ -44,6 +45,16 @@ fn conditional_view_replacement_and_drop_withhold_dependent_definitions() {
         assert!(!view_is_proven(&state, name), "{name}");
     }
     assert!(view_is_proven(&state, "retained_view"));
+    let dropped = state.relation("public", "maybe_dropped").unwrap();
+    assert!(
+        matches!(
+            &dropped.coverage.columns,
+            CategoryCoverage::Unknown { file, line: 10, .. }
+                if file == "review_conditional_view_mutations.sql"
+        ),
+        "{:?}",
+        dropped.coverage.columns
+    );
 }
 
 #[test]

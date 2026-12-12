@@ -147,12 +147,12 @@ rules:
   - rule: playwright-unique-test-ids # stays at max
 ```
 
-**`unanalyzable`** is `report`, `advise`, or `ignore`: what to do with inputs
-the analyzer cannot soundly resolve (dynamic or unproven shapes). `report`
-fails the run and is the default; `advise` emits a non-failing advisory;
-`ignore` omits it. Set it repo-wide or per rule with `options.unanalyzable`.
-The legacy `unanalyzableSql: fail` alias means `report`. `low` can report more uncertainty than `max` resolves, so compare definite
-findings separately.
+**`unanalyzable`** accepts `report` (the default), `advise`, `ignore`, and
+`error`. Set it repo-wide or per rule with `options.unanalyzable`. Ordinary
+rule diagnostics generally appear as findings under `report`, advisories under
+`advise`, and are omitted under `ignore`. Use `error` to fail checks on opaque
+PostgreSQL migrations that leave required schema evidence unresolved. See the
+[configuration guide](docs/configuration/README.md#postgresql-schema-replay).
 
 ## How it works
 

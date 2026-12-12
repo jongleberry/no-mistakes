@@ -92,7 +92,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Could not use PostgreSQL schema supplement ordering-with-migrations.json: schema catalog ordering-with-migrations.json has incompatible coverage or schema scope; regenerate it with `no-mistakes postgres catalog`",
         "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
       ]
     }

@@ -54,11 +54,7 @@ columns, enum types, and partition relationships. `postgres-finite-text-columns`
 definitions from the catalog. `postgres-array-columns` reads column `data_type`
 values and enum names from it. `postgres-relational-storage` reads column
 types, primary keys, foreign keys, identity, defaults, generated expressions,
-check constraints, and enums from it. A rule that needs more than ordering facts rejects an
-ordering catalog with `schemaCatalogPath <path> has ordering-only coverage; this
-rule requires a complete schema catalog`; `postgres-conflict-ordering`,
-`postgres-lock-ordering`, `postgres-lock-written-rows-only`, and
-`postgres-no-generated-column-writes` accept it. The
+check constraints, and enums from it. A standalone catalog rule that needs more than ordering facts rejects an ordering catalog with `schemaCatalogPath <path> has ordering-only coverage; this rule requires a complete schema catalog`; `postgres-conflict-ordering`, `postgres-lock-ordering`, `postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes` accept it. As a migration replay supplement, ordering coverage instead serves any migration-backed shape rule as partial evidence within the limits described in [generated catalog facts](generated-schema-catalogs.md#generated-catalog-facts). The
 written-row lock check uses only relationships present in the catalog; missing
 links do not justify a lock. Trigger-derived writes require complete coverage,
 including when an ordering catalog contains trigger metadata. The ordering checks
@@ -196,7 +192,8 @@ Each unused entry gets a finding:
 API `connectionEnv`) supplies catalog evidence; with a migration scope
 (`postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude`) and no catalog,
 rules run when migration replay supplies sufficient evidence or skip with a
-warning; with neither a catalog nor a migration scope, omitting
+warning. Set `unanalyzable: error` to emit findings for opaque SQL that leaves
+schema evidence unresolved. With neither a catalog nor a migration scope, omitting
 `schemaCatalogPath` on a catalog-dependent rule is a configuration error
 (exit 2). See [optional schema supplements](generated-schema-catalogs.md#optional-schema-supplements).
 

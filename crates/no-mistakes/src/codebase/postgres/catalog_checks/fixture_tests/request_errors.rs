@@ -12,6 +12,7 @@ fn ordering_catalog_binds_only_ordering_rules_and_read_errors_do_not_cache() {
         live: None,
         treatment: CatalogConflictTreatment::Sql,
         severity: CatalogConflicts::Warn,
+        collect_gaps: false,
     };
     let mut cache = Projections::default();
     let mut reports = Reports::default();

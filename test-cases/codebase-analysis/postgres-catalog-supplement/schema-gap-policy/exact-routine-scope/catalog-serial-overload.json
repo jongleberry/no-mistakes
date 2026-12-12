@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {},
+  "functions": {
+    "stock_limit(max_items serial)": {
+      "definition": "CREATE OR REPLACE FUNCTION public.stock_limit(max_items serial) RETURNS integer LANGUAGE sql RETURN 20",
+      "returnsSet": false
+    }
+  }
+}

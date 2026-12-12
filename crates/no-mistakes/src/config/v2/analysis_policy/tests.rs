@@ -222,3 +222,62 @@ fn canonical_policy_still_validates_explicit_aliases_before_overwriting() {
         Some("advise")
     );
 }
+
+#[test]
+fn inherited_error_survives_sql_materialization_and_falls_back_for_execution() {
+    let mut config = config("inherited-error.yml");
+    assert_eq!(
+        config
+            .requested_rule_analysis(&config.rules[0])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Error
+    );
+    assert!(config.strict_schema_analysis(&config.rules[0]).unwrap());
+    assert_eq!(
+        config.rules[0].options["unanalyzable"].as_str(),
+        Some("error")
+    );
+    assert_eq!(
+        config.rules[0].options["unanalyzableSql"].as_str(),
+        Some("fail")
+    );
+    assert_eq!(
+        config
+            .effective_rule_analysis(&config.rules[0])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Report
+    );
+    assert_eq!(
+        config
+            .effective_rule_analysis(&config.rules[1])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Advise
+    );
+
+    config.rules[0].resolved_analysis = Some(EffectiveRuleAnalysis {
+        effort: Effort::Max,
+        unanalyzable: Unanalyzable::Error,
+    });
+    config.delegate_sql_gaps_to_baseline().unwrap();
+    assert_eq!(
+        config.rules[0].resolved_analysis.unwrap().unanalyzable,
+        Unanalyzable::Ignore
+    );
+    assert!(config.strict_schema_analysis(&config.rules[0]).unwrap());
+}
+
+#[test]
+fn legacy_fail_on_a_shape_rule_selects_report_over_inherited_error() {
+    let config = config("shape-legacy-fail.yml");
+    assert_eq!(
+        config
+            .requested_rule_analysis(&config.rules[0])
+            .unwrap()
+            .unanalyzable,
+        Unanalyzable::Report
+    );
+    assert!(!config.strict_schema_analysis(&config.rules[0]).unwrap());
+}

@@ -1,0 +1,6 @@
+unanalyzable: report
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository

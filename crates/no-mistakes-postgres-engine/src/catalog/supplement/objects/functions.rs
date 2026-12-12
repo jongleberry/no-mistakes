@@ -69,7 +69,9 @@ pub(super) fn reconcile(
 
 mod identity;
 
-use identity::{identity_key, migration_identity_key, take_candidate};
+pub(in crate::catalog) use identity::{canonical_identity_index, migration_identity_key};
+
+use identity::{identity_key, take_candidate};
 
 fn resolved_returns_set(
     key: &str,

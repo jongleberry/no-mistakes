@@ -25,6 +25,11 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
         return;
     }
     let deleted = dependent_view_keys(state, roots);
+    state.retain_opaque_statements(|gap| {
+        gap.target
+            .as_ref()
+            .is_none_or(|target| !deleted.contains(target))
+    });
     for key in &deleted {
         state.relations.remove(key);
     }
@@ -119,12 +124,16 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
         );
     }
     for key in &possible {
-        let view = state
-            .relations
-            .get_mut(key)
-            .and_then(|rel| rel.view.as_mut())
-            .expect("existing view");
-        view.possibly_removed = true;
+        let was_proven = {
+            let view = state
+                .relations
+                .get_mut(key)
+                .and_then(|rel| rel.view.as_mut())
+                .expect("existing view");
+            let proven = view.has_proven_definition();
+            view.possibly_removed = true;
+            proven
+        };
         resolve::apply_opaque(
             state,
             Some(&SqlQualifiedName {
@@ -135,6 +144,14 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_possible_removals_i
             reason,
             at,
         );
+        if was_proven {
+            state
+                .relations
+                .get_mut(key)
+                .expect("existing view")
+                .coverage
+                .force_unknown(Cat::Columns, reason, at);
+        }
     }
     if cascade && !possible.is_empty() {
         super::named::invalidate_relation_cascade_in(state, &possible, at, visited);

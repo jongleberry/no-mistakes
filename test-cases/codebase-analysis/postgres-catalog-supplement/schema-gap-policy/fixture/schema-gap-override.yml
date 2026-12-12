@@ -1,0 +1,16 @@
+unanalyzable: ignore
+postgresCatalog:
+  sqlInclude: [01_accounts.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      unanalyzable: error
+      forbiddenColumnNames:
+        - pattern: "^display_name$"
+          hint: Use the canonical account label.
+  - rule: postgres-column-naming
+    name: second-column-check
+    scope: repository
+    options:
+      unanalyzable: error

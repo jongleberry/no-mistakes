@@ -22,6 +22,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "conditional_routine_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "conditional-routine.sql",
+          "line": 13,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: statement target depends on an unknown search_path. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "CREATE OR REPLACE FUNCTION routine_two() RETURNS integer LANGUAGE sql RETURN 1 + 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "conditional-routine.sql",
+          "line": 7,
+          "message": "PostgreSQL schema replay could not verify postgres-duplicate-function-body: conditional schema statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "EXECUTE 'CREATE OR REPLACE FUNCTION public.routine_one() RETURNS integer LANGUAGE sql RETURN 1 + 2';",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "migration_only": {
     "exitCode": 1,
     "report": {

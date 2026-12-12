@@ -19,11 +19,14 @@ pub fn legacy_policy(rule: &RuleDef) -> Result<Option<Unanalyzable>> {
     if !sql_policy_rule(&rule.rule) {
         if legacy_sql_options(&rule.rule) {
             // Project scope historically copied this key to rules that ignored
-            // it. Those opaque payloads must remain valid at maximum effort.
-            return Ok(rule
-                .options
-                .get("unanalyzableSql")
-                .and_then(|value| serde_yaml::from_value(value.clone()).ok()));
+            // it. Those opaque payloads must remain valid at maximum effort,
+            // but the legacy `fail` spelling still selects report behavior.
+            return Ok(rule.options.get("unanalyzableSql").and_then(|value| {
+                value
+                    .as_str()
+                    .and_then(|text| normalized_sql_policy(text, Some(Unanalyzable::Report)))
+                    .or_else(|| serde_yaml::from_value(value.clone()).ok())
+            }));
         }
         return rule_option(rule, "unanalyzableSql");
     }
@@ -110,9 +113,17 @@ pub fn sql_policy_rule(rule: &str) -> bool {
 
 pub fn canonical_sql_policy(rule: &str, policy: Unanalyzable) -> &'static str {
     match policy {
-        Unanalyzable::Report if rule == "postgres-grouping-not-aggregation" => "advise",
-        Unanalyzable::Report if rule == "postgres-require-query-annotation" => "report",
-        Unanalyzable::Report => "fail",
+        Unanalyzable::Report | Unanalyzable::Error
+            if rule == "postgres-grouping-not-aggregation" =>
+        {
+            "advise"
+        }
+        Unanalyzable::Report | Unanalyzable::Error
+            if rule == "postgres-require-query-annotation" =>
+        {
+            "report"
+        }
+        Unanalyzable::Report | Unanalyzable::Error => "fail",
         Unanalyzable::Advise => "advise",
         Unanalyzable::Ignore => "ignore",
     }

@@ -143,3 +143,13 @@ pub(crate) fn uses_migration_objects(rule: &str) -> bool {
         CatalogCoverageRequirement::MigrationObjects | CatalogCoverageRequirement::LockProofs
     )
 }
+
+/// Whether the rule scans migration files directly, so its include filter
+/// scopes migration paths. Embedded lock checks select query files with that
+/// filter instead; the migration evidence behind them is selected separately.
+pub(crate) fn scans_migrations_directly(rule: &str) -> bool {
+    matches!(
+        catalog_rule_spec(rule).coverage,
+        CatalogCoverageRequirement::MigrationObjects
+    )
+}

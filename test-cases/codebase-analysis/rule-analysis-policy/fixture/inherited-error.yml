@@ -1,0 +1,6 @@
+unanalyzable: error
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+  - rule: postgres-grouping-not-aggregation
+    scope: repository

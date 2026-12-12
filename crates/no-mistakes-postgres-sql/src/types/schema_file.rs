@@ -45,6 +45,8 @@ pub struct SqlUnanalyzableStatement {
     pub ratchet_text: String,
     /// A complete, narrowly recognized PostgreSQL grammar unsupported by the AST parser.
     pub valid_unsupported: bool,
+    /// Index named by a complete, narrowly recognized unsupported ALTER INDEX statement.
+    pub unsupported_index: Option<(Option<String>, String)>,
     /// Uncertainty inside an identified procedural body, including malformed body SQL.
     pub procedural_body: bool,
     /// Lexical statement ordinals, including enclosing routine bodies.

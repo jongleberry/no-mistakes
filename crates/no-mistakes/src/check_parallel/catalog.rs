@@ -55,6 +55,12 @@ pub fn run_domain_checks_with_catalogs(
         append_alternate(&mut results.5, alternate.5, &config);
     }
     if let Ok(rules) = &mut results.2 {
+        if !projection.unresolved.is_empty() {
+            rules
+                .suppression_sources
+                .extend(std::iter::repeat_n(None, projection.unresolved.len()));
+            rules.findings.extend(projection.unresolved);
+        }
         rules.analysis_warnings.extend(projection.warnings);
         if !projection.errors.is_empty() {
             rules.warning = Some(

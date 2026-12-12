@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
 ---
 {
   "adjacent-quoted": {
@@ -10,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE\"app\".retired() RESTRICT`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -18,7 +19,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE\"app\".retired() RESTRICT`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
       ]
     }
   },
@@ -42,7 +43,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -50,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
       ]
     }
   },
@@ -74,7 +75,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -99,7 +100,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
       ]
     }
   },
@@ -111,7 +112,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -136,7 +137,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
       ]
     }
   },
@@ -148,7 +149,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: dynamic EXECUTE cannot be replayed statically\nError: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_value(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: dynamic EXECUTE cannot be replayed statically\nError: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -156,7 +157,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: dynamic EXECUTE cannot be replayed statically\nError: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_value(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: dynamic EXECUTE cannot be replayed statically\nError: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
       ]
     }
   },
@@ -168,7 +169,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -176,7 +177,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement"
       ]
     }
   },
@@ -221,7 +222,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_value(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -229,7 +230,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_value(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement"
       ]
     }
   },
@@ -241,7 +242,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -266,7 +267,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
       ]
     }
   },
@@ -278,7 +279,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_version(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -286,7 +287,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.old_version(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement"
       ]
     }
   },
@@ -298,7 +299,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -306,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement"
       ]
     }
   },
@@ -318,7 +319,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -326,7 +327,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement"
       ]
     }
   },
@@ -350,7 +351,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -358,7 +359,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement"
       ]
     }
   },
@@ -370,7 +371,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -378,7 +379,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE app.legacy() CASCADE`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement"
       ]
     }
   },
@@ -390,7 +391,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP OWNED BY legacy_owner`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -398,7 +399,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP OWNED BY legacy_owner`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
       ]
     }
   },
@@ -422,7 +423,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.old_value(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -430,7 +431,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.old_value(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
       ]
     }
   },
@@ -442,7 +443,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:8: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.legacy(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:8: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -450,7 +451,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.retired(`\nError: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.legacy(`\nError: PostgreSQL schema evidence unavailable at replay.sql:8: unanalyzable SQL statement `DROP ROUTINE IF EXISTS archive.legacy(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:4: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:5: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:7: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:8: unanalyzable SQL statement"
       ]
     }
   },
@@ -462,7 +463,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -487,7 +488,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.legacy(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement"
       ]
     }
   },
@@ -511,7 +512,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaéafter\".legacy(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -519,7 +520,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaéafter\".legacy(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
       ]
     }
   },
@@ -543,7 +544,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP OWNED BY legacy_owner`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -551,7 +552,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP OWNED BY legacy_owner`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
       ]
     }
   },
@@ -575,7 +576,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"retired/nname\"(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -583,7 +584,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"retired/nname\"(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
       ]
     }
   },
@@ -619,7 +620,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -627,7 +628,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
       ]
     }
   },
@@ -721,7 +722,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP OWNED BY unrelated_owner`\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement `DROP OWNED BY legacy_owner CASCADE`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -746,7 +747,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement `DROP OWNED BY unrelated_owner`\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement `DROP OWNED BY legacy_owner CASCADE`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:3: unanalyzable SQL statement\nError: PostgreSQL schema evidence unavailable at replay.sql:6: unanalyzable SQL statement"
       ]
     }
   },
@@ -758,7 +759,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS old_value() RESTRICT`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -766,7 +767,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement `DROP ROUTINE IF EXISTS old_value() RESTRICT`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:1: unanalyzable SQL statement"
       ]
     }
   },
@@ -790,7 +791,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -798,7 +799,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS legacy.f(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
       ]
     }
   },
@@ -876,7 +877,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"legacy##[review-fixture]::marker\"(`"
+          "message": "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
         }
       ],
       "integration": [],
@@ -884,7 +885,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement `DROP ROUTINE IF EXISTS app.\"legacy##[review-fixture]::marker\"(`"
+        "Error: PostgreSQL schema evidence unavailable at replay.sql:2: unanalyzable SQL statement"
       ]
     }
   }

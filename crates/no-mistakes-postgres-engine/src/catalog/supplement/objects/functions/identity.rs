@@ -34,8 +34,21 @@ fn parsed_identity_index(
     scope: Option<&str>,
     state: &SchemaState,
 ) -> BTreeMap<String, Vec<String>> {
+    canonical_identity_index(&source.functions, scope, state)
+}
+
+/// Index function keys by canonical identity (types only, no argument names),
+/// so a catalog key spelled with declared argument names matches the replay
+/// identity PostgreSQL uses to distinguish overloads. Several raw keys can
+/// share one identity when a replay-spelled and a catalog-spelled key describe
+/// the same routine; callers accept only unambiguous matches.
+pub(in crate::catalog) fn canonical_identity_index(
+    functions: &BTreeMap<String, SnapshotFunction>,
+    scope: Option<&str>,
+    state: &SchemaState,
+) -> BTreeMap<String, Vec<String>> {
     let mut parsed = BTreeMap::<String, Vec<String>>::new();
-    for key in source.functions.keys() {
+    for key in functions.keys() {
         if let Some(identity) = parsed_identity_key(key, scope, state) {
             parsed.entry(identity).or_default().push(key.clone());
         }
@@ -73,7 +86,10 @@ fn parsed_identity_key(raw_key: &str, scope: Option<&str>, state: &SchemaState) 
     Some(format!("{name}({arguments})"))
 }
 
-pub(super) fn migration_identity_key(key: &SchemaFunctionKey, schema: Option<&str>) -> String {
+pub(in crate::catalog) fn migration_identity_key(
+    key: &SchemaFunctionKey,
+    schema: Option<&str>,
+) -> String {
     let name = format_scoped_reference(&key.schema, &key.name, schema);
     format!("{name}({})", key.argument_types.join(", "))
 }
@@ -89,17 +105,27 @@ fn argument_identity(data_type: &DataType, schema: &str, state: &SchemaState) ->
         return rendered;
     };
     let name = ident_key(ident);
+    let array = if rendered.ends_with("[]") { "[]" } else { "" };
     let key = (schema.to_string(), name.clone());
     if is_catalog_builtin_type_name(&name)
         || !(state.enums.contains_key(&key) || state.relations.contains_key(&key))
     {
+        if is_serial_spelling(&name) {
+            return format!("{}{array}", pg_quote_ident(&name));
+        }
         return rendered;
     }
-    let array = if rendered.ends_with("[]") { "[]" } else { "" };
     format!(
         "{}.{}{array}",
         pg_quote_ident(schema),
         pg_quote_ident(&name)
+    )
+}
+
+fn is_serial_spelling(name: &str) -> bool {
+    matches!(
+        name,
+        "serial" | "serial4" | "bigserial" | "serial8" | "smallserial" | "serial2"
     )
 }
 

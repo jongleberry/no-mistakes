@@ -191,6 +191,7 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     head: sql.to_owned(),
                     ratchet_text: sql.to_owned(),
                     valid_unsupported: true,
+                    unsupported_index: None,
                     procedural_body: false,
                     source_order: vec![ordinal + 1],
                     insert_keyword_count: 0,
@@ -333,7 +334,10 @@ fn physical_ddl_keeps_distinct_opaque_scopes_and_qualified_changes() {
     );
     let index_ddl = &state.opaque_statements[1];
     assert_eq!(index_ddl.line, 11);
-    assert_eq!(index_ddl.target, None);
+    assert_eq!(
+        index_ddl.target,
+        Some(("public".into(), "partial_physical".into()))
+    );
     assert_eq!(index_ddl.categories, [Cat::Indexes]);
 
     let observer = state.relation("public", "physical_observer").unwrap();
@@ -348,7 +352,13 @@ fn physical_ddl_keeps_distinct_opaque_scopes_and_qualified_changes() {
     );
     assert!(observer.coverage.columns.is_proven());
     assert!(observer.coverage.constraints.is_proven());
-    assert!(!observer.coverage.indexes.is_proven());
+    assert!(observer.coverage.indexes.is_proven());
+    assert!(!state
+        .relation("public", "partial_physical")
+        .unwrap()
+        .coverage
+        .indexes
+        .is_proven());
     assert_eq!(
         state.sequences[&("public".into(), "physical_owned".into())].owned_by,
         Some(("public".into(), "physical_observer".into(), "id".into()))
@@ -483,41 +493,5 @@ fn retrying_a_conditional_routine_drop_keeps_other_overloads_proven() {
 #[path = "coverage_scope/final_review.rs"]
 mod final_review;
 
-#[test]
-fn opaque_index_facts_drop_can_reach_a_later_binding() {
-    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture");
-    let loaded = load_sql_files(&fixture, &["final-index-fallback.sql"]);
-    let replay = SchemaState::from_named_files(&[(&loaded[0].0, &loaded[0].1)]);
-    let relation = replay
-        .relation("public", "readers")
-        .expect("fallback relation");
-    assert!(!relation.coverage.indexes.is_proven());
-    assert!(relation.coverage.columns.is_proven());
-}
-
-#[test]
-fn opaque_index_facts_conditional_drop_without_an_owner_leaves_a_global_gap() {
-    let state = replay("conditional_index_drop_unknown_owner.sql");
-    let [gap] = state.opaque_statements.as_slice() else {
-        panic!("expected one coverage gap: {:?}", state.opaque_statements);
-    };
-    assert_eq!(gap.target, None);
-    assert_eq!(gap.categories, Cat::ALL);
-}
-
-#[test]
-fn opaque_index_facts_ambiguous_cascade_withholds_dependent_constraint_evidence() {
-    let state = replay("ambiguous_index_drop_cascade.sql");
-    let gap = state
-        .opaque_statements
-        .last()
-        .expect("cascading index drop gap");
-    assert_eq!(gap.target, None);
-    assert_eq!(gap.categories, [Cat::Indexes, Cat::Constraints]);
-    let subscriptions = state
-        .relation("public", "subscriptions")
-        .expect("dependent table");
-    assert!(!subscriptions.coverage.constraints.is_proven());
-    assert!(subscriptions.coverage.columns.is_proven());
-}
+#[path = "coverage_scope/opaque_index_drops.rs"]
+mod opaque_index_drops;

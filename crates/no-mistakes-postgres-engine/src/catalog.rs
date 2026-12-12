@@ -36,6 +36,7 @@ mod partition;
 mod paths;
 mod projection_cache;
 mod relation_identity;
+mod relation_identity_replay;
 mod resolve;
 mod row_security;
 mod runtime_tables;

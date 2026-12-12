@@ -1,0 +1,23 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "partition": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-table-shape",
+          "message": "schemaCatalogPath schema.json has defaultLeafOnly true for events contradicted by retained partition topology or omittedPartitionLeaves; generate the catalog with `no-mistakes postgres catalog`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

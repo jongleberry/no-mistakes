@@ -1,0 +1,15 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "omittedPartitionLeaves": 2,
+      "physicalPartition": {
+        "key": "RANGE (id)",
+        "defaultOnly": true,
+        "defaultLeafOnly": true
+      }
+    }
+  }
+}

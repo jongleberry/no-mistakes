@@ -1,4 +1,15 @@
 #[test]
+fn postgres_table_shape_contradictory_leaf_count_check_json_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "contradictory-leaf-count");
+    super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_table_shape_contradictory_leaf_count",
+        &[("partition", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}
+
+#[test]
 fn postgres_table_shape_default_only_range_partition_check_json_snapshot() {
     let root = rules_path("postgres-table-shape", "fixture", "default-only-range");
     let report = super::check_json_snapshot::assert_saved_fixture_report(

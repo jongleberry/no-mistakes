@@ -75,10 +75,38 @@ impl PreparedTestPlanRequest {
         self.graph
             .get_or_init(|| {
                 self.graph_builds.fetch_add(1, Ordering::Relaxed);
-                closure::build_prepared_graph(self)
+                let mut prepared = closure::build_prepared_graph(self)?;
+                if self.graph_plan.vitest_barrel_runtime {
+                    self.retain_removed_initializers(&mut prepared);
+                }
+                Ok(prepared)
             })
             .as_ref()
             .map_err(|error| anyhow::Error::msg(error.clone()))
+    }
+
+    fn retain_removed_initializers(&self, prepared: &mut closure::PreparedGraph) {
+        use crate::codebase::dependencies::extract::is_indexable;
+        use crate::codebase::ts_source::facts::TsFileFacts;
+        use crate::tests::config_invalidation::apply_unified_hunks;
+
+        // A path-only request has the current checkout as its sole input. With
+        // a patch, only narrow when the previous body can also be proven inert.
+        for patch in &self.collected.diff_files {
+            let path = &patch.path;
+            if patch.removed_lines.is_empty()
+                || !is_indexable(path)
+                || !prepared.graph_files.contains_visible(path)
+            {
+                continue;
+            }
+            let previous = self.sources.read_path(path).ok().and_then(|source| {
+                apply_unified_hunks(&source.replace("\r\n", "\n"), patch, true).ok()
+            });
+            if !previous.is_some_and(|source| TsFileFacts::inert_revision(path, &source)) {
+                prepared.graph.retain_previous_initialization(path);
+            }
+        }
     }
 
     pub(crate) fn graph_is_initialized(&self) -> bool {

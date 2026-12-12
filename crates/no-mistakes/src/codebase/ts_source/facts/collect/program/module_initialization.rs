@@ -63,3 +63,10 @@ fn inert_initializer(expression: &Expression<'_>) -> bool {
         expression => expression.is_literal(),
     }
 }
+
+impl super::TsFileFacts {
+    /// The previous revision is a distinct input to the request's parser.
+    pub(crate) fn inert_revision(path: &std::path::Path, source: &str) -> bool {
+        crate::ast::with_program(path, source, |program, _| is_inert(program)).unwrap_or(false)
+    }
+}

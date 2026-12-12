@@ -1,4 +1,4 @@
 {
   "name": "@fixture/lamp",
-  "exports": { ".": "./install.ts" }
+  "exports": { ".": "./install.ts", "./boot": "./boot.ts" }
 }

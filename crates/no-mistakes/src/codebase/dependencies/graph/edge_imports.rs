@@ -143,7 +143,11 @@ fn collect_workspace_edges(
                                 FileNode::new(interner.intern_path(path)),
                                 FileNode::new(interner.intern_path(entry)),
                                 kind,
-                                track_eager && imp.kind == ImportKind::Static,
+                                // A top-level await import() also loads the package
+                                // during evaluation. An exported loader has a scope.
+                                track_eager
+                                    && kind == EdgeKind::WorkspaceImport
+                                    && imp.function_scope_id.is_none(),
                             )
                         })
                 })

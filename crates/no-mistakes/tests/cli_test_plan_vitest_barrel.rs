@@ -7,6 +7,10 @@ fn plan(changed: &str) -> Value {
 }
 
 fn plan_fixture(name: &str, changed: &str) -> Value {
+    plan_input(name, "--changed-file", changed)
+}
+
+fn plan_input(name: &str, option: &str, input: &str) -> Value {
     let root = fixture(name);
     let output = run(&[
         "tests",
@@ -16,8 +20,8 @@ fn plan_fixture(name: &str, changed: &str) -> Value {
         root.to_str().unwrap(),
         "--environment",
         "pullRequest",
-        "--changed-file",
-        changed,
+        option,
+        input,
         "--format",
         "json",
     ]);
@@ -135,5 +139,28 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
     insta::assert_snapshot!(
         "vitest_barrel_initialization_selected_tests",
         serde_json::to_string_pretty(&reports).unwrap()
+    );
+}
+
+#[test]
+fn vitest_keeps_workspace_imports_awaited_during_module_evaluation() {
+    let plan = plan_fixture("vitest-barrel-initialization", "packages/lamp/boot.ts");
+    assert_eq!(
+        plan["groups"][0]["selected"],
+        json!(["tests/started.test.ts"])
+    );
+}
+
+#[test]
+fn vitest_keeps_removed_initializers_and_narrows_literal_edits() {
+    let name = "vitest-barrel-initialization";
+    let plan = |file: &str| plan_input(name, "--diff", fixture(name).join(file).to_str().unwrap());
+    assert_eq!(
+        plan("remove-effect.diff")["groups"][0]["selected"],
+        json!(["tests/curated-label.test.ts", "tests/swatches.test.ts"])
+    );
+    assert_eq!(
+        plan("literal-edit.diff")["groups"][0]["selected"],
+        json!(["tests/swatches.test.ts"])
     );
 }

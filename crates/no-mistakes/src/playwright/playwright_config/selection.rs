@@ -105,7 +105,8 @@ impl<'a> GraphProjects<'a> {
                     test_dir: project.test_dir,
                     test_match: project.test_match,
                     test_ignore: project.test_ignore,
-                    ..Default::default()
+                    base_url: project.base_url,
+                    test_id_attribute: project.test_id_attribute,
                 };
                 let mut merged = super::merge::merge_project(config_dir, root, Some(options));
                 merged.base_url = base_url.resolve(merged.base_url);

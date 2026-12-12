@@ -34,6 +34,11 @@ fn graph_resolves_mixed_projects_once_from_the_visible_inventory() {
     let projects = config.projects;
     assert_eq!(projects.len(), 2);
     assert_eq!(projects[0].name.as_deref(), Some("local"));
+    assert_eq!(
+        projects[0].base_url.as_deref(),
+        Some("https://local.invalid")
+    );
+    assert_eq!(projects[0].test_id_attribute.as_deref(), Some("data-local"));
     assert_eq!(projects[1].name.as_deref(), Some("imported"));
     assert_eq!(
         projects[1].base_url.as_deref(),

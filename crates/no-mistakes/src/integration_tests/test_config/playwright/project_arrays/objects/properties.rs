@@ -53,6 +53,15 @@ pub(super) fn merge_property(
             };
             options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
         }
+        Some("baseURL") | Some("testIdAttribute") => {
+            let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
+            let literal = shared::optional_string(value, ctx.source);
+            if name == Some("baseURL") {
+                options.base_url = literal;
+            } else {
+                options.test_id_attribute = literal;
+            }
+        }
         Some("name") => options.name = shared::optional_string(value, ctx.source),
         Some("testDir") => {
             options.test_dir = Some(shared::required_string(value, ctx.source, "testDir")?);

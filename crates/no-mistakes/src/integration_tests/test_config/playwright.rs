@@ -64,6 +64,8 @@ impl BrowserSetting {
 #[derive(Default, Clone)]
 pub(crate) struct Options {
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
+    pub(crate) base_url: Option<String>,
+    pub(crate) test_id_attribute: Option<String>,
     pub(crate) browser_use: Option<(BrowserSetting, BrowserSetting)>,
     pub(crate) name: Option<String>,
     pub(crate) test_dir: Option<String>,

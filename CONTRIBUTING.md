@@ -92,7 +92,7 @@ job passes.
 ### Local patch coverage
 
 CI's `Changed-line coverage` job runs after every test and coverage shard, so an
-uncovered changed line fails the pull request 15–20 minutes after the push. Run
+uncovered changed line fails the pull request only after the full CI run. Run
 the same gate locally before pushing: it is the repository's own
 [`coverage-patch`](docs/rules/coverage-patch.md) and [`crap`](docs/rules/crap.md)
 rules, configured in `.github/coverage-patch.yml`, which read the diff from

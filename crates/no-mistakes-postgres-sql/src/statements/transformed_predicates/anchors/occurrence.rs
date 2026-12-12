@@ -21,6 +21,19 @@ pub(super) fn occurrence<'a>(rels: &'a [BaseRel], expr: &Expr) -> Option<&'a str
     }
 }
 
+pub(in super::super) fn has_join_equality(
+    anchors: &[super::Anchor],
+    relations: &[BaseRel],
+    probe: &Expr,
+    column: &str,
+) -> bool {
+    occurrence(relations, probe).is_some_and(|target| {
+        anchors.iter().any(|anchor| {
+            anchor.join_equality && anchor.occurrence == target && anchor.probe.column == column
+        })
+    })
+}
+
 pub(in super::super) fn reads_probe_row(
     bound: &Expr,
     probe: &Expr,

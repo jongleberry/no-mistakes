@@ -44,7 +44,7 @@ struct Inputs<'a, 'b, 'c> {
     anchors: &'a [super::anchors::Anchor],
     probed: Option<&'a [BaseRel]>,
     probe_value: Option<usize>,
-    probes: Vec<(Probe, bool)>,
+    probes: Vec<probes::DrivingProbe>,
     positive_conjunct: bool,
     null_test: bool,
     positions: PlaceholderPositions<'b>,

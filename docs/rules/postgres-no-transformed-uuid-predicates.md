@@ -67,6 +67,23 @@ table clears the UUID check. The declaration leaves the generated table's
 indexes unobserved. A transformed UUID predicate that needs index evidence
 abstains with `unobserved-expression-index-state`. A join can use a bare
 probe key only when the lookup value is independent of the probed row.
+A separate mandatory equality in the same `ON` clause can supply that lookup.
+For example, the second equality below can select rows from `b` before the
+join evaluates `COALESCE` as a residual filter.
+
+```sql
+SELECT 1
+FROM public.sensor_readings_202601 AS a
+LEFT JOIN public.sensor_readings_202602 AS b
+  ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)
+ AND b.reading_id = $1::uuid;
+```
+
+With only a runtime declaration for `b`, the rule abstains with
+`unobserved-expression-index-state`. Removing the second equality, putting
+it under `OR`, or binding a different alias or key leaves the finding on
+`a.reading_id`.
+
 A grouped `HAVING` cast
 can still report a violation from the declared UUID type. A catalog or live
 database can supply index evidence for the actual table. An undeclared relation

@@ -96,7 +96,10 @@ impl<'a> Columns<'a> {
         }
         if owner.column.probe_key {
             IndexEvidence::Usable
-        } else if owner.runtime && owner.column.uuid && !use_.driving_probe_reads_target {
+        } else if owner.runtime
+            && owner.column.uuid
+            && (!use_.driving_probe_reads_target || use_.driving_probe_anchored)
+        {
             IndexEvidence::Unobserved
         } else {
             IndexEvidence::Absent

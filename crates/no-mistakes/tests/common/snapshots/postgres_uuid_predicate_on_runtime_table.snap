@@ -134,6 +134,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "non-indexable.sql",
+          "line": 16,
+          "message": "non-indexable.sql:16: JOIN ON applies COALESCE to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)",
+          "target": "public.sensor_readings_202601.reading_id"
+        },
+        {
+          "file": "non-indexable.sql",
+          "line": 23,
+          "message": "non-indexable.sql:23: JOIN ON applies COALESCE to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid);",
+          "target": "public.sensor_readings_202601.reading_id"
+        },
+        {
+          "file": "non-indexable.sql",
+          "line": 28,
+          "message": "non-indexable.sql:28: JOIN ON applies COALESCE to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)",
+          "target": "public.sensor_readings_202601.reading_id"
+        },
+        {
+          "file": "non-indexable.sql",
           "line": 6,
           "message": "non-indexable.sql:6: WHERE applies num_nonnulls to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
           "rule": "postgres-no-transformed-uuid-predicates",
@@ -141,6 +165,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "public.sensor_readings_202601.reading_id"
         }
       ],
+      "warnings": []
+    }
+  },
+  "sibling": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "sibling.sql",
+          "line": 4,
+          "message": "sibling.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-expression-index-state",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid)",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

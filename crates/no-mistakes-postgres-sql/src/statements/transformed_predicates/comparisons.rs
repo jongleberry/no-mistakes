@@ -140,6 +140,7 @@ fn operand(
             bare_anchors: bare_anchors?,
             driving_probe: None,
             driving_probe_reads_target: false,
+            driving_probe_anchored: false,
             comparison_peer: None,
         },
     ))

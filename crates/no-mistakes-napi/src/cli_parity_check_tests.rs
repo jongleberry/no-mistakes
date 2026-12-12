@@ -130,3 +130,21 @@ fn check_resolves_runtime_table_column_types() {
         "sensor_readings_202401.sensor_number"
     );
 }
+
+#[test]
+fn check_runtime_uuid_sibling_equality_keeps_index_uncertainty() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-no-transformed-uuid-predicates/fixture/runtime-tables",
+    );
+    let options =
+        test_json_arg(json!({"root": root, "config": root.join("sibling.yml")}).to_string());
+    let report: Value = serde_json::from_str(&check_json_impl(options).unwrap()).unwrap();
+    assert_eq!(report["rules"], json!([]));
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1);
+    assert_eq!(advisories[0]["line"], 4);
+    assert!(advisories[0]["message"]
+        .as_str()
+        .unwrap()
+        .ends_with("unobserved-expression-index-state"));
+}

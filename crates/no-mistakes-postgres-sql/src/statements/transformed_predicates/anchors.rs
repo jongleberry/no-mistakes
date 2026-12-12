@@ -1,5 +1,5 @@
 mod occurrence;
-pub(super) use occurrence::reads_probe_row;
+pub(super) use occurrence::{has_join_equality, reads_probe_row};
 use occurrence::{key, occurrence};
 
 use super::super::row_variant::is_row_variant;
@@ -15,6 +15,7 @@ pub(super) struct Anchor {
     occurrence: String,
     probe: Probe,
     correlated: bool,
+    join_equality: bool,
 }
 
 pub(super) fn collect(
@@ -28,6 +29,7 @@ pub(super) fn collect(
     if let Some(expr) = selection {
         conjuncts(
             expr,
+            super::Clause::Where,
             (&base_relations(tables, ctes), outer),
             positions,
             &mut out,
@@ -50,7 +52,13 @@ pub(super) fn collect(
             }
             if let Some(expr) = super::super::select::join_expr(&join.join_operator) {
                 let mut joined = Vec::new();
-                conjuncts(expr, (&visible, outer), positions, &mut joined);
+                conjuncts(
+                    expr,
+                    super::Clause::Join,
+                    (&visible, outer),
+                    positions,
+                    &mut joined,
+                );
                 out.extend(joined.into_iter().filter(|anchor| {
                     visible[start..]
                         .iter()
@@ -64,28 +72,30 @@ pub(super) fn collect(
 
 fn conjuncts(
     expr: &Expr,
+    clause: super::Clause,
     (rels, outer): (&[BaseRel], &[BaseRel]),
     positions: PlaceholderPositions<'_>,
     out: &mut Vec<Anchor>,
 ) {
     match expr {
-        Expr::Nested(inner) => conjuncts(inner, (rels, outer), positions, out),
+        Expr::Nested(inner) => conjuncts(inner, clause, (rels, outer), positions, out),
         Expr::BinaryOp {
             left,
             op: Op::And,
             right,
         } => {
-            conjuncts(left, (rels, outer), positions, out);
-            conjuncts(right, (rels, outer), positions, out);
+            conjuncts(left, clause, (rels, outer), positions, out);
+            conjuncts(right, clause, (rels, outer), positions, out);
         }
         Expr::BinaryOp {
             left,
             op: op @ (Op::Eq | Op::Gt | Op::GtEq | Op::Lt | Op::LtEq),
             right,
         } => {
+            let join_equality = clause == super::Clause::Join && *op == Op::Eq;
             let outer = if *op == Op::Eq { outer } else { &[] };
-            record(left, right, (rels, outer), positions, out);
-            record(right, left, (rels, outer), positions, out);
+            record(left, right, join_equality, (rels, outer), positions, out);
+            record(right, left, join_equality, (rels, outer), positions, out);
         }
         Expr::AnyOp {
             left,
@@ -93,7 +103,7 @@ fn conjuncts(
             right,
             ..
         } => {
-            record(left, right, (rels, &[]), positions, out);
+            record(left, right, false, (rels, &[]), positions, out);
         }
         Expr::Between {
             expr,
@@ -101,7 +111,7 @@ fn conjuncts(
             low,
             high,
         } if independent(low, occurrence(rels, expr), rels, positions) => {
-            record(expr, high, (rels, &[]), positions, out);
+            record(expr, high, false, (rels, &[]), positions, out);
         }
         _ => {}
     }
@@ -110,6 +120,7 @@ fn conjuncts(
 fn record(
     expr: &Expr,
     other: &Expr,
+    join_equality: bool,
     (rels, outer): (&[BaseRel], &[BaseRel]),
     positions: PlaceholderPositions<'_>,
     out: &mut Vec<Anchor>,
@@ -128,6 +139,7 @@ fn record(
     out.push(Anchor {
         occurrence: occurrence.to_string(),
         correlated,
+        join_equality: join_equality && !correlated,
         probe: Probe {
             table,
             column,

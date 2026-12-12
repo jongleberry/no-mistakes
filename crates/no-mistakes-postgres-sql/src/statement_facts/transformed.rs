@@ -27,6 +27,8 @@ pub struct SqlTransformedColumnUseFact {
     pub driving_probe: Option<SqlTransformedColumnProbeFact>,
     /// The comparison bound reads the specific relation occurrence being probed.
     pub driving_probe_reads_target: bool,
+    /// A separate mandatory ON equality binds this probe occurrence and key.
+    pub driving_probe_anchored: bool,
     /// The other wrapped operand when this fact describes a cross-relation comparison.
     pub comparison_peer: Option<Box<SqlTransformedColumnUseFact>>,
 }

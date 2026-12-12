@@ -211,6 +211,15 @@ lookup on only `id` does not complete the composite key either.
 
 ## Fix
 
+Replay expands `SELECT *` and `SELECT source.*` through CTEs without recursion
+when a single source has known, ordered, unambiguous columns. If a diagnostic
+names a wildcard, list the columns explicitly or supply the source layout
+through the selected migrations or a complete catalog.
+
+If the finding also names an unbound routine in an ordinary view, include its
+declaration in the selected migrations and use argument types that identify
+its signature. Check calls inside aggregate filters as well.
+
 Add a nonpartial, column-only unique index for concurrent refresh and the
 configured number of additional read indexes. Add an indexed range predicate
 or a configured key-window function to every growing base-table read. Use a

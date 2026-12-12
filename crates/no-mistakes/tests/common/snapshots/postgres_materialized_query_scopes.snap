@@ -2,6 +2,27 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "combined_gaps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/review.sql",
+          "line": 5,
+          "message": "migrations/review.sql: materialized-view:queue: cannot analyze ordinary view inspected (cannot prove ordered source columns for wildcard s.*, unbound function call checks.accepts); supply the missing migration or a complete schema catalog to prove refresh bounds",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "CREATE MATERIALIZED VIEW public.queue AS SELECT id FROM public.inspected;",
+          "target": "materialized-view:queue"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scopes": {
     "exitCode": 1,
     "report": {

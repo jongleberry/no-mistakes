@@ -63,10 +63,10 @@ Bare `COUNT()` lacks the wildcard required for this proof. Replay expands
 source has known, ordered, unambiguous columns. For example,
 `WITH batch AS (SELECT * FROM parcels) SELECT count(*) FILTER (WHERE ready) FROM batch`
 still reads all parcels. If replay cannot expand a wildcard, the warning names
-it. List the columns explicitly or supply the missing source layout.
+it.
 When refresh analysis reaches an ordinary view with an unresolved routine,
-the finding names both the view and the call. Include the routine declaration
-and use argument types that identify its signature.
+the finding names both the view and the call, even when a wildcard also
+prevents replay from proving the definition.
 
 Range proofs require the leading column of a valid, ready, live, nonpartial
 B-tree index (primary and unique constraints also establish their backing

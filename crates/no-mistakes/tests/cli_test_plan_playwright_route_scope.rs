@@ -447,18 +447,22 @@ fn partial_projects_obey_strict_config_policy() {
         .contains("playwright.config.ts:6: Cannot determine all Playwright projects"));
 }
 
-#[test]
-fn run_all_keeps_partial_project_diagnostics_without_dependency_traversal() {
-    let fixture_name = "playwright-partial-projects";
-    let args = [
+fn run_all_args(file: &str) -> [&str; 7] {
+    [
         "tests",
         "plan",
         "playwright",
         "--changed-file",
-        "src/title.ts",
+        file,
         "--environment",
         "all",
-    ];
+    ]
+}
+
+#[test]
+fn run_all_keeps_partial_project_diagnostics_without_dependency_traversal() {
+    let fixture_name = "playwright-partial-projects";
+    let args = run_all_args("src/title.ts");
     let plan = report_for(fixture_name, &args);
     assert_eq!(
         plan["selected_tests"][0]["test_file"],
@@ -479,4 +483,16 @@ fn run_all_keeps_partial_project_diagnostics_without_dependency_traversal() {
     assert!(output.stdout.is_empty());
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("Cannot determine all Playwright projects"));
+}
+
+#[test]
+fn run_all_uses_discovered_config_paths_for_globs() {
+    let args = run_all_args("e2e/a.spec.ts");
+    let mut strict = args.to_vec();
+    strict.extend(["--unresolved-config", "error"]);
+    for input in [args.as_slice(), strict.as_slice()] {
+        let plan = report_for("playwright-run-all-glob", input);
+        assert_eq!(plan["selected_tests"][0]["test_file"], "e2e/a.spec.ts");
+        assert_eq!(plan["warnings"], json!([]));
+    }
 }

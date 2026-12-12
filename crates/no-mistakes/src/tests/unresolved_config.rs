@@ -58,7 +58,7 @@ pub(super) fn apply(
     if matches!(args.framework, None | Some(TestFramework::Playwright)) {
         apply_project_warnings(
             &prepared.root,
-            &prepared.unresolved_playwright_projects()?,
+            &prepared.unresolved_playwright_projects(),
             plan,
         );
         let warnings = prepared.playwright_matcher_fallbacks(plan)?;

@@ -80,8 +80,18 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     let (root_options, unproved_binding) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let (project_options, _) =
+    let (project_options, complete) =
         project_arrays::resolve(program, root_object, source, path, resolver)?;
+    if !complete {
+        let start = shared::property_expression_deep(root_object, "projects", &bindings)
+            .map_or(root_object.span().start, |value| value.span().start);
+        let line = source[..start as usize]
+            .bytes()
+            .filter(|b| *b == b'\n')
+            .count() as u32
+            + 1;
+        crate::integration_tests::runner_config::record_unresolved_projects(path, line);
+    }
     if project_options.is_empty() {
         return Ok(ParsedPlaywrightConfig {
             projects: vec![merge_project(config_dir, &root_options, None)],

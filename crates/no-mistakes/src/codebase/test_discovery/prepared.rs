@@ -2,6 +2,7 @@
 /// and every framework-specific discovery view.
 #[doc(hidden)]
 pub struct PreparedTestProjects {
+    pub unresolved_playwright_projects: Vec<(PathBuf, u32)>,
     root: PathBuf,
     projects: BTreeMap<TestRunner, std::result::Result<Vec<ConfigProject>, String>>,
     discovery_files: Vec<PathBuf>,
@@ -92,9 +93,9 @@ pub fn prepare_test_projects_from_visible_with_sources_and_plan(
         },
         playwright,
     };
-    let (projects, helper_facts) =
+    let ((projects, unresolved_playwright_projects), helper_facts) =
         runner_configs.with_request_cache(collect_graph_facts.then_some(runner_fact_plan), || {
-            preparation_plan
+            let projects = preparation_plan
                 .runners()
                 .map(|runner| {
                     let projects = if runner == TestRunner::Dotnet {
@@ -125,9 +126,11 @@ pub fn prepare_test_projects_from_visible_with_sources_and_plan(
                     };
                     (runner, projects)
                 })
-                .collect()
+                .collect();
+            (projects, crate::integration_tests::runner_config::take_unresolved_projects())
         });
     PreparedTestProjects {
+        unresolved_playwright_projects,
         root: root.to_path_buf(),
         projects,
         discovery_files,

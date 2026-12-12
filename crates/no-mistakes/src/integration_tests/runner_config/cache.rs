@@ -10,6 +10,7 @@ struct AnalysisCollector {
 }
 
 struct RequestCache {
+    unresolved_projects: BTreeMap<PathBuf, u32>,
     programs: ParsedProgramCache,
     fact_plan: Option<RunnerConfigFactPlan>,
     helper_fact_paths: HashSet<PathBuf>,
@@ -24,6 +25,7 @@ impl RequestCache {
     ) -> Self {
         Self {
             programs: crate::ast::current_request_parse_cache().unwrap_or_default(),
+            unresolved_projects: BTreeMap::new(),
             fact_plan,
             helper_fact_paths: HashSet::new(),
             helper_facts: HashMap::new(),
@@ -74,6 +76,26 @@ thread_local! {
     static ANALYSIS_COLLECTORS: RefCell<Vec<AnalysisCollector>> =
         const { RefCell::new(Vec::new()) };
     static REQUEST_CACHES: RefCell<Vec<RequestCache>> = const { RefCell::new(Vec::new()) };
+}
+
+pub(crate) fn take_unresolved_projects() -> Vec<(PathBuf, u32)> {
+    REQUEST_CACHES.with(|caches| {
+        let mut caches = caches.borrow_mut();
+        let cache = caches
+            .last_mut()
+            .expect("runner discovery owns a request cache");
+        std::mem::take(&mut cache.unresolved_projects)
+            .into_iter()
+            .collect()
+    })
+}
+
+pub(in crate::integration_tests) fn record_unresolved_projects(path: &Path, line: u32) {
+    REQUEST_CACHES.with(|caches| {
+        if let Some(cache) = caches.borrow_mut().last_mut() {
+            cache.unresolved_projects.insert(path.to_owned(), line);
+        }
+    });
 }
 
 mod source;

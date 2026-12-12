@@ -49,6 +49,7 @@ fn spread_project_options_inner(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Vec<Options>>> {
     match unwrap_ts_wrappers(expression) {
+        Expression::ObjectExpression(object) => project_options(object, ctx),
         Expression::Identifier(identifier) => {
             let name = identifier.name.as_str();
             if let Some(import) = ctx.imports.get(name).cloned() {

@@ -1,7 +1,7 @@
 use super::{
     format_relation_key, CatalogSupplement, SchemaProvenance, SchemaState, UnknownColumnTypes,
 };
-use crate::catalog::from_state::format_scoped_reference;
+use crate::catalog::enum_types::EnumTypeKey;
 use crate::catalog::migration_shape::ColumnTypeGap;
 use crate::catalog::names::split_name;
 use crate::catalog::snapshot::{Snapshot, SnapshotEnum};
@@ -76,6 +76,6 @@ fn enum_entry<'a>(snapshot: &'a Snapshot, name: &str) -> Option<(&'a String, &'a
     }
     let (owner, bare) = split_name(name);
     let owner = owner?;
-    let key = format_scoped_reference(&owner, &bare, snapshot.schema.as_deref());
+    let key = EnumTypeKey::new(&owner, &bare).render(snapshot.schema.as_deref());
     snapshot.enums.get_key_value(&key)
 }

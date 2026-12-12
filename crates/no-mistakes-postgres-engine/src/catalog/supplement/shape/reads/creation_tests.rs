@@ -37,6 +37,8 @@ fn creation_layout_and_system_calls_must_agree_with_the_export() {
         ("event_rows", "comma_sources"),
         ("event_rows", "derived"),
         ("event_rows", "mixed_projection"),
+        ("sorted_events", "stale_alias"),
+        ("shadowed_class", "shadowed_class"),
         ("event_rows", "extra_filter"),
         ("event_rows", "extra_column"),
         ("event_rows", "wrong_owner"),

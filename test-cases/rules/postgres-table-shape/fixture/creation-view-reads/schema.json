@@ -1,6 +1,6 @@
 {
   "coverage": "complete",
-  "currentDatabase": "voucha_tmp_6398",
+  "currentDatabase": "sample_catalog",
   "enums": {},
   "extensions": {
     "plpgsql": {

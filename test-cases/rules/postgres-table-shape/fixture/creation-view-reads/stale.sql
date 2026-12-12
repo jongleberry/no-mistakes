@@ -12,3 +12,7 @@ CREATE VIEW public.qualified_events AS
     SELECT e.* FROM public.owners o JOIN public.events e ON e.event_id = o.event_id;
 CREATE VIEW public.alias_columns AS
     SELECT e.* FROM events e(k, d, l) JOIN owners o ON e.k = o.event_id;
+CREATE VIEW public.sorted_events AS
+    SELECT e.* FROM events e JOIN owners o ON e.event_id = o.event_id ORDER BY label;
+CREATE VIEW public.shadowed_class AS
+    SELECT s.* FROM pg_class s JOIN public.pg_class a ON s.oid = a.oid;

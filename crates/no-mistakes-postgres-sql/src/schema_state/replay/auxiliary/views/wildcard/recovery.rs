@@ -137,7 +137,12 @@ impl SchemaView {
             return Some(());
         };
         let select = simple_select(observed)?;
+        // A set of relation identities cannot tell which namesake a bare
+        // wildcard selected when the join includes both schemas.
         if !relations.contains(&(owner.clone(), name.clone()))
+            || relations
+                .iter()
+                .any(|(schema, table)| table == name && schema != owner)
             || select.projection.len() != columns.len()
         {
             return None;
@@ -165,7 +170,13 @@ impl SchemaView {
         let SetExpr::Select(original) = authored.query.body.as_mut() else {
             return None;
         };
-        original.projection.clone_from(&select.projection);
+        // Rebuild from the migration layout. An alias supplied by a stale
+        // export could otherwise hide an input read in the authored ORDER BY.
+        let names = columns
+            .iter()
+            .map(|name| crate::idents::pg_ident(name))
+            .collect::<Vec<_>>();
+        original.projection = super::column_items(&names).collect();
         authored.usage = SqlCatalogUsage::collect_query(&authored.query);
         Some(())
     }

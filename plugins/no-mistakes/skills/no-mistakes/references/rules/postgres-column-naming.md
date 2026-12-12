@@ -51,7 +51,12 @@ named `item_id` that points at `articles`, and a `uuid` column named
 
 ## What it catches/requires
 
-`typeRules` require a column whose `data_type` is one of `types` to match
+For a built-in array alias in a migration, `typeRules`, `nameTypeRules`, and
+`foreignKeys.requireForeignKey` compare the authored spelling. For example,
+use `pg_catalog._uuid` to match a column declared that way. Listing only
+`uuid[]` misses that declaration.
+
+`typeRules` require a column whose type is one of `types` to match
 `namePattern`. `nameTypeRules` are the reverse: a matching name must use one
 of the listed types. Comparison is case-insensitive. A parenthetical length
 or precision, such as `character varying(2048)`, `numeric(2,-3)`, or `timestamp(6) with time

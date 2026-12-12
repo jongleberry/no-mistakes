@@ -37,7 +37,7 @@ pub(super) fn require_text(
     }
     Some(format!(
         "{} column name matches {} but the column is not part of any foreign key; add a foreign key, or an exempt pattern or allow entry with a reason",
-        column.data_type, require.raw
+        column.authored_data_type(), require.raw
     ))
 }
 

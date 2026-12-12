@@ -19,7 +19,9 @@ case.
 
 Migration replay gives confirmed PostgreSQL built-in array aliases the same
 column type as their bracket spelling. For example, `pg_catalog._uuid`
-supplies `uuid[]` to catalog checks and reconciliation. An unqualified alias
+supplies `uuid[]` to array checks and catalog reconciliation. Table shapes
+accept either spelling for that column. Key, column naming, and finite-text
+type lists match the spelling in the migration. An unqualified alias
 must resolve to the built-in type in the migration's search path.
 
 The live input generates a catalog in-process for the request. A saved catalog

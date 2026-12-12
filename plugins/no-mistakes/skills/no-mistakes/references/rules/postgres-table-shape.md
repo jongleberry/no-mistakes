@@ -129,6 +129,10 @@ A missing match names `nullable: true` as `nullable`.
 A `WHEN` clause or an `UPDATE OF` column list does not satisfy a table-wide
 update trigger. `forEachRow: true` with `truncate` is a configuration error.
 
+For a confirmed built-in array alias in a migration, both `type` and
+`primaryKeyTypes` accept the authored alias or its catalog spelling. For
+example, a column declared `pg_catalog._uuid` also matches `uuid[]`.
+
 When `primaryKeyTypes` is non-empty, a missing primary key or an empty column
 list is reported. Otherwise each key column, in key order, must have a listed
 `data_type`. The word `enum` matches a catalog enum after dropping the schema

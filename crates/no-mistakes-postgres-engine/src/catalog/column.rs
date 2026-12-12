@@ -38,7 +38,12 @@ impl CatalogColumn {
 
     /// Whether the authored type can match the requested spelling given the known owner.
     pub fn could_have_type(&self, expected: &str) -> bool {
-        if self.data_type.eq_ignore_ascii_case(expected) {
+        if self.data_type.eq_ignore_ascii_case(expected)
+            || self
+                .authored_array_type
+                .as_deref()
+                .is_some_and(|alias| alias.eq_ignore_ascii_case(expected))
+        {
             return true;
         }
         let Some(uncertainty) = &self.type_uncertainty else {

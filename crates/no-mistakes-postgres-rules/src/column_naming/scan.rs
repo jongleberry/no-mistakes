@@ -74,7 +74,8 @@ fn type_texts(column: &CatalogColumn, compiled: &Compiled) -> Vec<String> {
         .map(|rule| {
             let mut text = format!(
                 "{} column name does not match {}",
-                column.data_type, rule.raw
+                column.authored_data_type(),
+                rule.raw
             );
             if let Some(hint) = &rule.hint {
                 text.push_str(&format!(" ({hint})"));
@@ -96,7 +97,7 @@ fn name_type_texts(column: &CatalogColumn, compiled: &Compiled) -> Vec<String> {
             let mut text = format!(
                 "column name matches {} but its type is {}; use {}",
                 rule.raw,
-                column.data_type,
+                column.authored_data_type(),
                 join_or(&rule.types)
             );
             if let Some(hint) = &rule.hint {

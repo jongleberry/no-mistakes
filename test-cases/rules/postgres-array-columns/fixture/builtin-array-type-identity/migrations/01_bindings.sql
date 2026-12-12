@@ -7,6 +7,8 @@ CREATE TABLE public.glyph_drafts (
 ALTER TABLE public.glyph_drafts
     ALTER COLUMN converted_ids TYPE pg_catalog._uuid USING NULL::uuid[];
 
+CREATE TABLE public.glyph_bare (ids _uuid);
+DROP TYPE IF EXISTS public._uuid CASCADE;
 DROP TYPE IF EXISTS public.uuid CASCADE;
 CREATE TYPE public.uuid AS ENUM ('ink', 'chalk');
 

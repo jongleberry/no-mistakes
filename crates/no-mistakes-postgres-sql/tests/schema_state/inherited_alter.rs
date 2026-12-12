@@ -97,6 +97,9 @@ fn builtin_array_aliases_survive_an_unrelated_type_drop() {
         .map(|(path, facts)| (path.as_str(), facts))
         .collect();
     let state = SchemaState::from_named_files(&files);
+    let bare = state.relation("public", "glyph_bare").unwrap();
+    assert!(bare.coverage.columns.is_proven());
+    assert_eq!(bare.columns[0].catalog_array.as_deref(), Some("uuid[]"));
     let drafts = state.relation("public", "glyph_drafts").unwrap();
     assert!(drafts.coverage.columns.is_proven());
     assert_eq!(drafts.columns.len(), 3);

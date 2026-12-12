@@ -37,9 +37,9 @@ impl Inputs<'_, '_, '_> {
                 expr,
                 false,
             ),
-            driving_probe: driving_probe.map(|(probe, _)| probe.clone()),
-            driving_probe_reads_target: driving_probe
-                .is_some_and(|(_, reads_target)| *reads_target),
+            driving_probe: driving_probe.map(|probe| probe.key.clone()),
+            driving_probe_reads_target: driving_probe.is_some_and(|probe| probe.reads_target),
+            driving_probe_anchored: driving_probe.is_some_and(|probe| probe.anchored),
             comparison_peer: None,
             expression: provenance.expression.clone(),
             outer_join_residual: false,

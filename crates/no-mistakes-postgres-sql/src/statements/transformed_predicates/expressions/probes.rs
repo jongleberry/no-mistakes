@@ -1,5 +1,11 @@
-use super::super::anchors::reads_probe_row;
+use super::super::anchors::{has_join_equality, reads_probe_row};
 use super::{bare, owner, qualifier, Expr, Inputs, Probe};
+
+pub(super) struct DrivingProbe {
+    pub(super) key: Probe,
+    pub(super) reads_target: bool,
+    pub(super) anchored: bool,
+}
 
 impl Inputs<'_, '_, '_> {
     pub(super) fn equality_operand(&mut self, operand: &Expr, other: &Expr) {
@@ -14,14 +20,20 @@ impl Inputs<'_, '_, '_> {
                     && !table.is_empty()
                     && owner(self.relations, qualifier.as_deref()).0 == table))
                 .then(|| {
-                    self.probes.push((
-                        Probe {
+                    let reads_target =
+                        reads_probe_row(operand, other, self.relations, self.positions);
+                    let anchored = reads_target
+                        && self.probed.is_some()
+                        && has_join_equality(self.anchors, self.relations, other, &column);
+                    self.probes.push(DrivingProbe {
+                        key: Probe {
                             table,
                             column,
                             candidate_tables,
                         },
-                        reads_probe_row(operand, other, self.relations, self.positions),
-                    ));
+                        reads_target,
+                        anchored,
+                    });
                     self.probes.len() - 1
                 })
         });

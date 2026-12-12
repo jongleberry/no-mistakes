@@ -24,5 +24,6 @@ export interface PostgresNoTransformedUuidPredicatesOptions {
   checkTransformedJoins?: boolean;
   effort?: Effort;
   unanalyzable?: Unanalyzable;
+  /** Compatible alias of `unanalyzable`, using the legacy `fail` spelling. */
   unanalyzableSql?: PostgresUuidPredicateUnanalyzableSql;
 }

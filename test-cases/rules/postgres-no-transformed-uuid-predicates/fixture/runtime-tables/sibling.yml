@@ -1,0 +1,14 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+  runtimeTables:
+    - pattern: 'public\.sensor_readings_[0-9]{6}'
+      template: public.sensor_readings
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      sqlInclude: [sibling.sql]
+      executorNames: []
+      unanalyzableSql: advise

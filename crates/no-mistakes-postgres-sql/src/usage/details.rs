@@ -75,7 +75,7 @@ pub(super) fn join_constraint(operator: &JoinOperator) -> Option<&JoinConstraint
     })
 }
 
-pub(super) fn qualified_stars(args: &[FunctionArg]) -> impl Iterator<Item = &ObjectName> {
+pub(crate) fn qualified_stars(args: &[FunctionArg]) -> impl Iterator<Item = &ObjectName> {
     args.iter().filter_map(|argument| {
         let value = match argument {
             FunctionArg::Named { arg, .. }

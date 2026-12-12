@@ -13,7 +13,7 @@ pub(in crate::bounded_statements) fn column_type<'a>(
         .iter()
         .enumerate()
         .filter_map(|(index, column)| {
-            (visible_name(column, aliases, index) == requested).then_some(column)
+            (visible_name(&column.name, aliases, index) == requested).then_some(column)
         });
     let column = matches.next()?;
     matches.next().is_none().then_some(column)
@@ -29,11 +29,9 @@ pub(in crate::bounded_statements) fn has_column_order(columns: &[CatalogColumn])
 
 /// Visible columns follow catalog ordinals. Dropped-column gaps occupy no alias slots.
 pub(in crate::bounded_statements) fn visible_name<'a>(
-    column: &'a CatalogColumn,
+    name: &'a str,
     aliases: &'a [String],
     index: usize,
 ) -> &'a str {
-    aliases
-        .get(index)
-        .map_or(column.name.as_str(), String::as_str)
+    aliases.get(index).map_or(name, String::as_str)
 }

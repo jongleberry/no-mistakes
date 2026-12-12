@@ -45,8 +45,10 @@ fn owner(read: &SqlBareRead, catalog: &SchemaCatalog) -> Owner {
 }
 
 fn owns_column(table: &SqlBareTable, requested: &str, catalog: &SchemaCatalog) -> Option<bool> {
-    let relation = catalog.bounded_proof_relation(&table.name)?;
     let aliases = &table.column_aliases;
+    let Some(relation) = catalog.bounded_proof_relation(&table.name) else {
+        return owns_view_column(&table.name, aliases, requested, catalog);
+    };
     if !aliases.is_empty()
         && (aliases.len() > relation.columns.len()
             || !has_column_order(&relation.columns)
@@ -58,11 +60,29 @@ fn owns_column(table: &SqlBareTable, requested: &str, catalog: &SchemaCatalog) -
         .columns
         .iter()
         .enumerate()
-        .any(|(index, column)| visible_name(column, aliases, index) == requested)
+        .any(|(index, column)| visible_name(&column.name, aliases, index) == requested)
     {
         return Some(true);
     }
     catalog
         .has_column_inventory(&relation.name)
         .then_some(false)
+}
+
+fn owns_view_column(
+    name: &str,
+    aliases: &[String],
+    requested: &str,
+    catalog: &SchemaCatalog,
+) -> Option<bool> {
+    if aliases.is_empty() {
+        return None;
+    }
+    let columns = catalog.view_column_layout(name)?;
+    (aliases.len() <= columns.len()).then(|| {
+        columns
+            .iter()
+            .enumerate()
+            .any(|(index, name)| visible_name(name, aliases, index) == requested)
+    })
 }

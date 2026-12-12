@@ -40,3 +40,7 @@ SELECT (
   WHERE id = candidate_id
 )
 FROM public.reservations AS booking WHERE booking.id = $1;
+DELETE FROM public.reservations
+WHERE id IN (SELECT id FROM public.booking_labels AS local_view(label) LIMIT 1);
+DELETE FROM public.reservations
+WHERE id IN (SELECT id FROM public.booking_labels AS local_view(label, other_id) LIMIT 1);

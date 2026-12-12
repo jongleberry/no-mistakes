@@ -10,6 +10,8 @@ ALTER TABLE public.parcels_north
 CREATE INDEX parcels_label_idx ON ONLY public.parcels (label);
 CREATE TABLE public.reservations (id integer PRIMARY KEY, candidate_id integer);
 CREATE TABLE public.booking_flags (flag integer PRIMARY KEY);
+CREATE VIEW public.booking_labels AS
+  SELECT candidate_id, id FROM public.reservations;
 
 DO $$ BEGIN
   IF current_setting('migration.retire_indexes', true) = 'on' THEN

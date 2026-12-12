@@ -182,7 +182,7 @@ fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {
         "table:parcels_north"
     );
     let rules = parent_only["report"]["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 5, "{parent_only}");
+    assert_eq!(rules.len(), 6, "{parent_only}");
     assert_eq!(rules[1]["target"], "table:reservations");
     assert_eq!(rules[1]["line"], 10);
     assert_eq!(rules[2]["target"], "table:reservations");
@@ -191,6 +191,8 @@ fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {
     assert_eq!(rules[3]["line"], 28);
     assert_eq!(rules[4]["target"], "table:reservations");
     assert_eq!(rules[4]["line"], 35);
+    assert_eq!(rules[5]["target"], "table:reservations");
+    assert_eq!(rules[5]["line"], 45);
     assert_eq!(
         parent_only["report"]["advisories"]
             .as_array()

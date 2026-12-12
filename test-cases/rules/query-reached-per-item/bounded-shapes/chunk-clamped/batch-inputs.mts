@@ -65,3 +65,37 @@ export async function replacedCapture(input: string[]) {
   ids = Object.assign([...input], { slice: (start: number) => [input[start]] });
   await run();
 }
+
+export async function aliasCopy(input: string[]) {
+  let ids = [...input];
+  const rows = ids;
+  for (let i = 0; i < rows.length; i += CAP) {
+    await read(rows.slice(i, i + CAP));
+  }
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP));
+  }
+  rows.slice = (start = 0) => [input[start]];
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP));
+  }
+}
+
+export async function membership(input: string[]) {
+  let ids = [...input];
+  if (!ids.includes('required')) return;
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP));
+  }
+}
+
+export async function nestedRead(input: string[]) {
+  let ids = [...input];
+  function first() {
+    return ids.slice(0, 1);
+  }
+  first();
+  for (let i = 0; i < ids.length; i += CAP) {
+    await read(ids.slice(i, i + CAP));
+  }
+}

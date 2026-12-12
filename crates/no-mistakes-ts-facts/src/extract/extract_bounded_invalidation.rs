@@ -101,7 +101,7 @@ impl ImportCollector {
         };
         match method {
             "slice" | "toSorted" => true,
-            "includes" => matches!(self.bounded_value(name), Some(BoundedValue::FreshArray))
+            "includes" => matches!(self.bounded_value(name), Some(BoundedValue::FreshArray | BoundedValue::MutableArray(_)))
                 && matches!(call.arguments.as_slice(), [arg] if arg.as_expression().is_some()),
             _ => false,
         }

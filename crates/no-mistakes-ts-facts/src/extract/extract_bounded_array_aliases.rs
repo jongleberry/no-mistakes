@@ -9,14 +9,19 @@ impl ImportCollector {
 
     fn bounded_array(&self, name: &str) -> bool {
         // A closure can run after a later reassignment of its captured binding.
-        if let Some(BoundedValue::MutableArray(owner)) = self.bounded_value(name) {
-            return owner == self.current_function_id();
-        }
+        !matches!(self.bounded_value(name), Some(BoundedValue::MutableArray(owner))
+            if owner != self.current_function_id()) && self.known_array(name)
+    }
+
+    // A read in a nested helper preserves the outer binding even when the
+    // captured value cannot prove that the helper itself batches its calls.
+    fn known_array(&self, name: &str) -> bool {
         self.array_origin(name)
             .is_none_or(|origin| !self.bounded_domains.invalidated_arrays.contains(&origin))
             && matches!(
                 self.bounded_value(name),
-                Some(BoundedValue::Array | BoundedValue::FreshArray | BoundedValue::Tuple | BoundedValue::Sequence)
+                Some(BoundedValue::Array | BoundedValue::FreshArray | BoundedValue::MutableArray(_)
+                    | BoundedValue::Tuple | BoundedValue::Sequence)
             )
     }
 
@@ -25,7 +30,7 @@ impl ImportCollector {
             return false;
         };
         // The built-in toSorted returns a fresh ordinary array, even for a subclass.
-        matches!(self.bounded_array_method(call), Some((_, "toSorted")))
+        matches!(self.bounded_array_method(call), Some((name, "toSorted")) if self.bounded_array(name))
     }
 
     fn bounded_array_method<'a>(&self, call: &'a CallExpression<'_>) -> Option<(&'a str, &'a str)> {
@@ -36,7 +41,7 @@ impl ImportCollector {
             return None;
         };
         let name = receiver.name.as_str();
-        (!call.optional && !member.optional && self.bounded_array(name))
+        (!call.optional && !member.optional && self.known_array(name))
             .then_some((name, member.property.name.as_str()))
     }
 
@@ -55,18 +60,12 @@ impl ImportCollector {
         };
         let source_name = source.name.as_str();
         // Aliasing a fixed tuple still escapes its closed iteration domain.
-        let Some((source_scope, BoundedValue::Array | BoundedValue::FreshArray)) =
+        let Some((source_scope, BoundedValue::Array | BoundedValue::FreshArray | BoundedValue::MutableArray(_))) =
             self.bounded_value_binding(source_name)
         else {
             return false;
         };
-        if self
-            .bounded_domains
-            .array_origins
-            .get(&source_scope)
-            .and_then(|origins| origins.get(source_name))
-            .is_some_and(|origin| self.bounded_domains.invalidated_arrays.contains(origin))
-        {
+        if !self.bounded_array(source_name) {
             return false;
         }
         let origin = *self

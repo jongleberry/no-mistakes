@@ -12,6 +12,7 @@ pub struct SqlSchemaFunctionRef {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlSchemaCreateFunction {
+    pub(crate) volatile: bool,
     pub target: SqlSchemaFunctionRef,
     pub(crate) defaulted_inputs: usize,
     pub arguments: Vec<crate::schema_state::SchemaFunctionArgument>,

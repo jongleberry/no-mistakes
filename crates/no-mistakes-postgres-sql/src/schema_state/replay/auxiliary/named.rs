@@ -96,6 +96,7 @@ pub(super) fn apply(state: &mut SchemaState, event: &Event, at: &SchemaProvenanc
                 state.functions.insert(
                     key,
                     SchemaFunction {
+                        volatile: create.volatile,
                         type_dependencies: types.exact,
                         type_candidates: types.candidates,
                         function_dependencies,

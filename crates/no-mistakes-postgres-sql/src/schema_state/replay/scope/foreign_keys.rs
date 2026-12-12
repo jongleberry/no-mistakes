@@ -76,7 +76,7 @@ impl<'a> PendingAlterTable<'a> {
         state: &mut crate::schema_state::SchemaState,
     ) {
         // PostgreSQL binds all CHECKs in the ALTER before it runs column
-        // defaults or validations against existing rows, even across separate subcommands.
+        // volatile defaults or validations against existing rows, even across separate subcommands.
         if std::mem::take(&mut self.opaque_expression) {
             state.fresh_type_schemas.clear();
         }

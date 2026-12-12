@@ -1,0 +1,10 @@
+tests:
+  vitest:
+    configs: vitest.config.ts
+test_plan:
+  vitest:
+    environments:
+      pullRequest:
+        groups:
+          - type: dependencies
+rules: []

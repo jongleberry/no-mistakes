@@ -160,6 +160,7 @@ export interface TestPlanInventory {
 export interface TestPlan {
   /** Complete deterministic changed-file inventory, relative to the request root. */
   changedFiles: string[];
+  /** Vitest follows named barrel exports and tracks eager initialization through runtime imports. */
   selectedTests: SelectedTest[];
   groups?: TestPlanGroup[];
   warnings: TestPlanWarning[];

@@ -79,15 +79,41 @@ fn collect_asset_edges(
         .collect()
 }
 
+#[derive(Default)]
+struct WorkspaceImportPass {
+    edges: Vec<Edge>,
+    eager: FxHashSet<(FileNode, FileNode)>,
+}
+
+fn collect_workspace_edges_for_core(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    parsed_imports: &ParsedImports<'_>,
+    resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+) -> WorkspaceImportPass {
+    if !edge_inputs.plan.workspace {
+        return WorkspaceImportPass::default();
+    }
+    collect_workspace_edges(
+        parsed_imports,
+        resolver,
+        workspace,
+        edge_inputs.graph_files,
+        &edge_inputs.interner,
+        edge_inputs.plan.vitest_barrel_runtime,
+    )
+}
+
 fn collect_workspace_edges(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
     interner: &PathInterner,
-) -> Vec<Edge> {
+    track_eager: bool,
+) -> WorkspaceImportPass {
     if workspace.packages.is_empty() {
-        return vec![];
+        return WorkspaceImportPass::default();
     }
 
     parsed_imports
@@ -114,13 +140,29 @@ fn collect_workspace_edges(
                                 _ => EdgeKind::WorkspaceImport,
                             };
                             (
-                                NodeId::file_in(interner, *path),
-                                NodeId::file_in(interner, entry),
+                                FileNode::new(interner.intern_path(path)),
+                                FileNode::new(interner.intern_path(entry)),
                                 kind,
+                                track_eager && imp.kind == ImportKind::Static,
                             )
                         })
                 })
                 .collect::<Vec<_>>()
         })
-        .collect()
+        .fold(
+            WorkspaceImportPass::default,
+            |mut pass, (importer, target, kind, eager)| {
+                if eager {
+                    pass.eager.insert((importer.clone(), target.clone()));
+                }
+                pass.edges
+                    .push((NodeId::File(importer), NodeId::File(target), kind));
+                pass
+            },
+        )
+        .reduce(WorkspaceImportPass::default, |mut left, right| {
+            left.edges.extend(right.edges);
+            left.eager.extend(right.eager);
+            left
+        })
 }

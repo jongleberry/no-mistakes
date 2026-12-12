@@ -1,0 +1,280 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_vitest_barrel.rs
+expression: "serde_json::to_string_pretty(&reports).unwrap()"
+---
+{
+  "packages/lamp/install.ts": [
+    {
+      "test_file": "tests/lazy.test.ts",
+      "confidence": "medium",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/install.ts",
+          "path": [
+            "packages/lamp/install.ts",
+            "src/lazy.ts",
+            "src/loaders.ts#loadLamp",
+            "tests/lazy.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/lazy.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/registered.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/install.ts",
+          "path": [
+            "packages/lamp/install.ts",
+            "src/registered.ts",
+            "tests/registered.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/registered.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "packages/lamp/setting.ts": [
+    {
+      "test_file": "tests/lazy.test.ts",
+      "confidence": "medium",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/setting.ts",
+          "path": [
+            "packages/lamp/setting.ts",
+            "packages/lamp/install.ts",
+            "src/lazy.ts",
+            "src/loaders.ts#loadLamp",
+            "tests/lazy.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/lazy.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/registered.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/setting.ts",
+          "path": [
+            "packages/lamp/setting.ts",
+            "packages/lamp/install.ts",
+            "src/registered.ts",
+            "tests/registered.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/registered.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/swatches.ts": [
+    {
+      "test_file": "tests/swatches.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/swatches.ts",
+          "path": [
+            "src/swatches.ts",
+            "src/curated.ts#swatches",
+            "tests/swatches.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/swatches.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/shape.ts": [
+    {
+      "test_file": "tests/shape.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/shape.ts",
+          "path": [
+            "src/shape.ts",
+            "src/registered.ts#Shape",
+            "tests/shape.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/shape.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
+  "src/computed.ts": [
+    {
+      "test_file": "tests/curated-label.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/computed.ts",
+          "path": [
+            "src/computed.ts",
+            "src/curated.ts",
+            "tests/curated-label.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/curated-label.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/swatches.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "src/computed.ts",
+          "path": [
+            "src/computed.ts",
+            "src/curated.ts",
+            "tests/swatches.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/swatches.test.ts"
+          ]
+        }
+      ]
+    }
+  ]
+}

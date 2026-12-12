@@ -22,9 +22,11 @@ use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 mod barrel_bfs;
 mod barrel_import_edge;
 mod barrel_index;
+mod barrel_reverse_bfs;
 mod rust_test_facts;
 pub use barrel_import_edge::is_barrel_import_edge;
 pub use barrel_index::BarrelReexportIndex;
+pub use barrel_reverse_bfs::ReverseDependencyPaths;
 
 include!("types.rs");
 include!("build_plan.rs");

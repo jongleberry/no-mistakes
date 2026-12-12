@@ -3,7 +3,11 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 fn plan(changed: &str) -> Value {
-    let root = fixture("vitest-barrel-by-export");
+    plan_fixture("vitest-barrel-by-export", changed)
+}
+
+fn plan_fixture(name: &str, changed: &str) -> Value {
+    let root = fixture(name);
     let output = run(&[
         "tests",
         "plan",
@@ -96,5 +100,40 @@ fn vitest_traces_initialization_through_star_reexports() {
             "ambient/registered.ts",
             "tests/registered.test.ts"
         ])
+    );
+}
+
+#[test]
+fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
+    let fixture = "vitest-barrel-initialization";
+    let cases: &[(&str, &[&str])] = &[
+        (
+            "packages/lamp/install.ts",
+            &["tests/lazy.test.ts", "tests/registered.test.ts"],
+        ),
+        (
+            "packages/lamp/setting.ts",
+            &["tests/lazy.test.ts", "tests/registered.test.ts"],
+        ),
+        ("src/swatches.ts", &["tests/swatches.test.ts"]),
+        ("src/shape.ts", &["tests/shape.test.ts"]),
+        (
+            "src/computed.ts",
+            &["tests/curated-label.test.ts", "tests/swatches.test.ts"],
+        ),
+    ];
+    let mut reports = serde_json::Map::new();
+    for (changed, expected) in cases {
+        let plan = plan_fixture(fixture, changed);
+        assert_eq!(
+            plan["groups"][0]["selected"],
+            json!(expected),
+            "{changed}: {plan:#}"
+        );
+        reports.insert((*changed).to_owned(), plan["selected_tests"].clone());
+    }
+    insta::assert_snapshot!(
+        "vitest_barrel_initialization_selected_tests",
+        serde_json::to_string_pretty(&reports).unwrap()
     );
 }

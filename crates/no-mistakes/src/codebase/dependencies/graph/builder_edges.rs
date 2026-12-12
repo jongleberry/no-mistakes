@@ -58,10 +58,18 @@ fn collect_and_merge_all_edges(
     );
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let import_targets = std::mem::take(&mut core.import_targets);
+    selector_import_sites
+        .vitest_initialization
+        .eager_workspace_imports = std::mem::take(&mut core.workspace.eager);
     merge_independent_core_edges(forward, reverse, core);
     merge_barrel_reexport_selectors(
-        edge_inputs, facts, resolution.resolver, workspace, &import_targets,
-        (forward, reverse), selector_import_sites,
+        edge_inputs,
+        facts,
+        resolution.resolver,
+        workspace,
+        &import_targets,
+        (forward, reverse),
+        selector_import_sites,
     );
     if edge_inputs.plan.calls || edge_inputs.plan.extends {
         // Call targets and class bases follow workspace package names exactly
@@ -107,7 +115,14 @@ fn collect_and_merge_all_edges(
             class_declarations,
         },
     )?;
-    merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, (forward, reverse), selector_import_sites);
+    merge_http_owner_selectors(
+        edge_inputs,
+        facts,
+        resolver,
+        workspace,
+        (forward, reverse),
+        selector_import_sites,
+    );
     Ok(import_targets)
 }
 
@@ -144,24 +159,6 @@ fn collect_route_import_edges_for_core(
         edge_inputs.tsconfig_catalog,
         edge_inputs.graph_files,
         session,
-    )
-}
-
-fn collect_workspace_edges_for_core(
-    edge_inputs: &GraphEdgeBuildInputs<'_>,
-    parsed_imports: &ParsedImports<'_>,
-    resolver: &dyn ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Vec<Edge> {
-    if !edge_inputs.plan.workspace {
-        return Vec::new();
-    }
-    collect_workspace_edges(
-        parsed_imports,
-        resolver,
-        workspace,
-        edge_inputs.graph_files,
-        &edge_inputs.interner,
     )
 }
 

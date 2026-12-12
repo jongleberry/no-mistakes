@@ -25,6 +25,7 @@ mod object_paths;
 mod object_rest;
 mod origins;
 mod path_helpers;
+mod path_require;
 mod patterns;
 mod positions;
 mod process_cwd;

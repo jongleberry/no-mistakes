@@ -1,6 +1,6 @@
 use super::super::cause::{Cause, CauseKind, Ownership};
 use super::super::Owners;
-use super::super::super::provenance::{classify, Verdict};
+use super::super::super::provenance::{classify_scan, Verdict};
 use crate::codebase::dependencies::graph::{ResolvedCallSite, TsFactLookup};
 use crate::codebase::ts_source::module_facts::arguments::{
     GlobArrayPattern, PathAnchor, PathOrigin, PathValueKind,
@@ -130,7 +130,7 @@ impl Owners<'_> {
         for atom in origin.atoms() {
             let mut atom = atom.clone();
             atom.require_scalar |= origin.require_scalar;
-            if classify(Some(&atom), fixture_dirs) == Verdict::Allowed {
+            if classify_scan(Some(&atom), site, fixture_dirs) == Verdict::Allowed {
                 continue;
             }
             let ownership = self.ownership(&atom, site, facts, fixture_dirs);

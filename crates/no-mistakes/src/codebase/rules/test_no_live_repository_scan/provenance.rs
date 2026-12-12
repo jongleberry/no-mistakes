@@ -87,7 +87,7 @@ pub(super) fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Ve
     classify_path(origin, fixture_dirs, false)
 }
 
-fn classify_path(origin: Option<&PathOrigin>, fixture_dirs: &[&str], glob: bool) -> Verdict {
+pub(super) fn classify_path(origin: Option<&PathOrigin>, fixture_dirs: &[&str], glob: bool) -> Verdict {
     let Some(origin) = origin else {
         return Verdict::Unresolved(
             "the path argument was not recorded (spread argument or unparsed module)",
@@ -129,9 +129,7 @@ fn classify_path(origin: Option<&PathOrigin>, fixture_dirs: &[&str], glob: bool)
         return Verdict::Allowed;
     }
     if origin
-        .fixed_components()
-        .iter()
-        .take_while(|part| !glob || !part.contains(['*', '?']))
+        .fixed_components(glob)
         .any(|segment| fixture_dirs.contains(&segment.as_str()))
     {
         return Verdict::Allowed;

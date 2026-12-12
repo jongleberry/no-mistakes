@@ -3,7 +3,6 @@ use super::{PathAnchor, PathOrigin, PathValueKind, Projector};
 use crate::module_facts::modules::name as export_name;
 use oxc_ast::{ast::*, AstKind};
 use oxc_semantic::SymbolId;
-use oxc_span::GetSpan;
 
 impl<'a> Projector<'a, '_> {
     pub(super) fn join_call(
@@ -84,7 +83,7 @@ impl<'a> Projector<'a, '_> {
         let nodes = self.semantic.nodes();
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
         let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
-            return namespace && name == "join" && self.required_path_join(id, symbol);
+            return self.required_path_helper(id, symbol, namespace, name);
         };
         let module = crate::ast::js_literal(&import.source);
         let module = module.strip_prefix("node:").unwrap_or(&module);
@@ -137,22 +136,6 @@ impl<'a> Projector<'a, '_> {
             });
         self.immutable.default_path_members = Some(stable);
         stable
-    }
-
-    pub(super) fn path_object_calls_only(&self, symbol: SymbolId) -> bool {
-        let semantic = self.semantic;
-        !self.exported.contains(&symbol.index())
-            && semantic.scoping().get_resolved_references(symbol).all(|reference| {
-                let member = semantic.nodes().parent_id(reference.node_id());
-                let AstKind::StaticMemberExpression(access) = semantic.nodes().kind(member) else {
-                    return false;
-                };
-                matches!(access.property.name.as_str(),
-                    "basename" | "dirname" | "extname" | "format" | "isAbsolute" | "join"
-                        | "normalize" | "parse" | "relative" | "resolve" | "toNamespacedPath")
-                    && matches!(semantic.nodes().parent_kind(member),
-                        AstKind::CallExpression(call) if call.callee.get_inner_expression().span() == access.span)
-            })
     }
 }
 

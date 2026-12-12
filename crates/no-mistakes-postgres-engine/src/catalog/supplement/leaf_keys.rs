@@ -2,6 +2,7 @@ use crate::catalog::from_state::format_relation_key;
 use crate::catalog::snapshot::{Snapshot, SnapshotTable};
 use crate::catalog::{RelationKind, SchemaCatalog};
 use no_mistakes_postgres_sql::{idents::pg_quote_ident, SchemaRelation, SchemaState};
+use std::collections::BTreeSet;
 
 pub(super) fn has_local_key(relation: &SchemaRelation) -> bool {
     relation
@@ -77,71 +78,110 @@ pub(super) fn deduplicate_shape(state: &SchemaState, catalog: &mut SchemaCatalog
         {
             continue;
         }
-        let copies: std::collections::BTreeSet<_> = relation
+        let table = format_relation_key(owner, name, schema);
+        for key in relation
             .foreign_keys
             .values()
             .filter(|key| super::constraints::inherited_leaf_key(relation, key))
-            .filter(|key| visible_source(state, catalog, key))
-            .map(|key| pg_quote_ident(&key.name))
-            .collect();
-        if !copies.is_empty() {
-            let table = format_relation_key(owner, name, schema);
-            let normalized = crate::catalog::names::normalize_table_name(&table);
-            if let Some(leaf) = catalog.model_tables.get_mut(&normalized) {
-                leaf.foreign_keys.retain(|key| !copies.contains(&key.name));
+        {
+            let covered = covered_columns(state, catalog, key);
+            if covered.is_empty() {
+                continue;
+            }
+            let name = pg_quote_ident(&key.name);
+            if covered.len() == key.columns.len() {
+                let normalized = crate::catalog::names::normalize_table_name(&table);
+                if let Some(leaf) = catalog.model_tables.get_mut(&normalized) {
+                    leaf.foreign_keys.retain(|key| key.name != name);
+                }
+            } else {
+                // Keep the full key for evidence warnings and allowance auditing.
+                catalog
+                    .locations
+                    .shape
+                    .covered_key_columns
+                    .entry(table.clone())
+                    .or_default()
+                    .insert(name, covered);
             }
         }
     }
 }
 
-fn visible_source<'a>(
+impl SchemaCatalog {
+    /// Columns already checked on a visible ancestor of a partially covered foreign key.
+    pub fn covered_key_columns(&self, table: &str, key: &str) -> Option<&BTreeSet<String>> {
+        self.locations
+            .shape
+            .covered_key_columns
+            .get(table)?
+            .get(key)
+    }
+}
+
+fn covered_columns<'a>(
     state: &'a SchemaState,
     catalog: &SchemaCatalog,
     mut key: &'a no_mistakes_postgres_sql::SchemaForeignKey,
-) -> bool {
-    let mut seen = std::collections::BTreeSet::new();
+) -> BTreeSet<String> {
+    let mut covered = BTreeSet::new();
+    let mut seen = BTreeSet::new();
     while let Some(link @ (owner, table, name)) = &key.partition_of {
         if !seen.insert(link) {
-            return false;
+            break;
         }
         let source = crate::catalog::from_state::format_scoped_reference(
             owner,
             table,
             catalog.declared_schema(),
         );
-        if checkable_source(catalog, &source, name, &key.columns) {
-            return true;
+        record_covered(catalog, &source, name, &key.columns, &mut covered);
+        if covered.len() == key.columns.len() {
+            break;
         }
         let Some(parent) = state
             .relation(owner, table)
             .and_then(|parent| parent.foreign_keys.get(name))
         else {
-            return false;
+            break;
         };
         key = parent;
     }
-    false
+    covered
 }
 
 // An ancestor with a constraint but no usable type evidence cannot replace
 // the leaf in a key-type check. Evaluate this after resolving supplements.
-fn checkable_source(catalog: &SchemaCatalog, source: &str, name: &str, columns: &[String]) -> bool {
+fn record_covered(
+    catalog: &SchemaCatalog,
+    source: &str,
+    name: &str,
+    columns: &[String],
+    covered: &mut BTreeSet<String>,
+) {
     use no_mistakes_postgres_sql::SchemaCoverageCategory::Columns;
     let Some(table) = catalog.table(source) else {
-        return false;
+        return;
     };
     let name = pg_quote_ident(name);
-    catalog.shape_category_known(&table.name, Columns)
+    if catalog.shape_category_known(&table.name, Columns)
         && catalog.shape_non_primary_constraints_known(&table.name)
         && table
             .foreign_keys
             .iter()
             .any(|key| key.name == name && key.columns == columns)
-        && columns.iter().all(|column| {
-            catalog.shape_column_type_known(&table.name, column)
-                && table
-                    .columns
-                    .iter()
-                    .any(|candidate| candidate.name == *column)
-        })
+    {
+        covered.extend(
+            columns
+                .iter()
+                .filter(|column| {
+                    catalog.shape_column_type_known(&table.name, column)
+                        && table
+                            .columns
+                            .iter()
+                            .any(|candidate| candidate.name == **column)
+                })
+                .cloned(),
+        );
+    }
 }

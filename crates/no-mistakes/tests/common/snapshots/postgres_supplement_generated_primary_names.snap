@@ -2,6 +2,29 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "composite": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "composite.sql",
+          "line": 11,
+          "message": "composite.sql: constraint:fabric.fabric_palette_fk: foreign key uses integer column dye_id (references palette); review the referenced key's type and use a compatible configured type",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CONSTRAINT fabric_palette_fk FOREIGN KEY (dye_id, shade) REFERENCES loom.palette (id, shade)",
+          "target": "constraint:fabric.fabric_palette_fk"
+        }
+      ],
+      "warnings": [
+        "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at composite.sql:10); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
   "deficit": {
     "exitCode": 1,
     "report": {

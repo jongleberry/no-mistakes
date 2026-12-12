@@ -199,6 +199,7 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
                 root.clone(),
                 root.join("remote-branch.yml"),
             ),
+            ("composite", root.clone(), root.join("composite.yml")),
             ("sequence_gap", root.clone(), root.join("sequence-gap.yml")),
             ("deficit", root.clone(), root.join("deficit.yml")),
             ("nested", root.clone(), root.join("nested.yml")),
@@ -212,6 +213,13 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
         &[],
         &[],
     );
+    let composite = &reports["composite"]["report"];
+    assert_eq!(composite["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        composite["rules"][0]["target"],
+        "constraint:fabric.fabric_palette_fk"
+    );
+    assert_eq!(composite["warnings"].as_array().unwrap().len(), 1);
     let gap = reports["sequence_gap"]["report"]["rules"]
         .as_array()
         .unwrap();

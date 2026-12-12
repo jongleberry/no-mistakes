@@ -33,7 +33,9 @@ schema when the parent is outside the catalog's schema.
 Migration-backed checks skip a copied key on an ordinary leaf when an
 ancestor in the selected schema supplies the key and its column types. This applies even
 across intermediate partitions in other schemas. The leaf keeps local keys
-and inherited keys with no visible source.
+and inherited keys with no visible source. For a composite foreign key, each
+column is checked on the leaf only if no visible ancestor can check it.
+Unresolved column types still produce a warning.
 An uncertain parent primary index name leaves independently declared foreign
 keys eligible for checks when a partition subtree is attached or a primary key is
 added to an existing partition tree.

@@ -71,7 +71,9 @@ schema when the parent is outside the catalog's schema.
 Migration-backed checks skip a copied key on an ordinary leaf when an
 ancestor in the selected schema supplies the key and its column types. This applies even
 across intermediate partitions in other schemas. The leaf keeps local keys
-and inherited keys with no visible source. Remove stale
+and inherited keys with no visible source. For a composite foreign key, each
+column is checked on the leaf only if no visible ancestor can check it.
+Unresolved column types still produce a warning. Remove stale
 leaf-clone `allow` entries when the finding moves to the parent. If the
 exception still applies, target the parent constraint with a reason.
 An independently declared foreign key remains eligible when migration replay

@@ -117,8 +117,13 @@ fn add_key_finding(
     key_kind: KeyKind<'_>,
     findings: &mut Vec<RuleFinding>,
 ) {
+    let covered = match key_kind {
+        KeyKind::Primary(_) => None,
+        KeyKind::Foreign { name, .. } => catalog.covered_key_columns(&table.name, name),
+    };
     let failures = names
         .iter()
+        .filter(|name| !covered.is_some_and(|columns| columns.contains(*name)))
         .filter(|name| catalog.shape_column_type_known(&table.name, name))
         .filter_map(|name| {
             let column = table.columns.iter().find(|column| column.name == *name);

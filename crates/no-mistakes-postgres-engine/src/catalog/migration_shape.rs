@@ -23,6 +23,7 @@ pub(super) struct MigrationLocations {
     column_types: BTreeMap<String, BTreeMap<String, column_types::ReplayType>>,
     complete_before_type_gaps: bool,
     pub(super) unobserved_view_moves: bool,
+    pub(super) covered_key_columns: BTreeMap<String, BTreeMap<String, BTreeSet<String>>>,
     known_primary_keys: BTreeSet<String>,
     known_non_primary_constraints: BTreeSet<String>,
     pub(super) first: Option<SchemaProvenance>,

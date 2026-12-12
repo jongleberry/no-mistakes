@@ -97,24 +97,8 @@ impl<'a> SummaryIndex<'a> {
             .filter(|site| !offsets.contains(&site.offset))
             .copied()
             .collect();
-        // An inline callback owns its calls. Its effects can invalidate a release
-        // proof even when the enclosing call has no repository target.
-        let mut callbacks = Vec::new();
-        for arg in sites.iter().flat_map(|site| &site.arguments) {
-            if let ArgExpr::Callable(id) = arg {
-                callbacks.push(CallableKey {
-                    file: key.file,
-                    callable_id: *id,
-                });
-            }
-        }
-        let (mut summary, _) = self.summarize_sites(key, sites, &mut FxHashSet::default());
-        for callback in callbacks {
-            let effects = self.summarize(callback);
-            summary.queried_pools.extend(effects.queried_pools);
-            summary.has_external_call |= effects.has_external_call;
-        }
-        summary
+        self.summarize_sites(key, sites, &mut FxHashSet::default())
+            .0
     }
 
     fn summarize_sites(
@@ -147,6 +131,18 @@ impl<'a> SummaryIndex<'a> {
                 summary.has_external_call = true;
             }
 
+            if let Some(callback) = super::local_sites::synchronous_callback(site) {
+                let (effects, cycle) = self.summarize_inner(
+                    CallableKey {
+                        file: key.file,
+                        callable_id: callback,
+                    },
+                    active,
+                );
+                hit_cycle |= cycle;
+                summary.queried_pools.extend(effects.queried_pools);
+                summary.has_external_call |= effects.has_external_call;
+            }
             if let CallTarget::RepoCallable { callee, .. } = &site.target {
                 let (callee_summary, callee_cycle) = self.summarize_inner(*callee, active);
                 hit_cycle |= callee_cycle;

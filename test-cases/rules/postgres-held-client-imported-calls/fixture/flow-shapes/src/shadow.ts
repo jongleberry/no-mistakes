@@ -117,3 +117,13 @@ export async function queryBeforeRelease() {
   }
   await finish();
 }
+
+export async function scheduled(url, done) {
+  const client = await pool.connect();
+  async function finish() {
+    setTimeout(() => fetch(url), 0);
+    client.release();
+    await fetch(done);
+  }
+  await finish();
+}

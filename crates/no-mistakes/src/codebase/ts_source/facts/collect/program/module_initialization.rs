@@ -93,7 +93,7 @@ impl super::TsFileFacts {
                 let prior = crate::codebase::ts_source::module_facts::extract_with_arguments(
                     program, false,
                 );
-                if value_imports(&prior) != value_imports(current) {
+                if loads_after_elision(&prior) != loads_after_elision(current) {
                     return false;
                 }
             }
@@ -109,9 +109,10 @@ impl super::TsFileFacts {
     }
 }
 
-/// TypeScript may erase an import once its last value use disappears.
-/// Compare loads, so changing a method on a still-used value stays local.
-fn value_imports(
+/// A surviving binding can move across a re-export even when its specifier
+/// stays the same. Preserve the first evaluation of each dependency in source
+/// order. The separate static comparison above covers verbatim module syntax.
+fn loads_after_elision(
     module: &crate::codebase::ts_source::module_facts::TypeScriptModuleFacts,
 ) -> Vec<&str> {
     let used: crate::fx::FxHashSet<_> = module
@@ -120,16 +121,29 @@ fn value_imports(
         .filter(|binding| binding.imported && binding.references.iter().any(|r| r.runtime))
         .map(|binding| binding.id)
         .collect();
-    module
+    let imports = module
         .imports
         .iter()
         .filter(|import| {
             !import.type_only
-                && import
-                    .bindings
-                    .iter()
-                    .any(|binding| !binding.type_only && used.contains(&binding.binding_id))
+                && (import.bindings.is_empty()
+                    || import
+                        .bindings
+                        .iter()
+                        .any(|binding| !binding.type_only && used.contains(&binding.binding_id)))
         })
-        .map(|import| import.specifier.as_str())
+        .map(|import| (import.span.start, import.specifier.as_str()));
+    let reexports = module
+        .exports
+        .iter()
+        .filter(|export| !export.type_only)
+        .filter_map(|export| Some((export.span.start, export.specifier.as_deref()?)));
+    let mut loads: Vec<_> = imports.chain(reexports).collect();
+    loads.sort_unstable_by_key(|&(start, _)| start);
+    let mut seen = crate::fx::FxHashSet::default();
+    loads
+        .into_iter()
+        .map(|(_, specifier)| specifier)
+        .filter(|specifier| seen.insert(*specifier))
         .collect()
 }

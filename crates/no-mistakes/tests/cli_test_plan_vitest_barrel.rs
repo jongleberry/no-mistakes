@@ -176,6 +176,10 @@ fn vitest_keeps_removed_initializers_and_narrows_literal_edits() {
         plan("elide.diff")["groups"][0]["selected"],
         json!(["tests/evening.test.ts"])
     );
+    assert_eq!(
+        plan("order.diff")["groups"][0]["selected"],
+        json!(["tests/order.test.ts"])
+    );
     for ext in ["mjs", "ts"] {
         assert_eq!(
             plan(&format!("format-{ext}.diff"))["groups"][0]["selected"],

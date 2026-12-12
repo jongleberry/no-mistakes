@@ -1523,8 +1523,8 @@ A workspace load awaited at module scope runs during initialization. An
 instance field does so when the module constructs the class. Tests that
 call an exported factory keep its field dependencies. TypeScript can
 erase a load when a value re-export becomes type-only, so diffs also
-check which TypeScript imports have runtime references. An awaited
-promise callback can load a workspace module during initialization.
+compare the order of surviving TypeScript imports and runtime re-exports.
+An awaited promise callback can load a workspace module during initialization.
 
 ## Test plan fallback policy
 

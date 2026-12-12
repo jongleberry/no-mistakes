@@ -498,11 +498,13 @@ A path-only request describes the current checkout. When a patch removes
 code, the planner checks the previous module body and compares its static
 runtime imports and re-exports in load order. A value export that becomes
 type-only can erase a load even when the import text stays the same.
-The planner compares TypeScript imports with runtime uses. Changing
+The planner compares the order of surviving TypeScript imports and
+runtime re-exports together. Switching between two imports of the same
+module can move its initialization across an intervening re-export. Changing
 a method on the same imported value keeps the edit narrow. JavaScript
 imports remain present regardless of how the function uses them.
-A removed initializer, changed load order,
-or incomplete patch keeps tests that load the barrel.
+A removed initializer, changed load order, or incomplete patch keeps
+tests that load the barrel.
 
 ### Backend changes in Playwright plans
 

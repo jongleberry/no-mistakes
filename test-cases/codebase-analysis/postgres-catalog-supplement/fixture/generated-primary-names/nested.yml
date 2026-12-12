@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: loom
+  sqlInclude: [nested.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [uuid]
+      checkPrimaryKeys: false

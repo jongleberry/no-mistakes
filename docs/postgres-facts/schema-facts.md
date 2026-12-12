@@ -181,7 +181,9 @@ with inline `NOT NULL NO INHERIT` makes the column `NOT NULL` on existing
 descendants that receive it. Future descendants inherit the column without
 that guarantee. Partition creation and attachment also track child indexes
 and cloned row triggers. An unresolved primary index attachment preserves
-independent constraint evidence and links to matching ordinary child indexes.
+independent constraint evidence throughout the attached subtree and links to
+matching ordinary child indexes. Catalog comparison includes inherited foreign
+keys on partitioned nodes and only local foreign keys on ordinary leaves.
 Dropping the parent index removes its linked child indexes. Detachment clears
 the links and removes the cloned triggers.
 

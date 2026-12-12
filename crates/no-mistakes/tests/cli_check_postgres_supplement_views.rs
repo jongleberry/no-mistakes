@@ -188,6 +188,8 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
             ),
             ("rename_with_move", root.clone(), root.join("rename-on.yml")),
             ("drop_later_suffix", root.clone(), root.join("drop.yml")),
+            ("nested", root.clone(), root.join("nested.yml")),
+            ("nested_live", root.clone(), root.join("nested-live.yml")),
             (
                 "independent_foreign_keys",
                 root.clone(),
@@ -197,7 +199,12 @@ fn postgres_supplement_generated_primary_names_check_json_snapshot() {
         &[],
         &[],
     );
-    for branch in ["rename_without_move", "rename_with_move"] {
+    assert!(reports["nested"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|f| f["target"] == "constraint:strips.strips_dye_fk"));
+    for branch in ["rename_without_move", "rename_with_move", "nested_live"] {
         assert_eq!(reports[branch]["exitCode"], 0);
         assert_eq!(reports[branch]["report"]["rules"], serde_json::json!([]));
     }

@@ -22,6 +22,12 @@
     },
     "repeated": {
       "definition": "WITH batch AS (SELECT weight AS id, weight AS id, id AS parcel FROM public.parcels ORDER BY 3) SELECT parcel FROM batch;"
+    },
+    "same_input": {
+      "definition": "WITH batch AS (SELECT parcels.id, parcels.id, parcels.weight FROM public.parcels ORDER BY parcels.id) SELECT weight FROM batch;"
+    },
+    "same_alias": {
+      "definition": "WITH batch AS (SELECT parcels.weight AS id, parcels.weight AS id, parcels.id AS parcel FROM public.parcels ORDER BY parcels.weight) SELECT parcel FROM batch;"
     }
   }
 }

@@ -24,20 +24,26 @@ pub(super) fn normalize_aliases(statements: &mut [Statement]) {
 
 pub(super) fn normalize_inputs(statements: &mut [Statement]) {
     normalize(statements, |key, outputs| {
-        // A repeated output name still wins over an input column in ORDER BY.
-        // The alias pass left it unresolved because it has no unique slot.
-        if let Expr::Identifier(ident) = key {
-            let name = ident_key(ident);
-            if outputs
-                .iter()
-                .filter(|(label, _)| label == &name)
-                .nth(1)
-                .is_some()
-            {
-                return None;
-            }
-        }
         let input = match key {
+            Expr::Identifier(ident) => {
+                // Repeated labels still outrank a same-named input. They can
+                // share a position only when they refer to one direct column.
+                let name = ident_key(ident);
+                let mut aliases = outputs.iter().filter(|(label, _)| label == &name);
+                match (aliases.next(), aliases.next()) {
+                    (Some((_, first)), Some((_, second))) => {
+                        let column = unwrap_expr(first);
+                        if !is_column(column)
+                            || unwrap_expr(second) != column
+                            || aliases.any(|(_, expr)| unwrap_expr(expr) != column)
+                        {
+                            return None;
+                        }
+                        column
+                    }
+                    _ => key,
+                }
+            }
             Expr::Value(ValueWithSpan {
                 value: Value::Number(number, _),
                 ..

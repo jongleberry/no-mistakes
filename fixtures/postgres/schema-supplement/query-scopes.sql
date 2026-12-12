@@ -11,3 +11,9 @@ CREATE VIEW public.repeated AS
         SELECT weight AS id, weight AS id, id AS parcel FROM public.parcels ORDER BY id
     )
     SELECT parcel FROM batch;
+CREATE VIEW public.same_input AS
+    WITH batch AS (SELECT id, id, weight FROM public.parcels ORDER BY 1)
+    SELECT weight FROM batch;
+CREATE VIEW public.same_alias AS
+    WITH batch AS (SELECT weight AS id, weight AS id, id AS parcel FROM public.parcels ORDER BY id)
+    SELECT parcel FROM batch;

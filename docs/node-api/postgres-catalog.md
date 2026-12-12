@@ -28,6 +28,10 @@ index, and ordering rules can run with only a migration scope configured.
 Checks that need observed index state skip that work and warn.
 [Migration-backed checks](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks)
 
+Async `check()` and batched `analyzeProject()` check reports use the same
+replayed column types as the CLI, including bracket spellings for confirmed
+built-in aliases such as `pg_catalog._uuid`.
+
 Conflicts retain migration provenance and the supplied value. Missing
 database-only evidence causes a named skip warning. A saved catalog with an
 incompatible format returns an error that asks for regeneration. See [schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements)

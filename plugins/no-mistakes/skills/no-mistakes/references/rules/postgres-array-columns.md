@@ -51,8 +51,11 @@ scopes and similar protocol fields stay, with a reason on the allow entry.
 
 A column is an array when `data_type` ends with `[]`. The element type is that
 string with every trailing `[]` removed, so `integer[][]` has element type
-`integer` and `character varying[]` keeps the space. Comparison with the
-configured lists is case-insensitive. Catalog enum matching is case-insensitive
+`integer` and `character varying[]` keeps the space. Migration replay
+normalizes confirmed built-in array aliases such as `pg_catalog._uuid` to
+bracket spellings such as `uuid[]`. Configure element types with scalar names
+such as `uuid`. Comparison with the configured lists is case-insensitive.
+Catalog enum matching is case-insensitive
 for bare, unquoted element types. Qualified or quoted element types use
 PostgreSQL identifier matching, including case-sensitive quoted names and the
 enum's schema.

@@ -19,6 +19,11 @@ For migration-backed shape and naming rules, an unmatched migration scope
 produces a warning. A configured catalog can still supply the schema in that
 case.
 
+Migration replay gives confirmed PostgreSQL built-in array aliases the same
+column type as their bracket spelling. For example, `pg_catalog._uuid`
+supplies `uuid[]` to catalog checks and reconciliation. An unqualified alias
+must resolve to the built-in type in the migration's search path.
+
 The live input generates a catalog in-process for the request. A saved catalog
 must match the format expected by the installed no-mistakes version. For an
 older format, the diagnostic names the file and gives the command to regenerate

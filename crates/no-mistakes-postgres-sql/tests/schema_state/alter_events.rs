@@ -425,3 +425,41 @@ fn opaque_alter_index_marks_known_owner_indexes_unknown() {
     assert!(!items.coverage.indexes.is_proven());
     assert!(!state.opaque_statements.is_empty());
 }
+
+#[test]
+fn replays_builtin_array_aliases_with_catalog_type_identity() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-array-columns/fixture/builtin-array-aliases/migrations",
+    );
+    let loaded = super::load_sql_files(&dir, &["01_types.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let columns = &state.relation("public", "glyph_samples").unwrap().columns;
+    let types: Vec<_> = columns.iter().map(|col| col.data_type.as_str()).collect();
+    assert_eq!(
+        types,
+        [
+            "uuid[]",
+            "uuid[]",
+            "uuid[]",
+            "character varying(12)[]",
+            "character varying(12)[]",
+            "timestamp(3) with time zone[]",
+            "numeric(9,0)[]",
+            "numeric(9,2)[]",
+            "integer[]",
+        ]
+    );
+    assert!(columns.iter().all(|col| col.type_uncertainty.is_none()));
+    let archived = &state.relation("public", "archived_glyphs").unwrap().columns;
+    assert_eq!(archived[0].data_type, "_uuid");
+    assert!(archived[0].type_uncertainty.is_none());
+    assert_eq!(archived[1].data_type, "_int4");
+    assert!(archived[1].type_uncertainty.is_some());
+    let temporary = &state.relation("public", "session_glyphs").unwrap().columns;
+    assert_eq!(temporary[0].data_type, "_int4");
+    assert_eq!(temporary[1].data_type, "_int2");
+    assert!(temporary.iter().all(|col| col.type_uncertainty.is_some()));
+    let catalog = &state.relation("public", "priority_glyphs").unwrap().columns[0];
+    assert_eq!(catalog.data_type, "integer[]");
+    assert!(catalog.type_uncertainty.is_none());
+}

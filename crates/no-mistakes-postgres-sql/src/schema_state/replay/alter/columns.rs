@@ -7,17 +7,18 @@ mod indexes;
 mod rename;
 pub(in crate::schema_state::replay) use indexes::referenced_key_columns;
 pub(super) use rename::rename;
-
 pub(super) fn set_type(
     state: &mut SchemaState,
     targets: Vec<RelationKey>,
     name: &str,
     data_type: &str,
     type_name: Option<&SqlQualifiedName>,
+    catalog_array: Option<&str>,
     provenance: &SchemaProvenance,
 ) {
     let binding = super::super::columns::bind_type(state, type_name);
     let domain_type = binding.domain_name(data_type);
+    let data_type = binding.display_type(data_type, catalog_array);
     let uncertainty = binding.uncertainty(provenance);
     for target in targets {
         let relation = state.relations.get_mut(&target).expect("ALTER target");

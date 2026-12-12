@@ -6,6 +6,8 @@ use crate::schema_state::{
     SchemaState, SqlQualifiedName,
 };
 
+mod catalog;
+
 pub(in crate::schema_state::replay) fn unresolved_type_search_path(
     state: &SchemaState,
     unresolved: bool,
@@ -18,9 +20,20 @@ pub(in crate::schema_state::replay) struct TypeBinding {
     pub(in crate::schema_state::replay) enum_type: Option<(String, String)>,
     domain: Option<(String, String)>,
     possible_schemas: Option<PossibleTypeSchemas>,
+    catalog_builtin: bool,
 }
 
 impl TypeBinding {
+    pub(in crate::schema_state::replay) fn display_type<'a>(
+        &self,
+        authored: &'a str,
+        catalog_array: Option<&'a str>,
+    ) -> &'a str {
+        catalog_array
+            .filter(|_| self.catalog_builtin)
+            .unwrap_or(authored)
+    }
+
     pub(in crate::schema_state::replay) fn is_proven(&self) -> bool {
         self.possible_schemas.is_none()
     }
@@ -92,6 +105,7 @@ pub(in crate::schema_state::replay) fn bind_type(
             enum_type: is_enum.then(|| key.clone()),
             domain: domain_bound.then_some(key),
             possible_schemas: (domain == Some(&false)).then(|| unresolved_schemas(state)),
+            ..TypeBinding::default()
         };
     }
     let builtin = name
@@ -99,9 +113,10 @@ pub(in crate::schema_state::replay) fn bind_type(
         .as_deref()
         .is_none_or(|schema| schema == "pg_catalog")
         && is_catalog_builtin_type_name(&name.name)
-        && !unqualified_array_can_shadow_catalog(state, name);
+        && !catalog::unqualified_array_can_shadow_catalog(state, name);
     TypeBinding {
         possible_schemas: (!builtin).then(|| unresolved_schemas(state)),
+        catalog_builtin: builtin,
         ..TypeBinding::default()
     }
 }
@@ -117,20 +132,6 @@ fn can_shadow_type(state: &SchemaState, schema: &str, name: &str) -> bool {
 
 fn unresolved_schemas(state: &SchemaState) -> PossibleTypeSchemas {
     PossibleTypeSchemas::Unresolved(unresolved_type_search_path(state, true))
-}
-
-fn unqualified_array_can_shadow_catalog(state: &SchemaState, name: &SqlQualifiedName) -> bool {
-    name.schema.is_none()
-        && name.name.starts_with('_')
-        && state
-            .search_path
-            .iter()
-            .position(|schema| schema == "pg_catalog")
-            .is_some_and(|catalog| {
-                state.search_path[..catalog]
-                    .iter()
-                    .any(|schema| schema != "pg_temp")
-            })
 }
 
 pub(in crate::schema_state::replay) fn domain_casts<'a>(

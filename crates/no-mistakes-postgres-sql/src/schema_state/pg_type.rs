@@ -3,6 +3,7 @@ use crate::idents::{ident_key, pg_quote_ident};
 use sqlparser::ast::{ArrayElemTypeDef, CharacterLength, DataType, ExactNumberInfo, TimezoneInfo};
 
 mod array_names;
+pub(super) use array_names::catalog_array_display;
 pub use array_names::may_name_generated_array;
 mod builtin_format;
 mod function;

@@ -3,7 +3,9 @@ use crate::idents::ident_key;
 use crate::schema::index_column_identifier;
 use crate::schema_state::events::{SqlSchemaColumnDef, SqlSchemaConstraintDef};
 use crate::schema_state::model::{SchemaGeneratedKind, SchemaIdentityKind};
-use crate::schema_state::pg_type::{format_pg_type, is_serial_type, lookup_name};
+use crate::schema_state::pg_type::{
+    catalog_array_display, format_pg_type, is_serial_type, lookup_name,
+};
 mod foreign_keys;
 use foreign_keys::extract_fk;
 use sqlparser::ast::{
@@ -17,10 +19,12 @@ pub(super) fn extract_column(
     let name = ident_key(&column.name);
     let col_line = nonzero_line(column.name.span.start.line, fallback_line);
     let is_serial = is_serial_type(&column.data_type);
+    let type_name = lookup_name(&column.data_type);
     let mut def = SqlSchemaColumnDef {
         name: name.clone(),
         data_type: format_pg_type(&column.data_type),
-        type_name: lookup_name(&column.data_type),
+        catalog_array: catalog_array_display(&column.data_type, type_name.as_ref()),
+        type_name,
         nullable: !is_serial,
         not_null_no_inherit: false,
         not_null_name: None,

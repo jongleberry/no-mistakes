@@ -1,0 +1,100 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "migration": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_types.sql",
+          "line": 10,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.altered_alias: column is an array (integer[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "altered_alias integer",
+          "target": "column:public.glyph_samples.altered_alias"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 2,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.qualified_alias: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "qualified_alias pg_catalog._uuid,",
+          "target": "column:public.glyph_samples.qualified_alias"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 3,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.bracket_form: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "bracket_form uuid[],",
+          "target": "column:public.glyph_samples.bracket_form"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 33,
+          "message": "migrations/01_types.sql: column:public.priority_glyphs.catalog_record: column is an array (integer[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE public.priority_glyphs (catalog_record _int4);",
+          "target": "column:public.priority_glyphs.catalog_record"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 4,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.bare_alias: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "bare_alias _uuid,",
+          "target": "column:public.glyph_samples.bare_alias"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 5,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.bounded_alias: column is an array (character varying(12)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "bounded_alias pg_catalog._varchar(12),",
+          "target": "column:public.glyph_samples.bounded_alias"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 6,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.bounded_bracket: column is an array (character varying(12)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "bounded_bracket varchar(12)[],",
+          "target": "column:public.glyph_samples.bounded_bracket"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 7,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.timed_alias: column is an array (timestamp(3) with time zone[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "timed_alias pg_catalog._timestamptz(3),",
+          "target": "column:public.glyph_samples.timed_alias"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 8,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.precise_alias: column is an array (numeric(9,0)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "precise_alias pg_catalog._numeric(9),",
+          "target": "column:public.glyph_samples.precise_alias"
+        },
+        {
+          "file": "migrations/01_types.sql",
+          "line": 9,
+          "message": "migrations/01_types.sql: column:public.glyph_samples.scaled_alias: column is an array (numeric(9,2)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "scaled_alias pg_catalog._numeric(9,2),",
+          "target": "column:public.glyph_samples.scaled_alias"
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/01_types.sql:21); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  }
+}

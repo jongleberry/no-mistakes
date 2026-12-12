@@ -175,19 +175,3 @@ fn chunk_header<'a>(
     }
     Some((counter, array.name.as_str(), &update.right))
 }
-
-// A method name such as includes on an unrelated options object does not
-// establish that the method is an array read.
-fn chunk_source_read(
-    collector: &ImportCollector,
-    source: &str,
-    member: &oxc_ast::ast::MemberExpression<'_>,
-) -> bool {
-    let Expression::Identifier(receiver) = member.object().get_inner_expression() else {
-        return false;
-    };
-    matches!(
-        member.static_property_name().and_then(|name| name.as_str()),
-        Some("slice" | "includes" | "join" | "indexOf" | "lastIndexOf" | "at")
-    ) && collector.same_chunk_source(source, receiver.name.as_str())
-}

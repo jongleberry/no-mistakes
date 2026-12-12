@@ -129,3 +129,39 @@ export async function aliasReads(ids: string[]) {
     await readRows(ids.slice(i, i + CAP));
   }
 }
+
+export async function localReads(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const alias = ids;
+    const [first] = ids;
+    alias.includes(first);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function localEscape(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const alias = ids;
+    const next = alias;
+    replaceSlice(next);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function predicates(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    ids.some(id => id.length > 0);
+    ids.filter(id => id.trim());
+    await readRows(ids.slice(i, i + CAP));
+  }
+}
+
+export async function exposedCallback(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    ids.some((id, index, source) => {
+      replaceSlice(source);
+      return id === source[index];
+    });
+    await readRows(ids.slice(i, i + CAP));
+  }
+}

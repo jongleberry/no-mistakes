@@ -42,9 +42,13 @@ impl ResolvedModules {
     }
 
     pub(super) fn local_files(&self, file: &Path, module: &str) -> Option<&BTreeSet<PathBuf>> {
-        // Only unresolved external modules need the graph's spelling fallback.
-        if self.files(module)?.is_empty() {
+        let files = self.files(module)?;
+        if files.is_empty() {
             return None;
+        }
+        // A relative selector can name a producer outside the caller's project.
+        if module.starts_with("./") || module.starts_with("../") {
+            return Some(files);
         }
         let scope = self.scopes.get(&normalize_path(file))?;
         self.scoped.get(scope)?.get(module)

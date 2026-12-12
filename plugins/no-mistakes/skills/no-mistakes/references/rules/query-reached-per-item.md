@@ -304,7 +304,11 @@ This includes a possible input selected from a literal such as
 spread `...ids` passes only the elements. A mapper parameter named `ids`
 also refers to its own value, so passing that parameter preserves the proof.
 Reading the input or its known alias with `ids.includes(value)` or `ids.join()`, calling a method
-on an element, and mapping a fresh slice inline preserve the batch. Selecting
+on an element, and mapping a fresh slice inline preserve the batch.
+A local alias and array destructuring alone keep the proof. Passing the
+alias to a helper loses it. Inline predicates for `some`, `filter`, `every`,
+`find` and `findIndex` may read the element and index. A callback that can
+access the whole array through its third argument can change the source. Selecting
 an alias from a nested or conditional array can expose the source itself.
 Passing a parent of a nested clamp operand, such as `options.batch` for
 `options.batch.limit`, lets a helper change the step between the slice

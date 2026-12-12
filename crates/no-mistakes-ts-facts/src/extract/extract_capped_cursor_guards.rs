@@ -6,6 +6,7 @@ struct CursorGuards<'c> {
     opaque: bool,
     chunk_source: Option<(&'c ImportCollector, &'c str)>,
     chunk_mapper: bool,
+    source_aliases: FxHashSet<String>,
     chunk_tags: FxHashSet<String>,
     escaped: FxHashSet<String>,
 }
@@ -37,14 +38,8 @@ impl CursorGuards<'_> {
 
 impl<'a> Visit<'a> for CursorGuards<'_> {
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
-        if let (true, Some(Expression::Identifier(id))) = (
-            self.chunk_source.is_some(),
-            declaration
-                .init
-                .as_ref()
-                .map(Expression::get_inner_expression),
-        ) {
-            self.escaped.insert(id.name.to_string());
+        if self.chunk_source.is_some() {
+            self.record_chunk_declaration(declaration);
         }
         walk::walk_variable_declarator(self, declaration);
     }
@@ -85,16 +80,13 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.opaque |= simple_callee_name(&call.callee).as_deref() == Some("eval");
-        if let (Some((collector, source)), Some(member)) =
-            (self.chunk_source, call.callee.as_member_expression())
-        {
-            if !chunk_source_read(collector, source, member) {
-                self.record_escape(member.object());
+        let inline_callback = match (self.chunk_source, call.callee.as_member_expression()) {
+            (Some(_), Some(member)) => self.record_chunk_receiver(member, call),
+            _ => {
+                self.escaped.extend(cursor_plain_references(&call.callee, true));
+                false
             }
-        } else {
-            self.escaped
-                .extend(cursor_plain_references(&call.callee, true));
-        }
+        };
         for argument in &call.arguments {
             if let Some(expression) = argument.as_expression() {
                 self.record_escape(expression);
@@ -109,11 +101,9 @@ impl<'a> Visit<'a> for CursorGuards<'_> {
                 self.opaque = true;
             }
         }
-        let chunk_map = self.chunk_source.is_some()
-            && matches!(&call.callee, Expression::StaticMemberExpression(member) if member.property.name == "map");
         let previous_mapper = self.chunk_mapper;
-        self.chunk_mapper |= chunk_map;
-        match (chunk_map, call.arguments.as_slice()) {
+        self.chunk_mapper |= inline_callback;
+        match (inline_callback, call.arguments.as_slice()) {
             (true, [Argument::ArrowFunctionExpression(mapper)]) => {
                 self.visit_mapper(&call.callee, &mapper.params, |guards| {
                     walk::walk_arrow_function_expression(guards, mapper);

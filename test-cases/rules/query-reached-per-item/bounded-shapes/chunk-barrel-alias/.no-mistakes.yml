@@ -11,11 +11,15 @@ rules:
     scope: repository
     options:
       single:
+        - module: ./relative.mjs
+          export: sendOne
         - module: ./factory.mjs
           export: sendParcel
         - module: parcel-api
           export: enqueueParcel
       bulk:
+        - module: ./relative.mjs
+          export: sendBatch
         - module: bulk-api
           export: scheduleParcel
         - module: ./bulk.mjs

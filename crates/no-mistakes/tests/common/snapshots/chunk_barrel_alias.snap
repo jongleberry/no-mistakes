@@ -21,6 +21,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "parcel-api#enqueueParcel"
         },
         {
+          "file": "external/dispatch.mts",
+          "import": "sendOne",
+          "line": 4,
+          "message": "single enqueue `sendOne` (`./relative.mjs#sendOne`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) sendOne(item);",
+          "target": "./relative.mjs#sendOne"
+        },
+        {
           "file": "external/publish.mts",
           "import": "enqueueParcel",
           "line": 4,

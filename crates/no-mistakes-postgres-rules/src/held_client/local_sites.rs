@@ -1,5 +1,7 @@
 use super::external::is_direct_external_call;
-use super::model::{ArgExpr, CallSite, FileId, FileProjection, PoolId, ProjectProjection};
+use super::model::{
+    ArgExpr, CallSite, CallableKey, FileId, FileProjection, PoolId, ProjectProjection,
+};
 use super::options::CompiledOptions;
 use super::pools::{ExprResolution, PoolResolver};
 use super::{TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
@@ -47,22 +49,22 @@ fn direct_pool(
 
 pub(super) fn guard_suppresses(
     file: &FileProjection,
-    callee_id: u32,
-    names: &[String],
-    external: bool,
+    callee: CallableKey,
+    names: &[Vec<String>],
+    summaries: &mut super::summaries::SummaryIndex<'_>,
+    pool: Option<PoolId>,
 ) -> bool {
-    if names.is_empty() {
-        return false;
-    }
-    names.iter().all(|name| {
-        file.closure_guards.iter().any(|guard| {
-            guard.owner == callee_id
-                && guard.name == *name
-                && if external {
-                    guard.releases_before_external
-                } else {
-                    guard.releases_before_pool
+    !names.is_empty()
+        && names.iter().all(|aliases| {
+            file.closure_guards.iter().any(|guard| {
+                if guard.owner != callee.callable_id || !aliases.contains(&guard.name) {
+                    return false;
                 }
+                let before = summaries.before_release(callee, &guard.before_release);
+                match pool {
+                    Some(id) => !before.queried_pools.contains(&id),
+                    None => !before.has_external_call,
+                }
+            })
         })
-    })
 }

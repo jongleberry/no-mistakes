@@ -68,7 +68,7 @@ pub(super) fn project_held_checkouts(flow: &ValueFlowFacts) -> Vec<HeldCheckout>
         .iter()
         .map(|c| HeldCheckout {
             owner: c.owner.map(|id| id.0),
-            client_name: c.client_name.clone(),
+            client_names: c.client_names.clone(),
             connect_offset: c.connect_call_start,
             hold_start: c.hold_start,
             hold_end: c.hold_end,
@@ -83,8 +83,7 @@ pub(super) fn project_closure_guards(flow: &ValueFlowFacts) -> Vec<ClosureGuard>
         .map(|guard| ClosureGuard {
             owner: guard.owner.0,
             name: guard.name.clone(),
-            releases_before_pool: guard.releases_before_pool,
-            releases_before_external: guard.releases_before_external,
+            before_release: guard.before_release.clone(),
         })
         .collect()
 }

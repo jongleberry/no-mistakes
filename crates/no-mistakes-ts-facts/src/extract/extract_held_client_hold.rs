@@ -3,7 +3,7 @@ use crate::extract::CallableId;
 
 #[derive(Clone)]
 pub(super) struct Hold {
-    pub(super) name: String,
+    pub(super) names: Vec<String>,
     pub(super) connect_call_start: u32,
     pub(super) connect_call_end: u32,
     pub(super) start: u32,
@@ -25,7 +25,7 @@ pub(super) fn close_name(
 ) {
     let mut kept = Vec::new();
     for mut hold in active.drain(..) {
-        if hold.name == name {
+        if hold.names.iter().any(|alias| alias == name) {
             hold.end = at;
             emit(&hold, owner, out);
         } else {
@@ -69,9 +69,12 @@ pub(super) fn reset_at(mut holds: Vec<Hold>, at: u32) -> Vec<Hold> {
 pub(super) fn union_holds(left: Vec<Hold>, right: Vec<Hold>, at: u32) -> Vec<Hold> {
     let mut out = left;
     for hold in right {
-        if out.iter().any(|prev| {
-            prev.name == hold.name && prev.connect_call_start == hold.connect_call_start
-        }) {
+        if let Some(prev) = out
+            .iter_mut()
+            .find(|prev| prev.connect_call_start == hold.connect_call_start)
+        {
+            // A release after the join must identify this checkout on every path still holding it.
+            prev.names.retain(|name| hold.names.contains(name));
             continue;
         }
         out.push(hold);
@@ -85,7 +88,7 @@ fn emit(hold: &Hold, owner: Option<CallableId>, out: &mut Vec<HeldClientCheckout
     }
     out.push(HeldClientCheckout {
         owner,
-        client_name: hold.name.clone(),
+        client_names: hold.names.clone(),
         connect_call_start: hold.connect_call_start,
         connect_call_end: hold.connect_call_end,
         hold_start: hold.start,

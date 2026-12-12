@@ -13,10 +13,8 @@ pub(super) fn classify_call(call: &CallExpression<'_>, name: &str, state: &mut P
     ) {
         return;
     }
-    // The project projection may resolve any of these calls to a checkout or
-    // configured external module. An unresolved effect cannot prove safety.
-    state.bad_pool = true;
-    state.bad_external = true;
+    // Only the project projection knows which calls reach a pool or external module.
+    state.calls.push(call.span.start);
 }
 
 pub(super) fn collect_release_names(statements: &[Statement<'_>], names: &mut Vec<String>) {

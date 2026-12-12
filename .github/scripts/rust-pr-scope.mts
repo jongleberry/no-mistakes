@@ -18,6 +18,9 @@ function nativeRequired(changes) {
 export function internalRustOnly(changes, selection) {
   return Boolean(
     selection.direct &&
+    // Linux API shard 1 owns the dedicated cross-runtime contract tests.
+    !selection.jobs["rust-lockfile"] &&
+    !selection.jobs["rust-actions-rules"] &&
     !selection.direct.has("no-mistakes") &&
     !selection.direct.has("no-mistakes-napi") &&
     changes.every(({ path }) => /^crates\/[^/]+\/src\/.+\.rs$/.test(path)),

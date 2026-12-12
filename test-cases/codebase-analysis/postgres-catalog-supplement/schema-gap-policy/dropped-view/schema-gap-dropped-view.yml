@@ -5,4 +5,4 @@ postgresCatalog:
 rules:
   - rule: postgres-explicit-columns
     scope: repository
-    options: {executorNames: []}
+    options: {executorNames: [], sqlInclude: [read.sql]}

@@ -93,11 +93,8 @@ impl SchemaView {
     /// Creation-time path through the first definite binding for this source.
     pub fn unresolved_source_path_for(&self, name: &str) -> Option<&[String]> {
         let path = self.unresolved_source_path()?;
-        let end = self
-            .unresolved_source_path_limits
-            .get(name)
-            .copied()
-            .unwrap_or(path.len());
+        let limits = &self.unresolved_source_path_limits;
+        let end = limits.get(name).copied().unwrap_or(path.len());
         path.get(..end)
     }
 

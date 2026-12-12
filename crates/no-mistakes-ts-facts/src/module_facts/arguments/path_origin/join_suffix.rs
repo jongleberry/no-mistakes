@@ -100,6 +100,10 @@ impl<'a> super::Projector<'a, '_> {
         let combined = self.template_text(template, depth, module)?;
         if module {
             let tail = PathOrigin::literal(combined.strip_prefix('/')?);
+            // Let the template projection retain a slash-delimited suffix after mixed separators.
+            if tail.ambiguous_segments {
+                return None;
+            }
             return Some(PathOrigin::anchored(PathAnchor::Module).append(tail));
         }
         Some(PathOrigin::literal(&combined))

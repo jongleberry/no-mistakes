@@ -7,6 +7,9 @@ use std::collections::BTreeMap;
 pub struct SchemaColumn {
     pub name: String,
     pub data_type: String,
+    /// Replay proved that a generated array alias belongs to pg_catalog.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub catalog_array: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enum_type: Option<(String, String)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

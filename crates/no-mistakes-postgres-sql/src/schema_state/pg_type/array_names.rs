@@ -67,7 +67,12 @@ pub(in crate::schema_state) fn catalog_array_display(
 fn format_element(element: &str, modifiers: &[TypeModifier]) -> String {
     let display = builtin_display_name(element);
     if modifiers.is_empty() {
-        return display.to_owned();
+        return match element {
+            "bpchar" => "bpchar",
+            "bit" => r#""bit""#,
+            _ => display,
+        }
+        .to_owned();
     }
     let single_modifier = modifiers.len() == 1;
     let modifiers = modifiers

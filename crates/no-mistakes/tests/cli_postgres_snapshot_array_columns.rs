@@ -127,3 +127,15 @@ fn postgres_builtin_array_aliases_check_json_snapshot() {
         &[("migration", root, config)],
     );
 }
+
+#[test]
+fn postgres_builtin_array_type_identity_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-array-columns",
+        "fixture",
+        "builtin-array-type-identity",
+    );
+    let cases = [("bindings", "bindings.yml"), ("widths", "catalog.yml")]
+        .map(|(label, config)| (label, root.clone(), root.join(config)));
+    assert_saved_fixture("postgres_builtin_array_type_identity", &cases);
+}

@@ -49,9 +49,10 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Vec
             if Compiled::listed(&compiled.allow_types, element)
                 || local_enum_names.as_ref().is_some_and(|names| {
                     !type_known
-                        || (catalog
-                            .shape_column_domain_type(&table.name, &column.name)
-                            .is_none()
+                        || (!column.catalog_array
+                            && catalog
+                                .shape_column_domain_type(&table.name, &column.name)
+                                .is_none()
                             && matches_enum(catalog, names, element))
                 })
             {

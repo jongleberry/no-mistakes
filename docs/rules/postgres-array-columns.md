@@ -27,6 +27,8 @@ An explicit array can still be checked when migration replay cannot resolve
 its element type. If an enum exemption could apply, the rule warns and defers
 that decision until the element type is resolved. A column bound to a domain
 uses that binding for the enum exemption.
+A confirmed catalog array alias keeps its built-in binding for this exemption,
+even when an application schema contains a same-named enum.
 When the migration inventory is complete, the rule still reports stale
 allowances it can evaluate. It warns when an unresolved column type defers
 an allowance audit.

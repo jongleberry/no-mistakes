@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "public.glyph_widths": {
+      "columns": {
+        "unbounded_char": { "dataType": "bpchar[]", "nullable": true, "ordinalPosition": 1 },
+        "unbounded_bit": { "dataType": "\"bit\"[]", "nullable": true, "ordinalPosition": 2 },
+        "bounded_char": { "dataType": "character(5)[]", "nullable": true, "ordinalPosition": 3 },
+        "bounded_bit": { "dataType": "bit(5)[]", "nullable": true, "ordinalPosition": 4 }
+      }
+    }
+  }
+}

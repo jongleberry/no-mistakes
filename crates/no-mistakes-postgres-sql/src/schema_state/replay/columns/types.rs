@@ -24,14 +24,11 @@ pub(in crate::schema_state::replay) struct TypeBinding {
 }
 
 impl TypeBinding {
-    pub(in crate::schema_state::replay) fn display_type<'a>(
+    pub(in crate::schema_state::replay) fn catalog_array<'a>(
         &self,
-        authored: &'a str,
-        catalog_array: Option<&'a str>,
-    ) -> &'a str {
-        catalog_array
-            .filter(|_| self.catalog_builtin)
-            .unwrap_or(authored)
+        candidate: Option<&'a str>,
+    ) -> Option<&'a str> {
+        candidate.filter(|_| self.catalog_builtin)
     }
 
     pub(in crate::schema_state::replay) fn is_proven(&self) -> bool {

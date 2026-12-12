@@ -7,6 +7,7 @@ use serde::Deserialize;
 pub struct CatalogColumn {
     pub name: String,
     pub data_type: String,
+    pub catalog_array: bool,
     pub type_uncertainty: Option<ColumnTypeUncertainty>,
     pub nullable: bool,
     pub default_expression: Option<String>,
@@ -71,6 +72,8 @@ pub(super) fn possible_owner(schemas: &[String], owner: &str) -> bool {
 pub(super) struct SnapshotColumn {
     /// Required: a missing type must fail the load rather than become `""`.
     pub(super) data_type: String,
+    #[serde(skip)]
+    pub(super) catalog_array: bool,
     #[serde(skip)]
     pub(super) type_uncertainty: Option<ColumnTypeUncertainty>,
     #[serde(skip)]

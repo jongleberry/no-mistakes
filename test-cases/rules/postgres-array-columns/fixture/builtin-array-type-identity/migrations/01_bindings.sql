@@ -1,0 +1,16 @@
+CREATE TABLE public.glyph_drafts (
+    builtin_ids pg_catalog._uuid,
+    labels text[],
+    converted_ids integer[]
+);
+
+ALTER TABLE public.glyph_drafts
+    ALTER COLUMN converted_ids TYPE pg_catalog._uuid USING NULL::uuid[];
+
+DROP TYPE IF EXISTS public.uuid CASCADE;
+CREATE TYPE public.uuid AS ENUM ('ink', 'chalk');
+
+CREATE TABLE public.glyph_styles (
+    builtin_ids pg_catalog._uuid,
+    enum_values public.uuid[]
+);

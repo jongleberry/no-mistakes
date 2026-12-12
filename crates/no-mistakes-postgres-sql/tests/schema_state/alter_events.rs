@@ -450,6 +450,9 @@ fn replays_builtin_array_aliases_with_catalog_type_identity() {
         ]
     );
     assert!(columns.iter().all(|col| col.type_uncertainty.is_none()));
+    assert!(columns[0].catalog_array);
+    assert!(!columns[1].catalog_array);
+    assert!(columns[8].catalog_array);
     let archived = &state.relation("public", "archived_glyphs").unwrap().columns;
     assert_eq!(archived[0].data_type, "_uuid");
     assert!(archived[0].type_uncertainty.is_none());
@@ -462,4 +465,18 @@ fn replays_builtin_array_aliases_with_catalog_type_identity() {
     let catalog = &state.relation("public", "priority_glyphs").unwrap().columns[0];
     assert_eq!(catalog.data_type, "integer[]");
     assert!(catalog.type_uncertainty.is_none());
+}
+
+#[test]
+fn builtin_array_aliases_survive_an_unrelated_type_drop() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-array-columns/fixture/builtin-array-type-identity/migrations",
+    );
+    let loaded = super::load_sql_files(&dir, &["01_bindings.sql"]);
+    let state = SchemaState::from_named_files(&[(loaded[0].0.as_str(), &loaded[0].1)]);
+    let drafts = state.relation("public", "glyph_drafts").unwrap();
+    assert!(drafts.coverage.columns.is_proven());
+    assert_eq!(drafts.columns.len(), 3);
+    assert!(drafts.columns[0].catalog_array);
+    assert!(drafts.columns[2].catalog_array);
 }

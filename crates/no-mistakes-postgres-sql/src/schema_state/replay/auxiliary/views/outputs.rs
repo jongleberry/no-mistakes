@@ -42,6 +42,7 @@ struct Output {
 #[derive(Clone)]
 struct OutputType {
     data_type: String,
+    catalog_array: bool,
     enum_type: Option<super::RelationKey>,
     domain_type: Option<String>,
     type_uncertainty: Option<ColumnTypeUncertainty>,
@@ -52,6 +53,7 @@ impl Output {
         SchemaColumn {
             name: self.name,
             data_type: self.kind.data_type,
+            catalog_array: self.kind.catalog_array,
             enum_type: self.kind.enum_type,
             domain_type: self.kind.domain_type,
             generated_domain_casts: BTreeMap::new(),
@@ -167,6 +169,7 @@ fn output_type(
     };
     Some(OutputType {
         data_type: scalar,
+        catalog_array: false,
         enum_type: None,
         domain_type: None,
         type_uncertainty: None,

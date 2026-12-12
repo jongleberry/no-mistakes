@@ -48,6 +48,7 @@ impl Source {
                         name: column.name.clone(),
                         kind: OutputType {
                             data_type: column.data_type.clone(),
+                            catalog_array: column.catalog_array,
                             enum_type: column.enum_type.clone(),
                             domain_type: column.domain_type.clone(),
                             type_uncertainty: column.type_uncertainty.clone(),

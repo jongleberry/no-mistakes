@@ -135,6 +135,9 @@ fn invalidate_untracked_type_dependents(
         .iter()
         .filter(|(_, relation)| {
             relation.columns.iter().any(|column| {
+                if column.catalog_array {
+                    return false;
+                }
                 let parts = crate::decoded_parts(
                     column
                         .data_type

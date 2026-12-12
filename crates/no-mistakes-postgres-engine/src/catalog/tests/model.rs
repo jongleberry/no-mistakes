@@ -29,6 +29,7 @@ fn full_snapshot_fills_the_read_only_model() {
             CatalogColumn {
                 name: "id".to_string(),
                 data_type: "uuid".to_string(),
+                catalog_array: false,
                 type_uncertainty: None,
                 nullable: false,
                 default_expression: None,
@@ -41,6 +42,7 @@ fn full_snapshot_fills_the_read_only_model() {
             CatalogColumn {
                 name: "display_name".to_string(),
                 data_type: "text".to_string(),
+                catalog_array: false,
                 type_uncertainty: None,
                 nullable: true,
                 default_expression: None,
@@ -53,6 +55,7 @@ fn full_snapshot_fills_the_read_only_model() {
             CatalogColumn {
                 name: "is_active".to_string(),
                 data_type: "boolean".to_string(),
+                catalog_array: false,
                 type_uncertainty: None,
                 nullable: false,
                 default_expression: Some("true".to_string()),
@@ -65,6 +68,7 @@ fn full_snapshot_fills_the_read_only_model() {
             CatalogColumn {
                 name: "created_at".to_string(),
                 data_type: "timestamp with time zone".to_string(),
+                catalog_array: false,
                 type_uncertainty: None,
                 nullable: false,
                 default_expression: None,

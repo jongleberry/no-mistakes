@@ -1,0 +1,95 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "bindings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 14,
+          "message": "migrations/01_bindings.sql: column:public.glyph_styles.builtin_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "builtin_ids pg_catalog._uuid,",
+          "target": "column:public.glyph_styles.builtin_ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 2,
+          "message": "migrations/01_bindings.sql: column:public.glyph_drafts.builtin_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "builtin_ids pg_catalog._uuid,",
+          "target": "column:public.glyph_drafts.builtin_ids"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 3,
+          "message": "migrations/01_bindings.sql: column:public.glyph_drafts.labels: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "labels text[],",
+          "target": "column:public.glyph_drafts.labels"
+        },
+        {
+          "file": "migrations/01_bindings.sql",
+          "line": 4,
+          "message": "migrations/01_bindings.sql: column:public.glyph_drafts.converted_ids: column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)",
+          "rule": "postgres-array-columns",
+          "sourceLine": "converted_ids integer[]",
+          "target": "column:public.glyph_drafts.converted_ids"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "widths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 2,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.unbounded_char: column is an array (bpchar[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "unbounded_char pg_catalog._bpchar,",
+          "target": "column:public.glyph_widths.unbounded_char"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 3,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.unbounded_bit: column is an array (\"bit\"[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "unbounded_bit pg_catalog._bit,",
+          "target": "column:public.glyph_widths.unbounded_bit"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 4,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.bounded_char: column is an array (character(5)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "bounded_char pg_catalog._bpchar(5),",
+          "target": "column:public.glyph_widths.bounded_char"
+        },
+        {
+          "file": "migrations/02_widths.sql",
+          "line": 5,
+          "message": "migrations/02_widths.sql: column:public.glyph_widths.bounded_bit: column is an array (bit(5)[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "bounded_bit pg_catalog._bit(5)",
+          "target": "column:public.glyph_widths.bounded_bit"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

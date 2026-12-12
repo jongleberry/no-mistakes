@@ -48,6 +48,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": ".#submitOne"
         },
         {
+          "file": "external/handlers.mts",
+          "import": "Configured.enqueue",
+          "line": 7,
+          "message": "single enqueue `Configured.enqueue` (`./handlers.mjs#Queue.enqueue`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) Configured.enqueue(item);",
+          "target": "./handlers.mjs#Queue.enqueue"
+        },
+        {
+          "file": "external/handlers.mts",
+          "import": "Queue.sendBatch",
+          "line": 6,
+          "message": "single enqueue `Queue.sendBatch` (`../barrel.mjs#Queue.sendBatch`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const item of items) Queue.sendBatch([item]);",
+          "target": "../barrel.mjs#Queue.sendBatch"
+        },
+        {
           "file": "external/publish.mts",
           "import": "enqueueParcel",
           "line": 4,

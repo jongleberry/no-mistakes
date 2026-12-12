@@ -37,7 +37,8 @@ to the same callable as a single target, even through a renamed barrel, does not
 different bulk export still skips. For explicit lists, the same local name imported from a different module stays
 silent. An alias and a namespace member are judged by the resolved module file
 and export name. A renamed barrel re-export of an explicitly configured single
-target reports even when the query rule is skipped. Static methods such as `Queue.enqueue` match across relative paths to the same file.
+target reports even when the query rule is skipped. Static methods such as `Queue.enqueue` match across relative paths by the exported class and method.
+A barrel that exports another class under the same name does not match.
 Renaming a resolved bulk export to the single export’s name does not make it a single.
 Package names and path aliases use the caller's TypeScript resolution scope.
 Relative targets, including `.` and `..`, can match the same file from another directory across

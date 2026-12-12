@@ -1,5 +1,5 @@
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
+use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_resolver::{
     normalize_path, ImportResolution, ScopedImportResolver, TsConfigCatalog,
     WorkspaceFallbackResolver,
@@ -135,26 +135,38 @@ pub(in crate::codebase::rules) fn matches_resolved(
         return false;
     }
     site.targets().all(|candidate| {
-        matches_enqueue_export(files, export, candidate.target, candidate.node.is_some())
+        candidate.node.is_none() && matches_resolved_candidate(files, export, candidate.target)
     })
 }
 
-// A renamed barrel can give a bulk callable the spelling of a single.
-// Opaque factory exports still need the authored name and resolved file.
+// Static methods have a callable node, but only their class is indexed as an export.
+// Resolve the configured class before comparing its local scope with the method owner.
 pub(super) fn matches_enqueue_export(
+    graph: &DepGraph,
     files: &BTreeSet<PathBuf>,
     export: &str,
     target: KnownCallTargetRef<'_>,
     known_callable: bool,
 ) -> bool {
-    if !matches_resolved_candidate(files, export, target) {
-        return false;
+    if !known_callable {
+        return matches_resolved_candidate(files, export, target);
     }
-    // The graph separates class and method scopes with a slash, selectors with a dot.
-    !known_callable
-        || matches!(target, KnownCallTargetRef::ModuleExport {
-        repository_target: Some((_, producer)), ..
-    } if producer == export || producer.split('/').eq(export.split('.')))
+    let KnownCallTargetRef::ModuleExport {
+        repository_target: Some((file, scope)),
+        ..
+    } = target
+    else {
+        return false;
+    };
+    let (Some((class, method)), Some((owner, member))) =
+        (export.rsplit_once('.'), scope.rsplit_once('/'))
+    else {
+        return false;
+    };
+    method == member
+        && files
+            .iter()
+            .any(|path| graph.file_export_binding(path, class) == Some((file, owner)))
 }
 
 pub(in crate::codebase::rules) fn matches_resolved_candidate(

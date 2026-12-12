@@ -52,6 +52,7 @@ fn matching_pattern(
                     || match resolved.local_files(&site.file, module) {
                         Some(files) => {
                             super::modules::matches_enqueue_export(
+                                graph,
                                 files,
                                 export,
                                 candidate.target,
@@ -108,6 +109,7 @@ fn target_matches(
                 exact_import(candidate.target, module, export)
                     || graph.candidate_matches_file_export(files.iter(), export, candidate)
                     || super::modules::matches_enqueue_export(
+                        graph,
                         files,
                         export,
                         candidate.target,

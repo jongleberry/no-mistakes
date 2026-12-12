@@ -1,8 +1,25 @@
 use super::super::model::ClosureGuard;
-use super::{ArgExpr, CallableKey, PoolId, SummaryIndex};
+use super::{ArgExpr, CallableKey, CallableSummary, PoolId, SummaryIndex};
 use rustc_hash::FxHashSet;
 
 impl SummaryIndex<'_> {
+    pub(in super::super) fn before_release(
+        &mut self,
+        key: CallableKey,
+        offsets: &[u32],
+    ) -> CallableSummary {
+        let sites: Vec<_> = self
+            .calls_by_callable
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .filter(|site| !offsets.contains(&site.offset))
+            .copied()
+            .collect();
+        self.summarize_sites(key, sites, true, &mut FxHashSet::default())
+            .0
+    }
+
     /// A captured release inside a continuation only protects that continuation.
     /// Check the promise receiver and every other helper call independently.
     pub(in super::super) fn continuation_releases(
@@ -25,7 +42,7 @@ impl SummaryIndex<'_> {
         if !matched {
             return false;
         }
-        let (outside, _) = self.summarize_sites(key, other, &mut FxHashSet::default());
+        let (outside, _) = self.summarize_sites(key, other, true, &mut FxHashSet::default());
         let inside = self.before_release(
             CallableKey {
                 file: key.file,

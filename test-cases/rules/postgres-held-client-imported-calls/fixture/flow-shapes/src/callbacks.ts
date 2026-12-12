@@ -140,3 +140,32 @@ export async function outside() {
   }
   await finish();
 }
+
+export async function joinedFrom(url) {
+  const client = await pool.connect();
+  async function finish() {
+    const tasks = Array.from([url], async item => {
+      const request = await prepare(item);
+      return fetch(request);
+    });
+    await Promise.all(tasks);
+    client.release();
+  }
+  await finish();
+}
+
+function schedule() {
+  return Promise.resolve().then(() => pool.query("select 1"));
+}
+
+export async function detached() {
+  const client = await pool.connect();
+  schedule();
+  client.release();
+}
+
+export async function joined() {
+  const client = await pool.connect();
+  await schedule();
+  client.release();
+}

@@ -111,3 +111,24 @@ SET search_path TO "$user", public;
 CREATE TYPE role_span AS RANGE (SUBTYPE = integer, MULTIRANGE_TYPE_NAME = item_id);
 SET search_path TO role_ranges, public;
 CREATE TABLE public.role_range_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE SCHEMA query_items;
+CREATE FUNCTION public.install_query_type() RETURNS integer LANGUAGE sql
+AS 'CREATE DOMAIN query_items.item_id AS integer; SELECT 1';
+CREATE TABLE public.existing_items (original_id integer);
+SET search_path TO query_items, public;
+CREATE TABLE IF NOT EXISTS public.existing_items AS SELECT public.install_query_type();
+CREATE TABLE public.skipped_query_cast (CHECK (NULL::item_id IS NULL));
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.tables
+        WHERE table_name = 'existing_items' AND table_schema = 'public') THEN
+        CREATE TABLE public.existing_items AS SELECT public.install_query_type();
+    END IF;
+END
+$$;
+CREATE TABLE public.guarded_query_cast (CHECK (NULL::item_id IS NULL));
+
+CREATE TABLE IF NOT EXISTS public.new_items AS SELECT public.install_query_type();
+CREATE TABLE public.executed_query_cast (CHECK (NULL::item_id IS NULL));

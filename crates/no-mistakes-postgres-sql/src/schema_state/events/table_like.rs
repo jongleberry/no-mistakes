@@ -37,6 +37,7 @@ pub struct SqlSchemaColumnDef {
 pub struct SqlSchemaCreateTable {
     pub table: SqlQualifiedName,
     pub temporary: bool,
+    pub opaque_query: bool,
     pub on_commit_drop: bool,
     pub if_not_exists: bool,
     pub catalog_guard: Option<CatalogGuardBinding>,

@@ -16,6 +16,7 @@ pub(super) fn extract_foreign_table(
             table: qualified_name(&table.name)?,
             temporary: false,
             on_commit_drop: false,
+            opaque_query: false,
             if_not_exists: table.if_not_exists,
             conditional: false,
             catalog_guard: None,

@@ -95,31 +95,53 @@ pub(super) fn guard_suppresses(
         })
 }
 
-// Only synchronous collection methods execute the inline argument here.
-// Registering a timer, for example, does not run its callback on this stack.
-pub(super) fn synchronous_callback(site: &CallSite) -> Option<u32> {
-    const METHODS: &[&str] = &[
-        "map",
-        "flatMap",
-        "forEach",
-        "filter",
-        "find",
-        "findIndex",
-        "findLast",
-        "findLastIndex",
-        "some",
-        "every",
-        "reduce",
-        "reduceRight",
-        "sort",
-        "toSorted",
-    ];
-    match (&site.callee_expr, site.arguments.first()) {
-        (ArgExpr::Member(_, method), Some(ArgExpr::Callable(id)))
-            if METHODS.contains(&method.as_str()) =>
-        {
-            Some(*id)
+fn argument<'a>(pools: &PoolResolver<'a>, file: FileId, arg: &'a ArgExpr) -> &'a ArgExpr {
+    if let ArgExpr::Local { scope, name } = arg {
+        return pools
+            .aliases
+            .get(&(file, *scope, name.as_str()))
+            .copied()
+            .unwrap_or(arg);
+    }
+    arg
+}
+
+/// A callback runs either to its first suspension or through a promise join.
+pub(super) fn callback_run(
+    pools: &PoolResolver<'_>,
+    file: FileId,
+    site: &CallSite,
+) -> Option<(u32, bool)> {
+    let ArgExpr::Member(receiver, method) = &site.callee_expr else {
+        return None;
+    };
+    let receiver = argument(pools, file, receiver);
+    let (callback, joined) = match (receiver, method.as_str()) {
+        (ArgExpr::Local { scope: 0, name }, "from") if name == "Array" => {
+            (site.arguments.get(1), false)
         }
+        (ArgExpr::Local { scope: 0, name }, "all" | "allSettled" | "race" | "any")
+            if site.awaited && name == "Promise" =>
+        {
+            let ArgExpr::Call(offset) = argument(pools, file, site.arguments.first()?) else {
+                return None;
+            };
+            let mapper = pools.calls_by_offset.get(&(file, *offset))?;
+            if !matches!(&mapper.callee_expr, ArgExpr::Member(_, method) if method == "map") {
+                return None;
+            }
+            (mapper.arguments.first(), true)
+        }
+        (_, "then" | "catch" | "finally") if site.awaited => (site.arguments.first(), true),
+        (
+            ArgExpr::Array,
+            "map" | "flatMap" | "forEach" | "filter" | "find" | "findIndex" | "some" | "every"
+            | "reduce" | "reduceRight" | "sort",
+        ) => (site.arguments.first(), false),
+        _ => return None,
+    };
+    match callback {
+        Some(ArgExpr::Callable(id)) => Some((*id, joined)),
         _ => None,
     }
 }

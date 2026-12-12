@@ -88,6 +88,7 @@ pub(super) fn project_arg_expr(expr: &ValueExpression) -> ArgExpr {
             name: name.clone(),
         },
         ValueExpression::Callable(id) => ArgExpr::Callable(id.0),
+        ValueExpression::Array(_) => ArgExpr::Array,
         ValueExpression::Object(fields, _) => ArgExpr::Object(
             fields
                 .iter()

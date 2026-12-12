@@ -131,14 +131,27 @@ impl<'a> SummaryIndex<'a> {
                 summary.has_external_call = true;
             }
 
-            if let Some(callback) = super::local_sites::synchronous_callback(site) {
-                let (effects, cycle) = self.summarize_inner(
-                    CallableKey {
-                        file: key.file,
-                        callable_id: callback,
-                    },
-                    active,
-                );
+            if let Some((callback, joined)) =
+                super::local_sites::callback_run(self.pools, key.file, site)
+            {
+                let target = CallableKey {
+                    file: key.file,
+                    callable_id: callback,
+                };
+                let cutoff = self.project.file(key.file).first_suspension.get(&callback);
+                let (effects, cycle) = if let (false, Some(end)) = (joined, cutoff) {
+                    let prefix = self
+                        .calls_by_callable
+                        .get(&target)
+                        .into_iter()
+                        .flatten()
+                        .filter(|call| call.offset < *end)
+                        .copied()
+                        .collect();
+                    self.summarize_sites(target, prefix, active)
+                } else {
+                    self.summarize_inner(target, active)
+                };
                 hit_cycle |= cycle;
                 summary.queried_pools.extend(effects.queried_pools);
                 summary.has_external_call |= effects.has_external_call;

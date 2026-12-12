@@ -172,6 +172,12 @@ fn project_file(
         parameters,
         local_aliases,
         generator_callables: flow.generator_callables.iter().map(|id| id.0).collect(),
+        first_suspension: flow
+            .held_client
+            .first_suspension
+            .iter()
+            .map(|(id, end)| (id.0, *end))
+            .collect(),
         call_sites,
     }
 }

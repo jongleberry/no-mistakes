@@ -124,7 +124,9 @@ impl<'a> PoolResolver<'a> {
                     .map_or(ExprResolution::Other, ExprResolution::Pool)
             }
             ArgExpr::Member(inner, prop) => self.resolve_member_expr(file_id, inner, prop),
-            ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => ExprResolution::Other,
+            ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => {
+                ExprResolution::Other
+            }
         }
     }
 

@@ -260,6 +260,8 @@ fn chunk_mapper_reuses_prepared_semantics_and_only_builds_on_demand() {
     for (name, reliability, expected_counts) in [
         ("lexical-batch.mts", true, (1, 0)),
         ("lexical-batch.mts", false, (0, 1)),
+        ("carry-8.mts", false, (0, 0)),
+        ("carry-32.mts", false, (0, 0)),
         ("slice-element-write.mts", false, (0, 0)),
     ] {
         let file = root.join(name);
@@ -290,6 +292,15 @@ fn chunk_mapper_reuses_prepared_semantics_and_only_builds_on_demand() {
             "{name}, reliability={reliability}",
         );
         let calls = &facts.get_ts_facts(&file).unwrap().per_item_calls;
+        if let Some(size) = match name {
+            "carry-8.mts" => Some(8),
+            "carry-32.mts" => Some(32),
+            _ => None,
+        } {
+            let assignments = count("ts_facts.chunk_assignments");
+            assert_eq!(assignments, 2 * size, "{name} needs one pass and one replay");
+            assert!(calls.iter().any(|call| call.callee == "read" && !call.bounded_batch));
+        }
         assert!(calls.iter().any(|call| call.callee == "read" && call.bounded_batch));
     }
 }

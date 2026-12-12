@@ -1,3 +1,5 @@
+include!("extract_bounded_chunk_carries.rs");
+
 impl<'a> ChunkCalls<'_, 'a> {
     fn batch_offsets(mut self, body: &Statement<'a>) -> Vec<u32> {
         loop {
@@ -10,6 +12,7 @@ impl<'a> ChunkCalls<'_, 'a> {
             if self.offsets.is_empty() || self.carried_items.len() == known {
                 return self.offsets;
             }
+            self.propagate_carries();
             // An enclosing binding or a var can still hold an item at the next
             // loop entry. Replay with those bindings until they stop growing.
             self.offsets.clear();
@@ -117,6 +120,7 @@ impl<'a> ChunkCalls<'_, 'a> {
         statement_block: Option<oxc_span::Span>,
     ) {
         walk::walk_assignment_expression(self, assignment);
+        crate::hooks::record_work("ts_facts.chunk_assignments", 1);
         self.track_mutable_assignment(assignment, statement_block);
         self.invalidate_references(&assignment.right, false);
     }

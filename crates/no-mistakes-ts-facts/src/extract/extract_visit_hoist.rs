@@ -1,7 +1,7 @@
 use super::{
     binding_identifier_name, binding_names, function_name, record_callable_eligibility,
-    record_statement_type_binding, visit_type_parameter_constraints,
-    with_callable_receiver_execution, CallableId, ImportCollector,
+    visit_type_parameter_constraints, with_callable_receiver_execution, CallableId,
+    ImportCollector,
 };
 use crate::fx::{fx_set, FxHashSet};
 use oxc_ast::ast::{
@@ -101,10 +101,8 @@ pub(super) fn predeclare_hoisted_var_bindings<'a>(
 ) {
     let mut names = fx_set();
     let mut visitor = HoistedVarBindingCollector { names: &mut names };
+    collector.predeclare_bounded_scope(statements);
     for statement in statements {
-        // Type declarations shadow imports throughout this lexical body.
-        record_statement_type_binding(collector, statement);
-        collector.predeclare_bounded_statement(statement);
         visitor.visit_statement(statement);
     }
     for name in names {
@@ -146,9 +144,8 @@ pub(super) fn predeclare_function_declarations<'a>(
     collector: &mut ImportCollector,
     statements: &[Statement<'a>],
 ) {
+    collector.predeclare_bounded_scope(statements);
     for statement in statements {
-        record_statement_type_binding(collector, statement);
-        collector.predeclare_bounded_statement(statement);
         let Statement::FunctionDeclaration(function) = statement else {
             continue;
         };

@@ -148,7 +148,7 @@ export async function varScalarReset(ids: number[]) {
     {
       var key = ids[i];
     }
-    var key;
+    var key: number;
     await read(ids.slice(i, i + CAP), key);
     var key = 0;
     await read(ids.slice(i, i + CAP), key);

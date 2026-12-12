@@ -3,11 +3,15 @@ impl MapperReads<'_, '_> {
         if let Some(Expression::ConditionalExpression(branch)) =
             value.map(Expression::get_inner_expression)
         {
-            self.visit_guarded_branches(
+            let guarded = self.visit_guarded_branches(
                 &branch.test,
                 &branch.consequent,
                 Some(&branch.alternate),
                 |reads, arm| reads.record_return(Some(arm)),
+            );
+            self.parameter_return |= guarded && distinct_scalar_results(
+                branch.consequent.get_inner_expression(),
+                branch.alternate.get_inner_expression(),
             );
             return;
         }
@@ -29,9 +33,10 @@ impl MapperReads<'_, '_> {
         consequent: &T,
         alternate: Option<&T>,
         mut visit: impl FnMut(&mut Self, &T),
-    ) {
+    ) -> bool {
         self.parameter = false;
         self.visit_expression(test);
+        let guarded = self.parameter;
         let fallback = self.literal_fallback;
         self.literal_fallback |= self.parameter;
         let equality = self.literal_equality(test);
@@ -46,6 +51,7 @@ impl MapperReads<'_, '_> {
             }
         }
         self.literal_fallback = fallback;
+        guarded
     }
 
     fn proven_binding(&self, binding: &u32) -> bool {
@@ -116,5 +122,24 @@ impl MapperReads<'_, '_> {
             // A default can emit a value independent of the element.
             BindingPattern::AssignmentPattern(_) => {}
         }
+    }
+}
+
+fn distinct_scalar_results(left: &Expression<'_>, right: &Expression<'_>) -> bool {
+    use Expression::*;
+    if !scalar_overwrite(left) || !scalar_overwrite(right) {
+        return false;
+    }
+    match (left, right) {
+        (StringLiteral(a), StringLiteral(b)) => a.value != b.value,
+        (NumericLiteral(a), NumericLiteral(b)) => a.value != b.value,
+        (BooleanLiteral(a), BooleanLiteral(b)) => a.value != b.value,
+        (BigIntLiteral(a), BigIntLiteral(b)) => a.value != b.value,
+        (NullLiteral(_), NullLiteral(_)) => false,
+        (TemplateLiteral(a), TemplateLiteral(b)) => a.single_quasi() != b.single_quasi(),
+        (TemplateLiteral(a), StringLiteral(b)) | (StringLiteral(b), TemplateLiteral(a)) => {
+            a.single_quasi() != Some(b.value)
+        }
+        _ => true,
     }
 }

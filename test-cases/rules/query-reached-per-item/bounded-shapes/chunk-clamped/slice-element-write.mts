@@ -19,3 +19,16 @@ export async function controlSliceReplacement(ids: string[]) {
 export function mapOutsideAChunkLoop(ids: string[]) {
   return ids.map(id => id.trim());
 }
+
+export function mapAfterFirst(ids: string[]) {
+  for (let i = 1; i < ids.length; i += CAP) {
+    ids.slice(i, i + CAP).map(id => id.trim());
+  }
+}
+
+export async function groupedEnd(ids: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const chunk = ids.slice(i, (i + CAP));
+    await read(chunk);
+  }
+}

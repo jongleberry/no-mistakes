@@ -19,6 +19,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "no-single-enqueue-in-loop",
           "sourceLine": "await scheduleParcel(ids.slice(i, i + CAP));",
           "target": "parcel-api#enqueueParcel"
+        },
+        {
+          "file": "other/caller.mts",
+          "import": "enqueueParcel",
+          "line": 4,
+          "message": "single enqueue `enqueueParcel` (`parcel-api#enqueueParcel`) inside for-of; call the configured bulk API once with the collection",
+          "rule": "no-single-enqueue-in-loop",
+          "sourceLine": "for (const group of groups) enqueueParcel(group);",
+          "target": "parcel-api#enqueueParcel"
         }
       ],
       "skippedRules": [

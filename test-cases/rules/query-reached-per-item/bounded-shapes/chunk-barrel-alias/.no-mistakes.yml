@@ -16,3 +16,5 @@ rules:
       bulk:
         - module: bulk-api
           export: scheduleParcel
+        - module: ./bulk.mjs
+          export: scheduleMany

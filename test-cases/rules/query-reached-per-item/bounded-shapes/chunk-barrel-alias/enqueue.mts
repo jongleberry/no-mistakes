@@ -7,3 +7,9 @@ export async function dispatchParcels(ids: string[]) {
     await scheduleParcel(ids.slice(i, i + CAP));
   }
 }
+
+import { scheduleMany } from './bulk.mjs';
+
+export function dispatchGroups(groups: string[][]) {
+  for (const group of groups) scheduleMany(group);
+}

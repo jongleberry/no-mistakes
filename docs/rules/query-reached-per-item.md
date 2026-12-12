@@ -289,6 +289,9 @@ also refers to its own value, so passing that parameter preserves the proof.
 Reading the input with `ids.includes(value)` or `ids.join()`, calling a method
 on an element, and mapping a fresh slice inline preserve the batch. Selecting
 an alias from a nested or conditional array can expose the source itself.
+Passing a parent of a nested clamp operand, such as `options.batch` for
+`options.batch.limit`, lets a helper change the step between the slice
+and the increment. Such a loop loses its batch exemption.
 Passing the slice in an SQL parameter array, a substitution in an imported
 `sql-template-strings` tag or its immutable alias, or a spread tuple such as
 `read(...[chunk])` also counts. A batch length or an independent array-literal

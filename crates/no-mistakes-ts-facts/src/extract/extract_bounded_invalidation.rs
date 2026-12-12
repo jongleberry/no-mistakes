@@ -155,7 +155,15 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
             restore_outer_escapes(&mut self.names, params, outer);
         }
         fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-            self.selection(&member.object);
+            if self.chunk
+                && !chunk_member_paths(
+                    &member.object,
+                    member.property.name.as_str(),
+                    &mut self.names,
+                )
+            {
+                self.selection(&member.object);
+            }
         }
         fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
             self.selection(&member.object);
@@ -187,11 +195,4 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
     };
     names.visit_expression(expression);
     names.names
-}
-
-fn direct_spread(spread: &oxc_ast::ast::SpreadElement<'_>) -> bool {
-    matches!(
-        spread.argument.get_inner_expression(),
-        Expression::Identifier(_)
-    )
 }

@@ -1,3 +1,7 @@
+mod occurrence;
+pub(super) use occurrence::reads_probe_row;
+use occurrence::{key, occurrence};
+
 use super::super::row_variant::is_row_variant;
 use super::super::select::uses::{columns::bare, scope::BaseRel};
 use super::super::value::PlaceholderPositions;
@@ -162,24 +166,6 @@ fn independent(
         }
     })
     .is_continue()
-}
-
-fn key(rel: &BaseRel) -> &str {
-    rel.alias.as_deref().unwrap_or(&rel.table)
-}
-
-fn occurrence<'a>(rels: &'a [BaseRel], expr: &Expr) -> Option<&'a str> {
-    let qualifier = qualifier(expr);
-    let mut matches = rels.iter().filter(|rel| {
-        qualifier.as_deref().map_or(rels.len() == 1, |qualifier| {
-            let (table, _) = owner(std::slice::from_ref(*rel), Some(qualifier));
-            !table.is_empty()
-        })
-    });
-    match (matches.next(), matches.next()) {
-        (Some(rel), None) if !rel.unknown => Some(key(rel)),
-        _ => None,
-    }
 }
 
 pub(super) fn for_column(

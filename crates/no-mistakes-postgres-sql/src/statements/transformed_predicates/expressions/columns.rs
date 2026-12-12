@@ -21,7 +21,7 @@ impl Inputs<'_, '_, '_> {
                             .is_empty()
                         && !owner(self.relations, qualifier.as_deref()).0.is_empty())
             })
-            .map(|index| self.probes[index].clone());
+            .map(|index| &self.probes[index]);
         let (table, candidate_tables) = owner(self.relations, qualifier.as_deref());
         self.out.push(SqlTransformedColumnUseFact {
             table,
@@ -37,7 +37,9 @@ impl Inputs<'_, '_, '_> {
                 expr,
                 false,
             ),
-            driving_probe,
+            driving_probe: driving_probe.map(|(probe, _)| probe.clone()),
+            driving_probe_reads_target: driving_probe
+                .is_some_and(|(_, reads_target)| *reads_target),
             comparison_peer: None,
             expression: provenance.expression.clone(),
             outer_join_residual: false,

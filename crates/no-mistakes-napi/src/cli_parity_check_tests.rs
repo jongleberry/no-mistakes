@@ -75,7 +75,10 @@ fn check_baseline_reports_stale_sites_after_complete_empty_discovery() {
     )
     .unwrap();
     assert_eq!(batched["reports"][0]["result"], standalone);
-    assert_eq!(standalone["baselineRatchet"]["stale"][0]["file"], "src/deleted.ts");
+    assert_eq!(
+        standalone["baselineRatchet"]["stale"][0]["file"],
+        "src/deleted.ts"
+    );
 }
 
 #[test]
@@ -84,7 +87,10 @@ fn check_baseline_preserves_sql_entries_with_only_advisory_checks() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/check-baseline/current");
     let config = "baseline-advisory-only.yml";
     let standalone: Value = serde_json::from_str(
-        &check_json_impl(test_json_arg(json!({"root": root, "config": config}).to_string())).unwrap(),
+        &check_json_impl(test_json_arg(
+            json!({"root": root, "config": config}).to_string(),
+        ))
+        .unwrap(),
     )
     .unwrap();
     let batched: Value = serde_json::from_str(
@@ -98,4 +104,29 @@ fn check_baseline_preserves_sql_entries_with_only_advisory_checks() {
     let stale = standalone["baselineRatchet"]["stale"].as_array().unwrap();
     assert_eq!(stale.len(), 1, "{standalone}");
     assert_eq!(stale[0]["kind"], "advisory:no-empty-or-comments-only-files");
+}
+
+#[test]
+fn check_resolves_runtime_table_column_types() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../test-cases/rules/postgres-no-transformed-uuid-predicates/fixture/runtime-tables",
+    );
+    let options = test_json_arg(json!({"root": root}).to_string());
+    let report: Value = serde_json::from_str(&check_json_impl(options).unwrap()).unwrap();
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 2);
+    assert_eq!(advisories[0]["line"], 2);
+    assert!(advisories[0]["message"]
+        .as_str()
+        .unwrap()
+        .ends_with("unobserved-expression-index-state"));
+    assert_eq!(advisories[1]["line"], 3);
+    assert!(advisories[1]["message"]
+        .as_str()
+        .unwrap()
+        .ends_with("unresolved-column-owner"));
+    assert_eq!(
+        report["rules"][0]["target"],
+        "sensor_readings_202401.sensor_number"
+    );
 }

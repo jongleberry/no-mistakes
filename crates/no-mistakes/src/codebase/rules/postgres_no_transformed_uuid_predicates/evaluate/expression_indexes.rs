@@ -1,6 +1,6 @@
-use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
-use super::Columns;
+use super::{ColumnOwner, Columns};
 use crate::codebase::postgres::statements::SqlTransformedColumnUseFact;
+use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
 use sqlparser::ast::{Expr, InTarget, VisitorMut};
 use std::ops::ControlFlow;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
@@ -16,17 +16,28 @@ mod expression_index_nesting;
 mod expression_index_tokens;
 use expression_index_tokens::{catalog_tokens, tokens};
 
-pub(super) type IndexCache =
-    dashmap::DashMap<(usize, String), (std::sync::Arc<Expr>, ExpressionIndex), rustc_hash::FxBuildHasher>;
+pub(super) type IndexCache = dashmap::DashMap<
+    (usize, String),
+    (std::sync::Arc<Expr>, IndexEvidence),
+    rustc_hash::FxBuildHasher,
+>;
 
 impl<'a> Columns<'a> {
     pub(super) fn expression_index(
         &self,
         use_: &SqlTransformedColumnUseFact,
-        table: &str,
-    ) -> ExpressionIndex {
+        owner: ColumnOwner<'_>,
+    ) -> IndexEvidence {
         if !use_.index_operand || !use_.expression_single_relation {
-            return ExpressionIndex::Absent;
+            return IndexEvidence::Absent;
+        }
+        let table = owner.table;
+        if owner.runtime {
+            return match self.expression_owners_match(use_, table) {
+                Ok(true) => IndexEvidence::Unobserved,
+                Ok(false) => IndexEvidence::Absent,
+                Err(reason) => IndexEvidence::UnresolvedOwner(reason),
+            };
         }
         let key = (
             std::sync::Arc::as_ptr(&use_.expression) as usize,
@@ -47,16 +58,16 @@ impl<'a> Columns<'a> {
         &self,
         use_: &SqlTransformedColumnUseFact,
         table: &str,
-    ) -> ExpressionIndex {
+    ) -> IndexEvidence {
         if !self.references_match(use_, table) {
-            return ExpressionIndex::Absent;
+            return IndexEvidence::Absent;
         }
         let Some(table) = self.catalog.bounded_relation(table) else {
-            return ExpressionIndex::Absent;
+            return IndexEvidence::Absent;
         };
         let mut expression = (*use_.expression).clone();
         if expression.visit_mut_erased(&mut Unqualify).is_break() {
-            return ExpressionIndex::Absent;
+            return IndexEvidence::Absent;
         }
         expression_index_nesting::strip_redundant_nesting(&mut expression);
         let expression = expression.to_string();
@@ -76,59 +87,68 @@ impl<'a> Columns<'a> {
                     return None;
                 }
                 let matches = crate::codebase::postgres::expression_matches(
-                    &key.expression, &expression, false,
-                ) || expression_tokens.as_ref().is_some_and(|tokens| {
-                    catalog_tokens(&key.expression).as_ref() == Some(tokens)
-                });
+                    &key.expression,
+                    &expression,
+                    false,
+                ) || expression_tokens
+                    .as_ref()
+                    .is_some_and(|tokens| catalog_tokens(&key.expression).as_ref() == Some(tokens));
                 matches.then_some(if index.state_unobserved {
-                    ExpressionIndex::Unobserved
+                    IndexEvidence::Unobserved
                 } else {
-                    ExpressionIndex::Usable
+                    IndexEvidence::Usable
                 })
             })
             .max()
-            .unwrap_or(ExpressionIndex::Absent)
+            .unwrap_or(IndexEvidence::Absent)
     }
 
-    pub(super) fn resolve_comparison(
-        &self,
-        use_: &SqlTransformedColumnUseFact,
-        peer: &SqlTransformedColumnUseFact,
-    ) -> Result<(&'a str, bool), &'static str> {
+    pub(super) fn resolve_comparison<'source>(
+        &'source self,
+        use_: &'source SqlTransformedColumnUseFact,
+        peer: &'source SqlTransformedColumnUseFact,
+    ) -> Result<(&'source str, bool), &'static str> {
         if !self.check_transformed_joins {
             return Ok(("", false));
         }
-        let table = self.resolve_expression_owner(use_)?;
-        let other_table = self.resolve_expression_owner(peer)?;
-        if (use_.index_operand && self.anchored(use_))
-            || (peer.index_operand && self.anchored(peer))
+        let owner = self.resolve_expression_owner(use_)?;
+        let other_owner = self.resolve_expression_owner(peer)?;
+        let mut access = IndexEvidence::Absent;
+        for operand in [use_, peer]
+            .into_iter()
+            .filter(|operand| operand.index_operand)
         {
-            return Ok((table, false));
+            access = access.max(self.anchor_index(operand));
+            if access == IndexEvidence::Usable {
+                return Ok((owner.table, false));
+            }
         }
-        let access = self.expression_index(use_, table);
-        if access == ExpressionIndex::Usable {
-            return Ok((table, false));
+        let access = access.max(self.expression_index(use_, owner));
+        if access == IndexEvidence::Usable {
+            return Ok((owner.table, false));
         }
         access
-            .max(self.expression_index(peer, other_table))
-            .rewrite_needed(table)
+            .max(self.expression_index(peer, other_owner))
+            .rewrite_needed(owner.table)
     }
 }
 
 pub(in super::super) const UNOBSERVED_EXPRESSION_INDEX: &str = "unobserved-expression-index-state";
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum ExpressionIndex {
+pub(super) enum IndexEvidence {
     Absent,
     Unobserved,
+    UnresolvedOwner(&'static str),
     Usable,
 }
 
-impl ExpressionIndex {
+impl IndexEvidence {
     pub(super) fn rewrite_needed(self, table: &str) -> Result<(&str, bool), &'static str> {
         match self {
             Self::Absent => Ok((table, true)),
             Self::Unobserved => Err(UNOBSERVED_EXPRESSION_INDEX),
+            Self::UnresolvedOwner(reason) => Err(reason),
             Self::Usable => Ok((table, false)),
         }
     }

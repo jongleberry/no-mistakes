@@ -1,0 +1,147 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "index_evidence": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "index-evidence.sql",
+          "line": 4,
+          "message": "index-evidence.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "WHERE lower(r.reading_id::text || sensor_number::text) = $1;",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "index-evidence.sql",
+          "line": 9,
+          "message": "index-evidence.sql:9: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-expression-index-state",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, $1::uuid);",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "low": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-expression-index-state",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT reading_id FROM public.sensor_readings_202601 WHERE reading_id::text = $1;",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT sensor_number FROM public.unlisted_readings_202601 WHERE sensor_number::text = $1;",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: WHERE applies cast to UUID column sensor_readings_202401.sensor_number; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT sensor_number FROM public.sensor_readings_202401 WHERE sensor_number::text = $1;",
+          "target": "sensor_readings_202401.sensor_number"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-expression-index-state",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT reading_id FROM public.sensor_readings_202601 WHERE reading_id::text = $1;",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "queries.sql",
+          "line": 3,
+          "message": "queries.sql:3: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT sensor_number FROM public.unlisted_readings_202601 WHERE sensor_number::text = $1;",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4: WHERE applies cast to UUID column sensor_readings_202401.sensor_number; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT sensor_number FROM public.sensor_readings_202401 WHERE sensor_number::text = $1;",
+          "target": "sensor_readings_202401.sensor_number"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "non_indexable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "non-indexable.sql",
+          "line": 1,
+          "message": "non-indexable.sql:1: HAVING applies cast to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT reading_id FROM public.sensor_readings_202601 GROUP BY reading_id HAVING reading_id::text > $1;",
+          "target": "public.sensor_readings_202601.reading_id"
+        },
+        {
+          "file": "non-indexable.sql",
+          "line": 11,
+          "message": "non-indexable.sql:11: JOIN ON applies COALESCE to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, md5(b.sensor_number::text)::uuid);",
+          "target": "public.sensor_readings_202601.reading_id"
+        },
+        {
+          "file": "non-indexable.sql",
+          "line": 6,
+          "message": "non-indexable.sql:6: WHERE applies num_nonnulls to UUID column public.sensor_readings_202601.reading_id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "WHERE num_nonnulls(reading_id) > sensor_number;",
+          "target": "public.sensor_readings_202601.reading_id"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

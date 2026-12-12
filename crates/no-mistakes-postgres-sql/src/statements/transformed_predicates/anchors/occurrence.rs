@@ -1,0 +1,73 @@
+use super::{bare, owner, qualifier, BaseRel, Expr, PlaceholderPositions};
+use crate::erased_visit::VisitErased;
+use sqlparser::ast::{Query, Visitor};
+use std::ops::ControlFlow;
+
+pub(super) fn key(rel: &BaseRel) -> &str {
+    rel.alias.as_deref().unwrap_or(&rel.table)
+}
+
+pub(super) fn occurrence<'a>(rels: &'a [BaseRel], expr: &Expr) -> Option<&'a str> {
+    let qualifier = qualifier(expr);
+    let mut matches = rels.iter().filter(|rel| {
+        qualifier.as_deref().map_or(rels.len() == 1, |qualifier| {
+            let (table, _) = owner(std::slice::from_ref(*rel), Some(qualifier));
+            !table.is_empty()
+        })
+    });
+    match (matches.next(), matches.next()) {
+        (Some(rel), None) if !rel.unknown => Some(key(rel)),
+        _ => None,
+    }
+}
+
+pub(in super::super) fn reads_probe_row(
+    bound: &Expr,
+    probe: &Expr,
+    relations: &[BaseRel],
+    positions: PlaceholderPositions<'_>,
+) -> bool {
+    let Some(target) = occurrence(relations, probe) else {
+        return false;
+    };
+    bound
+        .visit_erased(&mut ProbeReads {
+            target,
+            relations,
+            positions,
+            query_depth: 0,
+        })
+        .is_break()
+}
+
+struct ProbeReads<'scope, 'positions> {
+    target: &'scope str,
+    relations: &'scope [BaseRel],
+    positions: PlaceholderPositions<'positions>,
+    query_depth: usize,
+}
+
+impl Visitor for ProbeReads<'_, '_> {
+    type Break = ();
+
+    fn pre_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.query_depth += 1;
+        ControlFlow::Continue(())
+    }
+
+    fn post_visit_query(&mut self, _: &Query) -> ControlFlow<()> {
+        self.query_depth -= 1;
+        ControlFlow::Continue(())
+    }
+
+    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if self.query_depth == 0
+            && bare(expr, self.positions).is_some()
+            && occurrence(self.relations, expr) == Some(self.target)
+        {
+            ControlFlow::Break(())
+        } else {
+            ControlFlow::Continue(())
+        }
+    }
+}

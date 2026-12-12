@@ -1,5 +1,6 @@
 mod columns;
 mod index_operands;
+mod probes;
 use super::boolean::boolean_result;
 use super::scope::{owner, qualifier};
 use super::{Clause, SqlTransformedColumnUseFact};
@@ -43,7 +44,7 @@ struct Inputs<'a, 'b, 'c> {
     anchors: &'a [super::anchors::Anchor],
     probed: Option<&'a [BaseRel]>,
     probe_value: Option<usize>,
-    probes: Vec<Probe>,
+    probes: Vec<(Probe, bool)>,
     positive_conjunct: bool,
     null_test: bool,
     positions: PlaceholderPositions<'b>,
@@ -51,29 +52,6 @@ struct Inputs<'a, 'b, 'c> {
     out: &'c mut Vec<SqlTransformedColumnUseFact>,
 }
 impl Inputs<'_, '_, '_> {
-    fn equality_operand(&mut self, operand: &Expr, other: &Expr) {
-        let previous = (self.probe_value, self.positive_conjunct);
-        self.positive_conjunct = false;
-        self.probe_value = bare(other, self.positions).and_then(|(_, column)| {
-            let qualifier = qualifier(other);
-            let scope = self.probed.unwrap_or(self.relations);
-            let (table, candidate_tables) = owner(scope, qualifier.as_deref());
-            (self.probed.is_none()
-                || (qualifier.is_some()
-                    && !table.is_empty()
-                    && owner(self.relations, qualifier.as_deref()).0 == table))
-                .then(|| {
-                    self.probes.push(Probe {
-                        table,
-                        column,
-                        candidate_tables,
-                    });
-                    self.probes.len() - 1
-                })
-        });
-        self.walk(operand, None);
-        (self.probe_value, self.positive_conjunct) = previous;
-    }
     fn walk_condition(&mut self, expr: &Expr) {
         let previous = (self.probe_value, self.null_test);
         self.probe_value = None;

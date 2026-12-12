@@ -209,14 +209,16 @@ such as the example matches qualified references. The `template` is a
 PostgreSQL table name, which can name a partition parent. Use a qualified
 template when migrations define the same table name in several schemas.
 
-The explicit-columns check uses the template's columns for a reference that
-matches exactly one declaration and has no physical relation in the schema.
-Conflict treatment can exclude a relation or leave a template without a
-complete column inventory. References that cannot be resolved continue through
-the rule's existing `unanalyzable` policy. Declare only tables that share the
-template's columns.
-The declaration provides column shape. Checks that depend on generated table
-indexes, constraints, triggers, or database state still need that evidence.
+A reference resolves through the template when it matches exactly one
+declaration and has no physical relation in the schema. Conflict treatment can
+exclude a relation or leave a template without a complete column inventory.
+References that cannot be resolved follow the rule's `unanalyzable` policy.
+Declare only tables that share the template's columns.
+
+`postgres-explicit-columns` uses the declared column count.
+`postgres-no-transformed-uuid-predicates` uses declared column types and defers
+comparisons that need index evidence for the generated table. Checks for indexes,
+constraints, triggers, or database state require evidence for the generated table.
 
 ## Configuration diagnostics
 

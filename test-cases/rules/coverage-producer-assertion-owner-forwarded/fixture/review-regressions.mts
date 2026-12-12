@@ -208,3 +208,18 @@ export function dispatchedUndefined() {
 export function dispatchedSpread() {
   for (const runner of defaultRunners['omitted']) sendSpread(runner)
 }
+
+function sendNumber(callback: (setup?: number) => unknown) { callback(1) }
+function numericDefault(setup: number | void = verify()) { return setup }
+const numericRunners = { only: [numericDefault] } as const
+export function dispatchedNumber() {
+  for (const runner of numericRunners['only']) sendNumber(runner)
+}
+
+function activateInner(value: void | null = defaultTableCall()) { return value }
+function skipInner(value: void | null = defaultTableCall(null)) { return value }
+export function selectedChain() { equal(1, 1); activateInner() }
+export function skippedInner() { equal(1, 1); skipInner() }
+export function skippedChain() { equal(1, 1); activateInner(null) }
+function throughChain() { activateInner() }
+export function wrappedChain() { equal(1, 1); throughChain() }

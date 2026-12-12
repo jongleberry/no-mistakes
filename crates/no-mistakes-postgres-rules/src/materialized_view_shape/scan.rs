@@ -86,13 +86,12 @@ fn definition_problems(
     let mut problems = Problems::default();
     if catalog.from_migrations() && view.definition.is_empty() {
         if !view.materialized {
-            if let Some(gap) = catalog.migration_view_definition_gap(&view.name) {
-                problems.messages.insert(format!(
-                    "cannot analyze ordinary view {} ({gap}); supply the missing migration or a complete schema catalog to prove refresh bounds", view.name
-                ));
-            } else {
-                problems.messages.insert(format!("cannot analyze ordinary view {}; supply its definition to prove refresh bounds", view.name));
-            }
+            let gap = catalog
+                .migration_view_definition_gap(&view.name)
+                .unwrap_or("definition unavailable");
+            problems.messages.insert(format!(
+                "cannot analyze ordinary view {} ({gap}); supply the missing migration or a complete schema catalog to prove refresh bounds", view.name
+            ));
         }
         return problems;
     }

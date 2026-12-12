@@ -32,6 +32,7 @@ pub struct HeldClosureGuard {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HeldClientFacts {
     pub enabled: bool,
+    pub reassigned: FxHashSet<CallableId>,
     pub array_receivers: FxHashSet<(u32, u32)>,
     pub first_suspension: FxHashMap<CallableId, u32>,
     /// Links `(scope, binding_name)` of an immutable binding initialized directly

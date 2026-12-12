@@ -177,6 +177,7 @@ fn project_file(
         closure_guards,
         parameters,
         local_aliases,
+        reassigned: flow.held_client.reassigned.iter().map(|id| id.0).collect(),
         generator_callables: flow.generator_callables.iter().map(|id| id.0).collect(),
         first_suspension: flow
             .held_client

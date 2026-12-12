@@ -180,5 +180,13 @@ pub(super) fn callback_run(
         },
         _ => return None,
     };
+    // A declaration no longer proves the callback identity after a write.
+    // Calling a generator only creates an iterator, even before its first await.
+    let owner = pools.project.file(target.file);
+    if owner.reassigned.contains(&target.callable_id)
+        || owner.generator_callables.contains(&target.callable_id)
+    {
+        return None;
+    }
     Some((target, joined))
 }

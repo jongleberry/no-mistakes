@@ -42,6 +42,10 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         })
         .collect::<FxHashSet<_>>();
 
+    if collector.value_flow.held_client.enabled {
+        collector.value_flow.held_client.reassigned = reassigned_callable_ids;
+    }
+
     let mut exported_resource_roots: Vec<_> =
         collector.exported_resource_roots.into_iter().collect();
     exported_resource_roots.sort();

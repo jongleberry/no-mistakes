@@ -84,3 +84,38 @@ export async function recursive(tree) {
   await visit(tree);
   client.release();
 }
+
+export async function literal(url) {
+  const client = await pool.connect();
+  try {
+    client.release(true);
+  } finally {
+    await fetch(url);
+  }
+}
+
+export async function replacement(urls) {
+  const client = await pool.connect();
+  function send(url) {
+    return fetch(url);
+  }
+  send = (url) => url;
+  async function finish() {
+    await Promise.all(urls.map(send));
+  }
+  await finish();
+  client.release();
+}
+
+async function* generate(url) {
+  await fetch(url);
+}
+
+export async function unused(url) {
+  const client = await pool.connect();
+  function create() {
+    return [url].map(generate);
+  }
+  await create();
+  client.release();
+}

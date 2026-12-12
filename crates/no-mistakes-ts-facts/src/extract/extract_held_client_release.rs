@@ -21,7 +21,12 @@ pub(super) fn release_statement<'a>(stmt: &'a Statement<'a>) -> Option<(&'a str,
     let Expression::CallExpression(call) = expr else {
         return None;
     };
-    Some((call_release_name(call)?, !call.arguments.is_empty()))
+    let name = call_release_name(call)?;
+    let may_throw = call.arguments.iter().any(|arg| {
+        arg.as_expression()
+            .is_none_or(|expr| !unwrap_ts_wrappers(expr).is_literal())
+    });
+    Some((name, may_throw))
 }
 
 pub(super) fn assignment_parts<'a>(

@@ -146,6 +146,7 @@ pub struct FileProjection {
     pub closure_guards: Vec<ClosureGuard>,
     pub parameters: Vec<ParamDecl>,
     pub local_aliases: Vec<LocalAlias>,
+    pub reassigned: FxHashSet<u32>,
     pub generator_callables: FxHashSet<u32>,
     pub call_sites: Vec<CallSite>,
     pub first_suspension: FxHashMap<u32, u32>,

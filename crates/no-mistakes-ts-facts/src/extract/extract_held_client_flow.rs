@@ -58,9 +58,9 @@ impl Flow<'_> {
         active: &mut Vec<Hold>,
         exits: &mut Exits,
     ) -> bool {
-        if let Some((name, has_arguments)) = release_statement(stmt) {
+        if let Some((name, arguments_may_throw)) = release_statement(stmt) {
             // Argument evaluation precedes release and can throw with the checkout held.
-            let at = if has_arguments {
+            let at = if arguments_may_throw {
                 if self.track_throws {
                     exits.add(Exit::Throw, active, stmt.span().start);
                 }

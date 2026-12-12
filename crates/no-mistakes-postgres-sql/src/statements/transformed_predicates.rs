@@ -4,17 +4,16 @@ mod boolean;
 mod cast_sites;
 mod comparisons;
 mod correlated;
-mod cte_scope;
 mod expressions;
 mod residual;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+use super::query_scopes::QueryScopes;
 use super::select::uses::scope::BaseRel;
 use super::value::PlaceholderPositions;
 use super::{SqlTransformedColumnClause as Clause, SqlTransformedColumnUseFact};
 use crate::erased_visit::VisitErased;
-use cte_scope::QueryScopes;
 use scope::base_relations;
 use sqlparser::ast::{
     Expr, JoinOperator, Query, Select, SelectItem, SetExpr, Statement, TableFactor, TableWithJoins,

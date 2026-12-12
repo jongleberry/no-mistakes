@@ -41,10 +41,14 @@ pub(crate) struct BannedShapes {
 
 pub(crate) fn requires_schema_catalog(rule: &RuleDef) -> Result<bool> {
     let options: Options = rule.try_rule_options()?;
-    Ok(banned_shapes(&options.banned_shapes)?.requires_schema_catalog())
+    Ok(banned_shapes(&options.banned_shapes)?.uses_configured_catalog())
 }
 
 impl BannedShapes {
+    pub(super) fn uses_configured_catalog(&self) -> bool {
+        self.requires_schema_catalog() || self.count_boolean_expression
+    }
+
     pub(super) fn requires_schema_catalog(&self) -> bool {
         self.updated_at_sweep
             || self.disjoint_target_or

@@ -291,8 +291,19 @@ passes this check.
 `count-boolean-expression` flags `COUNT` of a provably boolean SQL
 expression such as `COUNT(state = 'open')`. It counts both true and false
 values. Use `COUNT(*) FILTER (WHERE state = 'open')` to count true values.
-The check requires syntactic type evidence, so a bare column without a
-boolean cast passes, as does `COUNT(DISTINCT ...)`.
+With `schemaCatalogPath` configured, `COUNT(is_calibrated)` also reports when
+the SELECT has one direct base table and the catalog resolves the argument to
+a boolean column. The same check recognizes a table-qualified column or a
+column qualified by the table alias, including in that SELECT's `ORDER BY`.
+When a temporary relation can shadow the table, the catalog must prove that
+an earlier search-path entry resolves to a permanent table. Ambiguous DDL
+keeps a possible temporary name in scope until its identity is known.
+Joins, CTE references, derived tables, column-renaming
+aliases, and `COUNT(DISTINCT ...)` are outside this check.
+Without catalog evidence, the rule uses syntactic type evidence such as a
+comparison or an explicit boolean cast. When catalog-backed checks are split
+from static checks, an application that enables this shape and sets
+`schemaCatalogPath` matches `requires:schemaCatalogPath`.
 
 The finding target is taken from the enabled `bannedShapes`.
 

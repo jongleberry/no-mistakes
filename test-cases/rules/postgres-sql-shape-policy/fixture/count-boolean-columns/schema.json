@@ -1,0 +1,14 @@
+{
+  "coverage": "complete",
+  "formatVersion": 2,
+  "schema": "public",
+  "tables": {
+    "sensor_readings": {
+      "relationKind": "table",
+      "columns": {
+        "is_calibrated": { "dataType": "boolean", "ordinalPosition": 1 },
+        "sample_size": { "dataType": "integer", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

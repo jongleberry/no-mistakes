@@ -70,6 +70,9 @@ pub fn rebase_embedded_lines(
             )
     };
     policy_lines(facts, &physical_line);
+    for (i, shape) in facts.query_shapes.iter_mut().enumerate() {
+        shape.line = physical_line(SqlFactSite::QueryShape(i), shape.line, shape.column);
+    }
     for (i, offset) in facts.offset_uses.iter_mut().enumerate() {
         offset.line = physical_line(SqlFactSite::Offset(i), offset.line, offset.column);
     }

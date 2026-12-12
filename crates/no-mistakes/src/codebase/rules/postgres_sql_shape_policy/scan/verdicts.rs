@@ -5,7 +5,8 @@ use super::super::{
 use super::RULE_ID;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::{
-    record_sql_policy_verdicts, EmbeddedSqlFileFacts, SqlBranchJudgment, SqlStatementFileFacts,
+    record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog, SqlBranchJudgment,
+    SqlStatementFileFacts,
 };
 use crate::codebase::ts_source::relative_slash_path;
 use std::path::Path;
@@ -15,6 +16,7 @@ pub(super) fn record(
     opts: &CompiledOptions,
     embedded: &EmbeddedSqlFileFacts,
     facts: &dyn SqlFactContext,
+    catalog: Option<&SchemaCatalog>,
 ) -> anyhow::Result<()> {
     let prepared = facts.prepared();
     let checks = enabled_shapes(opts);
@@ -29,7 +31,7 @@ pub(super) fn record(
         &opts.embedded,
         &checks,
         opts.advise_unanalyzable,
-        |check, _, statement| judge(check, statement, opts),
+        |check, _, statement| judge(check, statement, opts, catalog),
     );
     Ok(())
 }
@@ -67,6 +69,7 @@ fn judge(
     check: &str,
     statement: &SqlStatementFileFacts,
     opts: &CompiledOptions,
+    catalog: Option<&SchemaCatalog>,
 ) -> SqlBranchJudgment {
     let file = "";
     let hit = match check {
@@ -86,7 +89,7 @@ fn judge(
                     .any(|(_, finding)| finding.target.as_deref() == Some(check))
             })
         }
-        _ => statement_shapes::located_findings(file, statement, opts, |line| line)
+        _ => statement_shapes::located_findings(file, statement, opts, catalog, |line| line)
             .into_iter()
             .any(|(_, finding)| finding.target.as_deref() == Some(check)),
     };

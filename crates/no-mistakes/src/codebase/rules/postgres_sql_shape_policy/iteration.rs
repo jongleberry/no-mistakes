@@ -190,8 +190,5 @@ pub(super) fn located_findings(
             }
         }
     }
-    findings.extend(super::query_expressions::located_findings(
-        file, facts, shapes, line_at,
-    ));
     findings
 }

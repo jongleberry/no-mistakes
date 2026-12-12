@@ -22,6 +22,16 @@ fn catalog_requirements_follow_application_options() {
             true,
         ),
         (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [count-boolean-expression]\nexecutorNames: []\nschemaCatalogPath: schema.json",
+            true,
+        ),
+        (
+            "postgres-sql-shape-policy",
+            "bannedShapes: [count-boolean-expression]\nexecutorNames: []",
+            false,
+        ),
+        (
             "postgres-lock-written-rows-only",
             "schemaCatalogPath: schema.json\nexecutorNames: []",
             true,

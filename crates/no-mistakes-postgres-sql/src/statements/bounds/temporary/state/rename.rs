@@ -46,9 +46,11 @@ impl State {
 
     pub fn rename(&mut self, old: &str, new: &str) {
         if !self.matches_identity(old) && self.possible_temporary(old).is_some() {
-            // A physical namesake may have been renamed instead. Never carry a possibly
-            // stale temporary identity into a later, more definite search path.
-            self.remove(BTreeSet::from([key(old)]), true);
+            if self.retain_uncertain_shadows {
+                self.preserve_possible_rename(old, new);
+            } else {
+                self.remove(BTreeSet::from([key(old)]), true);
+            }
         }
         if !self.matches_identity(old) {
             let targets = self.ddl_names(old);
@@ -101,5 +103,20 @@ impl State {
                 })
                 .collect();
         }
+    }
+
+    fn preserve_possible_rename(&mut self, old: &str, new: &str) {
+        let old = key(old);
+        let new = key(new);
+        // Both names can refer to the temporary relation until the DDL target is known.
+        let dependencies = self.relations[&old].clone();
+        self.relations
+            .entry(new.clone())
+            .or_default()
+            .extend(dependencies);
+        if let Some(database) = self.databases.get(&old).cloned() {
+            self.databases.entry(new.clone()).or_insert(database);
+        }
+        self.mark_uncertain(BTreeSet::from([old, new]));
     }
 }

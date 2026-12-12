@@ -54,7 +54,8 @@ The async Node equivalent is `generatePostgresCatalog({ connectionEnv, schema,
 coverage, searchPathSchemas, currentDatabase, output })`. It returns the catalog
 object and atomically publishes it if `output` is supplied.
 The optional `searchPathEvidence` output contains only requested schemas: `null` means a
-schema did not exist or the catalog role lacked `USAGE`; an array is its complete PostgreSQL relation-namespace inventory,
+schema did not exist or the catalog role lacked `USAGE`. Both cases skip the schema
+in search-path resolution for that role. An array lists the complete PostgreSQL relation namespace,
 including views, foreign tables, sequences, partitions, and other names omitted from the
 rule's table model. An absent entry gives no evidence of absence. For a configured SQL
 `search_path`, request every schema before `pg_temp`. Include `pg_catalog` when omitted

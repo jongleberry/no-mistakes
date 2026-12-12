@@ -22,18 +22,8 @@ fn postgres_sql_shape_policy_utility_and_generated_check_json_snapshot() {
     );
 }
 
-#[test]
-fn postgres_sql_shape_policy_query_expressions_check_json_snapshot() {
-    let rule = "postgres-sql-shape-policy";
-    assert_saved_fixture(
-        "postgres_sql_shape_policy_query_expressions",
-        &[(
-            "query_expressions",
-            rules_path(rule, "fixture", "query-expressions"),
-            rules_path(rule, "configs", "query-expressions.yml"),
-        )],
-    );
-}
+#[path = "cli_postgres_snapshot_sql_shape_policy/query_expressions.rs"]
+mod query_expressions;
 
 #[test]
 fn postgres_sql_shape_policy_check_json_snapshot() {

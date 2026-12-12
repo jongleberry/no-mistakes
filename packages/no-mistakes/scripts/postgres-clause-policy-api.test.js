@@ -81,3 +81,32 @@ test(
     );
   },
 );
+
+test(
+  "compiled checks resolve COUNT column types from the configured catalog",
+  { skip: !compiled },
+  async () => {
+    const { check, analyzeProject } = require("../index.js");
+    const root = join(
+      __dirname,
+      "../../../test-cases/rules/postgres-sql-shape-policy/fixture/count-boolean-columns",
+    );
+    const report = await check({ root, includeSqlVerdicts: true });
+    assert.deepEqual(
+      report.rules
+        .filter(({ file }) => file === "src/observations.ts")
+        .map(({ line, target }) => [line, target]),
+      [[5, "count-boolean-expression"]],
+    );
+    assert.ok(
+      report.sqlVerdicts.some(
+        ({ subcheck, status }) => subcheck === "count-boolean-expression" && status === "violation",
+      ),
+    );
+    const batch = await analyzeProject({
+      root,
+      reports: [{ type: "check", includeSqlVerdicts: true }],
+    });
+    assert.deepEqual(batch.reports[0].result, report);
+  },
+);

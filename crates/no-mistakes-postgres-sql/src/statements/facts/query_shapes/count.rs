@@ -4,12 +4,12 @@ use sqlparser::ast::{
     ObjectNamePart::Identifier, UnaryOperator, Value,
 };
 
-pub(super) fn count_boolean(function: &sqlparser::ast::Function) -> bool {
+pub(super) fn argument(function: &sqlparser::ast::Function) -> Option<&Expr> {
     let FunctionArguments::List(arguments) = &function.args else {
-        return false;
+        return None;
     };
     if arguments.duplicate_treatment == Some(sqlparser::ast::DuplicateTreatment::Distinct) {
-        return false;
+        return None;
     }
     let builtin = match function.name.0.as_slice() {
         [Identifier(name)] => ident_key(name) == "count",
@@ -18,12 +18,13 @@ pub(super) fn count_boolean(function: &sqlparser::ast::Function) -> bool {
         }
         _ => false,
     };
-    builtin
-        && matches!(&arguments.args[..], [FunctionArg::Unnamed(FunctionArgExpr::Expr(expr))]
-        if is_boolean(expr))
+    match arguments.args.as_slice() {
+        [FunctionArg::Unnamed(FunctionArgExpr::Expr(expr))] if builtin => Some(expr),
+        _ => None,
+    }
 }
 
-fn is_boolean(expr: &Expr) -> bool {
+pub(super) fn is_boolean(expr: &Expr) -> bool {
     match unwrap_expr(expr) {
         Expr::Value(value) => matches!(value.value, Value::Boolean(_)),
         Expr::TypedString(literal) => {

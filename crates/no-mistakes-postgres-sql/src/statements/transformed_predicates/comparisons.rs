@@ -139,6 +139,7 @@ fn operand(
             expression_site: (at.line.max(1) as usize, at.column.max(1) as usize),
             bare_anchors: bare_anchors?,
             driving_probe: None,
+            driving_probe_reads_target: false,
             comparison_peer: None,
         },
     ))

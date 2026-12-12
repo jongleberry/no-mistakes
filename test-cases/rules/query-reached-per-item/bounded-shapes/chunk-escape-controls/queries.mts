@@ -186,3 +186,11 @@ export async function shadowedFallback(ids: string[], undefined: string) {
     await readRows(ids.slice(i, i + CAP).map(id => id || undefined));
   }
 }
+
+export async function scalarMetadata(ids: string[], original: string[]) {
+  for (let i = 0; i < ids.length; i += CAP) {
+    const metadata = { sameInput: ids === original };
+    console.log(metadata);
+    await readRows(ids.slice(i, i + CAP));
+  }
+}

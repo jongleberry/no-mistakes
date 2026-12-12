@@ -304,7 +304,8 @@ also refers to its own value, so passing that parameter preserves the proof.
 Reading the input or its known alias with `ids.includes(value)` or `ids.join()`, calling a method
 on an element, and mapping a fresh slice inline preserve the batch.
 A local alias and array destructuring alone keep the proof. Passing the
-alias to a helper or storing it in a container loses it. Inline predicates for `some`, `filter`, `every`,
+alias to a helper or storing it in a container loses it.
+Storing the boolean result of `ids === original` keeps the proof. Inline predicates for `some`, `filter`, `every`,
 `find` and `findIndex` may read the element and index. A callback that can
 access the whole array through its third argument can change the source. Selecting
 an alias from a nested or conditional array can expose the source itself.

@@ -143,6 +143,10 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
             self.names.insert(identifier.name.to_string());
         }
         fn visit_expression(&mut self, expression: &Expression<'a>) {
+            // Binary results cannot retain an array. CursorGuards visits calls and writes separately.
+            if self.chunk && matches!(expression, Expression::BinaryExpression(_)) {
+                return;
+            }
             let params = match expression {
                 Expression::ArrowFunctionExpression(f) if self.chunk => &f.params,
                 Expression::FunctionExpression(f) if self.chunk => &f.params,
@@ -187,10 +191,7 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
             }
         }
     }
-    let mut names = Names {
-        chunk,
-        ..Default::default()
-    };
+    let mut names = Names { chunk, ..Default::default() };
     names.visit_expression(expression);
     names.names
 }

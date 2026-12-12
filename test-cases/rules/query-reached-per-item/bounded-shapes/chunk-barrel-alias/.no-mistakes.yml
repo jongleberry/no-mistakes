@@ -11,6 +11,7 @@ rules:
     scope: repository
     options:
       single:
+        - { module: ./relative.mjs, export: Queue.enqueue }
         - module: "."
           export: submitOne
         - module: ./relative.mjs
@@ -20,6 +21,7 @@ rules:
         - module: parcel-api
           export: enqueueParcel
       bulk:
+        - { module: ./relative.mjs, export: Queue.sendBatch }
         - module: "."
           export: submitBatch
         - module: ./relative.mjs
@@ -30,4 +32,4 @@ rules:
           export: scheduleMany
         - module: ./factory.mjs
           export: sendBatch
-      singleExportPattern: '^(sendBatch|submitBatch)$'
+      singleExportPattern: '^(sendBatch|submitBatch|Queue[.]sendBatch)$'

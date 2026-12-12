@@ -147,11 +147,14 @@ pub(super) fn matches_enqueue_export(
     target: KnownCallTargetRef<'_>,
     known_callable: bool,
 ) -> bool {
-    matches_resolved_candidate(files, export, target)
-        && (!known_callable
-            || matches!(target, KnownCallTargetRef::ModuleExport {
-            repository_target: Some((_, producer)), ..
-        } if producer == export))
+    if !matches_resolved_candidate(files, export, target) {
+        return false;
+    }
+    // The graph separates class and method scopes with a slash, selectors with a dot.
+    !known_callable
+        || matches!(target, KnownCallTargetRef::ModuleExport {
+        repository_target: Some((_, producer)), ..
+    } if producer == export || producer.split('/').eq(export.split('.')))
 }
 
 pub(in crate::codebase::rules) fn matches_resolved_candidate(

@@ -13,7 +13,8 @@ export interface QueryReachedPerItemAllowEntry {
  * A reachable factory arm without a proven sink produces an unresolved-dispatch advisory.
  * Chunk exemptions require a stable slice source and a proven result for each
  * branch of a short-circuit mapper return. Unshadowed undefined is a scalar fallback.
- * Storing a source alias in a container loses the proof. Mapping a fresh slice inline is supported.
+ * Storing a source alias in a container loses the proof. A comparison result keeps it.
+ * Mapping a fresh slice inline is supported.
  */
 export interface QueryReachedPerItemOptions {
   /** Effect sinks to check. Proven whole-chunk reads, including element-dependent label maps, are exempt. */

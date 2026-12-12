@@ -146,5 +146,5 @@ fn check_runtime_uuid_sibling_equality_keeps_index_uncertainty() {
     assert!(advisories[0]["message"]
         .as_str()
         .unwrap()
-        .ends_with("unobserved-expression-index-state"));
+        .ends_with("unobserved-runtime-index-inventory"));
 }

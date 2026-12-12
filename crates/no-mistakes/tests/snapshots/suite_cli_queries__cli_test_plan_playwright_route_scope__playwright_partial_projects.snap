@@ -1,0 +1,236 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_playwright_route_scope.rs
+expression: "serde_json::to_string_pretty(&json!({\n    \"route\": route, \"dependency\": dependency, \"impact\": impact, \"graph\":\n    graph,\n})).unwrap()"
+---
+{
+  "route": {
+    "changed_files": [
+      "app/orders/page.tsx"
+    ],
+    "selected_tests": [
+      {
+        "test_file": "browser/orders.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "app/orders/page.tsx",
+            "path": [
+              "app/orders/page.tsx",
+              "browser/orders.spec.ts"
+            ],
+            "via": [
+              "route"
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "runner": "playwright",
+            "config": "playwright.config.ts",
+            "project": "browser",
+            "base_command": [
+              "playwright",
+              "test"
+            ],
+            "runner_args": [
+              "--config",
+              "playwright.config.ts",
+              "--project",
+              "browser",
+              "browser/orders\\.spec\\.ts"
+            ]
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "type": "direct",
+        "selected": [],
+        "remaining": 1,
+        "limit": null
+      },
+      {
+        "type": "coverage",
+        "selected": [
+          "browser/orders.spec.ts"
+        ],
+        "remaining": 0,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 0,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "test-config-fallback",
+        "message": "Cannot determine all Playwright projects. Test selection may be incomplete. Use an inline array of project objects.",
+        "file": "playwright.config.ts",
+        "line": 6
+      }
+    ],
+    "fallback_triggered": true,
+    "fallback_reason": "Playwright projects could not be resolved statically",
+    "execution_targets": [
+      {
+        "runner": "playwright",
+        "config": "playwright.config.ts",
+        "project": "browser",
+        "base_command": [
+          "playwright",
+          "test"
+        ],
+        "runner_args": [
+          "--config",
+          "playwright.config.ts",
+          "--project",
+          "browser"
+        ],
+        "test_files": [
+          "browser/orders.spec.ts"
+        ]
+      }
+    ],
+    "inventory": {
+      "scope": "projects",
+      "total_files": 6,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 6,
+        "runner_tests": 0,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "shop",
+          "files": 6
+        }
+      ]
+    }
+  },
+  "dependency": {
+    "changed_files": [
+      "src/title.ts"
+    ],
+    "selected_tests": [],
+    "groups": [
+      {
+        "type": "direct",
+        "selected": [],
+        "remaining": 1,
+        "limit": null
+      },
+      {
+        "type": "coverage",
+        "selected": [],
+        "remaining": 1,
+        "limit": null
+      },
+      {
+        "type": "dependencies",
+        "selected": [],
+        "remaining": 1,
+        "limit": null
+      }
+    ],
+    "warnings": [
+      {
+        "type": "test-config-fallback",
+        "message": "Cannot determine all Playwright projects. Test selection may be incomplete. Use an inline array of project objects.",
+        "file": "playwright.config.ts",
+        "line": 6
+      }
+    ],
+    "fallback_triggered": true,
+    "fallback_reason": "Playwright projects could not be resolved statically",
+    "inventory": {
+      "scope": "projects",
+      "total_files": 6,
+      "skipped_files": 0,
+      "sources": {
+        "repository": 0,
+        "projects": 6,
+        "runner_tests": 0,
+        "runner_setups": 0,
+        "framework_scope": 0,
+        "imports": 0,
+        "explicit_inputs": 0
+      },
+      "projects": [
+        {
+          "name": "shop",
+          "files": 6
+        }
+      ]
+    }
+  },
+  "impact": {
+    "changed_files": [],
+    "selected_tests": [
+      {
+        "test_file": "browser/orders.spec.ts",
+        "confidence": "low",
+        "reasons": [
+          {
+            "changed_file": "app/orders/page.tsx",
+            "path": [
+              "app/orders/page.tsx",
+              "browser/orders.spec.ts"
+            ],
+            "via": [
+              "route"
+            ]
+          }
+        ]
+      }
+    ],
+    "warnings": [
+      {
+        "type": "test-config-fallback",
+        "message": "Cannot determine all Playwright projects. Test selection may be incomplete. Use an inline array of project objects.",
+        "file": "playwright.config.ts",
+        "line": 6
+      }
+    ],
+    "fallback_triggered": true,
+    "fallback_reason": "Playwright projects could not be resolved statically"
+  },
+  "graph": {
+    "roots": [
+      "app/orders/page.tsx"
+    ],
+    "files": [
+      {
+        "path": "browser/orders.spec.ts",
+        "depth": 1,
+        "via": [
+          "route-test"
+        ]
+      }
+    ],
+    "diagnostics": [
+      {
+        "kind": "unresolved-playwright-projects",
+        "config": "playwright.config.ts",
+        "file": null,
+        "detail": "Cannot determine all Playwright projects. Route and selector dependencies may be missing. Use an inline array of project objects.",
+        "candidates": []
+      }
+    ],
+    "tsconfig_provenance": [
+      {
+        "importer": "app/orders/page.tsx",
+        "config": null,
+        "forced": false
+      }
+    ]
+  }
+}

@@ -33,13 +33,20 @@ pub(crate) fn load(
     let mut loaded = Vec::with_capacity(parsed.len());
     for (entry, failures) in parsed {
         for (_, error) in failures {
-            if !error.is::<UnresolvedProjects>() {
+            let Some(unresolved) = error.downcast_ref::<UnresolvedProjects>() else {
                 return Err(error);
-            }
+            };
             if selected
                 .zip(entry.1.name.as_deref())
                 .is_some_and(|(want, name)| want != name)
             {
+                continue;
+            }
+            if let Some(issues) = graph.and_then(|graph| graph.unresolved) {
+                issues
+                    .lock()
+                    .unwrap()
+                    .insert((entry.0.clone(), unresolved.1));
                 continue;
             }
             return Err(error);
@@ -55,6 +62,7 @@ use std::sync::Arc;
 
 pub(crate) struct GraphProjects<'a> {
     pub(crate) catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    pub(crate) unresolved: Option<&'a crate::codebase::playwright_hooks::UnresolvedProjects>,
     tsconfig: &'a TsConfig,
     pub(crate) sources: Arc<SourceStore>,
 }
@@ -65,6 +73,7 @@ impl<'a> GraphProjects<'a> {
             tsconfig,
             sources,
             catalog: None,
+            unresolved: None,
         }
     }
 
@@ -76,7 +85,7 @@ impl<'a> GraphProjects<'a> {
         path: &Path,
         config_dir: &Path,
         root: &super::types::ParsedOptions,
-    ) -> Result<Vec<super::types::TestProject>> {
+    ) -> Result<(Vec<super::types::TestProject>, bool)> {
         let scoped;
         let legacy;
         let resolver: &dyn crate::codebase::ts_resolver::ImportResolution =
@@ -88,7 +97,7 @@ impl<'a> GraphProjects<'a> {
                 legacy = ImportResolver::new(self.tsconfig).with_visible_lookup(self);
                 &legacy
             };
-        let projects = crate::integration_tests::runner_config::with_request_sources(
+        let (projects, complete) = crate::integration_tests::runner_config::with_request_sources(
             Arc::clone(&self.sources),
             || {
                 crate::integration_tests::graph_project_options(
@@ -96,7 +105,7 @@ impl<'a> GraphProjects<'a> {
                 )
             },
         )?;
-        Ok(projects
+        let projects = projects
             .into_iter()
             .map(|project| {
                 let (base_url, test_id_attribute) = project.browser_use.unwrap_or_default();
@@ -113,7 +122,8 @@ impl<'a> GraphProjects<'a> {
                     test_id_attribute.resolve(project.test_id_attribute, merged.test_id_attribute);
                 merged
             })
-            .collect())
+            .collect();
+        Ok((projects, complete))
     }
 }
 

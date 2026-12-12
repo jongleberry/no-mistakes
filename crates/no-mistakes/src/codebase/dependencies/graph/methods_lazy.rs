@@ -1,4 +1,8 @@
 impl DepGraph {
+    pub fn unresolved_playwright_projects(&self) -> &[(PathBuf, u32)] {
+        &self.unresolved_playwright_projects
+    }
+
     pub fn skipped_http_helpers(&self) -> &[(PathBuf, Vec<SkippedHttpHelperCall>)] {
         &self.skipped_http_helpers
     }

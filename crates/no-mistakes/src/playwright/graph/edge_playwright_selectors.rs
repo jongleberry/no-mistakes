@@ -29,7 +29,7 @@ pub(crate) fn collect_playwright_selector_edges_with_graph(
     config_path: Option<&Path>,
     inputs: PlaywrightSelectorEdgeInputs<'_>,
 ) -> Result<Vec<Edge>> {
-    if inputs.prepared_settings.is_empty() {
+    if inputs.prepared_settings.settings.is_empty() {
         let settings = crate::playwright::config::load_settings_from_visible(
             root,
             config_path,
@@ -46,6 +46,7 @@ pub(crate) fn collect_playwright_selector_edges_with_graph(
     let observer = crate::diagnostics::current();
     let mut edges: Vec<Edge> = inputs
         .prepared_settings
+        .settings
         .par_iter()
         .flat_map(|settings| {
             crate::diagnostics::with_observer(observer.clone(), || {

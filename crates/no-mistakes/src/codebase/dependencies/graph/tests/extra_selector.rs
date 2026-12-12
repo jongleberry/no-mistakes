@@ -23,7 +23,7 @@ fn collect_playwright_selector_edges(
             catalog: None,
             graph_tsconfig: None,
             snapshot: &snapshot,
-            prepared_settings: &[],
+            prepared_settings: Default::default(),
             interner: &intern(),
         },
     )

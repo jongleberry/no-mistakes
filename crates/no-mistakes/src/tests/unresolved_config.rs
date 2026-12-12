@@ -56,6 +56,10 @@ pub(super) fn apply(
         return Ok(());
     }
     if matches!(args.framework, None | Some(TestFramework::Playwright)) {
+        if prepared.graph_is_initialized() {
+            let (graph, _) = prepared.graph_with_json_assets()?;
+            apply_project_warnings(&prepared.root, graph, plan);
+        }
         let warnings = prepared.playwright_matcher_fallbacks(plan)?;
         if !warnings.is_empty() {
             plan.fallback_triggered = true;
@@ -79,6 +83,29 @@ pub(super) fn apply(
         }
     }
     Ok(())
+}
+
+pub(super) fn apply_project_warnings(
+    root: &std::path::Path,
+    graph: &crate::codebase::dependencies::graph::DepGraph,
+    plan: &mut TestPlan,
+) {
+    let configs = graph.unresolved_playwright_projects();
+    if configs.is_empty() {
+        return;
+    }
+    let reason = "Playwright projects could not be resolved statically";
+    plan.fallback_triggered = true;
+    plan.fallback_reason = Some(plan.fallback_reason.take().map_or_else(
+        || reason.to_string(),
+        |previous| format!("{previous}; {reason}"),
+    ));
+    plan.warnings.extend(configs.iter().map(|(path, line)| Warning {
+        r#type: WARNING_TYPE.into(),
+        file: super::plan::relative_path(root, path),
+        line: Some(*line),
+        message: "Cannot determine all Playwright projects. Test selection may be incomplete. Use an inline array of project objects.".into(),
+    }));
 }
 
 impl PreparedTestPlanRequest {

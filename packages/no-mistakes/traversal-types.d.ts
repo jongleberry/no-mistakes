@@ -93,8 +93,15 @@ export interface SymbolEntrypoint {
   symbol?: string;
 }
 
+export type TsConfigDiagnosticKind =
+  | "ambiguous-ownership"
+  | "invalid-config"
+  | "invalid-extends"
+  | "invalid-reference"
+  | "unresolved-playwright-projects";
+
 export interface TsConfigDiagnostic {
-  kind: "ambiguous-ownership" | "invalid-config" | "invalid-extends" | "invalid-reference";
+  kind: TsConfigDiagnosticKind;
   config: string | null;
   file: string | null;
   detail: string;

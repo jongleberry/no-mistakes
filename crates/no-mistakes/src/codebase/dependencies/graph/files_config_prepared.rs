@@ -5,6 +5,7 @@ pub struct PreparedGraphConfig {
     plan_http: bool,
     plan_routes: bool,
     playwright_failed: bool,
+    unresolved_projects: crate::codebase::playwright_hooks::UnresolvedProjects,
     playwright_preparation_failures: Vec<PlaywrightPreparationFailure>,
     playwright_settings: Vec<crate::codebase::playwright_facts::Settings>,
     workspace: std::sync::Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
@@ -51,7 +52,7 @@ impl PreparedGraphConfig {
     ) -> anyhow::Result<Option<crate::codebase::check_facts::PlaywrightFactPlan>> {
         let mut merged = (crate::codebase::playwright_hooks::hooks().graph_fact_plan)(
             root,
-            &self.playwright_settings,
+            self.playwright_scope(),
             visible_paths,
             tsconfig,
             catalog.map(std::sync::Arc::as_ref),
@@ -155,6 +156,7 @@ fn prepare_graph_config_inner(
         plan_routes: plan.routes,
         playwright_failed: playwright_settings.is_empty()
             && !playwright_preparation_failures.is_empty(),
+        unresolved_projects: Default::default(),
         playwright_preparation_failures,
         playwright_settings,
         workspace: workspace.unwrap_or_else(|| {

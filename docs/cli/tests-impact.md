@@ -18,6 +18,11 @@ Supported formats are `json`, `paths`, `commands`, `markdown`, and `md`.
 `explain` is reserved for `tests plan`, whose changed-file provenance gives
 that output its meaning.
 
+When the graph resolves only part of a Playwright project list,
+`tests impact` keeps known matches, sets `fallback_triggered` and reports a
+`test-config-fallback` warning. The missing projects may contain other tests
+for the same changed file.
+
 When Vitest configuration is malformed or unavailable, its optional setup
 fallback is skipped so unrelated native test impact can still be reported. A
 successfully prepared Vitest config remains strict: invalid Vitest discovery

@@ -12,6 +12,18 @@ test("graph declarations expose tRPC relationships and virtual nodes", () => {
   assert.match(flowDeclarations, /procedure\?: string;/);
 });
 
+test("graph declarations expose unresolved Playwright project diagnostics", () => {
+  const declarations = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"/,
+  );
+  assert.match(
+    declarations,
+    /export interface TsConfigDiagnostic \{\s+kind: TsConfigDiagnosticKind;/,
+  );
+});
+
 test("graph declarations expose opt-in call relationships", () => {
   const declarations = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
   assert.match(declarations, /\| "call"/);

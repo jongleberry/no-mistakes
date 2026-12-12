@@ -7,7 +7,7 @@ use oxc_ast::ast::Program;
 use std::path::Path;
 
 #[derive(Debug)]
-pub(crate) struct UnresolvedProjects(std::path::PathBuf);
+pub(crate) struct UnresolvedProjects(std::path::PathBuf, pub(super) u32);
 
 impl std::fmt::Display for UnresolvedProjects {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -95,10 +95,23 @@ fn parse_program_partial(
     }
 
     let mut projects = Vec::new();
-    let mut failures = Vec::new();
+    let mut failures = ProjectFailures::new();
     for project_object in project_objects {
         let Some(project_object) = project_object else {
-            failures.push((None, UnresolvedProjects(path.to_owned()).into()));
+            if !failures
+                .iter()
+                .any(|(_, error)| error.is::<UnresolvedProjects>())
+            {
+                use oxc_span::GetSpan;
+                let start = super::ast_nav::property_expression(root_object, "projects")
+                    .map_or(root_object.span().start, |value| value.span().start);
+                let line = source[..start as usize]
+                    .bytes()
+                    .filter(|byte| *byte == b'\n')
+                    .count() as u32
+                    + 1;
+                failures.push((None, UnresolvedProjects(path.to_owned(), line).into()));
+            }
             continue;
         };
         match parse_options(project_object, source, path, &bindings) {
@@ -116,7 +129,7 @@ fn parse_program_partial(
             .is_none_or(|(want, name)| want == name)
             && failures.iter().any(|(_, e)| e.is::<UnresolvedProjects>())
     }) {
-        let recovered = graph.resolve(
+        let (recovered, complete) = graph.resolve(
             program,
             root_object,
             source,
@@ -124,7 +137,9 @@ fn parse_program_partial(
             config_dir,
             &root_options,
         )?;
-        failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
+        if complete {
+            failures.retain(|(_, e)| !e.is::<UnresolvedProjects>());
+        }
         // Runner resolution visits the whole list in source order, including
         // literals. Matching by name and globs would collapse distinct regexes.
         if !recovered.is_empty() {

@@ -45,7 +45,7 @@ pub(super) fn with_fixture(
         workspace: None,
         graph_files: &files,
         config_options: None,
-        playwright_settings: &[],
+        playwright_settings: Default::default(),
         config_path: None,
         dotnet_facts: None,
         swift_facts: None,

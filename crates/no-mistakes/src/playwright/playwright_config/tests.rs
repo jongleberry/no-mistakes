@@ -94,3 +94,33 @@ fn selected_graph_keeps_distinct_regexes_and_skips_other_project_resolution() {
         .to_string()
         .contains("testDir"));
 }
+
+#[test]
+fn graph_distinguishes_empty_spreads_from_partial_imports() {
+    use super::{load_selected, GraphProjects};
+    use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+    use crate::codebase::ts_source::VisiblePathSnapshot;
+    use std::path::Path;
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-mixed-projects/fixture"),
+    );
+    let tsconfig = TsConfig::default();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let graph = GraphProjects::new(&tsconfig, snapshot.source_store_for(&root));
+    let load = |file: &str| {
+        load_selected(
+            &root,
+            &[file.into()],
+            None,
+            Some(&graph.sources),
+            Some(&graph),
+        )
+    };
+    let empty = load("empty.config.ts").unwrap();
+    assert_eq!(empty.projects.len(), 1);
+    let error = load("partial.config.ts")
+        .err()
+        .expect("unknown imported spread");
+    assert!(error.is::<super::UnresolvedProjects>());
+}

@@ -1,11 +1,11 @@
 use crate::codebase::check_facts::PlaywrightFactPlan;
+use crate::codebase::playwright_hooks::PlaywrightGraphScope;
 use crate::codebase::ts_source::VisiblePathSnapshot;
-use crate::playwright::config::Settings;
 use std::path::Path;
 
 pub(crate) fn fact_plan(
     root: &Path,
-    settings: &[Settings],
+    scope: PlaywrightGraphScope<'_>,
     visible_paths: &VisiblePathSnapshot,
     tsconfig: &crate::codebase::ts_resolver::TsConfig,
     catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -16,7 +16,8 @@ pub(crate) fn fact_plan(
         visible_paths.source_store_for(root),
     );
     projects.catalog = catalog;
-    for settings in settings {
+    projects.unresolved = scope.unresolved;
+    for settings in scope.settings {
         let plan = merged.get_or_insert_with(Default::default);
         // Runner discovery may resolve imported project lists beyond the
         // route extractor's static subset. Keep its inventory usable.

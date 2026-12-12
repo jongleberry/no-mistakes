@@ -111,6 +111,7 @@
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,
             selector_import_sites,
+            unresolved_playwright_projects: Vec::new(),
             resource_diagnostics,
             import_targets,
             root_mock_boundaries: fx_map(),
@@ -152,6 +153,9 @@
                     graph.append_canonical_edges(selector_edges);
                 });
             }
+        }
+        if let Some(issues) = edge_inputs.playwright_settings.unresolved {
+            graph.unresolved_playwright_projects = issues.lock().unwrap().iter().cloned().collect();
         }
         record_graph_observability(&graph, &session);
         Ok(graph)

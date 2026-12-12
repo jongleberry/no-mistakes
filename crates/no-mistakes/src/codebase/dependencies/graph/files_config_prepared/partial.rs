@@ -1,4 +1,15 @@
 impl PreparedGraphConfig {
+    pub(crate) fn unresolved_projects(&self) -> Vec<(PathBuf, u32)> {
+        self.unresolved_projects.lock().unwrap().iter().cloned().collect()
+    }
+    fn playwright_scope(&self) -> crate::codebase::playwright_hooks::PlaywrightGraphScope<'_> {
+        crate::codebase::playwright_hooks::PlaywrightGraphScope {
+            settings: &self.playwright_settings,
+            unresolved: Some(&self.unresolved_projects),
+        }
+    }
+
+
     #[doc(hidden)]
     pub fn playwright_fact_plan_partial(
         &mut self,

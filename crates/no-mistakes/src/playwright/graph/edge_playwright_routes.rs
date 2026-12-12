@@ -36,18 +36,19 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
         &crate::codebase::ts_resolver::TsConfig,
         Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
     ),
-    prepared_settings: &[Settings],
+    prepared_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope<'_>,
     interner: &PathInterner,
 ) -> Vec<Edge> {
-    if !prepared_settings.is_empty() {
+    if !prepared_settings.settings.is_empty() {
         let mut edges: Vec<Edge> = prepared_settings
+            .settings
             .iter()
             .flat_map(|settings| {
                 collect_playwright_route_edges_for_settings(
                     root,
                     all_files,
                     facts,
-                    (snapshot, tsconfig, catalog),
+                    (snapshot, tsconfig, catalog, prepared_settings.unresolved),
                     settings,
                     interner,
                 )
@@ -65,7 +66,7 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
         root,
         all_files,
         facts,
-        (snapshot, tsconfig, catalog),
+        (snapshot, tsconfig, catalog, prepared_settings.unresolved),
         &settings,
         interner,
     )
@@ -75,10 +76,11 @@ fn collect_playwright_route_edges_for_settings(
     root: &Path,
     all_files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
-    (snapshot, tsconfig, catalog): (
+    (snapshot, tsconfig, catalog, unresolved): (
         &VisiblePathSnapshot,
         &crate::codebase::ts_resolver::TsConfig,
         Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+        Option<&crate::codebase::playwright_hooks::UnresolvedProjects>,
     ),
     settings: &Settings,
     interner: &PathInterner,
@@ -96,7 +98,7 @@ fn collect_playwright_route_edges_for_settings(
         settings,
         facts,
         snapshot,
-        Some((tsconfig, catalog)),
+        Some((tsconfig, catalog, unresolved)),
     ) else {
         return Vec::new();
     };

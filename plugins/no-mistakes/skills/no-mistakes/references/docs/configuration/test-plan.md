@@ -93,7 +93,9 @@ static rewrite. Under the same condition, `error` fails the command.
 This covers relevant Vitest setup and config `extends`
 declarations, and unsupported Playwright `testMatch` or `testIgnore`
 expressions for projects represented in the plan. An explicit Playwright
-include policy supplies its own matchers.
+include policy supplies its own matchers. Unresolved Playwright project
+lists also trigger this policy when the graph cannot establish the complete
+project scope, even if the known projects select no tests.
 
 Override the policy for one `tests plan` run with `--unresolved-config warn|error`
 or the Node `unresolvedConfig` option. `impacted-checks`

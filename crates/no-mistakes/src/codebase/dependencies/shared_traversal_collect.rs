@@ -153,6 +153,15 @@ pub fn collect_and_filter_entries_prepared(
     shared
         .session
         .record_work("traversal.nodes", entries.len() as u64);
+    if allowed.as_ref().is_some_and(|kinds| kinds.contains(&EdgeKind::RouteTest) || kinds.contains(&EdgeKind::Selector)) {
+        runtime_diagnostics.extend(shared.prepared_graph.unresolved_projects().iter().map(|(path, _)| {
+            crate::codebase::ts_resolver::TsConfigDiagnostic::config(
+                crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnresolvedPlaywrightProjects,
+                path,
+                "Cannot determine all Playwright projects. Route and selector dependencies may be missing. Use an inline array of project objects.",
+            )
+        }));
+    }
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
     Ok(TraversalResult {
         entries,

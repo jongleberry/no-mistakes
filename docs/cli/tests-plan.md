@@ -236,6 +236,13 @@ that fallback state. `--format explain` shows the same diagnostic in the plan.
 Playwright matcher warnings apply to the projects that own the selected tests,
 including when several projects in one config are unnamed.
 
+A Playwright list such as `projects: [{ testDir: "browser" }, ...makeProjects("desktop")]`
+can reveal some tests while hiding others. The graph keeps the browser tests.
+If it cannot resolve the spread, the plan reports `test-config-fallback` even
+when no tests match. The fallback reason is
+`Playwright projects could not be resolved statically`. A statically known
+empty spread contributes no tests and causes no warning.
+
 Vitest plans retain unresolved setup diagnostics when an untraceable lockfile
 change also triggers full-suite fallback. In a generic plan, `--include-glob`
 limits unresolved setup diagnostics to fallbacks that contribute a matching test.

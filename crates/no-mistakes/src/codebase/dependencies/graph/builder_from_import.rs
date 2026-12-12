@@ -29,6 +29,7 @@ impl DepGraph {
             parse_errors: HashMap::new(),
             resource_edge_details: fx_map(),
             selector_import_sites: SelectorImportSites::default(),
+            unresolved_playwright_projects: Vec::new(),
             resource_diagnostics: Vec::new(),
             skipped_http_helpers: Vec::new(),
             import_targets: fx_map(),

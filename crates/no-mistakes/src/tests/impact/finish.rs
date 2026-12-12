@@ -52,7 +52,7 @@ pub(super) fn finish(
         (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
     });
 
-    TestPlan {
+    let mut plan = TestPlan {
         changed_files: Vec::new(),
         selected_tests,
         groups: Vec::new(),
@@ -60,5 +60,7 @@ pub(super) fn finish(
         fallback_triggered: vitest_fallback.is_some(),
         fallback_reason: vitest_fallback.map(|fallback| fallback.reason),
         ..Default::default()
-    }
+    };
+    crate::tests::unresolved_config::apply_project_warnings(root, &impact_graph.graph, &mut plan);
+    plan
 }

@@ -54,15 +54,8 @@ fn member_ops() -> MemberOps<Options> {
     }
 }
 
-pub(super) fn project_options(
-    program: &Program<'_>,
-    object: &ObjectExpression<'_>,
-    source: &str,
-    path: &Path,
-    resolver: &dyn ImportResolution,
-) -> Result<Vec<Options>> {
-    project_options_inner(program, object, source, path, resolver)
-}
+mod entries;
+pub(super) use entries::{resolve, Entry};
 
 fn project_options_inner(
     program: &Program<'_>,
@@ -89,29 +82,7 @@ fn project_options_inner(
     root_spreads::project_options(object, &mut ctx).map(|options| options.unwrap_or_default())
 }
 
-pub(super) fn array_options(
-    projects: &ArrayExpression<'_>,
-    ctx: &mut Ctx<'_, '_>,
-) -> Result<Vec<Options>> {
-    let mut options = Vec::new();
-    for element in &projects.elements {
-        match element {
-            ArrayExpressionElement::SpreadElement(spread) => {
-                options.extend(expression_options(&spread.argument, ctx)?);
-            }
-            _ => {
-                if let Some(expression) = element.as_expression() {
-                    if !shared::is_array_expression_reference(expression, &ctx.bindings) {
-                        if let Some(option) = objects::expression_object_options(expression, ctx)? {
-                            options.push(option);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    Ok(options)
-}
+use entries::array_options;
 
 pub(super) fn expression_options(
     expression: &Expression<'_>,

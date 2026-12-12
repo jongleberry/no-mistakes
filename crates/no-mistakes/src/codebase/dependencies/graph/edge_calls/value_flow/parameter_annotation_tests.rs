@@ -37,7 +37,7 @@ fn with_prepared_flow_in(
         root: &root, tsconfig: &config, tsconfig_catalog: None,
         plan: GraphBuildPlan { calls: true, ..Default::default() },
         workspace: None, graph_files: &graph_files, config_options: None,
-        playwright_settings: &[], config_path: None, dotnet_facts: None,
+        playwright_settings: Default::default(), config_path: None, dotnet_facts: None,
         swift_facts: None, import_resolution_cache: None, visible_paths: None,
         workflow_documents: None, interner: std::sync::Arc::new(PathInterner::new()),
     };

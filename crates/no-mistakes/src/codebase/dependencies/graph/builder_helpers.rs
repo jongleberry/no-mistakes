@@ -29,7 +29,7 @@ struct GraphEdgeBuildInputs<'a> {
     workspace: Option<&'a crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     graph_files: &'a GraphFiles,
     config_options: Option<&'a GraphConfigOptions>,
-    playwright_settings: &'a [crate::codebase::playwright_facts::Settings],
+    playwright_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope<'a>,
     config_path: Option<&'a Path>,
     dotnet_facts: Option<&'a crate::codebase::dotnet::DotnetFactMap>,
     swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,

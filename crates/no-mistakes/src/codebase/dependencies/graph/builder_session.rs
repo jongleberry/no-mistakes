@@ -24,7 +24,7 @@ impl DepGraph {
                 graph_files,
                 workspace: None,
                 config_options: config_options.as_ref(),
-                playwright_settings: &[],
+                playwright_settings: Default::default(),
                 config_path,
                 dotnet_facts: None,
                 swift_facts: None,

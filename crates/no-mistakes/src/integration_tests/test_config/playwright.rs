@@ -51,6 +51,7 @@ use browser_setting::BrowserSetting;
 #[derive(Default, Clone)]
 pub(crate) struct Options {
     deadlines: crate::integration_tests::types::DeclaredDeadlines,
+    list_entry: project_arrays::Entry,
     pub(crate) base_url: Option<BrowserSetting>,
     pub(crate) test_id_attribute: Option<BrowserSetting>,
     pub(crate) browser_use: Option<(BrowserSetting, BrowserSetting)>,
@@ -79,8 +80,8 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     let (root_options, unproved_binding) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let project_options =
-        project_arrays::project_options(program, root_object, source, path, resolver)?;
+    let (project_options, _) =
+        project_arrays::resolve(program, root_object, source, path, resolver)?;
     if project_options.is_empty() {
         return Ok(ParsedPlaywrightConfig {
             projects: vec![merge_project(config_dir, &root_options, None)],
@@ -178,6 +179,6 @@ pub(crate) fn graph_project_options(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<Vec<Options>> {
-    project_arrays::project_options(program, object, source, path, resolver)
+) -> Result<(Vec<Options>, bool)> {
+    project_arrays::resolve(program, object, source, path, resolver)
 }

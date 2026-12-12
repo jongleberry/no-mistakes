@@ -27,6 +27,14 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+pub(crate) type UnresolvedProjects = std::sync::Mutex<std::collections::BTreeSet<(PathBuf, u32)>>;
+
+#[derive(Clone, Copy, Default)]
+pub(crate) struct PlaywrightGraphScope<'a> {
+    pub(crate) settings: &'a [Settings],
+    pub(crate) unresolved: Option<&'a UnresolvedProjects>,
+}
+
 /// Build selector dependencies after the initial graph exists so text-locator
 /// reachability can reuse its RouteImport edges instead of constructing a
 /// second graph.
@@ -37,7 +45,7 @@ pub(crate) struct PlaywrightSelectorEdgeInputs<'a> {
     pub(crate) catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     pub(crate) graph_tsconfig: Option<&'a TsConfig>,
     pub(crate) snapshot: &'a VisiblePathSnapshot,
-    pub(crate) prepared_settings: &'a [Settings],
+    pub(crate) prepared_settings: PlaywrightGraphScope<'a>,
     pub(crate) interner: &'a PathInterner,
 }
 
@@ -68,7 +76,7 @@ type GraphSettings = fn(
 ) -> Result<(Vec<Settings>, Vec<PlaywrightPreparationFailure>)>;
 type GraphFactPlan = fn(
     &Path,
-    &[Settings],
+    PlaywrightGraphScope<'_>,
     &VisiblePathSnapshot,
     &TsConfig,
     Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -92,7 +100,7 @@ type RouteEdges = fn(
         &TsConfig,
         Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
     ),
-    &[Settings],
+    PlaywrightGraphScope<'_>,
     &PathInterner,
 ) -> Vec<Edge>;
 type SelectorEdges =

@@ -216,6 +216,8 @@ export interface TestPlanGroup {
 
 export interface TestPlanWarning {
   /**
+   * `test-config-fallback` can indicate incomplete Playwright project selection,
+   * including when no known test matches.
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous

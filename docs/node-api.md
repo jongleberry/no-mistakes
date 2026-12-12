@@ -1608,6 +1608,13 @@ backend route. See [backend changes in Playwright plans](cli/tests-plan.md#backe
 `testsImpact()` includes the same `test-config-fallback` diagnostic in `warnings`
 when unresolved Vitest setup adds a test to the impact report.
 
+If Playwright project discovery is incomplete, `testsPlan()` and
+`testsImpact()` keep known matches and report `test-config-fallback` in
+`warnings` with `fallback_triggered` set. `testsPlan()` rejects under
+`unresolvedConfig: "error"`. The `dependencies()` and `dependents()` reports
+identify the config in `diagnostics` with kind `unresolved-playwright-projects`
+when querying Playwright relationships.
+
 ## Categorized local changes
 
 `changesDiff({ baseRoot, headRoot, config })` asynchronously compares two local

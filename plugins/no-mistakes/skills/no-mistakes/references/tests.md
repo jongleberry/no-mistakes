@@ -278,6 +278,12 @@ its location, expression, and a static rewrite on stderr and in
 `--unresolved-config error` to fail the plan. The default `warn` returns the
 conservative plan.
 
+Treat `test-config-fallback` for an unresolved Playwright project list as
+incomplete selection, even when the plan is empty. Check the reported config
+and replace opaque spreads such as `...makeProjects("desktop")` with literal
+project entries. For dependency queries, look for
+`unresolved-playwright-projects` in JSON `diagnostics`.
+
 For `tests impact`, a malformed or unavailable optional Vitest config does not
 block unrelated native test impact. A successfully prepared Vitest config is
 still strict: discovery errors such as invalid include patterns are returned.

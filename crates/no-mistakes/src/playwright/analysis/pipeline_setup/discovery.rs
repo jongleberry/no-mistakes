@@ -21,6 +21,7 @@ pub(crate) fn discover_graph_tests(
     tsconfig: Option<(
         &TsConfig,
         Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+        Option<&crate::codebase::playwright_hooks::UnresolvedProjects>,
     )>,
 ) -> Result<PreparedPlaywrightTests> {
     if let Some((files, warnings)) =
@@ -43,9 +44,10 @@ pub(crate) fn discover_graph_tests(
     let sources = snapshot.source_store_for(root);
     let paths = &settings.playwright_configs;
     let selected = settings.project.as_deref();
-    let playwright = if let Some((tsconfig, catalog)) = tsconfig {
+    let playwright = if let Some((tsconfig, catalog, unresolved)) = tsconfig {
         let mut graph = playwright_config::GraphProjects::new(tsconfig, Arc::clone(&sources));
         graph.catalog = catalog;
+        graph.unresolved = unresolved;
         playwright_config::load_selected(root, paths, selected, Some(&sources), Some(&graph))?
     } else {
         playwright_config::load_many_with_sources(root, paths, selected, Some(&sources))?

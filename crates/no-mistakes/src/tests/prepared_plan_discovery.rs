@@ -59,6 +59,7 @@ impl PreparedTestPlanRequest {
                     no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind::InvalidExtends => {
                         "tsconfig-invalid-extends"
                     }
+                    no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind::UnresolvedPlaywrightProjects => "test-config-fallback",
                     no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind::InvalidReference => {
                         "tsconfig-invalid-reference"
                     }

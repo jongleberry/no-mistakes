@@ -47,7 +47,7 @@ fn call_resolution_inputs<'a>(
         workspace: None,
         graph_files,
         config_options: None,
-        playwright_settings: &[],
+        playwright_settings: Default::default(),
         config_path: None,
         dotnet_facts: None,
         swift_facts: None,

@@ -1,9 +1,9 @@
 use super::extract_held_client::HeldClosureGuard;
-use super::extract_held_client_closure_scan::{classify_call, collect_release_names};
+use super::extract_held_client_closure_scan::collect_release_names;
 use super::extract_held_client_flow_control::loop_body;
 use super::extract_held_client_release::release_statement_name;
 use crate::extract::CallableId;
-use oxc_ast::ast::{CallExpression, Expression, Statement};
+use oxc_ast::ast::{CallExpression, Statement};
 use oxc_ast_visit::{walk, Visit};
 
 /// A helper releases `name` before a later pool or `fetch` call on every path that does one.
@@ -22,7 +22,7 @@ pub(super) fn record_closure_guards(
         guards.push(HeldClosureGuard {
             owner,
             name,
-            before_release: state.calls,
+            after_release: state.calls,
         });
     }
 }
@@ -43,10 +43,15 @@ fn walk_statements(statements: &[Statement<'_>], name: &str, state: &mut PathSta
 }
 
 fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bool {
+    // Unvisited expressions (including defaults and release arguments) remain
+    // potential effects. Exempt only calls proven to follow the release.
+    if state.released {
+        CallFinder(&mut state.calls).visit_statement(stmt);
+        return true;
+    }
     match stmt {
         Statement::BlockStatement(block) => walk_statements(&block.body, name, state),
         Statement::IfStatement(if_stmt) => {
-            note_expr(&if_stmt.test, name, state);
             join_arms(
                 state,
                 |arm| {
@@ -85,32 +90,15 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
                 state.skipped_release |= arm.skipped_release;
             }
         }
-        Statement::FunctionDeclaration(_) | Statement::ClassDeclaration(_) => {}
-        Statement::VariableDeclaration(decl) => {
-            for declarator in &decl.declarations {
-                if let Some(init) = &declarator.init {
-                    note_expr(init, name, state);
-                }
-            }
-        }
         Statement::ExpressionStatement(_) if release_statement_name(stmt) == Some(name) => {
             state.released = true;
         }
-        Statement::ReturnStatement(ret) => {
-            if let Some(arg) = &ret.argument {
-                note_expr(arg, name, state);
-            }
-            return false;
-        }
-        Statement::ThrowStatement(throw_stmt) => {
-            note_expr(&throw_stmt.argument, name, state);
-            return false;
-        }
+        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => return false,
         Statement::BreakStatement(_) | Statement::ContinueStatement(_) => {
             state.skipped_release |= !state.released;
             return false;
         }
-        _ => note_stmt_expr(stmt, name, state),
+        _ => {}
     }
     true
 }
@@ -153,27 +141,11 @@ impl PathState {
     }
 }
 
-fn note_stmt_expr(stmt: &Statement<'_>, name: &str, state: &mut PathState) {
-    let mut finder = CallFinder { name, state };
-    finder.visit_statement(stmt);
-}
+struct CallFinder<'a>(&'a mut Vec<u32>);
 
-fn note_expr(expr: &Expression<'_>, name: &str, state: &mut PathState) {
-    let mut finder = CallFinder { name, state };
-    finder.visit_expression(expr);
-}
-
-struct CallFinder<'a> {
-    name: &'a str,
-    state: &'a mut PathState,
-}
-
-impl<'a> Visit<'a> for CallFinder<'a> {
+impl<'a> Visit<'a> for CallFinder<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.0.push(call.span.start);
         walk::walk_call_expression(self, call);
-        if self.state.released {
-            return;
-        }
-        classify_call(call, self.name, self.state);
     }
 }

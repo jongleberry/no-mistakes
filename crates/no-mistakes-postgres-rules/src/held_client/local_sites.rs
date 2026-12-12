@@ -63,7 +63,9 @@ pub(super) fn guard_suppresses(
                 }
                 let released = match guard.parameter {
                     Some(index) => {
-                        if site.spread_at.is_some_and(|spread| spread <= index) {
+                        if index < site.bound_count
+                            || site.spread_at.is_some_and(|spread| spread <= index)
+                        {
                             return false;
                         }
                         let Some(ArgExpr::Local { name, .. }) = site.arguments.get(index) else {
@@ -76,7 +78,7 @@ pub(super) fn guard_suppresses(
                 if !aliases.contains(released) {
                     return false;
                 }
-                let before = summaries.before_release(callee, &guard.before_release);
+                let before = summaries.before_release(callee, &guard.after_release);
                 match pool {
                     Some(id) => !before.queried_pools.contains(&id),
                     None => !before.has_external_call,

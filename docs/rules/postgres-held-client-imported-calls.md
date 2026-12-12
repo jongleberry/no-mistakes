@@ -35,6 +35,9 @@ until every path has released that client — the rule reports:
 A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter
 the helper queries is still reported.
+A helper can also release a client passed directly as an argument. An argument
+captured earlier with `.bind()` cannot establish that the current checkout was
+released. Calls in release arguments run before the release.
 
 Reassigning a variable leaves the original checkout outstanding. For example,
 after `const original = client` and `client = replacement`, a pool query

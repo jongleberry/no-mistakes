@@ -24,7 +24,7 @@ pub struct HeldClientCheckout {
 pub struct HeldClosureGuard {
     pub owner: CallableId,
     pub name: String,
-    pub before_release: Vec<u32>,
+    pub after_release: Vec<u32>,
 }
 
 /// Opt-in facts collected for cross-module PostgreSQL held-client analysis.

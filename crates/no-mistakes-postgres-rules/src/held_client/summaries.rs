@@ -94,7 +94,7 @@ impl<'a> SummaryIndex<'a> {
             .get(&key)
             .into_iter()
             .flatten()
-            .filter(|site| offsets.contains(&site.offset))
+            .filter(|site| !offsets.contains(&site.offset))
             .copied()
             .collect();
         self.summarize_sites(key, sites, &mut FxHashSet::default())

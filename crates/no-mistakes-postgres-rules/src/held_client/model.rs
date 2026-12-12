@@ -82,7 +82,7 @@ pub struct ClosureGuard {
     pub parameter: Option<usize>,
     pub owner: u32,
     pub name: String,
-    pub before_release: Vec<u32>,
+    pub after_release: Vec<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -124,6 +124,7 @@ pub struct CallSite {
     pub source_callee: String,
     pub callee_expr: ArgExpr,
     pub arguments: Vec<ArgExpr>,
+    pub bound_count: usize,
     pub spread_at: Option<usize>,
     pub target: CallTarget,
 }

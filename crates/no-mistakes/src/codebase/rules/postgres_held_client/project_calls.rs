@@ -67,6 +67,12 @@ pub(super) fn project_call_sites(
                 .contains(&(call.offset, call.end)),
             source_callee: site.source_callee.clone(),
             callee_expr: project_arg_expr(&call.callee),
+            // Bound arguments capture values at bind time, before the current aliases.
+            bound_count: if spread_at.is_some_and(|index| index >= arguments.len()) {
+                arguments.len()
+            } else {
+                arguments.len().saturating_sub(call.arguments.len())
+            },
             arguments,
             spread_at,
             target: project_call_target(site, path_to_id, facts),

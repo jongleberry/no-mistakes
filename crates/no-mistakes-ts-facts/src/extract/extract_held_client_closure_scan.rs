@@ -1,21 +1,6 @@
-use super::extract_held_client_closure::PathState;
 use super::extract_held_client_flow_control::loop_body;
 use super::extract_held_client_release::release_statement_name;
-use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, Statement};
-
-pub(super) fn classify_call(call: &CallExpression<'_>, name: &str, state: &mut PathState) {
-    if matches!(
-        unwrap_ts_wrappers(&call.callee),
-        Expression::StaticMemberExpression(member)
-            if member.property.name == "query"
-                && matches!(unwrap_ts_wrappers(&member.object), Expression::Identifier(id) if id.name == name)
-    ) {
-        return;
-    }
-    // Only the project projection knows which calls reach a pool or external module.
-    state.calls.push(call.span.start);
-}
+use oxc_ast::ast::Statement;
 
 pub(super) fn collect_release_names(statements: &[Statement<'_>], names: &mut Vec<String>) {
     for stmt in statements {

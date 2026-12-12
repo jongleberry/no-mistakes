@@ -5,7 +5,11 @@ use crate::schema_state::{
 
 pub(super) fn make_named_mutation_conditional(event: &Auxiliary) -> Option<Auxiliary> {
     let conditional = match event {
-        Auxiliary::ConditionalEnumMutation { .. }
+        Auxiliary::CreateEnum { name, .. } => {
+            Auxiliary::ConditionalEnumCreation { name: name.clone() }
+        }
+        Auxiliary::ConditionalEnumCreation { .. }
+        | Auxiliary::ConditionalEnumMutation { .. }
         | Auxiliary::ConditionalRoutineMutation { .. } => event.clone(),
         Auxiliary::AddEnumValue { name, .. } | Auxiliary::RenameEnumValue { name, .. } => {
             Auxiliary::ConditionalEnumMutation {

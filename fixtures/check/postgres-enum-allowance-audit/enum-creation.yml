@@ -1,7 +1,14 @@
 postgresCatalog:
   schema: public
   sqlInclude: [enum-creation.sql]
+reportUnusedAllowEntries: advise
 rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      plural:
+        enabled: true
+        ignorePatterns: ['^retired_jobs$']
   - rule: postgres-key-column-types
     scope: repository
     options:

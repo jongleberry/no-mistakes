@@ -59,6 +59,13 @@ to reach that minimum. When `doubleUnderscore` is present, `__` in a table,
 view, or enum must match `allowPattern`, or every `__` is reported if the
 pattern is omitted.
 
+When plural checks cover only tables, a conditional `CREATE TYPE ... AS ENUM`
+leaves the table inventory unchanged. For example, if the only table is
+`jobs`, the audit reports `^retired_jobs$` in `plural.ignorePatterns` as
+unused. Remove that pattern. If `plural.objects` includes `enum`, the audit
+waits for complete enum names. Key and storage checks still need evidence
+of which type a column uses on the active `search_path`.
+
 ## Valid example
 
 `idx_ord_line_itms__order_id` on `order_line_items` matches

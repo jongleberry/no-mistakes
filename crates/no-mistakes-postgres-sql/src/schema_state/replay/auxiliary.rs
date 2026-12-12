@@ -95,7 +95,9 @@ pub(super) fn apply(
                 top_level || *handler_free,
             );
         }
-        Event::ConditionalEnumMutation { .. } | Event::ConditionalRoutineMutation { .. } => {
+        Event::ConditionalEnumCreation { .. }
+        | Event::ConditionalEnumMutation { .. }
+        | Event::ConditionalRoutineMutation { .. } => {
             let routine_scope = routine_gaps::opaque_routine_scope(state, event, true);
             uncertain::invalidate_named_mutation(state, event, true, at);
             resolve::poison_all_defined(
@@ -104,6 +106,8 @@ pub(super) fn apply(
                 "conditional schema statement may execute",
                 at,
             );
+            state.enum_creation_gaps +=
+                usize::from(matches!(event, Event::ConditionalEnumCreation { .. }));
             state.enum_label_only_gaps += usize::from(event.changes_only_enum_labels());
             routine_gaps::record_scope(state, routine_scope);
         }
@@ -182,6 +186,7 @@ pub(super) fn depends_on_search_path(event: &Event) -> bool {
         | Event::SetViewSchema { name, .. }
         | Event::CreateUnmodeledType { name }
         | Event::CreateEnum { name, .. }
+        | Event::ConditionalEnumCreation { name }
         | Event::AddEnumValue { name, .. }
         | Event::RenameEnumValue { name, .. }
         | Event::DropType { name, .. }

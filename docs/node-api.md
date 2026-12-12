@@ -370,6 +370,10 @@ or ignored files and empty glob matches stay silent. The exported
 `UnusedAllowEntryPolicy` union names this policy in `DeclaredConfig` and
 `DeclaredRule`.
 
+For `postgres-object-naming`, both APIs can report unused table-only
+`plural.ignorePatterns` after conditional enum creation when all table names
+are known. Patterns covering enums still require a known enum inventory.
+
 `check(options)` and check reports in `analyzeProject()` accept the same
 `effort: "low" | "max"` option as CLI `--effort`. See
 [check options](node-api/check-verdicts.md) for precedence and fallback

@@ -96,6 +96,7 @@ pub use view_columns::CatalogViewColumn;
 pub struct SchemaCatalog {
     coverage: CatalogCoverage,
     relation_coverage: CatalogCoverage,
+    table_names_proven: bool,
     column_allowances_proven: bool,
     schema: Option<String>,
     search_path_evidence: BTreeMap<String, Option<BTreeSet<String>>>,

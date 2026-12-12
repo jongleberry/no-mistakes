@@ -54,12 +54,18 @@ pub(super) fn merge(
         let comparison = reconcile_type(column, proven, supplied, scopes);
         let type_origin = uncertainty.map_or(provenance, |uncertainty| &uncertainty.origin);
         if comparison == TypeComparison::Different {
+            // An unqualified spelling can name different domains in the two sources.
+            let migration_type = column
+                .domain_type
+                .as_ref()
+                .filter(|_| uncertainty.is_none() && proven.data_type == supplied.data_type)
+                .unwrap_or(&proven.data_type);
             context.record(
                 ("column", name),
                 category,
                 type_origin,
                 "dataType",
-                &proven.data_type,
+                migration_type,
                 &supplied.data_type,
             );
         }

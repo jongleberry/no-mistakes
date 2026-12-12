@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod named;
 pub(super) use named::type_uses_search_path;
 mod domains;
+pub(super) use domains::cascade_relation_bases;
 mod relations;
 mod routine_gaps;
 pub(super) use routine_gaps::{record_failed_routine_declaration, record_opaque_routine};

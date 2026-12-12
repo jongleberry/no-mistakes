@@ -59,12 +59,43 @@ pub(in crate::catalog::supplement) fn reconcile_type(
             }
             return comparison;
         }
-        None => {}
+        None => {
+            if let Some(matches) = column.domain_type.as_deref().and_then(|domain| {
+                matches_proven_domain_type(domain, &observed.data_type, scopes.0)
+            }) {
+                return if matches { Same } else { Different };
+            }
+        }
     }
     if equivalent_type(&replayed.data_type, &observed.data_type) {
         Same
     } else {
         Different
+    }
+}
+
+fn matches_proven_domain_type(
+    domain: &str,
+    observed: &str,
+    observed_schema: Option<&str>,
+) -> Option<bool> {
+    let domain_base = domain.strip_suffix("[]");
+    let observed_base = observed.strip_suffix("[]");
+    if domain_base.is_some() != observed_base.is_some() {
+        return Some(false);
+    }
+    let observed = observed_base.unwrap_or(observed);
+    let bound = decoded_parts(domain_base.unwrap_or(domain));
+    // Catalog generation resolves bare types with pg_catalog before the selected schema.
+    match decoded_parts(observed).as_slice() {
+        [name]
+            if !is_catalog_builtin_type_name(name)
+                && !is_catalog_builtin_type_name(catalog_name_for_display_type(observed)) =>
+        {
+            observed_schema.map(|schema| bound == [schema, name.as_str()])
+        }
+        [schema, name] => Some(bound == [schema.as_str(), name.as_str()]),
+        _ => Some(false),
     }
 }
 

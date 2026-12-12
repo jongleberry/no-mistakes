@@ -1,6 +1,6 @@
 use super::super::{columns::bind_type, resolve};
 use crate::schema_state::type_identity::qualified_type_identity;
-use crate::schema_state::{DomainKey, SchemaState, SqlQualifiedName};
+use crate::schema_state::{DomainKey, SchemaProvenance, SchemaState, SqlQualifiedName};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod candidates;
@@ -14,7 +14,6 @@ pub(super) fn create(
     base: Option<&SqlQualifiedName>,
 ) {
     let schema = resolve::creation_schema(state, name.schema.as_deref());
-    let base_proven = bind_type(state, base).is_proven();
     let key = (schema, name.name.clone());
     state.dropped_type_names.remove(&key);
     let base_key = base.and_then(|base| {
@@ -29,19 +28,64 @@ pub(super) fn create(
     let uncertain_binding = base.zip(base_key.as_ref()).is_some_and(|(base, binding)| {
         base.schema.is_none() && state.uncertain_domains.contains(binding)
     });
-    // Track edges only for base types handled by the named-type cascade.
-    if let Some(base) = base_key.filter(|base| {
-        !uncertain_binding && (state.enums.contains_key(base) || state.domains.contains_key(base))
-    }) {
-        state.domain_bases.insert(key.clone(), base);
-    } else if let Some(base) = base.filter(|_| !base_proven) {
-        let candidates = possible_bases(state, base, uncertain_binding);
+    let uncertain_row = base.zip(base_key.as_ref()).is_some_and(|(base, binding)| {
+        state.relations.get(binding).is_some_and(|relation| {
+            !candidates::proven_row_type(relation)
+                || state.possibly_removed_tables.contains(binding)
+                // Earlier schemas can supply types outside the replayed SQL.
+                || (base.schema.is_none()
+                    && !(state.search_path_explicit
+                        && state.search_path.first() == Some(&binding.0)))
+        })
+    });
+    let base_proven = bind_type(state, base).is_proven();
+    if let Some(base) = base_key
+        .as_ref()
+        .filter(|_| !uncertain_binding && !uncertain_row)
+    {
+        state.domain_bases.insert(key.clone(), base.clone());
+    } else if let Some(base) = base.filter(|_| uncertain_row || !base_proven) {
+        let mut candidates = possible_bases(state, base, uncertain_binding);
+        if uncertain_row {
+            candidates.extend(base_key);
+        }
         if !candidates.is_empty() {
             state.domain_base_candidates.insert(key.clone(), candidates);
         }
     }
     state.uncertain_domains.remove(&key);
     state.domains.insert(key, base_proven);
+}
+
+pub(super) fn rename_relation_base(state: &mut SchemaState, old: &DomainKey, new: &DomainKey) {
+    for base in state.domain_bases.values_mut().filter(|base| *base == old) {
+        base.clone_from(new);
+    }
+    for bases in state.domain_base_candidates.values_mut() {
+        if bases.remove(old) {
+            bases.insert(new.clone());
+        }
+    }
+}
+
+pub(in crate::schema_state::replay) fn cascade_relation_bases(
+    state: &mut SchemaState,
+    deleted: &BTreeSet<DomainKey>,
+    at: &SchemaProvenance,
+) {
+    if deleted.is_empty() {
+        return;
+    }
+    let bases: BTreeSet<_> = state
+        .domain_bases
+        .values()
+        .chain(state.domain_base_candidates.values().flatten())
+        .filter(|base| deleted.contains(*base))
+        .cloned()
+        .collect();
+    for base in bases {
+        super::named::drop_known_type(state, base, true, at);
+    }
 }
 
 pub(super) fn forget_base(state: &mut SchemaState, key: &DomainKey) {

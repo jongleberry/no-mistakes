@@ -1,0 +1,15 @@
+[
+  ["public.label_code", "label_code", "public", true],
+  ["public.label_code[]", "label_code[]", "public", true],
+  ["public.label_code[]", "label_code", "public", false],
+  ["public.label_code", "label_code", "archive", false],
+  ["public.label_code", "archive.label_code", "public", false],
+  ["public.label_code", "public.label_code", null, true],
+  ["public.label_code", "label_code", null, null],
+  ["public.\"integer\"", "integer", "public", false],
+  ["public.\"integer\"", "\"integer\"", "public", true],
+  ["public.\"char\"", "\"char\"", "public", false],
+  ["public.\"char\"[]", "\"char\"[]", "public", false],
+  ["public.\"char\"", "public.\"char\"", "public", true],
+  ["\"source.data\".\"Label\"", "\"Label\"", "source.data", true]
+]

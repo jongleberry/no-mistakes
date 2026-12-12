@@ -1,4 +1,20 @@
-use super::{auxiliary, dependencies, SchemaProvenance, SchemaState};
+use super::{auxiliary, dependencies, BTreeSet, SchemaProvenance, SchemaState};
+
+pub(super) fn cascade_proven_dependents<'a>(
+    state: &mut SchemaState,
+    tables: impl Iterator<Item = &'a (String, String)>,
+    other_roots: impl Iterator<Item = (String, String)>,
+    at: &SchemaProvenance,
+) {
+    let row_types: BTreeSet<_> = tables.cloned().collect();
+    let roots = row_types
+        .iter()
+        .cloned()
+        .chain(other_roots)
+        .collect::<Vec<_>>();
+    auxiliary::cascade_relation_dependents(state, &roots, at);
+    auxiliary::cascade_relation_bases(state, &row_types, at);
+}
 
 pub(super) fn invalidate_possible_dependents(
     state: &mut SchemaState,

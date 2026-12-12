@@ -153,6 +153,13 @@ maintains the indexes PostgreSQL creates for primary and unique keys, including
 the generated names. Renames retain the defining object's provenance and update
 modeled foreign keys and partition links.
 
+A cascading drop of a known table follows dependencies on its row type
+through domains and removes columns that use those domains. Relation renames
+preserve these dependencies when a later table reuses the old name.
+Dependent views can also carry row-type dependencies. When a domain's name is
+known and its base binding is ambiguous, type checks can still use the named
+domain. A cascade through a possible base withholds the dependent evidence.
+
 `LIKE` copies column types and nullability. Its `INCLUDING` and `EXCLUDING`
 options control defaults, generated and identity columns, comments, CHECK
 constraints, and indexes. `INHERITS` merges parent columns and inheritable

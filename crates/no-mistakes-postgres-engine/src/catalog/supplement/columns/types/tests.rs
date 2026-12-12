@@ -1,4 +1,19 @@
-use super::{compare_unresolved_type, TypeComparison::*};
+use super::{compare_unresolved_type, matches_proven_domain_type, TypeComparison::*};
+
+#[test]
+fn proven_domain_comparison_uses_catalog_scope_and_array_shape() {
+    let fixture =
+        include_str!("../../../../../../../fixtures/postgres/supplement/proven-domain-types.json");
+    let cases: Vec<(String, String, Option<String>, Option<bool>)> =
+        serde_json::from_str(fixture).unwrap();
+    for (domain, observed, schema, expected) in cases {
+        assert_eq!(
+            matches_proven_domain_type(&domain, &observed, schema.as_deref()),
+            expected,
+            "{domain} compared to {observed} in {schema:?}",
+        );
+    }
+}
 
 #[test]
 fn generated_builtin_array_names_use_catalog_identity() {

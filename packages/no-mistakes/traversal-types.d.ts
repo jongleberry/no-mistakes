@@ -236,7 +236,10 @@ export type CatalogConflictTreatment = "skip" | "both" | "sql" | "database";
 export interface CheckOptions extends ProjectOptions {
   /** Environment variable containing a PostgreSQL connection string. */
   connectionEnv?: string;
-  /** Severity of catalog conflicts; defaults to warn. */
+  /**
+   * Severity of catalog conflicts, defaulting to warn. Proven table column
+   * domains are compared by schema, name, and scalar or array form.
+   */
   catalogConflicts?: CatalogConflicts;
   /** Fact sources retained for conflicts; defaults to sql (proven migration facts). */
   catalogConflictTreatment?: CatalogConflictTreatment;

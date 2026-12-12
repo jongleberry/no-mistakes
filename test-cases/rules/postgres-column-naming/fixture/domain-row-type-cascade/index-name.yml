@@ -1,0 +1,9 @@
+postgresCatalog:
+  sqlInclude: [index-name.sql]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      forbiddenColumnNames:
+        - pattern: '[A-Z]'
+          hint: Use snake case.

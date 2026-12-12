@@ -74,3 +74,5 @@ mod cli_postgres_snapshot_inheritance_siblings;
 
 #[path = "cli_postgres_snapshot_domain_cast_cascade.rs"]
 mod cli_postgres_snapshot_domain_cast_cascade;
+#[path = "cli_postgres_snapshot_domain_identity.rs"]
+mod cli_postgres_snapshot_domain_identity;

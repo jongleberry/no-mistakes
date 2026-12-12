@@ -1,5 +1,5 @@
 use super::super::super::{alter, auxiliary, dependencies, resolve};
-use super::dependents::invalidate_possible_dependents;
+use super::dependents::{cascade_proven_dependents, invalidate_possible_dependents};
 use super::{conditional, owned_index_keys, renamed, uncertain};
 use crate::schema_state::{SchemaProvenance, SchemaState};
 use std::collections::BTreeSet;
@@ -62,14 +62,11 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
         }
     }
     if cascade {
-        let roots: Vec<_> = dropped
+        let tables = dropped
             .iter()
-            .filter(|key| !possible_replacements.contains(*key) && !renamed.contains(*key))
-            .cloned()
-            .chain(sequences)
-            .chain(indexes)
-            .collect();
-        auxiliary::cascade_relation_dependents(state, &roots, provenance);
+            .filter(|key| !possible_replacements.contains(*key) && !renamed.contains(*key));
+        let other_roots = sequences.into_iter().chain(indexes);
+        cascade_proven_dependents(state, tables, other_roots, provenance);
         possible.extend(renamed);
         dependencies::invalidate_possible_relation_dependencies(state, &possible, provenance);
         let possible: Vec<_> = possible.into_iter().collect();

@@ -64,6 +64,7 @@ fn mixed_candidates_are_neither_a_full_match_nor_a_miss() {
                 PathBuf::from("/repo/src/also-glide.ts"),
             ]),
         )]),
+        ..Default::default()
     };
     let target = instance_target("delayMs");
     let fit = |targets| target_fit(&graph, &target, &site(targets), &resolved);

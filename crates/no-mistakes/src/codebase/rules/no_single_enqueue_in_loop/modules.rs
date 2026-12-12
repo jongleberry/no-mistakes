@@ -27,15 +27,27 @@ pub(crate) fn module_catalog<'a>(
     })
 }
 
+type ModuleFiles = BTreeMap<String, BTreeSet<PathBuf>>;
+
+#[derive(Default)]
 pub(in crate::codebase::rules) struct ResolvedModules {
+    pub(in crate::codebase::rules) scopes: BTreeMap<PathBuf, Option<usize>>,
+    pub(in crate::codebase::rules) scoped: BTreeMap<Option<usize>, ModuleFiles>,
     pub(in crate::codebase::rules) files: BTreeMap<String, BTreeSet<PathBuf>>,
 }
 
 impl ResolvedModules {
     pub(super) fn empty() -> Self {
-        Self {
-            files: BTreeMap::new(),
+        Self::default()
+    }
+
+    pub(super) fn local_files(&self, file: &Path, module: &str) -> Option<&BTreeSet<PathBuf>> {
+        // Only unresolved external modules need the graph's spelling fallback.
+        if self.files(module)?.is_empty() {
+            return None;
         }
+        let scope = self.scopes.get(&normalize_path(file))?;
+        self.scoped.get(scope)?.get(module)
     }
 
     pub(in crate::codebase::rules) fn files(&self, module: &str) -> Option<&BTreeSet<PathBuf>> {
@@ -75,9 +87,7 @@ pub(in crate::codebase::rules) fn resolve_modules(
         None => IndexedWorkspaceMap::default(),
     };
     let fallback = WorkspaceFallbackResolver::new(&resolver, &workspace, &visible);
-    Ok(ResolvedModules {
-        files: resolved_files(&fallback, catalog.catalog, &modules, facts),
-    })
+    Ok(resolved_files(&fallback, catalog.catalog, &modules, facts))
 }
 
 fn resolved_files(
@@ -85,30 +95,31 @@ fn resolved_files(
     catalog: &TsConfigCatalog,
     modules: &BTreeSet<String>,
     facts: &CheckFactMap,
-) -> BTreeMap<String, BTreeSet<PathBuf>> {
+) -> ResolvedModules {
+    let mut result = ResolvedModules::empty();
     let mut seen = BTreeSet::new();
-    let mut importers = Vec::new();
     for file in facts.graph_file_universe() {
         let file = normalize_path(file);
         let Some(dir) = file.parent() else {
             continue;
         };
         let scope = catalog.resolver_scope_index_for(&file);
-        if seen.insert((dir.to_path_buf(), scope)) {
-            importers.push(file);
+        result.scopes.insert(file.clone(), scope);
+        if !seen.insert((dir.to_path_buf(), scope)) {
+            continue;
         }
-    }
-    let mut files = BTreeMap::new();
-    for module in modules {
-        let mut resolved = BTreeSet::new();
-        for importer in &importers {
-            if let Some(path) = resolver.resolve(module, importer) {
-                resolved.insert(normalize_path(&path));
+        let local = result.scoped.entry(scope).or_default();
+        for module in modules {
+            let files = result.files.entry(module.clone()).or_default();
+            let scoped = local.entry(module.clone()).or_default();
+            if let Some(path) = resolver.resolve(module, &file) {
+                let path = normalize_path(&path);
+                files.insert(path.clone());
+                scoped.insert(path);
             }
         }
-        files.insert(module.clone(), resolved);
     }
-    files
+    result
 }
 
 pub(in crate::codebase::rules) fn matches_resolved(

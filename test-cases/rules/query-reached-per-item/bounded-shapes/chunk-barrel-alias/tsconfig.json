@@ -1,4 +1,6 @@
 {
+  "include": ["*.mts"],
+  "references": [{ "path": "./other" }],
   "compilerOptions": {
     "paths": { "parcel-api": ["./queue.mts"], "bulk-api": ["./barrel.mts"] }
   }

@@ -81,3 +81,23 @@ export async function element(ids: string[], backup: string[], flag: boolean) {
     await readRows(ids.slice(i, i + CAP));
   }
 }
+
+type Limits = { batch: { limit: number } };
+
+function setLimit(batch: Limits['batch'], limit: number) {
+  batch.limit = limit;
+}
+
+export async function resize(ids: string[], options: Limits, defaults: Limits, flag: boolean) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    setLimit((flag ? options : defaults).batch, 1);
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+    setLimit((flag ? options : defaults).batch, 2);
+  }
+}
+
+export async function stable(ids: string[], options: Limits) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+  }
+}

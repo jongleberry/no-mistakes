@@ -1,0 +1,6 @@
+{
+  "include": ["*.mts"],
+  "compilerOptions": {
+    "paths": { "parcel-api": ["./index.mts"] }
+  }
+}

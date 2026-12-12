@@ -81,7 +81,11 @@ export interface CheckReport {
   timings?: CheckTiming[];
   react: ReactViolation[];
   queues: QueueCheckFinding[];
-  /** Configured rule findings, including Rust source and configuration path checks. */
+  /**
+   * Configured rule findings, including Rust source and configuration path checks.
+   * postgres-required-comments skips missing or short column comments while
+   * a conditional COMMENT leaves their value unknown.
+   */
   rules: RuleFinding[];
   integration: IntegrationFinding[];
   /** Failed prerequisites for requested consumers; omitted when none were captured. */

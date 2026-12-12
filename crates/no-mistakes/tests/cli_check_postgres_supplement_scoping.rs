@@ -266,3 +266,11 @@ fn postgres_bounded_join_database_check_json_snapshot() {
     assert!(report["rules"].as_array().unwrap().is_empty());
     assert_eq!(report["warnings"].as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn conditional_column_comment_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/column-mutation");
+    let config = root.join("schema-gap-column-mutation.yml");
+    assert_saved_fixture("conditional_column_comment", &[("ordering", root, config)]);
+}

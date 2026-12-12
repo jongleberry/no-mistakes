@@ -43,6 +43,21 @@ impl super::MigrationLocations {
             .or_default()
             .insert(column.name.clone(), evidence);
     }
+
+    pub(super) fn record_uncertain_comments(
+        &mut self,
+        table: &str,
+        relation: &no_mistakes_postgres_sql::SchemaRelation,
+    ) {
+        for column in &relation.columns {
+            if column.comment_uncertain {
+                self.uncertain_comments
+                    .entry(table.to_owned())
+                    .or_default()
+                    .insert(column.name.clone());
+            }
+        }
+    }
 }
 
 impl SchemaCatalog {
@@ -107,8 +122,15 @@ impl SchemaCatalog {
     }
 
     pub fn shape_column_comment_known(&self, table: &str, column: &str) -> bool {
-        self.shape_column_gap(table, column)
-            .is_none_or(|gap| gap.comment_known)
+        !self
+            .locations
+            .shape
+            .uncertain_comments
+            .get(table)
+            .is_some_and(|names| names.contains(column))
+            && self
+                .shape_column_gap(table, column)
+                .is_none_or(|gap| gap.comment_known)
     }
 
     pub fn first_unknown_shape_column_type(&self) -> Option<&SchemaProvenance> {

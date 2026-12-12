@@ -1,0 +1,28 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        },
+        "stable": {
+          "dataType": "bigint",
+          "ordinalPosition": 2
+        },
+        "short_note": {
+          "dataType": "bigint",
+          "ordinalPosition": 3
+        },
+        "restored": {
+          "dataType": "bigint",
+          "ordinalPosition": 4
+        }
+      }
+    }
+  }
+}

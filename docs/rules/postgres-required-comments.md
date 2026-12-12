@@ -33,6 +33,12 @@ when both the column type and comment evidence are unresolved. A recorded
 comment, an explicit comment removal, or a compatible catalog observation
 provides comment evidence.
 
+A conditional `COMMENT ON COLUMN` makes the targeted comment uncertain.
+For example, if a branch could remove a short comment, the rule skips the
+length check for that column and still checks its siblings. An ordering
+catalog supplies names and types only. A later unconditional comment,
+including `IS NULL`, or a complete catalog can settle the comment again.
+
 ## Valid example
 
 `COMMENT ON TABLE orders IS 'One row per checkout; immutable after payment'`.

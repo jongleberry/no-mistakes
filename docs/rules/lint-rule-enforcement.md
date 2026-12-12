@@ -8,53 +8,11 @@ ESLint proof recognizes ESLint directives. Oxlint proof recognizes both ESLint
 and Oxlint directives.
 Use it when an analyzer depends on a language feature being banned by lint.
 
-```yaml
-rules:
-  - rule: lint-rule-enforcement
-    scope: repository
-    include: ["src/**"]
-    options:
-      linter: oxlint
-      configFile: .oxlintrc.json
-      requiredRules: [no-var]
-```
-
 ## What it requires
 
 Run the chosen linter as a blocking check over the same files with the selected
 `--config`. Keep its CLI severity flags and ignore settings consistent with
 this scope. The analyzer checks the configuration and source directives.
-
-## Options and defaults
-
-All three options in the example are required. The rule has no option defaults.
-Set `linter` to `oxlint` or `eslint`, `configFile` to the repository-relative
-path, and `requiredRules` to a nonempty list of rule IDs.
-
-The supported static subset is:
-
-- Oxlint JSON/JSONC with literal rule maps, ordered relative extends without
-  inherited overrides, and ordered local `files` overrides relative to the
-  selected config directory. An overridden rule remains unproven for files
-  outside that directory. Inheritance is unproven after 128 config visits,
-  including repeated paths.
-- ESLint flat config with a literal default-exported array of objects containing
-  `rules`, optional `files` and optional `name`. The parser rejects imports,
-  spreads, calls, `ignores`, and `extends`. Additional file extensions need
-  an extension-selecting pattern such as `src/*.ts`.
-- Path-qualified literal file names and simple slash-separated `*` or `**`
-  globs with single separators. Config paths and extended files must stay within
-  the repository, including parent-relative extends.
-- Explicit default-option settings for `no-var`, `no-redeclare`,
-  `prefer-const`, `no-extend-native`, `no-proto`, `no-eval`, `no-new-func`,
-  `no-with`, and `prefer-object-spread`. Numeric and string error severities
-  and single-element severity arrays are accepted.
-  Unrecognized qualified aliases for these rules leave Oxlint enforcement unproven.
-
-A finding identifies the source file and line, the lint ID in `target`, and
-the lint configuration file in `import`. Unreadable configuration, unknown
-settings, ambiguous directives, and fatal source parse errors leave the proof
-unavailable. The check is available through the CLI and the async Node check API.
 
 ## Valid example
 
@@ -83,18 +41,6 @@ export var ready = true;
 
 A warning-level override or a line-level disable also leaves the ban unproven.
 
-## Fix
-
-Enable the required rule at error and remove its lint directives. Rewrite a
-`var` declaration as `const` or `let` according to whether it is reassigned.
-
-## Suppression
-
-Suppress the finding with `no-mistakes-disable-file lint-rule-enforcement`,
-`no-mistakes-disable-line lint-rule-enforcement`, or
-`no-mistakes-disable-next-line lint-rule-enforcement`. Suppressing a diagnostic
-does not supply the proof.
-
 ## Related rules
 
 [`forbidden-lint-suppressions`](forbidden-lint-suppressions.md) checks selected
@@ -104,3 +50,5 @@ The [`vitest-default-excludes`](vitest-default-excludes.md) check consumes
 the `no-var` prerequisite for local spreads in JavaScript. Its fallback can
 appear on the prerequisite finding as a `lint-prerequisite` cause, with the
 dependent rule ID in `callee` and the original exclude array line in `line`.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/lint-rule-enforcement.md).

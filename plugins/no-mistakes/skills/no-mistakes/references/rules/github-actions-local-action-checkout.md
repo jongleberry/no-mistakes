@@ -31,7 +31,7 @@ that do not cover an action path leave that path's previous state unchanged.
 A conditional self checkout therefore cannot prepare a previously unprepared
 local action.
 
-## Configuration: options and defaults
+## Configuration options and defaults
 
 Use the shared `options.unanalyzable` setting to control uncertainty. The
 shared `scope`, `projects`, `include`,

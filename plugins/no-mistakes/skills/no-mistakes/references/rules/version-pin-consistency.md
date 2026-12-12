@@ -201,5 +201,5 @@ or `ignore`, or exclude the anchor instead.
 ## Related rules
 
 [`test-no-dependency-pins`](test-no-dependency-pins.md) prevents tests from
-hard-coding these versions; `pnpm-release-age-policy`
+hard-coding these versions; [`pnpm-release-age-policy`](pnpm-release-age-policy.md)
 governs release-age exceptions.

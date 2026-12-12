@@ -53,7 +53,7 @@ Rename the legacy key where the props are built. To pass the canonical
 attribute explicitly, remove the legacy key from the spread object first.
 Give a dynamic spread a static object shape so the rule can trace it.
 
-## Options and limits: options and defaults
+## Options, limits and defaults
 
 The rule is opt-in. Common scope and path options select JSX and TSX use
 sites. `canonicalAttribute` defaults to `data-pw`. `selectorAttributes`

@@ -18,19 +18,6 @@ check because Node can skip invalid alternatives. Build output, file inclusion
 in the package archive, and the rest of Node's resolution rules are outside
 the scope of this prefix check.
 
-## Options
-
-The rule is off by default. Add a rule application and use its common
-`include` and `exclude` settings to select manifests. There are no rule-local
-options.
-
-```yaml
-rules:
-  - rule: package-json-export-target-prefix
-    scope: repository
-    include: [package.json, packages/*/package.json]
-```
-
 ## Valid example
 
 ```json
@@ -61,28 +48,9 @@ rules:
 }
 ```
 
-## Fix
-
-Use a path relative to the package root. Change `dist/index.mjs` to
-`./dist/index.mjs`. Replace a boolean or number with a package-relative string
-or use `null` to block the export.
-
-## Analysis
-
-The rule uses the shared `options.unanalyzable` policy for selected manifests
-that cannot be read or parsed, or whose top-level JSON value is outside the
-manifest object format. The default `report` is blocking. `advise`
-returns an advisory and `ignore` omits the diagnostic. The rule runs at
-`max` effort. A requested `low` emits the standard fallback warning.
-
-## Suppression
-
-Use a rule-level `exclude` glob for a manifest kept outside the Node.js
-policy. A leading `// no-mistakes-disable-file package-json-export-target-prefix`
-directive can suppress the parse diagnostic in an intentionally malformed
-fixture. Keep comments out of published JSON manifests.
-
 ## Related rules
 
 [`package-json-required-fields`](package-json-required-fields.md) checks
 manifest conventions. [Node.js package export requirements](https://nodejs.org/api/packages.html#targets-must-be-relative-urls)
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/package-json-export-target-prefix.md).

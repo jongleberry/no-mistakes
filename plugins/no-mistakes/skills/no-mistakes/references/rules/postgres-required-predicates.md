@@ -398,7 +398,7 @@ applies to the SQL value, not the executor binding.
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
+Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - At either effort, SQL that fails to parse follows `options.unanalyzable`; successfully parsed sibling statements remain checked. At low, executor calls also follow this policy when their SQL is dynamic or outside the supported literal, one-const, configured-template, or bounded helper shapes. This includes unresolved or ambiguous helpers, unsupported mutations or aliases, and exhausted helper/alternative/work/size bounds. Max retains its existing behavior for these inputs, including the 16-alternative cap. Selected `.sql` files retain their existing parse-failure behavior at both efforts. Inputs the rule cannot prove are never treated as clean:
   - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for required predicates` or `SQL could not be analyzed for required predicates`.

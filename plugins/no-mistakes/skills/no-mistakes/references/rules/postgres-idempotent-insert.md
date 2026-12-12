@@ -193,7 +193,7 @@ same diagnostic also catches rejected syntax such as `CREATE RECURSIVE VIEW`
 without its required explicit column list; it reports missing analyzer facts,
 not a PostgreSQL validity verdict.
 
-Following recall over precision (how analysis works), inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
+Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove: executed `INSERT` calls with no complete recovered alternative or over the cap, and unparseable SQL. They follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `executed INSERT SQL is not statically recoverable`.

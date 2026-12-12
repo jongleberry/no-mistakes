@@ -574,7 +574,7 @@ See [low-effort examples, rewrites, and suppressions](../docs/postgres-query-ann
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
+Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Executor calls whose leading comment cannot be determined (helper-built or imported SQL at low, opaque SQL at max), SQL with an unresolved head, and calls through a receiver whose type is imported from the executor module but missing from `executorTypeNames`.
   - `report` (default): fails as a finding, e.g. an undeclared executor type diagnostic.

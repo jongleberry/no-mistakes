@@ -1,5 +1,3 @@
-<!-- Copied from docs/rules/forbidden-calls.md by scripts/skill-references.cjs. Edit the source, then run `node scripts/skill-references.cjs --write`. -->
-
 # `forbidden-calls`
 
 Prevents configured roots from invoking selected JavaScript or TypeScript
@@ -30,6 +28,8 @@ dynamic calls report `unknown call` by default. Set `unknownCalls: ignore` to
 omit unmatched unknown calls; definite selector matches still report.
 
 ## Options and roots
+
+### Options and defaults
 
 `forbidden-calls` is repeatable. Each application has its own `name`, file
 selection, roots, targets, traversal, and message; applications run in YAML
@@ -165,7 +165,7 @@ still report. The mock applies only to the root file that declares it; another
 root still follows the real implementation. Suppressions apply at the reported
 source line as usual. Factories registered with `vi.mock` or `jest.mock` are
 always included for the declaring root, including registrations inside uncalled
-helpers: [`vi.mock` is hoisted regardless of its position](https://vitest.dev/api/vi#vi-mock).
+helpers: `vi.mock` is hoisted regardless of its position.
 Only top-level registrations can prove full replacement; a nested mock keeps
 the real implementation reachable. Other registrations, including `vi.doMock`, include their
 factories only when the registration owner is reachable, using the normal call
@@ -278,13 +278,11 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, the intent is that inputs this rule cannot prove are never treated as clean (how analysis works), but unresolved dynamic calls are governed by this rule's own `unknownCalls` option rather than `options.unanalyzable`:
+Following recall over precision, the intent is that inputs this rule cannot prove are never treated as clean, but unresolved dynamic calls are governed by this rule's own `unknownCalls` option rather than `options.unanalyzable`:
 
 - `unknownCalls: finding` is the default and reports unresolved dynamic calls that match no `exact` or `terminal` selector as explicit policy findings.
 - `unknownCalls: ignore` explicitly omits those unmatched calls.
 - `unknownArguments` defaults to `finding`, so a call whose arguments cannot be evaluated is reported.
-
-
 
 Definite matches of a configured selector remain findings under either value. See below for the full description.
 

@@ -860,7 +860,7 @@ Node uses `await dependencies({ root: '.', files: ['tests/coverage.mts#produceCo
 ## Symbol consumer selectors
 
 The opt-in symbol-selector projection adds canonical edges for
-`production-exports-only-used-by-tests`.
+[`production-exports-only-used-by-tests`](../rules/production-exports-only-used-by-tests.md).
 Ordinary graph requests retain their existing edge set. These relationships reuse
 prepared import/export facts, resolver projections, and the canonical graph;
 no separate rule graph or second parsing pass is built.

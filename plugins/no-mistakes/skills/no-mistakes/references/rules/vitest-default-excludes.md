@@ -7,7 +7,7 @@ An array that drops those defaults can cause Vitest to scan dependency trees or
 Git metadata. Enable this rule to catch that change in a selected config or
 shared config factory modules without running Vitest.
 
-## Configuration: options and defaults
+## Configuration options and defaults
 
 ```yaml
 version: 2

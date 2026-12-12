@@ -15,12 +15,6 @@ export default async function Page() {
 }
 ```
 
-## Suppression
-
-Use a line directive for a documented cache escape hatch or a file directive
-for a route intentionally outside the policy. There is no `allow` option;
-narrow `include` or `exclude` instead.
-
 ## Why and when
 
 Use this rule when a Next.js application deliberately requires dynamic,
@@ -30,87 +24,6 @@ request-time behavior instead of implicit cache semantics.
 
 It reports configured Next.js caching APIs, directives, and fetch/cache options
 that would make a selected route or component cacheable.
-
-## Options
-
-There are no rule-local options. The shared `options.effort` and
-`options.unanalyzable` settings apply. The rule
-uses the selected project and the shared rule
-`include`/`exclude` path filters; its Next.js cache patterns are fixed by the
-analyzer. Only TypeScript and JavaScript source files are eligible; JSON, MDX,
-and other metadata remain outside this rule even when another enabled rule
-prepares facts for them.
-
-## Analysis
-
-### Effort
-
-- Supports `low` and `max` (default `max`). **Max**: resolves same-file constants and configuration wrappers. **Low**: checks literal settings at the use site and routes indirect shapes to `unanalyzable`. No partner rule is required.
-
-`max` is the default and preserves same-file constant resolution and configuration
-wrapper analysis. `low` checks literal settings directly at the use site:
-
-```yaml
-rules:
-  - rule: nextjs-no-caching
-    projects: [web]
-    options:
-      effort: low
-      unanalyzable: advise
-```
-
-At low effort, cache directives and Next.js cache API imports/calls
-remain checked. Fetch options must be an inline object, including an inline
-`next` object; route segment values must be literal exports; `next.config` must
-export an object directly (or assign one directly to `module.exports`). For
-scalar values, strings, numbers, booleans, null, and expression-free templates
-are literal; TypeScript scalar wrappers are unwrapped without inference. For
-example, both efforts report these literal violations:
-
-```ts
-export const revalidate = 60;
-await fetch('/api/data', { cache: 'force-cache' });
-```
-
-Low effort does not propagate constants or infer configuration through wrappers:
-
-```ts
-const cacheMode = 'force-cache';
-await fetch('/api/data', { cache: cacheMode });
-```
-
-This indirect option is unanalyzable at low effort. Rewrite it as a literal
-option at the call, or select max to resolve the constant. Unsupported option
-objects, spreads, computed keys, indirect segment exports and configuration
-wrappers follow the shared `unanalyzable` policy: `report` fails (the default),
-`advise` emits a non-failing advisory, and `ignore` omits the residual diagnostic.
-Definite literal violations remain findings under every policy. Max can recover
-additional violations from constants; low with `report` can additionally report
-uncertainty that max resolves clear, so total counts are not interchangeable.
-Spread fetch arguments and destructured route segment exports are also
-unanalyzable; write positional fetch arguments and direct literal exports.
-
-These literal proofs need no partner check: unsupported shapes stay explicit
-under the selected policy. Low-only runs skip the max constant and configuration
-binding tables. Mixed low/max applications share the source inventory and parse,
-then use their respective facts.
-
-Shared analysis limits both low and max caching collectors to the union of this
-rule's selected applications. Mixed efforts share that union and can prepare
-both projections within it; each application still consumes its own effort's
-facts. Other rules and graph relationships retain their own analysis demand.
-Suppression still applies after extraction.
-
-### Unanalyzable inputs
-
-Following [recall over precision](../../README.md#how-analysis-works), inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
-
-- Inputs this rule cannot prove (at low effort, fetch options that are not an inline object, spreads, computed keys, indirect segment exports, and configuration wrappers) follow `options.unanalyzable`:
-  - `report` (default): fails as a finding. The message is `Next.js caching configuration is unanalyzable at effort low; write literal fetch options, literal route segment exports, or a literal next.config object directly at the use site`.
-  - `advise`: a non-failing advisory.
-  - `ignore`: omitted.
-
-  Definite violations remain findings under every policy.
 
 ## Valid example
 
@@ -181,12 +94,6 @@ route configuration.
 Bans Next.js caching features such as cache directives, cache wrappers, and
 cache-related fetch/config settings.
 
-```yaml
-rules:
-  - rule: nextjs-no-caching
-    projects: [web]
-```
-
 Counterexample: `fetch(url, { cache: "force-cache" })`. The same fetch option is
 reported when the key or value is an expression-free template
 (`` [`cache`]: `force-cache` ``) or a same-file `const` alias
@@ -197,4 +104,4 @@ other non-literal binding with the same name hides an outer `const`. `let`,
 `const` used after that block, and aliases imported from another file stay
 unreported.
 
-Fix: remove caching or isolate it behind an explicitly allowed architecture.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-no-caching.md).

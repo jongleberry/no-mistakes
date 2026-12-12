@@ -47,7 +47,7 @@ line coverage in project, file, or diff scope.
 
 Enable [`duplication`](../../rules/duplication.md) to find repeated JavaScript or TypeScript code.
 
-Enable `package-json-export-target-prefix`
+Enable [`package-json-export-target-prefix`](../../rules/package-json-export-target-prefix.md)
 to catch invalid Node export target prefixes in selected manifests before building packages.
 
 Enabled TS/JS checks share one source inventory and one parse per file for their
@@ -113,7 +113,7 @@ callback forwarding. Unknown leading SQL reports by default; use the rule option
 point to the executor call. See [the rule](../../rules/postgres-require-query-annotation.md).
 `nextjs-redirect-destinations` also supports `effort: low`: literal destination
 arrays and objects stay checked, and every other construction follows the shared
-unanalyzable policy.
+unanalyzable policy. See [the rule](../../rules/nextjs-redirect-destinations.md#effort).
 
 ```sh
 no-mistakes check --root . --format json
@@ -282,7 +282,7 @@ file in `incomplete` and carry the parser detail in the message.
 Enable `react-no-nested-buttons-and-links` to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
 Configure `swift-no-unguarded-darwin-import`
 to report unconditional Darwin imports in selected Swift test files.
-Configure `queue-rate-limit-error-delay`
+Configure [`queue-rate-limit-error-delay`](../../rules/queue-rate-limit-error-delay.md)
 to require a positive delay duration when constructing or calling configured
 queue rate-limit errors.
 
@@ -398,7 +398,8 @@ Kotlin, Elixir, Dart, Swift, and C# roots. The default stays TypeScript-only.
 string selectors, and path-regex captures. Other extractor kinds follow the
 selected `unanalyzable` policy, and comparisons involving them are skipped;
 definite comparisons between supported sets still run. Use the default or
-`--effort max` to retain TypeScript, SQL-enum, and Markdown extraction.
+`--effort max` to retain TypeScript, SQL-enum, and Markdown extraction. See
+[finite-set-consistency](../../rules/finite-set-consistency.md#effort).
 
 Opt-in [postgres-no-mutable-sql-registry](../../rules/postgres-no-mutable-sql-registry.md)
 and [postgres-no-unbounded-sql-identifier](../../rules/postgres-no-unbounded-sql-identifier.md)
@@ -422,7 +423,7 @@ fingerprint columns as non-failing advisories. Configure its patterns
 explicitly; with no options it reports nothing.
 
 Rules must be explicitly configured. `path-regex-capture` matches visible symlink paths, including directory-target
-links; see finite-set-consistency.
+links; see [finite-set-consistency](../../rules/finite-set-consistency.md).
 
 If a requested check consumer cannot finish because a prerequisite failed, `check`
 records a structured `incomplete` entry identifying the consumer and failure.
@@ -576,7 +577,7 @@ See [secret allowlist](../../rules/github-actions-secret-allowlist.md).
 
 The opt-in [coverage-producer-assertion-owner](../../rules/coverage-producer-assertion-owner.md) rule checks configured coverage producers for reachable assertions. Uncertain dispatch follows `unanalyzable`. An unmodeled module call does not erase a reached owner.
 
-The opt-in forbidden-lint-suppressions
+The opt-in [forbidden-lint-suppressions](../../rules/forbidden-lint-suppressions.md)
 check reports protected lint rule IDs disabled by real TS/JS comments in
 configured files. It shares the invocation's AST facts and returns ordinary
 rule findings with the directive line and offending ID. Blanket lint disables
@@ -681,7 +682,7 @@ names. `check` warns when an exclusion is not a default name or is never importe
 from the configured module and called in scoped files. See
 [executor selection](../configuration/rules.md#postgresql-executor-selection).
 
-Use `lint-rule-enforcement` to verify
+Use [`lint-rule-enforcement`](../../rules/lint-rule-enforcement.md) to verify
 error-level lint prerequisites for the selected JavaScript and TypeScript
 files. The JSON finding includes the lint rule in `target` and configuration
 path in `import`.

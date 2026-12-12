@@ -3,16 +3,6 @@
 Reports when a configured workspace package can reach a forbidden dependency
 through its package.json dependency closure.
 
-```yaml
-rules:
-  - rule: forbidden-workspace-closure
-    scope: repository
-    options:
-      packages: ["@acme/app"]
-      forbidden: ["@acme/secret"]
-      dependencyTypes: [dependencies]
-```
-
 ## Why and when
 
 Use this rule when package manifests must prevent a selected workspace package
@@ -34,17 +24,6 @@ importer, used for config and package-manager dependencies, is not a workspace r
 A lockfile that cannot be parsed, or whose leading document is not an env
 lockfile, is reported instead of "no pnpm importers".
 
-## Options
-
-`packages` and `forbidden` are the selected origins and blocked package names.
-`dependencyTypes` defaults to `dependencies` and `optionalDependencies`.
-`devDependencies` and `peerDependencies` count only when listed. Optional
-`lockfile` adds resolved lockfile edges.
-
-Malformed `forbidden` globs fail configuration loading. The diagnostic
-identifies the invalid list item and its source location, and `check` exits
-with code 2.
-
 ## Valid example
 
 The compliant manifest pair below passes because the `@acme/app` closure never
@@ -58,7 +37,6 @@ reaches `@acme/secret`.
 { "name": "@acme/ui", "version": "1.0.0" }
 ```
 
-
 ## Counterexample
 
 ```json
@@ -69,36 +47,11 @@ reaches `@acme/secret`.
 { "name": "@acme/domain", "version": "1.0.0", "dependencies": { "@acme/secret": "^1.0.0" } }
 ```
 
-## Analysis
-
-Manifest selection uses one path membership index for the repository and the
-applicable project roots. Applications with the same ordered roots reuse the
-workspace selection.
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)); this rule has no unanalyzable inputs because it judges workspace dependency closure from parsed package manifests, so `options.unanalyzable` has no effect on it.
-
 ## Related rules
 
 [`forbidden-dependencies`](forbidden-dependencies.md) enforces equivalent
 source-graph boundaries; [`workspace-package-cycles`](workspace-package-cycles.md)
 checks cycles in the workspace package graph.
-
-```yaml
-rules:
-  - rule: forbidden-workspace-closure
-    scope: repository
-    options:
-      packages: ["@acme/app"]
-      forbidden: ["@acme/secret"]
-      dependencyTypes: [dependencies, devDependencies]
-      lockfile: pnpm-lock.yaml
-```
 
 Counterexample:
 
@@ -140,15 +93,6 @@ Compliant example:
 }
 ```
 
-Fix: remove the forbidden dependency, move it outside the workspace closure,
-or narrow `packages`, `forbidden`, `dependencyTypes`, or `lockfile` so the
-rule only covers the packages you actually want to police.
-
-Suppression caveat: findings point at `package.json`, so inline
-`no-mistakes-disable-*` directives are not available there. Prefer a narrower
-rule configuration, or suppress the enclosing file only when the manifest format
-can actually carry directives.
-
 ## Limitations
 
 A catalog entry that is only a semver range is not walked, because
@@ -178,6 +122,4 @@ include:
     - catalog
 ```
 
-## Invalid UTF-8
-
-Workspace package versions read for alias ranges are decoded lossily. Package manifests and the lockfile are still parsed strictly, so an invalid UTF-8 `package.json` is not a parsed manifest.
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-workspace-closure.md).

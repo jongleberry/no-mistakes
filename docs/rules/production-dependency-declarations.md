@@ -23,27 +23,6 @@ URL/loader scheme (e.g. Vite's `virtual:app-config`, a `data:` URI) are also
 exempt — npm package names can never contain `:`, so these are never a
 `package.json` dependency question.
 
-```yaml
-rules:
-  - rule: production-dependency-declarations
-    scope: repository
-    options:
-      workspaceRoots: [packages]
-      allowedFields: [dependencies, optionalDependencies, peerDependencies]
-      testFilePatterns:
-        - "**/__tests__/**"
-        - "**/*.test.*"
-        - "**/*.d.*ts"
-```
-
-`workspaceRoots` is required and must list at least one root; it is not
-inferred from the check root, so an omitted or empty value is a configuration
-error. An omitted option is reported on the loaded config file, including a
-path passed with `--config`, at the rule entry's line. An explicit empty
-`workspaceRoots` list is reported on that option's line. `allowedFields` and
-`testFilePatterns` default to the values shown above when omitted. Config
-loading rejects malformed `testFilePatterns` globs.
-
 `workspaceRoots` also bounds which files the scan can see at all, including
 for reachability seeding: a package's only external importer living outside
 every configured root is invisible to the scan, so that package is never
@@ -72,13 +51,6 @@ Every runtime-reachable external package import must be declared in an allowed
 runtime field of its owning `package.json`. Type-only imports, test-only roots,
 computed `import()`/`require()` specifiers, and non-npm loader schemes are
 excluded as described above.
-
-## Options and defaults
-
-`workspaceRoots` is required and has no default. `allowedFields` defaults to
-`[dependencies, optionalDependencies, peerDependencies]`; `testFilePatterns`
-defaults to `**/__tests__/**`, `**/*.test.*`, and `**/*.d.*ts`. The shared
-include/exclude filters further bound the scan.
 
 ## Valid example
 
@@ -154,33 +126,6 @@ export function helper() {
 }
 ```
 
-## Fix
-
-Move the package to `dependencies`, `optionalDependencies`, or
-`peerDependencies`, or prove that the importer is not runtime-reachable. If
-the import is genuinely unused in production — for example, a build script or
-test helper only reachable from other tooling — confirm nothing outside the
-package imports it, since that changes the finding kind rather than the fix.
-
-## Analysis
-
-Manifest entry resolution and production reachability share the path membership
-index selected by `workspaceRoots`.
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-Following recall over precision, nothing is silently treated as clean ([how analysis works](../../README.md#how-analysis-works)); this rule has no unanalyzable inputs because it compares resolved imports with declared dependencies in parsed manifests, so `options.unanalyzable` has no effect on it.
-
-## Suppression
-
-Use a line or file `no-mistakes-disable-* production-dependency-declarations`
-directive only for a documented host-provided or generated dependency. A
-suppression does not make a pruned production install safe.
-
 ## Related rules
 
 [`strict-package-layout`](strict-package-layout.md) checks workspace structure;
@@ -192,3 +137,5 @@ package manifests. Failed reads or parses of these inputs make the rule incomple
 The legacy import projection also inspects readable text in other extensions, but
 those opportunistic candidates are not required source inputs: an unrelated binary
 asset, directory, or dangling link cannot make the rule incomplete.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/production-dependency-declarations.md).

@@ -4,30 +4,6 @@ Flags drift between pnpm `minimumReleaseAgeExclude`, the exemption registries
 in the rule's YAML options, Dependabot npm `cooldown.exclude`, and the active
 package graph.
 
-Empty options report nothing.
-
-```yaml
-rules:
-  - rule: pnpm-release-age-policy
-    scope: repository
-    options:
-      permanentPackages:
-        - name: acme-lib
-          reason: first-party published package
-        - pattern: '@acme/*'
-          reason: first-party published packages
-      temporaryGroups:
-        - selectors:
-            - demo-temporary-package@9.9.9
-          reason: upstream release regression
-          eligibleForRemovalAt: '2027-01-02T03:04:05Z'
-      scopedPrefixes:
-        - '@acme/'
-      workspaceYaml: pnpm-workspace.yaml
-      dependabotPath: .github/dependabot.yml
-      lockfilePath: pnpm-lock.yaml
-```
-
 Lockfile presence uses package keys from every YAML document in `pnpm-lock.yaml`.
 A selector that appears only as a pnpm 12 config dependency still counts as present.
 A lockfile that cannot be parsed, or whose leading document is not an env
@@ -57,10 +33,6 @@ reports the conflict and skips the policy comparison for that list.
 
 ### Package-name patterns
 
-A `permanentPackages` entry takes either an exact `name` or a `pattern`,
-with an optional `reason`. A pattern registers every matching package name in
-the active manifests and lockfile. A pattern with no active match is reported.
-
 The registry, pnpm `minimumReleaseAgeExclude`, and Dependabot npm
 `cooldown.exclude` use the same package-name matcher. `*` matches any
 sequence of characters, `?` matches one character, and a leading `!`
@@ -73,16 +45,6 @@ registered permanent package. An exclusion glob is reported if it covers no
 registered permanent package or matches any lockfile package outside the
 permanent registry. Temporary entries still require exact `package@version`
 selectors in pnpm. A temporary selector authorizes only that package version.
-
-## Options and defaults
-
-`permanentPackages`, `temporaryGroups`, `temporarySelectors`, and
-`scopedPrefixes` default to empty. `workspaceYaml`, `dependabotPath`, and
-`lockfilePath` default to the repository's pnpm workspace, Dependabot config,
-and lockfile paths when discoverable. `temporarySelectors` is a compatibility
-flat list; selectors must not repeat across it and `temporaryGroups`.
-
-Config loading rejects unknown keys in `permanentPackages` and `temporaryGroups` entries.
 
 ## Valid example
 
@@ -172,33 +134,6 @@ packages:
     resolution: {}
 ```
 
-## Fix
-
-Declare each permanent exemption with a package name or a pattern covering
-only intended packages, then cover those packages in pnpm and Dependabot.
-For the counterexample, use `demo-temporary-package@9.9.9` in pnpm and add
-`@acme/cli` to Dependabot or use the registered `@acme/*` pattern.
-
-## Analysis
-
-### Effort
-
-Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
-
-### Unanalyzable inputs
-
-A single leading UTF-8 byte order mark in `package.json` is accepted.
-
-Selected package manifests, workspace YAML, and present or explicitly configured Dependabot and lockfile inputs that cannot be read or parsed produce an `unanalyzable` diagnostic containing the file and error. Repair malformed JSON/YAML or restore read access so dependency policy can be checked. Absent optional inputs are allowed unless explicitly configured.
-
-`options.unanalyzable` uses the shared analysis policy: `report` (default) emits a finding, `advise` emits an advisory, and `ignore` omits the uncertain result. Definite violations remain findings under every policy. Read/parse failures are file-level diagnostics at line 1; use a file suppression for these failures. File suppressions apply before policy routing; malformed JSON can carry a leading `// no-mistakes-disable-file pnpm-release-age-policy` directive, and YAML supports the corresponding `#` directive. Rule include/exclude and project scope still limit the selected files. A custom rule `message` prefixes these diagnostics.
-
-## Suppression
-
-Use `no-mistakes-disable-file pnpm-release-age-policy` for a repository
-whose release tooling is intentionally external. Keep the external policy link
-in the suppression comment.
-
 ## Related rules
 
 [`pnpm-overrides-ban`](pnpm-overrides-ban.md) prevents version forcing, and
@@ -217,3 +152,5 @@ include:
   "@acme/pnpm-policy":
     - minimumReleaseAgeExclude
 ```
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/pnpm-release-age-policy.md).

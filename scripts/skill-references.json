@@ -152,28 +152,12 @@
     "kind": "pure"
   },
   {
-    "doc": "docs/rules/forbidden-calls.md",
-    "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/forbidden-dependencies.md",
-    "kind": "pure"
-  },
-  {
     "doc": "docs/rules/github-actions-run-command-policy.md",
     "kind": "pure"
   },
   {
-    "doc": "docs/rules/nextjs-no-caching.md",
-    "kind": "section"
-  },
-  {
     "doc": "docs/rules/query-reached-per-item.md",
     "kind": "pure"
-  },
-  {
-    "doc": "docs/rules/queue-no-enqueue-in-transaction.md",
-    "kind": "section"
   },
   {
     "doc": "docs/rules/require-storybook-stories.md",

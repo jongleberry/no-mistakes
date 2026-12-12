@@ -52,7 +52,7 @@ Enabled TS/JS checks share one source inventory and one parse per file for their
 combined fact demand. Resolution results, including unresolved imports, are
 memoized within the request. Analysis data is discarded when the request ends.
 
-Configure [`forbidden-dependencies`](../rules/forbidden-dependencies.md#glob-semantics)
+Configure [`forbidden-dependencies`](../../plugins/no-mistakes/skills/no-mistakes/references/rules/forbidden-dependencies.md#glob-semantics)
 with glob `roots`, `excludeRoots`, and `forbiddenFiles` to keep production code
 from reaching tests transitively. Per-root `exceptions` allow specified file
 targets without pruning other reachable dependencies. The CLI uses the shared
@@ -111,7 +111,7 @@ callback forwarding. Unknown leading SQL reports by default; use the rule option
 point to the executor call. See [the rule](../rules/postgres-require-query-annotation.md).
 `nextjs-redirect-destinations` also supports `effort: low`: literal destination
 arrays and objects stay checked, and every other construction follows the shared
-unanalyzable policy. See [the rule](../rules/nextjs-redirect-destinations.md#effort).
+unanalyzable policy. See [the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-redirect-destinations.md#effort).
 
 ```sh
 no-mistakes check --root . --format json
@@ -287,7 +287,7 @@ queue rate-limit errors.
 For `nextjs-no-caching`, `low` checks literal cache settings without constant
 propagation or configuration wrapper inference. Indirect settings follow the
 shared unanalyzable policy; literal violations, directives, and cache API checks
-remain enabled. See [the rule](../rules/nextjs-no-caching.md#effort).
+remain enabled. See [the rule](../../plugins/no-mistakes/skills/no-mistakes/references/rules/nextjs-no-caching.md#effort).
 For `github-actions-job-timeouts`, `low` uses a covering, enabled
 `github-actions-step-timeouts` rule without exceptions to certify a step cap.
 When a job's literal timeout meets that cap, the job rule skips its redundant
@@ -397,7 +397,7 @@ string selectors, and path-regex captures. Other extractor kinds follow the
 selected `unanalyzable` policy, and comparisons involving them are skipped;
 definite comparisons between supported sets still run. Use the default or
 `--effort max` to retain TypeScript, SQL-enum, and Markdown extraction. See
-[finite-set-consistency](../rules/finite-set-consistency.md#effort).
+[finite-set-consistency](../../plugins/no-mistakes/skills/no-mistakes/references/rules/finite-set-consistency.md#effort).
 
 Opt-in [postgres-no-mutable-sql-registry](../rules/postgres-no-mutable-sql-registry.md)
 and [postgres-no-unbounded-sql-identifier](../rules/postgres-no-unbounded-sql-identifier.md)

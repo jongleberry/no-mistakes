@@ -7,7 +7,7 @@ callees request. A reusable workflow can maintain or reduce its caller's
 token grant. GitHub rejects a request to elevate that grant when it starts the
 call. GitHub's reusable workflow permissions
 
-## Configuration: options and defaults
+## Configuration options and defaults
 
 ```yaml
 rules:

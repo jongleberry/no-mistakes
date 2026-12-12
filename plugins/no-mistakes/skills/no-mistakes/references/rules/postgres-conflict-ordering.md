@@ -263,7 +263,7 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
+Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove: recovered dynamic SQL without complete alternatives whose static fragments identify an `INSERT`, an opaque executor argument such as `write(assembleWriter())`, `INSERT ... ON CONFLICT` SQL that fails to parse, and an exhausted exploration budget (retained complete alternatives are still checked, even under `ignore`). Dynamic SQL that is not an `INSERT` is outside the rule, not unanalyzable. They follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. target `unanalyzable-sql` with `keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked`.

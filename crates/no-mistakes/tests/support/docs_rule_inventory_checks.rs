@@ -220,8 +220,7 @@ fn queue_rate_limit_error_delay_is_in_the_public_rule_inventory() {
     assert_eq!(rule, "queue-rate-limit-error-delay");
     let root = repo_root();
     assert!(rule_ids_from_source(&root).contains(rule));
-    let page = format!("{rule}.md");
-    let body = read(&root.join("docs/rules").join(&page));
+    let body = read(&crate::docs_rule_pages::RulePages::load(&root).rule_page_path(rule));
     for phrase in [
         "options.targets",
         "delayArgument",

@@ -1,5 +1,6 @@
 "use strict";
 
+const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
 const { resolveVariable, staticImportSource } = require("./async-target-bindings");
 
 const LOCATORS = new Set([
@@ -30,33 +31,6 @@ const ACTIONS = new Set([
   "tap",
   "type",
   "uncheck",
-]);
-const LOCATOR_MATCHERS = new Set([
-  "toBeAttached",
-  "toBeChecked",
-  "toBeDisabled",
-  "toBeEditable",
-  "toBeEmpty",
-  "toBeEnabled",
-  "toBeFocused",
-  "toBeHidden",
-  "toBeInViewport",
-  "toBeVisible",
-  "toContainClass",
-  "toContainText",
-  "toHaveAccessibleDescription",
-  "toHaveAccessibleErrorMessage",
-  "toHaveAccessibleName",
-  "toHaveAttribute",
-  "toHaveClass",
-  "toHaveCount",
-  "toHaveCSS",
-  "toHaveId",
-  "toHaveJSProperty",
-  "toHaveRole",
-  "toHaveText",
-  "toHaveValue",
-  "toHaveValues",
 ]);
 const SHARED_MATCHERS = new Set(["toHaveScreenshot", "toMatchAriaSnapshot"]);
 const PAGE_MATCHERS = new Set(["toHaveTitle", "toHaveURL"]);

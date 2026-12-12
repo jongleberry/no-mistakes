@@ -23,6 +23,7 @@ pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
 }
 
 pub(super) struct PropagateCtx<'a> {
+    pub exempt_capped_cursor_page_reads: bool,
     pub graph: &'a DepGraph,
     pub facts: &'a CheckFactMap,
     pub file_params: &'a FileParamTargets,
@@ -111,7 +112,7 @@ fn propagate_sites<'a>(
                     .entry(*caller_idx)
                     .or_default();
                 if route.origin.is_some() {
-                    route.repeated |= repeated(ts, site);
+                    route.repeated |= repeated(ts, site, ctx.exempt_capped_cursor_page_reads);
                     path.insert(0, site.source_callee.clone());
                 }
                 // A cycle can never improve the shortest witness.
@@ -131,10 +132,12 @@ fn propagate_sites<'a>(
 pub(super) fn repeated(
     ts: &crate::codebase::ts_source::facts::TsFileFacts,
     site: &ResolvedCallSite,
+    exempt_capped_cursor_page_reads: bool,
 ) -> bool {
     ts.per_item_calls.iter().any(|position| {
-        !position.bounded_batch
-            && !position.is_callback
+        !(position.bounded_batch
+            || position.is_callback
+            || (exempt_capped_cursor_page_reads && position.capped_cursor_page_read))
             && position.offset == site.offset
             && position.caller_id == site.caller_id
     })

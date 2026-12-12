@@ -1,0 +1,12 @@
+effects:
+  postgres:
+    targets:
+      - { module: './db.mjs', export: write, category: query }
+  audit:
+    targets:
+      - { module: './db.mjs', export: audit, category: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres, audit]

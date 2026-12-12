@@ -27,6 +27,8 @@ fn query_reached_per_item_baseline_survives_forwarded_helper_line_moves() {
             format!("batch: per-item callback argument `load` reaches `postgres` via replay → load → {path}write"),
             format!("batch: per-item callback argument `load` reaches `postgres` via load → {path}write"),
             format!("per-item callback argument to `load` has an unresolved target{suffix}"),
+            format!("per-item callback argument to `load` has an unresolved target{suffix} (occurrence 1)"),
+            format!("per-item callback argument to `load` has an unresolved target{suffix} (occurrence 2)"),
         ];
         let findings = messages.map(|message| RuleFinding {
             rule: "query-reached-per-item".into(),
@@ -59,7 +61,7 @@ fn query_reached_per_item_baseline_survives_forwarded_helper_line_moves() {
             &coverage,
         );
         assert!(!report.has_failures(), "{report:?}");
-        assert_eq!(report.baselined.len(), 3);
+        assert_eq!(report.baselined.len(), 5);
         assert!(report.baselined.iter().all(|site| site
             .message
             .as_deref()

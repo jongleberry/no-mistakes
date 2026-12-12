@@ -50,6 +50,7 @@ pub(super) struct PerItemParamIndex {
 }
 
 pub(super) struct EffectParamIndex<'a> {
+    exempt_capped_cursor_page_reads: bool,
     shared: &'a PerItemParamIndex,
     params: ParamIndices,
     incomplete_params: ParamIndices,

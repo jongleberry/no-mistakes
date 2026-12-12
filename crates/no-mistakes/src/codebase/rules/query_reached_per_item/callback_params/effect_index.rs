@@ -106,7 +106,7 @@ impl EffectParamIndex<'_> {
                 depth: 0,
                 await_result: false,
             };
-            let repeated = super::forward::repeated(ts, site);
+            let repeated = super::forward::repeated(ts, site, self.exempt_capped_cursor_page_reads);
             for (params, incomplete) in [(known_params, false), (incomplete_params, true)] {
                 for (idx, owner, routes) in params {
                     let outcome = self.resolve_argument(&ctx, call, idx, owner);

@@ -156,3 +156,29 @@ fn query_reached_per_item_outer_routes_check_json_snapshot() {
         .iter()
         .any(|item| item["line"] == 25 && item["directive"]["line"] == 24));
 }
+
+#[test]
+fn query_reached_per_item_capped_routes_check_json_snapshot() {
+    let dir = "query-reached-per-item/forwarded-executor-capped";
+    let reports = super::super::super::check_json_snapshot::assert_saved_fixture_report(
+        "query_reached_per_item_capped_routes",
+        &[
+            rule("default", dir, ".no-mistakes.yml"),
+            rule("exempt", dir, "capped.yml"),
+        ],
+        &[],
+        &["--include-suppressed"],
+    );
+    let mut lines = reports["default"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [14, 28]);
+    assert!(reports["exempt"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}

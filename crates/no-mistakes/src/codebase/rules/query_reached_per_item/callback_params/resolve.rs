@@ -16,6 +16,9 @@ use crate::config::v2::schema::EffectKindConfig;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+#[path = "resolve_conditional.rs"]
+mod conditional;
+
 #[derive(Clone, Copy)]
 pub(super) struct ResolveContext<'a> {
     pub graph: &'a DepGraph,
@@ -70,7 +73,9 @@ pub(super) fn resolve_arg(
                     }
                 }
             }
-            if matched {
+            if let Some(value) = conditional::resolve_binding(ctx, name, *scope, out) {
+                value
+            } else if matched {
                 CallbackValue::from_known_callable(stable_named(ctx, name, *scope))
             } else {
                 resolve_named(ctx, name, *scope, out)

@@ -298,3 +298,26 @@ test(
     }
   },
 );
+
+test(
+  "compiled checks keep known effects from const-bound callback conditionals",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const root = join(
+      __dirname,
+      "../../../test-cases/rules/query-reached-per-item/callback-selection",
+    );
+    const report = await cjs.check({ root });
+    assert.deepEqual(report.warnings, []);
+    const findings = report.rules.filter((finding) => finding.rule === "query-reached-per-item");
+    assert.deepEqual(
+      findings.map((finding) => finding.line),
+      [18, 20, 22, 24],
+    );
+    assert.deepEqual(await esm.check({ root }), report);
+    const prepared = await cjs.analyzeProject({ root, reports: [{ type: "check" }] });
+    assert.deepEqual(prepared.reports[0].result, report);
+  },
+);

@@ -7,7 +7,10 @@ export interface QueryReachedPerItemAllowEntry {
   line?: number;
 }
 
-/** Options in a `query-reached-per-item` rule application selected by `config`. */
+/**
+ * Options in a `query-reached-per-item` rule application selected by `config`.
+ * Findings include proven effect paths from inline and const-bound conditional callbacks.
+ */
 export interface QueryReachedPerItemOptions {
   effects: string[];
   allow?: QueryReachedPerItemAllowEntry[];

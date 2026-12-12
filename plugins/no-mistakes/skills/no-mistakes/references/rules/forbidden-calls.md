@@ -278,7 +278,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, the intent is that inputs this rule cannot prove are never treated as clean (how analysis works), but unresolved dynamic calls are governed by this rule's own `unknownCalls` option rather than `options.unanalyzable`:
+Following recall over precision, the intent is that inputs this rule cannot prove are never treated as clean, but unresolved dynamic calls are governed by this rule's own `unknownCalls` option rather than `options.unanalyzable`:
 
 - `unknownCalls: finding` is the default and reports unresolved dynamic calls that match no `exact` or `terminal` selector as explicit policy findings.
 - `unknownCalls: ignore` explicitly omits those unmatched calls.

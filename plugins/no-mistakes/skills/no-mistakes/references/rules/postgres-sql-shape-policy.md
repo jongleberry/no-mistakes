@@ -252,7 +252,7 @@ Runs at `max` only. Configuring `effort: low` (rule option, repository `effort`,
 
 ### Unanalyzable inputs
 
-Following recall over precision (how analysis works), inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
+Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 The rule can recover complete PostgreSQL utility commands without a statement AST. It still checks facts recovered from procedural bodies, such as function calls, and applies the configured policy to unresolved SQL.
 

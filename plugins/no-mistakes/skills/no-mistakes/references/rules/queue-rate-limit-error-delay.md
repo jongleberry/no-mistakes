@@ -107,7 +107,7 @@ status `2`.
 
 ## Unanalyzable inputs
 
-Following recall over precision (how analysis works),
+Following recall over precision,
 inputs the rule cannot prove are never silently treated as clean; they route
 through `options.unanalyzable` (default `report`, or `advise` / `ignore`) with
 target `unanalyzable`:

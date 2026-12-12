@@ -176,7 +176,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean (how analysis works). Malformed YAML, an unreadable config, an ignore that is not a string or `{glob, caseInsensitive}` mapping, and an invalid glob are findings. `options.unanalyzable` has no effect.
+Following recall over precision, nothing is silently treated as clean. Malformed YAML, an unreadable config, an ignore that is not a string or `{glob, caseInsensitive}` mapping, and an invalid glob are findings. `options.unanalyzable` has no effect.
 
 ## Related rules
 

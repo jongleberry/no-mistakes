@@ -478,9 +478,11 @@ fn query_reached_per_item_callback_param_check_json_snapshot() {
 
 #[test]
 fn query_reached_per_item_callback_param_page_reads_check_json_snapshot() {
+    let forwarded = "query-reached-per-item/forwarded-executor";
     assert_saved_fixture(
         "query_reached_per_item_callback_param_page_reads",
         &[
+            rule("forwarded_executor", forwarded, ".no-mistakes.yml"),
             rule(
                 "capped_page_helper",
                 "query-reached-per-item/capped-page-helper-callbacks",

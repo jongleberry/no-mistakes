@@ -1,8 +1,10 @@
 use super::{resolve, usable_ts, CallbackArgCandidate, EffectParamIndex};
 use crate::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use crate::codebase::dependencies::graph::{NodeId, ResolvedCallSite};
+use crate::codebase::ts_source::facts::TsFileFacts;
+use crate::fx::FxHashMap;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(in super::super) struct ArgOutcome {
@@ -62,50 +64,69 @@ impl<'a> CallbackArgCandidate<'a> {
 }
 
 impl EffectParamIndex<'_> {
-    pub(super) fn resolve_args(
+    pub(super) fn resolve_argument(
         &self,
         ctx: &resolve::ResolveContext<'_>,
         call: &ValueCall,
-        target_params: BTreeMap<usize, Vec<(PathBuf, CallableId)>>,
+        idx: usize,
+        (target_file, owner): (PathBuf, CallableId),
     ) -> ArgOutcome {
         let mut out = ArgOutcome::default();
-        for (idx, owners) in target_params {
-            if call.spread_at.is_some_and(|spread| idx >= spread) {
-                continue;
+
+        if call.spread_at.is_some_and(|spread| idx >= spread) {
+            return out;
+        }
+        let arg = ctx
+            .ts
+            .value_flow
+            .callbacks
+            .arguments
+            .get(&(call.offset, call.end, idx))
+            .or_else(|| call.arguments.get(idx));
+        match arg {
+            Some(arg) if !matches!(arg, ValueExpression::Undefined) => {
+                resolve::resolve_arg(ctx, arg, &mut out);
             }
-            let arg = ctx
-                .ts
-                .value_flow
-                .callbacks
-                .arguments
-                .get(&(call.offset, call.end, idx))
-                .or_else(|| call.arguments.get(idx));
-            match arg {
-                Some(arg) if !matches!(arg, ValueExpression::Undefined) => {
-                    resolve::resolve_arg(ctx, arg, &mut out);
-                }
-                _ => {
-                    for (target_file, owner) in owners {
-                        let Some(default_expr) =
-                            self.shared
-                                .param_defaults
-                                .get(&(target_file.clone(), owner, idx))
-                        else {
-                            continue;
-                        };
-                        let Some(ts) = usable_ts(ctx.facts, &target_file) else {
-                            continue;
-                        };
-                        let target = resolve::ResolveContext {
-                            ts,
-                            file: &target_file,
-                            ..*ctx
-                        };
-                        resolve::resolve_arg(&target, default_expr, &mut out);
-                    }
-                }
+            _ => {
+                let Some(default_expr) =
+                    self.shared
+                        .param_defaults
+                        .get(&(target_file.clone(), owner, idx))
+                else {
+                    return out;
+                };
+                let Some(ts) = usable_ts(ctx.facts, &target_file) else {
+                    return out;
+                };
+                let target = resolve::ResolveContext {
+                    ts,
+                    file: &target_file,
+                    ..*ctx
+                };
+                resolve::resolve_arg(&target, default_expr, &mut out);
             }
         }
         out
     }
+}
+
+pub(super) fn build_param_map(
+    file: &Path,
+    ts: &TsFileFacts,
+    defaults: &mut BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
+) -> FxHashMap<(usize, String), (CallableId, usize)> {
+    let mut map = FxHashMap::default();
+    for p in &ts.value_flow.parameters {
+        if !p.projection.is_empty() || p.invalidated_at.is_some() {
+            continue;
+        }
+        if !matches!(
+            p.default,
+            ValueExpression::Undefined | ValueExpression::Unknown
+        ) {
+            defaults.insert((file.to_path_buf(), p.owner, p.index), p.default.clone());
+        }
+        map.insert((p.scope, p.name.clone()), (p.owner, p.index));
+    }
+    map
 }

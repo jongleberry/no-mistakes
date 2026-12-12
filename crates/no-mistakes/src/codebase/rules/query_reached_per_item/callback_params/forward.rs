@@ -66,18 +66,24 @@ fn propagate_sites<'a>(
         };
         let eager = ctx.file_eager.get(&site.file);
         // A failed target leaves every forwarded parameter's role unresolved.
-        let forwarded: Vec<usize> = if seed_failed_calls {
-            (0..call.arguments.len()).collect()
+        let forwarded: Vec<_> = if seed_failed_calls {
+            (0..call.arguments.len())
+                .map(|idx| (idx, None, Vec::new()))
+                .collect()
         } else {
             site.target_nodes()
                 .filter(|node| ctx.excluded.binary_search(node).is_err())
                 .filter_map(|node| node_callable_key(ctx.facts, node))
                 .filter_map(|key| params.get(&key))
                 .flatten()
-                .copied()
+                .flat_map(|(&idx, routes)| {
+                    routes
+                        .iter()
+                        .map(move |(&origin, path)| (idx, origin, path.clone()))
+                })
                 .collect()
         };
-        for idx in forwarded {
+        for (idx, origin, mut path) in forwarded {
             if call.spread_at.is_some_and(|spread| idx >= spread) {
                 continue;
             }
@@ -99,11 +105,20 @@ fn propagate_sites<'a>(
                 ) {
                     continue;
                 }
-                if params
+                let routes = params
                     .entry((site.file.clone(), *owner))
                     .or_default()
-                    .insert(*caller_idx)
+                    .entry(*caller_idx)
+                    .or_default();
+                if origin.is_some() {
+                    path.insert(0, site.source_callee.clone());
+                }
+                // A cycle can never improve the shortest witness.
+                if routes
+                    .get(&origin)
+                    .is_none_or(|old| (path.len(), &path) < (old.len(), old))
                 {
+                    routes.insert(origin, path);
                     changed = true;
                 }
             }

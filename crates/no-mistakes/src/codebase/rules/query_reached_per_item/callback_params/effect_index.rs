@@ -8,8 +8,9 @@ use super::{
 use crate::codebase::dependencies::extract::CallableId;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::config::v2::schema::EffectKindConfig;
-use std::collections::BTreeMap;
 use std::path::PathBuf;
+
+type TargetParam = (usize, (PathBuf, CallableId), super::Routes);
 
 impl EffectParamIndex<'_> {
     pub(in super::super) fn suppresses_callee_body(
@@ -85,7 +86,10 @@ impl EffectParamIndex<'_> {
             let Some(ts) = usable_ts(facts, &site.file) else {
                 continue;
             };
-            let Some(call) = self.shared.call_at(&site.file, ts, site.offset, &site.source_callee) else {
+            let Some(call) = self
+                .shared
+                .call_at(&site.file, ts, site.offset, &site.source_callee)
+            else {
                 continue;
             };
             let ctx = resolve::ResolveContext {
@@ -102,18 +106,24 @@ impl EffectParamIndex<'_> {
                 depth: 0,
                 await_result: false,
             };
-            let known = self.resolve_args(&ctx, call, known_params);
-            let incomplete = self.resolve_args(&ctx, call, incomplete_params);
-            if known.has_targets()
-                || incomplete.has_targets()
-                || known.unresolved
-                || incomplete.unresolved
-            {
-                candidates.push(CallbackArgCandidate {
-                    site,
-                    known,
-                    incomplete,
-                });
+            for (params, incomplete) in [(known_params, false), (incomplete_params, true)] {
+                for (idx, owner, routes) in params {
+                    let outcome = self.resolve_argument(&ctx, call, idx, owner);
+                    if !outcome.has_targets() && !outcome.unresolved {
+                        continue;
+                    }
+                    let (known, incomplete) = if incomplete {
+                        (Default::default(), outcome)
+                    } else {
+                        (outcome, Default::default())
+                    };
+                    candidates.push(CallbackArgCandidate {
+                        site,
+                        known,
+                        incomplete,
+                        routes,
+                    });
+                }
             }
         }
         candidates
@@ -124,8 +134,8 @@ impl EffectParamIndex<'_> {
         facts: &CheckFactMap,
         site: &ResolvedCallSite,
         excluded: &[NodeId],
-    ) -> BTreeMap<usize, Vec<(PathBuf, CallableId)>> {
-        let mut by_idx: BTreeMap<usize, Vec<(PathBuf, CallableId)>> = BTreeMap::new();
+    ) -> Vec<TargetParam> {
+        let mut by_idx = Vec::new();
         if params.is_empty() {
             return by_idx;
         }
@@ -135,8 +145,8 @@ impl EffectParamIndex<'_> {
             }
             if let Some(key) = node_callable_key(facts, node) {
                 if let Some(found) = params.get(&key) {
-                    for &idx in found {
-                        by_idx.entry(idx).or_default().push(key.clone());
+                    for (&idx, routes) in found {
+                        by_idx.push((idx, key.clone(), routes.clone()));
                     }
                 }
             }

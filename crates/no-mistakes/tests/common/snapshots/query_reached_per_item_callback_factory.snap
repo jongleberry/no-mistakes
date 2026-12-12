@@ -20,7 +20,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 22,
-          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, makeLocalCallback());"
         },
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 23,
-          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await loadCallback());"
         },
@@ -56,7 +56,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 25,
-          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, callback);"
         },
@@ -74,7 +74,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 27,
-          "message": "per-item callback argument to `runBatch` has an unresolved target",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:9)",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, opaqueCallback);"
         }
@@ -88,19 +88,19 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 26,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → makeCallback/<anonymous:1> → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/entry.mts:9) → makeCallback/<anonymous:1> → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, exportedCallback);",
-          "target": "postgres: run → runBatch → makeCallback/<anonymous:1> → write"
+          "target": "postgres: run → runBatch → callback (src/entry.mts:9) → makeCallback/<anonymous:1> → write"
         },
         {
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 29,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → run/<anonymous:3> → write",
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `runBatch` reaches `postgres` via run → runBatch → callback (src/entry.mts:9) → run/<anonymous:3> → write",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, (id) => write(\"UPDATE tasks SET seen = true WHERE id = $1\", id));",
-          "target": "postgres: run → runBatch → run/<anonymous:3> → write"
+          "target": "postgres: run → runBatch → callback (src/entry.mts:9) → run/<anonymous:3> → write"
         }
       ],
       "warnings": []

@@ -223,7 +223,7 @@ assertion_line: 189
       "react": [],
       "rules": [],
       "warnings": [
-        "postgres-explicit-columns checked PostgreSQL relations with proven schema and skipped relations affected by uncertain migrations"
+        "postgres-explicit-columns checked PostgreSQL relations with proven schema and skipped public.account_ids (01_accounts.sql:8) because migrations were uncertain"
       ]
     }
   },

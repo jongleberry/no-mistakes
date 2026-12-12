@@ -107,13 +107,19 @@ impl CommentIndex {
     }
 }
 
+#[derive(Default)]
+pub(super) struct LockSites {
+    pub(super) calls: Vec<u32>,
+    pub(super) origins: Vec<(u32, u32)>,
+}
+
 pub(super) struct TsComments<'a> {
     pub(super) path: &'a Path,
     pub(super) sources: &'a SourceStore,
     pub(super) syntax: Option<&'a LockReasonSyntax>,
     pub(super) marker: &'a str,
     pub(super) spans: &'a [(u32, u32)],
-    pub(super) lock_offsets: Vec<u32>,
+    pub(super) locks: LockSites,
     pub(super) index: Option<CommentIndex>,
 }
 
@@ -123,7 +129,7 @@ impl TsComments<'_> {
             let syntax = self.syntax?;
             let source = self.sources.read_source_path(self.path).ok()?;
             self.index = Some(
-                CommentIndex::for_ts(&source, syntax, self.spans, &self.lock_offsets)
+                CommentIndex::for_ts(&source, syntax, self.spans, &self.locks)
                     .with_marker(self.marker),
             );
         }

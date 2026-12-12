@@ -1,4 +1,4 @@
-use super::{CommentIndex, CommentSpan};
+use super::{CommentIndex, CommentSpan, LockSites};
 use crate::codebase::postgres::check_analysis::file::LockReasonSyntax;
 
 impl CommentIndex {
@@ -6,7 +6,7 @@ impl CommentIndex {
         source: &str,
         syntax: &LockReasonSyntax,
         spans: &[(u32, u32)],
-        lock_offsets: &[u32],
+        locks: &LockSites,
     ) -> Self {
         let mut index = Self::empty(source);
         index.line_starts = std::iter::once(0)
@@ -34,18 +34,22 @@ impl CommentIndex {
             before = end;
         }
         index.mark_ts_code(source, before, source.len());
-        index.index_arrow_parents(syntax, lock_offsets);
+        index.index_arrow_parents(syntax, locks);
         index
     }
 
     // Index the scopes that can actually reach each comment. A direct call
     // keeps its own reason. Two different arrows cannot inherit the same one.
-    fn index_arrow_parents(&mut self, syntax: &LockReasonSyntax, lock_offsets: &[u32]) {
+    fn index_arrow_parents(&mut self, syntax: &LockReasonSyntax, locks: &LockSites) {
         if syntax.arrow_parents.is_empty() {
             return;
         }
         let mut claims = crate::fx::FxHashMap::default();
-        for &offset in lock_offsets {
+        // Process executors first. SQL alternatives can discover additional
+        // comments but must not compete with their own execution.
+        let mut direct = crate::fx::FxHashSet::default();
+        let calls = locks.calls.iter().map(|&offset| (offset, offset));
+        for (execution, offset) in calls.chain(locks.origins.iter().copied()) {
             let start = self.position(offset as usize);
             let scope = self.function_scope_at(offset);
             // Each entry leads to the enclosing scope. Argument callbacks
@@ -63,6 +67,12 @@ impl CommentIndex {
                 .filter(|c| eligible(c))
                 .chain(preceding.into_iter().flatten())
             {
+                let key = (execution, comment.start_line, comment.start_col);
+                if execution == offset {
+                    direct.insert(key);
+                } else if direct.contains(&key) {
+                    continue;
+                }
                 let owner = scope.filter(|_| comment.function_scope != scope);
                 claims
                     .entry((comment.start_line, comment.start_col))

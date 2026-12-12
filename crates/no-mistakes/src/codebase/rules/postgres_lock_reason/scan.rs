@@ -138,7 +138,7 @@ fn typescript(
             .embedded_sql
             .first()
             .map_or(&[], |(_, facts)| &facts.source_comment_spans),
-        lock_offsets: Vec::new(),
+        locks: Default::default(),
         index: None,
     };
     let mut helpers = Vec::new();
@@ -148,7 +148,7 @@ fn typescript(
             if !options.matches_helper(&call.callee, terminal) {
                 continue;
             }
-            ts_comments.lock_offsets.push(call.offset);
+            ts_comments.locks.calls.push(call.offset);
             helpers.push(call);
         }
     }

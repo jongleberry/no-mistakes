@@ -24,3 +24,6 @@ export const localSql = async () => { const text = "SELECT id FROM jobs WHERE id
 export const localHelper = async () => { const text = "SELECT acquire_lock($1)", id = compute();
   return query(text, [id]);
 };
+
+// lock-reason: prevents: duplicate claims; writer: worker retry
+export const saved = "SELECT id FROM jobs WHERE id = 1 FOR UPDATE", choose = (useSaved: boolean) => query(useSaved ? saved : "SELECT id FROM jobs WHERE id = 2 FOR UPDATE");

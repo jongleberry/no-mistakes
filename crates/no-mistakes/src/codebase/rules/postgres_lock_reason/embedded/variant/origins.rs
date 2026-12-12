@@ -43,8 +43,9 @@ pub(in super::super) fn prepare<'c>(
     call: &'c EmbeddedSqlCall,
     versions: &[SqlStatementFileFacts],
 ) -> Vec<Option<Positions<'c>>> {
-    let offsets = &mut ctx.ts_comments.lock_offsets;
-    versions
+    let locks = &mut ctx.ts_comments.locks;
+    let execution = call.execution_range.0;
+    let prepared: Vec<_> = versions
         .iter()
         .enumerate()
         .map(|(index, statement)| {
@@ -57,14 +58,12 @@ pub(in super::super) fn prepare<'c>(
             {
                 return None;
             }
-            offsets.push(call.execution_range.0);
-            offsets.extend(call.local_lock_helper_offset);
             let positions = Positions::new(call, index);
             if call.lock_helper.is_none() {
                 let mut register = |line, column, imported| {
                     if let Some((_, Some(offset))) = local_site(&positions, line, column, imported)
                     {
-                        offsets.push(offset);
+                        locks.origins.push((execution, offset));
                     }
                 };
                 for lock in &statement.lock_inventory {
@@ -85,7 +84,14 @@ pub(in super::super) fn prepare<'c>(
             }
             Some(positions)
         })
-        .collect()
+        .collect();
+    if prepared.iter().any(Option::is_some) {
+        locks.calls.push(execution);
+        if let Some(offset) = call.local_lock_helper_offset {
+            locks.origins.push((execution, offset));
+        }
+    }
+    prepared
 }
 
 pub(super) fn helper_site(

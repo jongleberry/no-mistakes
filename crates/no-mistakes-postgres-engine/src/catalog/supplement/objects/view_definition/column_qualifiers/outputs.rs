@@ -29,7 +29,7 @@ fn output_column(item: &SelectItem) -> Option<OutputColumn> {
 
 fn direct_source_column(expr: &Expr) -> Option<String> {
     match unwrap_expr(expr) {
-        Expr::Identifier(column) => Some(ident_key(column)),
+        Expr::Identifier(column) if column.quote_style.is_some() => Some(ident_key(column)),
         Expr::CompoundIdentifier(parts) if parts.len() == 2 || parts.len() == 3 => {
             parts.last().map(ident_key)
         }

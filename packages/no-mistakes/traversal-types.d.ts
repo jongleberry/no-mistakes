@@ -239,6 +239,7 @@ export interface CheckOptions extends ProjectOptions {
   /**
    * Severity of catalog conflicts, defaulting to warn. Proven table column
    * domains are compared by schema, name, and scalar or array form.
+   * View comparisons distinguish SQL value expressions from quoted columns.
    */
   catalogConflicts?: CatalogConflicts;
   /** Fact sources retained for conflicts; defaults to sql (proven migration facts). */

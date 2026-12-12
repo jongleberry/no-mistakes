@@ -92,3 +92,23 @@ fn keyword_output_alias_quotes_reconcile_column_evidence() {
         "integer"
     );
 }
+
+#[test]
+fn keyword_view_columns_reconcile_only_with_column_references() {
+    let result = load("view-keywords.sql", "view-keywords.json");
+    let mut conflicts: Vec<_> = result
+        .conflicts
+        .iter()
+        .filter(|conflict| conflict.field == "definition")
+        .map(|conflict| conflict.object.as_str())
+        .collect();
+    conflicts.sort_unstable();
+    assert_eq!(
+        conflicts,
+        [
+            "view:public.bare_schema",
+            "view:public.bare_user",
+            "view:public.sort_keyword",
+        ]
+    );
+}

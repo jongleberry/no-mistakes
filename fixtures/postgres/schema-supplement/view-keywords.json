@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "views": {
+    "quoted_user": { "materialized": false, "definition": "SELECT jobs.\"user\" FROM jobs" },
+    "bare_user": { "materialized": false, "definition": "SELECT jobs.\"user\" FROM jobs" },
+    "quoted_schema": { "materialized": false, "definition": "SELECT \"current_schema\" FROM jobs" },
+    "bare_schema": { "materialized": false, "definition": "SELECT jobs.current_schema FROM jobs" },
+    "sort_keyword": { "materialized": false, "definition": "SELECT \"current_schema\" FROM jobs ORDER BY 1" }
+  }
+}

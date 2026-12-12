@@ -55,6 +55,9 @@ const result = await analyzeProject({
 Omitted conflict options defer to `postgresCatalog` configuration, then to the
 `warn` and `sql` defaults. Explicit invocation options override configuration.
 Reasoned per-object conflict allowances belong in the repository configuration.
+When comparing [view definitions](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements),
+`check()` distinguishes keyword expressions such as `user` from quoted columns
+such as `"user"`, even when the catalog qualifies the column.
 [Config reference](../configuration/README.md#postgresql-catalog-supplements).
 
 ## Catalog rule APIs

@@ -117,31 +117,9 @@ impl VisitorMut for Columns {
             return ControlFlow::Continue(());
         };
         let column = match expr {
-            Expr::CompoundIdentifier(parts) if parts.len() == 2 => {
-                // An unquoted keyword spelling stops being a column reference once bare.
-                // SQL keyword spellings stop being column references once bare
-                // (`jobs.user` is a column, `user` is SESSION_USER's sibling keyword).
-                if matches!(
-                    parts[1].value.to_ascii_lowercase().as_str(),
-                    "current_catalog"
-                        | "current_date"
-                        | "current_role"
-                        | "current_schema"
-                        | "current_time"
-                        | "current_timestamp"
-                        | "current_user"
-                        | "localtime"
-                        | "localtimestamp"
-                        | "session_user"
-                        | "user"
-                ) {
-                    None
-                } else {
-                    shape
-                        .can_strip(&ident_key(&parts[0]))
-                        .then(|| parts[1].clone())
-                }
-            }
+            Expr::CompoundIdentifier(parts) if parts.len() == 2 => shape
+                .can_strip(&ident_key(&parts[0]))
+                .then(|| parts[1].clone()),
             _ => None,
         };
         if let Some(column) = column {

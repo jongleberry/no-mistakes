@@ -13,6 +13,9 @@ pub(super) fn normalize_aliases(statements: &mut [Statement]) {
         let Expr::Identifier(ident) = key else {
             return None;
         };
+        if super::relations::is_keyword(ident) {
+            return None;
+        }
         let name = ident_key(ident);
         unique_position(outputs, |(output, _)| output == &name)
     });

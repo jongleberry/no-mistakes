@@ -1,6 +1,7 @@
 use no_mistakes_postgres_sql::{erased_visit_mut::VisitMutErased, idents::ident_key};
 use sqlparser::ast::{
-    Expr, Ident, ObjectName, ObjectNamePart, Query, Select, SelectItem, Statement, VisitorMut,
+    Expr, FunctionArguments, Ident, ObjectName, ObjectNamePart, Query, Select, SelectItem,
+    Statement, VisitorMut,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
@@ -25,6 +26,7 @@ struct StripSchema<'a> {
     schema: &'a str,
     pg_catalog_relations: Option<&'a BTreeSet<String>>,
     cte_scopes: Vec<Scope>,
+    keyword_expression: bool,
 }
 
 impl<'a> StripSchema<'a> {
@@ -33,6 +35,7 @@ impl<'a> StripSchema<'a> {
             schema,
             pg_catalog_relations,
             cte_scopes: Vec::new(),
+            keyword_expression: false,
         }
     }
 
@@ -104,8 +107,25 @@ impl VisitorMut for StripSchema<'_> {
         ControlFlow::Continue(())
     }
 
+    fn pre_visit_expr(&mut self, expr: &mut Expr) -> ControlFlow<()> {
+        // sqlparser represents SQL value expressions as either a bare identifier
+        // or a function without parentheses. Both render as a single name.
+        self.keyword_expression = match expr {
+            Expr::Identifier(ident) => is_keyword(ident),
+            Expr::Function(function) => matches!(function.args, FunctionArguments::None),
+            _ => false,
+        };
+        ControlFlow::Continue(())
+    }
+
     fn pre_visit_ident(&mut self, ident: &mut Ident) -> ControlFlow<()> {
-        normalize_ident(ident);
+        if ident.quote_style.is_none() {
+            ident.value.make_ascii_lowercase();
+            if !self.keyword_expression {
+                ident.quote_style = Some('"');
+            }
+        }
+        self.keyword_expression = false;
         ControlFlow::Continue(())
     }
 
@@ -135,9 +155,10 @@ fn redundant_alias(expr: &Expr, alias: &Ident) -> bool {
     column.is_some_and(|column| ident_key(column) == ident_key(alias))
 }
 
-fn normalize_ident(ident: &mut Ident) {
-    if ident.quote_style.is_none() {
-        ident.value.make_ascii_lowercase();
-        ident.quote_style = Some('"');
-    }
+// Other PostgreSQL value keywords are parsed as functions.
+pub(super) fn is_keyword(ident: &Ident) -> bool {
+    ident.quote_style.is_none()
+        && ["current_schema", "current_role", "system_user"]
+            .iter()
+            .any(|name| ident.value.eq_ignore_ascii_case(name))
 }

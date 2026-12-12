@@ -91,6 +91,13 @@ pub(in crate::source::ddl) fn collect(
         }
         fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
             if let Expr::Function(function) = expr {
+                // Bare SQL values such as USER have no routine to bind. Treating
+                // one as an unresolved call discards the replayed view definition.
+                if matches!(self.signatures, Signatures::View)
+                    && matches!(function.args, sqlparser::ast::FunctionArguments::None)
+                {
+                    return ControlFlow::Continue(());
+                }
                 let signature = self.signatures.expression(function, self.scopes.is_empty());
                 let argument_count = match &function.args {
                     sqlparser::ast::FunctionArguments::List(args) => Some(args.args.len()),

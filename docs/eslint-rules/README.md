@@ -39,7 +39,7 @@ cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-opt
 
 | Rule                                                                                                    | Purpose                                                       |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [`playwright-assert-after-navigation`](playwright-assert-after-navigation.md)                         | Require an awaited web-first assertion after each navigation. |
+| [`playwright-assert-after-navigation`](playwright-assert-after-navigation.md)                         | In direct inline test callbacks, require an awaited web-first assertion or an awaited `waitForURL()` on the same page after navigation. For shared fixtures, use the Rust [`playwright-test-flow`](../rules/playwright-test-flow.md) rule. |
 | [`playwright-assertion-timeout-cap`](playwright-assertion-timeout-cap.md)                               | Cap assertion-specific waits.                                 |
 | [`playwright-test-timeout-cap`](playwright-test-timeout-cap.md)                                         | Cap positive test deadlines and resolved slow slots.          |
 | [`playwright-consistent-attribute`](playwright-consistent-attribute.md)                                 | Require one canonical test-id attribute.                      |

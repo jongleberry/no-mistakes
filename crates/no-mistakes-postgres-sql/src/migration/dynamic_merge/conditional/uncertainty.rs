@@ -17,7 +17,8 @@ pub(in crate::migration) fn record_uncertainty(events: &mut [SqlSchemaEvent]) {
             | Kind::ConditionalDropIndex { .. }
             | Kind::UnknownSearchPath { .. } => {}
             Kind::CreateSchema { conditional, .. } => *conditional = true,
-            Kind::DiscardTemp { conditional }
+            Kind::CommentColumn { conditional, .. }
+            | Kind::DiscardTemp { conditional }
             | Kind::ForeignServer { conditional, .. }
             | Kind::DropTable {
                 foreign: true,

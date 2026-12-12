@@ -88,11 +88,26 @@ pub(super) fn apply_comment(
             }
         }
         Kind::CommentColumn {
+            conditional,
             table,
             column,
             comment,
         } => {
+            if *conditional {
+                resolve::apply_scoped_opaque(
+                    state,
+                    table,
+                    &[crate::schema_state::SchemaCoverageCategory::Columns],
+                    "conditional schema statement may execute",
+                    &provenance,
+                );
+            }
             if let Some(col) = resolve::column_mut(state, table, column) {
+                if *conditional {
+                    col.comment_uncertain |= col.comment != *comment;
+                    return;
+                }
+                col.comment_uncertain = false;
                 col.comment = comment.clone();
                 if comment.is_some() {
                     col.comment_provenance = Some(provenance);

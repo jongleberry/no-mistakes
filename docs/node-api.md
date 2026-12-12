@@ -349,6 +349,12 @@ invocation is not reported as unused. `includeSuppressed` controls only the
 optional ledger of hidden findings. See
 [suppression hygiene](configuration/suppressions.md).
 
+For [`postgres-required-comments`](rules/postgres-required-comments.md),
+`check()` and `analyzeProject()` omit missing or short comment findings for
+columns whose comments a conditional statement may have changed. Ordering
+catalogs leave that uncertainty in place. The configured `unanalyzable`
+policy still applies to the statement.
+
 `check()` and `analyzeProject()` check reports include optional
 `CheckReport.acceptedBounds` (`AcceptedStatementBound[]`) when a
 `no-mistakes-bound` declaration suppresses `postgres-bounded-statements` for one

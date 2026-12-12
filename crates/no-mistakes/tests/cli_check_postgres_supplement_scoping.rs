@@ -239,3 +239,17 @@ fn postgres_runtime_table_shapes_check_json_snapshot() {
 mod finding_literals;
 #[path = "cli_check_postgres_supplement_scoping/schema_gap_policy.rs"]
 mod schema_gap_policy;
+
+#[test]
+fn conditional_column_comment_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/postgres-catalog-supplement/schema-gap-policy/column-mutation");
+    let config = root.join("schema-gap-column-mutation.yml");
+    assert_saved_fixture(
+        "conditional_column_comment",
+        &[
+            ("ordering", root.clone(), config),
+            ("noop", root.clone(), root.join("noop.yml")),
+        ],
+    );
+}

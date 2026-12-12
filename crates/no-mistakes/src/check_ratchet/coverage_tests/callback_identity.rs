@@ -1,0 +1,69 @@
+use super::super::advisories;
+use crate::codebase::rules::RuleFinding;
+use crate::config::v2::NoMistakesConfig;
+use std::path::Path;
+
+#[test]
+fn query_reached_per_item_baseline_survives_forwarded_helper_line_moves() {
+    use super::super::{BaselineCoverage, BaselineReport};
+    let root = Path::new("/repo");
+    let config = NoMistakesConfig {
+        rules: vec![
+            serde_yaml::from_str("rule: query-reached-per-item\nscope: repository\n").unwrap(),
+        ],
+        ..Default::default()
+    };
+    let coverage = BaselineCoverage::planned(root, &config, &Default::default()).unwrap();
+    let sources = crate::codebase::rules::source_store_for_files(&[]);
+    let facts = Default::default();
+    let sites = |line: Option<usize>| {
+        let path = line
+            .map(|n| format!("assemble → execute (pages.mts:{n}) → "))
+            .unwrap_or_default();
+        let suffix = line
+            .map(|n| format!(" via load → assemble → execute (pages.mts:{n})"))
+            .unwrap_or_default();
+        let messages = [
+            format!("batch: per-item callback argument `load` reaches `postgres` via replay → load → {path}write"),
+            format!("batch: per-item callback argument `load` reaches `postgres` via load → {path}write"),
+            format!("per-item callback argument to `load` has an unresolved target{suffix}"),
+        ];
+        let findings = messages.map(|message| RuleFinding {
+            rule: "query-reached-per-item".into(),
+            file: "entry.mts".into(),
+            line: 1,
+            message,
+            import: Some("load".into()),
+            target: None,
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        });
+        advisories::sites(
+            root,
+            &sources,
+            &facts,
+            &config,
+            &findings,
+            &[],
+            &mut Default::default(),
+        )
+    };
+    for before in [None, Some(5)] {
+        let (initial, unchecked) =
+            BaselineReport::compare("baseline.json".into(), vec![], sites(before), &coverage);
+        let baseline = initial.document(true, unchecked);
+        let (report, _) = BaselineReport::compare(
+            "baseline.json".into(),
+            baseline.entries,
+            sites(Some(12)),
+            &coverage,
+        );
+        assert!(!report.has_failures(), "{report:?}");
+        assert_eq!(report.baselined.len(), 3);
+        assert!(report.baselined.iter().all(|site| site
+            .message
+            .as_deref()
+            .unwrap()
+            .contains("pages.mts:12")));
+    }
+}

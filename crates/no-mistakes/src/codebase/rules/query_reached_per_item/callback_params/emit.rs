@@ -59,20 +59,21 @@ pub(in super::super) fn emit_findings(
         {
             continue;
         }
-        for (origin, mut path) in candidate.routes {
+        for (route, mut path) in candidate.routes {
             let site = candidate.site;
             path.insert(0, site.source_callee.clone());
             let mut location = None;
-            if let Some(id) = origin {
+            if let Some(id) = route.origin {
                 let invocation = &ctx.index.direct_params[id];
                 let source = relative_slash_path(ctx.root, &invocation.file);
                 path.push(format!(
                     "{} ({}:{})",
                     invocation.callee, source, invocation.line
                 ));
-                // Leave caller directives in place. Otherwise submit the finding
-                // at its suppressed invocation so the shared audit sees its use.
-                if ctx.disabled(&invocation.file, invocation.line)
+                // The inner directive cannot justify an outer loop over the helper.
+                if !candidate.repeated
+                    && !route.repeated
+                    && ctx.disabled(&invocation.file, invocation.line)
                     && !ctx.disabled(&site.file, site.line)
                 {
                     location = Some((source, invocation.line as usize, invocation.offset));
@@ -96,7 +97,7 @@ pub(in super::super) fn emit_findings(
                 )
             } else {
                 let mut finding = unresolved_finding(site, file.clone());
-                if origin.is_some() {
+                if route.origin.is_some() {
                     finding
                         .message
                         .push_str(&format!(" via {}", path.join(" → ")));

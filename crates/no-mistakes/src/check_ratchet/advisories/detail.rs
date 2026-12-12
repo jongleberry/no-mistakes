@@ -29,6 +29,28 @@ pub(in crate::check_ratchet) fn without_helper_lines(detail: &str) -> std::borro
     std::borrow::Cow::Owned(format!("{}{}", &detail[..start], &rest[end + 1..]))
 }
 
+// Preserve the original caller-to-sink identity. Forwarding helpers and
+// invocation coordinates explain that edge but can move independently.
+fn callback_identity(message: &str) -> Option<String> {
+    if message.starts_with("per-item callback argument to `") {
+        let (base, _) = message.split_once(" has an unresolved target via ")?;
+        return Some(format!("{base} has an unresolved target"));
+    }
+    let (summary, path) = message.rsplit_once("` via ")?;
+    let (_, argument) = summary.rsplit_once("per-item callback argument `")?;
+    let (callee, _) = argument.split_once("` reaches `")?;
+    let (before, sink) = path.split_once(") → ")?;
+    let (route, location) = before.rsplit_once(" (")?;
+    location.rsplit_once(':')?.1.parse::<u32>().ok()?;
+    let (first, _) = route.split_once(" → ")?;
+    let caller = if first == callee {
+        String::new()
+    } else {
+        format!("{first} → ")
+    };
+    Some(format!("{summary}` via {caller}{callee} → {sink}"))
+}
+
 pub(super) fn site(
     rule: &str,
     file: String,
@@ -39,6 +61,10 @@ pub(super) fn site(
     sql: Option<String>,
 ) -> BaselineSite {
     let detail = without_helper_lines(detail(&file, line, message));
+    let callback = (rule == "query-reached-per-item")
+        .then(|| callback_identity(&detail))
+        .flatten();
+    let detail = callback.as_deref().unwrap_or(&detail);
     let source = if rule == crate::codebase::rules::no_empty_or_comments_only_files::RULE_ID {
         ""
     } else {
@@ -51,7 +77,7 @@ pub(super) fn site(
         analysis_profiles: Default::default(),
         file,
         line,
-        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail.as_ref()])),
+        fingerprint: sql.unwrap_or_else(|| fingerprint([text.as_str(), detail])),
         exemption,
         message: Some(message.to_owned()),
     }

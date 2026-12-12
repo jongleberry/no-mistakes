@@ -1,0 +1,110 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "routes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "both",
+              "detail": "a possible callback target could not be resolved",
+              "file": "routes.mts",
+              "kind": "unresolved-dispatch",
+              "line": 41,
+              "sourceLine": "await both(write, select(), ids);"
+            }
+          ],
+          "file": "routes.mts",
+          "import": "both",
+          "line": 41,
+          "message": "per-item callback argument to `both` has an unresolved target via both → b (routes.mts:31)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await both(write, select(), ids);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "routes.mts",
+          "import": "both",
+          "line": 41,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `both` reaches `postgres` via independent → both → a (routes.mts:30) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await both(write, select(), ids);",
+          "target": "postgres: independent → both → a (routes.mts:30) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "forwardLoop",
+          "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardLoop` reaches `postgres` via run → forwardLoop → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return forwardLoop(write, ids);",
+          "target": "postgres: run → forwardLoop → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "load",
+          "line": 11,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via callerLoop → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await load(write);",
+          "target": "postgres: callerLoop → load → pages → execute (pages.mts:5) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "twoLoops",
+          "line": 42,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `twoLoops` reaches `postgres` via independent → twoLoops → execute (routes.mts:36) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await twoLoops(write, ids);",
+          "target": "postgres: independent → twoLoops → execute (routes.mts:36) → write"
+        },
+        {
+          "file": "routes.mts",
+          "import": "twoLoops",
+          "line": 42,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `twoLoops` reaches `postgres` via independent → twoLoops → execute (routes.mts:37) → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await twoLoops(write, ids);",
+          "target": "postgres: independent → twoLoops → execute (routes.mts:37) → write"
+        }
+      ],
+      "suppressed": [
+        {
+          "directive": {
+            "kind": "file",
+            "line": 1
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 23,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via direct → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "pages.mts",
+          "sourceLine": "await load(write);"
+        },
+        {
+          "directive": {
+            "kind": "nextLine",
+            "line": 24
+          },
+          "domain": "rules",
+          "file": "routes.mts",
+          "line": 25,
+          "reason": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `load` reaches `postgres` via direct → load → pages → execute (pages.mts:5) → write",
+          "rule": "query-reached-per-item",
+          "sourceFile": "routes.mts",
+          "sourceLine": "await load(write);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

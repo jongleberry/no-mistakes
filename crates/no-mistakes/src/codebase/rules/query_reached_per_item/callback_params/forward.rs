@@ -1,7 +1,7 @@
 use super::super::{DepGraph, ResolvedCallSite};
 use super::index::{FileEagerParents, FileParamTargets};
 use super::propagate::caller_executes_within;
-use super::{node_callable_key, usable_ts, CheckFactMap, NodeId, ParamIndices};
+use super::{node_callable_key, usable_ts, CheckFactMap, NodeId, ParamIndices, Route};
 use crate::codebase::dependencies::extract::ValueExpression;
 use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,7 +68,7 @@ fn propagate_sites<'a>(
         // A failed target leaves every forwarded parameter's role unresolved.
         let forwarded: Vec<_> = if seed_failed_calls {
             (0..call.arguments.len())
-                .map(|idx| (idx, None, Vec::new()))
+                .map(|idx| (idx, Route::default(), Vec::new()))
                 .collect()
         } else {
             site.target_nodes()
@@ -79,11 +79,11 @@ fn propagate_sites<'a>(
                 .flat_map(|(&idx, routes)| {
                     routes
                         .iter()
-                        .map(move |(&origin, path)| (idx, origin, path.clone()))
+                        .map(move |(&route, path)| (idx, route, path.clone()))
                 })
                 .collect()
         };
-        for (idx, origin, mut path) in forwarded {
+        for (idx, mut route, mut path) in forwarded {
             if call.spread_at.is_some_and(|spread| idx >= spread) {
                 continue;
             }
@@ -110,19 +110,32 @@ fn propagate_sites<'a>(
                     .or_default()
                     .entry(*caller_idx)
                     .or_default();
-                if origin.is_some() {
+                if route.origin.is_some() {
+                    route.repeated |= repeated(ts, site);
                     path.insert(0, site.source_callee.clone());
                 }
                 // A cycle can never improve the shortest witness.
                 if routes
-                    .get(&origin)
+                    .get(&route)
                     .is_none_or(|old| (path.len(), &path) < (old.len(), old))
                 {
-                    routes.insert(origin, path);
+                    routes.insert(route, path);
                     changed = true;
                 }
             }
         }
     }
     changed
+}
+
+pub(super) fn repeated(
+    ts: &crate::codebase::ts_source::facts::TsFileFacts,
+    site: &ResolvedCallSite,
+) -> bool {
+    ts.per_item_calls.iter().any(|position| {
+        !position.bounded_batch
+            && !position.is_callback
+            && position.offset == site.offset
+            && position.caller_id == site.caller_id
+    })
 }

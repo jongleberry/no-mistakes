@@ -128,3 +128,31 @@ fn query_reached_per_item_forwarded_suppression_check_json_snapshot() {
             .any(|record| record["line"] == line && record["directive"]["line"] == 8));
     }
 }
+
+#[test]
+fn query_reached_per_item_outer_routes_check_json_snapshot() {
+    let dir = "query-reached-per-item/forwarded-executor-routes";
+    let reports = super::super::super::check_json_snapshot::assert_saved_fixture_report(
+        "query_reached_per_item_outer_routes",
+        &[rule("routes", dir, ".no-mistakes.yml")],
+        &[],
+        &["--include-suppressed"],
+    );
+    let report = &reports["routes"]["report"];
+    let mut lines = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [11, 19, 41, 42, 42]);
+    assert_eq!(report["advisories"][0]["line"], 41);
+    let records = report["suppressed"].as_array().unwrap();
+    assert!(records
+        .iter()
+        .any(|item| item["line"] == 23 && item["sourceFile"] == "pages.mts"));
+    assert!(records
+        .iter()
+        .any(|item| item["line"] == 25 && item["directive"]["line"] == 24));
+}

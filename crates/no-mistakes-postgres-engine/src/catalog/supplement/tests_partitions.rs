@@ -159,3 +159,35 @@ fn public_observation_preserves_other_schemas_and_defaults_relation_kind() {
     assert!(catalog.table("audit.entries").is_some());
     assert!(!result.has_database_index_state("audit.entries"));
 }
+
+#[test]
+fn partition_foreign_keys_follow_the_selected_parent() {
+    let root = fixture_root();
+    let load = |name: &str| {
+        let facts = extract_migration_facts(&std::fs::read_to_string(root.join(name)).unwrap());
+        SchemaState::from_named_files(&[(name, &facts)])
+    };
+    let migration = load("leaf-keys-migration.sql");
+    let database = load("leaf-keys-database.sql");
+    let snapshot = crate::catalog::from_state::snapshot_from_state(&database, Some("public"));
+    let result = super::merge::merge(
+        &migration,
+        Some("public"),
+        "leaf-keys-database.sql".to_string(),
+        snapshot,
+        Default::default(),
+    )
+    .unwrap();
+    assert!(result
+        .conflicts
+        .iter()
+        .any(|conflict| conflict.object == "constraint:public.rolls.cloth_dye_fk"));
+    let sql = result.project(CatalogTreatment::Sql).unwrap();
+    let db = result.project(CatalogTreatment::Database).unwrap();
+    assert_eq!(sql.table("strips").unwrap().foreign_keys.len(), 2);
+    for leaf in ["strips", "rolls"] {
+        let keys = &db.table(leaf).unwrap().foreign_keys;
+        assert_eq!(keys.len(), 1);
+        assert_eq!(keys[0].columns, ["trim_id"]);
+    }
+}

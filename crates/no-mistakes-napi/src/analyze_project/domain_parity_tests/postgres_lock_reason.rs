@@ -11,11 +11,12 @@ fn prepared_lock_reason_check_matches_standalone() {
 }
 
 #[test]
-fn lock_reason_check_handles_callback_semicolons() {
+fn lock_reason_check_respects_function_scopes() {
     for (fixture, expected_lines) in [
         ("callback-semicolons", &[14][..]),
         ("callback-reason-scope", &[4, 9][..]),
         ("concise-arrow-reasons", &[9, 14][..]),
+        ("standalone-arrow-scope", &[4][..]),
     ] {
         let (standalone, aggregate) = lock_reason_reports(fixture);
         let findings = standalone["rules"].as_array().unwrap();

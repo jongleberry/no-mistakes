@@ -18,6 +18,10 @@ directly above the statement or executor/helper call. Begin the reason with
 the configured marker, which defaults to `lock-reason`, followed by a colon and
 two non-empty labelled parts.
 
+Give each sibling arrow its own reason beside the lock call, even when the
+arrows share a line. A trailing reason after a standalone arrow declaration
+also counts.
+
 ```sql
 -- lock-reason: prevents: double refund; writer: refund worker retry
 SELECT id FROM refunds WHERE id = $1 FOR UPDATE;

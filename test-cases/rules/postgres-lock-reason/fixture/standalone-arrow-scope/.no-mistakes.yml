@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ["locks.ts"]
+    options:
+      helpers: [takeLock]

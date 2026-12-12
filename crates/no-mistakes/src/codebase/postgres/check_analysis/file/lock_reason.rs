@@ -7,11 +7,17 @@ use oxc_span::{GetSpan, Span};
 use oxc_syntax::identifier::is_white_space;
 use oxc_syntax::scope::ScopeFlags;
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum LockReasonScope {
+    Callback(u32),
+    StandaloneArrow(u32),
+}
+
 #[derive(Default)]
 pub(crate) struct LockReasonSyntax {
     pub(crate) semicolons: Vec<u32>,
     pub(crate) call_ends: crate::fx::FxHashMap<u32, u32>,
-    pub(crate) function_scope_changes: Vec<(u32, Option<u32>)>,
+    pub(crate) function_scope_changes: Vec<(u32, Option<LockReasonScope>)>,
 }
 
 impl LockReasonSyntax {
@@ -38,7 +44,7 @@ struct Collector<'s> {
     source: &'s str,
     comments: &'s [Comment],
     syntax: LockReasonSyntax,
-    function_scope: Option<u32>,
+    function_scope: Option<LockReasonScope>,
     inside_argument: bool,
 }
 
@@ -49,14 +55,15 @@ impl Collector<'_> {
         concise: bool,
         visit: impl FnOnce(&mut Self),
     ) {
-        if !self.inside_argument {
-            visit(self);
-            return;
-        }
         if concise {
             span.end = self.trailing_comment_end(span.end);
         }
-        let parent = self.function_scope.replace(span.start);
+        let scope = if self.inside_argument {
+            LockReasonScope::Callback(span.start)
+        } else {
+            LockReasonScope::StandaloneArrow(span.start)
+        };
+        let parent = self.function_scope.replace(scope);
         let changes = &mut self.syntax.function_scope_changes;
         changes.push((span.start, self.function_scope));
         visit(self);
@@ -107,6 +114,10 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {
+        if !self.inside_argument {
+            walk::walk_function(self, function, flags);
+            return;
+        }
         self.visit_in_function_scope(function.span, false, |visitor| {
             walk::walk_function(visitor, function, flags);
         });

@@ -74,14 +74,41 @@ impl<'a> SummaryIndex<'a> {
         if !active.insert(key) {
             return (CallableSummary::default(), true);
         }
-        let mut summary = CallableSummary::default();
-        let mut hit_cycle = false;
         let sites = self
             .calls_by_callable
             .get(&key)
             .cloned()
             .unwrap_or_default();
 
+        let (summary, hit_cycle) = self.summarize_sites(key, sites, active);
+        active.remove(&key);
+        if !hit_cycle {
+            self.cache.insert(key, summary.clone());
+        }
+        (summary, hit_cycle)
+    }
+
+    pub(super) fn before_release(&mut self, key: CallableKey, offsets: &[u32]) -> CallableSummary {
+        let sites = self
+            .calls_by_callable
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .filter(|site| offsets.contains(&site.offset))
+            .copied()
+            .collect();
+        self.summarize_sites(key, sites, &mut FxHashSet::default())
+            .0
+    }
+
+    fn summarize_sites(
+        &mut self,
+        key: CallableKey,
+        sites: Vec<&CallSite>,
+        active: &mut FxHashSet<CallableKey>,
+    ) -> (CallableSummary, bool) {
+        let mut summary = CallableSummary::default();
+        let mut hit_cycle = false;
         for site in sites {
             if let ArgExpr::Member(receiver, prop) = &site.callee_expr {
                 if prop == "query" || prop == "connect" {
@@ -130,11 +157,6 @@ impl<'a> SummaryIndex<'a> {
                     }
                 }
             }
-        }
-
-        active.remove(&key);
-        if !hit_cycle {
-            self.cache.insert(key, summary.clone());
         }
         (summary, hit_cycle)
     }

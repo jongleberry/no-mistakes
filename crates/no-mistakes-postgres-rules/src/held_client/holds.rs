@@ -5,7 +5,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 pub(super) struct ResolvedCheckout {
     pub(super) owner: Option<u32>,
-    pub(super) client_name: String,
+    pub(super) client_names: Vec<String>,
     pub(super) hold_start: u32,
     pub(super) hold_end: u32,
     pub(super) pool_id: PoolId,
@@ -34,15 +34,15 @@ pub(super) fn active_held_pools(
 pub(super) fn active_client_names(
     site: &CallSite,
     held_checkouts: &[ResolvedCheckout],
-) -> Vec<String> {
+) -> Vec<Vec<String>> {
     let mut names = Vec::new();
     for checkout in held_checkouts {
         if checkout.owner == site.caller_id
             && site.offset >= checkout.hold_start
             && site.offset < checkout.hold_end
-            && !names.iter().any(|name| name == &checkout.client_name)
+            && !names.iter().any(|name| name == &checkout.client_names)
         {
-            names.push(checkout.client_name.clone());
+            names.push(checkout.client_names.clone());
         }
     }
     names
@@ -74,7 +74,7 @@ pub(super) fn collect_held_checkouts(
             };
             Some(ResolvedCheckout {
                 owner: checkout.owner,
-                client_name: checkout.client_name.clone(),
+                client_names: checkout.client_names.clone(),
                 hold_start: checkout.hold_start,
                 hold_end: checkout.hold_end,
                 pool_id,

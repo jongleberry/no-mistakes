@@ -38,6 +38,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "checkout_identity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/cases.ts",
+          "import": "fetch",
+          "line": 70,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "finish",
+          "line": 21,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "finish",
+          "line": 63,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await finish();",
+          "target": "external-call"
+        },
+        {
+          "file": "src/cases.ts",
+          "import": "pool.query",
+          "line": 7,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await pool.query(\"select 1\");",
+          "target": "held-pool-query"
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "connect_release_after_finally": {
     "exitCode": 0,
     "report": {

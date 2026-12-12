@@ -93,14 +93,14 @@ async function awaitedShapes(cond: boolean, items: any[]) {
     let c1_spans: Vec<_> = facts
         .checkouts
         .iter()
-        .filter(|checkout| checkout.client_name == "c1")
+        .filter(|checkout| checkout.client_names == ["c1"])
         .map(|checkout| (checkout.hold_start, checkout.hold_end))
         .collect();
     let c1 = facts
         .checkouts
         .iter()
         .find(|checkout| {
-            checkout.client_name == "c1"
+            checkout.client_names == ["c1"]
                 && checkout.hold_start <= before_offset
                 && checkout.hold_end > before_offset
         })
@@ -109,10 +109,10 @@ async function awaitedShapes(cond: boolean, items: any[]) {
     assert!(facts
         .checkouts
         .iter()
-        .any(|checkout| checkout.client_name == "c2"));
-    assert!(facts
-        .checkouts
+        .any(|checkout| checkout.client_names == ["c2"]));
+    assert!(facts.checkouts.iter().all(|checkout| checkout
+        .client_names
         .iter()
-        .all(|checkout| matches!(checkout.client_name.as_str(), "c1" | "c2" | "c3" | "c")));
+        .all(|name| matches!(name.as_str(), "c1" | "c2" | "c3" | "c"))));
     assert!(facts.awaited_calls.len() >= 10);
 }

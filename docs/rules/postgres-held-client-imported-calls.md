@@ -36,6 +36,17 @@ A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter
 the helper queries is still reported.
 
+Reassigning a variable leaves the original checkout outstanding. For example,
+after `const original = client` and `client = replacement`, a pool query
+still reports until `original.release()`. A direct alias can also release
+the checkout while both names still refer to it.
+
+Inside an awaited helper, a `break` or `continue` can skip the release in a
+`do` loop. Move the release before those exits to make a later fetch safe.
+A local no-op before release is safe too. A call that reaches a configured
+external module or queries the held pool still counts, even through another
+helper.
+
 The hold follows `if`/`else` (a client stays held when any path skips
 `release()`), loops (a `while` that might not run keeps the hold), and
 `try`/`finally` (`finally` release ends the hold after the `try` body). A

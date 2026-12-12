@@ -49,21 +49,21 @@ fn holds_skips_non_connect_non_pool_spreads_and_generator_callbacks() {
             held_checkouts: vec![
                 HeldCheckout {
                     owner: None,
-                    client_name: "c1".to_owned(),
+                    client_names: vec!["c1".to_owned()],
                     connect_offset: 1,
                     hold_start: 2,
                     hold_end: 10,
                 },
                 HeldCheckout {
                     owner: None,
-                    client_name: "c2".to_owned(),
+                    client_names: vec!["c2".to_owned()],
                     connect_offset: 2,
                     hold_start: 3,
                     hold_end: 10,
                 },
                 HeldCheckout {
                     owner: None,
-                    client_name: "c3".to_owned(),
+                    client_names: vec!["c3".to_owned()],
                     connect_offset: 3,
                     hold_start: 4,
                     hold_end: 10,

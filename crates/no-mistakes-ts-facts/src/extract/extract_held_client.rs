@@ -8,11 +8,11 @@ use crate::fx::{FxHashMap, FxHashSet};
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{AwaitExpression, BindingPattern, Expression, Statement};
 
-/// Span where `client_name` from `await <pool>.connect()` may still be checked out.
+/// Span where `client_names` from `await <pool>.connect()` may still be checked out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldClientCheckout {
     pub owner: Option<CallableId>,
-    pub client_name: String,
+    pub client_names: Vec<String>,
     pub connect_call_start: u32,
     pub connect_call_end: u32,
     pub hold_start: u32,
@@ -24,10 +24,7 @@ pub struct HeldClientCheckout {
 pub struct HeldClosureGuard {
     pub owner: CallableId,
     pub name: String,
-    /// Every path releases `name` before `.query` / `.connect` on another receiver.
-    pub releases_before_pool: bool,
-    /// Every path releases `name` before `fetch` or another non-pool call.
-    pub releases_before_external: bool,
+    pub before_release: Vec<u32>,
 }
 
 /// Opt-in facts collected for cross-module PostgreSQL held-client analysis.

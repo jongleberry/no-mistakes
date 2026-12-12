@@ -71,7 +71,7 @@ pub enum ReturnExpr {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldCheckout {
     pub owner: Option<u32>,
-    pub client_name: String,
+    pub client_names: Vec<String>,
     pub connect_offset: u32,
     pub hold_start: u32,
     pub hold_end: u32,
@@ -81,8 +81,7 @@ pub struct HeldCheckout {
 pub struct ClosureGuard {
     pub owner: u32,
     pub name: String,
-    pub releases_before_pool: bool,
-    pub releases_before_external: bool,
+    pub before_release: Vec<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

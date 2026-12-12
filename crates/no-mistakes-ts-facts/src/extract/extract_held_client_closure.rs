@@ -22,8 +22,7 @@ pub(super) fn record_closure_guards(
         guards.push(HeldClosureGuard {
             owner,
             name,
-            releases_before_pool: !state.bad_pool,
-            releases_before_external: !state.bad_external,
+            before_release: state.calls,
         });
     }
 }
@@ -31,15 +30,12 @@ pub(super) fn record_closure_guards(
 #[derive(Clone, Default)]
 pub(super) struct PathState {
     pub(super) released: bool,
-    pub(super) bad_pool: bool,
-    pub(super) bad_external: bool,
+    pub(super) calls: Vec<u32>,
+    skipped_release: bool,
 }
 
 fn walk_statements(statements: &[Statement<'_>], name: &str, state: &mut PathState) {
     for stmt in statements {
-        if state.bad_pool && state.bad_external {
-            return;
-        }
         if !walk_statement(stmt, name, state) {
             return;
         }
@@ -67,11 +63,9 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
             let mut body = state.clone();
             walk_statements(&try_stmt.block.body, name, &mut body);
             if let Some(handler) = &try_stmt.handler {
-                let mut catch_state = state.clone();
+                let mut catch_state = state.branch();
                 walk_statements(&handler.body.body, name, &mut catch_state);
-                body.bad_pool |= catch_state.bad_pool;
-                body.bad_external |= catch_state.bad_external;
-                body.released = body.released && catch_state.released;
+                body.merge(catch_state);
             }
             if let Some(finalizer) = &try_stmt.finalizer {
                 walk_statements(&finalizer.body, name, &mut body);
@@ -85,10 +79,10 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
         | Statement::ForOfStatement(_) => note_loop(stmt, name, state),
         Statement::SwitchStatement(switch_stmt) => {
             for case in &switch_stmt.cases {
-                let mut arm = state.clone();
+                let mut arm = state.branch();
                 walk_statements(&case.consequent, name, &mut arm);
-                state.bad_pool |= arm.bad_pool;
-                state.bad_external |= arm.bad_external;
+                state.calls.extend(arm.calls);
+                state.skipped_release |= arm.skipped_release;
             }
         }
         Statement::FunctionDeclaration(_) | Statement::ClassDeclaration(_) => {}
@@ -112,7 +106,10 @@ fn walk_statement(stmt: &Statement<'_>, name: &str, state: &mut PathState) -> bo
             note_expr(&throw_stmt.argument, name, state);
             return false;
         }
-        Statement::BreakStatement(_) | Statement::ContinueStatement(_) => return false,
+        Statement::BreakStatement(_) | Statement::ContinueStatement(_) => {
+            state.skipped_release |= !state.released;
+            return false;
+        }
         _ => note_stmt_expr(stmt, name, state),
     }
     true
@@ -122,12 +119,11 @@ fn note_loop(stmt: &Statement<'_>, name: &str, state: &mut PathState) {
     let Some(body) = loop_body(stmt) else {
         return;
     };
-    let mut body_state = state.clone();
+    let mut body_state = state.branch();
     let _ = walk_statement(body, name, &mut body_state);
-    state.bad_pool |= body_state.bad_pool;
-    state.bad_external |= body_state.bad_external;
+    state.calls.extend(body_state.calls);
     if matches!(stmt, Statement::DoWhileStatement(_)) {
-        state.released = body_state.released;
+        state.released = body_state.released && !body_state.skipped_release;
     }
 }
 
@@ -136,13 +132,25 @@ fn join_arms(
     then_arm: impl FnOnce(&mut PathState),
     else_arm: impl FnOnce(&mut PathState),
 ) {
-    let mut then_state = state.clone();
-    let mut else_state = state.clone();
-    then_arm(&mut then_state);
-    else_arm(&mut else_state);
-    state.bad_pool |= then_state.bad_pool || else_state.bad_pool;
-    state.bad_external |= then_state.bad_external || else_state.bad_external;
-    state.released = then_state.released && else_state.released;
+    let mut other = state.branch();
+    then_arm(state);
+    else_arm(&mut other);
+    state.merge(other);
+}
+
+impl PathState {
+    fn branch(&self) -> Self {
+        Self {
+            released: self.released,
+            ..Self::default()
+        }
+    }
+
+    fn merge(&mut self, other: Self) {
+        self.calls.extend(other.calls);
+        self.skipped_release |= other.skipped_release;
+        self.released &= other.released;
+    }
 }
 
 fn note_stmt_expr(stmt: &Statement<'_>, name: &str, state: &mut PathState) {

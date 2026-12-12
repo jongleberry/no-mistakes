@@ -6,10 +6,13 @@ const { parse: parseYaml } = require("yaml");
 
 const repoRoot = join(__dirname, "..", "..");
 const selector = join(repoRoot, ".github", "scripts", "timeout-policy-browser-scope.mts");
-const { timeoutPolicyBrowserChanged } = require(selector);
+const {
+  timeoutPolicyBrowserChanged,
+} = require("../../.github/scripts/timeout-policy-browser-scope.mts");
 const modified = (paths) => paths.map((path) => ({ status: "M", path }));
 
 const BROWSER_TESTS = [
+  "tests/js/playwright-popup.test.js",
   "packages/no-mistakes/test-timeout-policy/browser-route.test.mjs",
   // These also spawn Vitest Browser Mode; leaving them in test:ci would still need Chromium.
   "packages/no-mistakes/test-timeout-policy/storybook-route.test.mjs",
@@ -42,6 +45,8 @@ function pkg(vitest = "^5.0.4", playwright = "1.64.0", storybookReact = "10.6.1"
 
 test("runs when timeout-policy sources, entrypoints, or the workflow change", () => {
   for (const path of [
+    "tests/js/playwright-popup.test.js",
+    "fixtures/playwright-popup/home.html",
     "packages/no-mistakes/test-timeout-policy/browser-route.test.mjs",
     "packages/no-mistakes/test-timeout-policy/plugin.mjs",
     "fixtures/test-timeout-policy/browser-timeout-child.mjs",

@@ -23,11 +23,13 @@ const ALWAYS_PATHS = new Set([
   "packages/no-mistakes/package.json",
   "pnpm-workspace.yaml",
   "tests/js/setup.js",
+  "tests/js/playwright-popup.test.js",
 ]);
 
 function isAlwaysPath(path) {
   return (
     ALWAYS_PATHS.has(path) ||
+    path.startsWith("fixtures/playwright-popup/") ||
     path.startsWith("packages/no-mistakes/test-timeout-policy/") ||
     path.startsWith("fixtures/test-timeout-policy/")
   );

@@ -46,7 +46,7 @@ Migration replay preserves `COUNT(*) FILTER (WHERE ...)` when the aggregate
 can be bound to `pg_catalog.count`. The `FILTER` applies to the aggregate's
 input rows and does not by itself bound the underlying table scan.
 Bare `COUNT()` lacks the wildcard required for this proof. Replay expands
-`SELECT *` and `SELECT source.*` through nonrecursive CTEs when a single
+`SELECT *` and `SELECT source.*` through CTEs without recursion when a single
 source has known, ordered, unambiguous columns. For example,
 `WITH batch AS (SELECT * FROM parcels) SELECT count(*) FILTER (WHERE ready) FROM batch`
 still reads all parcels. If replay cannot expand a wildcard, the warning names

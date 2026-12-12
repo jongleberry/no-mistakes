@@ -103,10 +103,11 @@ pub(super) fn apply_comment(
                 );
             }
             if let Some(col) = resolve::column_mut(state, table, column) {
-                col.comment_uncertain = *conditional;
                 if *conditional {
+                    col.comment_uncertain |= col.comment != *comment;
                     return;
                 }
+                col.comment_uncertain = false;
                 col.comment = comment.clone();
                 if comment.is_some() {
                     col.comment_provenance = Some(provenance);

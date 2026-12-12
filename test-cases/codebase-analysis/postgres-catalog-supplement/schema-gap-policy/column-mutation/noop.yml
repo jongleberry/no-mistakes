@@ -1,0 +1,10 @@
+postgresCatalog:
+  sqlInclude: [01_tables.sql, 02_noop.sql]
+rules:
+  - rule: postgres-required-comments
+    scope: repository
+    options:
+      objects: [column]
+      minLength: 4
+      schemaCatalogPath: catalog.json
+unanalyzable: error

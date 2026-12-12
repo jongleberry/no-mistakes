@@ -100,15 +100,14 @@ fn rejected_rule_actions_preserve_raw_foreign_server_ordinals() {
     let orders: Vec<_> = facts
         .schema_events
         .iter()
-        .filter(|event| {
-            matches!(
-                event.kind,
-                crate::schema_state::SqlSchemaEventKind::ForeignServer { .. }
-            )
+        .filter_map(|event| match &event.kind {
+            crate::schema_state::SqlSchemaEventKind::ForeignServer { conditional, .. } => {
+                Some((event.source_order.as_slice(), *conditional))
+            }
+            _ => None,
         })
-        .map(|event| (event.line, event.source_order.as_slice()))
         .collect();
-    assert_eq!(orders, [(6, &[4][..])]);
+    assert_eq!(orders, [(&[4][..], false), (&[5, 0][..], true)]);
 }
 
 thread_local! {

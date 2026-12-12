@@ -197,6 +197,21 @@ schema evidence unresolved. With neither a catalog nor a migration scope, omitti
 `schemaCatalogPath` on a catalog-dependent rule is a configuration error
 (exit 2). See [optional schema supplements](generated-schema-catalogs.md#optional-schema-supplements).
 
+Migration replay retains each feasible view binding when a rename can reach
+different schemas in the search path. A definite cascade retires uncertainty
+at the names of removed views and their possible rename destinations once no
+alternate binding can survive. A guarded table creation at a name whose view
+may have disappeared can leave a table that survives that cascade.
+A cascade at a root's former name can leave the moved root and its dependents
+intact, so replay preserves uncertainty for those dependent names.
+For unresolved view sources, replay follows possible cascades through bindings
+that were in scope when each view was created. A later namesake cannot be an
+older view's source. Replacing a view's definition preserves its identity.
+A guarded materialized view creation can keep an earlier source, so its
+dependents can still disappear in a later cascade.
+Conditional creation in a known schema scopes uncertainty to the created view,
+so query checks can still use evidence for unrelated tables.
+
 [PostgreSQL fact sources](../postgres-facts.md)
 
 `postgres-column-check-constraints` uses integer column types and validated CHECK

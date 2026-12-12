@@ -25,6 +25,9 @@ impl SchemaEnum {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaView {
+    /// Original identity creation, which can precede a replacement definition.
+    #[serde(skip)]
+    pub(crate) creation_step: Option<usize>,
     pub definition: String,
     pub dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]

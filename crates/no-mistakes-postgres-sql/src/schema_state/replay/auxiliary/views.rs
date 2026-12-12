@@ -22,14 +22,16 @@ mod definition;
 pub(in crate::schema_state::replay) use definition::rename_output;
 mod outputs;
 pub(super) mod regclass;
+mod rename;
 mod schema_move;
 mod skipped;
 mod wildcard;
 pub(in crate::schema_state::replay) use columns::{
     column_dependents, rename_column_dependency, rename_relation_dependency,
 };
+pub(in crate::schema_state::replay::auxiliary) use rename::rename;
 pub(in crate::schema_state::replay::auxiliary) use skipped::{
-    conditional_view, invalidate_targets, invalidate_view_mutation, rename, set_schema,
+    conditional_view, invalidate_targets, invalidate_view_mutation, set_schema,
 };
 type RelationKey = (String, String);
 pub(in crate::schema_state::replay) fn create(
@@ -100,6 +102,7 @@ pub(in crate::schema_state::replay) fn create(
         None
     };
     let comment = previous.and_then(|old| old.comment.clone());
+    let creation_step = binding::creation_step(state, &key, create, at);
     let comment_provenance = previous.and_then(|old| old.comment_provenance.clone());
     let triggers = previous.map(|old| old.triggers.clone()).unwrap_or_default();
     let mut coverage = RelationCoverage::proven();
@@ -152,6 +155,7 @@ pub(in crate::schema_state::replay) fn create(
             coverage,
             provenance: at.clone(),
             view: Some(SchemaView {
+                creation_step,
                 definition,
                 direct_columns,
                 type_dependencies: types.named_types,

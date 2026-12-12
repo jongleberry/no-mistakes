@@ -97,6 +97,6 @@ pub(super) fn retire_unreplayed_drop(
             true,
             &mut partial,
         );
-        super::drop_resolved_keys(state, exhausted, true, &BTreeSet::new(), provenance);
+        super::drop_resolved_keys(state, exhausted, true, &BTreeSet::new(), provenance, false);
     }
 }

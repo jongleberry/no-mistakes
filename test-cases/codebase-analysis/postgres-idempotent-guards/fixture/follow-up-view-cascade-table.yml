@@ -1,0 +1,9 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [follow-up-view-cascade-table.sql]
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      executorNames: []
+      sqlInclude: [follow-up-view-cascade-table-queries.sql]

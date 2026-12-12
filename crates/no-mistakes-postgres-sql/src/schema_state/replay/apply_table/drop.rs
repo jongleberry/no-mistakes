@@ -42,7 +42,16 @@ pub(in crate::schema_state::replay) fn drop_table(
         }
         return;
     };
-    drop_resolved_key(state, key, cascade, provenance);
+    let proven_target = table.schema.is_some()
+        || !super::super::possible_tables::earlier_untracked_binding(state, &key.0, &key.1);
+    drop_resolved_keys(
+        state,
+        vec![key],
+        cascade,
+        &BTreeSet::new(),
+        provenance,
+        proven_target,
+    );
 }
 
 fn dropped_possible_schema(state: &SchemaState, table: &SqlQualifiedName) -> Option<String> {

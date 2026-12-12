@@ -66,6 +66,11 @@ pub(super) fn skip_conditional_create(
     let occupied = conditional && resolve::schema_name_taken(state, schema, &key.1);
     let uncertain_occupant = occupied
         && (state.possibly_removed_tables.contains(key)
+            || state
+                .relations
+                .get(key)
+                .and_then(|relation| relation.view.as_ref())
+                .is_some_and(|view| !view.has_proven_presence())
             || (create.catalog_guard.is_some()
                 && !guards::proven_occupied_name(state, schema, &key.1)));
     let typed_replacement = (create.if_not_exists || create.conditional)

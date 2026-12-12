@@ -1,0 +1,237 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "follow-up-view-cascade": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "follow-up-view-cascade-queries.sql",
+          "line": 1,
+          "message": "follow-up-view-cascade-queries.sql:1: SELECT can return every row of sample_view; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.sample_view;",
+          "target": "table:sample_view"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.recreated_view (follow-up-view-cascade.sql:25, follow-up-view-cascade.sql:26, follow-up-view-cascade.sql:30), public.uncertain_view (follow-up-view-cascade.sql:15, follow-up-view-cascade.sql:18, follow-up-view-cascade.sql:19, follow-up-view-cascade.sql:29) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-cascade-candidates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option viewBounds: public.child_view does not resolve to one catalog view"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.archived_parent (follow-up-view-cascade-candidates.sql:24), public.child_view (follow-up-view-cascade-candidates.sql:17, follow-up-view-cascade-candidates.sql:27, follow-up-view-cascade-candidates.sql:28), public.grandchild_view (follow-up-view-cascade-candidates.sql:27, follow-up-view-cascade-candidates.sql:29) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-cascade-root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "follow-up-view-cascade-root-queries.sql",
+          "line": 2,
+          "message": "follow-up-view-cascade-root-queries.sql:2: SELECT can return every row of confirmed_moved; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.confirmed_moved;",
+          "target": "table:confirmed_moved"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.archived_parent (follow-up-view-cascade-root.sql:10), public.archived_table (follow-up-view-cascade-root.sql:13), public.child_view (follow-up-view-cascade-root.sql:9, follow-up-view-cascade-root.sql:16), public.moved_child (follow-up-view-cascade-root.sql:9, follow-up-view-cascade-root.sql:19), public.table_child (follow-up-view-cascade-root.sql:12), public.table_moved (follow-up-view-cascade-root.sql:12, follow-up-view-cascade-root.sql:21) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-cascade-table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.sample_view (follow-up-view-cascade-table.sql:5, follow-up-view-cascade-table.sql:8, follow-up-view-cascade-table.sql:10) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-chain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "follow-up-view-chain-queries.sql",
+          "line": 1,
+          "message": "follow-up-view-chain-queries.sql:1: SELECT can return every row of earlier; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.earlier;",
+          "target": "table:earlier"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "follow-up-view-create": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "follow-up-view-create-queries.sql",
+          "line": 2,
+          "message": "follow-up-view-create-queries.sql:2: SELECT can return every row of samples; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.samples;",
+          "target": "table:samples"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.sample_view (follow-up-view-create.sql:6) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-guarded-source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-bounded-statements",
+          "message": "postgres-bounded-statements option viewBounds: public.child_view does not resolve to one catalog view"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.child_view (follow-up-view-guarded-source.sql:9, follow-up-view-guarded-source.sql:13, follow-up-view-guarded-source.sql:16) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-kind": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.archived_other (follow-up-view-kind.sql:9), public.archived_sample (follow-up-view-kind.sql:8), public.other_view (follow-up-view-kind.sql:5, follow-up-view-kind.sql:13), public.sample_view (follow-up-view-kind.sql:4, follow-up-view-kind.sql:12) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-late-source": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "follow-up-view-qualified": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "follow-up-view-qualified-queries.sql",
+          "line": 1,
+          "message": "follow-up-view-qualified-queries.sql:1: SELECT can return every row of sample_view; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.sample_view;",
+          "target": "table:sample_view"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.moved (follow-up-view-qualified.sql:4, follow-up-view-qualified.sql:10) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-rename": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.moved (follow-up-view-rename.sql:10, follow-up-view-rename.sql:11), public.sample_view (follow-up-view-rename.sql:10) because migrations were uncertain"
+      ]
+    }
+  },
+  "follow-up-view-rename-cascade": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "follow-up-view-rename-cascade-queries.sql",
+          "line": 1,
+          "message": "follow-up-view-rename-cascade-queries.sql:1: SELECT can return every row of moved; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.moved;",
+          "target": "table:moved"
+        }
+      ],
+      "warnings": [
+        "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.moved_alternate (follow-up-view-rename-cascade.sql:20, follow-up-view-rename-cascade.sql:21, follow-up-view-rename-cascade.sql:25), public.moved_other (follow-up-view-rename-cascade.sql:19, follow-up-view-rename-cascade.sql:24), public.other_view (follow-up-view-rename-cascade.sql:19) because migrations were uncertain"
+      ]
+    }
+  }
+}

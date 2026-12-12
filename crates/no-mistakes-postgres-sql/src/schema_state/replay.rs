@@ -36,6 +36,7 @@ pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState
     }
     alter::partition::finish_index_coverage(&mut state);
     state.routine_gap_index = Default::default();
+    state.possible_view_renames.clear();
     state
 }
 

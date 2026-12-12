@@ -140,7 +140,7 @@ pub(in crate::schema_state::replay) fn column_dependents(
         }
     }
     if !dropped.is_empty() {
-        super::cascade_relation_dependents(state, &dropped, at);
+        super::cascade_relation_dependents(state, &dropped, at, false);
     }
     super::dependents::invalidate_possible_removals(
         state,

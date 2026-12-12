@@ -1,6 +1,77 @@
+use super::super::super::possible_tables::may_have_untracked_binding;
 use super::{resolve, BTreeMap, BTreeSet, RelationKey, SchemaState, SchemaView, SqlQualifiedName};
+use crate::schema_state::{SchemaProvenance, SqlSchemaCreateView};
 
 type SourceBindings<'a> = Vec<(&'a SqlQualifiedName, RelationKey)>;
+
+pub(super) fn creation_step(
+    state: &SchemaState,
+    key: &RelationKey,
+    create: &SqlSchemaCreateView,
+    at: &SchemaProvenance,
+) -> Option<usize> {
+    if create.replace {
+        if !state.relations.contains_key(key) && !state.possible_tables.contains_key(key) {
+            return at.replay_step;
+        }
+        return state
+            .relations
+            .get(key)?
+            .view
+            .as_ref()
+            .filter(|view| view.has_proven_presence())
+            .and_then(|view| view.creation_step);
+    }
+    // A skipped guard preserves the earlier occupant and its incoming dependencies.
+    if create.if_not_exists
+        && (state.possible_tables.contains_key(key) || state.relations.contains_key(key))
+    {
+        return None;
+    }
+    at.replay_step
+}
+
+pub(super) fn conditional_creation_schema<'a>(
+    state: &'a SchemaState,
+    view: &'a SqlSchemaCreateView,
+) -> Option<&'a str> {
+    if view.temporary {
+        return Some("pg_temp");
+    }
+    if let Some(schema) = view.name.schema.as_deref() {
+        return Some(schema);
+    }
+    let [schema] = state.search_path.as_slice() else {
+        return None;
+    };
+    if !state.search_path_explicit || matches!(schema.as_str(), "$user" | "pg_catalog" | "pg_temp")
+    {
+        return None;
+    }
+    if !view.materialized {
+        if view
+            .relations
+            .iter()
+            .any(|source| source.schema.as_deref() == Some("pg_temp"))
+        {
+            return Some("pg_temp");
+        }
+        if view
+            .relations
+            .iter()
+            .filter(|source| source.schema.is_none())
+            .any(|source| {
+                let key = ("pg_temp".to_owned(), source.name.clone());
+                may_have_untracked_binding(state, "pg_temp", &source.name)
+                    || state.relations.contains_key(&key)
+                    || state.possible_tables.contains_key(&key)
+            })
+        {
+            return None;
+        }
+    }
+    Some(schema)
+}
 
 pub(super) fn resolve_sources<'a>(
     state: &SchemaState,
@@ -113,4 +184,13 @@ pub(super) fn record_possible_destination(
     );
     state.record_possible_creation_kind(destination.clone(), kind);
     state.possible_tables.entry(destination).or_default();
+}
+
+pub(super) fn vacated_name(state: &SchemaState, name: &SqlQualifiedName) -> bool {
+    name.schema.as_ref().is_some_and(|schema| {
+        !state
+            .possible_tables
+            .contains_key(&(schema.clone(), name.name.clone()))
+            && super::super::super::apply_table::is_proven_absent(state, name)
+    })
 }

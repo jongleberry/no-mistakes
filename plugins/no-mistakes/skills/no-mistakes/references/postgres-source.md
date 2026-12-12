@@ -274,14 +274,14 @@ The lookup can use `SELECT 1` or `SELECT *`. For `pg_constraint`, match
 `conrelid = 'schema.table'::regclass` to scope the lookup to the relation in
 `ALTER TABLE`. Replay can prove absence only for a relation-scoped constraint
 lookup. Qualify system catalog names with `pg_catalog` when the search path
-could resolve a bare name elsewhere. Replay also supports schema-qualified
-table or column creation checked through `pg_class` with `relnamespace`,
-`information_schema.tables`, or `information_schema.columns`, and an index
-on a schema-qualified table checked through `pg_indexes` using
-`schemaname`, `tablename`, and `indexname`. If a query check says it
-skipped a relation because migrations were uncertain, inspect the named
-relation at each reported migration location. Check the guard names and
-whether the branch contains extra actions. A catalog or live database can
+could resolve a bare name elsewhere. For schema-qualified DDL, use
+`pg_class` with `relnamespace` or `information_schema.tables` for table
+creation, `information_schema.columns` for column addition, and
+`pg_indexes` with `schemaname`, `tablename`, and `indexname` for index
+creation. If a query check says it skipped a relation because migrations
+were uncertain, inspect the named relation at each reported migration
+location. Check the guard names and whether the branch contains extra
+actions. A catalog or live database can
 supply missing evidence.
 
 Keep `allow` reasons and `writeSets` assertions

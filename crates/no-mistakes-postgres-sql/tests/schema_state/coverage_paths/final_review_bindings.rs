@@ -1,5 +1,8 @@
 use super::replay_review_fixture;
 
+#[path = "view_binding_follow_ups.rs"]
+mod view_binding_follow_ups;
+
 #[test]
 fn final_review_conditional_table_rename_exposes_fallback_constraint_drop() {
     let state = replay_review_fixture("final-review-table-rename.sql");

@@ -1,3 +1,4 @@
+use super::super::super::possible_tables::{bindings, earlier_untracked_binding};
 use super::{
     cascade_relation_dependents, resolve, view_kind, Cat, SchemaProvenance, SchemaRelationKind,
     SchemaState, SqlQualifiedName,
@@ -8,10 +9,10 @@ pub(super) fn mark_ambiguous_drop(
     name: &SqlQualifiedName,
     kind: SchemaRelationKind,
     cascade: bool,
-    retire: bool,
+    can_retire_binding: bool,
     at: &SchemaProvenance,
 ) -> bool {
-    use super::super::super::possible_tables::{bindings, earlier_untracked_binding};
+    let retire = can_retire_binding && !cascade;
     let candidates = bindings(state, name);
     let Some(first) = candidates.first() else {
         return false;
@@ -34,11 +35,7 @@ pub(super) fn mark_ambiguous_drop(
         if retire {
             retire_view_binding(state, &first, kind);
         }
-        if cascade {
-            super::cascade_relation_dependents(state, &[first], at);
-        } else {
-            state.relations.remove(&first);
-        }
+        drop_binding(state, first, cascade, can_retire_binding, at);
     }
     let views = remaining
         .filter(|key| {
@@ -128,19 +125,26 @@ pub(in crate::schema_state::replay) fn drop(
     if retire {
         retire_qualified_drop(state, name, kind);
     }
-    if name.schema.is_none() && mark_ambiguous_drop(state, name, kind, cascade, retire, at) {
+    if name.schema.is_none()
+        && mark_ambiguous_drop(state, name, kind, cascade, can_retire_possible_binding, at)
+    {
         return;
     }
     let key = resolve::relation_key(state, name).filter(|key| state.relations[key].kind == kind);
     if let Some(key) = key {
-        if cascade {
-            cascade_relation_dependents(state, &[key], at);
-        } else {
-            // Retirement of cascade targets is handled by the dependency traversal.
-            state.retain_opaque_statements(|gap| gap.target.as_ref() != Some(&key));
-            state.relations.remove(&key);
-        }
+        let proven_target =
+            name.schema.is_some() || !earlier_untracked_binding(state, &key.0, &key.1);
+        drop_binding(
+            state,
+            key,
+            cascade,
+            can_retire_possible_binding && proven_target,
+            at,
+        );
     } else if cascade && (!if_exists || state.has_relation_opacity()) {
+        if if_exists && super::binding::vacated_name(state, name) {
+            return;
+        }
         resolve::poison_all_defined(
             state,
             &[Cat::Columns, Cat::Indexes, Cat::Triggers],
@@ -154,5 +158,40 @@ pub(in crate::schema_state::replay) fn drop(
         {
             view.dependencies_complete = false;
         }
+    }
+}
+
+fn drop_binding(
+    state: &mut SchemaState,
+    key: (String, String),
+    cascade: bool,
+    can_retire_binding: bool,
+    at: &SchemaProvenance,
+) {
+    let proven_root = can_retire_binding
+        && state
+            .relations
+            .get(&key)
+            .and_then(|relation| relation.view.as_ref())
+            .is_some_and(|view| view.has_proven_presence());
+    if cascade && !proven_root {
+        super::invalidate_possible_removals(
+            state,
+            std::slice::from_ref(&key),
+            true,
+            "DROP VIEW CASCADE may leave dependents intact",
+            at,
+        );
+        if !can_retire_binding {
+            return;
+        }
+    }
+    if can_retire_binding && !state.possible_tables.contains_key(&key) {
+        state.retain_opaque_statements(|gap| gap.target.as_ref() != Some(&key));
+    }
+    if cascade && proven_root {
+        cascade_relation_dependents(state, &[key], at, true);
+    } else {
+        state.relations.remove(&key);
     }
 }

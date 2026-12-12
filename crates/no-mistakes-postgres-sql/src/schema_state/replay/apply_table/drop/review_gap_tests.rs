@@ -96,6 +96,7 @@ fn cascade_drops_targeted_view_opaque_statements_with_the_dependent_view() {
         &mut state,
         &[("public".into(), "accounts".into())],
         &crate::schema_state::SchemaProvenance::new("01.sql", 3),
+        true,
     );
     assert!(state.relation("public", "account_view").is_none());
     assert!(!state

@@ -201,6 +201,13 @@ or `unbounded`, for example `viewBounds: {"public.small_codes": bounded,
 one-to-one projection of a base table's primary key supplies the key below;
 every other view stays unknown.
 
+With migration-only evidence, a `viewBounds` entry for a relation that can
+only be a view is accepted when its presence is uncertain. Checks that need
+that view's catalog evidence defer until its binding is known.
+If a guarded replacement can leave either a table or a view at that name,
+the rule reports the assertion as incomplete when evaluating the scoped
+catalog. Resolve the binding before declaring a view bound.
+
 - `bounded` is an unchecked user assertion that the view supplies a finite set of
   rows. The rule trusts it without inspecting the SQL definition, including when
   the view is an `UPDATE` or `DELETE` target. For example, a `GROUP BY` or `UNION`

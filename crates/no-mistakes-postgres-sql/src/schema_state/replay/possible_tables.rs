@@ -18,7 +18,9 @@ pub(super) fn invalidate_shadowed_target(
     event: &Kind,
     provenance: &SchemaProvenance,
 ) -> bool {
-    if matches!(event, Kind::Auxiliary(aux) if matches!(aux.as_ref(), crate::schema_state::SqlSchemaAuxiliaryEvent::DropView { conditional: false, .. } | crate::schema_state::SqlSchemaAuxiliaryEvent::SetViewSchema { .. }))
+    use crate::schema_state::SqlSchemaAuxiliaryEvent as Aux;
+    if matches!(event, Kind::Auxiliary(aux) if matches!(aux.as_ref(),
+        Aux::DropView { conditional: false, .. } | Aux::RenameView { .. } | Aux::SetViewSchema { .. }))
     {
         return false;
     }
@@ -32,6 +34,7 @@ pub(super) fn invalidate_shadowed_target(
                     record_rename(state, [key.clone()], new, provenance);
                     if definite_rename {
                         state.possible_tables.remove(&key);
+                        state.possible_creation_kinds.remove(&key);
                         super::apply_table::record_unresolved_rename(
                             state, table, false, new, provenance,
                         );
@@ -99,6 +102,7 @@ pub(super) fn invalidate_shadowed_target(
             }
             (_, false) => {
                 state.possible_tables.remove(&first);
+                state.possible_creation_kinds.remove(&first);
             }
             (_, true) => invalidate_known_target(state, event, first, true, provenance),
         }

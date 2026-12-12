@@ -10,7 +10,14 @@ pub(in crate::schema_state::replay) fn drop_resolved_key(
     cascade: bool,
     provenance: &SchemaProvenance,
 ) {
-    drop_resolved_keys(state, vec![key], cascade, &BTreeSet::new(), provenance);
+    drop_resolved_keys(
+        state,
+        vec![key],
+        cascade,
+        &BTreeSet::new(),
+        provenance,
+        false,
+    );
 }
 
 pub(in crate::schema_state::replay) fn drop_resolved_keys(
@@ -19,10 +26,12 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
     cascade: bool,
     possible_replacements: &BTreeSet<(String, String)>,
     provenance: &SchemaProvenance,
+    proven_target: bool,
 ) {
     if keys.is_empty() {
         return;
     }
+    let proven_roots = proven_target && super::markers::table_roots_are_proven(state, &keys);
     let parents = keys
         .iter()
         .filter_map(|key| state.relations[key].partition_of.clone())
@@ -66,7 +75,7 @@ pub(in crate::schema_state::replay) fn drop_resolved_keys(
             .iter()
             .filter(|key| !possible_replacements.contains(*key) && !renamed.contains(*key));
         let other_roots = sequences.into_iter().chain(indexes);
-        cascade_proven_dependents(state, tables, other_roots, provenance);
+        cascade_proven_dependents(state, tables, other_roots, provenance, proven_roots);
         possible.extend(renamed);
         dependencies::invalidate_possible_relation_dependencies(state, &possible, provenance);
         let possible: Vec<_> = possible.into_iter().collect();

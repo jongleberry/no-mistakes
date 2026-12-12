@@ -152,6 +152,54 @@ fn idempotent_guard_fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/postgres-idempotent-guards/fixture")
 }
+#[test]
+fn postgres_view_binding_follow_ups_check_json_snapshot() {
+    let root = idempotent_guard_fixture();
+    let cases = [
+        "follow-up-view-cascade",
+        "follow-up-view-cascade-candidates",
+        "follow-up-view-cascade-root",
+        "follow-up-view-cascade-table",
+        "follow-up-view-chain",
+        "follow-up-view-create",
+        "follow-up-view-guarded-source",
+        "follow-up-view-kind",
+        "follow-up-view-late-source",
+        "follow-up-view-qualified",
+        "follow-up-view-rename",
+        "follow-up-view-rename-cascade",
+    ]
+    .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_view_binding_follow_ups",
+        &cases,
+        &[],
+        &[],
+    );
+    for (case, target) in [
+        ("follow-up-view-cascade", "table:sample_view"),
+        ("follow-up-view-cascade-root", "table:confirmed_moved"),
+        ("follow-up-view-chain", "table:earlier"),
+        ("follow-up-view-create", "table:samples"),
+        ("follow-up-view-qualified", "table:sample_view"),
+        ("follow-up-view-rename-cascade", "table:moved"),
+    ] {
+        let findings = result[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{case}: {findings:?}");
+        assert_eq!(findings[0]["target"], target);
+    }
+    for case in [
+        "follow-up-view-cascade-table",
+        "follow-up-view-kind",
+        "follow-up-view-late-source",
+        "follow-up-view-rename",
+    ] {
+        assert_eq!(result[case]["exitCode"], 0, "{case}: {result}");
+        assert_eq!(result[case]["report"]["rules"], serde_json::json!([]));
+    }
+    let warnings = &result["follow-up-view-cascade-table"]["report"]["warnings"];
+    assert_eq!(warnings.as_array().unwrap().len(), 1);
+}
 
 #[test]
 fn postgres_idempotent_guard_dependent_index_drops_check_json_snapshot() {

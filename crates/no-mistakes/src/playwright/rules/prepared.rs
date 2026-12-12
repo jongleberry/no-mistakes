@@ -101,6 +101,9 @@ pub(super) fn prepare_with_settings(
                 &config_failures,
                 &mut failed,
             );
+        if ready && !failed.is_empty() {
+            partial::retain_known_checks(&mut selection, &mut failed);
+        }
         if !failed.is_empty() {
             record_config_gaps(
                 root,
@@ -118,14 +121,6 @@ pub(super) fn prepare_with_settings(
                 settings: Prerequisite::Failed(failed),
             });
             continue;
-        }
-        if !failed.is_empty() {
-            // Only flow can draw conclusions from a partial spec inventory.
-            selection = super::selection::RuleSelection {
-                test_flow: true,
-                playwright_project: selection.playwright_project,
-                ..Default::default()
-            };
         }
         let test_files = add_settings_facts(
             root,

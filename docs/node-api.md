@@ -1227,7 +1227,9 @@ remain relative to the repository root.
 `postgresCatalog.runtimeTables` as `PostgresRuntimeTableDeclaration[]` when
 configured. `check()` reads the same declarations from its selected config.
 The explicit-columns rule uses the template's column count, and the transformed
-UUID predicates rule uses its column types.
+UUID predicates rule uses its column types. Missing runtime index evidence
+can produce an `unobserved-runtime-index-inventory` advisory or a strict
+finding, according to `unanalyzableSql`.
 [Runtime-generated tables](configuration/README.md#runtime-generated-tables)
 
 `ConfigResolveOptions`, `ConfigResolveView`, `DeclaredConfig`, `DeclaredRule`,

@@ -52,6 +52,9 @@ const cases = [
     "../configs/multi-argument-shared-casts-low.yml",
     13,
   ],
+  ["postgres-no-transformed-uuid-predicates/fixture/runtime-inventory", ".no-mistakes.yml", 2],
+  ["postgres-no-transformed-uuid-predicates/fixture/runtime-inventory", "low.yml", 2],
+  ["postgres-no-transformed-uuid-predicates/fixture/runtime-inventory", "strict.yml", 5],
 ];
 
 for (const [fixture, config, expected] of cases) {

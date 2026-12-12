@@ -366,7 +366,7 @@ once, on that entry in the rules file.
 Declare generated tables in `postgresCatalog.runtimeTables` and include the
 migration that defines their parent or template. `postgres-explicit-columns`
 uses the template's column count. `postgres-no-transformed-uuid-predicates`
-uses its column types and defers comparisons that require indexes on the
+uses its column types. Set `unanalyzableSql: fail` to report missing index evidence on the
 generated table.
 
 ```yaml

@@ -1,0 +1,7 @@
+postgresCatalog:
+  sqlInclude: [migrations/96_scoped_domain_shadow.sql]
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      allowedTypes: [public.state_code]

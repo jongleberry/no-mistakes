@@ -124,6 +124,14 @@ fn replay_external_schema_check_json_snapshot() {
         ("qualified_catalog_type", "qualified_catalog.yml"),
         ("scoped_domain_shadow", "scoped_domain_shadow.yml"),
         ("unscoped_domain_shadow", "unscoped_domain_shadow.yml"),
+        (
+            "unscoped_domain_shadow_enum_allowance",
+            "unscoped_domain_shadow_enum_allowance.yml",
+        ),
+        (
+            "schemaless_qualified_enum_allowance",
+            "schemaless_qualified_enum_allowance.yml",
+        ),
         ("array_allowances", "array_allowances.yml"),
         ("column_naming_evidence", "column_naming_evidence.yml"),
         ("cascaded_domain_shadow", "cascaded_domain.yml"),

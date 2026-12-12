@@ -31,3 +31,19 @@ fn enum_lookup_preserves_ambiguity_when_qualifying_bare_catalog_keys() {
     assert!(catalog.enum_type("public.account_state").is_none());
     assert!(catalog.enum_type("public.usage_state").is_some());
 }
+
+#[test]
+fn strict_enum_lookup_requires_proven_qualifier_for_bare_keys() {
+    let root = crate::test_support::rule_fixture_root("postgres-key-column-types");
+    let read = |path: &str| std::fs::read_to_string(root.join(path)).unwrap();
+    let schemaless =
+        SchemaCatalog::from_json(&read("external-schema/observed-schemaless-enum.json")).unwrap();
+    assert!(schemaless.enum_type("account_id").is_some());
+    assert!(schemaless.enum_type("audit.account_id").is_some());
+    assert!(schemaless.enum_type_strict("account_id").is_some());
+    assert!(schemaless.enum_type_strict("audit.account_id").is_none());
+
+    let scoped = SchemaCatalog::from_json(&read("external-schema/observed-scoped.json")).unwrap();
+    assert!(scoped.enum_type_strict("public.account_id").is_some());
+    assert!(scoped.enum_type_strict("audit.account_id").is_none());
+}

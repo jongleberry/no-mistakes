@@ -45,13 +45,19 @@ impl EnumIndex {
         index
     }
 
-    fn key(&self, identity: EnumIdentity, schema: Option<&str>) -> Option<&str> {
+    fn key(
+        &self,
+        identity: EnumIdentity,
+        schema: Option<&str>,
+        strict_qualified: bool,
+    ) -> Option<&str> {
         if let Some(entry) = self.exact.get(&identity) {
             return Some(&entry.first_key);
         }
         let (owner, bare) = identity;
         match owner {
             Some(owner) if schema.is_some_and(|schema| schema != owner) => None,
+            Some(_) if strict_qualified && schema.is_none() => None,
             Some(_) => self
                 .exact
                 .get(&(None, bare))
@@ -76,6 +82,20 @@ impl SchemaCatalog {
     }
 
     pub fn enum_type(&self, name: &str) -> Option<&CatalogEnum> {
+        self.enum_type_with_strictness(name, false)
+    }
+
+    /// Like `enum_type`, except that a qualified spelling may use a bare catalog key only when
+    /// the selected schema proves that owner. Exact qualified catalog keys still match directly.
+    pub fn enum_type_strict(&self, name: &str) -> Option<&CatalogEnum> {
+        self.enum_type_with_strictness(name, true)
+    }
+
+    fn enum_type_with_strictness(
+        &self,
+        name: &str,
+        strict_qualified: bool,
+    ) -> Option<&CatalogEnum> {
         if type_spelling_is_builtin(name) {
             return None;
         }
@@ -83,8 +103,11 @@ impl SchemaCatalog {
             .projections()
             .enum_index
             .get_or_init(|| EnumIndex::build(self));
-        self.enums
-            .get(index.key(names::split_name(name), self.schema.as_deref())?)
+        self.enums.get(index.key(
+            names::split_name(name),
+            self.schema.as_deref(),
+            strict_qualified,
+        )?)
     }
 }
 

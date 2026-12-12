@@ -476,6 +476,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "schemaless_qualified_enum_allowance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "observed-schemaless-enum.json",
+          "line": 1,
+          "message": "observed-schemaless-enum.json: constraint:public.accounts.accounts_pkey: primary key uses account_id column id; use one of audit.account_id, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "{",
+          "target": "constraint:public.accounts.accounts_pkey"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "scoped_domain_shadow": {
     "exitCode": 1,
     "report": {
@@ -654,6 +675,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "migrations/96_scoped_domain_shadow.sql",
           "line": 5,
           "message": "migrations/96_scoped_domain_shadow.sql: constraint:audit.orders.orders_pkey: primary key uses state_code column id; use one of uuid or an enum, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE audit.orders (id state_code PRIMARY KEY, states state_code[]);",
+          "target": "constraint:audit.orders.orders_pkey"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unscoped_domain_shadow_enum_allowance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/96_scoped_domain_shadow.sql",
+          "line": 5,
+          "message": "migrations/96_scoped_domain_shadow.sql: constraint:audit.orders.orders_pkey: primary key uses state_code column id; use one of public.state_code, and keep any natural key as a separate unique constraint",
           "rule": "postgres-key-column-types",
           "sourceLine": "CREATE TABLE audit.orders (id state_code PRIMARY KEY, states state_code[]);",
           "target": "constraint:audit.orders.orders_pkey"

@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-key-column-types
+    scope: repository
+    options:
+      schemaCatalogPath: observed-schemaless-enum.json
+      allowedTypes: [audit.account_id]

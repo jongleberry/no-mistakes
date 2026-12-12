@@ -100,7 +100,7 @@ impl<'a> Columns<'a> {
             && owner.column.uuid
             && (!use_.driving_probe_reads_target || use_.driving_probe_anchored)
         {
-            IndexEvidence::Unobserved
+            IndexEvidence::UnknownRuntimeInventory
         } else {
             IndexEvidence::Absent
         }

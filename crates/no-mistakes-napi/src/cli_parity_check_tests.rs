@@ -119,7 +119,7 @@ fn check_resolves_runtime_table_column_types() {
     assert!(advisories[0]["message"]
         .as_str()
         .unwrap()
-        .ends_with("unobserved-expression-index-state"));
+        .ends_with("unobserved-runtime-index-inventory"));
     assert_eq!(advisories[1]["line"], 3);
     assert!(advisories[1]["message"]
         .as_str()
@@ -146,5 +146,5 @@ fn check_runtime_uuid_sibling_equality_keeps_index_uncertainty() {
     assert!(advisories[0]["message"]
         .as_str()
         .unwrap()
-        .ends_with("unobserved-expression-index-state"));
+        .ends_with("unobserved-runtime-index-inventory"));
 }

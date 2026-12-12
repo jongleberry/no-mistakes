@@ -143,6 +143,8 @@ fn index(expect: IndexExpect<'_>) -> CatalogIndexInfo {
         access_method: expect.access_method.to_string(),
         keys: vec![CatalogIndexKey {
             ordering_supported: expect.access_method == "btree",
+            collation: None,
+            opclass: None,
             column: Some(expect.column.to_string()),
             expression: expect.column.to_string(),
         }],

@@ -1,6 +1,26 @@
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 
 #[test]
+fn postgres_uuid_predicates_on_declared_runtime_tables_snapshot() {
+    let root = rules_path(
+        "postgres-no-transformed-uuid-predicates",
+        "fixture",
+        "runtime-inventory",
+    );
+    let cases = [
+        ("max", ".no-mistakes.yml"),
+        ("low", "low.yml"),
+        ("strict", "strict.yml"),
+        ("strict-join", "strict-join.yml"),
+    ]
+    .map(|(mode, config)| (mode, root.clone(), root.join(config)));
+    assert_saved_fixture(
+        "postgres_uuid_predicates_on_declared_runtime_tables",
+        &cases,
+    );
+}
+
+#[test]
 fn postgres_uuid_predicate_on_replayed_cte_view_check_json_snapshot() {
     let root = rules_path(
         "postgres-no-transformed-uuid-predicates",

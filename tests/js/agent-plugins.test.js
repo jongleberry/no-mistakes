@@ -32,7 +32,9 @@ test("plugin manifests match the npm package version and ship their skills", () 
     existsSync(join(repoRoot, "plugins", "no-mistakes", "skills", "no-mistakes", "SKILL.md")),
   );
   const rulesSkills = join(repoRoot, "plugins", "no-mistakes-rules", "skills");
-  const names = readdirSync(rulesSkills);
+  const names = readdirSync(rulesSkills, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
   assert.ok(names.length > 0);
   for (const name of names) {
     assert.ok(existsSync(join(rulesSkills, name, "SKILL.md")), name);

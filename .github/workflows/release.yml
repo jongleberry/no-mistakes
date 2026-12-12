@@ -450,6 +450,17 @@ jobs:
         timeout-minutes: 25
         run: cargo publish --dry-run --locked --workspace
 
+      # Keep workflow tooling out of the tree until Cargo has built the archives.
+      - name: Checkout Cargo archive guard
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: archive-tools
+          persist-credentials: false
+          sparse-checkout: .github/scripts/check-cargo-package-contents.py
+          sparse-checkout-cone-mode: false
+
       - name: Check Cargo archive contents and size
         timeout-minutes: 1
         env:
@@ -460,7 +471,7 @@ jobs:
             echo "Resumed tag predates the Cargo archive policy. The Cargo dry run still applies."
             exit 0
           fi
-          python3 "$guard" target/package/tmp-crate
+          python3 "archive-tools/$guard" target/package/tmp-crate
 
       # rust-cache's post step walks `target/package/**/tests/{target,trybuild}`.
       # Those dirs are absent from the packaged crate, and Node's ENOENT

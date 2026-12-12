@@ -15,6 +15,28 @@
     "predicate_events": {
       "checkConstraints": {},
       "columns": {
+        "amount": {
+          "collation": null,
+          "comment": null,
+          "dataType": "numeric(10,2)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 7
+        },
+        "currency": {
+          "collation": null,
+          "comment": null,
+          "dataType": "character(3)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 6
+        },
         "event_date": {
           "collation": null,
           "comment": null,
@@ -58,6 +80,17 @@
           "identity": null,
           "nullable": true,
           "ordinalPosition": 2
+        },
+        "status": {
+          "collation": null,
+          "comment": null,
+          "dataType": "character varying(20)",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 5
         }
       },
       "comment": null,
@@ -88,6 +121,78 @@
           "unique": false,
           "valid": true
         },
+        "paid_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX paid_events_idx ON public.predicate_events USING btree (id) WHERE (NOT (state IS DISTINCT FROM 'paid'::invoice_state))",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(NOT (state IS DISTINCT FROM 'paid'::invoice_state))",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "paid_status_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX paid_status_idx ON public.predicate_events USING btree (id) WHERE ((status)::text = 'paid'::text)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "((status)::text = 'paid'::text)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "positive_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX positive_events_idx ON public.predicate_events USING btree (id) WHERE (amount > '0'::numeric)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(amount > '0'::numeric)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
         "recent_events_idx": {
           "accessMethod": "btree",
           "constraintBacked": false,
@@ -107,6 +212,30 @@
           ],
           "live": true,
           "predicate": "(event_time >= '2026-01-01 00:00:00.001'::timestamp without time zone)",
+          "primary": false,
+          "ready": true,
+          "unique": false,
+          "valid": true
+        },
+        "usd_events_idx": {
+          "accessMethod": "btree",
+          "constraintBacked": false,
+          "definition": "CREATE INDEX usd_events_idx ON public.predicate_events USING btree (id) WHERE (currency = 'USD'::bpchar)",
+          "immediate": true,
+          "includedColumns": [],
+          "keys": [
+            {
+              "collation": null,
+              "column": "id",
+              "descending": false,
+              "expression": "id",
+              "nullsFirst": false,
+              "opclass": "pg_catalog.int8_ops",
+              "orderingSupported": true
+            }
+          ],
+          "live": true,
+          "predicate": "(currency = 'USD'::bpchar)",
           "primary": false,
           "ready": true,
           "unique": false,

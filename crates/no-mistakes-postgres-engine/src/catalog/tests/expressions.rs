@@ -275,6 +275,9 @@ fn normalize_test_predicate(expression: &str) -> String {
     super::super::expressions::normalize_predicate_expression(expression, &|name| match name {
         "state" => Some("invoice_state"),
         "score" => Some("bigint"),
+        "currency" => Some("character(3)"),
+        "amount" => Some("numeric(10,2)"),
+        "status" => Some("character varying(20)"),
         "event_time" => Some("timestamp(3) without time zone"),
         _ => None,
     })
@@ -331,7 +334,50 @@ fn normalize_predicate_keeps_explicit_temporal_precision() {
 #[test]
 fn normalize_predicate_strips_null_safe_comparison_reprints() {
     assert_eq!(
-        normalize_test_predicate("state IS NOT DISTINCT FROM ('paid'::invoice_state)"),
+        normalize_test_predicate("(NOT (state IS DISTINCT FROM 'paid'::invoice_state))"),
         normalize_test_predicate("state IS NOT DISTINCT FROM 'paid'"),
     );
+}
+
+#[test]
+fn normalize_predicate_preserves_narrowing_and_unrelated_casts() {
+    assert_ne!(
+        normalize_test_predicate("NOT active"),
+        normalize_test_predicate("active")
+    );
+    assert_ne!(
+        normalize_test_predicate("NOT (state IS NULL)"),
+        normalize_test_predicate("state IS NULL")
+    );
+    for (cast, plain) in [
+        ("currency = 'USD'::character", "currency = 'USD'"),
+        ("amount > '1.25'::numeric(2,1)", "amount > '1.25'"),
+        ("state::text = 'paid'::text", "state = 'paid'"),
+        ("status::integer = '1'::integer", "status = '1'"),
+        (
+            "state IS DISTINCT FROM 'paid'",
+            "state IS NOT DISTINCT FROM 'paid'",
+        ),
+    ] {
+        assert_ne!(
+            normalize_test_predicate(cast),
+            normalize_test_predicate(plain),
+            "{cast}"
+        );
+    }
+}
+
+#[test]
+fn normalize_predicate_matches_catalog_comparison_types() {
+    for (catalog, migration) in [
+        ("((status)::text = 'paid'::text)", "status = 'paid'"),
+        ("(currency = 'USD'::bpchar)", "currency = 'USD'"),
+        ("(amount > '0'::numeric)", "amount > '0'"),
+    ] {
+        assert_eq!(
+            normalize_test_predicate(catalog),
+            normalize_test_predicate(migration),
+            "{catalog}"
+        );
+    }
 }

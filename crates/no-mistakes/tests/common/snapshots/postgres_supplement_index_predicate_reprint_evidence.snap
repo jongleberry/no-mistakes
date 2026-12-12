@@ -10,7 +10,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "rules",
-          "message": "Error: PostgreSQL catalog conflict column:public.predicate_events.state (dataType), predicate-cast-reprints.sql:6: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.predicate_events.open_events_idx (structure), predicate-cast-reprints.sql:12: migration value [redacted], catalog value [redacted]"
+          "message": "Error: PostgreSQL catalog conflict column:public.predicate_events.state (dataType), predicate-cast-reprints.sql:6: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.predicate_events.open_events_idx (structure), predicate-cast-reprints.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.predicate_events.paid_events_idx (structure), predicate-cast-reprints.sql:20: migration value [redacted], catalog value [redacted]"
         }
       ],
       "integration": [],
@@ -18,7 +18,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Error: PostgreSQL catalog conflict column:public.predicate_events.state (dataType), predicate-cast-reprints.sql:6: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.predicate_events.open_events_idx (structure), predicate-cast-reprints.sql:12: migration value [redacted], catalog value [redacted]",
+        "Error: PostgreSQL catalog conflict column:public.predicate_events.state (dataType), predicate-cast-reprints.sql:6: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.predicate_events.open_events_idx (structure), predicate-cast-reprints.sql:15: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict index:public.predicate_events.paid_events_idx (structure), predicate-cast-reprints.sql:20: migration value [redacted], catalog value [redacted]",
         "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
       ]
     }

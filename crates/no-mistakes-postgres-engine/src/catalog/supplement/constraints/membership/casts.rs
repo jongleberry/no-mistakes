@@ -32,7 +32,7 @@ pub(super) fn matching_string_column<'a>(
     None
 }
 
-pub(super) fn unwrap_varchar_cast<'a>(
+pub(in crate::catalog) fn unwrap_varchar_cast<'a>(
     expr: &Expr,
     column_type: &impl Fn(&str) -> Option<&'a str>,
 ) -> Option<Expr> {

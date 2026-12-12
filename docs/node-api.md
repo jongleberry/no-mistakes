@@ -289,8 +289,9 @@ selection, independently of other enabled rules. Binary assets, directories, and
 dangling links outside that selection do not make a consumer incomplete. A required
 source that fails to read or parse still names that consumer and input.
 For a `playwright-test-flow` spec syntax failure, `CheckFailure.file` holds
-the project-relative source path and `CheckFailure.message` holds the parser
-detail.
+the path relative to the check root for specs under that root and the
+normalized absolute path for specs in an external `testDir`. In both cases,
+`CheckFailure.message` includes the parser details.
 The cache-key policy, action input policy, required PR path-filter rule, and
 Vitest default exclusion rule validate their options before analysis; invalid
 options reject `check()` and `analyzeProject()` with the same sorted

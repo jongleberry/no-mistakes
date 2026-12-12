@@ -3,6 +3,7 @@ use sqlparser::ast::{DataType, FunctionReturnType, Query, SetExpr, Statement};
 use std::collections::BTreeSet;
 
 mod details;
+pub use details::join_reads;
 pub(crate) use details::qualified_stars;
 mod dml;
 mod order;

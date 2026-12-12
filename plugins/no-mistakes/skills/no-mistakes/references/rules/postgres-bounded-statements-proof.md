@@ -154,8 +154,8 @@ is non-null only for a catalog base table, not a view.
   its left side, and a `FULL JOIN` records neither side from `ON`. `JOIN … USING (col)` pins the same
   way as `ON a.col = b.col` when each side is one FROM item; after a longer chain, which
   item owns the column cannot be told, so it pins nothing.
-- When a saved catalog supplements migrations, a matching valid, ready unique
-  index can prove a bound even if an older catalog omits `live`. An explicit
+- When a saved catalog supplements migrations, a matching valid, ready constraint-backed
+  index can retain its migration uniqueness proof even if an older catalog omits `live`. An explicit
   `"live": false` excludes that index from the proof.
 - For an uncapped `SELECT`, a complete primary or valid unique key equated directly
   to columns of another FROM relation bounds the keyed relation only when that

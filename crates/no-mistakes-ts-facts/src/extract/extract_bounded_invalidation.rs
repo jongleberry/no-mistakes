@@ -160,7 +160,7 @@ fn exposed_bindings(expression: &Expression<'_>, chunk: bool) -> FxHashSet<Strin
             self.member(&member.object, Some(member.property.name.as_str()));
         }
         fn visit_computed_member_expression(&mut self, member: &ComputedMemberExpression<'a>) {
-            self.member(&member.object, computed_chunk_key(member));
+            self.member(&member.object, computed_chunk_key(member).as_deref());
         }
         fn visit_object_property_kind(&mut self, property: &oxc_ast::ast::ObjectPropertyKind<'a>) {
             match property {

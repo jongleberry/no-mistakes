@@ -109,13 +109,34 @@ impl ImportCollector {
 }
 
 fn stable_operand_name(expression: &Expression<'_>) -> Option<String> {
-    matches!(
-        crate::syntax_helpers::unwrap_ts_wrappers(expression),
-        Expression::Identifier(_) | Expression::StaticMemberExpression(_)
-    )
-    .then(|| simple_callee_name(expression))
-    .flatten()
-    .filter(|name| !name.contains("<unknown>"))
+    match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
+        Expression::Identifier(id) => Some(id.name.to_string()),
+        Expression::StaticMemberExpression(member) => {
+            let object = crate::syntax_helpers::unwrap_ts_wrappers(&member.object);
+            let base = match object {
+                Expression::ComputedMemberExpression(index) => {
+                    let Expression::StringLiteral(key) =
+                        crate::syntax_helpers::unwrap_ts_wrappers(&index.expression) else { return None };
+                    let root = match crate::syntax_helpers::unwrap_ts_wrappers(&index.object) {
+                        Expression::Identifier(id) => id.name.as_str(),
+                        Expression::ImportMeta(_) => "import.meta",
+                        _ => return None,
+                    };
+                    format!("{root}.{}", chunk_key(&crate::ast::js_literal(key)))
+                }
+                Expression::ThisExpression(_) => "this".to_owned(),
+                Expression::ImportMeta(_) => "import.meta".to_owned(),
+                _ => stable_operand_name(object)?,
+            };
+            Some(format!("{base}.{}", member.property.name))
+        }
+        _ => None,
+    }
+}
+
+// Literal keys occupy one path segment. Reserve dots and wildcard markers.
+fn chunk_key(key: &str) -> String {
+    key.replace('%', "%25").replace('.', "%2E").replace('*', "%2A")
 }
 
 // Record the selected object, not its parents. Reading options.batch.limit
@@ -137,15 +158,15 @@ fn chunk_member_paths(object: &Expression<'_>, suffix: &str, names: &mut FxHashS
             chunk_member_paths(&member.object, &suffix, names)
         }
         Expression::ComputedMemberExpression(member) => {
-            let key = computed_chunk_key(member).unwrap_or("*");
+            let key = computed_chunk_key(member).unwrap_or_else(|| "*".to_owned());
             chunk_member_paths(&member.object, &format!("{key}.{suffix}"), names)
         }
         _ => false,
     }
 }
 
-fn computed_chunk_key<'a>(member: &ComputedMemberExpression<'a>) -> Option<&'a str> {
-    member.static_property_name()?.as_str()
+fn computed_chunk_key(member: &ComputedMemberExpression<'_>) -> Option<String> {
+    member.static_property_name()?.as_str().map(chunk_key)
 }
 
 fn direct_spread(spread: &oxc_ast::ast::SpreadElement<'_>) -> bool {

@@ -228,3 +228,19 @@ export async function nestedLimit(ids: string[], profiles: Profiles, key: keyof 
     await readRows(ids.slice(i, i + Math.min(profiles.active.batch.limit, 100)));
   }
 }
+
+type NamedProfiles = { 'api.example': Limits; api: { example: Limits } };
+
+export async function dottedLimit(ids: string[], profiles: NamedProfiles, key: 'api.example') {
+  for (let i = 0; i < ids.length; i += Math.min(profiles['api.example'].batch.limit, 100)) {
+    setLimit(profiles[key].batch, 1);
+    await readRows(ids.slice(i, i + Math.min(profiles['api.example'].batch.limit, 100)));
+  }
+}
+
+export async function separatePath(ids: string[], profiles: NamedProfiles) {
+  for (let i = 0; i < ids.length; i += Math.min(profiles['api.example'].batch.limit, 100)) {
+    setLimit(profiles.api.example.batch, 1);
+    await readRows(ids.slice(i, i + Math.min(profiles['api.example'].batch.limit, 100)));
+  }
+}

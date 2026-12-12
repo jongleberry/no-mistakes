@@ -91,7 +91,7 @@ rule-specific option fields:
 
 | Rule | Path fields |
 | --- | --- |
-| `agents-md-max-size`, `required-local-docs`, `require-test-per-subdir`, `rust-max-lines-per-file`, `rust-no-inline-allows` | `roots` |
+| `agents-md-max-size`, `required-local-docs`, `require-test-per-subdir`, `rust-max-lines-per-file`, `rust-no-inline-allows`, `rust-no-inline-tests` | `roots` |
 | `csharp-max-lines-per-file` | `roots`, `testRoots` |
 | `doc-consistency` | `requiredFiles`, `requiredSubstrings[].file`, `bannedPatterns[].files` |
 | `file-extension-policy` | `allowlist`, `scopes[].path` |

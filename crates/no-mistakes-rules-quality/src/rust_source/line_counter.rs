@@ -15,7 +15,8 @@ pub fn count_code_lines(source: &str) -> usize {
         let mut i = 0;
         let mut is_code = false;
         while i < bytes.len() {
-            let b = bytes[i];
+            let tail = &bytes[i..];
+            let b = tail[0];
             if escape {
                 escape = false;
                 is_code = true;
@@ -53,10 +54,10 @@ pub fn count_code_lines(source: &str) -> usize {
                 continue;
             }
             if block_depth > 0 {
-                if i + 1 < bytes.len() && b == b'*' && bytes[i + 1] == b'/' {
+                if tail.starts_with(b"*/") {
                     block_depth -= 1;
                     i += 2;
-                } else if i + 1 < bytes.len() && b == b'/' && bytes[i + 1] == b'*' {
+                } else if tail.starts_with(b"/*") {
                     // Rust supports nested block comments.
                     block_depth += 1;
                     i += 2;
@@ -75,14 +76,20 @@ pub fn count_code_lines(source: &str) -> usize {
                 in_char = true;
                 is_code = true;
                 i += 1;
-            } else if i + 1 < bytes.len() && b == b'/' && bytes[i + 1] == b'*' {
+            } else if tail.starts_with(b"/*") {
                 block_depth += 1;
                 i += 2;
-            } else if i + 1 < bytes.len() && b == b'/' && bytes[i + 1] == b'/' {
+            } else if tail.starts_with(b"//") {
                 break;
-            } else {
-                is_code = true;
+            } else if is_code {
                 i += 1;
+            } else {
+                // Before the first code token, whitespace and closed comments
+                // leave the cursor at a UTF-8 character boundary.
+                let remaining = &trimmed[i..];
+                let whitespace = remaining.len() - remaining.trim_start().len();
+                is_code = whitespace == 0;
+                i += whitespace.max(1);
             }
         }
         if is_code {

@@ -1,6 +1,11 @@
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use no_mistakes::codebase::rules::run_filesystem_rules_with_config;
+use no_mistakes::config::v2::NoMistakesConfig;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 const RULE: &str = "no-mistakes-config";
+const INLINE_TESTS: &str = "rust-no-inline-tests";
 
 #[test]
 fn no_mistakes_config_json_matches_snapshot() {
@@ -32,4 +37,41 @@ fn no_mistakes_config_json_matches_snapshot() {
             ),
         ],
     );
+}
+
+#[test]
+fn rust_source_rule_regressions_match_snapshot() {
+    assert_saved_fixture(
+        "rust_source_rule_regressions",
+        &[("combined", rust_source_fixture(), PathBuf::new())],
+    );
+}
+
+#[test]
+fn rust_source_roots_validate_the_same_paths_the_rule_scans() {
+    let root = rust_source_fixture();
+    let yaml = std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap();
+    let mut config: NoMistakesConfig = serde_yaml::from_str(&yaml).unwrap();
+    config.rules.retain(|rule| {
+        rule.rule == RULE || (rule.rule == INLINE_TESTS && rule.options.get("roots").is_none())
+    });
+    assert_eq!(config.rules.len(), 2);
+    let files = [root.join("labels/lib.rs")];
+
+    for (option_root, expected_rule) in [
+        (root.join("labels"), INLINE_TESTS),
+        (root.join("layout/../labels"), INLINE_TESTS),
+        (root.join(".."), INLINE_TESTS),
+        (root.join("../missing-labels"), RULE),
+    ] {
+        config.rules[1].options =
+            serde_yaml::to_value(BTreeMap::from([("roots", [&option_root])])).unwrap();
+        let findings = run_filesystem_rules_with_config(&root, &config, &files).unwrap();
+        assert_eq!(findings.len(), 1, "{option_root:?}: {findings:?}");
+        assert_eq!(findings[0].rule, expected_rule, "{option_root:?}");
+    }
+}
+
+fn rust_source_fixture() -> PathBuf {
+    rules_path("filesystem-dispatch", "rust-source-regressions", "fixture")
 }

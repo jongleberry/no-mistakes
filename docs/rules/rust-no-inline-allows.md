@@ -23,7 +23,9 @@ hidden beside the code they silence.
 ## What it catches/requires
 
 Rust `#[allow(...)]` attributes in analyzed source are findings, including
-function-, module-, and item-level attributes.
+function-, module-, and item-level attributes. An allowance inside
+`#[cfg_attr(...)]` is reported at the enclosing attribute's first line,
+including when conditional attributes are nested.
 
 Documented `#[expect(..., reason = "...")]` and file-level
 `#![expect(..., reason = "...")]` attributes are accepted. Rust checks that each
@@ -47,7 +49,7 @@ pub fn used_api() -> usize { 1 }
 ## Counterexample
 
 ```rust
-#[allow(dead_code)]
+#[cfg_attr(unix, allow(dead_code))]
 fn unfinished_api() {}
 ```
 

@@ -71,7 +71,7 @@ fn push_opt(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: Option<&str>) 
 }
 
 pub(super) fn push(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str) {
-    if !value.is_empty() && !value.starts_with('!') {
+    if kind == Kind::LiteralRoot || (!value.is_empty() && !value.starts_with('!')) {
         refs.push(Ref {
             field: field.label,
             origin: field.origin,

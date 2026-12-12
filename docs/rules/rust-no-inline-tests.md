@@ -1,6 +1,6 @@
 # `rust-no-inline-tests`
 
-Flags `#[cfg(test)]` items in non-test Rust files when the `cfg` argument is exactly `test`.
+Flags inline items in non-test Rust files gated by a single bare `test` predicate.
 
 ```yaml
 rules:
@@ -20,10 +20,11 @@ small and integration fixtures should be visible to reviewers.
 
 ## What it catches/requires
 
-Any `#[cfg(test)]` item whose `cfg` argument is exactly `test` is a finding:
-inline modules, functions, `use` items, and impl items. An out-of-line
-`#[cfg(test)] mod tests;` declaration is accepted. `#[cfg(all(test))]` does not
-match. Sibling test modules and integration tests are the supported locations.
+The rule flags inline modules, functions, `use` items, and impl items with a
+single bare `test` predicate. Both `#[cfg(test)]` and `#[cfg(test,)]` match.
+Out-of-line module declarations such as `#[cfg(test)] mod tests;` and compound
+predicates such as `#[cfg(all(test))]` are accepted. Sibling test modules and
+integration tests are the supported locations.
 
 ## Options and defaults
 
@@ -31,7 +32,8 @@ match. Sibling test modules and integration tests are the supported locations.
 resolved from the repository root. `excludes` omits files whose root-relative
 path contains one of its strings. By default, `roots` uses the rule's target
 roots and `excludes` is empty. The rule recognizes Rust `cfg(test)` forms in
-non-test source files.
+non-test source files. Enable [`no-mistakes-config`](no-mistakes-config.md)
+to report configured roots missing from the tracked tree.
 
 ## Valid example
 

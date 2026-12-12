@@ -2,6 +2,35 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "index_evidence": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "index-evidence.sql",
+          "line": 4,
+          "message": "index-evidence.sql:4: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unresolved-column-owner",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "WHERE lower(r.reading_id::text || sensor_number::text) = $1;",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "index-evidence.sql",
+          "line": 9,
+          "message": "index-evidence.sql:9: postgres-no-transformed-uuid-predicates application #0 has unresolved SQL for uuid-predicates: unobserved-expression-index-state",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "ON b.reading_id = COALESCE(a.reading_id, $1::uuid);",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "low": {
     "exitCode": 1,
     "report": {

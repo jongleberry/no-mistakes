@@ -56,35 +56,51 @@ impl<'a> Columns<'a> {
         }
         let owner =
             self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
-        let drives_uuid_probe = use_.driving_probe.as_ref().is_some_and(|probe| {
-            self.resolve_owner(
-                &probe.table,
-                &probe.column,
-                probe.candidate_tables.as_deref(),
-            )
-            .is_ok_and(|owner| {
-                owner.column.probe_key
-                    && (probe.table.is_empty()
-                        || self.catalog.same_relation(&probe.table, owner.table)
-                        || self
-                            .catalog
-                            .view_relation(&probe.table)
-                            .is_some_and(|view| view.name == owner.table))
-            })
-        });
-        if !owner.column.uuid || drives_uuid_probe {
+        if !owner.column.uuid {
             return Ok((owner.table, false));
         }
-        let anchor = self.anchor_index(use_);
-        if anchor == IndexEvidence::Usable {
+        let probe = self.probe_index(use_);
+        if probe == IndexEvidence::Usable {
+            return Ok((owner.table, false));
+        }
+        let access = probe.max(self.anchor_index(use_));
+        if access == IndexEvidence::Usable {
             return Ok((owner.table, false));
         }
         if use_.outer_join_residual {
             return Err("outer-join-residual-filter");
         }
-        anchor
+        access
             .max(self.expression_index(use_, owner))
             .rewrite_needed(owner.table)
+    }
+    fn probe_index(&self, use_: &SqlTransformedColumnUseFact) -> IndexEvidence {
+        let Some(probe) = &use_.driving_probe else {
+            return IndexEvidence::Absent;
+        };
+        let Ok(owner) = self.resolve_owner(
+            &probe.table,
+            &probe.column,
+            probe.candidate_tables.as_deref(),
+        ) else {
+            return IndexEvidence::Absent;
+        };
+        if !(probe.table.is_empty()
+            || self.catalog.same_relation(&probe.table, owner.table)
+            || self
+                .catalog
+                .view_relation(&probe.table)
+                .is_some_and(|view| view.name == owner.table))
+        {
+            return IndexEvidence::Absent;
+        }
+        if owner.column.probe_key {
+            IndexEvidence::Usable
+        } else if owner.runtime && owner.column.uuid {
+            IndexEvidence::Unobserved
+        } else {
+            IndexEvidence::Absent
+        }
     }
     fn resolve_expression_owner<'source>(
         &'source self,
@@ -100,15 +116,27 @@ impl<'a> Columns<'a> {
     }
 
     fn references_match(&self, use_: &SqlTransformedColumnUseFact, table: &str) -> bool {
-        !use_.expression_relations.is_empty()
-            && use_.expression_relations.iter().all(|reference| {
-                self.resolve_owner(
-                    &reference.table,
-                    &reference.column,
-                    reference.candidate_tables.as_deref(),
-                )
-                .is_ok_and(|owner| owner.table == table)
-            })
+        self.expression_owners_match(use_, table).unwrap_or(false)
+    }
+
+    fn expression_owners_match(
+        &self,
+        use_: &SqlTransformedColumnUseFact,
+        table: &str,
+    ) -> Result<bool, &'static str> {
+        let mut unresolved = None;
+        for reference in use_.expression_relations.iter() {
+            match self.resolve_owner(
+                &reference.table,
+                &reference.column,
+                reference.candidate_tables.as_deref(),
+            ) {
+                Ok(owner) if owner.table != table => return Ok(false),
+                Err(reason) => unresolved = Some(reason),
+                _ => {}
+            }
+        }
+        unresolved.map_or(Ok(!use_.expression_relations.is_empty()), Err)
     }
 
     pub(super) fn judge(&self, uses: &[SqlTransformedColumnUseFact]) -> SqlBranchJudgment {

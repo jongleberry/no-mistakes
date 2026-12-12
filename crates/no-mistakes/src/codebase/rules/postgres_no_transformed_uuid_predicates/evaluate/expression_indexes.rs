@@ -33,10 +33,10 @@ impl<'a> Columns<'a> {
         }
         let table = owner.table;
         if owner.runtime {
-            return if self.references_match(use_, table) {
-                IndexEvidence::Unobserved
-            } else {
-                IndexEvidence::Absent
+            return match self.expression_owners_match(use_, table) {
+                Ok(true) => IndexEvidence::Unobserved,
+                Ok(false) => IndexEvidence::Absent,
+                Err(reason) => IndexEvidence::UnresolvedOwner(reason),
             };
         }
         let key = (
@@ -139,6 +139,7 @@ pub(in super::super) const UNOBSERVED_EXPRESSION_INDEX: &str = "unobserved-expre
 pub(super) enum IndexEvidence {
     Absent,
     Unobserved,
+    UnresolvedOwner(&'static str),
     Usable,
 }
 
@@ -147,6 +148,7 @@ impl IndexEvidence {
         match self {
             Self::Absent => Ok((table, true)),
             Self::Unobserved => Err(UNOBSERVED_EXPRESSION_INDEX),
+            Self::UnresolvedOwner(reason) => Err(reason),
             Self::Usable => Ok((table, false)),
         }
     }

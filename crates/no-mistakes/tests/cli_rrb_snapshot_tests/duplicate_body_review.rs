@@ -219,3 +219,17 @@ fn test_no_duplicate_bodies_compares_registered_callbacks_and_playwright_chains(
         &[],
     );
 }
+
+#[test]
+fn test_no_duplicate_bodies_distinguishes_referenced_callbacks_from_options() {
+    assert_saved_fixture_report(
+        "test_no_duplicate_bodies_references",
+        &[c(
+            "references",
+            "test-no-duplicate-bodies/review/references",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+}

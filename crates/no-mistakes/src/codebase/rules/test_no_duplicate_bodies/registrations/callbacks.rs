@@ -1,7 +1,12 @@
 use super::{Registration, Runner};
-use oxc_ast::ast::{Argument, Expression};
+use oxc_ast::{
+    ast::{Argument, BindingPattern, Expression},
+    AstKind,
+};
+use oxc_semantic::Semantic;
 
 pub(super) fn registered_callback<'a>(
+    semantic: &Semantic<'a>,
     runner: Runner,
     kind: &Registration,
     args: &'a [Argument<'a>],
@@ -15,9 +20,10 @@ pub(super) fn registered_callback<'a>(
         }
         [_, callback] => inline_callback(callback),
         [_, second, last] => match runner {
-            Runner::Node | Runner::Playwright => {
-                inline_callback(second).or_else(|| inline_callback(last))
-            }
+            Runner::Node | Runner::Playwright => inline_callback(second).or_else(|| {
+                object_options(semantic, second)?;
+                inline_callback(last)
+            }),
             Runner::Vitest | Runner::Global => match inline_callback(second) {
                 Some(callback) => callback_with_timeout(callback, last),
                 None => inline_callback(last),
@@ -26,6 +32,30 @@ pub(super) fn registered_callback<'a>(
         },
         _ => None,
     }
+}
+
+// A function in the second slot makes both runners ignore the third argument.
+// Only a literal or a direct const binding proves that the value is an object.
+fn object_options(semantic: &Semantic<'_>, arg: &Argument<'_>) -> Option<()> {
+    let value = arg.as_expression()?.get_inner_expression();
+    let Expression::Identifier(id) = value else {
+        return matches!(value, Expression::ObjectExpression(_)).then_some(());
+    };
+    let scope = semantic.scoping();
+    let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
+    let AstKind::VariableDeclarator(decl) = semantic.nodes().kind(scope.symbol_declaration(symbol))
+    else {
+        return None;
+    };
+    if !scope.symbol_flags(symbol).is_const_variable() {
+        return None;
+    }
+    (matches!(decl.id, BindingPattern::BindingIdentifier(_))
+        && matches!(
+            decl.init.as_ref()?.get_inner_expression(),
+            Expression::ObjectExpression(_)
+        ))
+    .then_some(())
 }
 
 fn callback_with_timeout<'a>(

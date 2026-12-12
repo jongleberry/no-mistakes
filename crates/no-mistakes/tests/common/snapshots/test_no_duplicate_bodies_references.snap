@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+assertion_line: 189
+---
+{
+  "references": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "references.test.js",
+          "line": 13,
+          "message": "Identical test bodies: \"east\" at references.test.js:13, \"west\" at references.test.js:14. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "nodeTest(\"east\", options, () => shared());"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

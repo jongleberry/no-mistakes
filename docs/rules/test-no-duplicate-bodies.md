@@ -19,7 +19,13 @@ and `it.todo` registrations are included when they have inline callbacks.
 
 For imports from `node:test` and `@playwright/test`, the rule compares the
 inline function in the second argument even when a third argument is present.
-With an options object in the second argument, it compares the third argument.
+It compares an inline third argument only when the second argument is an
+object literal or a local `const` bound directly to one. For example,
+`const options = {};` lets the rule compare `test("east", options, () => shared())`.
+It skips `test("north", northCallback, () => ignored())` because a function
+in the second slot makes the runner ignore the third. The rule also skips
+ambiguous values such as imported options, mutable variables and factory calls.
+
 Playwright chains such as `test.fail.only` and `test.describe.parallel.only`
 are supported. The rule skips `test.skip.only` and tests nested inside
 `test.describe.fail` because Playwright exposes neither chain.

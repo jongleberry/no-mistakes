@@ -54,7 +54,7 @@ pub(super) fn registration<'a>(
             .factory
             .is_some_and(|modifier| runner.supports_factory(modifier));
     if supported_curry && binding.supports_runner(runner) {
-        if let Some(callback) = registered_callback(runner, &kind, args) {
+        if let Some(callback) = registered_callback(semantic, runner, &kind, args) {
             return Some((kind, callback));
         }
     }

@@ -133,6 +133,8 @@ pub struct SchemaState {
     #[serde(skip)]
     possible_creation_kinds: BTreeMap<(String, String), Vec<SchemaRelationKind>>,
     #[serde(skip)]
+    possible_view_renames: BTreeMap<(String, String), PossibleViewRename>,
+    #[serde(skip)]
     possible_moved_indexes: BTreeMap<(String, String), PossibleMovedIndexes>,
     #[serde(skip)]
     uncertain_sequence_names: BTreeSet<(String, String)>,
@@ -153,6 +155,14 @@ impl SchemaState {
         self.domains.get(&key).filter(|known| **known)?;
         self.domain_storage.get(&key).map(String::as_str)
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct PossibleViewRename {
+    source: (String, String),
+    source_step: usize,
+    rename_step: usize,
+    kind: SchemaRelationKind,
 }
 
 fn is_zero(value: &usize) -> bool {

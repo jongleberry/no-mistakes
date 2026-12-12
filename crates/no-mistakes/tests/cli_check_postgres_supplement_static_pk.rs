@@ -158,9 +158,11 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
     let root = idempotent_guard_fixture();
     let cases = [
         "follow-up-view-cascade",
+        "follow-up-view-cascade-table",
         "follow-up-view-create",
         "follow-up-view-kind",
         "follow-up-view-rename",
+        "follow-up-view-rename-cascade",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
     let result = super::check_json_snapshot::assert_saved_fixture_report(
@@ -172,15 +174,27 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
     for (case, target) in [
         ("follow-up-view-cascade", "table:sample_view"),
         ("follow-up-view-create", "table:samples"),
+        ("follow-up-view-rename-cascade", "table:moved"),
     ] {
         let findings = result[case]["report"]["rules"].as_array().unwrap();
         assert_eq!(findings.len(), 1, "{case}: {findings:?}");
         assert_eq!(findings[0]["target"], target);
     }
-    for case in ["follow-up-view-kind", "follow-up-view-rename"] {
+    for case in [
+        "follow-up-view-cascade-table",
+        "follow-up-view-kind",
+        "follow-up-view-rename",
+    ] {
         assert_eq!(result[case]["exitCode"], 0, "{case}: {result}");
         assert_eq!(result[case]["report"]["rules"], serde_json::json!([]));
     }
+    assert_eq!(
+        result["follow-up-view-cascade-table"]["report"]["warnings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
 }
 
 #[test]

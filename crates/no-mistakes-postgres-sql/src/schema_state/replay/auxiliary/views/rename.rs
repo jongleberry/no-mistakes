@@ -4,6 +4,9 @@ use crate::schema_state::{
     SqlSchemaAuxiliaryEvent as Event,
 };
 
+mod cascade;
+pub(super) use cascade::retire_cascade_destinations;
+
 pub(in crate::schema_state::replay::auxiliary) fn rename(
     state: &mut SchemaState,
     event: &Event,
@@ -62,6 +65,7 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
     let reason = "conditional ALTER VIEW statement may execute";
     for key in &candidates {
         let destination = (key.0.clone(), new.clone());
+        cascade::record_destination(state, key, &destination, kind, at);
         super::binding::record_possible_destination(state, key, destination.clone(), kind);
         for (schema, name) in [key.clone(), destination] {
             let target = SqlQualifiedName {

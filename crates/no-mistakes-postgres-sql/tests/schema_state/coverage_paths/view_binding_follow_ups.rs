@@ -2,6 +2,37 @@ use super::replay_review_fixture;
 use no_mistakes_postgres_sql::SchemaRelationKind;
 
 #[test]
+fn view_binding_follow_up_cascade_keeps_the_possible_table_definition() {
+    let state = replay_review_fixture("follow-up-view-cascade-table.sql");
+    let key = ("public".into(), "sample_view".into());
+    assert_eq!(
+        state.omitted_relation_kind(&key),
+        Some(SchemaRelationKind::Table)
+    );
+    assert!(state.relation("public", "sample_view").is_none());
+    assert!(state
+        .opaque_statements
+        .iter()
+        .any(|gap| gap.target.as_ref() == Some(&key)));
+}
+
+#[test]
+fn view_binding_follow_up_cascade_retires_a_renamed_view_with_its_source() {
+    let state = replay_review_fixture("follow-up-view-rename-cascade.sql");
+    let replacement = state.relation("public", "moved").unwrap();
+    assert_eq!(replacement.kind, SchemaRelationKind::Table);
+    assert!(replacement.coverage.all_proven());
+    for name in ["moved_other", "moved_alternate"] {
+        assert!(state.relation("public", name).is_none(), "{name}");
+        let surviving = ("public".into(), name.into());
+        assert!(state
+            .opaque_statements
+            .iter()
+            .any(|gap| gap.target.as_ref() == Some(&surviving)));
+    }
+}
+
+#[test]
 fn view_binding_follow_up_rename_preserves_fallback_destinations() {
     let state = replay_review_fixture("follow-up-view-rename.sql");
     for schema in ["staging", "public"] {

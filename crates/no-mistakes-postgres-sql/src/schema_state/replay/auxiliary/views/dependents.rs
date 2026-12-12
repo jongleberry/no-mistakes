@@ -26,7 +26,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
     }
     let deleted = dependent_view_keys(state, roots);
     let mut row_types = BTreeSet::new();
-    let mut retired = BTreeSet::new();
+    let mut retired = super::rename::retire_cascade_destinations(state, &deleted);
     for key in &deleted {
         if state
             .relations
@@ -37,7 +37,7 @@ pub(in crate::schema_state::replay::auxiliary) fn cascade_relation_dependents_in
             })
             && !state.possible_tables.contains_key(key)
         {
-            retired.insert(key);
+            retired.insert(key.clone());
         }
     }
     if !retired.is_empty() {

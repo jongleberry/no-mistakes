@@ -199,7 +199,9 @@ schema evidence unresolved. With neither a catalog nor a migration scope, omitti
 
 Migration replay retains each feasible view binding when a rename can reach
 different schemas in the search path. A definite cascade retires uncertainty
-at the names of removed views once no alternate binding can survive.
+at the names of removed views and their possible rename destinations once no
+alternate binding can survive. A guarded table creation at a name whose view
+may have disappeared can leave a table that survives that cascade.
 Conditional creation in a known schema scopes uncertainty to the created view,
 so query checks can still use evidence for unrelated tables.
 

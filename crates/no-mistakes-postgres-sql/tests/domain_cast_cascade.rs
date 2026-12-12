@@ -117,3 +117,13 @@ fn domain_casts_use_only_proven_schema_type_inventories() {
         }
     }
 }
+
+#[test]
+fn fast_default_can_install_a_type_before_the_check_binds() {
+    let facts = extract_migration_facts(include_str!(
+        "../../../fixtures/postgres/schema-state/edge-cases/domain_cast_fast_default.sql"
+    ));
+    let state = SchemaState::from_named_files(&[("schema.sql", &facts)]);
+    let relation = state.relation("public", "additions").unwrap();
+    assert!(relation.check_constraints.contains_key("positive_id"));
+}

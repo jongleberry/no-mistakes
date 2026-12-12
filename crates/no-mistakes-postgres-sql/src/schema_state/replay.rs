@@ -64,17 +64,17 @@ fn replay_file(
     let mut previous = None;
     let mut active_do = None;
     let next_step = first_step + steps.len();
-    let mut steps = steps.into_iter().enumerate().peekable();
-    while let Some((ordinal, step)) = steps.next() {
+    for (ordinal, step) in steps.iter().enumerate() {
         let order = step.sort_key().0;
         if previous != Some(order) {
             pending.flush(state);
+            type_inventory::prepare_defaults(state, &steps[ordinal..]);
             previous = Some(order);
         }
         if columns::sync_do_scope(&mut active_do, order, state, ctx, &mut tx) {
             pending.flush(state);
         }
-        let reversed = steps::inheritance_pair(state, &step, steps.peek().map(|(_, next)| next));
+        let reversed = steps::inheritance_pair(state, step, steps.get(ordinal + 1));
         let mut provenance = SchemaProvenance::new(file, step.sort_key().1);
         provenance.replay_step = Some(first_step + ordinal);
         match step {

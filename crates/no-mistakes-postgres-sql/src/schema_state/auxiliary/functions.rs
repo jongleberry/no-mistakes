@@ -12,6 +12,8 @@ pub struct SchemaFunctionKey {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SchemaFunction {
+    #[serde(skip)]
+    pub(crate) volatile: bool,
     #[serde(default)]
     pub(crate) type_dependencies: BTreeSet<(String, String)>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]

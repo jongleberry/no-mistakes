@@ -79,6 +79,7 @@ pub(super) fn events(statement: &Statement, tokens: &[TokenWithSpan]) -> Vec<Eve
             let expressions = routine::expression_dependencies(function);
             let (argument_and_result_types, signature_type_names) = function_types(function);
             Event::CreateFunction(SqlSchemaCreateFunction {
+                volatile: routine::volatile(function),
                 target: SqlSchemaFunctionRef {
                     name,
                     argument_types: Some(argument_types(function.args.as_deref().unwrap_or(&[]))),

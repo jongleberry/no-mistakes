@@ -1,5 +1,5 @@
 use super::*;
-use crate::codebase::dependencies::graph::ForwardedAssertionSite;
+use crate::codebase::dependencies::graph::{AssertionMember, ForwardedAssertionSite};
 use std::collections::{BTreeSet, VecDeque};
 #[path = "forwarded_entries.rs"]
 mod entries;
@@ -11,7 +11,7 @@ pub(super) use required_frontier::RequiredFrontier;
 #[derive(Default)]
 pub(super) struct Targets<'a> {
     ordinary: FxHashMap<NodeId, Vec<Entry<'a>>>,
-    required: FxHashMap<NodeId, Vec<&'a [ForwardedAssertionSite]>>,
+    required: FxHashMap<NodeId, Vec<Entry<'a>>>,
     scoped: BTreeSet<NodeId>,
 }
 
@@ -29,10 +29,10 @@ impl<'a> Targets<'a> {
         self.scoped.extend(site.target_nodes().cloned());
     }
 
-    fn require_target(&mut self, target: &NodeId, projections: &'a [ForwardedAssertionSite]) {
+    fn require_target(&mut self, target: &NodeId, entry: Entry<'a>) {
         let entries = self.required.entry(target.clone()).or_default();
-        if !entries.contains(&projections) {
-            entries.push(projections);
+        if !entries.contains(&entry) {
+            entries.push(entry);
             self.scoped.insert(target.clone());
         }
     }
@@ -41,7 +41,7 @@ impl<'a> Targets<'a> {
         &mut self,
         (cx, node): (&Context<'_, '_>, &NodeId),
         table: &'a ForwardedAssertionSite,
-        members: &'a [Vec<ForwardedAssertionSite>],
+        members: &'a [AssertionMember],
         out: &mut Outcome,
     ) {
         if members.is_empty() {
@@ -49,7 +49,7 @@ impl<'a> Targets<'a> {
         }
         let assertions = &cx.options.assertions;
         let mut unknown = table.site.has_unknown_target();
-        for (alternative, projections) in table.site.alternatives.iter().zip(members) {
+        for (alternative, member) in table.site.alternatives.iter().zip(members) {
             if alternative.has_unknown_target() {
                 // A known fallback does not establish what this member executes.
                 unknown = true;
@@ -63,13 +63,13 @@ impl<'a> Targets<'a> {
                 {
                     out.assertion = true;
                 } else if let Some(target) = candidate.node {
-                    self.require_target(target, projections);
+                    self.require_target(target, Entry::member(member));
                 } else {
                     let mut matched = false;
                     for contract in cx.contracts {
                         if contract.matches_member(node, candidate.target) {
                             // The configured owner does not receive the runner's arguments.
-                            self.require_target(&contract.to, &[]);
+                            self.require_target(&contract.to, Entry::default());
                             matched = true;
                         }
                     }
@@ -134,12 +134,12 @@ impl<'a> Frontier<'a> {
                 .map(|(target, _)| target.clone()),
         );
         for target in &reachable {
-            for projections in members.remove(target).into_iter().flatten() {
+            for entry in members.remove(target).into_iter().flatten() {
                 required.enqueue(
                     Visit {
                         node: target.clone(),
                         depth: depth + 1,
-                        entry: Entry::root(projections),
+                        entry,
                     },
                     node,
                     (max_depth, max_nodes),
@@ -153,8 +153,7 @@ impl<'a> Frontier<'a> {
                     continue;
                 }
                 if !budget.admit(&key, depth + 1, (max_depth, max_nodes), node, out) {
-                    out.unresolved_members |= cx.table_paths.contains(target)
-                        || entry.reaches_runner_table(cx.table_paths, target, cx.contracts);
+                    out.unresolved_members |= entry.reaches_runner_table(cx, target);
                     continue;
                 }
                 self.seen.insert(key);

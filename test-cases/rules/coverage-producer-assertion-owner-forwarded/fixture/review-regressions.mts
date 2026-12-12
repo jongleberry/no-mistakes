@@ -110,3 +110,116 @@ class Base {
 class Middle extends Base {}
 class Derived extends Middle {}
 export function inheritedCallback() { new Derived(verify) }
+
+function* prepare(callback: () => void, setup: void | null = callback()) {
+  invoke(verify)
+  yield setup
+}
+export function omittedGenerator() { prepare(verify) }
+export function suppliedGenerator() { prepare(verify, null) }
+export function undefinedGenerator() { prepare(verify, undefined) }
+export function unknownGenerator(value: void | null) { prepare(verify, value) }
+
+function nested(callback: (n: number) => void, flag: boolean, setup = callback(flag ? 1 : 2)) {
+  return setup
+}
+function conditional(callback: () => void, flag: boolean, setup = flag ? callback() : null) {
+  return setup
+}
+export function nestedArgument(flag: boolean) { nested(verify, flag) }
+export function conditionalArm(flag: boolean) { conditional(verify, flag) }
+
+function defaultTableCall(result: void | null = dispatchMixed('unowned')) { return result }
+export function defaultTable() { equal(1, 1); defaultTableCall() }
+export function boundedDefaultTable() { equal(1, 1); defaultTableCall() }
+export function boundedSkippedTable() { equal(1, 1); defaultTableCall(null) }
+
+function runDefault(callback: () => void, setup: void | null = callback()) { return setup }
+function makeDefault(_unused?: number, setup: void | null = noop()) { return runDefault }
+export function chainedOverride() { makeDefault()(verify, null) }
+export function chainedOmission() { makeDefault(1, null)(verify) }
+
+function throughWrapper() { defaultTableCall() }
+function throughSkippedWrapper() { defaultTableCall(null) }
+export function boundedWrapper() { equal(1, 1); throughWrapper() }
+export function boundedSkippedWrapper() { equal(1, 1); throughSkippedWrapper() }
+
+const omittedRunner = runDefault.bind(null, verify)
+const undefinedRunner = runDefault.bind(null, verify, undefined)
+const skippedRunner = runDefault.bind(null, verify, null)
+declare const unknownSetup: void | null
+const uncertainRunner = runDefault.bind(null, verify, unknownSetup)
+const defaultRunners = {
+  omitted: [omittedRunner],
+  explicit: [undefinedRunner],
+  skipped: [skippedRunner],
+  uncertain: [uncertainRunner],
+} as const
+export function boundOmitted() {
+  for (const runner of defaultRunners['omitted']) invoke(runner)
+}
+export function boundUndefined() {
+  for (const runner of defaultRunners['explicit']) invoke(runner)
+}
+export function boundSkipped() {
+  for (const runner of defaultRunners['skipped']) invoke(runner)
+}
+export function boundUncertain() {
+  for (const runner of defaultRunners['uncertain']) invoke(runner)
+}
+
+function dualDefault(callback: () => void, proof = callback(), run: void | null = dispatchMixed('unowned')) {
+  return [proof, run]
+}
+const dual = dualDefault.bind(null, verify)
+const dualSkipped = dualDefault.bind(null, verify, undefined, null)
+const dualTable = { active: [dual], skipped: [dualSkipped] } as const
+export function boundNestedTable() {
+  for (const runner of dualTable['active']) invoke(runner)
+}
+export function boundSkippedNestedTable() {
+  for (const runner of dualTable['skipped']) invoke(runner)
+}
+
+function labeled(callback: () => void, setup = callback(), label: null = null) {
+  return [setup, label]
+}
+const noLabel = labeled.bind(null, verify)
+const explicitLabel = labeled.bind(null, verify, undefined, null)
+const proofRows = { same: [noLabel, explicitLabel], distinct: [dual, dualSkipped] } as const
+export function equivalentDefaults() {
+  for (const runner of proofRows['same']) invoke(runner)
+}
+export function distinctDefaults() {
+  for (const runner of proofRows['distinct']) invoke(runner)
+}
+
+function sendNull(callback: (setup?: void | null) => unknown) { callback(null) }
+function sendUndefined(callback: (setup?: void | null) => unknown) { callback(undefined) }
+function sendSpread(callback: (setup?: void | null) => unknown, ...values: [null?]) {
+  callback(...values)
+}
+export function dispatchedNull() {
+  for (const runner of defaultRunners['omitted']) sendNull(runner)
+}
+export function dispatchedUndefined() {
+  for (const runner of defaultRunners['omitted']) sendUndefined(runner)
+}
+export function dispatchedSpread() {
+  for (const runner of defaultRunners['omitted']) sendSpread(runner)
+}
+
+function sendNumber(callback: (setup?: number) => unknown) { callback(1) }
+function numericDefault(setup: number | void = verify()) { return setup }
+const numericRunners = { only: [numericDefault] } as const
+export function dispatchedNumber() {
+  for (const runner of numericRunners['only']) sendNumber(runner)
+}
+
+function activateInner(value: void | null = defaultTableCall()) { return value }
+function skipInner(value: void | null = defaultTableCall(null)) { return value }
+export function selectedChain() { equal(1, 1); activateInner() }
+export function skippedInner() { equal(1, 1); skipInner() }
+export function skippedChain() { equal(1, 1); activateInner(null) }
+function throughChain() { activateInner() }
+export function wrappedChain() { equal(1, 1); throughChain() }

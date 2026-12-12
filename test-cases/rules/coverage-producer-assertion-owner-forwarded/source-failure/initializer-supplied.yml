@@ -1,0 +1,11 @@
+version: 2
+unanalyzable: advise
+rules:
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      producers:
+        - { file: initializer-source-failure.mts, symbol: supplied }
+        - { file: initializer-source-failure.mts, symbol: nestedOverride }
+        - { file: initializer-source-failure.mts, symbol: skippedOuter }
+      assertions: [{ module: 'node:assert/strict', export: equal }]

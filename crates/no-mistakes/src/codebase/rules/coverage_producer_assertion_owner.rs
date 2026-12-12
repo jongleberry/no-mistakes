@@ -93,17 +93,22 @@ pub(crate) fn check(
         .flat_map(|(_, _, _, contracts)| contracts.iter())
         .collect::<Vec<_>>();
     let producer_scope = table_paths::producer_scope(graph, &producer_roots, &contracts)?;
-    let table_paths = table_paths::executable_dependents(
-        graph,
-        facts,
-        table_roots,
-        &producer_scope,
-        |caller| {
-            let occurrences = sites.get(caller).map_or(&[][..], Vec::as_slice);
-            table_paths::executable_targets(facts, occurrences, &call_index)
-        },
-    )?;
+    // A configured assertion ends traversal. Share the reverse projection
+    // only across applications with the same assertion selectors.
+    let mut projections = FxHashMap::default();
     for (application, options, producers, contracts) in applications {
+        let table_paths = match projections.entry(options.assertions.clone()) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(entry) => entry.insert(
+                table_paths::executable_dependents(
+                    graph, facts, table_roots.clone(), &producer_scope, &sites, &options,
+                    |caller| {
+                        let occurrences = sites.get(caller).map_or(&[][..], Vec::as_slice);
+                        table_paths::executable_targets(facts, occurrences, &call_index, &options)
+                    },
+                )?,
+            ),
+        };
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let declaration_files = producer_selection::declaration_files(&producers);
         for (producer, node) in producers {
@@ -114,7 +119,7 @@ pub(crate) fn check(
                 graph,
                 facts,
                 (&sites, &call_index),
-                (&contracts, &table_paths),
+                (&contracts, table_paths),
             );
             source_failures::require_sources(&root, &outcome)
                 .inspect_err(|_| producer_selection::record_gaps(session, &declaration_files))?;

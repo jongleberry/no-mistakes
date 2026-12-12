@@ -47,19 +47,33 @@ impl ResolvedCallSite {
     }
 }
 
+// Factory and returned calls can share a start offset. Match the callee
+// spelling used by the value-call index as well as the invocation kind.
+type CalleeDefaults = FxHashMap<String, Vec<(usize, bool)>>;
+type AssertionDefaults = FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), CalleeDefaults>>;
+
 #[derive(Default)]
 struct AssertionCallSites {
+    defaults: AssertionDefaults,
     sites: Vec<ResolvedCallSite>,
     forwarded: FxHashMap<PathBuf, FxHashMap<(u32, InvocationKind), Vec<ForwardedAssertionSite>>>,
     inputs: AssertionInputs,
     parameter_invocations: FxHashMap<PathBuf, FxHashMap<u32, ForwardedAssertionSite>>,
 }
 
+/// A member can execute multiple defaults, including non-callback calls.
+/// Keep their argument decisions with the projections for this member.
+#[derive(Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct AssertionMember {
+    pub(crate) projections: Vec<ForwardedAssertionSite>,
+    pub(crate) defaults: Vec<(usize, bool)>,
+}
+
 /// The supplied target belongs to one incoming call and one parameter invocation.
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub(crate) struct ForwardedAssertionSite {
     pub(crate) site: ResolvedCallSite,
-    pub(crate) table_members: Option<Vec<Vec<ForwardedAssertionSite>>>,
+    pub(crate) table_members: Option<Vec<AssertionMember>>,
     pub(crate) canonical_parameter: Option<usize>,
 }
 
@@ -124,5 +138,37 @@ impl DepGraph {
                     && projected.site.caller_id == site.caller_id
                     && projected.site.source_callee == site.source_callee
             })
+    }
+}
+
+impl DepGraph {
+    pub(crate) fn assertion_defaults(&self, site: &ResolvedCallSite) -> &[(usize, bool)] {
+        self.assertion_call_sites.defaults.get(&site.file)
+            .and_then(|calls| calls.get(&(site.offset, site.invocation)))
+            .and_then(|callees| callees.get(&site.source_callee))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
+impl ResolvedCallSite {
+    pub(crate) fn direct_initializer_slot(&self, facts: &TsFileFacts) -> Option<usize> {
+        facts.value_flow.initializers.get(&self.caller_id?)?.iter()
+            .find(|init| init.direct_call == Some(self.offset) && self.invocation == InvocationKind::Call)
+            .map(|init| init.slot)
+    }
+
+    /// False bypasses the entire initializer, including source prerequisites.
+    /// True proves only the direct call, never a nested conditional arm.
+    pub(crate) fn initializer_execution(
+        &self, facts: &TsFileFacts, defaults: &[(usize, bool)],
+    ) -> Option<bool> {
+        let init = facts.value_flow.initializers.get(&self.caller_id?)?
+            .iter().find(|init| init.span.contains(&self.offset))?;
+        let (_, runs) = defaults.iter().find(|(slot, _)| *slot == init.slot)?;
+        if !runs {
+            return Some(false);
+        }
+        (init.direct_call == Some(self.offset) && self.invocation == InvocationKind::Call)
+            .then_some(true)
     }
 }

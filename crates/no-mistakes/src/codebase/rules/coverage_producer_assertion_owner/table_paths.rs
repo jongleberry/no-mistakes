@@ -38,13 +38,25 @@ pub(super) fn executable_dependents<'a>(
     facts: &dyn TsFactLookup,
     table_roots: Vec<NodeId>,
     producer_scope: &FxHashSet<NodeId>,
+    sites: &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
+    options: &Options,
     mut project: impl FnMut(&NodeId) -> FxHashSet<&'a NodeId>,
-) -> Result<FxHashSet<NodeId>> {
+) -> Result<TablePaths> {
+    if table_roots.is_empty() {
+        return Ok(TablePaths::default());
+    }
+    let defaults = initializer_callers(graph, facts, producer_scope, sites, options);
     let mut executable = FxHashMap::default();
-    let mut pending = table_roots;
-    let mut paths: FxHashSet<_> = pending.iter().cloned().collect();
-    while let Some(target) = pending.pop() {
+    let mut pending: Vec<_> = table_roots.into_iter().map(|node| (node, None)).collect();
+    let mut paths = TablePaths::default();
+    while let Some(path) = pending.pop() {
         crate::invocation::check_timeout()?;
+        if !paths.0.insert(path.clone()) {
+            continue;
+        }
+        pending.extend(defaults.get(&path).into_iter().flatten().cloned());
+        // A path through a parameter propagates only to calls selecting it.
+        let (target, None) = path else { continue };
         for (caller, kind) in graph.dependents_of_node(&target).into_iter().flatten() {
             if paths.contains(caller) || !producer_scope.contains(caller) || generator(caller, facts) {
                 continue;
@@ -59,8 +71,8 @@ pub(super) fn executable_dependents<'a>(
                 EdgeKind::AssertionOwner => true,
                 _ => false,
             };
-            if executes && paths.insert(caller.clone()) {
-                pending.push(caller.clone());
+            if executes {
+                pending.push((caller.clone(), None));
             }
         }
     }
@@ -71,12 +83,13 @@ pub(super) fn executable_targets<'a>(
     facts: &dyn TsFactLookup,
     occurrences: &[&'a ResolvedCallSite],
     calls: &builtins::CallIndex<'_>,
+    options: &Options,
 ) -> FxHashSet<&'a NodeId> {
     let mut targets = FxHashSet::default();
     for site in occurrences
         .iter()
         .copied()
-        .filter(|site| eligible(site, facts))
+        .filter(|site| eligible(site, facts) && !options.terminal_assertion(site, facts))
     {
         if facts
             .get_ts_facts(&site.file)
@@ -95,4 +108,64 @@ pub(super) fn executable_targets<'a>(
         }
     }
     targets
+}
+
+// None denotes unconditional reachability. A slot denotes a table that is
+// reachable only through that parameter's initializer.
+type TablePath = (NodeId, Option<usize>);
+
+#[derive(Default)]
+pub(super) struct TablePaths(FxHashSet<TablePath>);
+
+impl TablePaths {
+    pub(super) fn contains(&self, node: &NodeId) -> bool {
+        self.0.contains(&(node.clone(), None))
+    }
+
+    pub(super) fn selected(&self, node: &NodeId, defaults: &[(usize, bool)]) -> bool {
+        self.contains(node) || defaults.iter().any(|&(slot, runs)| {
+            runs && self.0.contains(&(node.clone(), Some(slot)))
+        })
+    }
+}
+
+fn initializer_callers(
+    graph: &DepGraph,
+    facts: &dyn TsFactLookup,
+    scope: &FxHashSet<NodeId>,
+    sites: &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
+    options: &Options,
+) -> FxHashMap<TablePath, FxHashSet<TablePath>> {
+    let mut callers: FxHashMap<TablePath, FxHashSet<TablePath>> = FxHashMap::default();
+    for caller in scope {
+        for &site in sites.get(caller).into_iter().flatten() {
+            let defaults = graph.assertion_defaults(site);
+            let Some(file) = facts.get_ts_facts(&site.file) else { continue };
+            let slot = if site.in_conditional_parameters(file) {
+                let Some(slot) = site.direct_initializer_slot(file) else { continue };
+                Some(slot)
+            } else if defaults.is_empty() || generator(caller, facts) {
+                continue;
+            } else {
+                None
+            };
+            if !eligible(site, facts) || options.terminal_assertion(site, facts) {
+                continue;
+            }
+            for target in site.target_nodes() {
+                let mut record = |selected| {
+                    callers.entry((target.clone(), selected)).or_default().insert((caller.clone(), slot));
+                };
+                if slot.is_some() && !generator(target, facts) {
+                    record(None);
+                }
+                for &(index, runs) in defaults {
+                    if runs {
+                        record(Some(index));
+                    }
+                }
+            }
+        }
+    }
+    callers
 }

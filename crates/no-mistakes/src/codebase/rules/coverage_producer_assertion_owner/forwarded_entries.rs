@@ -6,22 +6,22 @@ type Bindings<'a> = Vec<(usize, &'a AssertionInput)>;
 #[derive(Default, Clone, PartialEq, Eq, Hash)]
 pub(super) struct EntryKey<'a> {
     projections: &'a [ForwardedAssertionSite],
+    defaults: &'a [(usize, bool)],
     supplied: Bindings<'a>,
     caller: Bindings<'a>,
 }
 
-#[derive(Default, Clone)]
+#[derive(Default, Clone, PartialEq, Eq)]
 pub(in super::super) struct Entry<'a> {
     key: EntryKey<'a>,
 }
 
 impl<'a> Entry<'a> {
-    pub(super) fn reaches_runner_table(
-        &self,
-        table_paths: &FxHashSet<NodeId>,
-        target: &NodeId,
-        contracts: &[ownership::Contract],
-    ) -> bool {
+    pub(super) fn reaches_runner_table(&self, cx: &Context<'_, '_>, target: &NodeId) -> bool {
+        let table_paths = cx.table_paths;
+        if table_paths.selected(target, self.key.defaults) {
+            return true;
+        }
         // A callback supplied by this caller can reach a table even when
         // other callers prevent a canonical edge from the shared helper.
         self.key.projections.iter().any(|projection| {
@@ -30,7 +30,7 @@ impl<'a> Entry<'a> {
                     .site
                     .target_nodes()
                     .any(|target| table_paths.contains(target))
-                || contracts.iter().any(|contract| {
+                || cx.contracts.iter().any(|contract| {
                     contract.from == *target
                         && contract.via.matches(&projection.site)
                         && table_paths.contains(&contract.to)
@@ -38,9 +38,13 @@ impl<'a> Entry<'a> {
         })
     }
 
-    pub(in super::super) fn root(projections: &'a [ForwardedAssertionSite]) -> Self {
+    pub(super) fn member(member: &'a AssertionMember) -> Self {
         Self {
-            key: EntryKey { projections, ..EntryKey::default() },
+            key: EntryKey {
+                projections: &member.projections,
+                defaults: &member.defaults,
+                ..EntryKey::default()
+            },
         }
     }
 
@@ -102,6 +106,7 @@ impl<'a> Entry<'a> {
         Self {
             key: EntryKey {
                 projections,
+                defaults: graph.assertion_defaults(site),
                 supplied,
                 caller,
             },
@@ -134,17 +139,18 @@ fn binding<'a>(bindings: &Bindings<'a>, slot: usize) -> Option<&'a AssertionInpu
 }
 
 pub(in super::super) fn handle_conditional_dispatch(
+    entry: &Entry<'_>,
     cx: &Context<'_, '_>,
     node_sites: &[&ResolvedCallSite],
     site: &ResolvedCallSite,
     out: &mut Outcome,
 ) -> bool {
-    if !cx
-        .facts
-        .get_ts_facts(&site.file)
-        .is_some_and(|facts| site.in_conditional_parameters(facts))
-    {
-        return false;
+    let Some(facts) = cx.facts.get_ts_facts(&site.file) else { return true };
+    if !site.in_conditional_parameters(facts) {
+        return site.caller_id.is_some_and(|id| facts.value_flow.generator_callables.contains(&id));
+    }
+    if let Some(runs) = site.initializer_execution(facts, entry.key.defaults) {
+        return !runs;
     }
     for failed in cx.graph.failed_call_sources(site) {
         out.record_source_failure(failed, cx.facts);

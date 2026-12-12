@@ -6,6 +6,25 @@ rules:
     options:
       producers:
         - { file: review-regressions.mts, symbol: fixedKey }
+        - { file: review-regressions.mts, symbol: omittedGenerator }
+        - { file: review-regressions.mts, symbol: suppliedGenerator }
+        - { file: review-regressions.mts, symbol: undefinedGenerator }
+        - { file: review-regressions.mts, symbol: unknownGenerator }
+        - { file: review-regressions.mts, symbol: nestedArgument }
+        - { file: review-regressions.mts, symbol: conditionalArm }
+        - { file: review-regressions.mts, symbol: defaultTable }
+        - { file: review-regressions.mts, symbol: chainedOverride }
+        - { file: review-regressions.mts, symbol: chainedOmission }
+        - { file: review-regressions.mts, symbol: boundOmitted }
+        - { file: review-regressions.mts, symbol: dispatchedNull }
+        - { file: review-regressions.mts, symbol: dispatchedNumber }
+        - { file: review-regressions.mts, symbol: dispatchedUndefined }
+        - { file: review-regressions.mts, symbol: dispatchedSpread }
+        - { file: review-regressions.mts, symbol: boundNestedTable }
+        - { file: review-regressions.mts, symbol: boundSkippedNestedTable }
+        - { file: review-regressions.mts, symbol: boundUndefined }
+        - { file: review-regressions.mts, symbol: boundSkipped }
+        - { file: review-regressions.mts, symbol: boundUncertain }
         - { file: review-regressions.mts, symbol: laterFixedKey }
         - { file: review-regressions.mts, symbol: computedMethodShadow }
         - { file: review-regressions.mts, symbol: fixedUnownedKey }
@@ -33,7 +52,36 @@ rules:
       maxNodes: 1
       producers:
         - { file: review-regressions.mts, symbol: boundedNestedTable }
+        - { file: review-regressions.mts, symbol: boundedDefaultTable }
+        - { file: review-regressions.mts, symbol: boundedWrapper }
+        - { file: review-regressions.mts, symbol: selectedChain }
+        - { file: review-regressions.mts, symbol: skippedInner }
+        - { file: review-regressions.mts, symbol: skippedChain }
+        - { file: review-regressions.mts, symbol: wrappedChain }
+        - { file: assert-boundary.mts, symbol: ordinaryHelper }
+        - { file: assert-boundary.mts, symbol: ordinaryDispatch }
+        - { file: review-regressions.mts, symbol: boundedSkippedWrapper }
+        - { file: review-regressions.mts, symbol: boundedSkippedTable }
         - { file: review-regressions.mts, symbol: boundedOrdinaryCall }
         - { file: review-regressions.mts, symbol: boundedDormantTable }
         - { file: review-regressions.mts, symbol: boundedDeadTable }
+      assertions: [{ module: 'node:assert/strict', export: equal }]
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 1
+      producers:
+        - { file: assert-boundary.mts, symbol: configuredHelper }
+        - { file: assert-boundary.mts, symbol: configuredDispatch }
+      assertions:
+        - { module: 'node:assert/strict', export: equal }
+        - { module: './assert-setup.mts', export: assertSetup }
+        - { module: './assert-setup.mts', export: dispatch }
+  - rule: coverage-producer-assertion-owner
+    scope: repository
+    options:
+      maxNodes: 4
+      producers:
+        - { file: review-regressions.mts, symbol: equivalentDefaults }
+        - { file: review-regressions.mts, symbol: distinctDefaults }
       assertions: [{ module: 'node:assert/strict', export: equal }]

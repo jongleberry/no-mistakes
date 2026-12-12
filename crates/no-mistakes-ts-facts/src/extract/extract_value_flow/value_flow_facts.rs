@@ -1,5 +1,4 @@
 include!("flow_fact_groups.rs");
-
 /// Syntactic value flow retained by the import collector without reparsing.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ValueFlowFacts {
@@ -173,7 +172,7 @@ pub struct ValueFlowFacts {
     pub for_of: ForOfFacts,
     pub row_literal_overwrites: Vec<(u32, u32, usize, String, String)>,
     pub parameters: Vec<ValueParameter>,
-    /// Conditional initialization regions used by assertion-owner projection.
+    pub initializers: FxHashMap<CallableId, Vec<ParameterInitializer>>,
     pub formal_parameter_spans: FxHashMap<CallableId, (u32, u32)>,
     /// Invocations of inline accessors whose receivers are not modeled.
     pub inline_accessor_calls: Vec<super::UnknownCall>,

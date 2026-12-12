@@ -20,6 +20,17 @@ impl ImportCollector {
         ordinary: &ValueExpression,
         spread: bool,
     ) {
+        // Ordinary value flow intentionally erases primitive literals. Keep
+        // their presence for the default-parameter execution test only.
+        if self.collect_call_eligibility
+            && !spread
+            && expression.is_some_and(|expr| expressions::unwrap_value_wrappers(expr).is_literal())
+        {
+            self.value_flow
+                .callbacks
+                .defined_literals
+                .insert((span.start, span.end, slot));
+        }
         if expression.is_some_and(callback_members::has_dynamic_member) {
             self.value_flow
                 .callbacks

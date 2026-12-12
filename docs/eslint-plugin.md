@@ -221,6 +221,8 @@ recommended in diagnostics. `browserFixtureName?: string` defaults to
 additional modules exporting Playwright `test` and `mergeTests`.
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"` so uncertain
 fixture, browser, or callback shapes report instead of silently passing.
+Passing `browser` to an imported helper stays silent, including static
+CommonJS `const` bindings, destructured helpers and namespace members.
 `message?: string` customizes definite `browser.newPage()` diagnostics. The
 plugin exports `PlaywrightNoBrowserNewPageOptions` and
 `PlaywrightRuleUnanalyzable`. `PlaywrightNoBrowserNewPageUnanalyzable` is a

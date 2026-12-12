@@ -50,6 +50,7 @@ describe(rule, () => {
       "custom-options.spec.ts",
       "suppressions.spec.ts",
       "suppressed-file.spec.ts",
+      "helpers-required.spec.cjs",
       "helpers-follow.spec.ts",
       "helpers-untraced.spec.ts",
     ];
@@ -90,6 +91,7 @@ describe(rule, () => {
       }),
       eslintCase("line and next-line suppressions", "suppressions.spec.ts"),
       eslintCase("file-level suppression", "suppressed-file.spec.ts"),
+      eslintCase("required helpers", "helpers-required.spec.cjs", undefined, "script"),
       eslintCase("commonjs require provenance", "commonjs.spec.cjs", undefined, "script"),
       eslintCase("same-file and imported helper handling", "helpers-follow.spec.ts", {
         fixtureName: "appPage",

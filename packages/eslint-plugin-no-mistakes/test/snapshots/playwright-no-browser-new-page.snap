@@ -531,6 +531,14 @@
       "rule": "playwright-no-browser-new-page"
     },
     {
+      "file": "helpers-required.spec.cjs",
+      "findings": [],
+      "name": "required helpers",
+      "options": null,
+      "rule": "playwright-no-browser-new-page",
+      "sourceType": "script"
+    },
+    {
       "file": "helpers-follow.spec.ts",
       "findings": [
         {
@@ -1800,6 +1808,13 @@
         }
       ],
       "name": "helpers-follow.spec.ts",
+      "options": null,
+      "rule": "playwright-no-browser-new-page"
+    },
+    {
+      "file": "helpers-required.spec.cjs",
+      "findings": [],
+      "name": "helpers-required.spec.cjs",
       "options": null,
       "rule": "playwright-no-browser-new-page"
     },

@@ -233,8 +233,8 @@ avoids `browser.newPage()` (for example, opening and closing an isolated
 helper chain.
 
 When `browser` is passed to a helper imported from another module (named
-import, default import, static namespace member, or a local `const` alias to
-one), this rule stays quiet rather than reading other modules or reporting
+import, default import, static namespace member, a `const` binding or
+destructuring from `require("./helpers")`, or a local `const` alias to one), this rule stays quiet rather than reading other modules or reporting
 `unanalyzable`; cross-file checks belong to `no-mistakes check`.
 
 When `unanalyzable` is `"finding"` (the default), unresolved non-imported or

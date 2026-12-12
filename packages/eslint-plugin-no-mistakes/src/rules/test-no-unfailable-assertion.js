@@ -34,7 +34,7 @@ const oxlint = require("./test-no-unfailable-assertion-oxlint");
 
 const RULE_ID = "test-no-unfailable-assertion";
 
-function createVisitor(context, onMissingTypeServices) {
+function createFileState(context, onMissingTypeServices) {
   const config = options(context);
   const severities = { ...DEFAULT_SEVERITIES, ...config.severities };
   const reportMode = config.report || "all";
@@ -58,6 +58,12 @@ function createVisitor(context, onMissingTypeServices) {
     context.report(descriptor);
     return true;
   }
+
+  return { typeCtx, reportedAssertions, jestDomCache, isEnabled, report };
+}
+
+function createVisitor(context, state = {}) {
+  const { typeCtx, reportedAssertions, jestDomCache, isEnabled, report } = state;
 
   function checkStatements(statements) {
     if (!isEnabled("defined-then-deref") || !Array.isArray(statements)) return;
@@ -189,6 +195,7 @@ function createVisitor(context, onMissingTypeServices) {
 }
 
 module.exports = oxlint.attachOxlintCreateOnce(
-  rule(RULE_META, (context) => createVisitor(context)),
+  rule(RULE_META, (context) => createVisitor(context, createFileState(context))),
   createVisitor,
+  createFileState,
 );

@@ -7,6 +7,7 @@ impl ValueFlowResolution<'_, '_> {
         file: &CallableFileIndex,
         base: &str,
         binding: &crate::codebase::dependencies::extract::ImportedBinding,
+        selected: Option<&str>,
     ) -> FlowValue {
         let imported_value = self
             .resolver
@@ -18,20 +19,33 @@ impl ValueFlowResolution<'_, '_> {
                     .map(std::path::Path::to_path_buf)
             })
             .map(|target| {
+                // Trace only the selected namespace export. Resolving "*" would
+                // visit unrelated stars even when an explicit export wins.
+                let namespace = self.cache.ownership_callbacks
+                    && binding.kind == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace;
+                let export = if namespace {
+                    let Some(member) = selected else {
+                        return ExportedCallableResolution::Namespace(target);
+                    };
+                    member
+                } else {
+                    &binding.imported
+                };
                 let mut trace = ExportResolutionTrace::default();
                 let resolved = resolve_exported_callable(
                     self.inputs,
                     self.facts,
                     self.resolver,
                     &target,
-                    &binding.imported,
+                    export,
                     self.indexes,
                     &mut trace,
                 );
                 if self.cache.ownership_callbacks {
                     self.callback_failures.extend(trace.failures);
                 }
-                resolved
+                // The caller projects the member onto the namespace value.
+                if namespace { ExportedCallableResolution::Namespace(target) } else { resolved }
             });
         match imported_value {
             Some(ExportedCallableResolution::Value(target, local)) => {

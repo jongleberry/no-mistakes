@@ -62,6 +62,7 @@ pub(crate) fn ts_facts(
         source,
         imports: import_facts.imports,
         instance_field_imports: import_facts.instance_field_imports,
+        callback_arguments: import_facts.callback_arguments,
         eager_require_specifiers: import_facts.eager_require_specifiers,
         imported_bindings: import_facts.imported_bindings,
         exported_bindings: import_facts.exported_bindings,

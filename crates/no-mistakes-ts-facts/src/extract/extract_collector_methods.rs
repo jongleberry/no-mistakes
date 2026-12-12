@@ -58,12 +58,22 @@ fn record_callable_argument_transitions(
         else {
             continue;
         };
+        if matches!(
+            expression,
+            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+        ) {
+            // The visitor records a scope transition for anonymous functions
+            // regardless of whether the surrounding expression calls them.
+            collector.callback_arguments.push(expression.span().start);
+            continue;
+        }
         let Some(callee) = simple_callee_name(expression) else {
             continue;
         };
         if collector.call_target_identity(&callee) != CallTargetIdentity::RepositoryFunction {
             continue;
         }
+        collector.callback_arguments.push(expression.span().start);
         collector.function_calls.push(FunctionCall {
             caller: collector.current_function(),
             caller_id: collector.current_function_id(),

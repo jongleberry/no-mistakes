@@ -7,6 +7,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     collector.finish_foreign_receiver_writes();
     collector.finish_bounded_value_flow();
     collector.finish_bounded_per_item_calls();
+    collector.callback_arguments.sort_unstable();
 
     let reassigned_callable_ids = collector
         .reassigned_callable_binding_ids
@@ -90,6 +91,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         value_flow: collector.value_flow,
         imports: collector.imports,
         instance_field_imports: collector.instance_field_imports,
+        callback_arguments: collector.callback_arguments,
         eager_require_specifiers: collector.eager_require_specifiers.into_iter().collect(),
         imported_bindings: collector.call_import_bindings,
         exported_bindings: collector.call_export_bindings,

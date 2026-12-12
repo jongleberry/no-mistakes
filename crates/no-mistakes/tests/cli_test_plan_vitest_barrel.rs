@@ -155,6 +155,8 @@ fn vitest_distinguishes_module_loads_from_instance_initializers() {
         plan["groups"][0]["selected"],
         json!([
             "tests/active.test.ts",
+            "tests/chained.test.ts",
+            "tests/inline.test.ts",
             "tests/load.test.ts",
             "tests/standby.test.ts",
             "tests/started.test.ts"
@@ -174,6 +176,12 @@ fn vitest_keeps_removed_initializers_and_narrows_literal_edits() {
         plan("elide.diff")["groups"][0]["selected"],
         json!(["tests/evening.test.ts"])
     );
+    for ext in ["mjs", "ts"] {
+        assert_eq!(
+            plan(&format!("format-{ext}.diff"))["groups"][0]["selected"],
+            json!([format!("tests/format-{ext}.test.ts")]),
+        );
+    }
     for patch in ["remove-effect.diff", "remove-reexport.diff"] {
         assert_eq!(
             plan(patch)["groups"][0]["selected"],

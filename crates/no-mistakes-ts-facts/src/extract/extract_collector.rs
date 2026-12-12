@@ -25,6 +25,7 @@ struct ImportCollector {
     line_starts: Vec<u32>,
     imports: Vec<ExtractedImport>,
     instance_field_imports: Vec<usize>,
+    callback_arguments: Vec<u32>,
     eager_require_specifiers: std::collections::BTreeSet<String>,
     conditional_execution: bool,
     receiver_replacement_is_fresh: bool,

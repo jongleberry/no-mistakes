@@ -80,27 +80,22 @@ impl super::TsFileFacts {
             let previous = extract_import_facts_from_program_with_source_and_demands(
                 program, source, false, false, false,
             );
-            // A syntactically unchanged TS import can disappear at emit
-            // time when its final value use becomes type-only.
-            if previous
-                .imported_bindings
-                .iter()
-                .chain(&self.imported_bindings)
-                .any(|binding| !binding.is_type_only)
-                && (previous.exported_bindings != self.exported_bindings
-                    || previous.imported_bindings != self.imported_bindings
-                    || previous
-                        .symbol_references
-                        .iter()
-                        .map(|r| &r.callee)
-                        .ne(self.symbol_references.iter().map(|r| &r.callee))
-                    || previous
-                        .function_calls
-                        .iter()
-                        .map(|c| &c.callee)
-                        .ne(self.function_calls.iter().map(|c| &c.callee)))
+            if program.source_type.is_typescript()
+                && previous
+                    .imported_bindings
+                    .iter()
+                    .chain(&self.imported_bindings)
+                    .any(|binding| !binding.is_type_only)
             {
-                return false;
+                let Some(current) = self.module_bindings.as_deref() else {
+                    return false;
+                };
+                let prior = crate::codebase::ts_source::module_facts::extract_with_arguments(
+                    program, false,
+                );
+                if value_imports(&prior) != value_imports(current) {
+                    return false;
+                }
             }
             let runtime = |import: &&ExtractedImport| import.kind == ImportKind::Static;
             previous
@@ -112,4 +107,29 @@ impl super::TsFileFacts {
         })
         .unwrap_or(false)
     }
+}
+
+/// TypeScript may erase an import once its last value use disappears.
+/// Compare loads, so changing a method on a still-used value stays local.
+fn value_imports(
+    module: &crate::codebase::ts_source::module_facts::TypeScriptModuleFacts,
+) -> Vec<&str> {
+    let used: crate::fx::FxHashSet<_> = module
+        .bindings
+        .iter()
+        .filter(|binding| binding.imported && binding.references.iter().any(|r| r.runtime))
+        .map(|binding| binding.id)
+        .collect();
+    module
+        .imports
+        .iter()
+        .filter(|import| {
+            !import.type_only
+                && import
+                    .bindings
+                    .iter()
+                    .any(|binding| !binding.type_only && used.contains(&binding.binding_id))
+        })
+        .map(|import| import.specifier.as_str())
+        .collect()
 }

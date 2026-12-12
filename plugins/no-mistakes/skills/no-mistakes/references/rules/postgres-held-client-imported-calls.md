@@ -65,7 +65,8 @@ If an awaited release helper fails while evaluating a release argument, the
 caller still holds the checkout in `catch`. In an eager mapper, the first
 nested `await` can suspend execution before later arguments run. For example,
 in `await wrap(await prepare(), pool.query(sql))` the query runs after the
-mapper suspends.
+mapper suspends. A short-circuited `await` may never run, so it cannot
+guarantee that a later query waits for release.
 
 A `break` or `continue` can skip a release in a loop. A `finally` block also
 runs on those exits. Calls in a release argument, a parameter default, or a

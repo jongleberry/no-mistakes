@@ -79,3 +79,48 @@ export async function same(stop, url) {
   }
   await fetch(url);
 }
+
+export async function conditional(enabled, prepare, wrap) {
+  const client = await pool.connect();
+  async function finish() {
+    const tasks = [1].map(async () => {
+      await wrap(
+        enabled && await prepare(),
+        enabled ? await prepare() : null,
+        prepare?.(await prepare()),
+        pool.query("select 4"),
+      );
+    });
+    client.release();
+    await Promise.all(tasks);
+  }
+  await finish();
+}
+
+export async function nestedFinalizers(stop, other, url) {
+  let client = await pool.connect();
+  try {
+    if (stop) {
+      client = other;
+      return;
+    }
+  } finally {
+    try {
+      if (stop) {
+        client = other;
+        return;
+      }
+    } finally {
+      try {
+        if (stop) {
+          client = other;
+          return;
+        }
+      } finally {
+        void stop;
+      }
+    }
+  }
+  client.release();
+  await fetch(url);
+}

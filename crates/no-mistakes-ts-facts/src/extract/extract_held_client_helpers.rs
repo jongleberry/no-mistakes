@@ -1,6 +1,7 @@
 use crate::fx::FxHashSet;
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::{AwaitExpression, CallExpression, Expression, Statement};
+use oxc_ast_visit::Visit;
 
 pub(super) fn awaited_connect_span(init: &Expression<'_>) -> Option<(u32, u32)> {
     let Expression::AwaitExpression(await_expr) = unwrap_ts_wrappers(init) else {
@@ -80,4 +81,51 @@ fn collect_promise_combinator_calls(call: &CallExpression<'_>, out: &mut FxHashS
             collect_awaited_calls(el_expr, true, out);
         }
     }
+}
+
+// A top-level await suspends the callback after evaluating its operand.
+pub(super) fn suspension_end(stmt: &Statement<'_>) -> Option<u32> {
+    let awaited = |expr: &Expression<'_>| match unwrap_ts_wrappers(expr) {
+        Expression::AwaitExpression(wait) => {
+            let mut first = FirstAwait(wait.span.end);
+            first.visit_expression(&wait.argument);
+            Some(first.0)
+        }
+        _ => None,
+    };
+    match stmt {
+        Statement::ExpressionStatement(expr) => awaited(&expr.expression),
+        Statement::VariableDeclaration(decl) => decl
+            .declarations
+            .iter()
+            .filter_map(|item| item.init.as_ref())
+            .find_map(awaited),
+        _ => None,
+    }
+}
+
+// Nested operands finish before their enclosing await. Function bodies
+// execute on invocation, so their awaits belong to a different callback.
+struct FirstAwait(u32);
+
+impl<'a> Visit<'a> for FirstAwait {
+    // Only operands evaluated on every path establish a suspension.
+    fn visit_logical_expression(&mut self, expr: &oxc_ast::ast::LogicalExpression<'a>) {
+        self.visit_expression(&expr.left);
+    }
+
+    fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
+        self.visit_expression(&expr.test);
+    }
+
+    fn visit_chain_expression(&mut self, _: &oxc_ast::ast::ChainExpression<'a>) {}
+
+    fn visit_await_expression(&mut self, wait: &AwaitExpression<'a>) {
+        self.0 = self.0.min(wait.span.end);
+        self.visit_expression(&wait.argument);
+    }
+
+    fn visit_arrow_function_expression(&mut self, _: &oxc_ast::ast::ArrowFunctionExpression<'a>) {}
+
+    fn visit_function_body(&mut self, _: &oxc_ast::ast::FunctionBody<'a>) {}
 }

@@ -30,6 +30,9 @@ it("snapshots navigation tests that must perform a user action", async () => {
           valid: [
             spec("plain-action"),
             spec("setup-registration"),
+            spec("unknown-setup-guard"),
+            spec("passing-setup-guard"),
+            spec("skipped-describe"),
             spec("frame-owner"),
             spec("iframe", undefined, "playwright-assert-after-navigation"),
             spec("tag-on-test"),

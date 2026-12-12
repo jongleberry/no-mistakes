@@ -13,6 +13,24 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/unknown-setup-guard.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/passing-setup-guard.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/skipped-describe.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-require-interaction/frame-owner.spec.ts",
       "findings": [],
       "kind": "valid",

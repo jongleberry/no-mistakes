@@ -1,4 +1,5 @@
 import { globSync, readdirSync } from "node:fs";
+import { directory } from "./directory.js";
 
 export function scan() {
   readdirSync(process.env.LONG_ROOT ?? "");
@@ -9,4 +10,6 @@ export function scan() {
   readdirSync(process.env.JOIN_ROOT!);
   globSync("*.json", { cwd: process.env.LATE_ROOT });
   globSync("*.json", { cwd: "suites/case?/fixtures" });
+  globSync(directory());
+  globSync("*.json", { cwd: directory() });
 }

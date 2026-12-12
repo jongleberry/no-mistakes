@@ -1,4 +1,4 @@
-use super::{fs_enumerator_name, glob_target, is_import_meta_glob};
+use super::{fs_enumerator_name, glob_target, is_import_meta_glob, FS_MODULES};
 use crate::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_source::module_facts::arguments::{ArgumentValue, ArgumentValues};
 
@@ -21,7 +21,7 @@ pub(in super::super) fn has_flat_traversal(
                     return false;
                 };
                 let module = specifier.strip_prefix("node:").unwrap_or(specifier);
-                if matches!(module, "fs" | "fs/promises") && glob_target(candidate.target) {
+                if FS_MODULES.contains(&module) && glob_target(candidate.target) {
                     return true;
                 }
                 let Some(arguments) = arguments else {

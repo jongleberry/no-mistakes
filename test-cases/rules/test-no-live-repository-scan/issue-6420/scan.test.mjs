@@ -10,3 +10,5 @@ import.meta.glob("/fixtures/*.txt");
 import.meta.glob("./fixtures/*.txt");
 import.meta.glob("assets/*.txt", { base: "./" });
 import.meta.glob("./assets/*.txt", { base: "./" });
+import { globSync } from "fs-extra";
+globSync("assets/*.txt", { cwd: import.meta.dirname });

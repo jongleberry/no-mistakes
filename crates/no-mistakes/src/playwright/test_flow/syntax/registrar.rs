@@ -3,7 +3,27 @@ use oxc_ast::ast::{BindingPattern, FormalParameters, IdentifierReference};
 use oxc_semantic::SymbolId;
 
 impl<'ast> Syntax<'_, 'ast> {
-    pub fn named_callback_params(
+    pub fn browser_params<'a>(
+        &self,
+        callback: &'a Expression<'ast>,
+    ) -> Option<&'a FormalParameters<'ast>> {
+        let params: &FormalParameters<'ast> = match callback.get_inner_expression() {
+            Expression::ConditionalExpression(choice) => {
+                return self
+                    .browser_params(&choice.consequent)
+                    .or_else(|| self.browser_params(&choice.alternate))
+            }
+            Expression::ArrowFunctionExpression(function) => &function.params,
+            Expression::FunctionExpression(function) => &function.params,
+            Expression::Identifier(id) => self.named_callback_params(id)?,
+            _ => return None,
+        };
+        let pattern = &params.items.first()?.pattern;
+        fixture(Some(pattern), "page").or_else(|| fixture(Some(pattern), "context"))?;
+        Some(params)
+    }
+
+    fn named_callback_params(
         &self,
         id: &IdentifierReference<'_>,
     ) -> Option<&'ast FormalParameters<'ast>> {

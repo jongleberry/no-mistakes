@@ -48,8 +48,8 @@ impl<'a> Frame<'a> {
         }
         match receiver {
             Runtime::Locator(location) if matches!(method, "and" | "or") => {
-                return if matches!(args, [Runtime::Locator(other)] if other == &location) {
-                    Ok(Runtime::Locator(location))
+                return if matches!(args, [Runtime::Locator(other)] if location.same_frame(other)) {
+                    Ok(Runtime::Locator(location.select("composition", args)))
                 } else {
                     Err("could not establish a shared page and frame for composed locators")
                 };

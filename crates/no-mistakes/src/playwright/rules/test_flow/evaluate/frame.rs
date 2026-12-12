@@ -53,6 +53,7 @@ impl<'a> Frame<'a> {
             Value::Import(import) if modules.expect(self.file, import) => Runtime::Expect,
             Value::Boolean(value) => Runtime::Boolean(*value),
             Value::Text(text) => Runtime::Text(text.clone()),
+            Value::Number(number) => Runtime::Number(*number),
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
                 self.check_container_operations(container)?;
@@ -148,7 +149,7 @@ impl<'a> Frame<'a> {
         Ok(Runtime::Object(Rc::new(Object {
             file,
             class,
-            properties,
+            properties: properties.into(),
             params,
         })))
     }

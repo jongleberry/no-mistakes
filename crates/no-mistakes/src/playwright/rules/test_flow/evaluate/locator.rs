@@ -1,26 +1,79 @@
 use super::Runtime;
 use crate::playwright::test_flow::LOCATORS;
 use std::rc::Rc;
+use std::sync::Arc;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub(super) struct Location {
     pub(super) page: u32,
     frame: Option<Rc<FramePath>>,
+    selector: Option<Rc<Selector>>,
 }
 
+#[derive(PartialEq)]
 struct FramePath {
     parent: Option<Rc<FramePath>>,
-    selector: Option<std::sync::Arc<str>>,
+    owner: Option<Rc<Selector>>,
 }
 
-impl PartialEq for FramePath {
+struct Selector {
+    parent: Option<Rc<Selector>>,
+    method: &'static str,
+    argument: Option<Argument>,
+}
+
+#[derive(PartialEq)]
+enum Argument {
+    Text(Arc<str>),
+    Index(f64),
+    Absent,
+}
+
+impl PartialEq for Selector {
     fn eq(&self, other: &Self) -> bool {
-        // A binding preserves even an opaque traversal. Independent traversals
-        // need literal selectors and the same parent chain.
+        // A binding preserves even an opaque selector. Independent traversals
+        // need static arguments and the same parent chain.
         std::ptr::eq(self, other)
-            || (self.selector.is_some()
-                && self.selector == other.selector
+            || (self.method == other.method
+                && self.argument.is_some()
+                && self.argument == other.argument
                 && self.parent == other.parent)
+    }
+}
+
+impl Location {
+    pub(super) fn same_frame(&self, other: &Self) -> bool {
+        self.page == other.page && self.frame == other.frame
+    }
+
+    pub(super) fn select(mut self, method: &'static str, args: &[Runtime<'_>]) -> Self {
+        let argument = match (method, args) {
+            ("first" | "last", []) => Some(Argument::Absent),
+            ("nth", [Runtime::Number(index)]) => Some(Argument::Index(*index)),
+            (_, [Runtime::Text(text)]) => Some(Argument::Text(text.clone())),
+            _ => None,
+        };
+        self.selector = Some(Rc::new(Selector {
+            parent: self.selector,
+            method,
+            argument,
+        }));
+        self
+    }
+
+    fn enter(mut self) -> Self {
+        self.frame = Some(Rc::new(FramePath {
+            parent: self.frame,
+            owner: self.selector.take(),
+        }));
+        self
+    }
+
+    fn owner(mut self) -> Option<Self> {
+        let frame = self.frame?;
+        self.frame = frame.parent.clone();
+        self.selector = frame.owner.clone();
+        Some(self)
     }
 }
 
@@ -29,41 +82,33 @@ pub(super) fn chain<'a>(
     method: &str,
     args: &[Runtime<'a>],
 ) -> Option<Runtime<'a>> {
-    let mut location = match receiver {
+    let location = match receiver {
         Runtime::Page(page) => Location {
             page: *page,
             frame: None,
+            selector: None,
         },
         Runtime::Locator(location) | Runtime::FrameLocator(location) => location.clone(),
         _ => return None,
     };
     let locator = matches!(receiver, Runtime::Locator(_));
     let frame = matches!(receiver, Runtime::FrameLocator(_));
-    if method == "frameLocator" || (locator && method == "contentFrame") {
-        let selector = match args {
-            [Runtime::Text(text)] if !locator => Some(text.clone()),
-            _ => None,
-        };
-        location.frame = Some(Rc::new(FramePath {
-            parent: location.frame,
-            selector,
-        }));
-        return Some(Runtime::FrameLocator(location));
-    }
     match method {
-        "first" | "last" | "nth" if frame => {
-            location.frame = Some(Rc::new(FramePath {
-                parent: location.frame?.parent.clone(),
-                selector: None,
-            }));
-            Some(Runtime::FrameLocator(location))
-        }
-        "owner" if frame => {
-            location.frame = location.frame?.parent.clone();
-            Some(Runtime::Locator(location))
-        }
+        "frameLocator" => Some(Runtime::FrameLocator(
+            location.select("locator", args).enter(),
+        )),
+        "contentFrame" if locator => Some(Runtime::FrameLocator(location.enter())),
+        "owner" if frame => Some(Runtime::Locator(location.owner()?)),
         "describe" if locator => Some(Runtime::Locator(location)),
-        _ if LOCATORS.contains(&method) => Some(Runtime::Locator(location)),
-        _ => None,
+        _ => {
+            let method = LOCATORS.iter().copied().find(|name| *name == method)?;
+            if frame && matches!(method, "first" | "last" | "nth") {
+                Some(Runtime::FrameLocator(
+                    location.owner()?.select(method, args).enter(),
+                ))
+            } else {
+                Some(Runtime::Locator(location.select(method, args)))
+            }
+        }
     }
 }

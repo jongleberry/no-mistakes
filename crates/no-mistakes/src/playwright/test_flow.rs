@@ -53,6 +53,7 @@ pub(crate) enum Value {
     This,
     Boolean(bool),
     Text(std::sync::Arc<str>),
+    Number(f64),
     Member(Box<Value>, String),
     Call(Box<Value>, Vec<Value>, bool),
     New(Option<ImportRef>, Vec<Value>),

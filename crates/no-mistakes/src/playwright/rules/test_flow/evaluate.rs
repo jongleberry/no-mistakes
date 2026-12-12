@@ -30,6 +30,7 @@ enum Runtime<'a> {
     Assertion(Option<(u32, bool)>),
     Boolean(bool),
     Text(std::sync::Arc<str>),
+    Number(f64),
     UnknownEvent,
     Options(Option<bool>),
     ContainerWithFixture { trial: Option<bool> },
@@ -38,7 +39,7 @@ enum Runtime<'a> {
 struct Object<'a> {
     file: &'a Path,
     class: &'a Class,
-    properties: FxHashMap<&'a str, Runtime<'a>>,
+    properties: std::cell::RefCell<FxHashMap<&'a str, Runtime<'a>>>,
     params: FxHashMap<SymbolId, Runtime<'a>>,
 }
 

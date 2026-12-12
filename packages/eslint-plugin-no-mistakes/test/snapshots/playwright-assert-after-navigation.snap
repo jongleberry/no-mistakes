@@ -61,6 +61,12 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/static-frame-paths.spec.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/plain.spec.ts",
       "findings": [
         {
@@ -142,6 +148,28 @@
           "endLine": 21,
           "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/frame-composition.spec.ts",
           "line": 21,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 23,
+          "endLine": 31,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/frame-composition.spec.ts",
+          "line": 31,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
+          "messageId": "missingAssertion",
+          "ruleId": "no-mistakes/playwright-assert-after-navigation",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 23,
+          "endLine": 41,
+          "file": "test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/frame-composition.spec.ts",
+          "line": 41,
           "message": "Add an awaited web-first assertion on the destination before the next navigation or the end of the test.",
           "messageId": "missingAssertion",
           "ruleId": "no-mistakes/playwright-assert-after-navigation",

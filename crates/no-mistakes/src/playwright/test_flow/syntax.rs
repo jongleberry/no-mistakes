@@ -125,9 +125,8 @@ impl Syntax<'_, '_> {
                 super::containers::collect(self, expression, Trial::Absent).operations,
             ),
             Expression::StringLiteral(literal) => Value::Text(literal.value.as_str()?.into()),
-            Expression::NumericLiteral(_)
-            | Expression::NullLiteral(_)
-            | Expression::RegExpLiteral(_) => Value::Other,
+            Expression::NumericLiteral(number) => Value::Number(number.value),
+            Expression::NullLiteral(_) | Expression::RegExpLiteral(_) => Value::Other,
             _ => return None,
         })
     }

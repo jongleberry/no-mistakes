@@ -31,6 +31,7 @@ it("snapshots missing web-first assertions after navigation", async () => {
             spec("described-locator"),
             spec("composed-locator"),
             spec("optional-page-navigation-valid"),
+            spec("static-frame-paths"),
           ],
           invalid: [
             spec("plain"),

@@ -11,17 +11,26 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match receiver {
             Runtime::Object(object) => {
-                if let Some(value) = object.properties.get(name) {
+                if let Some(value) = object.properties.borrow().get(name) {
                     return Ok(value.clone());
                 }
-                let field = object
+                let (key, field) = object
                     .class
                     .fields
-                    .get(name)
+                    .get_key_value(name)
                     .ok_or("could not resolve the page-object field")?;
                 let mut frame = self.in_object(std::rc::Rc::clone(&object), line, effects)?;
                 frame.bindings.clone_from(&object.params);
-                frame.value(field, line, modules, effects)?
+                let value = frame.value(field, line, modules, effects)?;
+                // Locator fields are initialized once per instance. Never cache an object
+                // here, since a field can reference its own receiver.
+                if matches!(value, Runtime::FrameLocator(_) | Runtime::Locator(_)) {
+                    object
+                        .properties
+                        .borrow_mut()
+                        .insert(key.as_str(), value.clone());
+                }
+                value
             }
             Runtime::ContainerWithFixture { .. } => {
                 return Err(

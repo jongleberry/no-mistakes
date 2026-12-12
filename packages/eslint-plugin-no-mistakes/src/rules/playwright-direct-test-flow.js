@@ -1,5 +1,6 @@
 "use strict";
 
+const { literalString } = require("./ast-property-name");
 const { LOCATOR_MATCHERS } = require("./playwright-locator-catalog");
 const { resolveVariable, staticImportSource } = require("./async-target-bindings");
 
@@ -73,41 +74,58 @@ function directCall(node, page, context) {
   return callee ? { expression, callee } : null;
 }
 
-function subject(node, page, context, frames = []) {
+// Each scope contains the static locator steps leading to its iframe.
+// The last scope targets elements inside that frame, so it is not compared.
+function locatorStep(method, args) {
+  if (!args.length && ["first", "last"].includes(method)) return method;
+  if (args.length !== 1) return null;
+  const [arg] = args;
+  if (method === "nth")
+    return Number.isInteger(arg.value) ? JSON.stringify([method, arg.value]) : null;
+  const text = literalString(arg);
+  return text === null ? null : JSON.stringify([method, text]);
+}
+
+function compareFrames(left, right) {
+  if (left.length !== right.length) return null;
+  for (let i = 0; i < left.length - 1; i++) {
+    if (left[i].includes(null) || right[i].includes(null)) return "unknown";
+    if (left[i].length !== right[i].length || left[i].some((step, j) => step !== right[i][j]))
+      return null;
+  }
+  return "locator";
+}
+
+function subject(node, page, context, scopes = [[]]) {
   if (node?.type === "Identifier" && resolveVariable(node, context) === page) return "page";
   const callee = member(call(node)?.callee);
   if (!callee) return null;
-  const receiver = subject(callee.object, page, context, frames);
-  if (!receiver) return null;
+  const receiver = subject(callee.object, page, context, scopes);
+  if (!receiver || receiver === "unknown") return receiver;
   const method = callee.property.name;
+  const scope = scopes.at(-1);
   if (method === "frameLocator" || (method === "contentFrame" && receiver === "locator")) {
-    // Only equate repeated traversals when their selectors are statically known.
-    const selector = node.arguments[0];
-    frames.push(
-      method === "frameLocator" &&
-        receiver !== "locator" &&
-        selector?.type === "Literal" &&
-        typeof selector.value === "string"
-        ? selector.value
-        : node,
-    );
+    if (method === "frameLocator") scope.push(locatorStep("locator", node.arguments));
+    scopes.push([]);
     return "frame";
   }
   if (receiver === "frame" && ["first", "last", "nth"].includes(method)) {
-    frames[frames.length - 1] = node;
+    scopes.at(-2).push(locatorStep(method, node.arguments));
     return "frame";
   }
   if (receiver === "locator" && ["and", "or"].includes(method)) {
-    const other = [];
-    return subject(node.arguments[0], page, context, other) === "locator" &&
-      frames.length === other.length &&
-      frames.every((frame, index) => frame === other[index])
-      ? "locator"
-      : null;
+    const other = [[]];
+    const target = subject(node.arguments[0], page, context, other);
+    if (target !== "locator") return target === "unknown" ? target : null;
+    scope.push(null);
+    return compareFrames(scopes, other);
   }
-  if (LOCATORS.has(method)) return "locator";
+  if (LOCATORS.has(method)) {
+    scope.push(locatorStep(method, node.arguments));
+    return "locator";
+  }
   if (receiver === "frame" && method === "owner") {
-    frames.pop();
+    scopes.pop();
     return "locator";
   }
   if (receiver === "locator" && method === "describe") return "locator";
@@ -119,6 +137,7 @@ function assertion(callee, page, context) {
   const expect = call(object?.property.name === "not" ? object.object : callee.object);
   if (!expect || !imported(expect.callee, "expect", context)) return null;
   const target = subject(expect.arguments[0], page, context);
+  if (target === "unknown") return "unknown";
   const matcher = callee.property.name;
   return (
     (target === "page" || target === "locator") &&
@@ -175,12 +194,14 @@ function directTestFlow(node, context) {
     if (!direct) return null;
     const { expression, callee } = direct;
     const checked = assertion(callee, page, context);
+    if (checked === "unknown") return null;
     if (checked !== null) {
       if (checked && awaited) pending = undefined;
       continue;
     }
     const target = subject(callee.object, page, context);
     const method = callee.property.name;
+    if (target === "unknown") return null;
     if (!target) {
       const receiver = member(callee.object);
       if (

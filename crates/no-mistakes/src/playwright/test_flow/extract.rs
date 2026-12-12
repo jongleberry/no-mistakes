@@ -128,7 +128,7 @@ impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
     }
 }
 
-impl Collector<'_, '_> {
+impl<'ast> Collector<'_, 'ast> {
     fn in_named_suite(&mut self, function: NodeId, visit: impl FnOnce(&mut Self)) {
         let depth = self.smoke_suites.len();
         self.smoke_suites
@@ -137,7 +137,7 @@ impl Collector<'_, '_> {
         self.smoke_suites.truncate(depth);
     }
 
-    fn test(&self, call: &CallExpression<'_>) -> Option<Test> {
+    fn test(&self, call: &CallExpression<'ast>) -> Option<Test> {
         if call.optional || call.arguments.len() < 2 {
             return None;
         }
@@ -171,11 +171,11 @@ impl Collector<'_, '_> {
                 self.syntax.statements(&callback.body.as_ref()?.statements),
                 false,
             ),
-            Expression::Identifier(id) => (self.syntax.named_callback_params(id), None, true),
-            Expression::StaticMemberExpression(_)
-            | Expression::ComputedMemberExpression(_)
+            Expression::Identifier(_)
             | Expression::ConditionalExpression(_)
-            | Expression::CallExpression(_) => (None, None, true),
+            | Expression::StaticMemberExpression(_)
+            | Expression::ComputedMemberExpression(_)
+            | Expression::CallExpression(_) => (self.syntax.browser_params(callback), None, true),
             _ => return None,
         };
         let pattern = params

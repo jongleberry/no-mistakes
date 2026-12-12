@@ -1,0 +1,12 @@
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    options:
+      inputPath: licenses.json
+      rejectCustomLicenseReferences: true
+      licenseAliases:
+        Internal: LicenseRef-private
+      exceptions:
+        - license: LicenseRef-acme OR MIT
+          packages: [approved]
+          reason: Reviewed both license terms for this package

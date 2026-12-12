@@ -20,6 +20,8 @@ export interface DependencyLicensePolicyOptions {
   licenseAliases?: Record<string, string>;
   /** Reasoned global or package-scoped exceptions. */
   exceptions?: DependencyLicenseException[];
+  /** Reject custom SPDX license references in any branch, defaulting to false. */
+  rejectCustomLicenseReferences?: boolean;
   /** Report configured exceptions that match no package in the input, defaulting to true. */
   reportStaleExceptions?: boolean;
   /** Policy for missing, unreadable, or malformed JSON input, defaulting to report. */

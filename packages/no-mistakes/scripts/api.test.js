@@ -564,6 +564,7 @@ test("dependency license policy exports its configuration options", () => {
   assert.match(declarations, /deniedLicensePrefixes\?: string\[\];/);
   assert.match(declarations, /licenseAliases\?: Record<string, string>;/);
   assert.match(declarations, /exceptions\?: DependencyLicenseException\[\];/);
+  assert.match(declarations, /rejectCustomLicenseReferences\?: boolean;/);
   assert.match(declarations, /reportStaleExceptions\?: boolean;/);
   assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
   assert.match(

@@ -700,7 +700,9 @@ Use [`dependency-license-policy`](../rules/dependency-license-policy.md) to
 evaluate a local `pnpm licenses list --json` report at `options.inputPath`
 against `options.deniedLicenseIds`, `options.deniedLicensePrefixes`,
 `options.licenseAliases`, and reasoned `options.exceptions`, with
-`options.reportStaleExceptions` (default `true`). Missing, unreadable, or
+`options.reportStaleExceptions` (default `true`). Enable
+`options.rejectCustomLicenseReferences` (default `false`) to reject custom SPDX
+references even in an optional branch. Missing, unreadable, or
 malformed JSON input follows `options.unanalyzable`.
 
 Use [`docker-build-secrets`](../rules/docker-build-secrets.md) to report secrets

@@ -13,8 +13,11 @@ dependency license policies in CI without maintaining bespoke audit scripts.
   `spdx` crate (`spdx::Expression::parse`).
 - Evaluates SPDX `OR` as allowed when at least one branch is allowed, and `AND`
   as requiring every branch to be allowed.
-- Any parsed license not matched by `deniedLicenseIds` or
-  `deniedLicensePrefixes` passes.
+- By default, parsed licenses outside the deny lists pass. Set
+  `rejectCustomLicenseReferences: true` to report any expression containing
+  `LicenseRef-…` or `DocumentRef-…:LicenseRef-…` after aliasing, even when another
+  branch is allowed (for example, `LicenseRef-acme OR MIT`). To waive the finding,
+  add an exception for the entire original or aliased expression.
 - Any non-SPDX/unparsed license or license that is still `Unknown` or blank
   after aliasing is reported unless matched by an explicit entry in
   `exceptions`.

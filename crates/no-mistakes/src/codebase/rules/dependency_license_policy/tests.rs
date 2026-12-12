@@ -93,7 +93,10 @@ fn options_validation_accepts_valid_and_rejects_invalid_inputs() {
         }),
         serde_json::json!({ "inputPath": "licenses.json", "unknownField": true }),
     ] {
-        assert!(validate_rule(&rule_def(invalid.clone())).is_err(), "{invalid}");
+        assert!(
+            validate_rule(&rule_def(invalid.clone())).is_err(),
+            "{invalid}"
+        );
     }
 }
 
@@ -116,6 +119,7 @@ fn spdx_or_and_prefix_and_id_evaluation() {
                 reason: "Unneeded because MIT satisfies OR".to_owned(),
             },
         ],
+        reject_custom_license_references: false,
         report_stale_exceptions: true,
     })
     .unwrap();
@@ -129,7 +133,10 @@ fn spdx_or_and_prefix_and_id_evaluation() {
         pkg("id-denied", "CC-BY-NC-4.0"),
         pkg("aliased-ok", "Apache 2.0"),
         pkg("lic-ref-ok", "LicenseRef-Internal"),
-        pkg("with-clause-denied", "GPL-3.0-only WITH Classpath-exception-2.0"),
+        pkg(
+            "with-clause-denied",
+            "GPL-3.0-only WITH Classpath-exception-2.0",
+        ),
         PackageLicense {
             name: "no-version-denied".to_owned(),
             versions: Vec::new(),
@@ -155,7 +162,12 @@ fn spdx_or_and_prefix_and_id_evaluation() {
             "GPL-3.0-only",
         ]
     );
-    assert!(diag.findings.last().unwrap().message.contains("stale license exception"));
+    assert!(diag
+        .findings
+        .last()
+        .unwrap()
+        .message
+        .contains("stale license exception"));
 }
 
 #[test]
@@ -187,6 +199,7 @@ fn whole_expression_and_global_exceptions_and_stale_toggle() {
                 reason: "Unused global exception".to_owned(),
             },
         ],
+        reject_custom_license_references: false,
         report_stale_exceptions: false,
     })
     .unwrap();
@@ -331,9 +344,36 @@ fn explicit_input_path_outside_root_and_in_skip_dir_is_still_evaluated() {
 
     let parent_root = repo_root().join("test-cases/rules/dependency-license-policy/fixture");
     let mut skip_config = load_v2_config(&parent_root, Some(&config_file("default.yml"))).unwrap();
-    skip_config.filesystem.skip_directories.push("main".to_owned());
+    skip_config
+        .filesystem
+        .skip_directories
+        .push("main".to_owned());
     skip_config.rules[0].options["inputPath"] =
         serde_yaml::Value::String("main/licenses.json".to_owned());
     let skip_findings = check(&parent_root, &skip_config).unwrap();
     assert_eq!(skip_findings.len(), 8);
+}
+
+#[test]
+fn custom_reference_rejection_is_opt_in_and_requires_whole_expression_exceptions() {
+    let packages = [pkg("mixed", "LicenseRef-acme OR MIT")];
+    let mut opts = compile(Options {
+        input_path: "licenses.json".to_owned(),
+        exceptions: vec![LicenseException {
+            license: "LicenseRef-acme".to_owned(),
+            packages: None,
+            reason: "Approved only as a standalone license".to_owned(),
+        }],
+        report_stale_exceptions: false,
+        ..Options::default()
+    })
+    .unwrap();
+    let mut diagnostics = AnalysisDiagnostics::default();
+    evaluate_packages("licenses.json", &packages, &opts, &mut diagnostics);
+    assert!(diagnostics.findings.is_empty());
+
+    opts.reject_custom_license_references = true;
+    evaluate_packages("licenses.json", &packages, &opts, &mut diagnostics);
+    assert_eq!(diagnostics.findings.len(), 1);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("mixed"));
 }

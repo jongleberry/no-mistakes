@@ -1,0 +1,7 @@
+{
+  "LicenseRef-acme": [{ "name": "bare" }],
+  "LicenseRef-acme OR MIT": [{ "name": "mixed" }, { "name": "approved" }],
+  "MIT OR (ISC AND DocumentRef-doc:LicenseRef-acme)": [{ "name": "nested" }],
+  "Internal": [{ "name": "aliased" }],
+  "MIT": [{ "name": "ordinary" }]
+}

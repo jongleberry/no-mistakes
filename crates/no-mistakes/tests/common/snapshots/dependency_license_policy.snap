@@ -14,6 +14,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "custom": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `aliased` uses a custom license reference in `LicenseRef-private`. Replace the dependency or add the full expression to `exceptions` with a reason.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "aliased"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `bare` uses a custom license reference in `LicenseRef-acme`. Replace the dependency or add the full expression to `exceptions` with a reason.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "bare"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `mixed` uses a custom license reference in `LicenseRef-acme OR MIT`. Replace the dependency or add the full expression to `exceptions` with a reason.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "mixed"
+        },
+        {
+          "file": "licenses.json",
+          "line": 1,
+          "message": "licenses.json:1: package `nested` uses a custom license reference in `MIT OR (ISC AND DocumentRef-doc:LicenseRef-acme)`. Replace the dependency or add the full expression to `exceptions` with a reason.",
+          "rule": "dependency-license-policy",
+          "sourceLine": "{",
+          "target": "nested"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "malformed_advise": {
     "exitCode": 0,
     "report": {

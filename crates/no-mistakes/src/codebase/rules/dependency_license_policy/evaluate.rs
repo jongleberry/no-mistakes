@@ -60,7 +60,9 @@ fn evaluate_package(
             "package `{}` has unknown or blank license `{label}`; map it in `licenseAliases` or add a reasoned entry in `exceptions`.",
             format_package(package),
         );
-        diagnostics.findings.push(finding(rel, &package.name, detail));
+        diagnostics
+            .findings
+            .push(finding(rel, &package.name, detail));
         return;
     }
 
@@ -72,7 +74,9 @@ fn evaluate_package(
             "package `{}` uses denied license `{effective}`; replace the dependency or add a reasoned entry in `exceptions`.",
             format_package(package),
         );
-        diagnostics.findings.push(finding(rel, &package.name, detail));
+        diagnostics
+            .findings
+            .push(finding(rel, &package.name, detail));
         return;
     }
 
@@ -87,10 +91,30 @@ fn evaluate_package(
                 format_package(package),
                 error.reason,
             );
-            diagnostics.findings.push(finding(rel, &package.name, detail));
+            diagnostics
+                .findings
+                .push(finding(rel, &package.name, detail));
             return;
         }
     };
+
+    if opts.reject_custom_license_references
+        && expr
+            .requirements()
+            .any(|term| term.req.license.id().is_none())
+    {
+        if mark_matching_exceptions(&package.name, &keys, opts, used_exceptions) {
+            return;
+        }
+        let detail = format!(
+            "package `{}` uses a custom license reference in `{effective}`. Replace the dependency or add the full expression to `exceptions` with a reason.",
+            format_package(package),
+        );
+        diagnostics
+            .findings
+            .push(finding(rel, &package.name, detail));
+        return;
+    }
 
     if expr.evaluate(|req| !is_req_denied(req, opts)) {
         return;
@@ -129,6 +153,8 @@ fn evaluate_package(
             format_package(package),
             denied_list.join(", "),
         );
-        diagnostics.findings.push(finding(rel, &package.name, detail));
+        diagnostics
+            .findings
+            .push(finding(rel, &package.name, detail));
     }
 }

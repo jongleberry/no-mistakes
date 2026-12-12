@@ -17,6 +17,7 @@ pub(crate) struct Options {
     pub(crate) denied_license_prefixes: Vec<String>,
     pub(crate) license_aliases: BTreeMap<String, String>,
     pub(crate) exceptions: Vec<LicenseException>,
+    pub(crate) reject_custom_license_references: bool,
     #[serde(default = "default_report_stale_exceptions")]
     pub(crate) report_stale_exceptions: bool,
 }
@@ -29,6 +30,7 @@ impl Default for Options {
             denied_license_prefixes: Vec::new(),
             license_aliases: BTreeMap::new(),
             exceptions: Vec::new(),
+            reject_custom_license_references: false,
             report_stale_exceptions: default_report_stale_exceptions(),
         }
     }
@@ -57,6 +59,7 @@ pub(super) struct CompiledOptions {
     pub(super) denied_license_prefixes: Vec<String>,
     pub(super) license_aliases: BTreeMap<String, String>,
     pub(super) exceptions: Vec<CompiledException>,
+    pub(super) reject_custom_license_references: bool,
     pub(super) report_stale_exceptions: bool,
 }
 
@@ -77,7 +80,11 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
 
     let mut denied_license_prefixes = Vec::with_capacity(options.denied_license_prefixes.len());
     for (index, prefix) in options.denied_license_prefixes.iter().enumerate() {
-        nonblank(RULE_ID, option("deniedLicensePrefixes").index(index), prefix)?;
+        nonblank(
+            RULE_ID,
+            option("deniedLicensePrefixes").index(index),
+            prefix,
+        )?;
         denied_license_prefixes.push(prefix.trim().to_ascii_lowercase());
     }
 
@@ -86,12 +93,15 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         nonblank(RULE_ID, option("licenseAliases").key(&from), &to)?;
         let trimmed_to = to.trim();
         let target_lower = trimmed_to.to_ascii_lowercase();
-        if spdx::Expression::parse(trimmed_to).is_err() && !denied_license_ids.contains(&target_lower)
+        if spdx::Expression::parse(trimmed_to).is_err()
+            && !denied_license_ids.contains(&target_lower)
         {
             return Err(invalid(
                 RULE_ID,
                 option("licenseAliases").key(&from),
-                format!("must be a valid SPDX expression or configured denied license ID, got `{trimmed_to}`"),
+                format!(
+                    "must be a valid SPDX expression or configured denied license ID, got `{trimmed_to}`"
+                ),
             ));
         }
         license_aliases.insert(from, trimmed_to.to_owned());
@@ -145,6 +155,7 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
         denied_license_prefixes,
         license_aliases,
         exceptions,
+        reject_custom_license_references: options.reject_custom_license_references,
         report_stale_exceptions: options.report_stale_exceptions,
     })
 }

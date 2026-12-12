@@ -38,6 +38,7 @@ rules:
           packages:
             - my-cli-tool
           reason: File-level copyleft approved for build-time CLI usage
+      rejectCustomLicenseReferences: false
       reportStaleExceptions: true
 ```
 
@@ -50,6 +51,7 @@ rules:
 | `deniedLicensePrefixes` | `string[]` (default `[]`) | Non-blank SPDX license ID prefixes to deny (case-insensitive), such as `GPL`, `AGPL`, `LGPL`, `EPL`, `CDDL`, `SSPL`, `BUSL`, or `MPL`. |
 | `licenseAliases` | `Record<string, string>` (default `{}`) | Maps non-SPDX license strings to valid SPDX expressions/IDs (or a configured `deniedLicenseIds` entry) before evaluation. |
 | `exceptions` | `Array<{ license: string, packages?: string[], reason: string }>` (default `[]`) | Allows a license globally (when `packages` is omitted) or for an exact list of package names. `reason` is required and must be non-empty. |
+| `rejectCustomLicenseReferences` | `boolean` (default `false`) | Reports custom SPDX license references in any branch after aliasing. |
 | `reportStaleExceptions` | `boolean` (default `true`) | Reports configured `exceptions` entries that match no package in `inputPath`. |
 
 The shared `options.unanalyzable` (`report` | `advise` | `ignore`, default
@@ -62,8 +64,11 @@ or contains malformed JSON (including `pnpm` error JSON objects).
   `spdx` crate (`spdx::Expression::parse`).
 - Evaluates SPDX `OR` as allowed when at least one branch is allowed, and `AND`
   as requiring every branch to be allowed.
-- Any parsed license not matched by `deniedLicenseIds` or
-  `deniedLicensePrefixes` passes.
+- By default, parsed licenses outside the deny lists pass. Set
+  `rejectCustomLicenseReferences: true` to report any expression containing
+  `LicenseRef-…` or `DocumentRef-…:LicenseRef-…` after aliasing, even when another
+  branch is allowed (for example, `LicenseRef-acme OR MIT`). To waive the finding,
+  add an exception for the entire original or aliased expression.
 - Any non-SPDX/unparsed license or license that is still `Unknown` or blank
   after aliasing is reported unless matched by an explicit entry in
   `exceptions`.

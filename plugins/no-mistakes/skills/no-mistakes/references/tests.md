@@ -208,7 +208,8 @@ path. Namespace imports, dynamic imports, literal `vi.importActual` or
 `vi.importMock` calls, and module initialization keep file-level selection.
 For an initialization path, look for static runtime imports, workspace
 re-exports, or a module-scope `await import()` or `require()` of a local
-file or workspace package.
+file or workspace package. Check both the TypeScript alias and the
+workspace entry when they resolve to different files.
 Supply a unified diff to compare the previous initializer and the order
 of static runtime loads. Unchanged re-exports keep literal edits narrow.
 Check for module-level construction when tracing an instance field import.

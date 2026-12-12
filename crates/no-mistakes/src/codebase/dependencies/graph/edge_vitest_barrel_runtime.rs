@@ -80,7 +80,8 @@ fn eager_vitest_imports(
                     if import.kind == ImportKind::Static && import.specifier.starts_with('.') {
                         return None;
                     }
-                    let ImportTarget::File(target) = targets.get(&import.specifier)? else {
+                    let record = targets.records.get(&import.specifier)?;
+                    let ImportTarget::File(target) = &record.target else {
                         return None;
                     };
                     let eager = match import.function_scope_id {
@@ -90,12 +91,14 @@ fn eager_vitest_imports(
                         None => file.instance_field_imports.binary_search(&index).is_err(),
                     };
                     eager.then(|| {
-                        (
-                            FileNode::new(inputs.interner.intern_path(path)),
-                            FileNode::new(inputs.interner.intern_path(target)),
-                        )
+                        let from = FileNode::new(inputs.interner.intern_path(path));
+                        let preferred = FileNode::new(inputs.interner.intern_path(target));
+                        std::iter::once(preferred)
+                            .chain(record.workspace_entry.clone())
+                            .map(move |to| (from.clone(), to))
                     })
                 })
+                .flatten()
         })
         .collect()
 }

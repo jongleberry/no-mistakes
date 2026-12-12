@@ -483,7 +483,9 @@ itself.
 
 Static imports, top-level `await import()` and top-level `require()` can
 run initializers as soon as a barrel loads. This applies to local files
-and workspace packages. A lazy loader selects callers of that loader. A field import runs on
+and workspace packages. A TypeScript alias can point to a shim while
+Vitest loads the workspace entry. The planner retains both paths.
+A lazy loader selects callers of that loader. A field import runs on
 construction, so a module that constructs the class while loading can
 also initialize the package. An exported factory can construct a private
 class later. Its field dependencies still reach tests of the factory.

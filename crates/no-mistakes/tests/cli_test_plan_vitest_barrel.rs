@@ -111,6 +111,18 @@ fn vitest_traces_initialization_through_star_reexports() {
 fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
     let fixture = "vitest-barrel-initialization";
     let cases: &[(&str, &[&str])] = &[
+        // TypeScript resolves the shim while Vitest loads the package entry.
+        (
+            "packages/lamp/boot.ts",
+            &[
+                "tests/active.test.ts",
+                "tests/chained.test.ts",
+                "tests/inline.test.ts",
+                "tests/load.test.ts",
+                "tests/standby.test.ts",
+                "tests/started.test.ts",
+            ],
+        ),
         (
             "packages/lamp/install.ts",
             &["tests/lazy.test.ts", "tests/registered.test.ts"],
@@ -151,24 +163,12 @@ fn vitest_barrel_initialization_keeps_runtime_and_type_paths_distinct() {
 }
 
 #[test]
-fn vitest_distinguishes_module_loads_from_instance_initializers() {
+fn vitest_reaches_instance_initializers_through_factories() {
     let fixture = "vitest-barrel-initialization";
     let factory = plan_fixture(fixture, "src/brightness.cjs");
     assert_eq!(
         factory["groups"][0]["selected"],
         json!(["tests/build.test.ts"])
-    );
-    let plan = plan_fixture(fixture, "packages/lamp/boot.ts");
-    assert_eq!(
-        plan["groups"][0]["selected"],
-        json!([
-            "tests/active.test.ts",
-            "tests/chained.test.ts",
-            "tests/inline.test.ts",
-            "tests/load.test.ts",
-            "tests/standby.test.ts",
-            "tests/started.test.ts"
-        ])
     );
 }
 

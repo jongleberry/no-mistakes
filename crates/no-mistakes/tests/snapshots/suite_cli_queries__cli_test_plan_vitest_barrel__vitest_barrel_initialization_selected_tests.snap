@@ -1,8 +1,215 @@
 ---
 source: crates/no-mistakes/tests/cli_test_plan_vitest_barrel.rs
+assertion_line: 159
 expression: "serde_json::to_string_pretty(&reports).unwrap()"
 ---
 {
+  "packages/lamp/boot.ts": [
+    {
+      "test_file": "tests/active.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/launch.ts",
+            "src/active.ts",
+            "tests/active.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/active.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/chained.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/chained.ts",
+            "src/chained-entry.ts",
+            "tests/chained.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/chained.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/inline.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/inline.ts",
+            "src/inline-entry.ts",
+            "tests/inline.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/inline.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/load.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/make.ts",
+            "src/request.ts#load",
+            "tests/load.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/load.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/standby.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/standby.ts",
+            "src/idle.ts#Standby",
+            "tests/standby.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/standby.test.ts"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/started.test.ts",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "packages/lamp/boot.ts",
+          "path": [
+            "packages/lamp/boot.ts",
+            "src/awaited.ts",
+            "src/started.ts",
+            "tests/started.test.ts"
+          ],
+          "via": [
+            "dependency",
+            "dependency",
+            "dependency"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "vitest",
+          "config": "vitest.config.ts",
+          "base_command": [
+            "vitest"
+          ],
+          "runner_args": [
+            "--config",
+            "vitest.config.ts",
+            "tests/started.test.ts"
+          ]
+        }
+      ]
+    }
+  ],
   "packages/lamp/install.ts": [
     {
       "test_file": "tests/lazy.test.ts",

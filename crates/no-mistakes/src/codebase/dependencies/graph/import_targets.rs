@@ -16,6 +16,8 @@ pub(crate) struct FileImportTargets {
 
 pub(crate) struct ImportTargetRecord {
     target: ImportTarget,
+    // A paths alias can shadow a distinct runtime workspace entry.
+    workspace_entry: Option<FileNode>,
     dependency_eligible: bool,
 }
 
@@ -51,6 +53,7 @@ impl From<ImportTarget> for ImportTargetRecord {
     fn from(target: ImportTarget) -> Self {
         Self {
             target,
+            workspace_entry: None,
             dependency_eligible: true,
         }
     }
@@ -68,6 +71,7 @@ pub(crate) fn merge_import_target(
     match specs.entry(specifier) {
         std::collections::hash_map::Entry::Occupied(mut entry) => {
             let current = entry.get_mut();
+            current.workspace_entry = current.workspace_entry.take().or(next.workspace_entry);
             if current.target == next.target {
                 current.dependency_eligible |= next.dependency_eligible;
             } else {

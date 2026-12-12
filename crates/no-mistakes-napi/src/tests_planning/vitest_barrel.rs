@@ -6,6 +6,7 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
             "framework": "vitest",
             "environment": "pullRequest",
             "changedFiles": [
+                "packages/lamp/boot.ts",
                 "packages/lamp/install.ts",
                 "src/local-boot.ts",
                 "src/local-required.cjs",
@@ -20,11 +21,17 @@ fn tests_plan_json_preserves_vitest_runtime_paths_through_barrels() {
     assert_eq!(
         plan["groups"][0]["selected"],
         json!([
+            "tests/active.test.ts",
+            "tests/chained.test.ts",
+            "tests/inline.test.ts",
             "tests/lazy.test.ts",
+            "tests/load.test.ts",
             "tests/local-await.test.ts",
             "tests/local-loaders.test.ts",
             "tests/local-require.test.ts",
             "tests/registered.test.ts",
+            "tests/standby.test.ts",
+            "tests/started.test.ts",
             "tests/swatches.test.ts"
         ])
     );

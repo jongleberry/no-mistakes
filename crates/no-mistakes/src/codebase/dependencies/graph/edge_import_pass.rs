@@ -30,6 +30,11 @@ fn import_file_pass(
             imp.specifier.clone(),
             ImportTargetRecord {
                 target: recorded,
+                workspace_entry: classification
+                    .workspace_path()
+                    .and_then(|entry| graph_files.visible_path(entry))
+                    .filter(|entry| Some(*entry) != resolved && resolved.is_some())
+                    .map(|entry| FileNode::new(interner.intern_path(entry))),
                 dependency_eligible: kind.is_some(),
             },
         ));
@@ -65,6 +70,7 @@ fn import_file_pass(
             call.specifier.to_owned(),
             ImportTargetRecord {
                 target: recorded,
+                workspace_entry: None,
                 dependency_eligible: import_scope_is_reachable(
                     call.site.caller.as_deref(),
                     call.site.caller_id,

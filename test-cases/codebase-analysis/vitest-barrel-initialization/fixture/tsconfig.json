@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "module": "ESNext",
+    "paths": { "@fixture/lamp/boot": ["./src/boot-shim.ts"] },
     "moduleResolution": "Bundler"
   }
 }

@@ -1525,7 +1525,8 @@ select the tests that reach those dependencies through the barrel.
 With a unified diff, the planner also retains runtime paths for removed
 initializers and changes to the static runtime dependency sequence.
 Local and workspace loads through `await import()` or `require()` at
-module scope run during initialization. An
+module scope run during initialization. A TypeScript alias to another
+file preserves the workspace entry as a possible runtime path. An
 instance field does so when the module constructs the class. Tests that
 call an exported factory keep its field dependencies. TypeScript can
 erase a load when a value re-export becomes type-only, so diffs also

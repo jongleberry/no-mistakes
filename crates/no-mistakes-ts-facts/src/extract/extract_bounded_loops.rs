@@ -7,7 +7,7 @@ impl ImportCollector {
             return;
         };
         let mut guards = CursorGuards {
-            chunk_source: Some(array.to_owned()),
+            chunk_source: Some((self, array)),
             ..CursorGuards::default()
         };
         guards.visit_statement(&statement.body);
@@ -56,7 +56,7 @@ impl ImportCollector {
     fn chunk_tags_trusted(
         &self,
         body: &Statement<'_>,
-        guards: &CursorGuards,
+        guards: &CursorGuards<'_>,
         written_roots: &FxHashSet<&str>,
     ) -> bool {
         if guards.chunk_tags.is_empty() {
@@ -174,10 +174,16 @@ fn chunk_loop<'a>(
 
 // A method name such as includes on an unrelated options object does not
 // establish that the method is an array read.
-fn chunk_source_read(source: &str, member: &StaticMemberExpression<'_>) -> bool {
-    matches!(member.object.get_inner_expression(), Expression::Identifier(id) if id.name == source)
-        && matches!(
-            member.property.name.as_str(),
-            "slice" | "includes" | "join" | "indexOf" | "lastIndexOf" | "at"
-        )
+fn chunk_source_read(
+    collector: &ImportCollector,
+    source: &str,
+    member: &oxc_ast::ast::MemberExpression<'_>,
+) -> bool {
+    let Expression::Identifier(receiver) = member.object().get_inner_expression() else {
+        return false;
+    };
+    matches!(
+        member.static_property_name().and_then(|name| name.as_str()),
+        Some("slice" | "includes" | "join" | "indexOf" | "lastIndexOf" | "at")
+    ) && collector.same_chunk_source(source, receiver.name.as_str())
 }

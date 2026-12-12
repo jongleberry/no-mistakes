@@ -120,3 +120,12 @@ export async function customMethods(ids: string[], options: Changing) {
     options.batch.indexOf();
   }
 }
+
+export async function aliasReads(ids: string[]) {
+  const alias = ids;
+  for (let i = 0; i < ids.length; i += CAP) {
+    alias.includes('sample');
+    alias['join']();
+    await readRows(ids.slice(i, i + CAP));
+  }
+}

@@ -288,7 +288,7 @@ This includes a possible input selected from a literal such as
 `({primary: ids, backup})[key]` or passed through `...[ids]`. A direct
 spread `...ids` passes only the elements. A mapper parameter named `ids`
 also refers to its own value, so passing that parameter preserves the proof.
-Reading the input with `ids.includes(value)` or `ids.join()`, calling a method
+Reading the input or its known alias with `ids.includes(value)` or `ids.join()`, calling a method
 on an element, and mapping a fresh slice inline preserve the batch. Selecting
 an alias from a nested or conditional array can expose the source itself.
 Passing a parent of a nested clamp operand, such as `options.batch` for

@@ -370,3 +370,16 @@ fn explicit_default_leaf_claims_are_checked_against_retained_topology() {
     )
     .expect("omitted children do not contradict an explicit sole-leaf claim");
 }
+
+#[test]
+fn explicit_default_leaf_counts_include_retained_and_omitted_children() {
+    let root = fixture_root();
+    let state = SchemaState::default();
+    let load = |name| load_saved_projection(&state, Some("public"), &root, name, &FsSources);
+    load("default-only-explicit-one-omitted.json").expect("one omitted leaf is consistent");
+    let error = load("default-only-explicit-retained-and-omitted.json")
+        .err()
+        .expect("a retained leaf and an omitted leaf contradict a sole leaf")
+        .to_string();
+    assert!(error.contains("omittedPartitionLeaves"), "{error}");
+}

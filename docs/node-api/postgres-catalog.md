@@ -162,7 +162,13 @@ catalogs omit it and retain unknown descendant scope.
 
 On partitioned tables, `physicalPartition.defaultOnly` includes a sole DEFAULT
 child that is itself partitioned. `physicalPartition.defaultLeafOnly` requires
-a sole DEFAULT leaf. Older catalogs omit the leaf-only field.
+a sole DEFAULT leaf. Both flags are explicit booleans in generated complete catalogs. A false
+value rules out the corresponding shape. Loading a saved catalog rejects
+`defaultLeafOnly: true` when a retained child is partitioned or when retained
+children plus `omittedPartitionLeaves` exceed one. A single omitted leaf is
+consistent with the claim.
+
+Older catalogs omit the leaf-only field.
 
 Complete catalogs expose `PostgresCatalogView.columns`, a map from the raw
 output name to `PostgresCatalogViewColumn` with `dataType` and `ordinalPosition`.

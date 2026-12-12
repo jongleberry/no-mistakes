@@ -330,6 +330,12 @@ Complete catalogs record `physicalPartition.defaultOnly` when a partitioned
 table's sole direct child is DEFAULT, including a partitioned DEFAULT child.
 The table-shape selector uses this fact. The partition-key predicate exemption
 uses `physicalPartition.defaultLeafOnly`, which requires a sole DEFAULT leaf.
+Both flags are explicit booleans in generated complete catalogs. A false
+value rules out the corresponding shape. Loading a saved catalog rejects
+`defaultLeafOnly: true` when a retained child is partitioned or when retained
+children plus `omittedPartitionLeaves` exceed one. A single omitted leaf is
+consistent with the claim.
+
 Older catalogs omit `defaultLeafOnly`. Migration replay can establish the
 partition topology. An older catalog alone can prove a retained DEFAULT leaf
 when the child is explicitly a table and has no partition key.

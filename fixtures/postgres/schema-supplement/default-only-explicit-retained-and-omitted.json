@@ -1,0 +1,26 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "partitioned table",
+      "physicalPartition": {
+        "key": "RANGE (id)",
+        "defaultOnly": true,
+        "defaultLeafOnly": true
+      },
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "ordinalPosition": 1
+        }
+      },
+      "omittedPartitionLeaves": 1
+    },
+    "events_default": {
+      "relationKind": "table",
+      "partitionOf": "events"
+    }
+  }
+}

@@ -165,6 +165,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         "follow-up-view-guarded-source",
         "follow-up-view-kind",
         "follow-up-view-late-source",
+        "follow-up-view-qualified",
         "follow-up-view-rename",
         "follow-up-view-rename-cascade",
     ]
@@ -179,6 +180,7 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         ("follow-up-view-cascade", "table:sample_view"),
         ("follow-up-view-cascade-root", "table:confirmed_moved"),
         ("follow-up-view-create", "table:samples"),
+        ("follow-up-view-qualified", "table:sample_view"),
         ("follow-up-view-rename-cascade", "table:moved"),
     ] {
         let findings = result[case]["report"]["rules"].as_array().unwrap();

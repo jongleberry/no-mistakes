@@ -39,6 +39,11 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
         return;
     }
     if let [key] = candidates.as_slice() {
+        // A qualified rename vacates the source even if IF EXISTS skips an absent view.
+        let destination = (key.0.clone(), new.clone());
+        let qualified_move = name.schema.is_some()
+            && !state.relations.contains_key(&destination)
+            && !state.possible_tables.contains_key(&destination);
         if !conditional
             && single_binding
             && !state.possible_tables.contains_key(key)
@@ -47,10 +52,10 @@ pub(in crate::schema_state::replay::auxiliary) fn rename(
                     && rel
                         .view
                         .as_ref()
-                        .is_some_and(|view| view.has_proven_presence())
+                        .is_some_and(|view| qualified_move || view.has_proven_presence())
             })
         {
-            if !state.relations.contains_key(&(key.0.clone(), new.clone())) {
+            if !state.relations.contains_key(&destination) {
                 super::super::super::alter::rename_relation(
                     state,
                     key.clone(),

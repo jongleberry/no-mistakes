@@ -195,3 +195,16 @@ fn view_binding_follow_up_keeps_ambiguity_at_creation_and_rename() {
         );
     }
 }
+
+#[test]
+fn qualified_rename_vacates_the_source_even_if_the_view_was_dropped() {
+    let state = replay_review_fixture("follow-up-view-qualified.sql");
+    let source = state.relation("public", "sample_view").unwrap();
+    assert_eq!(source.kind, SchemaRelationKind::Table);
+    let moved = state.relation("public", "moved").unwrap();
+    assert!(!moved.view.as_ref().unwrap().has_proven_presence());
+    assert_eq!(
+        state.omitted_relation_kind(&("public".into(), "moved".into())),
+        None
+    );
+}

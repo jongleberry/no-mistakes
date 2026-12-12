@@ -8,7 +8,7 @@ DO $$ BEGIN
 END $$;
 SET search_path TO staging, extra, public;
 CREATE VIEW public.child_view AS SELECT id FROM parent_view;
-CREATE VIEW extra.parent_view AS SELECT 2 AS id;
+CREATE OR REPLACE VIEW extra.parent_view AS SELECT 2 AS id;
 CREATE OR REPLACE VIEW extra.parent_view AS SELECT 3 AS id;
 DO $$ BEGIN
   IF current_setting('migration.move_view', true) = 'on' THEN

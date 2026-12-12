@@ -11,6 +11,9 @@ pub(super) fn creation_step(
     at: &SchemaProvenance,
 ) -> Option<usize> {
     if create.replace {
+        if !state.relations.contains_key(key) && !state.possible_tables.contains_key(key) {
+            return at.replay_step;
+        }
         return state
             .relations
             .get(key)?

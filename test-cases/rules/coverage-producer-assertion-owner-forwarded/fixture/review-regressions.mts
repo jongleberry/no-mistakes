@@ -167,3 +167,16 @@ export function boundSkipped() {
 export function boundUncertain() {
   for (const runner of defaultRunners['uncertain']) invoke(runner)
 }
+
+function dualDefault(callback: () => void, proof = callback(), run: void | null = dispatchMixed('unowned')) {
+  return [proof, run]
+}
+const dual = dualDefault.bind(null, verify)
+const dualSkipped = dualDefault.bind(null, verify, undefined, null)
+const dualTable = { active: [dual], skipped: [dualSkipped] } as const
+export function boundNestedTable() {
+  for (const runner of dualTable['active']) invoke(runner)
+}
+export function boundSkippedNestedTable() {
+  for (const runner of dualTable['skipped']) invoke(runner)
+}

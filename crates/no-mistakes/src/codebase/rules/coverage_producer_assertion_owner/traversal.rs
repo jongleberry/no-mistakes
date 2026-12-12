@@ -37,7 +37,7 @@ pub(super) fn analyze<'f>(
     let root = Visit {
         node: root.clone(),
         depth: 0,
-        entry: Entry::root(&[]),
+        entry: Entry::default(),
     };
     let mut budget = Budget::new(&root);
     let mut out = walk(&cx, root, &mut budget, &mut required);

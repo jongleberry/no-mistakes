@@ -73,13 +73,7 @@ pub(super) fn resolve_arg(
                     }
                 }
             }
-            if let Some(value) = conditional::resolve_binding(ctx, name, *scope, out) {
-                value
-            } else if matched {
-                CallbackValue::from_known_callable(stable_named(ctx, name, *scope))
-            } else {
-                resolve_named(ctx, name, *scope, out)
-            }
+            resolve_named(ctx, name, *scope, matched, out)
         }
         ValueExpression::Member(base, member) => resolve_member(ctx, base, member, out),
         ValueExpression::Default(left, right) | ValueExpression::Either(left, right) => {
@@ -150,8 +144,15 @@ fn resolve_named(
     ctx: &ResolveContext<'_>,
     name: &str,
     scope: Option<usize>,
+    matched: bool,
     out: &mut ArgOutcome,
 ) -> CallbackValue {
+    if let Some(value) = conditional::resolve_binding(ctx, name, scope, out) {
+        return value;
+    }
+    if matched {
+        return CallbackValue::from_known_callable(stable_named(ctx, name, scope));
+    }
     if let Some(s) = scope {
         if is_reassigned_local(ctx.ts, name, s) {
             return CallbackValue::UNKNOWN;

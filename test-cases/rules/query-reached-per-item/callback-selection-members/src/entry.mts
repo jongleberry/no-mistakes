@@ -25,6 +25,7 @@ export async function run(rows: string[], flag: boolean, key: string, override?:
   await forEachRow(rows, mixed);
   const guarded = flag ? (clean || save) : clean;
   await forEachRow(rows, guarded);
-  const skipped = flag ? (save && clean) : clean;
+  const { preview = clean } = { preview: clean };
+  const skipped = flag ? (save && clean) : preview;
   await forEachRow(rows, skipped);
 }

@@ -97,6 +97,9 @@ A conditional argument inside `cb(flag ? 1 : 2)` still calls `cb`, while
 `flag ? cb() : null` leaves the call uncertain. Generator bodies stay deferred.
 An eager default that calls a runner table must satisfy its member checks.
 A traversal limit that prevents those checks leaves the result uncertain.
+Each rule application stops at its configured assertions. A table behind
+such an assertion creates no obligation for that application, even when
+the traversal budget runs out before reaching the assertion.
 
 For a bounded runner table, an empty selected group has no member obligations and
 does not discard its sibling groups. For an external runner such as `spawnSync`, the rule

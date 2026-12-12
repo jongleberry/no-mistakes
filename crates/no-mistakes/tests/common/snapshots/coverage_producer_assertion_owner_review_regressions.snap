@@ -368,6 +368,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "detail": "maxNodes=1; last module assert-boundary.mts#ordinaryDispatch",
+              "file": "assert-boundary.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "assert-boundary.mts",
+          "line": 9,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module assert-boundary.mts#ordinaryDispatch; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: assert-boundary.mts#ordinaryDispatch",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function ordinaryDispatch() { equal(1, 1); defaultDispatch() }",
+          "target": "ordinaryDispatch"
+        },
+        {
+          "causes": [
+            {
+              "detail": "maxNodes=1; last module assert-boundary.mts#ordinaryHelper",
+              "file": "assert-boundary.mts",
+              "kind": "traversal-limit"
+            }
+          ],
+          "file": "assert-boundary.mts",
+          "line": 8,
+          "message": "unanalyzable coverage producer: traversal limit maxNodes=1; last module assert-boundary.mts#ordinaryHelper; model the dispatch ownership, rewrite it statically, or adjust the named traversal limit: assert-boundary.mts#ordinaryHelper",
+          "rule": "coverage-producer-assertion-owner",
+          "sourceLine": "export function ordinaryHelper() { equal(1, 1); wrapper() }",
+          "target": "ordinaryHelper"
+        },
+        {
+          "causes": [
+            {
               "detail": "maxNodes=1; last module review-regressions.mts#boundedDefaultTable",
               "file": "review-regressions.mts",
               "kind": "traversal-limit"

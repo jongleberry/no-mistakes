@@ -39,12 +39,13 @@ pub(super) fn executable_dependents<'a>(
     table_roots: Vec<NodeId>,
     producer_scope: &FxHashSet<NodeId>,
     sites: &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
+    options: &Options,
     mut project: impl FnMut(&NodeId) -> FxHashSet<&'a NodeId>,
 ) -> Result<FxHashSet<NodeId>> {
     if table_roots.is_empty() {
         return Ok(FxHashSet::default());
     }
-    let defaults = initializer_callers(graph, facts, producer_scope, sites);
+    let defaults = initializer_callers(graph, facts, producer_scope, sites, options);
     let mut executable = FxHashMap::default();
     let mut pending = table_roots;
     let mut paths: FxHashSet<_> = pending.iter().cloned().collect();
@@ -81,12 +82,13 @@ pub(super) fn executable_targets<'a>(
     facts: &dyn TsFactLookup,
     occurrences: &[&'a ResolvedCallSite],
     calls: &builtins::CallIndex<'_>,
+    options: &Options,
 ) -> FxHashSet<&'a NodeId> {
     let mut targets = FxHashSet::default();
     for site in occurrences
         .iter()
         .copied()
-        .filter(|site| eligible(site, facts))
+        .filter(|site| eligible(site, facts) && !options.terminal_assertion(site, facts))
     {
         if facts
             .get_ts_facts(&site.file)
@@ -115,17 +117,20 @@ fn initializer_callers(
     facts: &dyn TsFactLookup,
     scope: &FxHashSet<NodeId>,
     sites: &FxHashMap<NodeId, Vec<&ResolvedCallSite>>,
+    options: &Options,
 ) -> FxHashMap<NodeId, FxHashSet<NodeId>> {
     let mut callers: FxHashMap<NodeId, FxHashSet<NodeId>> = FxHashMap::default();
     for caller in scope {
         for &incoming in sites.get(caller).into_iter().flatten() {
             let defaults = graph.assertion_defaults(incoming);
-            if defaults.is_empty() || !eligible(incoming, facts) {
+            if defaults.is_empty() || !eligible(incoming, facts)
+                || options.terminal_assertion(incoming, facts)
+            {
                 continue;
             }
             for helper in incoming.target_nodes() {
                 for &site in sites.get(helper).into_iter().flatten() {
-                    if executes_default(site, facts, defaults) {
+                    if executes_default(site, facts, defaults, options) {
                         for target in site.target_nodes() {
                             callers.entry(target.clone()).or_default().insert(caller.clone());
                         }
@@ -141,8 +146,9 @@ pub(super) fn executes_default(
     site: &ResolvedCallSite,
     facts: &dyn TsFactLookup,
     defaults: &[(usize, bool)],
+    options: &Options,
 ) -> bool {
-    eligible(site, facts) && facts.get_ts_facts(&site.file).is_some_and(|file| {
+    eligible(site, facts) && !options.terminal_assertion(site, facts) && facts.get_ts_facts(&site.file).is_some_and(|file| {
         site.initializer_execution(file, defaults) == Some(true)
     })
 }

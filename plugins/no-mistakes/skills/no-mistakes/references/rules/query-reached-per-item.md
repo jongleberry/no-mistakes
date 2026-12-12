@@ -309,7 +309,8 @@ on an element, and mapping a fresh slice inline preserve the batch.
 A local alias and array destructuring alone keep the proof. Passing the
 alias to a helper or storing it in a container loses it.
 Passing `options[key]` or `{ ...options }` to a helper can expose a nested limit such as
-`options.batch.limit` and invalidate the proof. Reading `ids[i]` exposes only the element.
+`options.batch.limit` and invalidate the proof. Logging `options[key].limit` only reads the number.
+Reading `ids[i]` exposes only the element.
 Storing the boolean result of `ids === original` keeps the proof. Inline predicates for `some`, `filter`, `every`,
 `find` and `findIndex` may read the element and index. A callback that can
 access the whole array through its third argument can change the source. Selecting

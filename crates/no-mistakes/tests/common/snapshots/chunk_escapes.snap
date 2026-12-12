@@ -95,6 +95,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "queries.mts",
           "import": "readRows",
+          "line": 228,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via nestedLimit → readRows",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await readRows(ids.slice(i, i + Math.min(profiles.active.batch.limit, 100)));",
+          "target": "postgres: nestedLimit → readRows"
+        },
+        {
+          "file": "queries.mts",
+          "import": "readRows",
           "line": 27,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `readRows` reaches `postgres` via nested → readRows",
           "rule": "query-reached-per-item",

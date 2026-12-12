@@ -76,23 +76,18 @@ impl ImportCollector {
             .collect()
     }
 
-    fn chunk_step_member_roots(&self, step: ChunkStep<'_>) -> Vec<String> {
-        self.chunk_step_names(step)
-            .into_iter()
-            .flat_map(|name| {
-                // Any parent of a nested limit can be passed to a mutating helper.
-                let mut roots = Vec::new();
-                for (end, _) in name.match_indices('.') {
-                    let parent = &name[..end];
-                    roots.push(parent.to_owned());
-                    // Dynamic keys and shallow copies can expose any nested object.
-                    if let Some((base, _)) = parent.rsplit_once('.') {
-                        roots.push(format!("{base}.*"));
-                    }
-                }
-                roots
+    fn chunk_parent_escaped(&self, step: ChunkStep<'_>, escaped: &FxHashSet<String>) -> bool {
+        self.chunk_step_names(step).into_iter().any(|name| {
+            let Some((parent, _)) = name.rsplit_once('.') else { return false };
+            // A dynamic key selects one level. Only paths ending at or above the
+            // parent can expose it. Reading the limit itself exposes a scalar.
+            escaped.iter().any(|path| {
+                let mut expected = parent.split('.');
+                path.split('.').all(|part| {
+                    expected.next().is_some_and(|key| part == "*" || part == key)
+                })
             })
-            .collect()
+        })
     }
 
     fn same_chunk_end(&self, end: &Expression<'_>, step: ChunkStep<'_>) -> bool {
@@ -141,9 +136,10 @@ fn chunk_member_paths(object: &Expression<'_>, suffix: &str, names: &mut FxHashS
             let suffix = format!("{}.{suffix}", member.property.name);
             chunk_member_paths(&member.object, &suffix, names)
         }
-        Expression::ComputedMemberExpression(member) => computed_chunk_key(member).is_some_and(|key| {
+        Expression::ComputedMemberExpression(member) => {
+            let key = computed_chunk_key(member).unwrap_or("*");
             chunk_member_paths(&member.object, &format!("{key}.{suffix}"), names)
-        }),
+        }
         _ => false,
     }
 }

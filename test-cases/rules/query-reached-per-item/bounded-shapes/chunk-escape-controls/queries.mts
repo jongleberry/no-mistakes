@@ -212,3 +212,19 @@ export async function copiedLimit(ids: string[], options: Limits) {
     await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
   }
 }
+
+export async function loggedLimit(ids: string[], options: Limits, key: keyof Limits) {
+  for (let i = 0; i < ids.length; i += Math.min(options.batch.limit, 100)) {
+    console.log(options[key].limit, options[key]['limit']);
+    await readRows(ids.slice(i, i + Math.min(options.batch.limit, 100)));
+  }
+}
+
+type Profiles = { active: Limits; backup: Limits };
+
+export async function nestedLimit(ids: string[], profiles: Profiles, key: keyof Profiles) {
+  for (let i = 0; i < ids.length; i += Math.min(profiles.active.batch.limit, 100)) {
+    setLimit(profiles[key].batch, 1);
+    await readRows(ids.slice(i, i + Math.min(profiles.active.batch.limit, 100)));
+  }
+}

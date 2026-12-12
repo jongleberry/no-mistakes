@@ -22,10 +22,7 @@ impl ImportCollector {
             || guards.bindings.contains(counter)
             || self.slice_source_written(&guards, array)
             || guards.bindings.contains(array)
-            || self
-                .chunk_step_member_roots(step)
-                .iter()
-                .any(|root| guards.escaped.contains(root))
+            || self.chunk_parent_escaped(step, &guards.escaped)
             || self.chunk_step_roots(step).iter().any(|root| {
                 guards.bindings.contains(root)
                     || written_roots.contains(root.as_str())
